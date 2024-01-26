@@ -771,7 +771,7 @@ def create_lighting_gains(project_dict, TFA, N_occupants):
     }
 
 
-def create_cooking_gains(project_dict,TFA, N_occupants):
+def create_cooking_gains(project_dict, TFA, N_occupants):
     
     cooking_profile_fhs = [
         0.001192419, 0.000825857, 0.000737298, 0.000569196,
@@ -831,18 +831,17 @@ def create_cooking_gains(project_dict,TFA, N_occupants):
     #util_unit = 2.8
     annual_uses_pp = 730
     #dummy for now, these would be derived from input data about cooking appliances
-    kWh_per_use = { "electricity": 0.21,
-                   "mains_gas":0.37}
+    kWh_per_use = {"electricity" : 0.21,
+                   "mains_gas" :0.37}
     
-    kWh_per_use_ratio  = 0.37/0.21
     #total number of events multiplied by proportion of events of that type
-    gas_uses = N_occupants * 730 * (annual_cooking_gas_kWh/ kWh_per_use["mains_gas"]) / (annual_cooking_gas_kWh/kWh_per_use["mains_gas"] + annual_cooking_elec_kWh/ kWh_per_use["electricity"])
-    elec_uses = N_occupants * 730 * (annual_cooking_elec_kWh/ kWh_per_use["electricity"]) / (annual_cooking_gas_kWh/kWh_per_use["mains_gas"] + annual_cooking_elec_kWh/ kWh_per_use["electricity"])
+    gas_uses = N_occupants * annual_uses_pp * (annual_cooking_gas_kWh/ kWh_per_use["mains_gas"]) / (annual_cooking_gas_kWh/kWh_per_use["mains_gas"] + annual_cooking_elec_kWh/ kWh_per_use["electricity"])
+    elec_uses = N_occupants * annual_uses_pp * (annual_cooking_elec_kWh/ kWh_per_use["electricity"]) / (annual_cooking_gas_kWh/kWh_per_use["mains_gas"] + annual_cooking_elec_kWh/ kWh_per_use["electricity"])
     print(gas_uses)
     print(elec_uses)
     #profile is normalised such that total is 1 for whole day, so multiply each fraction of this
     # by daily expected total to obtain expected total for that fraction of the day
-    daily_expected_uses = N_occupants * 730 / 365
+    daily_expected_uses = N_occupants * annual_uses_pp / 365
     #annual_bottomup_use = N_occupants * 730 * kWh_per_use[cookingfuels[0]]
     annual_bottomup_use = gas_uses * kWh_per_use["mains_gas"] + elec_uses * kWh_per_use["electricity"]
     
@@ -909,7 +908,7 @@ def create_cooking_gains(project_dict,TFA, N_occupants):
         }
 
 def create_appliance_gains(project_dict,TFA,N_occupants):
-    
+    #derived from EFUS 2017 total energy demand profiles
     avg_monthly_hr_profiles = [
         [0.025995114, 0.023395603, 0.022095847, 0.020796091, 0.019496336, 0.022095847, 0.02729487, 0.040292427, 0.048090962, 0.049390717, 0.050690473, 0.049390717, 0.053289984, 0.049390717, 0.050690473, 0.053289984, 0.074086076, 0.087083633, 0.08188461, 0.070186809, 0.064987786, 0.057189252, 0.046791206, 0.033793649],
         [0.025995114, 0.023395603, 0.022095847, 0.020796091, 0.019496336, 0.022095847, 0.02729487, 0.032493893, 0.046791206, 0.051990229, 0.049390717, 0.046791206, 0.048090962, 0.046791206, 0.04549145, 0.049390717, 0.062388274, 0.074086076, 0.080584854, 0.067587297, 0.059788763, 0.050690473, 0.044191694, 0.032493893],
@@ -923,11 +922,82 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
         [0.022095847, 0.020796091, 0.019496336, 0.022095847, 0.023395603, 0.029894381, 0.040292427, 0.046791206, 0.049390717, 0.04549145, 0.046791206, 0.049390717, 0.04549145, 0.044191694, 0.04549145, 0.053289984, 0.067587297, 0.07278632, 0.066287542, 0.059788763, 0.053289984, 0.042891939, 0.031194137, 0.023395603],
         [0.024695359, 0.022095847, 0.020796091, 0.020796091, 0.020796091, 0.024695359, 0.029894381, 0.042891939, 0.048090962, 0.049390717, 0.04549145, 0.04549145, 0.046791206, 0.046791206, 0.044191694, 0.051990229, 0.064987786, 0.08188461, 0.076685587, 0.067587297, 0.061088519, 0.05458974, 0.04549145, 0.032493893],
         [0.025995114, 0.023395603, 0.022095847, 0.020796091, 0.019496336, 0.022095847, 0.02729487, 0.032493893, 0.048090962, 0.053289984, 0.051990229, 0.05458974, 0.057189252, 0.051990229, 0.055889496, 0.058489007, 0.075385832, 0.083184366, 0.08188461, 0.068887053, 0.062388274, 0.055889496, 0.046791206, 0.033793649]]
+     #create flattened yearlong version of energy use profile
+    flatEFUSprofile = []
+    for month in range(len(units.days_in_month)):
+        for day in range(units.days_in_month[month]):
+            flatEFUSprofile.extend(avg_monthly_hr_profiles[month])
+    
+    
+    
+    
     #old relation based on sap2012, efus 1998 data verified in 2013
     #EA_annual_kWh = 207.8 * (TFA * N_occupants) ** 0.4714
     
     #new relation based on analysis of EFUS 2017 monitoring data
     EA_annual_kWh = 145 * (TFA * N_occupants) ** 0.49
+    appliance_rng = np.random.default_rng(seed = [randomseed + x for x in range(len(flatEFUSprofile))])
+    class appliance:
+        #util unit might be 1, ie per dwelling, ot N_occupants
+        def __init__(self, 
+                     util_unit, 
+                     annual_use_per_unit, 
+                     op_kWh, 
+                     standby_W, 
+                     gains_frac):
+            self.annual_expected_uses = util_unit * annual_use_per_unit
+            #might be good to deduct durations of uses from standby power? presumably small effect
+            self.annual_expected_gains = (self.annual_expected_uses * op_kWh + standby_W * 60 * 60 * 24 * 365 / 1000) * gains_frac
+            self.op_kWh = op_kWh
+            self.standby_W = standby_W
+            self.gains_frac = gains_frac
+        def build_sched(self, flatprofile):
+            events = [appliance_rng.poisson(x * self.annual_expected_uses / 365)\
+                    for x in flatprofile]
+            print(events[:100])
+            #adjustment in overall event sizefor random variation
+            Fappliance = ((sum(events) * self.op_kWh + self.standby_W * 60 * 60 * 24 * 365/ 1000) * self.gains_frac) / self.annual_expected_gains
+            print(Fappliance)
+            return [(1000 * x * self.op_kWh + self.standby_W) * self.gains_frac / Fappliance for x in events]
+
+            #want the sum of the profiles to match the efus profile
+            #determine for each appliance if use is uniform or or approx occupancy based?
+            #guess even fridges use more around times they are opened regularly so all follow same profile for now
+    map = { "Fridge": {"util_unit":1, "use":[],  "standby": 0, "gains_frac": 0.95},
+                    "Dishwasher": {"util_unit":N_occupants, "use": 132, "standby": 0.75, "gains_frac": 0.7},
+                    "Clothes_washing": {"util_unit":N_occupants, "use": 174, "standby": 0.75, "gains_frac": 0.1},
+                    "Clothes_drying": {"util_unit":N_occupants, "use": 145, "standby": 1.50, "gains_frac": 0.1}}
+    
+    
+    #loop through appliances in the assessment. before this stage would expect to add 
+    #any missing required appliances to the assessment
+    gains_scheds = {}
+    appliances = []
+    for appliancename in project_dict["Appliances"]:
+        print(appliancename)
+        #if it needs to be modelled per use
+        #use kWh per 100cycle per input as thats whats on energy labels
+        if "kWh_per_100cycle" in project_dict["Appliances"][appliancename]:
+            
+            app = appliance(map[appliancename]["util_unit"], 
+                                        map[appliancename]["use"],
+                                        project_dict["Appliances"][appliancename]["kWh_per_100cycle"] /100,
+                                        map[appliancename]["standby"],
+                                        map[appliancename]["gains_frac"])
+            appliances.append(app)
+            print(app.build_sched(flatEFUSprofile)[:200])
+            gains_scheds.update({appliancename:app.build_sched(flatEFUSprofile)})
+        elif "kWh_per_annum" in project_dict["Appliances"][appliancename]:
+            gains_scheds.update({appliancename:[1000 * frac * project_dict["Appliances"][appliancename]["kWh_per_annum"] * map[appliancename]["gains_frac"] / 365
+                                  for frac in flatEFUSprofile]})
+    
+    
+    main_sched =[0 for x in range(len(flatEFUSprofile))]
+    for sched in gains_scheds:
+        print(len(gains_scheds[sched]))
+        main_sched = [x + y for x,y in zip(main_sched, gains_scheds[sched])]
+    #print(list(zip(*gains_scheds.items())))
+    print(main_sched)
     
     appliance_gains_W = []
     for monthly_profile in avg_monthly_hr_profiles:
@@ -945,31 +1015,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
         "gains_fraction": 0.7,
         "schedule": {
             #watts
-            "main": [{"value": "jan", "repeat": 31},
-                    {"value": "feb", "repeat": 28},
-                    {"value": "mar", "repeat": 31},
-                    {"value": "apr", "repeat": 30},
-                    {"value": "may", "repeat": 31},
-                    {"value": "jun", "repeat": 30},
-                    {"value": "jul", "repeat": 31},
-                    {"value": "aug", "repeat": 31},
-                    {"value": "sep", "repeat": 30},
-                    {"value": "oct", "repeat": 31},
-                    {"value": "nov", "repeat": 30},
-                    {"value": "dec", "repeat": 31}
-                     ],
-            "jan": appliance_gains_W[0],
-            "feb": appliance_gains_W[1],
-            "mar": appliance_gains_W[2],
-            "apr": appliance_gains_W[3],
-            "may": appliance_gains_W[4],
-            "jun": appliance_gains_W[5],
-            "jul": appliance_gains_W[6],
-            "aug": appliance_gains_W[7],
-            "sep": appliance_gains_W[8],
-            "oct": appliance_gains_W[9],
-            "nov": appliance_gains_W[10],
-            "dec": appliance_gains_W[11]
+            "main": main_sched
         }
     }
     
