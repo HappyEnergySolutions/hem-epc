@@ -947,17 +947,16 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
                      gains_frac):
             self.annual_expected_uses = util_unit * annual_use_per_unit
             #might be good to deduct durations of uses from standby power? presumably small effect
-            self.annual_expected_gains = (self.annual_expected_uses * op_kWh + standby_W * 60 * 60 * 24 * 365 / 1000) * gains_frac
+            self.annual_expected_gains = (self.annual_expected_uses * op_kWh + standby_W * 24 * 365 / 1000) * gains_frac
+            print(self.annual_expected_gains)
             self.op_kWh = op_kWh
             self.standby_W = standby_W
             self.gains_frac = gains_frac
         def build_sched(self, flatprofile):
             events = [appliance_rng.poisson(x * self.annual_expected_uses / 365)\
                     for x in flatprofile]
-            print(events[:100])
             #adjustment in overall event sizefor random variation
-            Fappliance = ((sum(events) * self.op_kWh + self.standby_W * 60 * 60 * 24 * 365/ 1000) * self.gains_frac) / self.annual_expected_gains
-            print(Fappliance)
+            Fappliance = ((sum(events) * self.op_kWh + self.standby_W * 24 * 365/ 1000) * self.gains_frac) / self.annual_expected_gains
             return [(1000 * x * self.op_kWh + self.standby_W) * self.gains_frac / Fappliance for x in events]
 
             #want the sum of the profiles to match the efus profile
@@ -985,20 +984,23 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
                                         map[appliancename]["standby"],
                                         map[appliancename]["gains_frac"])
             appliances.append(app)
-            print(app.build_sched(flatEFUSprofile)[:200])
             gains_scheds.update({appliancename:app.build_sched(flatEFUSprofile)})
         elif "kWh_per_annum" in project_dict["Appliances"][appliancename]:
-            gains_scheds.update({appliancename:[1000 * frac * project_dict["Appliances"][appliancename]["kWh_per_annum"] * map[appliancename]["gains_frac"] / 365
+            gains_scheds.update({appliancename:[1000 * frac * project_dict["Appliances"][appliancename]["kWh_per_annum"] * map[appliancename]["gains_frac"] / (365)
                                   for frac in flatEFUSprofile]})
+            print(sum(gains_scheds[appliancename]) / 1000)
     
     
     main_sched =[0 for x in range(len(flatEFUSprofile))]
     for sched in gains_scheds:
-        print(len(gains_scheds[sched]))
+        #print(len(gains_scheds[sched]))
         main_sched = [x + y for x,y in zip(main_sched, gains_scheds[sched])]
     #print(list(zip(*gains_scheds.items())))
-    print(main_sched)
+    #print(main_sched)
     
+    #value is lower partl because we have set gains fractions lower for 2 big sources.
+    print(sum(main_sched) / 1000)
+    print(EA_annual_kWh)
     appliance_gains_W = []
     for monthly_profile in avg_monthly_hr_profiles:
         appliance_gains_W.append([1000 * EA_annual_kWh * frac / 365
