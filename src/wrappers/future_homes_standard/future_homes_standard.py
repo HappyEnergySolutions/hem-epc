@@ -14,6 +14,7 @@ from fractions import Fraction
 from core import project, schedule, units
 from core.water_heat_demand.misc import frac_hot_water
 from cmath import log
+import numpy as np
 from wrappers.future_homes_standard.FHS_HW_events import HW_event_adjust_allocate, HW_events_generator
 
 this_directory = os.path.dirname(os.path.relpath(__file__))
@@ -29,6 +30,7 @@ elec_cook_obj_name = 'Eleccooking'
 gas_cook_obj_name = 'Gascooking'
 hw_timer_main_name = "hw timer"
 hw_timer_hold_at_setpnt_name = "hw timer eco7"
+randomseed = 37
 
 livingroom_setpoint_fhs = 21.0
 restofdwelling_setpoint_fhs = 20.0
@@ -784,6 +786,7 @@ def create_cooking_gains(project_dict,TFA, N_occupants):
         0.003529689, 0.002365773, 0.001275927, 0.001139293
     ]
     
+    
     EC1elec = 0
     EC1gas = 0
     EC2elec = 0
@@ -822,9 +825,50 @@ def create_cooking_gains(project_dict,TFA, N_occupants):
         #TODO - if there is cooking with energy supply other than
         #mains gas or electric, it could be accounted for here -
         #but presently it will be ignored.
-        
     annual_cooking_elec_kWh = EC1elec + EC2elec * N_occupants
     annual_cooking_gas_kWh = EC1gas + EC2gas * N_occupants
+    
+    #util_unit = 2.8
+    annual_uses_pp = 730
+    #dummy for now, these would be derived from input data about cooking appliances
+    kWh_per_use = { "electricity": 0.21,
+                   "mains_gas":0.37}
+    
+    kWh_per_use_ratio  = 0.37/0.21
+    #total number of events multiplied by proportion of events of that type
+    gas_uses = N_occupants * 730 * (annual_cooking_gas_kWh/ kWh_per_use["mains_gas"]) / (annual_cooking_gas_kWh/kWh_per_use["mains_gas"] + annual_cooking_elec_kWh/ kWh_per_use["electricity"])
+    elec_uses = N_occupants * 730 * (annual_cooking_elec_kWh/ kWh_per_use["electricity"]) / (annual_cooking_gas_kWh/kWh_per_use["mains_gas"] + annual_cooking_elec_kWh/ kWh_per_use["electricity"])
+    print(gas_uses)
+    print(elec_uses)
+    #profile is normalised such that total is 1 for whole day, so multiply each fraction of this
+    # by daily expected total to obtain expected total for that fraction of the day
+    daily_expected_uses = N_occupants * 730 / 365
+    #annual_bottomup_use = N_occupants * 730 * kWh_per_use[cookingfuels[0]]
+    annual_bottomup_use = gas_uses * kWh_per_use["mains_gas"] + elec_uses * kWh_per_use["electricity"]
+    
+    cookrng = np.random.default_rng(seed = randomseed)
+    '''
+    cookevents = list(map(list,zip(*[cookrng.poisson(x * daily_expected_uses,365).tolist()\
+                    for x in cooking_profile_fhs])))
+    
+    print("total number of cooking events", sum([sum(hours) for hours in cookevents]))
+    print("sum kWh annual events list", kWh_per_use[cookingfuels[0]] * sum([sum(hours) for hours in cookevents]))
+    print("annual bottomup kWh", annual_bottomup_use)
+    print("annual topdown elec kWh", annual_cooking_elec_kWh)
+    print("annual topdown gas kWh", annual_cooking_gas_kWh)
+    '''
+    gas_events = list(map(list,zip(*[cookrng.poisson(x * gas_uses / 365,365).tolist()\
+                    for x in cooking_profile_fhs])))
+    elec_events = list(map(list,zip(*[cookrng.poisson(x * elec_uses / 365,365).tolist()\
+                    for x in cooking_profile_fhs])))
+    #adjustment in overall event sizefor random variation
+    Fgas = sum([sum(hours) for hours in gas_events]) / gas_uses
+    Felec = sum([sum(hours) for hours in elec_events]) / elec_uses
+    print("sum kWh annual gas events list", kWh_per_use["mains_gas"] * sum([sum(hours) for hours in gas_events]))
+    print("sum kWh annual elec events list", kWh_per_use["electricity"] * sum([sum(hours) for hours in elec_events]))
+    print("annual bottomup kWh", annual_bottomup_use)
+    print("annual topdown elec kWh", annual_cooking_elec_kWh)
+    print("annual topdown gas kWh", annual_cooking_gas_kWh)
     
     #energy consumption, W_m2, gains factor not applied
     cooking_elec_profile_W = [(1000 * 2) * annual_cooking_elec_kWh / 365
@@ -835,6 +879,10 @@ def create_cooking_gains(project_dict,TFA, N_occupants):
     
     #add back gas and electric cooking gains if they are present 
     if "mains_gas" in cookingfuels:
+        mainsched = []
+        for day in gas_events:
+            mainsched.extend([x * kWh_per_use["mains_gas"]/ Fgas for x in day])
+        print(mainsched)
         project_dict['ApplianceGains'][gas_cook_obj_name] = {
             "type":"cooking",
             "EnergySupply": "mains gas",
@@ -842,11 +890,13 @@ def create_cooking_gains(project_dict,TFA, N_occupants):
             "time_series_step": 0.5,
             "gains_fraction": 0.5, 
             "schedule": {
-                "main": [{"repeat": 365, "value": "day"}],
-                "day": cooking_gas_profile_W
+                "main": mainsched
             }
         }
     if "electricity" in cookingfuels:
+        mainsched = []
+        for day in elec_events:
+            mainsched.extend([x * kWh_per_use["electricity"]/ Felec for x in day])
         project_dict['ApplianceGains'][elec_cook_obj_name] = {
             "type":"cooking",
             "EnergySupply": energysupplyname_electricity,
@@ -854,8 +904,7 @@ def create_cooking_gains(project_dict,TFA, N_occupants):
             "time_series_step": 0.5,
             "gains_fraction": 0.5,
             "schedule": {
-                "main": [{"repeat": 365, "value": "day"}],
-                "day": cooking_elec_profile_W
+                "main": mainsched
             }
         }
 
