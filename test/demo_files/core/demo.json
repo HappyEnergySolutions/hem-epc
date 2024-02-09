@@ -209,7 +209,6 @@
 		"test_result": 4.0,
 		"test_type": "50Pa",
 		"env_area": 125.0,
-		"volume": 250.0,
 		"sheltered_sides": 1,
 		"open_chimneys": 1,
 		"open_flues": 1,
@@ -225,7 +224,7 @@
 		"zone 1": {
 			"SpaceHeatSystem": "main",
 			"area": 80.0,
-			"volume": 250.0,
+			"volume": 200.0,
 			"temp_setpnt_init": 21.0,
 			"BuildingElement": {
 				"wall 0": {
