@@ -128,6 +128,12 @@ class Project:
         else:
             storey_of_dwelling = None
 
+        # Loop trough zones to sum up volume to avoid infiltration redundant input.
+        total_volume = 0
+        for zones, zone_data in proj_dict['Zone'].items():
+            total_volume += zone_data['volume']
+            print(total_volume)
+
         self.__infiltration = VentilationElementInfiltration(
             proj_dict['Infiltration']['storeys_in_building'],
             proj_dict['Infiltration']['shelter'],
@@ -135,7 +141,7 @@ class Project:
             proj_dict['Infiltration']['test_result'],
             proj_dict['Infiltration']['test_type'],
             proj_dict['Infiltration']['env_area'],
-            proj_dict['Infiltration']['volume'],
+            total_volume,
             proj_dict['Infiltration']['sheltered_sides'],
             proj_dict['Infiltration']['open_chimneys'],
             proj_dict['Infiltration']['open_flues'],
