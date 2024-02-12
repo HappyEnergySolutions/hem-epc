@@ -711,9 +711,9 @@ def add_wwhrs(project_dict, cold_water_source, is_notA, is_FEE):
     # TODO Storeys in dwelling is not currently collected as an input, so use
     #      storeys in building for houses and assume 1 for flats. Note that this
     #      means that maisonettes cannot be handled at present.
-    if project_dict['Infiltration']['build_type'] == 'house':
-        storeys_in_dwelling = project_dict['Infiltration']['storeys_in_building']
-    elif project_dict['Infiltration']['build_type'] == 'flat':
+    if project_dict['General']['build_type'] == 'house':
+        storeys_in_dwelling = project_dict['General']['storeys_in_building']
+    elif project_dict['General']['build_type'] == 'flat':
         storeys_in_dwelling = 1
     else:
         sys.exit('Unrecognised building type')
@@ -875,9 +875,9 @@ def edit_primary_pipework(project_dict, TFA):
     insulation_thermal_conductivity = 0.035
     
     # calculate maximum length
-    if project_dict['Infiltration']['build_type'] == 'flat': 
+    if project_dict['General']['build_type'] == 'flat': 
         length_max =  0.05 * TFA
-    elif project_dict['Infiltration']['build_type'] == 'house':
+    elif project_dict['General']['build_type'] == 'house':
         length_max =  0.05 * project_dict['GroundFloorArea']
     else:
         sys.exit('Unrecognised building type')
@@ -931,9 +931,9 @@ def edit_hot_water_distribution_inner(project_dict, TFA):
     insulation_thickness_mm = 20
 
     # Calculate maximum length
-    if project_dict['Infiltration']['build_type'] == 'flat': 
+    if project_dict['General']['build_type'] == 'flat': 
         length_max =  0.2 * TFA
-    elif project_dict['Infiltration']['build_type'] == 'house':
+    elif project_dict['General']['build_type'] == 'house':
         length_max =  0.2 * project_dict['GroundFloorArea']
     else:
         sys.exit('Unrecognised building type')
@@ -1111,13 +1111,13 @@ def remove_onsite_generation_if_present(project_dict):
 
 def add_solar_PV(project_dict, is_notA, is_FEE, TFA):
 
-    number_of_storeys = project_dict['Infiltration']['storeys_in_building']
+    number_of_storeys = project_dict['General']['storeys_in_building']
 
     # PV is included in the notional if the building contains 15 stories or 
     # less that contain dwellings.
     if number_of_storeys <= 15 and is_notA and not is_FEE: 
         GFA = project_dict['GroundFloorArea']
-        if project_dict['Infiltration']['build_type'] == 'house':
+        if project_dict['General']['build_type'] == 'house':
             peak_kW = GFA * 0.4 / 4.5
             base_heights = [
                 building_element['base_height']
@@ -1126,7 +1126,7 @@ def add_solar_PV(project_dict, is_notA, is_FEE, TFA):
                 if 'base_height' in building_element
             ]
             base_height_pv = max(base_heights)
-        elif project_dict['Infiltration']['build_type'] == 'flat':
+        elif project_dict['General']['build_type'] == 'flat':
             peak_kW = TFA * 0.4 / (4.5 * number_of_storeys)
             zone_volumes = [zone['volume'] for zone in project_dict['Zone'].values()]
             zone_total_volume= sum(zone_volumes)

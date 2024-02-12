@@ -219,10 +219,14 @@
 			 "MVHR_location": "outside"
 		}
 	},
+	
+	"General": {
+	    "storeys_in_building": 1,
+	    "build_type": "house"
+	},
+	
 	"Infiltration": {
-		"storeys_in_building": 1,
 		"shelter": "normal",
-		"build_type": "house",
 		"test_result": 4.0,
 		"test_type": "4Pa",
 		"env_area": 105.0,
