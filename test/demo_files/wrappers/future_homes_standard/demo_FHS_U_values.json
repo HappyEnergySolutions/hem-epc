@@ -144,24 +144,26 @@
 			}
 		}
 	},
-	"Shower": {
-		"mixer": {
-			"type": "MixerShower",
-			"flowrate": 8.0,
-			"ColdWaterSource": "header tank"
-		}
-	},
-	"Bath": {
-		"medium": {
-			"size": 100,
-			"ColdWaterSource": "header tank",
-			"flowrate": 8.0
-		}
-	},
-	"Other": {
-		"other": {
-			"flowrate": 8.0,
-			"ColdWaterSource": "header tank"
+	"HotWaterDemand": {
+		"Shower": {
+			"mixer": {
+				"type": "MixerShower",
+				"flowrate": 8.0,
+				"ColdWaterSource": "header tank"
+			}
+		},
+		"Bath": {
+			"medium": {
+				"size": 100,
+				"ColdWaterSource": "header tank",
+				"flowrate": 8.0
+			}
+		},
+		"Other": {
+			"other": {
+				"flowrate": 8.0,
+				"ColdWaterSource": "header tank"
+			}
 		}
 	},
 	"Distribution": {

@@ -110,21 +110,23 @@
 			}
 		}
 	},
-	"Shower": {
-		"mixer": {
-			"type": "MixerShower",
-			"flowrate": 8.0,
-			"ColdWaterSource": "mains water"
+	"HotWaterDemand": {
+		"Shower": {
+			"mixer": {
+				"type": "MixerShower",
+				"flowrate": 8.0,
+				"ColdWaterSource": "mains water"
+			},
+			"IES": {
+				"type": "InstantElecShower",
+				"rated_power": 9.0,
+				"ColdWaterSource": "mains water",
+				"EnergySupply": "mains elec"
+			}
 		},
-		"IES": {
-			"type": "InstantElecShower",
-			"rated_power": 9.0,
-			"ColdWaterSource": "mains water",
-			"EnergySupply": "mains elec"
-		}
+		"Bath": {},
+		"Other": {}
 	},
-	"Bath": {},
-	"Other": {},
 	"Distribution": {
 		"internal": {
 			"internal_diameter_mm": 25,

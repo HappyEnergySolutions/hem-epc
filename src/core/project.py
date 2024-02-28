@@ -338,9 +338,9 @@ class Project:
             hw_pipework_dict = proj_dict['Distribution']
 
         self.__dhw_demand = DHWDemand(
-            proj_dict['Shower'],
-            proj_dict['Bath'],
-            proj_dict['Other'],
+            proj_dict['HotWaterDemand']['Shower'],
+            proj_dict['HotWaterDemand']['Bath'],
+            proj_dict['HotWaterDemand']['Other'],
             hw_pipework_dict,
             self.__cold_water_sources,
             self.__wwhrs,

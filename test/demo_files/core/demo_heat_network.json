@@ -81,29 +81,31 @@
 			}
 		}
 	},
-	"HotWaterSource": {
-		"hw cylinder": {
-			"type": "HIU",
-			"ColdWaterSource": "mains water",
-			"HeatSourceWet": "HeatNetwork",
-			"Control": "hw timer"
-			}
-	},
-	"Shower": {
-		"mixer": {
-			"type": "MixerShower",
-			"flowrate": 8.0,
-			"ColdWaterSource": "mains water"
+	"HotWaterDemand": {
+		"HotWaterSource": {
+			"hw cylinder": {
+				"type": "HIU",
+				"ColdWaterSource": "mains water",
+				"HeatSourceWet": "HeatNetwork",
+				"Control": "hw timer"
+				}
 		},
-		"IES": {
-			"type": "InstantElecShower",
-			"rated_power": 9.0,
-			"ColdWaterSource": "mains water",
-			"EnergySupply": "mains elec"
-		}
+		"Shower": {
+			"mixer": {
+				"type": "MixerShower",
+				"flowrate": 8.0,
+				"ColdWaterSource": "mains water"
+			},
+			"IES": {
+				"type": "InstantElecShower",
+				"rated_power": 9.0,
+				"ColdWaterSource": "mains water",
+				"EnergySupply": "mains elec"
+			}
+		},
+		"Bath": {},
+		"Other": {}
 	},
-	"Bath": {},
-	"Other": {},
 	"Distribution": {
 		"internal": {
 			"internal_diameter_mm": 25,

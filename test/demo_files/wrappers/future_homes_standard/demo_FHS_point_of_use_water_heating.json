@@ -117,25 +117,27 @@
 			"ColdWaterSource": "mains water"
 			}
 	},
-	"Shower": {
-		"mixer": {
-			"type": "MixerShower",
-			"flowrate": 8.0,
-			"ColdWaterSource": "mains water",
-			"WWHRS": "Waste Water Heat Recovery System"
-		}
-	},
-	"Bath": {
-		"medium": {
-			"size": 100,
-			"ColdWaterSource": "mains water",
-			"flowrate": 8.0
-		}
-	},
-	"Other": {
-		"other": {
-			"flowrate": 8.0,
-			"ColdWaterSource": "mains water"
+	"HotWaterDemand": {
+		"Shower": {
+			"mixer": {
+				"type": "MixerShower",
+				"flowrate": 8.0,
+				"ColdWaterSource": "mains water",
+				"WWHRS": "Waste Water Heat Recovery System"
+			}
+		},
+		"Bath": {
+			"medium": {
+				"size": 100,
+				"ColdWaterSource": "mains water",
+				"flowrate": 8.0
+			}
+		},
+		"Other": {
+			"other": {
+				"flowrate": 8.0,
+				"ColdWaterSource": "mains water"
+			}
 		}
 	},
 	"Distribution": {
