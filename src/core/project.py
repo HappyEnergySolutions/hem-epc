@@ -335,7 +335,7 @@ class Project:
         if proj_dict['HotWaterSource']['hw cylinder']['type'] == 'PointOfUse':
             hw_pipework_dict = {}
         else:
-            hw_pipework_dict = proj_dict['Distribution']
+            hw_pipework_dict = proj_dict['HotWaterDemand']['Distribution']
 
         self.__dhw_demand = DHWDemand(
             proj_dict['HotWaterDemand']['Shower'],
