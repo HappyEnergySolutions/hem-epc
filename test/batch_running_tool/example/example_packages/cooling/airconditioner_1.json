@@ -1,0 +1,18 @@
+{
+    "Cooling":{
+        "cooling zone 1":{
+            "name":'cooling_zone1',
+            "type","AirConditioner",
+            "cooling_capacity":3.0,
+            "efficiency":4.3
+            "frac_convective":0.95
+            },
+        "cooling zone 2":{
+            "name":'cooling_zone2',
+            "type","AirConditioner",
+            "cooling_capacity":3.0,
+            "efficiency":4.3
+            "frac_convective":0.95
+            }
+     }
+}

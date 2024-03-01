@@ -1,0 +1,12 @@
+{
+        "Ventilation": {
+            "EnergySupply": "mains elec",
+            "SFP": 2,
+            "type": "WHEV"
+        },
+        "Infiltration":{
+            "test_result": 5.0,
+            "test_type": "50Pa",
+            "extract_fans": 4
+            }
+    }

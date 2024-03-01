@@ -1,0 +1,19 @@
+{
+    "run_1": {
+        "fabric":"basecase",
+        "geometry":"DE_base",
+        "ventilation":"WHEV_1",
+        "assumptions":"default",
+        "power":"PV_1",
+        "heating_system":"hp_no_wc",
+        "distribution":"basecase",
+        "hot_water":"hot_water",
+        "heat_pump":"hp",
+        "boiler":null,
+        "direct_electric":null,
+        "storage_heaters":null,
+        "heat_network":null,
+        "cooling":null,
+        "flags":null
+    }
+}

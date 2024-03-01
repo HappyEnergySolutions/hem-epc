@@ -1,0 +1,48 @@
+{
+        "EnergySupply": {
+        "mains elec": {
+            "fuel": "electricity"
+        },
+        "mains gas": {
+            "fuel": "mains_gas"
+        },
+        "heat network": {
+            "fuel": "custom",
+            "factor":{
+                "Emissions Factor kgCO2e/kWh": 0.033,
+                "Emissions Factor kgCO2e/kWh including out-of-scope emissions": 0.033,
+                "Primary Energy Factor kWh/kWh delivered": 0.75
+            }
+        }
+    },
+    "HeatSourceWet": {
+        "HeatNetwork": {
+            "type": "HIU",
+            "EnergySupply": "heat network",
+            "power_max": 45.0,
+            "HIU_daily_loss": 2.288,
+            "building_level_distribution_losses": 62
+        }
+    },
+        "SpaceHeatSystem": {
+        "main": {
+            "type": "WetDistribution",
+            "thermal_mass": 0.14,
+            "c": 0.08,
+            "n": 1.2,
+            "temp_diff_emit_dsgn": 10.0,
+            "frac_convective": 0.4,
+            "HeatSource": {
+                "name": "HeatNetwork"
+            },
+            "Control": "main__space heat timer__converted_from_OnOffTimeControl",
+            "ecodesign_controller": {
+                "ecodesign_control_class": 2,
+                "min_outdoor_temp": -4,
+                "max_outdoor_temp": 20,
+                "min_flow_temp": 30},
+            "design_flow_temp": 55,
+            "Zone": "zone 1"
+        }
+    },
+}

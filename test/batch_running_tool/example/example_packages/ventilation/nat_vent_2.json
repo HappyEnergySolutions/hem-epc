@@ -1,0 +1,10 @@
+{
+        "Ventilation": {
+            "type": "NatVent"
+        },
+        "Iniltration":{
+            "test_result": 3.0,
+            "test_type": "50Pa",
+            "extract_fans": 4,
+            }
+    }

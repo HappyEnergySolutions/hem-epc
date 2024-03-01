@@ -1,0 +1,18 @@
+{
+    "HeatSourceWet": {
+        "regularBoiler": {
+            "EnergySupply": "mains gas",
+            "EnergySupply_aux": "mains elec",
+            "boiler_location": "internal",
+            "efficiency_full_load": 0.891,
+            "efficiency_part_load": 0.991,
+            "electricity_circ_pump": 0.06,
+            "electricity_full_load": 0.0388,
+            "electricity_part_load": 0.0131,
+            "electricity_standby": 0.0244,
+            "modulation_load": 0.3,
+            "rated_power": 24.0,
+            "type": "Boiler"
+        }
+    },
+}
