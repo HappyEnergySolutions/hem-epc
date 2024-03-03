@@ -27,6 +27,7 @@ def batch_package_folder(package,batch_package): #specifies which folder within 
         if r == batch_package:
             folder = os.path.join(package,r)
             return folder
+    sys.exit(f'There is no relevant package folder for: {batch_package}')
         
 def json_package(folder,run,variable):
     for f in os.listdir(folder):
@@ -40,88 +41,77 @@ def json_package(folder,run,variable):
 
 def create_json(run, packages, filepath):
     #find the data from each package to merge all packages and create a JSON file
-    geom_path = batch_package_folder(packages,'geometry')
-    geom_dict = json_package(geom_path + '/',run,'geometry')
-
-    vent_path = batch_package_folder(packages,'ventilation')
-    vent_dict = json_package(vent_path + '/',run,'ventilation')
-        
-    fab_path = batch_package_folder(packages,'fabric')
-    fab_dict = json_package(fab_path + '/',run,'fabric')
-        
-    power_path = batch_package_folder(packages,'power')
-    power_dict = json_package(power_path + '/',run,'power')
-        
-    assumptions_path = batch_package_folder(packages,'assumptions')
-    assumptions_dict = json_package(assumptions_path + '/',run,'assumptions')
-        
-    sys_path = batch_package_folder(packages,'heating_system')
-    sys_dict = json_package(sys_path + '/',run,'heating_system')
-        
-    hw_path = batch_package_folder(packages,'hot_water')
-    hw_dict = json_package(hw_path + '/',run,'hot_water')
-        
-    dist_path = batch_package_folder(packages,'distribution')
-    dist_dict = json_package(dist_path + '/',run,'distribution')
-        
-    hp_path = batch_package_folder(packages,'heat_pump')
-    hp_dict = json_package(hp_path + '/',run,'heat_pump')
-        
-    boiler_path = batch_package_folder(packages,'boiler')
-    boiler_dict = json_package(boiler_path + '/',run,'boiler')
-        
-    electric_path = batch_package_folder(packages,'direct_electric')
-    electric_dict = json_package(electric_path + '/',run,'direct_electric')
-        
-    cooling_path = batch_package_folder(packages,'cooling')
-    cooling_dict = json_package(cooling_path + '/',run,'cooling')
-        
-    network_path = batch_package_folder(packages,'heat_network')
-    network_dict = json_package(network_path + '/',run,'heat_network')
-        
-    storage_path = batch_package_folder(packages,'storage_heaters')
-    storage_dict = json_package(storage_path + '/',run,'storage_heaters')
-        
-        
-    #merge the data so that the packages are combined to create a single JSON file
-        
-    #move over the additional ventilation and infiltration inputs from vent package to base case
-    geom_dict["Ventilation"].update(vent_dict["Ventilation"])
-    geom_dict["Infiltration"].update(vent_dict["Infiltration"])
-        
-    #move lighting into zones
-    geom_dict["Zone"]["zone 1"]["Lighting"] = power_dict["Lighting"]
-    geom_dict["Zone"]["zone 2"]["Lighting"] = power_dict["Lighting"]
-        
-    geom_dict["OnSiteGeneration"] = power_dict["OnSiteGeneration"]
-        
-    #move thermal bridging into zones
-    geom_dict["Zone"]["zone 1"]["ThermalBridging"] = fab_dict["ThermalBridging"]
-    geom_dict["Zone"]["zone 2"]["ThermalBridging"] = fab_dict["ThermalBridging"]
-        
-    #move thermal properties of elements into each element within the zones
-    for i in geom_dict['Zone']:
-        for name, data in geom_dict['Zone'][i]["BuildingElement"].items():
-            if data["type"] == "BuildingElementOpaque" and data["pitch"] == 90: #walls
-                data.update(fab_dict["wall"])
-            if data["type"] == "BuildingElementTransparent": #windows
-                data.update(fab_dict["window"])
-            if data["type"] == "BuildingElementOpaque" and data["pitch"] == 0: #ceiling
-                data.update(fab_dict["roof"])    
-            if data["type"] == "BuildingElementGround": #ground
-                data.update(fab_dict["ground"])  
-            if 'door' in name and data["type"] == "BuildingElementOpaque": #door
-                data.update(fab_dict["door"])
-            if data["type"] == "BuildingElementAdjacentZTC" and data["pitch"] == 90: #party walls
-                data.update(fab_dict["party_wall"])
-
     all_data = {}
-    json_dict_list = [geom_dict,assumptions_dict,
-                        sys_dict,hw_dict,dist_dict,hp_dict,boiler_dict,electric_dict,
-                        cooling_dict,network_dict,storage_dict]
-    for d in json_dict_list:
-        if d is not None:
-            all_data.update(d)
+    
+    if 'base_json' in run.keys():
+        geom_path = batch_package_folder(packages,'base_json')
+        geom_dict = json_package(geom_path + '/',run,'base_json')
+    elif 'geometry' in run.keys():
+        geom_path = batch_package_folder(packages,'geometry')
+        geom_dict = json_package(geom_path + '/',run,'geometry')
+    else:
+        sys.exit('The config file must have either a base_json or a geometry package specified.')
+    
+    if 'ventilation' in run.keys():
+        vent_path = batch_package_folder(packages,'ventilation')
+        vent_dict = json_package(vent_path + '/',run,'ventilation')
+        #move over the additional ventilation and infiltration inputs from vent package to base case
+        geom_dict["Ventilation"].update(vent_dict["Ventilation"])
+        geom_dict["Infiltration"].update(vent_dict["Infiltration"])
+    
+    if 'fabric' in run.keys():
+        fab_path = batch_package_folder(packages,'fabric')
+        fab_dict = json_package(fab_path + '/',run,'fabric')
+        #move thermal bridging into zones
+        geom_dict["Zone"]["zone 1"]["ThermalBridging"] = fab_dict["ThermalBridging"]
+        geom_dict["Zone"]["zone 2"]["ThermalBridging"] = fab_dict["ThermalBridging"]
+        
+        #move thermal properties of elements into each element within the zones
+        for i in geom_dict['Zone']:
+            for name, data in geom_dict['Zone'][i]["BuildingElement"].items():
+                if data["type"] == "BuildingElementOpaque" and data["pitch"] == 90: #walls
+                    data.update(fab_dict["wall"])
+                if data["type"] == "BuildingElementTransparent": #windows
+                    data.update(fab_dict["window"])
+                if data["type"] == "BuildingElementOpaque" and data["pitch"] == 0: #ceiling
+                    data.update(fab_dict["roof"])    
+                if data["type"] == "BuildingElementGround": #ground
+                    data.update(fab_dict["ground"])  
+                if 'door' in name and data["type"] == "BuildingElementOpaque": #door
+                    data.update(fab_dict["door"])
+                if data["type"] == "BuildingElementAdjacentZTC" and data["pitch"] == 90: #party walls
+                    data.update(fab_dict["party_wall"])
+    
+    if 'power' in run.keys():
+        power_path = batch_package_folder(packages,'power')
+        power_dict = json_package(power_path + '/',run,'power')
+        
+        #move lighting into zones
+        geom_dict["Zone"]["zone 1"]["Lighting"] = power_dict["Lighting"]
+        geom_dict["Zone"]["zone 2"]["Lighting"] = power_dict["Lighting"]
+        
+        geom_dict["OnSiteGeneration"] = power_dict["OnSiteGeneration"]
+    
+    all_data.update(geom_dict)
+    
+    other_packages = [
+        'assumptions',
+        'heating_system',
+        'hot_water',
+        'distribution',
+        'heat_pump',
+        'boiler',
+        'direct_electric',
+        'cooling',
+        'heat_network',
+        'storage_heaters'
+        ]
+    for package in run.keys():
+        if package in other_packages:
+            path = batch_package_folder(packages,package)
+            dict = json_package(path + '/',run,package)
+            if dict is not None:
+                all_data.update(dict)
     
     with open(filepath, 'w') as json_file:
         json.dump(all_data, json_file, indent=4)
