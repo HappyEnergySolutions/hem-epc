@@ -19,6 +19,12 @@ sys.path.append(os.path.abspath(src_path))
 # Local imports
 from read_weather_file import weather_data_to_dict
 from read_CIBSE_weather_file import CIBSE_weather_data_to_dict
+from wrappers.future_homes_standard.future_homes_standard import \
+    apply_fhs_preprocessing, apply_fhs_postprocessing
+from wrappers.future_homes_standard.future_homes_standard_notional import \
+    apply_fhs_not_preprocessing
+from wrappers.future_homes_standard.future_homes_standard_FEE import \
+    apply_fhs_FEE_preprocessing, apply_fhs_FEE_postprocessing
 import hem
 
 
@@ -113,8 +119,38 @@ def create_json(run, packages, filepath):
             if dict is not None:
                 all_data.update(dict)
     
+    if 'wrapper' in run.keys():
+        wrapper = run['wrapper']
+        options = [
+            "future-homes-standard",
+            "future-homes-standard-FEE",
+            "future-homes-standard-notA",
+            "future-homes-standard-notB",
+            "future-homes-standard-FEE-notA",
+            "future-homes-standard-FEE-notB",
+            ]
+        fhs_assumptions          = "future-homes-standard" == wrapper
+        fhs_FEE_assumptions      = "future-homes-standard-FEE" == wrapper
+        fhs_notA_assumptions     = "future-homes-standard-notA" == wrapper
+        fhs_notB_assumptions     = "future-homes-standard-notB" == wrapper
+        fhs_FEE_notA_assumptions = "future-homes-standard-FEE-notA" == wrapper
+        fhs_FEE_notB_assumptions = "future-homes-standard-FEE-notB" == wrapper
+        if wrapper not in options:
+            sys.exit(f'The wrapper {wrapper} is not an option.')
+        
+        if fhs_notA_assumptions or fhs_notB_assumptions \
+        or fhs_FEE_notA_assumptions or fhs_FEE_notB_assumptions:
+            all_data = apply_fhs_not_preprocessing(all_data, 
+                                                       fhs_notA_assumptions, 
+                                                       fhs_notB_assumptions,
+                                                       fhs_FEE_notA_assumptions,
+                                                       fhs_FEE_notB_assumptions)
+        if fhs_assumptions or fhs_notA_assumptions or fhs_notB_assumptions:
+            all_data = apply_fhs_preprocessing(all_data)
+        elif fhs_FEE_assumptions or fhs_FEE_notA_assumptions or fhs_FEE_notB_assumptions:
+            all_data = apply_fhs_FEE_preprocessing(all_data)
     with open(filepath, 'w') as json_file:
-        json.dump(all_data, json_file, indent=4)
+        json.dump(all_data, json_file, sort_keys=True, indent=4)
 
 
 def process_config(config_filepath,
@@ -136,36 +172,19 @@ def process_config(config_filepath,
         #get flags
         flag_options = [
             "preprocess-only",
-            "future-homes-standard",
-            "future-homes-standard-FEE",
-            "future-homes-standard-notA",
-            "future-homes-standard-notB",
-            "future-homes-standard-FEE-notA",
-            "future-homes-standard-FEE-notB",
             "heat-balance",
             "detailed-output-heating-cooling"
             ]
-        if inp_dict[run_name]["flags"] != None:
+        if "flags" in inp_dict[run_name].keys() \
+            and inp_dict[run_name]["flags"] != None:
             for flag in inp_dict[run_name]["flags"]:
                 preproc_only             = "preprocess-only" in inp_dict[run_name]["flags"]
-                fhs_assumptions          = "future-homes-standard" in inp_dict[run_name]["flags"]
-                fhs_FEE_assumptions      = "future-homes-standard-FEE" in inp_dict[run_name]["flags"]
-                fhs_notA_assumptions     = "future-homes-standard-notA" in inp_dict[run_name]["flags"]
-                fhs_notB_assumptions     = "future-homes-standard-notB" in inp_dict[run_name]["flags"]
-                fhs_FEE_notA_assumptions = "future-homes-standard-FEE-notA" in inp_dict[run_name]["flags"]
-                fhs_FEE_notB_assumptions = "future-homes-standard-FEE-notB" in inp_dict[run_name]["flags"]
                 heat_balance             = "heat-balance" in inp_dict[run_name]["flags"]
                 detailed_output_heating_cooling = "detailed-output-heating-cooling" in inp_dict[run_name]["flags"]
                 if flag not in flag_options:
                     sys.exit(f'the flag {flag} is not an option.')
         else:
             preproc_only             = False
-            fhs_assumptions          = False
-            fhs_FEE_assumptions      = False
-            fhs_notA_assumptions     = False
-            fhs_notB_assumptions     = False
-            fhs_FEE_notA_assumptions = False
-            fhs_FEE_notB_assumptions = False
             heat_balance             = False
             detailed_output_heating_cooling = False
         
@@ -173,14 +192,14 @@ def process_config(config_filepath,
             filepath,
             external_conditions_dict,
             preproc_only,
-            fhs_assumptions,
-            fhs_FEE_assumptions,
-            fhs_notA_assumptions,
-            fhs_notB_assumptions,
-            fhs_FEE_notA_assumptions,
-            fhs_FEE_notB_assumptions,
-            heat_balance,
-            detailed_output_heating_cooling,
+            fhs_assumptions = False,
+            fhs_FEE_assumptions = False,
+            fhs_notA_assumptions = False,
+            fhs_notB_assumptions = False,
+            fhs_FEE_notA_assumptions = False,
+            fhs_FEE_notB_assumptions = False,
+            heat_balance = heat_balance,
+            detailed_output_heating_cooling = detailed_output_heating_cooling,
             )
 
 if __name__ == '__main__':

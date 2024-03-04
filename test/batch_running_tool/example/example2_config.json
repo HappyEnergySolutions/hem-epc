@@ -1,6 +1,6 @@
 {
     "run_1": {
         "base_json":"ESPr_DE",
-        "flags": ["future-homes-standard"]
+        "wrapper":"future-homes-standard"
     }
 }
