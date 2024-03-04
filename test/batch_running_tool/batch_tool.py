@@ -45,6 +45,30 @@ def json_package(folder,run,variable):
                     
             return json_dict
 
+def merge_dicts(dict1, dict2):
+    for key, value in dict2.items():
+        if key in dict1:
+            if isinstance(value, dict) and isinstance(dict1[key], dict):
+                merge_dicts(dict1[key], value)
+            else:
+                dict1[key] = value
+        else:
+            dict1[key] = value
+    return dict1
+
+def generate_configs(dict_configs, current = {}, configs=[]):
+    #TODO create an accompanying description of each configuration
+    if not dict_configs:
+        configs.append(current)
+        return
+    
+    key, values = dict_configs.popitem()
+    for value in values:
+        new_current = current.copy()
+        new_current[key] = value
+        generate_configs(dict_configs.copy(), new_current, configs)
+    return configs
+
 def create_json(run, packages, filepath):
     #find the data from each package to merge all packages and create a JSON file
     all_data = {}
@@ -119,6 +143,7 @@ def create_json(run, packages, filepath):
             if dict is not None:
                 all_data.update(dict)
     
+    #create and overwrite any assumptions with given wrapper
     if 'wrapper' in run.keys():
         wrapper = run['wrapper']
         options = [
@@ -149,6 +174,20 @@ def create_json(run, packages, filepath):
             all_data = apply_fhs_preprocessing(all_data)
         elif fhs_FEE_assumptions or fhs_FEE_notA_assumptions or fhs_FEE_notB_assumptions:
             all_data = apply_fhs_FEE_preprocessing(all_data)
+    
+    #overwite wrapper assumptions with wrapper packages
+    wrapper_packages = [
+        'heating_schedule'
+        ]
+    
+    for wrapper_package in wrapper_packages:
+        if wrapper_package in run.keys():
+            path = batch_package_folder(packages,wrapper_package)
+            dict = json_package(path + '/',run,wrapper_package)
+            if dict is not None:
+                merge_dicts(all_data, dict)
+    
+    
     with open(filepath, 'w') as json_file:
         json.dump(all_data, json_file, sort_keys=True, indent=4)
 
@@ -163,44 +202,47 @@ def process_config(config_filepath,
         inp_dict = json.load(json_file)
     
     for run_name in inp_dict: #run through each variant specified in the config JSON file
-        print(run_name)
-        filepath = os.path.join(results_path, f"{run_name}.json")
-        
-        create_json(inp_dict[run_name], packages, filepath)
-        
-        #TODO wrappers shouldn't be specified in flags - they should be specified under the wrapper element
-        #get flags
-        flag_options = [
-            "preprocess-only",
-            "heat-balance",
-            "detailed-output-heating-cooling"
-            ]
-        if "flags" in inp_dict[run_name].keys() \
-            and inp_dict[run_name]["flags"] != None:
-            for flag in inp_dict[run_name]["flags"]:
-                preproc_only             = "preprocess-only" in inp_dict[run_name]["flags"]
-                heat_balance             = "heat-balance" in inp_dict[run_name]["flags"]
-                detailed_output_heating_cooling = "detailed-output-heating-cooling" in inp_dict[run_name]["flags"]
-                if flag not in flag_options:
-                    sys.exit(f'the flag {flag} is not an option.')
-        else:
-            preproc_only             = False
-            heat_balance             = False
-            detailed_output_heating_cooling = False
-        
-        hem.run_project(
-            filepath,
-            external_conditions_dict,
-            preproc_only,
-            fhs_assumptions = False,
-            fhs_FEE_assumptions = False,
-            fhs_notA_assumptions = False,
-            fhs_notB_assumptions = False,
-            fhs_FEE_notA_assumptions = False,
-            fhs_FEE_notB_assumptions = False,
-            heat_balance = heat_balance,
-            detailed_output_heating_cooling = detailed_output_heating_cooling,
-            )
+        config_count = 0
+        for run in generate_configs(inp_dict[run_name]):
+            f_name = f"{run_name}_{str(config_count)}"
+            print(f_name)
+            filepath = os.path.join(results_path, f"{f_name}.json")
+            create_json(run, packages, filepath)
+            config_count += 1
+            
+            #TODO wrappers shouldn't be specified in flags - they should be specified under the wrapper element
+            #get flags
+            flag_options = [
+                "preprocess-only",
+                "heat-balance",
+                "detailed-output-heating-cooling"
+                ]
+            if "flags" in inp_dict[run_name].keys() \
+                and inp_dict[run_name]["flags"] != None:
+                for flag in inp_dict[run_name]["flags"]:
+                    preproc_only             = "preprocess-only" in inp_dict[run_name]["flags"]
+                    heat_balance             = "heat-balance" in inp_dict[run_name]["flags"]
+                    detailed_output_heating_cooling = "detailed-output-heating-cooling" in inp_dict[run_name]["flags"]
+                    if flag not in flag_options:
+                        sys.exit(f'the flag {flag} is not an option.')
+            else:
+                preproc_only             = False
+                heat_balance             = False
+                detailed_output_heating_cooling = False
+            
+            hem.run_project(
+                filepath,
+                external_conditions_dict,
+                preproc_only,
+                fhs_assumptions = False,
+                fhs_FEE_assumptions = False,
+                fhs_notA_assumptions = False,
+                fhs_notB_assumptions = False,
+                fhs_FEE_notA_assumptions = False,
+                fhs_FEE_notB_assumptions = False,
+                heat_balance = heat_balance,
+                detailed_output_heating_cooling = detailed_output_heating_cooling,
+                )
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='HEM batch running tool')
