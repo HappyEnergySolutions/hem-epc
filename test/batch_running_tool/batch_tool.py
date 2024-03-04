@@ -9,6 +9,7 @@ import json
 import os
 import subprocess
 import argparse
+import pandas as pd
 
 # Add src folder to path so that packages can be imported into tests
 this_dir = os.getcwd()
@@ -34,16 +35,30 @@ def batch_package_folder(package,batch_package): #specifies which folder within 
             folder = os.path.join(package,r)
             return folder
     sys.exit(f'There is no relevant package folder for: {batch_package}')
-        
+
+
 def json_package(folder,run,variable):
     for f in os.listdir(folder):
-        elem = f.split('.')[0]
-        if run[variable] == elem: #identify the correct JSON file using the config JSON file
-            json_1= os.path.join(folder,f)
-            with open(json_1) as json_file:
-                json_dict = json.load(json_file)
-                    
-            return json_dict
+        if f.endswith('.json'):
+            elem = f.split('.')[0]
+            if run[variable] == elem: #identify the correct JSON file using the config JSON file
+                json_1= os.path.join(folder,f)
+                with open(json_1) as json_file:
+                    json_dict = json.load(json_file)
+                        
+                return json_dict
+
+
+def description_package(folder,package):
+    for f in os.listdir(folder):
+        if f.endswith('.txt'):
+            elem = f.split('.')[0]
+            if package == elem: #identify the correct JSON file using the config JSON file
+                txt_file = os.path.join(folder,f)
+                with open(txt_file) as file:
+                    description = file.read()
+                return description
+
 
 def merge_dicts(dict1, dict2):
     for key, value in dict2.items():
@@ -68,6 +83,18 @@ def generate_configs(dict_configs, current = {}, configs=[]):
         new_current[key] = value
         generate_configs(dict_configs.copy(), new_current, configs)
     return configs
+
+
+def collect_summary(packages_folder, run):
+    summary = {}
+    for package in run.keys():
+        if package == 'wrapper':
+            summary[package] = run[package]
+        else:
+            package_folder = os.path.join(packages_folder,package)
+            summary[package] = description_package(package_folder, run[package])
+    return summary
+
 
 def create_json(run, packages, filepath):
     #find the data from each package to merge all packages and create a JSON file
@@ -193,7 +220,7 @@ def create_json(run, packages, filepath):
 
 
 def process_config(config_filepath,
-                   packages,
+                   packages_path,
                    results_path,
                    external_conditions_dict,
                    ):
@@ -201,13 +228,17 @@ def process_config(config_filepath,
     with open(config_filepath) as json_file:
         inp_dict = json.load(json_file)
     
+    summary = {} # this dictionary will collect package descriptions for each run
     for run_name in inp_dict: #run through each variant specified in the config JSON file
         config_count = 0
         for run in generate_configs(inp_dict[run_name]):
             f_name = f"{run_name}_{str(config_count)}"
             print(f_name)
+            
+            summary[f_name] = collect_summary(packages_path, run)
+            
             filepath = os.path.join(results_path, f"{f_name}.json")
-            create_json(run, packages, filepath)
+            create_json(run, packages_path, filepath)
             config_count += 1
             
             #TODO wrappers shouldn't be specified in flags - they should be specified under the wrapper element
@@ -243,6 +274,14 @@ def process_config(config_filepath,
                 heat_balance = heat_balance,
                 detailed_output_heating_cooling = detailed_output_heating_cooling,
                 )
+    
+    #write summary to csv
+    directory_path, file_name = os.path.split(config_filepath)
+    summary_filename = file_name.split('.')[0]+'_summary.csv'
+    summary_filepath = os.path.join(directory_path,summary_filename)
+    df = pd.DataFrame(summary)
+    df.to_csv(summary_filepath, index=True)
+
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='HEM batch running tool')

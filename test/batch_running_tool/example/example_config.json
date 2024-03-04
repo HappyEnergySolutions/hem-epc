@@ -6,7 +6,7 @@
         "assumptions":["default"],
         "power":["PV_1"],
         "heating_system":["hp_no_wc"],
-        "distribution":["basecase"],
+        "distribution":["distribution_1"],
         "hot_water":["hot_water"],
         "heat_pump":["hp"]
     }

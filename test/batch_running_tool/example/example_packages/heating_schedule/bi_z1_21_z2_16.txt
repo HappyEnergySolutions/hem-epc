@@ -1,0 +1,1 @@
+bi_z1_21_z2_16: FHS wrapper bi-modal schedule but with living zone setpoint 21degC and rest of dwelling setpoint 16degC.
