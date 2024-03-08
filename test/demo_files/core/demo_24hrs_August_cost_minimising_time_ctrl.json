@@ -337,8 +337,8 @@
 					"r_f": 0.2,
 					"k_m": 19300,
 					"mass_distribution_class": "D",
-					"h_pi": 2.0,
-					"h_pe": 2.5,
+					"floor_type": "Slab_no_edge_insulation",
+					"thickness_walls": 0.2,
 					"perimeter": 16.0,
 					"psi_wall_floor_junc": 0.5
 				},

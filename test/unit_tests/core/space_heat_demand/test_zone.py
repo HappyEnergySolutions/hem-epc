@@ -110,7 +110,29 @@ class TestZone(unittest.TestCase):
         be_opaque_I = BuildingElementOpaque(20, 180, 0.60, 0.25, 19000.0, "I", 0, 0, 2, 10, ec)
         be_opaque_D = BuildingElementOpaque(26, 180, 0.55, 0.33, 16000.0, "D", 0, 0, 2, 10, ec)
         be_ZTC = BuildingElementAdjacentZTC(22.5, 135, 0.50, 18000.0, "E", ec)
-        be_ground = BuildingElementGround(25.0, 90, 1.33, 0.2, 17000.0, "IE", 2.2, 2.7, 20.0, 0.7, ec, self.simtime)
+        be_ground = BuildingElementGround(25.0,
+                                          90,
+                                          1.33,
+                                          0.2,
+                                          17000.0,
+                                          "IE",
+                                          'Suspended_floor',
+                                          edge_insulation=None,
+                                          h_upper=0.5,
+                                          u_f_s=None,
+                                          u_w=0.5,
+                                          area_per_perimeter_vent=0.01,
+                                          shield_fact_location='Sheltered',
+                                          d_we=0.3,
+                                          r_f_ins=7,
+                                          z_b=None,
+                                          r_w_b=None,
+                                          h_w=None,
+                                          perimeter=20.0,
+                                          psi_wall_floor_junc=0.7,
+                                          ext_cond=ec,
+                                          simulation_time=self.simtime,
+                                          )
         be_transparent = BuildingElementTransparent(90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, ec)
         be_ZTU = BuildingElementAdjacentZTU_Simple(30, 130, 0.50, 0.6, 18000.0, "E", ec)
 

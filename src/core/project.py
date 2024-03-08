@@ -382,6 +382,74 @@ class Project:
                     self.__external_conditions,
                     )
             elif building_element_type == 'BuildingElementGround':
+                if data['floor_type'] == 'Slab_no_edge_insulation':
+                    edge_insulation = None
+                    height_upper_surface = None
+                    thermal_transm_envi_base = None
+                    thermal_transm_walls = None
+                    area_per_perimeter_vent = None
+                    shield_fact_location = None
+                    thickness_walls = data['thickness_walls']
+                    thermal_resist_insul = None
+                    depth_basement_floor = None
+                    thermal_resist_walls_base = None
+                    height_basement_walls = None
+
+                elif data['floor_type'] == 'Slab_edge_insulation':
+                    edge_insulation = data['edge_insulation']
+                    height_upper_surface = None
+                    thermal_transm_envi_base = None
+                    thermal_transm_walls = None
+                    area_per_perimeter_vent = None
+                    shield_fact_location = None
+                    thickness_walls = data['thickness_walls']
+                    thermal_resist_insul = None
+                    depth_basement_floor = None
+                    thermal_resist_walls_base = None
+                    height_basement_walls = None
+
+                elif data['floor_type'] == 'Suspended_floor':
+                    edge_insulation = None
+                    height_upper_surface = data['height_upper_surface']
+                    thermal_transm_envi_base = None
+                    thermal_transm_walls = data['thermal_transm_walls']
+                    area_per_perimeter_vent = data['area_per_perimeter_vent']
+                    shield_fact_location = data['shield_fact_location']
+                    thickness_walls = data['thickness_walls']
+                    thermal_resist_insul = data['thermal_resist_insul']
+                    depth_basement_floor = None
+                    thermal_resist_walls_base = None
+                    height_basement_walls = None
+
+                elif data['floor_type'] == 'Heated_basement':
+                    edge_insulation = None
+                    height_upper_surface = None
+                    thermal_transm_envi_base = None
+                    thermal_transm_walls = None
+                    area_per_perimeter_vent = None
+                    shield_fact_location = None
+                    thickness_walls = data['thickness_walls']
+                    thermal_resist_insul = None
+                    depth_basement_floor = data['depth_basement_floor']
+                    thermal_resist_walls_base = data['thermal_resist_walls_base']
+                    height_basement_walls = None
+
+                elif data['floor_type'] == 'Unheated_basement':
+                    edge_insulation = None
+                    height_upper_surface = None
+                    thermal_transm_envi_base = data['thermal_transm_envi_base']
+                    thermal_transm_walls = data['thermal_transm_walls']
+                    area_per_perimeter_vent = None
+                    shield_fact_location = None
+                    thickness_walls = data['thickness_walls']
+                    thermal_resist_insul = None
+                    depth_basement_floor = data['depth_basement_floor']
+                    thermal_resist_walls_base = data['thermal_resist_walls_base']
+                    height_basement_walls = data['height_basement_walls']
+
+                else:
+                    sys.exit("Type of Floor ("+str(data['floor_type'])+") is not valid")
+
                 building_element = BuildingElementGround(
                     data['area'],
                     data['pitch'],
@@ -389,8 +457,18 @@ class Project:
                     data['r_f'],
                     data['k_m'],
                     data['mass_distribution_class'],
-                    data['h_pi'],
-                    data['h_pe'],
+                    data['floor_type'],
+                    edge_insulation,
+                    height_upper_surface,
+                    thermal_transm_envi_base,
+                    thermal_transm_walls,
+                    area_per_perimeter_vent ,
+                    shield_fact_location,
+                    thickness_walls,
+                    thermal_resist_insul,
+                    depth_basement_floor,
+                    thermal_resist_walls_base,
+                    height_basement_walls,
                     data['perimeter'],
                     data['psi_wall_floor_junc'],
                     self.__external_conditions,
