@@ -29,7 +29,52 @@ INTERNAL_HTC_WATER = 1500.0 # CIBSE Guide C, Table 3.32
 EXTERNAL_REFLECTIVE_HTC = 5.7 # low emissivity reflective surface, CIBSE Guide C, Table 3.25
 EXTERNAL_NONREFLECTIVE_HTC = 10.0 # high emissivity non-reflective surface, CIBSE Guide C, Table 3.25
 
-class Pipework:
+
+class Pipework_Simple:
+    """ An object to represent heat loss from pipework after flow has stopped """
+
+    def __init__(self, internal_diameter: float, length: float, contents: str):
+        """Construct a Pipework_Simple object
+
+        Arguments:
+        internal_diameter     -- internal diameter of the pipe, in m
+        length                -- length of pipe, in m
+        contents              -- whether the pipe is carrying air or water
+        """
+        self.__length: float = length
+        self.__internal_diameter: float = internal_diameter
+        self.__volume_litres: float \
+            = pi * (self.__internal_diameter/2) * (self.__internal_diameter/2) \
+            * self.__length * units.litres_per_cubic_metre
+
+        if contents == "water":
+            self.__contents_properties: material_properties.MaterialProperties \
+                = material_properties.WATER
+        else:
+            sys.exit("No properties available for specified pipe content (" + str(contents) + ")")
+
+    def volume_litres(self):
+        return self.__volume_litres
+
+    def cool_down_loss(self, inside_temp, outside_temp):
+        """Calculates the total heat loss from a full pipe from demand temp to ambient
+        temp in kWh
+
+        Arguments:
+        inside_temp   -- temperature of water (or air) inside the pipe, in degrees C
+        outside_temp  -- temperature outside the pipe, in degrees C
+        """
+        cool_down_loss: float \
+            = self.__contents_properties.volumetric_energy_content_kWh_per_litre(
+                inside_temp,
+                outside_temp,
+                ) \
+            * self.__volume_litres
+
+        return(cool_down_loss) # returns kWh
+
+
+class Pipework(Pipework_Simple):
     """ An object to represent steady state heat transfer in a hollow cyclinder (pipe)
     with radial heat flow. Method taken from 2021 ASHRAE Handbook, Section 4.4.2 """
 
@@ -45,11 +90,7 @@ class Pipework:
         reflective            -- whether the surface is reflective or not (boolean input)
         contents              -- whether the pipe is carrying air or water
         """
-        self.__length = length
-        self.__internal_diameter = internal_diameter
-        self.__volume_litres \
-            = pi * (self.__internal_diameter/2) * (self.__internal_diameter/2) \
-            * self.__length * units.litres_per_cubic_metre
+        super().__init__(internal_diameter, length, contents)
 
         """ Set the heat transfer coefficient inside the pipe, in W / m^2 K """
         if contents == 'air':
@@ -79,9 +120,6 @@ class Pipework:
         """ Calculate the external surface resistance, in K m / W  """
         self.__external_surface_resistance = 1.0 / (external_htc * pi * self.__D_insulation)
 
-    def volume_litres(self):
-        return self.__volume_litres
-
     def heat_loss(self, inside_temp, outside_temp):
         """" Return the heat loss from the pipe for the current timestep
 
@@ -93,7 +131,8 @@ class Pipework:
         total_resistance = self.__interior_surface_resistance + self.__insulation_resistance + self.__external_surface_resistance
 
         # Calculate the heat loss for the current timestep, in W
-        heat_loss = (inside_temp - outside_temp) / (total_resistance) * self.__length
+        heat_loss \
+            = (inside_temp - outside_temp) / (total_resistance) * self._Pipework_Simple__length
 
         return heat_loss
 
@@ -107,21 +146,16 @@ class Pipework:
         """
         heat_loss_kWh = (units.seconds_per_hour * self.heat_loss(inside_temp, outside_temp)) / units.W_per_kW # heat loss for the one hour timestep in kWh
 
-        temp_drop = min((heat_loss_kWh * units.J_per_kWh) / (material_properties.WATER.volumetric_heat_capacity() * self.__volume_litres),
-                        inside_temp - outside_temp)  # Q = C m ∆t
+        temp_drop: float \
+            = min(
+                ( ( heat_loss_kWh * units.J_per_kWh ) \
+                / ( self._Pipework_Simple__contents_properties.volumetric_heat_capacity() 
+                  * self.volume_litres()
+                  )
+                ),
+                inside_temp - outside_temp,
+                )  # Q = C m ∆t
         # temperature cannot drop below outside temperature
 
         return(temp_drop) # returns DegC
-
-    def cool_down_loss(self, inside_temp, outside_temp):
-        """Calculates the total heat loss from a full pipe from demand temp to ambient
-        temp in kWh
-
-        Arguments:
-        inside_temp   -- temperature of water (or air) inside the pipe, in degrees C
-        outside_temp  -- temperature outside the pipe, in degrees C
-        """
-        cool_down_loss = (material_properties.WATER.volumetric_energy_content_kWh_per_litre(inside_temp, outside_temp) * self.__volume_litres)
-
-        return(cool_down_loss) # returns kWh
 

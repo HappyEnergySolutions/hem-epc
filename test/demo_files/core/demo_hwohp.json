@@ -170,21 +170,11 @@
 	"Distribution": {
 		"internal": {
 			"internal_diameter_mm": 25,
-			"external_diameter_mm": 27,
-			"length": 8.0,
-			"insulation_thermal_conductivity": 0.035,
-			"insulation_thickness_mm": 38,
-			"surface_reflectivity": false,
-			"pipe_contents": "water"
+			"length": 8.0
 		},
 		"external": {
 			"internal_diameter_mm": 25,
-			"external_diameter_mm": 27,
-			"length": 8.0,
-			"insulation_thermal_conductivity": 0.035,
-			"insulation_thickness_mm": 38,
-			"surface_reflectivity": false,
-			"pipe_contents": "water"
+			"length": 8.0
 		}
 	},
 	"Events": {

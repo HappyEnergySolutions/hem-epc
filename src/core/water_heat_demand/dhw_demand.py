@@ -8,7 +8,7 @@ This module contains the hot water demand calculations.
 import sys
 
 # Local imports
-from core.pipework import Pipework
+from core.pipework import Pipework_Simple
 import core.units as units
 import core.water_heat_demand.misc as misc
 from core.water_heat_demand.shower import MixerShower, InstantElecShower
@@ -103,15 +103,12 @@ class DHWDemand:
             # Calculate average length of pipework between HW system and tapping point
             length_average = data["length"] / total_no_of_hot_water_tapping_points
 
-            pipework = Pipework(
+            pipework = Pipework_Simple(
                 data["internal_diameter_mm"] / units.mm_per_m,
-                data["external_diameter_mm"] / units.mm_per_m,
                 length_average,
-                data["insulation_thermal_conductivity"],
-                data["insulation_thickness_mm"] / units.mm_per_m,
-                data["surface_reflectivity"],
-                data["pipe_contents"])
-                
+                "water",
+                )
+
             return(pipework)
 
         self.__hw_distribution_pipework = {}
