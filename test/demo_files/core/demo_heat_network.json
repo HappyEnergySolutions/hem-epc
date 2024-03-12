@@ -81,15 +81,15 @@
 			}
 		}
 	},
+	"HotWaterSource": {
+		"hw cylinder": {
+			"type": "HIU",
+			"ColdWaterSource": "mains water",
+			"HeatSourceWet": "HeatNetwork",
+			"Control": "hw timer"
+			}
+	},
 	"HotWaterDemand": {
-		"HotWaterSource": {
-			"hw cylinder": {
-				"type": "HIU",
-				"ColdWaterSource": "mains water",
-				"HeatSourceWet": "HeatNetwork",
-				"Control": "hw timer"
-				}
-		},
 		"Shower": {
 			"mixer": {
 				"type": "MixerShower",
@@ -123,7 +123,7 @@
 				"insulation_thickness_mm": 38,
 				"surface_reflectivity": false,
 				"pipe_contents": "water"
-			},
+			}
 		}
 	},
 	"Events": {

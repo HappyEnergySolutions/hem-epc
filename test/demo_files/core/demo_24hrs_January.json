@@ -152,7 +152,7 @@
 				"flowrate": 8.0,
 				"ColdWaterSource": "mains water"
 			}
-		}
+		},
 		"Distribution": {
 			"internal": {
 				"internal_diameter_mm": 25,
