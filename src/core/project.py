@@ -362,7 +362,7 @@ class Project:
             self.__energy_supplies,
             self.__event_schedules,
             )
- 
+
         def dict_to_building_element(name, data):
             building_element_type = data['type']
 
