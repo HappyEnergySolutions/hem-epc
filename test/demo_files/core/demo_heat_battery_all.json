@@ -136,7 +136,6 @@
 					"type": "HeatSourceWet",
 					"name": "heatBattery1",
 					"temp_flow_limit_upper": 65,
-					"ColdWaterSource": "mains water",
 					"EnergySupply": "mains elec",
 					"Control": "hw timer",
 					"temp_return": 60,

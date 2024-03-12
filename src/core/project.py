@@ -741,7 +741,7 @@ class Project:
             for name, data in proj_dict['HeatSourceWet'].items():
                 self.__heat_sources_wet[name] = dict_to_heat_source_wet(name, data)
 
-        def dict_to_heat_source(name, data, temp_setpoint):
+        def dict_to_heat_source(name, data, cold_water_source, temp_setpoint):
             """ Parse dictionary of heat source data and return approprate heat source object """
             if 'Control' in data.keys():
                 ctrl = self.__controls[data['Control']]
@@ -788,7 +788,6 @@ class Project:
                     )
                 
             elif heat_source_type == 'HeatSourceWet':
-                cold_water_source = self.__cold_water_sources[data['ColdWaterSource']]
                 energy_supply_conn_name = data['name'] + '_water_heating'
 
                 heat_source_wet = self.__heat_sources_wet[data['name']]
@@ -883,6 +882,7 @@ class Project:
                     heat_source, conn_name = dict_to_heat_source(
                         heat_source_name,
                         heat_source_data,
+                        cold_water_source,
                         data['setpoint_temp'],
                         )
                     heat_source_dict[heat_source] = heat_source_data['heater_position'], \
