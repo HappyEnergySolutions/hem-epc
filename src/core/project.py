@@ -335,19 +335,34 @@ class Project:
         if proj_dict['HotWaterSource']['hw cylinder']['type'] == 'PointOfUse':
             hw_pipework_dict = {}
         else:
-            hw_pipework_dict = proj_dict['Distribution']
+            hw_pipework_dict = proj_dict['HotWaterDemand']['Distribution']
+
+        if 'Bath' in proj_dict['HotWaterDemand']:
+            baths = proj_dict['HotWaterDemand']['Bath']
+        else:
+            baths = {}
+
+        if 'Shower' in proj_dict['HotWaterDemand']:
+            showers = proj_dict['HotWaterDemand']['Shower']
+        else:
+            showers = {}
+
+        if 'Other' in proj_dict['HotWaterDemand']:
+            others = proj_dict['HotWaterDemand']['Other']
+        else:
+            others = {}
 
         self.__dhw_demand = DHWDemand(
-            proj_dict['Shower'],
-            proj_dict['Bath'],
-            proj_dict['Other'],
+            showers,
+            baths,
+            others,
             hw_pipework_dict,
             self.__cold_water_sources,
             self.__wwhrs,
             self.__energy_supplies,
             self.__event_schedules,
             )
- 
+
         def dict_to_building_element(name, data):
             building_element_type = data['type']
 

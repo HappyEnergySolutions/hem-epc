@@ -145,50 +145,52 @@
 			}
 		}
 	},
-	"Shower": {
-		"mixer": {
-			"type": "MixerShower",
-			"flowrate": 8.0,
-			"ColdWaterSource": "mains water"
+	"HotWaterDemand": {
+		"Shower": {
+			"mixer": {
+				"type": "MixerShower",
+				"flowrate": 8.0,
+				"ColdWaterSource": "mains water"
+			},
+			"IES": {
+				"type": "InstantElecShower",
+				"rated_power": 9.0,
+				"ColdWaterSource": "mains water",
+				"EnergySupply": "mains elec"
+			}
 		},
-		"IES": {
-			"type": "InstantElecShower",
-			"rated_power": 9.0,
-			"ColdWaterSource": "mains water",
-			"EnergySupply": "mains elec"
-		}
-	},
-	"Bath": {
-		"medium": {
-			"size": 100,
-			"ColdWaterSource": "mains water",
-			"flowrate": 8.0
-		}
-	},
-	"Other": {
-		"other": {
-			"flowrate": 8.0,
-			"ColdWaterSource": "mains water"
-		}
-	},
-	"Distribution": {
-		"internal": {
-			"internal_diameter_mm": 25,
-			"external_diameter_mm": 27,
-			"length": 8.0,
-			"insulation_thermal_conductivity": 0.035,
-			"insulation_thickness_mm": 38,
-			"surface_reflectivity": false,
-			"pipe_contents": "water"
+		"Bath": {
+			"medium": {
+				"size": 100,
+				"ColdWaterSource": "mains water",
+				"flowrate": 8.0
+			}
 		},
-		"external": {
-			"internal_diameter_mm": 25,
-			"external_diameter_mm": 27,
-			"length": 8.0,
-			"insulation_thermal_conductivity": 0.035,
-			"insulation_thickness_mm": 38,
-			"surface_reflectivity": false,
-			"pipe_contents": "water"
+		"Other": {
+			"other": {
+				"flowrate": 8.0,
+				"ColdWaterSource": "mains water"
+			}
+		},
+		"Distribution": {
+			"internal": {
+				"internal_diameter_mm": 25,
+				"external_diameter_mm": 27,
+				"length": 8.0,
+				"insulation_thermal_conductivity": 0.035,
+				"insulation_thickness_mm": 38,
+				"surface_reflectivity": false,
+				"pipe_contents": "water"
+			},
+			"external": {
+				"internal_diameter_mm": 25,
+				"external_diameter_mm": 27,
+				"length": 8.0,
+				"insulation_thermal_conductivity": 0.035,
+				"insulation_thickness_mm": 38,
+				"surface_reflectivity": false,
+				"pipe_contents": "water"
+			}
 		}
 	},
 	"Events": {

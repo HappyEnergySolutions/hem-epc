@@ -145,45 +145,47 @@
 			}
 		}
 	},
-	"Shower": {
-		"mixer": {
-			"type": "MixerShower",
-			"flowrate": 8.0,
-			"ColdWaterSource": "header tank",
-			"WWHRS": "Waste Water Heat Recovery System"
-		}
-	},
-	"Bath": {
-		"medium": {
-			"size": 100,
-			"ColdWaterSource": "header tank",
-			"flowrate": 8.0
-		}
-	},
-	"Other": {
-		"other": {
-			"flowrate": 8.0,
-			"ColdWaterSource": "header tank"
-		}
-	},
-	"Distribution": {
-		"internal": {
-			"internal_diameter_mm": 25,
-			"external_diameter_mm": 27,
-			"length": 8.0,
-			"insulation_thermal_conductivity": 0.035,
-			"insulation_thickness_mm": 38,
-			"surface_reflectivity": false,
-			"pipe_contents": "water"
+	"HotWaterDemand": {
+		"Shower": {
+			"mixer": {
+				"type": "MixerShower",
+				"flowrate": 8.0,
+				"ColdWaterSource": "header tank",
+				"WWHRS": "Waste Water Heat Recovery System"
+			}
 		},
-		"external": {
-			"internal_diameter_mm": 25,
-			"external_diameter_mm": 27,
-			"length": 8.0,
-			"insulation_thermal_conductivity": 0.035,
-			"insulation_thickness_mm": 38,
-			"surface_reflectivity": false,
-			"pipe_contents": "water"
+		"Bath": {
+			"medium": {
+				"size": 100,
+				"ColdWaterSource": "header tank",
+				"flowrate": 8.0
+			}
+		},
+		"Other": {
+			"other": {
+				"flowrate": 8.0,
+				"ColdWaterSource": "header tank"
+			}
+		},
+		"Distribution": {
+			"internal": {
+				"internal_diameter_mm": 25,
+				"external_diameter_mm": 27,
+				"length": 8.0,
+				"insulation_thermal_conductivity": 0.035,
+				"insulation_thickness_mm": 38,
+				"surface_reflectivity": false,
+				"pipe_contents": "water"
+			},
+			"external": {
+				"internal_diameter_mm": 25,
+				"external_diameter_mm": 27,
+				"length": 8.0,
+				"insulation_thermal_conductivity": 0.035,
+				"insulation_thickness_mm": 38,
+				"surface_reflectivity": false,
+				"pipe_contents": "water"
+			}
 		}
 	},
 	"Events": {
