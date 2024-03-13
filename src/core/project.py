@@ -104,7 +104,7 @@ class Project:
             dir_beam_conversion = False
 
         def convert_shading(shading_segments):
-        """ Function to convert orientation from -180 to +180 (anticlockwise) to 0-360 (clockwise) """
+            """ Function to convert orientation from -180 to +180 (anticlockwise) to 0-360 (clockwise) """
             for element in shading_segments:
                 element["start"] = self.__init_orientation(element["start"])
                 element["end"] = self.__init_orientation(element["end"])
