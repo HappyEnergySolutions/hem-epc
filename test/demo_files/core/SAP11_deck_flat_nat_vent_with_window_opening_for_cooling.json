@@ -8957,11 +8957,15 @@
 	"Window_Opening_For_Cooling": {
 		"equivalent_area": 3.0
 	},
+	
+	"General": {
+	    "storeys_in_building": 2,
+	    "storey_of_dwelling": 1,
+	    "build_type": "flat"
+    },
+	
 	"Infiltration": {
-		"storeys_in_building": 2,
-		"storey_of_dwelling": 1,
-		"shelter": "normal",
-		"build_type": "flat",
+	    "shelter": "normal",
 		"test_result": 4.0,
 		"test_type": "50Pa",
 		"env_area": 111.94,
