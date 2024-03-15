@@ -1099,8 +1099,14 @@ class ExternalConditions:
 
         current_hour = self.__simulation_time.current_hour()
         azimuth = self.__solar_azimuth_angle[current_hour]
-
+        
+        previous_segment_end = None
         for segment in self.__shading_segments:
+            if previous_segment_end != None and previous_segment_end != segment["start"]: 
+                sys.exit("Error: No gaps between segments allowed")
+            previous_segment_end = segment["end"]
+            if segment["end"] <= segment["start"]:
+                sys.exit("Error: End orientation is less than the start orientation. Check shading inputs")
             if (azimuth < segment["start"] and azimuth > segment["end"]):
                 return segment
         #if not exited function yet then segment has not been found and there
