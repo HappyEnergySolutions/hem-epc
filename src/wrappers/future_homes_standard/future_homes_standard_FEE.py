@@ -78,13 +78,13 @@ def apply_fhs_FEE_preprocessing(project_dict):
         'surface_reflectivity': False,
         'pipe_contents': 'water'
         }
-    project_dict['Distribution'] = {
+    project_dict['HotWaterDemand']['Distribution'] = {
         'internal': pipework_none,
         'external': pipework_none,
         }
 
     # One 9.3 kW InstantElecShower, one bath
-    project_dict['Shower'] = {
+    project_dict['HotWaterDemand']['Shower'] = {
         'IES_for_FEE_calc': {
             'type': 'InstantElecShower',
             'rated_power': 9.3,
@@ -92,7 +92,7 @@ def apply_fhs_FEE_preprocessing(project_dict):
             'ColdWaterSource': cold_water_source_name,
             }
         }
-    project_dict['Bath'] = {
+    project_dict['HotWaterDemand']['Bath'] = {
         'bath for FEE calc': {
             'size': 73,
             'ColdWaterSource': cold_water_source_name,
