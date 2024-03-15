@@ -103,6 +103,13 @@ class Project:
         else:
             dir_beam_conversion = False
 
+        def convert_shading(shading_segments):
+            """ Function to convert orientation from -180 to +180 (anticlockwise) to 0-360 (clockwise) """
+            for element in shading_segments:
+                element["start"] = self.__init_orientation(element["start"])
+                element["end"] = self.__init_orientation(element["end"])
+            return shading_segments
+
         self.__external_conditions = ExternalConditions(
             self.__simtime,
             proj_dict['ExternalConditions']['air_temperatures'],
@@ -120,7 +127,7 @@ class Project:
             None, #proj_dict['ExternalConditions']['daylight_savings'],
             None, #proj_dict['ExternalConditions']['leap_day_included'],
             dir_beam_conversion,
-            proj_dict['ExternalConditions']['shading_segments'],
+            convert_shading(proj_dict['ExternalConditions']['shading_segments']),
             )
 
         if 'flat' in proj_dict['General']['build_type']:
@@ -181,7 +188,7 @@ class Project:
 
             if 'diverter' in data:
                 diverters[name] = data['diverter']
-
+                
         self.__internal_gains = {}
         if 'InternalGains' in proj_dict:
             for name, data in proj_dict['InternalGains'].items():
