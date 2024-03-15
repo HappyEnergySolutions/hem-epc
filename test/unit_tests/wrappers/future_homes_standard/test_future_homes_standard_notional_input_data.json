@@ -19,6 +19,7 @@
 				"shading": [
 					{"type": "obstacle", "height": 10.5, "distance": 12}
 				]
+			},
 			{"number": 5, "start360": 180, "end360": 225},
 			{"number": 6, "start360": 225, "end360": 270},
 			{"number": 7, "start360": 270, "end360": 315},
