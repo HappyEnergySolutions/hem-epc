@@ -1105,7 +1105,7 @@ class ExternalConditions:
             if previous_segment_end != None and previous_segment_end != segment["start"]: 
                 sys.exit("Error: No gaps between segments allowed")
             previous_segment_end = segment["end"]
-            if segment["end"] <= segment["start"]:
+            if segment["end"] > segment["start"]:
                 sys.exit("Error: End orientation is less than the start orientation. Check shading inputs")
             if (azimuth < segment["start"] and azimuth > segment["end"]):
                 return segment
