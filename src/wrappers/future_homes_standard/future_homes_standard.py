@@ -17,6 +17,7 @@ from cmath import log
 import numpy as np
 from wrappers.future_homes_standard.FHS_HW_events import HW_event_adjust_allocate, HW_events_generator
 from wrappers.future_homes_standard.FHS_appliance import FHS_appliance
+from core.units import W_per_kW, days_per_year
 this_directory = os.path.dirname(os.path.relpath(__file__))
 FHSEMISFACTORS =  os.path.join(this_directory, "FHS_emisPEfactors_07-06-2023.csv")
 emis_factor_name = 'Emissions Factor kgCO2e/kWh'
@@ -773,26 +774,11 @@ def create_lighting_gains(project_dict, TFA, N_occupants):
         }
     }
 
-def annual_cooking(project_dict, TFA, N_occupants):
+def annual_cooking(project_dict, TFA, N_occupants, cookingfuels):
     EC1elec = 0
     EC1gas = 0
     EC2elec = 0
     EC2gas = 0
-    '''
-    check for gas and/or electric cooking. Remove any existing objects
-    so that we can add our own (just one for gas and one for elec)
-    '''
-    cookingenergysupplies = []
-    for item in list(project_dict["ApplianceGains"]):
-        if project_dict["ApplianceGains"][item]["type"]=="cooking":
-            cookingenergysupplies.append(project_dict["ApplianceGains"][item]["EnergySupply"])
-            project_dict["ApplianceGains"].pop(item)
-
-    #From the cooking energy supplies, need to find the associated fuel they use
-    cookingfuels=[]
-    for item in cookingenergysupplies:
-        fuel_type = project_dict["EnergySupply"][item]["fuel"]
-        cookingfuels.append(fuel_type)
 
     if "electricity" in cookingfuels and "mains_gas" in cookingfuels:
         EC1elec = 86
@@ -819,7 +805,23 @@ def annual_cooking(project_dict, TFA, N_occupants):
 
 def create_cooking_gains(project_dict, TFA, N_occupants):
     
-    annual_cooking_elec_kWh, annual_cooking_gas_kWh = annual_cooking(project_dict, TFA, N_occupants)
+    '''
+    check for gas and/or electric cooking. Remove any existing objects
+    so that we can add our own (just one for gas and one for elec)
+    '''
+    cookingenergysupplies = []
+    for item in list(project_dict["ApplianceGains"]):
+        if project_dict["ApplianceGains"][item]["type"]=="cooking":
+            cookingenergysupplies.append(project_dict["ApplianceGains"][item]["EnergySupply"])
+            project_dict["ApplianceGains"].pop(item)
+    
+    #From the cooking energy supplies, need to find the associated fuel they use
+    cookingfuels=[]
+    for item in cookingenergysupplies:
+        fuel_type = project_dict["EnergySupply"][item]["fuel"]
+        cookingfuels.append(fuel_type)
+    
+    annual_cooking_elec_kWh, annual_cooking_gas_kWh = annual_cooking(project_dict, TFA, N_occupants, cookingfuels)
     
     cooking_profile_fhs = [
         0.001192419, 0.000825857, 0.000737298, 0.000569196,
@@ -990,10 +992,6 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
         }
     }
     
-    
-    #add any missing required appliances to the assessment
-    gains_scheds = {}
-    appliances = []
     defaults  = { 
         "Otherdevices": {
             "kWh_per_annum": 100 + 200 * N_occupants
@@ -1011,6 +1009,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
             "kWh_per_annum" : 223.0
         }
     }
+    
     if "Appliances" not in project_dict.keys():
         project_dict.update({"Appliances": defaults})
     else:
@@ -1018,6 +1017,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
             if appliancename not in project_dict["Appliances"].keys():
                 project_dict["Appliances"].update({appliancename:defaults[appliancename]})
     
+        #add any missing required appliances to the assessment
+
     #loop through appliances in the assessment.
     for appliancename in project_dict["Appliances"]:
         print(appliancename)
@@ -1032,18 +1033,13 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
                                         appliancemap[appliancename]["standby"],
                                         appliancemap[appliancename]["gains_frac"],
                                         appliancemap[appliancename]['prof'])
-            appliances.append(app)
-            #eventlist, schedule = app.build_sched(appliancemap[appliancename]['prof'])
-            #gains_scheds.update({appliancename:app.flatschedule})
-            
-            
             project_dict['ApplianceGains'][appliancename] = {
                 "type": appliancename,
                 "EnergySupply": energysupplyname_electricity,
                 "start_day": 0,
                 "time_series_step": 1,
-                #TODO - engine applies gains fraction, dont preapply it
-                "gains_fraction": 1.0, #app.gains_frac
+                #engine applies gains fraction, dont preapply it
+                "gains_fraction": app.gains_frac,
                 #TODO - dont need both of these, input should be as events for load shifting
                 "schedule": {
                     #watts
@@ -1051,56 +1047,24 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
                 },
                 "Events": app.eventlist
             }
-            #project_dict["Events"][appliancename][appliancename] = app.flatschedule
             
         elif "kWh_per_annum" in project_dict["Appliances"][appliancename]:
-            gains_scheds.update({appliancename:[1000 * frac * project_dict["Appliances"][appliancename]["kWh_per_annum"] * appliancemap[appliancename]["gains_frac"] / (365)
-                                  for frac in flatEFUSprofile]})
-            #print(sum(gains_scheds[appliancename]) / 1000)
+            flatschedule = [W_per_kW /days_per_year * frac * project_dict["Appliances"][appliancename]["kWh_per_annum"] for frac in flatEFUSprofile]
+            project_dict['ApplianceGains'][appliancename] = {
+                "type": appliancename,
+                "EnergySupply": energysupplyname_electricity,
+                "start_day": 0,
+                "time_series_step": 1,
+                #engine applies gains fraction, dont preapply it
+                "gains_fraction": app.gains_frac,
+                #TODO - dont need both of these, input should be as events for load shifting
+                "schedule": {
+                    #watts
+                    "main": app.flatschedule
+                },
+                "Events": app.eventlist
+            }
     
-    
-    main_sched =[0 for x in range(len(flatEFUSprofile))]
-    testout = []
-    for sched in gains_scheds:
-        print(sched)
-        #print(len(gains_scheds[sched]))
-        main_sched = [x + y for x,y in zip(main_sched, gains_scheds[sched])]
-        testout.append(gains_scheds[sched])
-    #print(testout)
-    testout_T = list(map(list,zip(*testout)))
-    with open("schedulestestout.csv", 'w', newline = '') as testf:
-        wr = csv.writer(testf)
-        wr.writerows(testout_T)
-    #print(list(zip(*gains_scheds.items())))
-    #print(main_sched)
-    
-    #new relation based on analysis of EFUS 2017 monitoring data,
-    #same modelling approach as sap2012
-    EA_annual_kWh = 145 * (TFA * N_occupants) ** 0.49
-    
-    #value is lower partly because we have set gains fractions lower for 2 big sources.
-    print(sum(main_sched) / 1000)
-    print(EA_annual_kWh * 0.7)
-    appliance_gains_W = []
-    for monthly_profile in avg_monthly_hr_profiles:
-        appliance_gains_W.append([1000 * EA_annual_kWh * frac / 365
-                                  for frac in monthly_profile])
-    '''
-    project_dict['ApplianceGains'][appl_obj_name] = {
-        "type": "appliances",
-        "EnergySupply": energysupplyname_electricity,
-        "start_day": 0,
-        "time_series_step": 1,
-        # Internal gains are reduced from washer/dryers and dishwasher waste heat losses. 
-        # Assume 70% of their heat is lost as waste heat in waste water or vented hot air, 
-        # or 30% of total appliance energy, leaving 70% appliance gains fraction
-        "gains_fraction": 0.7,
-        "schedule": {
-            #watts
-            "main": main_sched
-        }
-    }
-    '''
     
 # check whether the shower flowrate is not less than the minimum allowed    
 def check_shower_flowrate(project_dict):

@@ -17,13 +17,12 @@ class FHS_appliance:
             self.seed = seed
             self.annual_expected_uses = util_unit * annual_use_per_unit
             #deduct durations of uses from standby power consumption (should only have small effect)
-            self.annual_expected_gains = (self.annual_expected_uses * op_kWh 
+            self.annual_expected_demand = (self.annual_expected_uses * op_kWh 
                                           + standby_W * 
                                           (hours_per_day * days_per_year
                                             - self.annual_expected_uses * event_duration)
-                                           / W_per_kW)\
-                                         * gains_frac
-            print(self.annual_expected_gains)
+                                           / W_per_kW)
+            print(self.annual_expected_demand)
             self.op_kWh = op_kWh
             self.event_duration = event_duration
             self.standby_W = standby_W
@@ -38,50 +37,48 @@ class FHS_appliance:
             events = appliance_rng.poisson([(x * self.annual_expected_uses / days_per_year) for x in flatprofile], len(flatprofile))
             #adjustment in overall event size for random variation
             
-            Fappliance = ((sum(events) * self.op_kWh
+            Fappliance = (sum(events) * self.op_kWh
                           + self.standby_W * 
                           (hours_per_day * days_per_year 
                            - sum(events) * self.event_duration)
                           / W_per_kW)\
-                          * self.gains_frac)\
-                          / self.annual_expected_gains
+                          / self.annual_expected_demand
             print("fapp", Fappliance)
-            #Fappliance = sum(events) / self.annual_expected_uses
-            Fappliance = 1
-            #need to convolve this schedule with duration?
-            #or just return list of events
-            gain_W_event = (W_per_kW / self.event_duration * self.op_kWh + self.standby_W)* self.gains_frac / Fappliance
+            
+            demand_W_event = (W_per_kW / self.event_duration * self.op_kWh) / Fappliance
             eventlist = []
             sched = [0 for x in range(len(flatprofile))]
             chek = 0
             for step, num_events in enumerate(events):
                 startoffset = appliance_rng.random()
                 for e in range(num_events):
-                    startoffset += e * self.event_duration
+                    
                     #step will depend on timestep of flatprofile, always hourly so no adjustment
                     eventlist.append({"start": step + startoffset,
                                       "duration": self.event_duration,
-                                      "gain_W": gain_W_event})
-                    chek += gain_W_event * self.event_duration /1000
+                                      "gain_W": demand_W_event})
+                    chek += demand_W_event * self.event_duration /1000
                     #create hourly profile by spreading events over a number of steps in the schedule
                     #depending on their length
                     convolution = 0.0
                     while convolution < self.event_duration:
                         segment = min(math.ceil(startoffset) - startoffset, self.event_duration - convolution)
-                        sched[(step + math.floor(startoffset + convolution)) % len(sched)] += gain_W_event * segment
+                        sched[(step + math.floor(startoffset + convolution)) % len(sched)] += demand_W_event * segment
                         convolution += segment
-            
+                    
+                    startoffset += e * self.event_duration
+                    
             print("sched sum", sum(sched) /1000)
+            #add in standby power during any time the appliance is not being used
             for i,step in enumerate(sched):
-                if step < gain_W_event:
-                    sched[i] += self.standby_W * (1 - step / gain_W_event) / Fappliance
+                if step < demand_W_event:
+                    sched[i] += self.standby_W / Fappliance * (1 - step / demand_W_event)
             print("sched sum", sum(sched) /1000)
             print(chek + (self.standby_W * 
                           (hours_per_day * days_per_year 
-                           - sum(events) * self.event_duration)
-                          / W_per_kW\
-                          * self.gains_frac))
+                           - sum(events) * self.event_duration) /Fappliance
+                          / W_per_kW))
+            #these values should both agree exactly with expected gain - minor disagreement? why?
+            #maybe best avoided by calculating + applying the correction factor at the end instead of early
             return eventlist, sched
-            #want the sum of the profiles to match the efus profile
-            #determine for each appliance if use is uniform or or approx occupancy based?
-            #guess even fridges use more around times they are opened regularly so all follow same profile for now
+        
