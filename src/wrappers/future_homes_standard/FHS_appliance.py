@@ -22,7 +22,6 @@ class FHS_appliance:
                                           (hours_per_day * days_per_year
                                             - self.annual_expected_uses * event_duration)
                                            / W_per_kW)
-            print(self.annual_expected_demand)
             self.op_kWh = op_kWh
             self.event_duration = event_duration
             self.standby_W = standby_W
@@ -43,7 +42,6 @@ class FHS_appliance:
                            - sum(events) * self.event_duration)
                           / W_per_kW)\
                           / self.annual_expected_demand
-            print("fapp", Fappliance)
             
             demand_W_event = (W_per_kW / self.event_duration * self.op_kWh) / Fappliance
             eventlist = []
@@ -68,16 +66,11 @@ class FHS_appliance:
                     
                     startoffset += e * self.event_duration
                     
-            print("sched sum", sum(sched) /1000)
             #add in standby power during any time the appliance is not being used
             for i,step in enumerate(sched):
                 if step < demand_W_event:
                     sched[i] += self.standby_W / Fappliance * (1 - step / demand_W_event)
-            print("sched sum", sum(sched) /1000)
-            print(chek + (self.standby_W * 
-                          (hours_per_day * days_per_year 
-                           - sum(events) * self.event_duration) /Fappliance
-                          / W_per_kW))
+
             #these values should both agree exactly with expected gain - minor disagreement? why?
             #maybe best avoided by calculating + applying the correction factor at the end instead of early
             return eventlist, sched
