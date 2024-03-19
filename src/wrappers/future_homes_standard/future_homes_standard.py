@@ -928,7 +928,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
 def check_shower_flowrate(project_dict):
     
     MIN_FLOWRATE = 8.0 # minimum flow allowed. Return False if below minimum.
-    showers = project_dict['Shower']
+    showers = project_dict['HotWaterDemand']['Shower']
   
     for name, shower in showers.items():
         if 'flowrate' in shower:
@@ -1021,7 +1021,7 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
             eventstart = event["time"]
             duration = durationfunc(event)
                 
-            if not (name in project_dict["Shower"] and project_dict["Shower"][name]["type"] == "InstantElecShower"):
+            if not (name in project_dict['HotWaterDemand']["Shower"] and project_dict['HotWaterDemand']["Shower"][name]["type"] == "InstantElecShower"):
                 #IES can overlap with anything so ignore them entirely
                 #TODO - implies 2 uses of the same IES may overlap, could check them separately
                 HWeventgen.overlap_check(hrlyevents, ["Shower", "Bath"], eventstart, duration)

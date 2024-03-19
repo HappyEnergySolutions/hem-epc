@@ -56,11 +56,18 @@ def apply_fhs_not_preprocessing(project_dict,
     else:
         sys.exit('Error: There should be exactly one cold water type')
 
+    # Retrieve the number of bedrooms and total volume
+    bedroom_number = project_dict['NumberOfBedrooms']
+    # Loop through zones to sum up volume.
+    total_volume = 0
+    for zones, zone_data in project_dict['Zone'].items():
+        total_volume += zone_data['volume']
+
     # Determine the TFA
     TFA = calc_TFA(project_dict)
 
     edit_lighting_efficacy(project_dict)
-    edit_infiltration(project_dict,is_notA)
+    edit_infiltration(project_dict,is_notA,total_volume)
     edit_opaque_ajdZTU_elements(project_dict)
     edit_transparent_element(project_dict, TFA)
     edit_glazing_for_glazing_limit(project_dict, TFA)
@@ -84,7 +91,7 @@ def apply_fhs_not_preprocessing(project_dict,
     remove_electric_battery_if_present(project_dict)
 
     # modify ventilation
-    minimum_ach = minimum_air_change_rate(project_dict, TFA) 
+    minimum_ach = minimum_air_change_rate(project_dict, TFA,total_volume,bedroom_number) 
     edit_ventilation(project_dict, is_notA, minimum_ach)
 
     # Edit space heating system
@@ -129,7 +136,7 @@ def edit_lighting_efficacy(project_dict):
             sys.exit("missing lighting in zone "+ zone)
         project_dict["Zone"][zone]["Lighting"]["efficacy"] = lighting_efficacy
 
-def edit_infiltration(project_dict,is_notA):
+def edit_infiltration(project_dict,is_notA, total_volume):
     '''
     Apply Notional infiltration specifications
     
@@ -145,12 +152,12 @@ def edit_infiltration(project_dict,is_notA):
         test_result = 4
     else:
         test_result = 5
-    
-    #c onvert from air permeability to ach
+
+    #convert from air permeability to ach
     test_result_ach \
         = test_result \
         * project_dict['Infiltration']['env_area'] \
-        / project_dict['Infiltration']['volume']
+        / total_volume
     
     project_dict['Infiltration']['test_type'] = '50Pa'
     project_dict['Infiltration']['test_result'] = test_result_ach
@@ -680,7 +687,7 @@ def edit_heatnetwork_space_heating_distribution_system(project_dict):
 
 def edit_bath_shower_other(project_dict, cold_water_source):
     # Define Bath, Shower, and Other DHW outlet
-    project_dict['Bath'] = {
+    project_dict['HotWaterDemand']['Bath'] = {
         notional_bath_name: {
             "ColdWaterSource": cold_water_source,
             "flowrate": 12,
@@ -688,7 +695,7 @@ def edit_bath_shower_other(project_dict, cold_water_source):
         }
     }
 
-    project_dict['Shower'] = {
+    project_dict['HotWaterDemand']['Shower'] = {
         notional_shower_name: {
             "ColdWaterSource": cold_water_source,
             "flowrate": 8,
@@ -696,7 +703,7 @@ def edit_bath_shower_other(project_dict, cold_water_source):
         }
     }
 
-    project_dict['Other'] = {
+    project_dict['HotWaterDemand']['Other'] = {
         notional_other_hw_name: {
             "ColdWaterSource": cold_water_source,
             "flowrate": 6
@@ -802,10 +809,10 @@ def calc_daily_hw_demand(proj_dict, TFA, cold_water_source_name):
 
     # Create DHWDemand object
     dhw_demand = DHWDemand(
-        proj_dict['Shower'],
-        proj_dict['Bath'],
-        proj_dict['Other'],
-        proj_dict['Distribution'],
+        proj_dict['HotWaterDemand']['Shower'],
+        proj_dict['HotWaterDemand']['Bath'],
+        proj_dict['HotWaterDemand']['Other'],
+        proj_dict['HotWaterDemand']['Distribution'],
         cold_water_sources,
         wwhrs,
         None, # EnergySupply objects not needed if there are no electric showers
@@ -923,7 +930,7 @@ def edit_primary_pipework(project_dict, TFA):
 
 def edit_hot_water_distribution_inner(project_dict, TFA):
     # hot water dictionary
-    hot_water_distribution_inner_dict = project_dict['Distribution']['internal']
+    hot_water_distribution_inner_dict = project_dict['HotWaterDemand']['Distribution']['internal']
 
     # Defaults
     internal_diameter_mm_min = 13
@@ -974,7 +981,7 @@ def edit_hot_water_distribution_inner(project_dict, TFA):
 
 def remove_hot_water_distribution_external(project_dict):
     # setting the length to 0 to effectively remove external pipework
-    project_dict['Distribution']['external']['length'] = 0.0
+    project_dict['HotWaterDemand']['Distribution']['external']['length'] = 0.0
 
 def remove_pv_diverter_if_present(project_dict):
     for energy_supply_name, energy_supply in project_dict['EnergySupply'].items():
@@ -986,13 +993,9 @@ def remove_electric_battery_if_present(project_dict):
         if 'ElectricBattery' in energy_supply:
             del project_dict['EnergySupply'][energy_supply_name]['ElectricBattery']
 
-def minimum_air_change_rate(project_dict, TFA):
+def minimum_air_change_rate(project_dict, TFA,total_volume, bedroom_number):
     """ Calculate effective air change rate accoring to according to Part F 1.24 a """
     
-    # Retrieve the number of bedrooms and total volume
-    bedroom_number = project_dict['NumberOfBedrooms']
-    total_volume = project_dict['Infiltration']['volume']
-
     # minimum ventilation rates method B
     min_ventilation_rates_b = [19, 25, 31, 37, 43]
     
@@ -1068,7 +1071,7 @@ def calc_design_capacity(project_dict):
     # initialisation relies on existence of ColdWaterSource object, which has not
     # been set yet.
     project_dict_copy.pop('WWHRS', None)
-    for shower in project_dict_copy['Shower'].values():
+    for shower in project_dict_copy['HotWaterDemand']['Shower'].values():
         shower.pop('WWHRS', None)
     # Remove window opening for cooling. It is not needed in this part of the
     # calculation and initialisation relies on existing of corresponding control
