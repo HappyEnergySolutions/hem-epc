@@ -42,9 +42,17 @@ def apply_fhs_FEE_preprocessing(project_dict):
     # No of intermittent extract fans is zero because there is continuous extract (see below)
     project_dict['Infiltration']['extract_fans'] = 0
 
+    # Retrieve the number of bedrooms and total volume
+    bedroom_number = project_dict['NumberOfBedrooms']
+
+    # Loop through zones to sum up volume.
+    total_volume = 0
+    for zones, zone_data in project_dict['Zone'].items():
+        total_volume += zone_data['volume']
+
     # Use continous decentralised mechanical extract ventilation
     total_floor_area = calc_TFA(project_dict)
-    req_ach = minimum_air_change_rate(project_dict, total_floor_area) 
+    req_ach = minimum_air_change_rate(project_dict, total_floor_area,total_volume,bedroom_number) 
     project_dict['Ventilation'] = {
         'type': 'WHEV',
         'req_ach': req_ach,
