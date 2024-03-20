@@ -35,11 +35,12 @@ class FHS_appliance:
             #events = [appliance_rng.poisson(x * self.annual_expected_uses / 365)\
             #        for x in flatprofile]
             
-            appliance_rng = np.random.default_rng(seed = [self.seed + x for x in range(len(flatprofile))])
+            appliance_rng = np.random.default_rng(seed = [self.seed + x for x in range(len(flatprofile) + math.ceil(self.annual_expected_uses))])
             events = appliance_rng.poisson([(x * self.annual_expected_uses / days_per_year) for x in flatprofile], len(flatprofile))
             num_events = sum(events)
             eventsizedeviations = appliance_rng.normal(0, self.duration_std_dev, num_events)
             norm_events = num_events + sum(eventsizedeviations)
+            print(num_events, norm_events)
             
             #adjustment in overall event size for random variation
             Fappliance = (norm_events * self.op_kWh
@@ -60,7 +61,7 @@ class FHS_appliance:
                 for e in range(num_events):
                     #random variation in event length
                     demand_W_event = expected_demand_W_event
-                    duration = self.event_duration * eventsizedeviations[eventcount]
+                    duration = self.event_duration * (1 + eventsizedeviations[eventcount])
                     eventcount+=1
                     #step will depend on timestep of flatprofile, always hourly so no adjustment
                     eventlist.append({"start": step + startoffset,
@@ -71,7 +72,7 @@ class FHS_appliance:
                     #depending on their length
                     convolution = 0.0
                     while convolution < duration:
-                        segment = min(math.ceil(startoffset) - startoffset, self.event_duration - convolution)
+                        segment = min(math.ceil(startoffset) - startoffset, duration - convolution)
                         sched[(step + math.floor(startoffset + convolution)) % len(sched)] += demand_W_event * segment
                         convolution += segment
                     
@@ -80,7 +81,7 @@ class FHS_appliance:
             #add in standby power during any time the appliance is not being used
             for i,step in enumerate(sched):
                 if step < expected_demand_W_event:
-                    sched[i] += self.standby_W / Fappliance * (1 - step / demand_W_event)
+                    sched[i] += self.standby_W / Fappliance * (1 - step / expected_demand_W_event)
 
             #these values should both agree exactly with expected gain - minor disagreement? why?
             #maybe best avoided by calculating + applying the correction factor at the end instead of early
