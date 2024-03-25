@@ -47,6 +47,7 @@ def json_package(folder,run,variable):
                     json_dict = json.load(json_file)
                         
                 return json_dict
+    sys.exit(f'Missing package "{run[variable]}" in {folder}.')
 
 
 def description_package(folder,package):
