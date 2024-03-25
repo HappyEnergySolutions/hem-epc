@@ -71,7 +71,6 @@ def apply_fhs_FEE_preprocessing(project_dict):
         cold_water_source_name = "mains water"
     project_dict['HotWaterSource']['hw cylinder'] = {
         'type': 'PointOfUse',
-        'power': 10000.0,
         'efficiency': 1.0,
         'EnergySupply': 'mains elec',
         'ColdWaterSource': cold_water_source_name,

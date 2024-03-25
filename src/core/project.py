@@ -954,7 +954,6 @@ class Project:
 
                 cold_water_source = self.__cold_water_sources[data['ColdWaterSource']]
                 hw_source = PointOfUse(
-                    data['power'],
                     data['efficiency'],
                     energy_supply_conn,
                     self.__simtime,
