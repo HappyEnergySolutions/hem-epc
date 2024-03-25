@@ -29,12 +29,12 @@ from wrappers.future_homes_standard.future_homes_standard_FEE import \
 import hem
 
 
-def batch_package_folder(package,batch_package): #specifies which folder within the packages to use
-    for r in os.listdir(package):
-        if r == batch_package:
-            folder = os.path.join(package,r)
-            return folder
-    sys.exit(f'There is no relevant package folder for: {batch_package}')
+def batch_package_folder(packages_folder_path, package_name): #specifies which folder within the packages to use
+    for folder in os.listdir(packages_folder_path):
+        if folder == package_name:
+            package_folder_path = os.path.join(packages_folder_path,package_name)
+            return package_folder_path
+    sys.exit(f'There is no relevant package folder for: {package_name}')
 
 
 def json_package(folder,run,variable):
@@ -97,28 +97,28 @@ def collect_summary(packages_folder, run):
     return summary
 
 
-def create_json(run, packages, filepath):
+def create_json(run, packages_folder_path, filepath):
     #find the data from each package to merge all packages and create a JSON file
     all_data = {}
     
     if 'base_json' in run.keys():
-        geom_path = batch_package_folder(packages,'base_json')
+        geom_path = batch_package_folder(packages_folder_path,'base_json')
         geom_dict = json_package(geom_path + '/',run,'base_json')
     elif 'geometry' in run.keys():
-        geom_path = batch_package_folder(packages,'geometry')
+        geom_path = batch_package_folder(packages_folder_path,'geometry')
         geom_dict = json_package(geom_path + '/',run,'geometry')
     else:
         sys.exit('The config file must have either a base_json or a geometry package specified.')
     
     if 'ventilation' in run.keys():
-        vent_path = batch_package_folder(packages,'ventilation')
+        vent_path = batch_package_folder(packages_folder_path,'ventilation')
         vent_dict = json_package(vent_path + '/',run,'ventilation')
         #move over the additional ventilation and infiltration inputs from vent package to base case
         geom_dict["Ventilation"].update(vent_dict["Ventilation"])
         geom_dict["Infiltration"].update(vent_dict["Infiltration"])
     
     if 'fabric' in run.keys():
-        fab_path = batch_package_folder(packages,'fabric')
+        fab_path = batch_package_folder(packages_folder_path,'fabric')
         fab_dict = json_package(fab_path + '/',run,'fabric')
         #move thermal bridging into zones
         geom_dict["Zone"]["zone 1"]["ThermalBridging"] = fab_dict["ThermalBridging"]
@@ -141,7 +141,7 @@ def create_json(run, packages, filepath):
                     data.update(fab_dict["party_wall"])
     
     if 'power' in run.keys():
-        power_path = batch_package_folder(packages,'power')
+        power_path = batch_package_folder(packages_folder_path,'power')
         power_dict = json_package(power_path + '/',run,'power')
         
         #move lighting into zones
@@ -166,7 +166,7 @@ def create_json(run, packages, filepath):
         ]
     for package in run.keys():
         if package in other_packages:
-            path = batch_package_folder(packages,package)
+            path = batch_package_folder(packages_folder_path,package)
             dict = json_package(path + '/',run,package)
             if dict is not None:
                 all_data.update(dict)
@@ -210,7 +210,7 @@ def create_json(run, packages, filepath):
     
     for wrapper_package in wrapper_packages:
         if wrapper_package in run.keys():
-            path = batch_package_folder(packages,wrapper_package)
+            path = batch_package_folder(packages_folder_path,wrapper_package)
             dict = json_package(path + '/',run,wrapper_package)
             if dict is not None:
                 merge_dicts(all_data, dict)
@@ -221,7 +221,7 @@ def create_json(run, packages, filepath):
 
 
 def process_config(config_filepath,
-                   packages_path,
+                   packages_folder_path,
                    results_path,
                    external_conditions_dict,
                    ):
@@ -236,10 +236,10 @@ def process_config(config_filepath,
             f_name = f"{run_name}_{str(config_count)}"
             print(f_name)
             
-            summary[f_name] = collect_summary(packages_path, run)
+            summary[f_name] = collect_summary(packages_folder_path, run)
             
             filepath = os.path.join(results_path, f"{f_name}.json")
-            create_json(run, packages_path, filepath)
+            create_json(run, packages_folder_path, filepath)
             config_count += 1
             
             #wrappers are be specified in flags,
@@ -301,7 +301,7 @@ if __name__ == '__main__':
     cli_args = parser.parse_args()
     
     config_filepath = cli_args.config_file
-    packages_path = cli_args.packages
+    packages_folder_path = cli_args.packages
     epw_filename = cli_args.epw_file
     cibse_weather_filename = cli_args.CIBSE_weather_file
     
@@ -319,7 +319,7 @@ if __name__ == '__main__':
         os.mkdir(results_path)
     
     process_config(config_filepath,
-                   packages_path,
+                   packages_folder_path,
                    results_path,
                    external_conditions_dict,
                    )
