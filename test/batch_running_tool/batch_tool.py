@@ -241,38 +241,21 @@ def process_config(config_filepath,
             create_json(run, packages_path, filepath)
             config_count += 1
             
-            #TODO wrappers shouldn't be specified in flags - they should be specified under the wrapper element
-            #get flags
-            flag_options = [
-                "preprocess-only",
-                "heat-balance",
-                "detailed-output-heating-cooling"
-                ]
-            if "flags" in inp_dict[run_name].keys() \
-                and inp_dict[run_name]["flags"] != None:
-                for flag in inp_dict[run_name]["flags"]:
-                    preproc_only             = "preprocess-only" in inp_dict[run_name]["flags"]
-                    heat_balance             = "heat-balance" in inp_dict[run_name]["flags"]
-                    detailed_output_heating_cooling = "detailed-output-heating-cooling" in inp_dict[run_name]["flags"]
-                    if flag not in flag_options:
-                        sys.exit(f'the flag {flag} is not an option.')
-            else:
-                preproc_only             = False
-                heat_balance             = False
-                detailed_output_heating_cooling = False
-            
+            #wrappers are be specified in flags,
+            #they are specified under the wrapper element in the config file
+            #and the json variations get created with wrapper assumptions separately.
             hem.run_project(
                 filepath,
                 external_conditions_dict,
-                preproc_only,
+                preproc_only = False,
                 fhs_assumptions = False,
                 fhs_FEE_assumptions = False,
                 fhs_notA_assumptions = False,
                 fhs_notB_assumptions = False,
                 fhs_FEE_notA_assumptions = False,
                 fhs_FEE_notB_assumptions = False,
-                heat_balance = heat_balance,
-                detailed_output_heating_cooling = detailed_output_heating_cooling,
+                heat_balance = True,
+                detailed_output_heating_cooling = True,
                 )
     
     #write summary to csv
