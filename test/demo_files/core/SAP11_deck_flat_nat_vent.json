@@ -8936,7 +8936,7 @@
 	"General": {
 	    "storeys_in_building": 2,
 	    "storey_of_dwelling": 1,
-	    "build type": "flat"
+	    "build_type": "flat"
 	},
 	
 	"Infiltration": {
