@@ -29,36 +29,36 @@ from wrappers.future_homes_standard.future_homes_standard_FEE import \
 import hem
 
 
-def batch_package_folder(packages_folder_path, package_name): #specifies which folder within the packages to use
+def batch_package_folder(packages_folder_path, package_header): #specifies which folder within the packages to use
     for folder in os.listdir(packages_folder_path):
-        if folder == package_name:
-            package_folder_path = os.path.join(packages_folder_path,package_name)
+        if folder == package_header:
+            package_folder_path = os.path.join(packages_folder_path,package_header)
             return package_folder_path
-    sys.exit(f'There is no relevant package folder for: {package_name}')
+    sys.exit(f'There is no relevant package folder for: {package_header}')
 
 
-def json_package(folder,run,variable):
-    for f in os.listdir(folder):
+def json_package(package_folder_path,package_name):
+    for f in os.listdir(package_folder_path):
         if f.endswith('.json'):
-            elem = f.split('.')[0]
-            if run[variable] == elem: #identify the correct JSON file using the config JSON file
-                json_1= os.path.join(folder,f)
-                with open(json_1) as json_file:
+            f_name = f.split('.')[0]
+            if package_name == f_name: #identify the correct JSON file using the config JSON file
+                package_json= os.path.join(package_folder_path,f)
+                with open(package_json) as json_file:
                     json_dict = json.load(json_file)
-                        
                 return json_dict
-    sys.exit(f'Missing package "{run[variable]}" in {folder}.')
+    sys.exit(f'Missing package "{package_name}" in {package_folder_path}.')
 
 
-def description_package(folder,package):
-    for f in os.listdir(folder):
-        if f.endswith('.txt'):
-            elem = f.split('.')[0]
-            if package == elem: #identify the correct JSON file using the config JSON file
-                txt_file = os.path.join(folder,f)
+def description_package(package_folder_path,package_name):
+    for f in os.listdir(package_folder_path):
+        if f.endswith('.md'):
+            f_name = f.split('.')[0]
+            if package_name == f_name: #identify the correct JSON file using the config JSON file
+                txt_file = os.path.join(package_folder_path,f)
                 with open(txt_file) as file:
                     description = file.read()
                 return description
+    sys.exit(f'Missing description .md file for package "{package_name}" in {package_folder_path}.')
 
 
 def merge_dicts(dict1, dict2):
@@ -73,7 +73,6 @@ def merge_dicts(dict1, dict2):
     return dict1
 
 def generate_configs(dict_configs, current = {}, configs=[]):
-    #TODO create an accompanying description of each configuration
     if not dict_configs:
         configs.append(current)
         return
@@ -86,14 +85,15 @@ def generate_configs(dict_configs, current = {}, configs=[]):
     return configs
 
 
-def collect_summary(packages_folder, run):
+def collect_summary(packages_folder_path, run):
     summary = {}
-    for package in run.keys():
-        if package == 'wrapper':
-            summary[package] = run[package]
+    for package_header in run.keys():
+        package_name = run[package_header]
+        if package_header == 'wrapper':
+            summary[package_header] = package_name
         else:
-            package_folder = os.path.join(packages_folder,package)
-            summary[package] = description_package(package_folder, run[package])
+            package_folder_path = os.path.join(packages_folder_path,package_header)
+            summary[package_header] = description_package(package_folder_path, package_name)
     return summary
 
 
@@ -103,23 +103,23 @@ def create_json(run, packages_folder_path, filepath):
     
     if 'base_json' in run.keys():
         geom_path = batch_package_folder(packages_folder_path,'base_json')
-        geom_dict = json_package(geom_path + '/',run,'base_json')
+        geom_dict = json_package(geom_path + '/',run['base_json'])
     elif 'geometry' in run.keys():
         geom_path = batch_package_folder(packages_folder_path,'geometry')
-        geom_dict = json_package(geom_path + '/',run,'geometry')
+        geom_dict = json_package(geom_path + '/',run['geometry'])
     else:
         sys.exit('The config file must have either a base_json or a geometry package specified.')
     
     if 'ventilation' in run.keys():
         vent_path = batch_package_folder(packages_folder_path,'ventilation')
-        vent_dict = json_package(vent_path + '/',run,'ventilation')
+        vent_dict = json_package(vent_path + '/',run['ventilation'])
         #move over the additional ventilation and infiltration inputs from vent package to base case
         geom_dict["Ventilation"].update(vent_dict["Ventilation"])
         geom_dict["Infiltration"].update(vent_dict["Infiltration"])
     
     if 'fabric' in run.keys():
         fab_path = batch_package_folder(packages_folder_path,'fabric')
-        fab_dict = json_package(fab_path + '/',run,'fabric')
+        fab_dict = json_package(fab_path + '/',run['fabric'])
         #move thermal bridging into zones
         geom_dict["Zone"]["zone 1"]["ThermalBridging"] = fab_dict["ThermalBridging"]
         geom_dict["Zone"]["zone 2"]["ThermalBridging"] = fab_dict["ThermalBridging"]
@@ -142,7 +142,7 @@ def create_json(run, packages_folder_path, filepath):
     
     if 'power' in run.keys():
         power_path = batch_package_folder(packages_folder_path,'power')
-        power_dict = json_package(power_path + '/',run,'power')
+        power_dict = json_package(power_path + '/',run['power'])
         
         #move lighting into zones
         geom_dict["Zone"]["zone 1"]["Lighting"] = power_dict["Lighting"]
@@ -167,7 +167,7 @@ def create_json(run, packages_folder_path, filepath):
     for package in run.keys():
         if package in other_packages:
             path = batch_package_folder(packages_folder_path,package)
-            dict = json_package(path + '/',run,package)
+            dict = json_package(path + '/',run[package])
             if dict is not None:
                 all_data.update(dict)
     
@@ -211,7 +211,7 @@ def create_json(run, packages_folder_path, filepath):
     for wrapper_package in wrapper_packages:
         if wrapper_package in run.keys():
             path = batch_package_folder(packages_folder_path,wrapper_package)
-            dict = json_package(path + '/',run,wrapper_package)
+            dict = json_package(path + '/',run[wrapper_package])
             if dict is not None:
                 merge_dicts(all_data, dict)
     
