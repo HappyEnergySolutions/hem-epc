@@ -121,12 +121,14 @@ def create_json(run, packages_folder_path, filepath):
         fab_path = batch_package_folder(packages_folder_path,'fabric')
         fab_dict = json_package(fab_path + '/',run['fabric'])
         #move thermal bridging into zones
-        geom_dict["Zone"]["zone 1"]["ThermalBridging"] = fab_dict["ThermalBridging"]
-        geom_dict["Zone"]["zone 2"]["ThermalBridging"] = fab_dict["ThermalBridging"]
+        #note the same thermal bridging object is assigned to all zones 
+        #TODO we probably want an option to edit zones more precisely
+        for zone_name in geom_dict["Zone"].keys():
+            geom_dict["Zone"][zone_name]["ThermalBridging"] = fab_dict["ThermalBridging"]
         
         #move thermal properties of elements into each element within the zones
-        for i in geom_dict['Zone']:
-            for name, data in geom_dict['Zone'][i]["BuildingElement"].items():
+        for zone_name in geom_dict['Zone'].keys():
+            for name, data in geom_dict['Zone'][zone_name]["BuildingElement"].items():
                 if data["type"] == "BuildingElementOpaque" and data["pitch"] == 90: #walls
                     data.update(fab_dict["wall"])
                 if data["type"] == "BuildingElementTransparent": #windows
