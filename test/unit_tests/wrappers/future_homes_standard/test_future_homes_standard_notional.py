@@ -107,9 +107,15 @@ class NotionalBuildingHeatPump(unittest.TestCase):
 
 		project_dict = deepcopy(self.project_dict)
 		is_notA = False
-		future_homes_standard_notional.edit_infiltration(project_dict, is_notA)
+		
+		# Loop through zones to sum up volume.
+		total_volume = 0
+		for zones, zone_data in project_dict['Zone'].items():
+			total_volume += zone_data['volume']
+		
+		future_homes_standard_notional.edit_infiltration(project_dict, is_notA, total_volume)
 		self.assertEqual(project_dict["Infiltration"]["test_type"], "50Pa")
-		self.assertEqual(project_dict["Infiltration"]["test_result"], 2.5)
+		self.assertEqual(project_dict["Infiltration"]["test_result"], 1.25)
 
 		self.assertTrue("NumberOfWetRooms" in project_dict)
 		wet_rooms_count = project_dict["NumberOfWetRooms"]
@@ -119,9 +125,9 @@ class NotionalBuildingHeatPump(unittest.TestCase):
 
 		project_dict = deepcopy(self.project_dict)
 		is_notA = True
-		future_homes_standard_notional.edit_infiltration(project_dict, is_notA)
+		future_homes_standard_notional.edit_infiltration(project_dict, is_notA, total_volume)
 		self.assertEqual(project_dict["Infiltration"]["test_type"], "50Pa")
-		self.assertEqual(project_dict["Infiltration"]["test_result"], 2)
+		self.assertEqual(project_dict["Infiltration"]["test_result"], 1.0)
 
 		for opening in self.opening_lst:
 			self.assertEqual(project_dict["Infiltration"][opening], 0)
