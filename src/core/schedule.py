@@ -43,7 +43,8 @@ def expand_schedule(sched_type, sched_dict, sched_main, nullable):
             # Note that the variable val below is a list
             val = process_schedule_entry(sched_entry['value'])
             return val * sched_entry['repeat']
-        elif isinstance(sched_entry, sched_type) or (nullable and sched_entry is None):
+        elif (isinstance(sched_entry, sched_type) or (isinstance(sched_entry, int) and sched_type is float)) \
+        or (nullable and sched_entry is None):
             # If entry is a value of the expected type (e.g. bool or float), store as-is
             # Note: must return a list here, to be consistent with the other returns from this func
             return [sched_entry]

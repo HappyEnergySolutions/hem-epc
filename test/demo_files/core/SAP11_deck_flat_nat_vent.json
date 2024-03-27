@@ -6,15 +6,16 @@
 	},
 	"ExternalConditions": {
 		"shading_segments": [
-			{"number": 1, "start": 180, "end": 135},
-			{"number": 2, "start": 135, "end": 90},
-			{"number": 3, "start": 90, "end": 45},
-			{"number": 4, "start": 45, "end": 0},
-			{"number": 5, "start": 0, "end": -45},
-			{"number": 6, "start": -45, "end": -90},
-			{"number": 7, "start": -90, "end": -135},
-			{"number": 8, "start": -135, "end": -180}
+		    {"number": 1, "start360": 0, "end360": 45},
+			{"number": 2, "start360": 45, "end360": 90},
+			{"number": 3, "start360": 90, "end360": 135},
+			{"number": 4, "start360": 135, "end360": 180},
+			{"number": 5, "start360": 180, "end360": 225},
+			{"number": 6, "start360": 225, "end360": 270},
+			{"number": 7, "start360": 270, "end360": 315},
+			{"number": 8, "start360": 315, "end360": 360}
 		]
+		
 	},
 	"InternalGains": {
 		"total internal gains": {
@@ -8857,30 +8858,42 @@
 			}
 		}
 	},
-	"Shower": {
-		"mixer": {
-			"type": "MixerShower",
-			"flowrate": 8.0,
-			"ColdWaterSource": "mains water"
+	"HotWaterDemand": {
+		"Shower": {
+			"mixer": {
+				"type": "MixerShower",
+				"flowrate": 8.0,
+				"ColdWaterSource": "mains water"
+			},
+			"IES": {
+				"type": "InstantElecShower",
+				"rated_power": 9.0,
+				"ColdWaterSource": "mains water",
+				"EnergySupply": "mains elec"
+			}
 		},
-		"IES": {
-			"type": "InstantElecShower",
-			"rated_power": 9.0,
-			"ColdWaterSource": "mains water",
-			"EnergySupply": "mains elec"
-		}
-	},
-	"Bath": {
-		"medium": {
-			"size": 100,
-			"ColdWaterSource": "mains water",
-			"flowrate": 8.0
-		}
-	},
-	"Other": {
-		"other": {
-			"flowrate": 8.0,
-			"ColdWaterSource": "mains water"
+		"Bath": {
+			"medium": {
+				"size": 100,
+				"ColdWaterSource": "mains water",
+				"flowrate": 8.0
+			}
+		},
+		"Other": {
+			"other": {
+				"flowrate": 8.0,
+				"ColdWaterSource": "mains water"
+			}
+		},
+		"Distribution": {
+			"internal": {
+				"internal_diameter_mm": 25,
+				"length": 8.0
+			},
+			"external": {
+				"internal_diameter_mm": 25,
+				"length": 8.0
+			}
 		}
 	},
 	"Events": {
@@ -8895,26 +8908,6 @@
 		},
 		"Other": {
 			"other": []
-		}
-	},
-	"Distribution": {
-		"internal": {
-			"internal_diameter_mm": 25,
-			"external_diameter_mm": 27,
-			"length": 8.0,
-			"insulation_thermal_conductivity": 0.035,
-			"insulation_thickness_mm": 38,
-			"surface_reflectivity": false,
-			"pipe_contents": "water"
-		},
-		"external": {
-			"internal_diameter_mm": 25,
-			"external_diameter_mm": 27,
-			"length": 8.0,
-			"insulation_thermal_conductivity": 0.035,
-			"insulation_thickness_mm": 38,
-			"surface_reflectivity": false,
-			"pipe_contents": "water"
 		}
 	},
 	"SpaceHeatSystem": {
@@ -8939,15 +8932,18 @@
 		"type": "NatVent",
 		"req_ach": 0.5
 	},
+	
+	"General": {
+	    "storeys_in_building": 2,
+	    "storey_of_dwelling": 1,
+	    "build_type": "flat"
+	},
+	
 	"Infiltration": {
-		"storeys_in_building": 2,
-		"storey_of_dwelling": 1,
 		"shelter": "normal",
-		"build_type": "flat",
 		"test_result": 4.0,
 		"test_type": "50Pa",
 		"env_area": 111.94,
-		"volume": 71.16,
 		"sheltered_sides": 0,
 		"open_chimneys": 0,
 		"open_flues": 0,

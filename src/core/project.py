@@ -103,6 +103,13 @@ class Project:
         else:
             dir_beam_conversion = False
 
+        def convert_shading(shading_segments):
+            """ Function to convert orientation from -180 to +180 (anticlockwise) to 0-360 (clockwise) """
+            for element in shading_segments:
+                element["start"] = self.__init_orientation(element["start360"])
+                element["end"] = self.__init_orientation(element["end360"])
+            return shading_segments
+
         self.__external_conditions = ExternalConditions(
             self.__simtime,
             proj_dict['ExternalConditions']['air_temperatures'],
@@ -120,22 +127,28 @@ class Project:
             None, #proj_dict['ExternalConditions']['daylight_savings'],
             None, #proj_dict['ExternalConditions']['leap_day_included'],
             dir_beam_conversion,
-            proj_dict['ExternalConditions']['shading_segments'],
+            convert_shading(proj_dict['ExternalConditions']['shading_segments']),
             )
 
-        if 'flat' in proj_dict['Infiltration']['build_type']:
-            storey_of_dwelling = proj_dict['Infiltration']['storey_of_dwelling']
+        if 'flat' in proj_dict['General']['build_type']:
+            storey_of_dwelling = proj_dict['General']['storey_of_dwelling']
         else:
             storey_of_dwelling = None
 
+        # Loop trough zones to sum up volume to avoid infiltration redundant input.
+        total_volume = 0
+        for zones, zone_data in proj_dict['Zone'].items():
+            total_volume += zone_data['volume']
+
+
         self.__infiltration = VentilationElementInfiltration(
-            proj_dict['Infiltration']['storeys_in_building'],
+            proj_dict['General']['storeys_in_building'],
             proj_dict['Infiltration']['shelter'],
-            proj_dict['Infiltration']['build_type'],
+            proj_dict['General']['build_type'],
             proj_dict['Infiltration']['test_result'],
             proj_dict['Infiltration']['test_type'],
             proj_dict['Infiltration']['env_area'],
-            proj_dict['Infiltration']['volume'],
+            total_volume,
             proj_dict['Infiltration']['sheltered_sides'],
             proj_dict['Infiltration']['open_chimneys'],
             proj_dict['Infiltration']['open_flues'],
@@ -175,7 +188,7 @@ class Project:
 
             if 'diverter' in data:
                 diverters[name] = data['diverter']
-
+                
         self.__internal_gains = {}
         if 'InternalGains' in proj_dict:
             for name, data in proj_dict['InternalGains'].items():
@@ -335,19 +348,34 @@ class Project:
         if proj_dict['HotWaterSource']['hw cylinder']['type'] == 'PointOfUse':
             hw_pipework_dict = {}
         else:
-            hw_pipework_dict = proj_dict['Distribution']
+            hw_pipework_dict = proj_dict['HotWaterDemand']['Distribution']
+
+        if 'Bath' in proj_dict['HotWaterDemand']:
+            baths = proj_dict['HotWaterDemand']['Bath']
+        else:
+            baths = {}
+
+        if 'Shower' in proj_dict['HotWaterDemand']:
+            showers = proj_dict['HotWaterDemand']['Shower']
+        else:
+            showers = {}
+
+        if 'Other' in proj_dict['HotWaterDemand']:
+            others = proj_dict['HotWaterDemand']['Other']
+        else:
+            others = {}
 
         self.__dhw_demand = DHWDemand(
-            proj_dict['Shower'],
-            proj_dict['Bath'],
-            proj_dict['Other'],
+            showers,
+            baths,
+            others,
             hw_pipework_dict,
             self.__cold_water_sources,
             self.__wwhrs,
             self.__energy_supplies,
             self.__event_schedules,
             )
- 
+
         def dict_to_building_element(name, data):
             building_element_type = data['type']
 
@@ -743,7 +771,7 @@ class Project:
             for name, data in proj_dict['HeatSourceWet'].items():
                 self.__heat_sources_wet[name] = dict_to_heat_source_wet(name, data)
 
-        def dict_to_heat_source(name, data, temp_setpoint):
+        def dict_to_heat_source(name, data, cold_water_source, temp_setpoint):
             """ Parse dictionary of heat source data and return approprate heat source object """
             if 'Control' in data.keys():
                 ctrl = self.__controls[data['Control']]
@@ -790,7 +818,6 @@ class Project:
                     )
                 
             elif heat_source_type == 'HeatSourceWet':
-                cold_water_source = self.__cold_water_sources[data['ColdWaterSource']]
                 energy_supply_conn_name = data['name'] + '_water_heating'
 
                 heat_source_wet = self.__heat_sources_wet[data['name']]
@@ -885,6 +912,7 @@ class Project:
                     heat_source, conn_name = dict_to_heat_source(
                         heat_source_name,
                         heat_source_data,
+                        cold_water_source,
                         data['setpoint_temp'],
                         )
                     heat_source_dict[heat_source] = heat_source_data['heater_position'], \
@@ -943,7 +971,6 @@ class Project:
 
                 cold_water_source = self.__cold_water_sources[data['ColdWaterSource']]
                 hw_source = PointOfUse(
-                    data['power'],
                     data['efficiency'],
                     energy_supply_conn,
                     self.__simtime,
