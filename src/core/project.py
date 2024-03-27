@@ -7,7 +7,7 @@ initialises the relevant objects in the core model.
 
 # Standard library imports
 import sys
-from math import ceil
+from math import ceil, floor
 
 # Local imports
 import core.units as units
@@ -604,10 +604,27 @@ class Project:
             # TODO Need to handle error if EnergySupply name is invalid.
             energy_supply_conn = energy_supply.connection(name)
             
-            # Convert energy supplied to appliances from W to W / m2
-            total_energy_supply = []
-            for energy_data in expand_schedule(float, data['schedule'], "main", False):
-                total_energy_supply.append(energy_data / self.__total_floor_area)
+            if "Events" in data.keys() and "Standby" in data.keys():
+                #TODO process appliance gains specified by events rather than flat time series
+                total_energy_supply = [data["Standby"] for x in range(self.__simtime.total_steps)]
+                
+                for step, eventdict in enumerate(data["Events"]):
+                    #create hourly profile by spreading events over a number of steps in the schedule
+                    #depending on their length
+                    convolution = 0.0
+                    demand_W_event = eventdict["demand_W"]
+                    duration = eventdict["duration"]
+                    startoffset = eventdict["start"] - floor(eventdict["start"])
+                    while convolution < duration:
+                        segment = min(ceil(startoffset) - startoffset, duration - convolution)
+                        total_energy_supply[(step + floor(startoffset + convolution)) % len(total_energy_supply)] += (demand_W_event - data["Standby"]) * segment
+                        convolution += segment
+
+            else:
+                total_energy_supply = []
+                # Convert energy supplied to appliances from W to W / m2
+                for energy_data in expand_schedule(float, data['schedule'], "main", False):
+                    total_energy_supply.append(energy_data / self.__total_floor_area)
 
             self.__internal_gains[name] = ApplianceGains(
                                              total_energy_supply,

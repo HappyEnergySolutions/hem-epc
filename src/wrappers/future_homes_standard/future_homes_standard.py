@@ -950,7 +950,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
              "standby": 0.75,
              "gains_frac": 0.7,
              "prof": flat_annual_propensities['Cleaning Dishwasher'],
-             "dur": 1.5
+             "dur": 1.5,
+             "dur_devation": 0,
         },
         "Clothes_washing": {
             "util_unit":N_occupants, 
@@ -959,7 +960,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
             "standby": 0.75,
             "gains_frac": 0.7,
             "prof": flat_annual_propensities['Cleaning Washing machine Prop'],
-            "dur": 2.5
+            "dur": 2.5,
+            "dur_devation": 0,
         },
         "Clothes_drying": {
             "util_unit":N_occupants,
@@ -968,7 +970,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
             "standby": 0.50,
             "gains_frac": 0.7,
             "prof": flat_annual_propensities['Cleaning Tumble dryer'],
-            "dur": 0.75
+            "dur": 0.75,
+            "dur_devation": 0,
         },
         "Electric_Oven": {
             "util_unit":N_occupants,
@@ -976,7 +979,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
             "standby": 0.50,
             "gains_frac": 0.7,
             "prof": flat_annual_propensities['Cooking Electric Oven'],
-            "dur": 0.5
+            "dur": 0.5,
+            "dur_devation": 0.1,
         },
         "Gas_Oven": {
             "util_unit":N_occupants,
@@ -984,7 +988,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
             "standby": 0.50,
             "gains_frac": 0.7,
             "prof": flat_annual_propensities['Cooking Electric Oven'],
-            "dur": 0.5
+            "dur": 0.5,
+            "dur_devation": 0.2,
         },
         "Electric_Cooker": {
             "util_unit":N_occupants,
@@ -992,7 +997,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
             "standby": 0.50,
             "gains_frac": 0.7,
             "prof": flat_annual_propensities['Cooking Gas Cooker'],
-            "dur": 0.1
+            "dur": 0.1,
+            "dur_devation": 0.3,
         },
         "Gas_Cooker": {
             "util_unit":N_occupants,
@@ -1000,7 +1006,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
             "standby": 0.50,
             "gains_frac": 0.7,
             "prof": flat_annual_propensities['Cooking Gas Cooker'],
-            "dur": 0.1
+            "dur": 0.1,
+            "dur_devation": 0.3,
         },
         "Microwave": {
             "util_unit":N_occupants,
@@ -1008,7 +1015,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
             "standby": 0.50,
             "gains_frac": 0.7,
             "prof": flat_annual_propensities['Cooking Microwave'],
-            "dur": 0.05
+            "dur": 0.05,
+            "dur_devation": 0.3,
         },
         "Kettle": {
             "util_unit":N_occupants,
@@ -1016,7 +1024,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
             "standby": 0.50,
             "gains_frac": 0.7,
             "prof": flat_annual_propensities['Cooking Kettle'],
-            "dur": 0.05
+            "dur": 0.05,
+            "dur_devation": 0.3,
         },
         
     }
@@ -1059,9 +1068,10 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
                 project_dict["Appliances"].update({appliancename:defaults[appliancename]})
     
         #add any missing required appliances to the assessment
-
+    gains_scheds = {}
     #loop through appliances in the assessment.
     for appliancename in project_dict["Appliances"]:
+        print(appliancename)
         #if it needs to be modelled per use
         if isinstance(appliancemap[appliancename]["use"], int):
             #value on energy label is defined differently between appliance types
@@ -1082,7 +1092,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
                                         appliancemap[appliancename]["dur"],
                                         appliancemap[appliancename]["standby"],
                                         appliancemap[appliancename]["gains_frac"],
-                                        appliancemap[appliancename]['prof'])
+                                        appliancemap[appliancename]['prof'],
+                                        duration_std_dev = appliancemap[appliancename]['dur_devation'])
             
             project_dict['ApplianceGains'][appliancename] = {
                 "type": appliancename,
@@ -1100,13 +1111,16 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
                 "Events": app.eventlist,
                 "Standby": appliancemap[appliancename]["standby"]
             }
-            
+            gains_scheds.update({appliancename:app.flatschedule})
         else:
             #model as yearlong time series schedule of demand in W
             if "kWh_per_annum" in project_dict["Appliances"][appliancename]:
                 annualkWh = project_dict["Appliances"][appliancename]["kWh_per_annum"]
+            else:
+                continue
 
             flatschedule = [W_per_kW /days_per_year * frac * annualkWh for frac in flatEFUSprofile]
+            gains_scheds.update({appliancename:flatschedule})
             project_dict['ApplianceGains'][appliancename] = {
                 "type": appliancename,
                 "EnergySupply": energysupplyname_gas if "Gas" in appliancename else energysupplyname_electricity,
@@ -1121,7 +1135,18 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
                 }
             }
     
-    
+    main_sched =[0 for x in range(len(flatEFUSprofile))]
+    testout = []
+    for sched in gains_scheds:
+        print(sched)
+        #print(len(gains_scheds[sched]))
+        main_sched = [x + y for x,y in zip(main_sched, gains_scheds[sched])]
+        testout.append(gains_scheds[sched])
+    #print(testout)
+    testout_T = list(map(list,zip(*testout)))
+    with open("schedulestestout2.csv", 'w', newline = '') as testf:
+        wr = csv.writer(testf)
+        wr.writerows(testout_T)
 # check whether the shower flowrate is not less than the minimum allowed    
 def check_shower_flowrate(project_dict):
     
