@@ -1,1 +1,1 @@
-distribution_1: example distribution with 10m internal pipwork and 10m externam pipework.
+distribution_1: example distribution with 10m internal pipework and 10m external pipework.
