@@ -183,14 +183,23 @@ def create_json(run, packages_folder_path, filepath):
         geom_dict["Ventilation"].update(vent_dict["Ventilation"])
         geom_dict["Infiltration"].update(vent_dict["Infiltration"])
     
+    #TODO the approach below is a simplified approach which applies a single 
+    #heat loss paramter for a given fabric component type to all components of the type
+    #for example all walls will get the same u-value
+    #future improvement should allow for more precise editing of fabric parameters 
+    #for example with reference to specific component names.
     if 'fabric' in run.keys():
         fab_path = batch_package_folder(packages_folder_path,'fabric')
         fab_dict = json_package(fab_path + '/',run['fabric'])
-        #move thermal bridging into zones
-        #note the same thermal bridging object is assigned to all zones 
-        #TODO we probably want an option to edit zones more precisely
+        
         for zone_name in geom_dict["Zone"].keys():
-            geom_dict["Zone"][zone_name]["ThermalBridging"] = fab_dict["ThermalBridging"]
+            for tb_name, tb_dict in geom_dict["Zone"][zone_name]["ThermalBridging"].items():
+                if tb_dict["type"] == "ThermalBridgeLinear":
+                    tb_dict["linear_thermal_transmittance"] = \
+                        fab_dict["ThermalBridging"]["TB_linear"]["linear_thermal_transmittance"]
+                elif tb_dict["type"] == "ThermalBridgePoint":
+                    tb_dict["heat_transfer_coeff"] = \
+                        fab_dict["ThermalBridging"]["TB_point"]["heat_transfer_coeff"]
         
         #move thermal properties of elements into each element within the zones
         for zone_name in geom_dict['Zone'].keys():
