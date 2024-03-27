@@ -1,1 +1,1 @@
-default: set of wrapper inputs as derived by the FHS wrapper v0.18 for the DE ESPr base case.
+default: set of wrapper inputs derived by running the DE ESPr base case through the FHS wrapper v0.18.
