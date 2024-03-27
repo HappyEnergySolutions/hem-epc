@@ -54,6 +54,7 @@ class FHS_appliance:
             
             expected_demand_W_event = (W_per_kW / self.event_duration * self.op_kWh) / Fappliance
             standby_adjusted = self.standby_W / Fappliance
+            self.standby_W = standby_adjusted
             eventlist = []
             sched = [standby_adjusted for x in range(len(flatprofile))]
             check = 0

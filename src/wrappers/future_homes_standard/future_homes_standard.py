@@ -58,6 +58,7 @@ def apply_fhs_preprocessing(project_dict):
     project_dict['SimulationTime']["end"] = simtime_end
     project_dict['SimulationTime']["step"] = simtime_step
 
+    project_dict['ApplianceGains']={}
     project_dict['InternalGains']={}
     
     TFA = calc_TFA(project_dict)
@@ -1109,7 +1110,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
                     "main": app.flatschedule
                 },
                 "Events": app.eventlist,
-                "Standby": appliancemap[appliancename]["standby"]
+                "Standby": app.standby_W
             }
             gains_scheds.update({appliancename:app.flatschedule})
         else:
@@ -1127,7 +1128,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
                 "start_day": 0,
                 "time_series_step": 1,
                 #engine applies gains fraction, dont preapply it
-                "gains_fraction": app.gains_frac,
+                "gains_fraction": appliancemap[appliancename]["gains_frac"],
                 #TODO - dont need both of these, input should be as events for load shifting
                 "schedule": {
                     #watts

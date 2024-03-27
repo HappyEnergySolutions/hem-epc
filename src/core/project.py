@@ -634,20 +634,23 @@ class Project:
             
             if "Events" in data.keys() and "Standby" in data.keys():
                 #TODO process appliance gains specified by events rather than flat time series
-                total_energy_supply = [data["Standby"] for x in range(self.__simtime.total_steps)]
+                total_energy_supply = [data["Standby"] for x in range(ceil(self.__simtime.total_steps() * self.__simtime.timestep() / data['time_series_step']))]
                 
-                for step, eventdict in enumerate(data["Events"]):
+                for eventdict in data["Events"]:
                     #create hourly profile by spreading events over a number of steps in the schedule
                     #depending on their length
                     convolution = 0.0
                     demand_W_event = eventdict["demand_W"]
                     duration = eventdict["duration"]
-                    startoffset = eventdict["start"] - floor(eventdict["start"])
+                    startoffset = eventdict["start"] % data['time_series_step']
                     while convolution < duration:
-                        segment = min(ceil(startoffset) - startoffset, duration - convolution)
-                        total_energy_supply[(step + floor(startoffset + convolution)) % len(total_energy_supply)] += (demand_W_event - data["Standby"]) * segment
+                        segment = min(data['time_series_step'] - startoffset, duration - convolution)
+                        total_energy_supply[floor((eventdict["start"] + convolution) / data['time_series_step']) % len(total_energy_supply)] += (demand_W_event - data["Standby"]) * segment
                         convolution += segment
-
+                print(sum(total_energy_supply) / 1000, sum(expand_schedule(float, data['schedule'], "main", False)) / 1000)
+                
+                #check this against the list made by wrapper
+                #also do the divide by tfa?
             else:
                 total_energy_supply = []
                 # Convert energy supplied to appliances from W to W / m2
