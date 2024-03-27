@@ -931,18 +931,18 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
     #todo - change to enum
     appliancemap = { 
         "Fridge": {
-            "util_unit":1,
-            "use":[],
+            "util_unit": 1,
+            "use": None,
             "standby": 0,
             "gains_frac": 0.7,
             "prof": flatEFUSprofile
         },
         "Otherdevices": {
-            "util_unit":1,
-            "use":[],
+            "util_unit": 1,
+            "use": None,
             "standby": 0,
             "gains_frac": 0.7,
-            "prof":flat_annual_propensities['Consumer Electronics']
+            "prof": flat_annual_propensities['Consumer Electronics']
         },
         "Dishwasher": {
             "util_unit":N_occupants,

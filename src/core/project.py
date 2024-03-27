@@ -631,39 +631,11 @@ class Project:
             energy_supply = self.__energy_supplies[data['EnergySupply']]
             # TODO Need to handle error if EnergySupply name is invalid.
             energy_supply_conn = energy_supply.connection(name)
-            
-            if "Events" in data.keys() and "Standby" in data.keys():
-                #TODO process appliance gains specified by events rather than flat time series
-                total_energy_supply = [data["Standby"] for x in range(ceil(self.__simtime.total_steps() * self.__simtime.timestep() / data['time_series_step']))]
-                
-                for eventdict in data["Events"]:
-                    #create hourly profile by spreading events over a number of steps in the schedule
-                    #depending on their length
-                    convolution = 0.0
-                    demand_W_event = eventdict["demand_W"]
-                    duration = eventdict["duration"]
-                    startoffset = eventdict["start"] % data['time_series_step']
-                    while convolution < duration:
-                        segment = min(data['time_series_step'] - startoffset, duration - convolution)
-                        total_energy_supply[floor((eventdict["start"] + convolution) / data['time_series_step']) % len(total_energy_supply)] += (demand_W_event - data["Standby"]) * segment
-                        convolution += segment
-                print(sum(total_energy_supply) / 1000, sum(expand_schedule(float, data['schedule'], "main", False)) / 1000)
-                
-                #check this against the list made by wrapper
-                #also do the divide by tfa?
-            else:
-                total_energy_supply = []
-                # Convert energy supplied to appliances from W to W / m2
-                for energy_data in expand_schedule(float, data['schedule'], "main", False):
-                    total_energy_supply.append(energy_data / self.__total_floor_area)
-
             self.__internal_gains[name] = ApplianceGains(
-                                             total_energy_supply,
                                              energy_supply_conn,
-                                             data['gains_fraction'],
                                              self.__simtime,
-                                             data['start_day'],
-                                             data['time_series_step']
+                                             data,
+                                             self.__total_floor_area
                                              )
 
         # Where wet distribution heat source provide more than one service, some
