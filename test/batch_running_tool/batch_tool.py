@@ -29,7 +29,17 @@ from wrappers.future_homes_standard.future_homes_standard_FEE import \
 import hem
 
 
-def batch_package_folder(packages_folder_path, package_header): #specifies which folder within the packages to use
+def batch_package_folder(packages_folder_path, package_header):
+    '''
+    Identifies the right folder path for the relevant package.
+    
+    Args:
+        packages_folder_path - path to packages folder
+        package_header       - name of relevant package folder
+    
+    Returns:
+        package_folder_path - path of the relevant package folder (string)
+    '''
     for folder in os.listdir(packages_folder_path):
         if folder == package_header:
             package_folder_path = os.path.join(packages_folder_path,package_header)
@@ -38,6 +48,16 @@ def batch_package_folder(packages_folder_path, package_header): #specifies which
 
 
 def json_package(package_folder_path,package_name):
+    '''
+    Identifies the relevant package JSON file
+    
+    Args:
+        package_folder_path - path to the folder containing the relevant packages
+        package_name        - name of the relevant package aka JSON file
+    
+    Returns:
+        json_dict - dictionary of the JSON snippet for the relevant package
+    '''
     for f in os.listdir(package_folder_path):
         if f.endswith('.json'):
             f_name = f.split('.')[0]
@@ -50,6 +70,16 @@ def json_package(package_folder_path,package_name):
 
 
 def description_package(package_folder_path,package_name):
+    '''
+    Collects the description for a specified package JSON
+    
+    Args:
+        package_folder_path - path to the folder containing the relevant packages
+        package_name        - name of the relevant package aka JSON file
+    
+    Return:
+        description - string containing the package description
+    '''
     for f in os.listdir(package_folder_path):
         if f.endswith('.md'):
             f_name = f.split('.')[0]
@@ -62,6 +92,11 @@ def description_package(package_folder_path,package_name):
 
 
 def merge_dicts(dict1, dict2):
+    '''
+    The function merges dictionary 'dict2' into  dictionary 'dict1'.
+    By only overwriting key-value pairs that exist in both dictionaries,
+    and appending any key-value pair 1from 'dict2' not present in 'dict1'.
+    '''
     for key, value in dict2.items():
         if key in dict1:
             if isinstance(value, dict) and isinstance(dict1[key], dict):
@@ -73,6 +108,16 @@ def merge_dicts(dict1, dict2):
     return dict1
 
 def generate_configs(dict_configs, current = {}, configs=[]):
+    '''
+    Generate dictionary of configurations for a given dictionary of configurations.
+    
+    Args:
+        dict_configs - dictionary of configurations extracted from the input JSON config file.
+    
+    Returns:
+        configs - dictionary of configurations where keys are run IDs 
+                  and values are associated input configurations for the specific run ID.
+    '''
     if not dict_configs:
         configs.append(current)
         return
@@ -86,6 +131,18 @@ def generate_configs(dict_configs, current = {}, configs=[]):
 
 
 def collect_summary(packages_folder_path, run):
+    '''
+    For a given run configuration, this function collects the description 
+    for each relevant package into a summary dictionary.
+    
+    Args:
+        packages_folder_path - path to packages folder
+        run                  - dictionary describing a single run configuration
+    
+    Returns:
+        summary - dictionary where keys are relevant packages names for the run, 
+                  and values are package descriptions
+    '''
     summary = {}
     for package_header in run.keys():
         package_name = run[package_header]
@@ -98,6 +155,15 @@ def collect_summary(packages_folder_path, run):
 
 
 def create_json(run, packages_folder_path, filepath):
+    '''
+    Create JSON input file for a single run
+    
+    Args:
+        run -                - dictionary describing a single run configuration
+                               where keys are package headers (folder name) and values are package names (JSON package name).
+        packages_folder_path - path to packages folder.
+        filepath             - filepath for collecting the JSON file for the run.
+    '''
     #find the data from each package to merge all packages and create a JSON file
     all_data = {}
     
@@ -227,7 +293,16 @@ def process_config(config_filepath,
                    results_path,
                    external_conditions_dict,
                    ):
+    '''
+    Creates test variations described in a config file and runs them through hem.
     
+    Args:
+        config_filepath          - path to the JSON config file
+        packages_folder_path     - path to packages folder.
+        results_path             - path to a results folder meant to collect 
+                                   all test variations JSON files and their results.
+        external_conditions_dict - dictionary describing the content of a weather file.
+    '''
     with open(config_filepath) as json_file:
         inp_dict = json.load(json_file)
     
