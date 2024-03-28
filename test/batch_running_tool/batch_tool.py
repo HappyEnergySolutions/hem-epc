@@ -316,8 +316,7 @@ def create_json(run, packages_folder_path, filepath):
         if wrapper_package in run.keys():
             path = batch_package_folder(packages_folder_path,wrapper_package)
             dict = json_package(path + '/',run[wrapper_package])
-            if dict is not None:
-                merge_dicts(all_data, dict)
+            merge_dicts(all_data, dict)
     
     
     with open(filepath, 'w') as json_file:
