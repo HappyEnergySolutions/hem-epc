@@ -167,6 +167,19 @@ def create_json(run, packages_folder_path, filepath):
     #find the data from each package to merge all packages and create a JSON file
     all_data = {}
     
+    #There are two routes for creating a test case, as illustrated by the two example files
+    # 1 - Where all components of the json are specified with packages (example_config.json).
+    #     In this case the following packages are compulsory:#
+    #        geometry (which will essentially form the parent dictionary in which all other packages will slot into)
+    #        fabric
+    #        ventilation
+    #        power
+    #        assumptions
+    #        heating_system
+    #        hot_water
+    #        distribution
+    # 2 - Where the base_json is provided directly (example2_config.json).
+    #     In this case the geometry package is obsolete and all other packages are optional.
     if 'base_json' in run.keys():
         geom_path = batch_package_folder(packages_folder_path,'base_json')
         geom_dict = json_package(geom_path + '/',run['base_json'])
@@ -176,12 +189,19 @@ def create_json(run, packages_folder_path, filepath):
     else:
         sys.exit('The config file must have either a base_json or a geometry package specified.')
     
+    if 'base_json' in run.keys() and 'geometry' in run.keys():
+        print('Warning: Packages base_json and geometry are mutually exclusive.' + \
+              'The batch tool will give priority to the base_json package, '+ \
+              'the geometry package will be ignored.')
+    
+    all_data.update(geom_dict)
+    
     if 'ventilation' in run.keys():
         vent_path = batch_package_folder(packages_folder_path,'ventilation')
         vent_dict = json_package(vent_path + '/',run['ventilation'])
         #move over the additional ventilation and infiltration inputs from vent package to base case
-        geom_dict["Ventilation"].update(vent_dict["Ventilation"])
-        geom_dict["Infiltration"].update(vent_dict["Infiltration"])
+        all_data["Ventilation"].update(vent_dict["Ventilation"])
+        all_data["Infiltration"].update(vent_dict["Infiltration"])
     
     #TODO the approach below is a simplified approach which applies a single 
     #heat loss paramter for a given fabric component type to all components of the type
@@ -192,8 +212,8 @@ def create_json(run, packages_folder_path, filepath):
         fab_path = batch_package_folder(packages_folder_path,'fabric')
         fab_dict = json_package(fab_path + '/',run['fabric'])
         
-        for zone_name in geom_dict["Zone"].keys():
-            for tb_name, tb_dict in geom_dict["Zone"][zone_name]["ThermalBridging"].items():
+        for zone_name in all_data["Zone"].keys():
+            for tb_name, tb_dict in all_data["Zone"][zone_name]["ThermalBridging"].items():
                 if tb_dict["type"] == "ThermalBridgeLinear":
                     tb_dict["linear_thermal_transmittance"] = \
                         fab_dict["ThermalBridging"]["TB_linear"]["linear_thermal_transmittance"]
@@ -202,8 +222,8 @@ def create_json(run, packages_folder_path, filepath):
                         fab_dict["ThermalBridging"]["TB_point"]["heat_transfer_coeff"]
         
         #move thermal properties of elements into each element within the zones
-        for zone_name in geom_dict['Zone'].keys():
-            for name, data in geom_dict['Zone'][zone_name]["BuildingElement"].items():
+        for zone_name in all_data['Zone'].keys():
+            for name, data in all_data['Zone'][zone_name]["BuildingElement"].items():
                 if data["type"] == "BuildingElementOpaque" and data["pitch"] == 90: #walls
                     data.update(fab_dict["wall"])
                 if data["type"] == "BuildingElementTransparent": #windows
@@ -222,12 +242,10 @@ def create_json(run, packages_folder_path, filepath):
         power_dict = json_package(power_path + '/',run['power'])
         
         #move lighting into zones
-        geom_dict["Zone"]["zone 1"]["Lighting"] = power_dict["Lighting"]
-        geom_dict["Zone"]["zone 2"]["Lighting"] = power_dict["Lighting"]
+        all_data["Zone"]["zone 1"]["Lighting"] = power_dict["Lighting"]
+        all_data["Zone"]["zone 2"]["Lighting"] = power_dict["Lighting"]
         
-        geom_dict["OnSiteGeneration"] = power_dict["OnSiteGeneration"]
-    
-    all_data.update(geom_dict)
+        all_data["OnSiteGeneration"] = power_dict["OnSiteGeneration"]
     
     other_packages = [
         'assumptions',
