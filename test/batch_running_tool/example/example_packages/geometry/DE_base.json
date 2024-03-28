@@ -126,6 +126,18 @@
                         "area": 1.47,
                         "pitch": 90
                     }
+                },
+                "ThermalBridging":{
+                    "TBE1": {
+                        "type": "ThermalBridgeLinear",
+                        "linear_thermal_transmittance": 0.05,
+                        "length": 2.0
+                    },
+                    "TBE2": {
+                        "type": "ThermalBridgeLinear",
+                        "linear_thermal_transmittance": 0.05,
+                        "length": 5.0
+                    }
                 }
             },
             "zone 2":{
@@ -279,8 +291,18 @@
                         "area": 15.53,
                         "pitch": 90
                     }
+                },
+                "ThermalBridging":{
+                    "TBE3": {
+                        "type": "ThermalBridgeLinear",
+                        "linear_thermal_transmittance": 0.05,
+                        "length": 1.0
+                    },
+                    "TBE4": {
+                    "type": "ThermalBridgePoint",
+                    "heat_transfer_coeff": 2.5
+                    }
                 }
-                
             }
         }
     }
