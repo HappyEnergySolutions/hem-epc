@@ -209,6 +209,11 @@ def create_json(run, packages_folder_path, filepath):
     #future improvement should allow for more precise editing of fabric parameters 
     #for example with reference to specific component names.
     if 'fabric' in run.keys():
+        print('Warning: The fabric package will apply heat loss paramters ' + \
+              'for a given fabric component type to all components of the type.' + \
+              'for example all walls will be edited with the same U-value.' + \
+              'Further development is needed to allow for more bespoke fabric packages.'
+              )
         fab_path = batch_package_folder(packages_folder_path,'fabric')
         fab_dict = json_package(fab_path + '/',run['fabric'])
         
