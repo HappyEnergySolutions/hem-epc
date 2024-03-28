@@ -221,18 +221,22 @@ def create_json(run, packages_folder_path, filepath):
                     tb_dict["heat_transfer_coeff"] = \
                         fab_dict["ThermalBridging"]["TB_point"]["heat_transfer_coeff"]
         
-        #move thermal properties of elements into each element within the zones
+        #Identify element type and amend heat loss properties for the relevant type.
+        #    Element types are identified from their type and pitch
+        #    for example an external wall is a vertical opaque element.
+        #    To distinguish between external doors and walls, 
+        #    the script looks for the word 'door' in the element name.
         for zone_name in all_data['Zone'].keys():
             for name, data in all_data['Zone'][zone_name]["BuildingElement"].items():
-                if data["type"] == "BuildingElementOpaque" and data["pitch"] == 90: #walls
+                if data["type"] == "BuildingElementOpaque" and data["pitch"] == 90: #external walls
                     data.update(fab_dict["wall"])
                 if data["type"] == "BuildingElementTransparent": #windows
                     data.update(fab_dict["window"])
-                if data["type"] == "BuildingElementOpaque" and data["pitch"] == 0: #ceiling
+                if data["type"] == "BuildingElementOpaque" and data["pitch"] == 0: #roof
                     data.update(fab_dict["roof"])    
                 if data["type"] == "BuildingElementGround": #ground
                     data.update(fab_dict["ground"])  
-                if 'door' in name and data["type"] == "BuildingElementOpaque": #door
+                if 'door' in name.lower() and data["type"] == "BuildingElementOpaque": #door
                     data.update(fab_dict["door"])
                 if data["type"] == "BuildingElementAdjacentZTC" and data["pitch"] == 90: #party walls
                     data.update(fab_dict["party_wall"])
