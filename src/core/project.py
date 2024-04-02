@@ -188,21 +188,6 @@ class Project:
 
             if 'diverter' in data:
                 diverters[name] = data['diverter']
-                
-        self.__internal_gains = {}
-        if 'InternalGains' in proj_dict:
-            for name, data in proj_dict['InternalGains'].items():
-                self.__internal_gains[name] = InternalGains(
-                                                 expand_schedule(
-                                                     float,
-                                                     data['schedule'],
-                                                     "main",
-                                                     False,
-                                                     ),
-                                                 self.__simtime,
-                                                 data['start_day'],
-                                                 data['time_series_step']
-                                                 )
 
         def dict_to_ctrl(name, data):
             """ Parse dictionary of control data and return appropriate control object """
@@ -625,20 +610,32 @@ class Project:
         self.__total_floor_area = sum(zone.area() for zone in self.__zones.values())
         self.__total_volume = sum(zone.volume() for zone in self.__zones.values())
 
+        def convert_energy_to_Wm2(data):
+            # Convert energy supplied to appliances from W to W / m2
+            total_energy_supply = []
+            for energy_data in expand_schedule(float, data['schedule'], "main", False):
+                total_energy_supply.append(energy_data / self.__total_floor_area)
+            return total_energy_supply
+        
+        self.__internal_gains = {}
+        if 'InternalGains' in proj_dict:
+            for name, data in proj_dict['InternalGains'].items():
+                self.__internal_gains[name] = InternalGains(
+                                                convert_energy_to_Wm2(data),
+                                                self.__simtime,
+                                                data['start_day'],
+                                                data['time_series_step']
+                                                )
+        
         # Add internal gains from applicances to the internal gains dictionary and
         # create an energy supply connection for appliances
         for name, data in proj_dict['ApplianceGains'].items():
             energy_supply = self.__energy_supplies[data['EnergySupply']]
             # TODO Need to handle error if EnergySupply name is invalid.
             energy_supply_conn = energy_supply.connection(name)
-            
-            # Convert energy supplied to appliances from W to W / m2
-            total_energy_supply = []
-            for energy_data in expand_schedule(float, data['schedule'], "main", False):
-                total_energy_supply.append(energy_data / self.__total_floor_area)
 
             self.__internal_gains[name] = ApplianceGains(
-                                             total_energy_supply,
+                                             convert_energy_to_Wm2(data),
                                              energy_supply_conn,
                                              data['gains_fraction'],
                                              self.__simtime,

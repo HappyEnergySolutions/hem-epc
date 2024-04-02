@@ -59,13 +59,12 @@ def apply_fhs_preprocessing(project_dict):
     schedule_occupancy_weekday, schedule_occupancy_weekend = create_occupancy(N_occupants)
     create_metabolic_gains(
         project_dict,
-        TFA, 
         schedule_occupancy_weekday, 
         schedule_occupancy_weekend)
 
     create_water_heating_pattern(project_dict)
     create_heating_pattern(project_dict)
-    create_evaporative_losses(project_dict, TFA, N_occupants)
+    create_evaporative_losses(project_dict, N_occupants)
     create_lighting_gains(project_dict, TFA, N_occupants)
     create_cooking_gains(project_dict,TFA, N_occupants)
     create_appliance_gains(project_dict, TFA, N_occupants)
@@ -373,7 +372,6 @@ def create_occupancy(N_occupants):
     return schedule_occupancy_weekday, schedule_occupancy_weekend
 
 def create_metabolic_gains(project_dict, 
-                           TFA, 
                            schedule_occupancy_weekday, 
                            schedule_occupancy_weekend):
     #Profile below is in Watts/m^2 body surface area, average adult has 1.8m^2 surface area
@@ -383,13 +381,12 @@ def create_metabolic_gains(project_dict,
     night = 41.0
     daytm = 58.0
     metabolic_gains_fhs = [night] * 7 + [daytm] * 17
-    #note divide by TFA. units are Wm^-2
     schedule_metabolic_gains_weekday = [
-        occupancy * body_area_average * gains / TFA for occupancy, gains
+        occupancy * body_area_average * gains for occupancy, gains
         in zip(schedule_occupancy_weekday, metabolic_gains_fhs)
     ]
     schedule_metabolic_gains_weekend = [
-        occupancy * body_area_average * gains / TFA for occupancy, gains
+        occupancy * body_area_average * gains for occupancy, gains
         in zip(schedule_occupancy_weekend, metabolic_gains_fhs)
     ]
     
@@ -397,7 +394,7 @@ def create_metabolic_gains(project_dict,
         "start_day": 0,
         "time_series_step": 1,
         "schedule": {
-            #watts m^-2
+            #watts
             "main": [{"repeat": 53, "value": "week"}],
             "week": [{"repeat": 5, "value": "weekday"},
                      {"repeat": 2, "value": "weekend"}],
@@ -601,14 +598,14 @@ def create_water_heating_pattern(project_dict):
             sys.exit("Standard water heating schedule not defined for HotWaterSource type"
                       + hw_source_type)
 
-def create_evaporative_losses(project_dict,TFA, N_occupants):
-    evaporative_losses_fhs = -40 * N_occupants / TFA
+def create_evaporative_losses(project_dict, N_occupants):
+    evaporative_losses_fhs = -40 * N_occupants
     
     project_dict['InternalGains']['EvaporativeLosses'] = {
         "start_day": 0,
         "time_series_step": 1,
         "schedule": {
-            #in Wm^-2
+            #in W
             "main": [{"value": evaporative_losses_fhs, "repeat": 8760 }]
         }
     } #repeats for length of simulation which in FHS should be whole year.
