@@ -190,7 +190,7 @@ def create_json(run, packages_folder_path, filepath):
         sys.exit('The config file must have either a base_json or a geometry package specified.')
     
     if 'base_json' in run.keys() and 'geometry' in run.keys():
-        print('Warning: Packages base_json and geometry are mutually exclusive.' + \
+        print('Warning: Packages base_json and geometry are mutually exclusive. ' + \
               'The batch tool will give priority to the base_json package, '+ \
               'the geometry package will be ignored.')
     
@@ -210,8 +210,8 @@ def create_json(run, packages_folder_path, filepath):
     #for example with reference to specific component names.
     if 'fabric' in run.keys():
         print('Warning: The fabric package will apply heat loss paramters ' + \
-              'for a given fabric component type to all components of the type.' + \
-              'for example all walls will be edited with the same U-value.' + \
+              'for a given fabric component type to all components of the type. ' + \
+              'For example all walls will be edited with the same U-value. ' + \
               'Further development is needed to allow for more bespoke fabric packages.'
               )
         fab_path = batch_package_folder(packages_folder_path,'fabric')
