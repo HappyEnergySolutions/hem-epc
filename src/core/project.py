@@ -1186,6 +1186,7 @@ class Project:
                     self.__external_conditions,
                     energy_supply_conn,
                     self.__simtime,
+                    data["shading"],
                     )
             else:
                 sys.exit(name + ': on site generation type ('
