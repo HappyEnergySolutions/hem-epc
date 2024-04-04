@@ -1457,6 +1457,8 @@ class ExternalConditions:
             F_sh_dif = max(0.0, min(F_sh_dif_fins, F_sh_dif_overhangs))
             F_sh_ref = max(0.0, min(F_sh_ref_fins, F_sh_ref_overhangs))
 
+            if diffuse_irr_total == 0:
+                sys.exit('Error: Zero diffuse radiation with non-zero direct radiation.')
             Fdiff = ( F_sh_dif * (diffuse_irr_sky + diffuse_irr_hor)
                     + F_sh_ref * diffuse_irr_ref
                     ) \
