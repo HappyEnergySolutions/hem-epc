@@ -28,6 +28,8 @@ from wrappers.future_homes_standard.future_homes_standard_FEE import \
     apply_fhs_FEE_preprocessing, apply_fhs_FEE_postprocessing
 import hem
 from post_processing.QA_output_format import postproc_QA_output_format
+from post_processing.statistical_analysis import statistical_analysis
+
 
 def batch_package_folder(packages_folder_path, package_header):
     '''
@@ -377,6 +379,8 @@ def process_config(config_filepath,
     summary_filepath = os.path.join(directory_path,summary_filename)
     df = pd.DataFrame(summary)
     df.to_csv(summary_filepath, index=True)
+    
+    return inp_dict
 
 
 if __name__ == '__main__':
@@ -413,7 +417,12 @@ if __name__ == '__main__':
         default=False,
         help='formats outputs in QA spreadsheet format',
         )
-    #TODO allow user to specify an output path
+    parser.add_argument(
+        '--statistical-analysis',
+        action='store_true',
+        default=False,
+        help='report statistical analysis for key metrics, comparing runs of similar variation',
+        )
     
     cli_args = parser.parse_args()
     
@@ -435,7 +444,7 @@ if __name__ == '__main__':
     if not os.path.exists(results_path):
         os.mkdir(results_path)
     
-    process_config(config_filepath,
+    config_dict = process_config(config_filepath,
                    packages_folder_path,
                    results_path,
                    external_conditions_dict,
@@ -443,5 +452,7 @@ if __name__ == '__main__':
     
     if cli_args.QA_output_format:
         postproc_QA_output_format(results_path)
-    
+    if cli_args.statistical_analysis:
+        statistical_analysis(results_path,config_dict)
+
 
