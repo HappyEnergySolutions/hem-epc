@@ -275,6 +275,7 @@ def create_json(run, packages_folder_path, filepath):
             if dict is not None:
                 all_data.update(dict)
     
+    #TODO instead call the run_project function instead of copy pasting things from that function
     #create and overwrite any assumptions with given wrapper
     if 'wrapper' in run.keys():
         wrapper = run['wrapper']
@@ -410,7 +411,7 @@ if __name__ == '__main__':
         )
     
     #TODO allow user to specify an output path
-    
+    #TODO for compatibility with git add __results to results filepath
     cli_args = parser.parse_args()
     
     config_filepath = cli_args.config_file
@@ -436,7 +437,4 @@ if __name__ == '__main__':
                    results_path,
                    external_conditions_dict,
                    )
-    
-    #TODO post-process scripts
-    
 
