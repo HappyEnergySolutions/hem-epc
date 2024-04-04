@@ -17,6 +17,8 @@ Where <directory> is the path to the directory containing the CSV files to be pr
 - One for each weekday, showing the on/off status of the heating system for each property and each half-hour period.
 - A combined file, showing the aggregated data across all days of the week.
 
+The weekday is given in the title of the output csv files as a number from 0 to 6, where 0 = Monday, 1 = Tuesday etc.   
+
 Additionally, each output file includes a count of the number of half-hour periods during which the heating was normally on for each property.
 
 Requirements:
