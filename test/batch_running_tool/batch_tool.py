@@ -344,7 +344,8 @@ def process_config(config_filepath,
     summary = {} # this dictionary will collect package descriptions for each run
     for run_name in inp_dict: #run through each variant specified in the config JSON file
         config_count = 0
-        for run in generate_configs(inp_dict[run_name]):
+        for run in generate_configs(inp_dict[run_name],{},[]):
+            
             f_name = f"{run_name}_{str(config_count)}"
             print(f_name)
             
