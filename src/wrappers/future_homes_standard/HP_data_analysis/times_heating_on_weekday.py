@@ -11,9 +11,10 @@ The 'Timestamp' column is expected to be in the format "%Y-%m-%d %H:%M:%S", and 
 'Hot_Water_Flow_Temperature' is greater than zero. 
 
 Usage:
-    python times_heating_on_weekday.py <directory>
+    python times_heating_on_weekday.py <directory_src> <directory_output>
 
-Where <directory> is the path to the directory containing the CSV files to be processed. The script outputs several CSV files:
+Where <directory_src> is the path to the directory containing the CSV files to be processed and <directory_output> is where the output file will be written
+The script outputs several CSV files:
 - One for each weekday, showing the on/off status of the heating system for each property and each half-hour period.
 - A combined file, showing the aggregated data across all days of the week.
 
@@ -138,22 +139,22 @@ def append_heating_count_row(df):
     df_with_count = pd.concat([df, pd.DataFrame(heating_count).T], ignore_index=False)
     return df_with_count
 
-def main(directory):
+def main(directory_src, directory_output):
     """
     Main function to handle the analysis of heating patterns from CSV files within a specified directory,
     saving the results into separate CSV files for each weekday and a combined file.
 
     Parameters:
-    - directory (str): Directory containing the CSV files.
+    - directory_src (str): Directory containing the CSV files.
     """
     output_file_template = 'water_heating_times_weekday_{weekday}.csv'
-    files = [os.path.join(directory, f) for f in os.listdir(directory) if f.endswith('.csv')]
+    files = [os.path.join(directory_src, f) for f in os.listdir(directory_src) if f.endswith('.csv')]
     
     if not files:
-        print("No CSV files found in the specified directory.")
+        print("No CSV files found in the specified directory_src.")
         return
     
-    combined_output_file = 'water_heating_times_combined.csv'
+    combined_output_file = os.path.join(directory_output, 'water_heating_times_combined.csv')
     if not check_file_availability(combined_output_file):
         print(f"Error: The output file '{combined_output_file}' is currently in use. Please close it and try again.")
         return
@@ -179,16 +180,17 @@ def main(directory):
             weekday_df = combined_df[combined_df['Weekday'] == weekday]
             pivoted_df = weekday_df.pivot_table(index='Period', columns='PropertyID', values='HeatingOn', aggfunc='max', fill_value=0)
             pivoted_df_with_count = append_heating_count_row(pivoted_df)
-            output_file = output_file_template.format(weekday=weekday)
+            output_file = os.path.join(directory_output, output_file_template.format(weekday=weekday))
             pivoted_df_with_count.to_csv(output_file, index_label='Time period')
             print(f"Data saved for weekday {weekday} to {output_file}.")
     else:
         print("No data to save.")
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        print("Usage: python script.py <directory>")
+    if len(sys.argv) != 3:
+        print("Usage: python script.py <directory_src> <directory_output>")
         sys.exit(1)
     
-    directory = sys.argv[1]
-    main(directory)
+    directory_src = sys.argv[1]
+    directory_output = sys.argv[2]
+    main(directory_src, directory_output)
