@@ -39,7 +39,7 @@ def analyse_file(filepath):
                 print(f"Skipped: {os.path.basename(filepath)} due to missing data")
                 return None
 
-        summer_months, winter_months = [5, 6, 7, 9], [11, 12, 1, 2]
+        summer_months, winter_months = [6, 7, 8, 9], [11, 12, 1, 2]
         data = pd.read_csv(filepath, usecols=['Timestamp', 'Hot_Water_Flow_Temperature'], dtype={'Timestamp': str, 'Hot_Water_Flow_Temperature': float})
         data['Timestamp'] = pd.to_datetime(data['Timestamp'])
 
