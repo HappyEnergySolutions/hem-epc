@@ -13,3 +13,6 @@
 *.c
 *.so
 build_directory/
+
+# Ignore calculation results
+/**/*__results/*

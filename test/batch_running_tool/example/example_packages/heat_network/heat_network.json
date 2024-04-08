@@ -1,5 +1,5 @@
 {
-        "EnergySupply": {
+    "EnergySupply": {
         "mains elec": {
             "fuel": "electricity"
         },
@@ -24,7 +24,7 @@
             "building_level_distribution_losses": 62
         }
     },
-        "SpaceHeatSystem": {
+    "SpaceHeatSystem": {
         "main": {
             "type": "WetDistribution",
             "thermal_mass": 0.14,
@@ -44,5 +44,5 @@
             "design_flow_temp": 55,
             "Zone": "zone 1"
         }
-    },
+    }
 }

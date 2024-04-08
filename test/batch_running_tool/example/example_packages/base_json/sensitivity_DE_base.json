@@ -1,5 +1,31 @@
 {
     "PartGcompliance": true,
+    "General": {
+        "storeys_in_building": 2,
+        "build_type": "house"
+        },
+    "HotWaterDemand":{
+        "Shower": {
+            "shower1": {
+                "type": "MixerShower",
+                "flowrate": 8,
+                "ColdWaterSource": "mains water"
+            }
+        },
+        "Bath": {
+            "bath1": {
+                "size": 73,
+                "ColdWaterSource": "mains water",
+                "flowrate": 12
+            }
+        },
+        "Other": {
+            "other": {
+                "flowrate": 6,
+                "ColdWaterSource": "mains water"
+            }
+        }
+    },
     "HeatingControlType": "SeparateTempControl",
     "WaterHeatSchedDefault": "AllDay",
     "SimulationTime": {
@@ -23,47 +49,15 @@
         "leap_day_included": "WEATHER",
         "direct_beam_coversion_needed": "WEATHER",
         "shading_segments": [
-            {
-                "number": 1,
-                "start": 180,
-                "end": 135
-            },
-            {
-                "number": 2,
-                "start": 135,
-                "end": 90
-            },
-            {
-                "number": 3,
-                "start": 90,
-                "end": 45
-            },
-            {
-                "number": 4,
-                "start": 45,
-                "end": 0
-            },
-            {
-                "number": 5,
-                "start": 0,
-                "end": -45
-            },
-            {
-                "number": 6,
-                "start": -45,
-                "end": -90
-            },
-            {
-                "number": 7,
-                "start": -90,
-                "end": -135
-            },
-            {
-                "number": 8,
-                "start": -135,
-                "end": -180
-            }
-        ]
+		    {"number": 1, "start360": 0, "end360": 45},
+			{"number": 2, "start360": 45, "end360": 90},
+			{"number": 3, "start360": 90, "end360": 135},
+			{"number": 4, "start360": 135, "end360": 180},
+			{"number": 5, "start360": 180, "end360": 225},
+			{"number": 6, "start360": 225, "end360": 270},
+			{"number": 7, "start360": 270, "end360": 315},
+			{"number": 8, "start360": 315, "end360": 360}
+		]
     },
     "InternalGains": {
         "metabolic gains": {
@@ -675,56 +669,9 @@
             "EnergySupply": "mains elec"
         }
     },
-    "Shower": {
-        "shower1": {
-            "type": "MixerShower",
-            "flowrate": 8,
-            "ColdWaterSource": "mains water"
-        }
-    },
-    "Bath": {
-        "bath1": {
-            "size": 73,
-            "ColdWaterSource": "mains water",
-            "flowrate": 12
-        }
-    },
-    "Other": {
-        "other": {
-            "flowrate": 6,
-            "ColdWaterSource": "mains water"
-        }
-    },
-    "Distribution": {
-        "internal": {
-            "internal_diameter_mm": 13,
-            "external_diameter_mm": 15,
-            "length": 10,
-            "insulation_thermal_conductivity": 0.035,
-            "insulation_thickness_mm": 38,
-            "surface_reflectivity": false,
-            "pipe_contents": "water"
-        },
-        "external": {
-            "internal_diameter_mm": 13,
-            "external_diameter_mm": 15,
-            "length": 10,
-            "insulation_thermal_conductivity": 0.035,
-            "insulation_thickness_mm": 38,
-            "surface_reflectivity": false,
-            "pipe_contents": "water"
-        }
-    },
     "Events": {
         "Shower": {
             "shower1": [
-                {
-                    "start": 1,
-                    "duration": 6,
-                    "temperature": 38
-                }
-            ],
-            "shower2": [
                 {
                     "start": 1,
                     "duration": 6,
@@ -734,12 +681,6 @@
         },
         "Bath": {
             "bath1": [
-                {
-                    "start": 2,
-                    "temperature": 38
-                }
-            ],
-            "bath2": [
                 {
                     "start": 2,
                     "temperature": 38

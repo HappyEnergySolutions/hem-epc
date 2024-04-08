@@ -278,7 +278,7 @@ def create_json(run, packages_folder_path, filepath):
             path = batch_package_folder(packages_folder_path,package)
             dict = json_package(path + '/',run[package])
             if dict is not None:
-                all_data.update(dict)
+                merge_dicts(all_data, dict)
     
     #TODO instead call the run_project function instead of copy pasting things from that function
     #create and overwrite any assumptions with given wrapper
