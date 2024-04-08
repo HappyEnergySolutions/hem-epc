@@ -1,40 +1,10 @@
-"""
-This script is to analyse the times of day that water is heated based on water heating pipework flow temperature data.
-Specifically, it is set up for analysing data from the Electrification of Heat Demonstration Project: Heat Pump Performance Cleansed Data, 2020-2022
-(available here: https://beta.ukdataservice.ac.uk/datacatalogue/studies/study?id=9050#!/access-data)
-
-It processes a folder of CSV files, each representing about a year's worth of readings taken at two-minute intervals for each dwelling. 
-The script calculates the proportion of time the heating was on for each half-hour period throughout the day, averaged over the year.
-
-Each CSV file should be named with a unique property ID and contain at least two columns: 'Timestamp' and 'Hot_Water_Flow_Temperature'. 
-The 'Timestamp' column is expected to be in the format "%Y-%m-%d %H:%M:%S", and the heating status is determined by whether 
-'Hot_Water_Flow_Temperature' is greater than zero. 
-
-Usage:
-    python times_heating_on_weekday.py <directory_src> <directory_output>
-
-Where <directory_src> is the path to the directory containing the CSV files to be processed and <directory_output> is where the output file will be written
-The script outputs several CSV files:
-- One for each weekday, showing the on/off status of the heating system for each property and each half-hour period.
-- A combined file, showing the aggregated data across all days of the week.
-
-The weekday is given in the title of the output csv files as a number from 0 to 6, where 0 = Monday, 1 = Tuesday etc.   
-
-Additionally, each output file includes a count of the number of half-hour periods during which the heating was normally on for each property.
-
-Requirements:
-- Python 3
-- pandas
-- numpy
-
-"""
-
 import pandas as pd
 import numpy as np
 import os
 from datetime import datetime
 import sys
 from concurrent.futures import ProcessPoolExecutor
+import platform
 
 def get_half_hour_period(timestamp):
     """
@@ -188,7 +158,11 @@ def main(directory_src, directory_output):
 
 if __name__ == "__main__":
     if len(sys.argv) != 3:
-        print("Usage: python script.py <directory_src> <directory_output>")
+        os_name = platform.system()
+        if os_name == "Windows":
+            print("Usage: python script.py <source_directory> <output_directory>")
+        else:
+            print("Usage: python3 script.py <source_directory> <output_directory>")
         sys.exit(1)
     
     directory_src = sys.argv[1]
