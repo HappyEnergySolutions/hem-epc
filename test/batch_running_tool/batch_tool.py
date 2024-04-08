@@ -107,7 +107,7 @@ def merge_dicts(dict1, dict2):
             dict1[key] = value
     return dict1
 
-def generate_configs(dict_configs, current = {}, configs=[]):
+def generate_configs(dict_configs, current = None, configs = None):
     '''
     Generate dictionary of configurations for a given dictionary of configurations.
     
@@ -118,6 +118,11 @@ def generate_configs(dict_configs, current = {}, configs=[]):
         configs - dictionary of configurations where keys are run IDs 
                   and values are associated input configurations for the specific run ID.
     '''
+    if current == None:
+        current = {}
+    if configs == None:
+        configs = []
+    
     if not dict_configs:
         configs.append(current)
         return
@@ -345,7 +350,7 @@ def process_config(config_filepath,
     summary = {} # this dictionary will collect package descriptions for each run
     for run_name in inp_dict: #run through each variant specified in the config JSON file
         config_count = 0
-        for run in generate_configs(inp_dict[run_name],{},[]):
+        for run in generate_configs(inp_dict[run_name]):
             
             f_name = f"{run_name}_{str(config_count)}"
             print(f_name)
