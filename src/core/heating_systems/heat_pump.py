@@ -332,15 +332,17 @@ class HeatPumpTestData:
             self.__testdata[dsgn_flow_temp].append(hp_testdata_dict)
 
         # Check the number of test records is as expected
-        # - 1 or 2 design flow temps
+        # - Up to 4 design flow temps (EN 14825:2018 defines these as 35, 45, 55, 65)
         # - 4 or 5 distinct records for each flow temp
-        # TODO Is there any reason the model couldn't handle more than 2 design
-        #      flow temps or more than 5 test records if data is available?
-        #      Could/should we relax the restrictions below?
+        # TODO Is there any reason the model couldn't handle more than 5 test
+        #      records if data is available? Could/should we relax the
+        #      restriction below?
         if len(self.__dsgn_flow_temps) < 1:
             sys.exit('No test data provided for heat pump performance')
-        elif len(self.__dsgn_flow_temps) > 2:
-            sys.exit('Test data for a maximum of 2 design flow temperatures may be provided')
+        elif len(self.__dsgn_flow_temps) > 4:
+            print( 'Warning: Test data for a maximum of 4 design flow temperatures is expected. '
+                 + str(len(self.__dsgn_flow_temps)) + ' have been provided.'
+                 )
         for dsgn_flow_temp, data in self.__testdata.items():
             if dupl[dsgn_flow_temp]:
                 if (len(data) - dupl[dsgn_flow_temp]) != 4:
@@ -408,7 +410,7 @@ class HeatPumpTestData:
 
         def init_temp_spread_test_conditions():
             """ List temp spread at test conditions for the design flow temps in the test data """
-            dtheta_out_by_flow_temp = {20: 5.0, 35: 5.0, 55: 8.0, 65: 10.0}
+            dtheta_out_by_flow_temp = {20: 5.0, 35: 5.0, 45: 6.0, 55: 8.0, 65: 10.0}
             dtheta_out = []
             for dsgn_flow_temp in self.__dsgn_flow_temps:
                 dtheta_out.append(dtheta_out_by_flow_temp[dsgn_flow_temp])

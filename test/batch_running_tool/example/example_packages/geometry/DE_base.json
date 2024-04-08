@@ -4,6 +4,10 @@
         "Ventilation": {
             "req_ach": 0.419776119
         },
+        "General": {
+        "storeys_in_building": 2,
+        "build_type": "house"
+        },
         "Infiltration": {
             "storeys_in_building": 2,
             "shelter": "normal",

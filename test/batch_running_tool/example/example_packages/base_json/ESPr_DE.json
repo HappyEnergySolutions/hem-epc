@@ -1096,11 +1096,46 @@
             "type": "lighting"
         }
     },
-    "Bath": {
-        "medium": {
-            "ColdWaterSource": "mains water",
-            "flowrate": 8.0,
-            "size": 100
+    "HotWaterDemand":{
+        "Bath": {
+            "medium": {
+                "ColdWaterSource": "mains water",
+                "flowrate": 8.0,
+                "size": 100
+            }
+        },
+        "Distribution": {
+            "external": {
+                "external_diameter_mm": 27,
+                "insulation_thermal_conductivity": 0.035,
+                "insulation_thickness_mm": 38,
+                "internal_diameter_mm": 25,
+                "length": 0.0,
+                "pipe_contents": "water",
+                "surface_reflectivity": false
+            },
+            "internal": {
+                "external_diameter_mm": 17,
+                "insulation_thermal_conductivity": 0.035,
+                "insulation_thickness_mm": 38,
+                "internal_diameter_mm": 15,
+                "length": 24.0,
+                "pipe_contents": "water",
+                "surface_reflectivity": false
+            }
+        },
+        "Other": {
+            "other": {
+                "ColdWaterSource": "mains water",
+                "flowrate": 8.0
+            }
+        },
+        "Shower": {
+            "mixer": {
+                "ColdWaterSource": "mains water",
+                "flowrate": 8.0,
+                "type": "MixerShower"
+            }
         }
     },
     "ColdWaterSource": {
@@ -9923,26 +9958,6 @@
             "start_day": 0,
             "time_series_step": 1,
             "type": "OnOffTimeControl"
-        }
-    },
-    "Distribution": {
-        "external": {
-            "external_diameter_mm": 27,
-            "insulation_thermal_conductivity": 0.035,
-            "insulation_thickness_mm": 38,
-            "internal_diameter_mm": 25,
-            "length": 0.0,
-            "pipe_contents": "water",
-            "surface_reflectivity": false
-        },
-        "internal": {
-            "external_diameter_mm": 17,
-            "insulation_thermal_conductivity": 0.035,
-            "insulation_thickness_mm": 38,
-            "internal_diameter_mm": 15,
-            "length": 24.0,
-            "pipe_contents": "water",
-            "surface_reflectivity": false
         }
     },
     "EnergySupply": {
@@ -45923,48 +45938,20 @@
         "leap_day_included": "WEATHER",
         "direct_beam_coversion_needed": "WEATHER",
         "shading_segments": [
-            {
-                "number": 1,
-                "start": 180,
-                "end": 135
-            },
-            {
-                "number": 2,
-                "start": 135,
-                "end": 90
-            },
-            {
-                "number": 3,
-                "start": 90,
-                "end": 45
-            },
-            {
-                "number": 4,
-                "start": 45,
-                "end": 0
-            },
-            {
-                "number": 5,
-                "start": 0,
-                "end": -45
-            },
-            {
-                "number": 6,
-                "start": -45,
-                "end": -90
-            },
-            {
-                "number": 7,
-                "start": -90,
-                "end": -135
-            },
-            {
-                "number": 8,
-                "start": -135,
-                "end": -180
-            }
-        ]
+		    {"number": 1, "start360": 0, "end360": 45},
+			{"number": 2, "start360": 45, "end360": 90},
+			{"number": 3, "start360": 90, "end360": 135},
+			{"number": 4, "start360": 135, "end360": 180},
+			{"number": 5, "start360": 180, "end360": 225},
+			{"number": 6, "start360": 225, "end360": 270},
+			{"number": 7, "start360": 270, "end360": 315},
+			{"number": 8, "start360": 315, "end360": 360}
+		]
     },
+    "General": {
+        "storeys_in_building": 2,
+        "build_type": "house"
+        },
     "HeatingControlType": "SeparateTempControl",
     "WaterHeatSchedDefault": "AllDay",
     "HotWaterSource": {
@@ -46103,20 +46090,7 @@
     "Window_Opening_For_Cooling": {
         "equivalent_area": 5
     },
-    "Other": {
-        "other": {
-            "ColdWaterSource": "mains water",
-            "flowrate": 8.0
-        }
-    },
     "PartGcompliance": true,
-    "Shower": {
-        "mixer": {
-            "ColdWaterSource": "mains water",
-            "flowrate": 8.0,
-            "type": "MixerShower"
-        }
-    },
     "SimulationTime": {
         "end": 8760,
         "start": 0,
