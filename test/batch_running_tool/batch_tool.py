@@ -452,7 +452,7 @@ def process_config(config_filepath,
     #write summary to csv
     directory_path, file_name = os.path.split(config_filepath)
     summary_filename = file_name.split('.')[0]+'_summary.csv'
-    summary_filepath = os.path.join(directory_path,summary_filename)
+    summary_filepath = os.path.join(results_path,summary_filename)
     df = pd.DataFrame(summary)
     df.to_csv(summary_filepath, index=True)
 
@@ -511,7 +511,7 @@ if __name__ == '__main__':
                  f'The documentation file must be named {config_filename}.md')
     
     #the results will be stored in the same location as the input config file
-    results_path = os.path.join(os.path.dirname(config_filepath),config_filename)
+    results_path = os.path.join(os.path.dirname(config_filepath),config_filename + '__results')
     if not os.path.exists(results_path):
         os.mkdir(results_path)
     
