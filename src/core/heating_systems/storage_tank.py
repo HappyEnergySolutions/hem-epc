@@ -915,12 +915,6 @@ Method 3 in BS EN 15316-4-3:2017.
 class SolarThermalSystem:
     """ An object to represent a solar thermal system """
 
-    #BS EN 15316-4-3:2017 Appendix B default input data
-    #Model Information
-    #Air temperature in a heated space in the building
-    #Default taken from Table B20 of standard
-    __air_temp_heated_room = 20
-
     def __init__(self, 
                  sol_loc,
                  area_module,
@@ -938,6 +932,7 @@ class SolarThermalSystem:
                  solar_loop_piping_hlc,
                  ext_cond, 
                  simulation_time,
+                 project,
                  contents=WATER,
                  ):
         """ Construct a SolarThermalSystem object
@@ -994,8 +989,9 @@ class SolarThermalSystem:
         self.__external_conditions = ext_cond
         self.__simulation_time = simulation_time
         self.__heat_output_collector_loop = 0
-        self.__energy_supplied = 0 
-        
+        self.__energy_supplied = 0
+        self.__project = project
+
         # Water specific heat in J/kg.K
         # (defined under eqn 51 on page 40 of BS EN ISO 15316-4-3:2017)
         self.__Cp = contents.specific_heat_capacity()
@@ -1004,12 +1000,18 @@ class SolarThermalSystem:
         """ Calculate collector loop heat output
             eq 49 to 58 of STANDARD """
 
+        #BS EN 15316-4-3:2017 Appendix B default input data
+        #Model Information
+        #Air temperature in a heated space in the building
+        #Default taken from Table B20 of standard
+        air_temp_heated_room = self.__project.temp_internal_air()
+
         # Eq 49        
         if self.__sol_loc == 'HS':
-            self.__air_temp_coll_loop = self.__air_temp_heated_room
+            self.__air_temp_coll_loop = air_temp_heated_room
         elif self.__sol_loc == 'NHS':
             self.__air_temp_coll_loop \
-                = ( self.__air_temp_heated_room
+                = (air_temp_heated_room
                 + self.__external_conditions.air_temp()
                 ) / 2
         elif self.__sol_loc == 'OUT':
