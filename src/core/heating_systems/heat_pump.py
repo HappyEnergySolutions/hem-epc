@@ -1447,6 +1447,9 @@ class HeatPump:
         if self.__sink_type != SinkType.AIR:
             sys.exit('Warm air space heating service requires heat pump with sink type Air')
 
+        if self.__boiler is not None:
+            sys.exit('Warm air space heating service currently does not work with hybrid heat pumps')
+
         # Use low temperature test data for space heating - set flow temp such
         # that it matches the one used in the test
         temp_flow = self.__test_data._HeatPumpTestData__dsgn_flow_temps[0]
