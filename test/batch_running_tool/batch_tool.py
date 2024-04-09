@@ -396,6 +396,7 @@ def process_config(config_filepath,
                    packages_folder_path,
                    results_path,
                    external_conditions_dict,
+                   variations_only
                    ):
     '''
     Creates test variations described in a config file and runs them through hem.
@@ -406,6 +407,7 @@ def process_config(config_filepath,
         results_path             - path to a results folder meant to collect 
                                    all test variations JSON files and their results.
         external_conditions_dict - dictionary describing the content of a weather file.
+        variations_only          - boolean, if true only create JSON variations, without running them
     '''
     with open(config_filepath) as json_file:
         inp_dict = json.load(json_file)
@@ -435,19 +437,20 @@ def process_config(config_filepath,
             #wrappers are be specified in flags,
             #they are specified under the wrapper element in the config file
             #and the json variations get created with wrapper assumptions separately.
-            hem.run_project(
-                filepath,
-                external_conditions_dict,
-                preproc_only = False,
-                fhs_assumptions = False,
-                fhs_FEE_assumptions = False,
-                fhs_notA_assumptions = False,
-                fhs_notB_assumptions = False,
-                fhs_FEE_notA_assumptions = False,
-                fhs_FEE_notB_assumptions = False,
-                heat_balance = True,
-                detailed_output_heating_cooling = True,
-                )
+            if not variations_only:
+                hem.run_project(
+                    filepath,
+                    external_conditions_dict,
+                    preproc_only = False,
+                    fhs_assumptions = False,
+                    fhs_FEE_assumptions = False,
+                    fhs_notA_assumptions = False,
+                    fhs_notB_assumptions = False,
+                    fhs_FEE_notA_assumptions = False,
+                    fhs_FEE_notB_assumptions = False,
+                    heat_balance = True,
+                    detailed_output_heating_cooling = True,
+                    )
     
     #write summary to csv
     directory_path, file_name = os.path.split(config_filepath)
@@ -485,7 +488,12 @@ if __name__ == '__main__':
         default=None,
         help=('path to CIBSE weather file in .csv format'),
         )
-    
+    parser.add_argument(
+        '--json-variations-only',
+        action='store_true',
+        default=False,
+        help=('Create JSON variations from input config file without running them.'),
+        )
     #TODO allow user to specify an output path
     #TODO for compatibility with git add __results to results filepath
     cli_args = parser.parse_args()
@@ -494,6 +502,7 @@ if __name__ == '__main__':
     packages_folder_path = cli_args.packages
     epw_filename = cli_args.epw_file
     cibse_weather_filename = cli_args.CIBSE_weather_file
+    variations_only = cli_args.json_variations_only
     
     if epw_filename is not None:
         external_conditions_dict = weather_data_to_dict(epw_filename)
@@ -519,5 +528,6 @@ if __name__ == '__main__':
                    packages_folder_path,
                    results_path,
                    external_conditions_dict,
+                   variations_only
                    )
 
