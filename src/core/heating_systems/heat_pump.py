@@ -872,6 +872,7 @@ class HeatPumpServiceWater(HeatPumpService):
         temp_limit_upper -- upper operating limit for temperature, in deg C
         cold_feed -- reference to ColdWaterSource object
         control -- reference to a control object which must implement is_on() func
+        boiler_service_water_regular -- name of the service demanding energy from hybrid heat pump
         """
         super().__init__(heat_pump, service_name, control)
 
@@ -946,6 +947,7 @@ class HeatPumpServiceSpace(HeatPumpService):
         temp_limit_upper -- upper operating limit for temperature, in deg C
         temp_diff_emit_dsgn -- design temperature difference across the emitters, in deg C or K
         control -- reference to a control object which must implement is_on() and setpnt() funcs
+        boiler_service_space -- name of the service demanding energy from hybrid heat pump
         """
         super().__init__(heat_pump, service_name, control)
 
@@ -1224,6 +1226,8 @@ class HeatPump:
                         (for HPs that use heat network as heat source)
         output_detailed_results -- if true, save detailed results from each timestep
                                    for later reporting
+        boiler -- reference to EnergySupply object representing boiler
+                        (for hybrid heat pumps)
 
         Other variables:
         energy_supply_connections
