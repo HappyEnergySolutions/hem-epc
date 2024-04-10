@@ -509,45 +509,40 @@ class Boiler:
                  )
         return location_adjustment
 
-    def __demand_energy(
+    def __calc_current_boiler_power(self, energy_output_provided):
+    
+        time_available = self.__simulation_time.timestep() - self.__total_time_running_current_timestep
+
+        min_power = self.__boiler_power * self.__min_modulation_load if self.__min_modulation_load < 1 else self.__boiler_power
+
+        current_boiler_power = max(energy_output_provided / time_available , min_power)
+
+        return current_boiler_power
+
+    def __calc_boiler_eff(
             self,
-            service_name,
             service_type,
+            temp_return_feed,
+            energy_output_provided,
             energy_output_required,
-            temp_return_feed
+            current_boiler_power
             ):
-        """ Calculate energy required by boiler to satisfy demand for the service indicated."""
-        timestep = self.__simulation_time.timestep()
-        #use weather temperature at timestep
-        outside_temp = self.__external_conditions.air_temp()
 
-        energy_output_max_power = self.__boiler_power * (timestep - self.__total_time_running_current_timestep)
-        energy_output_provided = min(energy_output_required, energy_output_max_power)
-        # If there is no demand on the boiler or no remaining time then no energy should be provided
-        if energy_output_required == 0.0 or (timestep - self.__total_time_running_current_timestep) == 0.0:
-            energy_output_provided = 0.0
-            fuel_demand = 0.0
-            self.__energy_supply_connections[service_name].demand_energy(fuel_demand)
-            return energy_output_provided
-        
-        current_boiler_power = self.__boiler_power
-        if self.__min_modulation_load < 1:
-            min_power = self.__boiler_power * self.__min_modulation_load
-            current_boiler_power = max(energy_output_provided / (timestep - self.__total_time_running_current_timestep), min_power)
-
-        # Default value for the stand-by heat losses as a function of the current boiler power
-        # Equation 5 in EN15316-4-1
-        # fgen = (c5*(Pn)^c6)/100
-        # where c5 = 4.0, c6 = -0.4 and Pn is the current boiler power
-        standing_loss = (4.0 * (current_boiler_power)** - 0.4) / 100.0 
+        time_available = self.__simulation_time.timestep() - self.__total_time_running_current_timestep
 
         # The efficiency of the boiler depends on whether it cycles on/off.
         # If this occurs, an adjustment is calculated for the calculation 
         # timestep as follows (when the boiler is firing continuously no 
         # adjustment is necessary so cycling_adjustment=0).
         prop_of_timestep_at_min_rate = min(energy_output_required \
-                               / (self.__boiler_power * self.__min_modulation_load * (timestep - self.__total_time_running_current_timestep))
+                               / (self.__boiler_power * self.__min_modulation_load * time_available)
                                ,1.0)
+
+        # Default value for the stand-by heat losses as a function of the current boiler power
+        # Equation 5 in EN15316-4-1
+        # fgen = (c5*(Pn)^c6)/100
+        # where c5 = 4.0, c6 = -0.4 and Pn is the current boiler power
+        standing_loss = (4.0 * (current_boiler_power)** - 0.4) / 100.0 
 
         # A boiler’s efficiency reduces when installed outside due to an increase in case heat loss.
         # The following adjustment is made when the boiler is located outside 
@@ -559,22 +554,24 @@ class Boiler:
         else:
             sys.exit('boiler location ('+ str(self.__boiler_location) + ') not valid')
 
+        # Calculate location adjustment
         location_adjustment = 0.0
         if self.__boiler_location == "external":
-            location_adjustment = self.location_adjustment(temp_return_feed,
-                                                       standing_loss,
-                                                       temp_boiler_loc
-                                                       )
+            location_adjustment = self.location_adjustment(temp_return_feed, standing_loss, 
+                temp_boiler_loc)
+
+        # Calculate cycling adjustment
         cycling_adjustment = 0.0
         if (0.0 < prop_of_timestep_at_min_rate < 1.0) and service_type != ServiceType.WATER_COMBI:
-            cycling_adjustment = self.__cycling_adjustment(temp_return_feed,
-                                                           standing_loss,
-                                                           prop_of_timestep_at_min_rate,
-                                                           temp_boiler_loc
-                                                           )
+            cycling_adjustment = self.__cycling_adjustment(temp_return_feed, 
+                standing_loss, 
+                prop_of_timestep_at_min_rate, 
+                temp_boiler_loc)
 
+        # Calculate combined cyclic and location adjustment
         cyclic_location_adjustment = cycling_adjustment + location_adjustment
 
+        # Calculate boiler efficiency based on the return temperature and offset
         boiler_eff = self.effvsreturntemp(temp_return_feed, self.__offset)
 
         # If boiler starts cycling use the corrected full load efficiency 
@@ -582,7 +579,57 @@ class Boiler:
         if cycling_adjustment > 0.0:
             boiler_eff = self.__corrected_full_load_gross
 
+        # Calculate the final boiler efficiency
         blr_eff_final = 1.0 / ((1.0 / boiler_eff) + cyclic_location_adjustment)
+
+        return blr_eff_final
+
+
+    def __calc_energy_output_provided(self, energy_output_required, timestep):
+        energy_output_max_power = self.__boiler_power * (timestep - self.__total_time_running_current_timestep)
+        energy_output_provided = min(energy_output_required, energy_output_max_power)
+
+        return energy_output_provided
+
+    def __demand_energy(
+            self,
+            service_name,
+            service_type,
+            energy_output_required,
+            temp_return_feed
+            ):
+        """ Calculate energy required by boiler to satisfy demand for the service indicated."""
+        # Account for time control where present. If no control present, assume
+        # system is always active (except for basic thermostatic control, which
+        # is implicit in demand calculation).
+        # if self.__control is None or self.__control.is_on():
+        #     # Energy that heater is able to supply is limited by power rating
+        #     energy_output_provided = min(energy_output_required, self.__boiler_power * self.__simulation_time.timestep())
+        # else:
+        #     energy_output_provided = 0.0
+
+
+        timestep = self.__simulation_time.timestep()
+        time_remaining_current_timestep = timestep - self.__total_time_running_current_timestep
+        #use weather temperature at timestep
+        outside_temp = self.__external_conditions.air_temp()
+        # If there is no demand on the boiler or no remaining time then no energy should be provided
+        if energy_output_required == 0.0 or (time_remaining_current_timestep) == 0.0:
+            energy_output_provided = 0.0
+            fuel_demand = 0.0
+            self.__energy_supply_connections[service_name].demand_energy(fuel_demand)
+
+        energy_output_provided = self.__calc_energy_output_provided(energy_output_required, timestep)
+        
+        current_boiler_power = self.__calc_current_boiler_power(energy_output_provided)
+        
+        blr_eff_final = self.__calc_boiler_eff(
+            service_type,
+            temp_return_feed,
+            energy_output_provided,
+            energy_output_required,
+            current_boiler_power,
+            )
  
         fuel_demand = energy_output_provided / blr_eff_final
 

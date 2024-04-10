@@ -19,6 +19,7 @@ from numpy.polynomial.polynomial import polyfit
 # Local imports
 from core.units import Celcius2Kelvin, Kelvin2Celcius, hours_per_day
 from core.heating_systems.boiler import BoilerServiceSpace, BoilerServiceWaterRegular
+from core.schedule import expand_schedule
 
 # Constants
 N_EXER = 3.0
@@ -1160,6 +1161,7 @@ class HeatPump:
             heat_network=None,
             output_detailed_results=False,
             boiler=None,
+            unit_optimising_ratio=None
             ):
         """ Construct a HeatPump object
 
@@ -1271,6 +1273,13 @@ class HeatPump:
         self.__power_crankcase_heater_mode = hp_dict['power_crankcase_heater']
         self.__power_off_mode = hp_dict['power_off']
         self.__boiler = boiler
+        self.__unit_optimising_ratio = unit_optimising_ratio
+        if unit_optimising_ratio is not None:
+            unit_optimising_ratio_hp = expand_schedule(float, unit_optimising_ratio["optimising_ratio_hp"], "main", False) 
+            unit_optimising_ratio_boiler = expand_schedule(float, unit_optimising_ratio["optimising_ratio_boiler"], "main", False)
+            self.__unit_optimising_ratio_overall = [hp / boiler for hp, boiler in zip(unit_optimising_ratio_hp, unit_optimising_ratio_boiler)]
+            self.__start_day = unit_optimising_ratio["start_day"]
+            self.__time_series_step = unit_optimising_ratio["time_series_step"]
 
         # HPs that use heat network as heat source require different/additional
         # initialisation, which is implemented here
@@ -1737,14 +1746,31 @@ class HeatPump:
 
         return inadequate_capacity
 
+    def __is_heat_pump_cost_effective(
+            self,
+            cop_op_cond,
+            boiler_eff,
+            ):
+
+        unit_ratio = self.__unit_optimising_ratio_overall[self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)]
+
+        if cop_op_cond / boiler_eff > unit_ratio:
+            hp_not_cost_effective  = True
+        else:
+            hp_not_cost_effective = False
+
+        return hp_not_cost_effective
+
     def __use_backup_heater_only(
             self,
+            cop_op_cond,
             energy_output_required,
             thermal_capacity_op_cond,
             temp_output,
             time_available,
             temp_return_feed,
-            hybrid_boiler_service,
+            hybrid_boiler_service=None,
+            boiler_eff=None,
             ):
         """ Evaluate boolean conditions that may trigger backup heater """
         outside_operating_limits = self.__outside_operating_limits(temp_return_feed)
@@ -1758,11 +1784,16 @@ class HeatPump:
                 hybrid_boiler_service,
                 )
 
-        # TODO For hybrid HPs: Replace inadequate_capacity in use_backup_heater_only
-        #      condition with (inadequate_capacity or HP not cost effective)
+        hp_not_cost_effective = False
+        if self.__unit_optimising_ratio is not None:
+            hp_not_cost_effective = not self.__is_heat_pump_cost_effective(
+                cop_op_cond,
+                boiler_eff,
+                )
+
         return  self.__backup_ctrl != BackupCtrlType.NONE \
             and (  outside_operating_limits \
-                or (inadequate_capacity and self.__backup_ctrl == BackupCtrlType.SUBSTITUTE) \
+                or ((inadequate_capacity or hp_not_cost_effective) and self.__backup_ctrl == BackupCtrlType.SUBSTITUTE) \
                 )
 
     def __run_demand_energy_calc(
@@ -1778,6 +1809,7 @@ class HeatPump:
             temp_spread_correction=1.0,
             temp_used_for_scaling=None,
             hybrid_boiler_service=None,
+            boiler_eff = None,
             additional_time_unavailable=0.0,
             ):
         """ Calculate energy required by heat pump to satisfy demand for the service indicated.
@@ -1877,14 +1909,26 @@ class HeatPump:
 
         # TODO Consider moving some of these checks earlier or to HeatPumpService
         #      classes. May be able to skip a lot of the calculation.
+        if hybrid_boiler_service is not None:
+            energy_output_provided = self.__boiler._Boiler__calc_energy_output_provided(energy_output_required, timestep)
+            current_boiler_power = self.__boiler._Boiler__calc_current_boiler_power(energy_output_provided)
+            boiler_eff = self.__boiler._Boiler__calc_boiler_eff(
+                service_type,
+                temp_return_feed,
+                energy_output_provided,
+                energy_output_required,
+                current_boiler_power
+                )
 
         use_backup_heater_only = self.__use_backup_heater_only(
+            cop_op_cond,
             energy_output_required,
             thermal_capacity_op_cond,
             temp_output,
             time_available,
             temp_return_feed,
             hybrid_boiler_service,
+            boiler_eff,
             )
 
         # Calculate energy delivered by HP and energy input

@@ -283,7 +283,17 @@
 				"electricity_circ_pump": 0.0600,
 				"electricity_part_load" : 0.0131,
 				"electricity_full_load" : 0.0388,
-				"electricity_standby" : 0.0244
+				"electricity_standby" : 0.0244,
+				"optimising_ratio":{
+					"start_day": 0,
+					"time_series_step": 1,
+					"optimising_ratio_hp":{
+						"main": [16, 20, 24, {"value": 16, "repeat": 5}]
+					},
+					"optimising_ratio_boiler" :{
+						"main": [{"value": 4, "repeat": 8}]
+					}
+				}
 			}
 		}
 	

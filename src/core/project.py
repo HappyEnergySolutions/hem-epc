@@ -673,6 +673,7 @@ class Project:
                 else:
                     energy_supply_HN = None
 
+                boiler_optimising_ratio = None
                 if 'boiler' in data:
                     energy_supply_boiler = self.__energy_supplies[data['boiler']['EnergySupply']]
                     energy_supply_aux_boiler = self.__energy_supplies[data['boiler']['EnergySupply_aux']]
@@ -684,6 +685,10 @@ class Project:
                         self.__simtime,
                         self.__external_conditions,
                         )
+
+                    if 'optimising_ratio'in data['boiler']:
+                        optimising_ratio = data['boiler']['optimising_ratio']
+
                     self.__timestep_end_calcs.append(boiler)
                 else:
                     boiler = None
@@ -699,6 +704,7 @@ class Project:
                     energy_supply_HN,
                     self.__detailed_output_heating_cooling,
                     boiler,
+                    boiler_optimising_ratio
                     )
                 self.__timestep_end_calcs.append(heat_source)
             elif heat_source_type == 'Boiler':
