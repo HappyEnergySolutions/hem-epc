@@ -35,7 +35,7 @@ def convert_timestep_to_datetime(
 
     """
     # convert timestep into hours from the beginning of the year
-    timestep_hours = (start_timestep + 1 + timestep) * step_size
+    timestep_hours = (start_timestep + timestep) * step_size
 
     # convert to datetime 
     # calculated for the end of the timestep
