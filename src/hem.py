@@ -391,9 +391,12 @@ def write_core_output_file(
             'Space cool demand': '[kWh]',
             'Hot water demand': '[litres]',
             'Hot water energy demand': '[kWh]',
+            'Hot water energy demand incl pipework_loss': '[kWh]',
             'Hot water duration': '[mins]',
             'Hot Water Events': '[count]',
-            'Pipework losses': '[kWh]'
+            'Pipework losses': '[kWh]',
+            'Primary pipework losses': '[kWh]',
+            'Storage losses': '[kWh]'
         }
 
         for zone in zone_list:
@@ -437,9 +440,12 @@ def write_core_output_file(
             hc_system_row = []
             hw_system_row = []
             hw_system_row_energy = []
+            hw_system_row_energy_with_pipework_losses = []
             hw_system_row_duration = []
             hw_system_row_events = []
             pw_losses_row = []
+            primary_pw_losses_row = []
+            storage_losses_row = []
             ductwork_row = []
             energy_shortfall = []
             i = 0
@@ -468,15 +474,19 @@ def write_core_output_file(
             # loop over hot water demand
             hw_system_row.append(hot_water_dict['Hot water demand']['demand'][t_idx])
             hw_system_row_energy.append(hot_water_dict['Hot water energy demand']['energy_demand'][t_idx])
+            hw_system_row_energy_with_pipework_losses.append(hot_water_dict['Hot water energy demand incl pipework_loss']['energy_demand_incl_pipework_loss'][t_idx])
             hw_system_row_duration.append(hot_water_dict['Hot water duration']['duration'][t_idx])
             pw_losses_row.append(hot_water_dict['Pipework losses']['pw_losses'][t_idx])
+            primary_pw_losses_row.append(hot_water_dict['Primary pipework losses']['primary_pw_losses'][t_idx])
+            storage_losses_row.append(hot_water_dict['Storage losses']['storage_losses'][t_idx])
             hw_system_row_events.append(hot_water_dict['Hot Water Events']['no_events'][t_idx])
             ductwork_row.append(ductwork_gains['ductwork_gains'][t_idx])
 
             # create row of outputs and write to output file
             row = [t_idx] + energy_use_row + zone_row + hc_system_row + \
-            hw_system_row + hw_system_row_energy + hw_system_row_duration + \
-            hw_system_row_events + pw_losses_row + ductwork_row + energy_shortfall
+            hw_system_row + hw_system_row_energy + hw_system_row_energy_with_pipework_losses + \
+            hw_system_row_duration + hw_system_row_events + pw_losses_row + primary_pw_losses_row + \
+            storage_losses_row + ductwork_row + energy_shortfall
             writer.writerow(row)
 
 def write_core_output_file_summary(

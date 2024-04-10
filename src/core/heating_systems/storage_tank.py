@@ -112,6 +112,10 @@ class StorageTank:
         self.__temp_n = [self.__temp_set_on] * self.__NB_VOL
         self.__energy_demand_test = 0
         
+        # __primary_pipework_losses_kWh added for reporting
+        self.__primary_pipework_losses_kWh = 0
+        self.__storage_losses_kWh = 0
+        
         # Set initial values
         self.__input_energy_adj_prev_timestep = 0
         
@@ -456,7 +460,8 @@ class StorageTank:
 
         #total thermal losses kWh
         Q_ls = sum(Q_ls_n)
-
+        self.__storage_losses_kWh = Q_ls
+        
         #the final value of the temperature is reduced due to the effect of the thermal losses.
         #check temperature compared to set point
         #the temperature for each volume are limited to the set point for any volume controlled
@@ -707,7 +712,8 @@ class StorageTank:
         #TODOrecoverable heat losses for heating should impact heating
 
         # Return total energy of hot water supplied
-        return sum(Q_use_W_n)
+        # Returning __primary_pipework_losses_kWh for reporting as part of investigation of issue #31225: FDEV A082
+        return sum(Q_use_W_n), self.__primary_pipework_losses_kWh, self.__storage_losses_kWh
 
     def additional_energy_input(self, heat_source, energy_input):
         if energy_input == 0.0:
@@ -773,6 +779,9 @@ class StorageTank:
                 += self.__primary_pipework.cool_down_loss(self.__temp_set_on, self.__temp_amb) \
                  * units.W_per_kW / self.__simulation_time.timestep()
 
+        #keeping primary_pipework_losses_kWh for reporting as part of investigation of issue #31225: FDEV A082
+        self.__primary_pipework_losses_kWh = deepcopy(primary_pipework_losses_kWh)
+        
         return primary_pipework_losses_kWh, primary_gains_W
 
     def heat_source_output(self, heat_source, input_energy_adj):
