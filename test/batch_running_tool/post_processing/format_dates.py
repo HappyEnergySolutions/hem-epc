@@ -31,14 +31,18 @@ def convert_timestep_to_datetime(
         year: int: year used for the datetime object. Defaults to 2018.
 
     Returns:
-        pandas datetime series with the year set to 2018
+        pandas datetime series for the time at the end of each timestep with the year set to 2018
 
     """
     # convert timestep into hours from the beginning of the year
-    timestep_hours = (start_timestep + timestep) * step_size
+    timestep_hours = (start_timestep + 1 + timestep) * step_size
 
-    # convert to datetime - using 2018 as it starts on a Monday and is not a leap year (consistent with FHS wrapper assumptions)
-    time_delta = pd.to_timedelta(timestep_hours, unit = "hours")
+    # convert to datetime 
+    # calculated for the end of the timestep
+    # using 2018 as it starts on a Monday and is not a leap year (consistent with FHS wrapper assumptions)
+    # e.g. timestep 00:00 - 00:30 1st January would be recorded as 00:30 1/1/2018
+
+    time_delta = pd.to_timedelta(timestep_hours + step_size, unit = "hours")
     date_time = pd.to_datetime([f"{year}-01-01"])[0] + time_delta
 
     return date_time
