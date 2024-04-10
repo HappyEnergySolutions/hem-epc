@@ -1,5 +1,7 @@
 import pandas as pd
 
+# Typical week numbers. Note week numbers count from 1 not 0.
+# You can get the week number from a pandas datetime object with `datetime.dt.isocalendar().week`.
 # typical winter week - starts midnight 5th Feb
 typical_winter_week = 6
 # typical summer week - starts midnight 16th July
@@ -19,8 +21,9 @@ def convert_timestep_to_datetime(
     The year is arbitrary - it is set to 2018 to match FHS wrapper assumptions that the year starts on a Monday and is not a leap year.
 
     You can use this datetime to calculate various date fields, including month, day of the week, whether a day is a weekday or not:
+    week_of_the_year = datetime.dt.isocalendar().week
+    # day_of_week = datetime.dt.isocalendar().day
     # weekday = datetime.dt.weekday
-    # day_of_week = datetime.dt.dayofweek
     # month = datetime.dt.month
     # day_of_the_week = datetime.dt.day_name
 
