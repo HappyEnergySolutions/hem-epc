@@ -2037,7 +2037,7 @@ class HeatPump:
         if hybrid_boiler_service is not None:
             service_results['energy_output_delivered_boiler'] = self.__boiler._Boiler__demand_energy(
                 service_name,
-                ServiceType.SPACE,
+                service_type,
                 service_results['energy_output_required_boiler'],
                 temp_return_feed,
                 )
