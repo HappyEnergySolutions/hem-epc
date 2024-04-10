@@ -1,6 +1,6 @@
 import pandas as pd
 
-# Typical week numbers. Note week numbers count from 1 not 0.
+# Typical week numbers. Note week numbers count from 1 not 0 following the ISO standard.
 # You can get the week number from a pandas datetime object with `datetime.dt.isocalendar().week`.
 # typical winter week - starts midnight 5th Feb
 typical_winter_week = 6
