@@ -153,7 +153,7 @@ class BoilerServiceWaterCombi(BoilerService):
             ServiceType.WATER_COMBI,
             energy_demand,
             return_temperature
-            )
+            ), 0.0, 0.0
 
     def boiler_combi_loss(self, energy_demand, timestep):
         # daily hot water usage factor

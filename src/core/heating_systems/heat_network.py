@@ -92,7 +92,7 @@ class HeatNetworkServiceWaterDirect(HeatNetworkService):
         return self._heat_network._HeatNetwork__demand_energy(
             self.__service_name,
             energy_demand,
-            )
+            ), 0.0, 0.0
 
 
 class HeatNetworkServiceWaterStorage(HeatNetworkService):

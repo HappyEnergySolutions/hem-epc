@@ -42,7 +42,7 @@ class PointOfUse:
         energy_used = self.demand_energy(water_energy_demand)
 
         # Assumption is that system specified has sufficient capacity to meet any realistic demand
-        return energy_used
+        return energy_used, 0.0, 0.0
 
     def demand_energy(self, energy_demand):
         """ Demand energy (in kWh) from the heater """
