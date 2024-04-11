@@ -1436,10 +1436,10 @@ class HeatPump:
             temp_source = 20.0
         # elif self.__source_type == SourceType.EXHAUST_AIR_MIXED:
         #     # TODO
-        # elif self.__source_type == SourceType.WATER_GROUND:
-        #     # TODO
-        # elif self.__source_type == SourceType.WATER_SURFACE:
-        #     # TODO
+        elif self.__source_type == SourceType.WATER_GROUND:
+            temp_source = self.__external_conditions.air_temp_annual()
+        elif self.__source_type == SourceType.WATER_SURFACE:
+            temp_source = self.__external_conditions.air_temp_monthly()
         elif self.__source_type == SourceType.HEAT_NETWORK:
             temp_source = self.__temp_distribution_heat_network
         else:
