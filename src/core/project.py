@@ -1713,8 +1713,13 @@ class Project:
             if isinstance(self.__hot_water_sources['hw cylinder'], StorageTank) \
             or isinstance(self.__hot_water_sources['hw cylinder'], BoilerServiceWaterCombi):
                 gains_internal_dhw += self.__hot_water_sources['hw cylinder'].internal_gains()
-                # Addition of primary_pipework_losses_kWh for reporting as part of investigation of issue #31225: FDEV A082
+
+            # Addition of primary_pipework_losses_kWh for reporting as part of investigation of issue #31225: FDEV A082
+            if isinstance(self.__hot_water_sources['hw cylinder'], StorageTank):
                 primary_pw_losses, storage_losses = self.__hot_water_sources['hw cylinder'].toreport()
+            else:
+                primary_pw_losses = 0.0
+                storage_losses = 0.0
 
             gains_internal_zone, gains_solar_zone, \
                 operative_temp, internal_air_temp, \
