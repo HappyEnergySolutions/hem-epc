@@ -43,7 +43,7 @@ from core.space_heat_demand.thermal_bridge import \
     ThermalBridgeLinear, ThermalBridgePoint
 from core.water_heat_demand.cold_water_source import ColdWaterSource
 from core.water_heat_demand.dhw_demand import DHWDemand
-from core.space_heat_demand.internal_gains import InternalGains, ApplianceGains
+from core.space_heat_demand.internal_gains import InternalGains, ApplianceGains, EventApplianceGains
 import core.water_heat_demand.misc as misc
 from core.ductwork import Ductwork
 import core.heating_systems.wwhrs as wwhrs
@@ -631,13 +631,28 @@ class Project:
             energy_supply = self.__energy_supplies[data['EnergySupply']]
             # TODO Need to handle error if EnergySupply name is invalid.
             energy_supply_conn = energy_supply.connection(name)
-            self.__internal_gains[name] = ApplianceGains(
-                                             energy_supply_conn,
-                                             self.__simtime,
-                                             data,
-                                             self.__total_floor_area
-                                             )
-
+            if "Events" in data.keys() and "Standby" in data.keys():
+                self.__internal_gains[name] = EventApplianceGains(
+                                                 energy_supply_conn,
+                                                 self.__simtime,
+                                                 data,
+                                                 self.__total_floor_area
+                                                 )
+            else:
+                # Convert energy supplied to appliances from W to W / m2
+                total_energy_supply = []
+                for energy_data in expand_schedule(float, data['schedule'], "main", False):
+                    total_energy_supply.append(energy_data / self.__total_floor_area)
+    
+                self.__internal_gains[name] = ApplianceGains(
+                                                 total_energy_supply,
+                                                 energy_supply_conn,
+                                                 data['gains_fraction'],
+                                                 self.__simtime,
+                                                 data['start_day'],
+                                                 data['time_series_step']
+                                                 )
+            
         # Where wet distribution heat source provide more than one service, some
         # calculations can only be performed after all services have been
         # calculated. Give these systems a timestep_end function and add these
