@@ -507,6 +507,10 @@ class StorageTank:
 
         return Q_in_H_W, Q_ls, temp_s8_n, Q_ls_n
 
+    def toreport(self):
+        """ Send more intermediate output parameters to report """
+        return self.__primary_pipework_losses_kWh, self.__storage_losses_kWh
+
     def testoutput(self, volume_demanded, Q_out_W_n, Q_out_W_dis_req, Q_use_W_n,
                    Q_out_W_dis_req_rem, Vol_use_W_n, temp_s3_n, Q_x_in_n,
                    Q_s6, temp_s6_n, temp_s7_n, Q_in_H_W, Q_ls,
@@ -713,7 +717,7 @@ class StorageTank:
 
         # Return total energy of hot water supplied
         # Returning __primary_pipework_losses_kWh for reporting as part of investigation of issue #31225: FDEV A082
-        return sum(Q_use_W_n), self.__primary_pipework_losses_kWh, self.__storage_losses_kWh
+        return sum(Q_use_W_n)
 
     def additional_energy_input(self, heat_source, energy_input):
         if energy_input == 0.0:
