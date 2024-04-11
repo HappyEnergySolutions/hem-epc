@@ -1690,7 +1690,6 @@ class Project:
                 cold_water_temperature,
                 )
 
-            # Addition of primary_pipework_losses_kWh for reporting as part of investigation of issue #31225: FDEV A082
             hw_energy_output \
                 = self.__hot_water_sources['hw cylinder'].demand_hot_water(hw_demand_vol)
             # TODO Remove hard-coding of hot water source name

@@ -716,7 +716,6 @@ class StorageTank:
         #TODOrecoverable heat losses for heating should impact heating
 
         # Return total energy of hot water supplied
-        # Returning __primary_pipework_losses_kWh for reporting as part of investigation of issue #31225: FDEV A082
         return sum(Q_use_W_n)
 
     def additional_energy_input(self, heat_source, energy_input):

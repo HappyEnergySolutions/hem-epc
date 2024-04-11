@@ -254,18 +254,14 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
             self.simtime)
 
     def test_boiler_service_water(self):
-        """Test that Boiler object returns correct hot water energy demand."""
+        """ Test that Boiler object returns correct hot water energy demand """
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                hw_energy_output = self.boiler_service_water.demand_hot_water(self.volume_demanded[t_idx])
                 self.assertAlmostEqual(
-                    hw_energy_output,
+                    self.boiler_service_water.demand_hot_water(self.volume_demanded[t_idx]),
                     [0.7241412, 0.1748878][t_idx],
                     msg="incorrect energy_output_provided"
-                )
-
-
-
+                    )
 
 class TestBoilerServiceWaterRegular(unittest.TestCase):
     """ Unit tests for Regular Boiler class """
