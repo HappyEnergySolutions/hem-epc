@@ -41,7 +41,7 @@ class PhotovoltaicSystem:
 
     def __init__(self, peak_power, ventilation_strategy, pitch, orientation,
                  base_height, height, width,
-                 ext_cond, energy_supply_conn, simulation_time):
+                 ext_cond, energy_supply_conn, simulation_time, shading):
         """ Construct a PhotovoltaicSystem object
 
         Arguments:
@@ -82,6 +82,7 @@ class PhotovoltaicSystem:
         self.__external_conditions = ext_cond
         self.__energy_supply_conn = energy_supply_conn
         self.__simulation_time = simulation_time
+        self.__shading = shading
 
     def produce_energy(self):
         """ Produce electrical energy (in kWh) from the PV system
@@ -114,4 +115,4 @@ class PhotovoltaicSystem:
         """ return calculated shading factor """
         return self.__external_conditions.shading_reduction_factor_direct_diffuse( \
                 self.__base_height, self.__projected_height, self.__width, \
-                self.__pitch, self.__orientation, False)
+                self.__pitch, self.__orientation, self.__shading)
