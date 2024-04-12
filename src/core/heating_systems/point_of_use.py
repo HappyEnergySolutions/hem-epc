@@ -12,7 +12,6 @@ class PointOfUse:
 
     def __init__(
             self,
-            rated_power,
             efficiency,
             energy_supply_conn,
             simulation_time,
@@ -21,13 +20,11 @@ class PointOfUse:
         """ Construct an InstantElecHeater object
 
         Arguments:
-        rated_power        -- in kW
         efficiency         -- efficiency of the heater, between 0 and 1
         energy_supply_conn -- reference to EnergySupplyConnection object
         simulation_time    -- reference to SimulationTime object
         cold_feed            -- reference to ColdWaterSource object
         """
-        self.__pwr                = rated_power
         self.__efficiency         = efficiency
         self.__energy_supply_conn = energy_supply_conn
         self.__simulation_time    = simulation_time
@@ -50,7 +47,7 @@ class PointOfUse:
     def demand_energy(self, energy_demand):
         """ Demand energy (in kWh) from the heater """
         # Energy that heater is able to supply is limited by power rating
-        fuel_demand = min(energy_demand, self.__pwr * self.__simulation_time.timestep()) * (1/self.__efficiency)
+        fuel_demand = energy_demand * (1/self.__efficiency)
 
         self.__energy_supply_conn.demand_energy(fuel_demand)
         return fuel_demand

@@ -29,6 +29,7 @@ from wrappers.future_homes_standard.future_homes_standard_FEE import \
 import hem
 from post_processing.QA_output_format import postproc_QA_output_format
 
+
 def batch_package_folder(packages_folder_path, package_header):
     '''
     Identifies the right folder path for the relevant package.
@@ -107,7 +108,7 @@ def merge_dicts(dict1, dict2):
             dict1[key] = value
     return dict1
 
-def generate_configs(dict_configs, current = {}, configs=[]):
+def generate_configs(dict_configs, current = None, configs = None):
     '''
     Generate dictionary of configurations for a given dictionary of configurations.
     
@@ -118,6 +119,11 @@ def generate_configs(dict_configs, current = {}, configs=[]):
         configs - dictionary of configurations where keys are run IDs 
                   and values are associated input configurations for the specific run ID.
     '''
+    if current == None:
+        current = {}
+    if configs == None:
+        configs = []
+    
     if not dict_configs:
         configs.append(current)
         return
@@ -190,7 +196,7 @@ def create_json(run, packages_folder_path, filepath):
         sys.exit('The config file must have either a base_json or a geometry package specified.')
     
     if 'base_json' in run.keys() and 'geometry' in run.keys():
-        print('Warning: Packages base_json and geometry are mutually exclusive.' + \
+        print('Warning: Packages base_json and geometry are mutually exclusive. ' + \
               'The batch tool will give priority to the base_json package, '+ \
               'the geometry package will be ignored.')
     
@@ -210,8 +216,8 @@ def create_json(run, packages_folder_path, filepath):
     #for example with reference to specific component names.
     if 'fabric' in run.keys():
         print('Warning: The fabric package will apply heat loss paramters ' + \
-              'for a given fabric component type to all components of the type.' + \
-              'for example all walls will be edited with the same U-value.' + \
+              'for a given fabric component type to all components of the type. ' + \
+              'For example all walls will be edited with the same U-value. ' + \
               'Further development is needed to allow for more bespoke fabric packages.'
               )
         fab_path = batch_package_folder(packages_folder_path,'fabric')
@@ -273,8 +279,9 @@ def create_json(run, packages_folder_path, filepath):
             path = batch_package_folder(packages_folder_path,package)
             dict = json_package(path + '/',run[package])
             if dict is not None:
-                all_data.update(dict)
+                merge_dicts(all_data, dict)
     
+    #TODO instead call the run_project function instead of copy pasting things from that function
     #create and overwrite any assumptions with given wrapper
     if 'wrapper' in run.keys():
         wrapper = run['wrapper']
@@ -345,6 +352,7 @@ def process_config(config_filepath,
     for run_name in inp_dict: #run through each variant specified in the config JSON file
         config_count = 0
         for run in generate_configs(inp_dict[run_name]):
+            
             f_name = f"{run_name}_{str(config_count)}"
             print(f_name)
             
@@ -414,7 +422,7 @@ if __name__ == '__main__':
         help='formats outputs in QA spreadsheet format',
         )
     #TODO allow user to specify an output path
-    
+    #TODO for compatibility with git add __results to results filepath
     cli_args = parser.parse_args()
     
     config_filepath = cli_args.config_file
@@ -443,5 +451,4 @@ if __name__ == '__main__':
     
     if cli_args.QA_output_format:
         postproc_QA_output_format(results_path)
-    
 
