@@ -88,7 +88,21 @@
 			"fuel": "electricity",
 			"ElectricBattery": {
 				"capacity": 2,
-				"charge_discharge_efficiency": 0.8
+				"charge_discharge_efficiency": 0.8,
+				"battery_age": 3,
+				"minimum_charge_rate": 0.001,
+				"maximum_charge_rate": 1.5,
+				"maximum_discharge_rate": 1.25,
+				"charge_rate_soc": [
+					{"start": 0, "end": 70, "rate": 1},
+					{"start": 70, "end": 85, "rate": 0.95},
+					{"start": 85, "end": 100, "rate": 0.85}
+				],
+				"discharge_rate_soc": [
+					{"start": 100, "end": 50, "rate": 1},
+					{"start": 50, "end": 20, "rate": 0.95},
+					{"start": 20, "end": 0, "rate": 0.85}
+				]
 			}
 		}
 	},

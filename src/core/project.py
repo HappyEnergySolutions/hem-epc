@@ -180,6 +180,14 @@ class Project:
                     ElectricBattery(
                         data['ElectricBattery']['capacity'],
                         data['ElectricBattery']['charge_discharge_efficiency'],
+                        data['ElectricBattery']['battery_age'],
+                        data['ElectricBattery']['minimum_charge_rate'],
+                        data['ElectricBattery']['maximum_charge_rate'],
+                        data['ElectricBattery']['maximum_discharge_rate'],
+                        data['ElectricBattery']['charge_rate_soc'],
+                        data['ElectricBattery']['discharge_rate_soc'],
+                        self.__simtime,
+                        self.__external_conditions
                         )
                     )
             else:
