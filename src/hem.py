@@ -636,7 +636,7 @@ def write_core_output_file_summary(
         writer.writerow(['Consumption','kWh',elec_consumed])
         writer.writerow(['Generation','kWh',elec_generated])
         writer.writerow([
-            'Generation to consumption (immediate, excl. diverter)',
+            'Generation to consumption (immediate excl. diverter)',
             'kWh',
             gen_to_consumption,
             ])
@@ -656,7 +656,7 @@ def write_core_output_file_summary(
             writer.writerow([
                 'Hot water system',
                 'Overall CoP',
-                'Daily HW demand (kWh, 75th percentile)',
+                'Daily HW demand ([kWh] 75th percentile)',
                 'HW cylinder volume (litres)',
                 ])
             for row in dhw_cop_rows:
@@ -821,6 +821,10 @@ if __name__ == '__main__':
               preproc_only,
               fhs_assumptions,
               fhs_FEE_assumptions,
+              fhs_notA_assumptions,
+              fhs_notB_assumptions,
+              fhs_FEE_notA_assumptions,
+              fhs_FEE_notB_assumptions,
               heat_balance,
               detailed_output_heating_cooling,
               use_fast_solver,

@@ -107,9 +107,15 @@ class NotionalBuildingHeatPump(unittest.TestCase):
 
 		project_dict = deepcopy(self.project_dict)
 		is_notA = False
-		future_homes_standard_notional.edit_infiltration(project_dict, is_notA)
+		
+		# Loop through zones to sum up volume.
+		total_volume = 0
+		for zones, zone_data in project_dict['Zone'].items():
+			total_volume += zone_data['volume']
+		
+		future_homes_standard_notional.edit_infiltration(project_dict, is_notA, total_volume)
 		self.assertEqual(project_dict["Infiltration"]["test_type"], "50Pa")
-		self.assertEqual(project_dict["Infiltration"]["test_result"], 2.5)
+		self.assertEqual(project_dict["Infiltration"]["test_result"], 1.25)
 
 		self.assertTrue("NumberOfWetRooms" in project_dict)
 		wet_rooms_count = project_dict["NumberOfWetRooms"]
@@ -119,9 +125,9 @@ class NotionalBuildingHeatPump(unittest.TestCase):
 
 		project_dict = deepcopy(self.project_dict)
 		is_notA = True
-		future_homes_standard_notional.edit_infiltration(project_dict, is_notA)
+		future_homes_standard_notional.edit_infiltration(project_dict, is_notA, total_volume)
 		self.assertEqual(project_dict["Infiltration"]["test_type"], "50Pa")
-		self.assertEqual(project_dict["Infiltration"]["test_result"], 2)
+		self.assertEqual(project_dict["Infiltration"]["test_result"], 1.0)
 
 		for opening in self.opening_lst:
 			self.assertEqual(project_dict["Infiltration"][opening], 0)
@@ -248,9 +254,9 @@ class NotionalBuildingHeatPump(unittest.TestCase):
 			}
 		}
 
-		self.assertDictEqual(project_dict['Bath'], expected_bath)
-		self.assertDictEqual(project_dict['Shower'], expected_shower)
-		self.assertDictEqual(project_dict['Other'], expected_other)
+		self.assertDictEqual(project_dict['HotWaterDemand']['Bath'], expected_bath)
+		self.assertDictEqual(project_dict['HotWaterDemand']['Shower'], expected_shower)
+		self.assertDictEqual(project_dict['HotWaterDemand']['Other'], expected_other)
 
 	def test_add_wwhrs(self):
 		project_dict = deepcopy(self.project_dict)
@@ -266,13 +272,13 @@ class NotionalBuildingHeatPump(unittest.TestCase):
 			}
 		}
 
-		if project_dict['Infiltration']['storeys_in_building'] > 1 and self.is_notA and not self.is_FEE:
+		if project_dict['General']['storeys_in_building'] > 1 and self.is_notA and not self.is_FEE:
 			self.assertIn("WWHRS", project_dict)
 			self.assertDictEqual(project_dict['WWHRS'], expected_wwhrs)
-			self.assertEqual(project_dict['Shower']['mixer']["WWHRS"], "Notional_Inst_WWHRS")
+			self.assertEqual(project_dict['HotWaterDemand']['Shower']['mixer']["WWHRS"], "Notional_Inst_WWHRS")
 		else:
 			self.assertNotIn("WWHRS", project_dict)
-			self.assertNotIn("WWHRS", project_dict['Shower']['mixer'])
+			self.assertNotIn("WWHRS", project_dict['HotWaterDemand']['Shower']['mixer'])
 
 	def test_calculate_daily_losses(self):
 		expected_cylinder_vol = 265
@@ -419,7 +425,7 @@ class NotionalBuildingHeatPump(unittest.TestCase):
 			"surface_reflectivity": False
 		}
 
-		self.assertDictEqual(project_dict['Distribution']['internal'], expected_hot_water_distribution_inner_dict)
+		self.assertDictEqual(project_dict['HotWaterDemand']['Distribution']['internal'], expected_hot_water_distribution_inner_dict)
 
 	def test_edit_spacecoolsystem(self):
 

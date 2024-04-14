@@ -62,19 +62,19 @@ class HW_event_adjust_allocate:
         project_dict["Events"]["Bath"] = {}
         project_dict["Events"]["Other"] = {}
         
-        for shower in project_dict["Shower"]:
+        for shower in project_dict['HotWaterDemand']["Shower"]:
             project_dict["Events"]["Shower"][shower] = []
             self.showers.append(("Shower",shower,showerdurationfunc))
             
-        for bath in project_dict["Bath"]:
+        for bath in project_dict['HotWaterDemand']["Bath"]:
             project_dict["Events"]["Bath"][bath] = []
             #partial bindings here allow these functions
             #to be used interchangeably, with event as the only argument
-            self.baths.append(("Bath", bath, partial(bathdurationfunc, project_dict["Bath"][bath]["size"], project_dict["Bath"][bath]["flowrate"])))
+            self.baths.append(("Bath", bath, partial(bathdurationfunc, project_dict['HotWaterDemand']["Bath"][bath]["size"], project_dict['HotWaterDemand']["Bath"][bath]["flowrate"])))
             
-        for other in project_dict["Other"]:
+        for other in project_dict['HotWaterDemand']["Other"]:
             project_dict["Events"]["Other"][other] = []
-            self.other.append(("Other", other, partial(otherdurationfunc, project_dict["Other"][other]["flowrate"])))
+            self.other.append(("Other", other, partial(otherdurationfunc, project_dict['HotWaterDemand']["Other"][other]["flowrate"])))
         
         #if there are no other events we need to add them
         #using a default of 8.0l/min flowrate - 
@@ -86,13 +86,13 @@ class HW_event_adjust_allocate:
             else:
                 feedtype="mains water"
             
-            project_dict["Other"].update({        
+            project_dict['HotWaterDemand']["Other"].update({        
                 "other": {
             "flowrate": 8.0,
             "ColdWaterSource": feedtype
             }})
             project_dict["Events"]["Other"] = {"other":[]}
-            self.other.append(("Other","other",partial(otherdurationfunc, project_dict["Other"]["other"]["flowrate"])))
+            self.other.append(("Other","other",partial(otherdurationfunc, project_dict['HotWaterDemand']["Other"]["other"]["flowrate"])))
         
         #if no shower present, baths should be taken and vice versa. 
         #If neither is present then bath sized drawoff

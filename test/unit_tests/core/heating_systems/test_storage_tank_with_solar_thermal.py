@@ -67,7 +67,7 @@ class Test_StorageTankWithSolarThermal(unittest.TestCase):
             {"number": 3, "start": 90, "end": 45},
             {"number": 4, "start": 45, "end": 0, 
                 "shading": [
-                    {"type": "obstacle", "height": 10.5, "distance": 120}
+                    {"type": "obstacle", "height": 10.5, "distance": 12}
                 ]
             },
             {"number": 5, "start": 0, "end": -45},
