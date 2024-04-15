@@ -775,34 +775,6 @@ def create_lighting_gains(project_dict, TFA, N_occupants):
         }
     }
 
-def annual_cooking(project_dict, TFA, N_occupants, cookingfuels):
-    
-    EC1elec = 0
-    EC1gas = 0
-    EC2elec = 0
-    EC2gas = 0
-
-    if "electricity" in cookingfuels and "mains_gas" in cookingfuels:
-        EC1elec = 86
-        EC2elec = 49
-        EC1gas = 150
-        EC2gas = 86
-    elif "mains_gas" in cookingfuels:
-        EC1elec = 0
-        EC2elec = 0
-        EC1gas = 299
-        EC2gas = 171
-    elif "electricity" in cookingfuels:
-        EC1elec = 171
-        EC2elec = 98
-        EC1gas = 0
-        EC2gas = 0
-
-    annual_cooking_elec_kWh = EC1elec + EC2elec * N_occupants
-    annual_cooking_gas_kWh = EC1gas + EC2gas * N_occupants
-    
-    return annual_cooking_elec_kWh, annual_cooking_gas_kWh
-
 def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities):
     #derived from EFUS 2017 total energy demand profiles
     avg_monthly_hr_profiles = [
