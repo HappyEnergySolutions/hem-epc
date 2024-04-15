@@ -1000,10 +1000,7 @@ class SolarThermalSystem:
         """ Calculate collector loop heat output
             eq 49 to 58 of STANDARD """
 
-        #BS EN 15316-4-3:2017 Appendix B default input data
-        #Model Information
         #Air temperature in a heated space in the building
-        #Default taken from Table B20 of standard
         air_temp_heated_room = self.__project.temp_internal_air()
 
         # Eq 49        
