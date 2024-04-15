@@ -311,11 +311,7 @@
 					"base_height": 1,
 					"height": 1.25,
 					"width": 4,
-					"shading": [
-						{"type": "overhang", "depth": 0.5, "distance": 0.5},
-						{"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
-						{"type": "sidefinright", "depth":0.25, "distance":0.1}
-					]
+					"shading": [{"type": "reveal", "depth": 0.5, "distance": 0.5}]
 				},
 				"ground":{
 					"type": "BuildingElementGround",
@@ -367,7 +363,8 @@
 			"base_height":10,
 			"height":1,
 			"width":1,
-			"EnergySupply": "mains elec"
+			"EnergySupply": "mains elec",
+			"shading": []
 		}
 	}
 }

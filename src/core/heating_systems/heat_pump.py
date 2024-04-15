@@ -1441,10 +1441,18 @@ class HeatPump:
             temp_source = 20.0
         # elif self.__source_type == SourceType.EXHAUST_AIR_MIXED:
         #     # TODO
-        # elif self.__source_type == SourceType.WATER_GROUND:
-        #     # TODO
-        # elif self.__source_type == SourceType.WATER_SURFACE:
-        #     # TODO
+        elif self.__source_type == SourceType.WATER_GROUND:
+            # Where water is extracted from the ground and re-injected into the
+            # ground or discharged at the surface, the surface temperature is assumed
+            # to be constant and equal to the annual average air temperature.
+            temp_source = self.__external_conditions.air_temp_annual()
+        elif self.__source_type == SourceType.WATER_SURFACE:
+            # Where water is extracted from surface water, such as rivers and lakes,
+            # it is assumed that this extraction does not substantively effect the
+            # average temperature of the water volume, thus it must have a sufficient
+            # thermal capacity. The source temperature is taken as the monthly air
+            # temperature.
+            temp_source = self.__external_conditions.air_temp_monthly()
         elif self.__source_type == SourceType.HEAT_NETWORK:
             temp_source = self.__temp_distribution_heat_network
         else:

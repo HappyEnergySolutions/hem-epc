@@ -533,7 +533,8 @@
 			"base_height":10,
 			"height":1,
 			"width":1,
-			"EnergySupply": "mains elec"
+			"EnergySupply": "mains elec",
+			"shading": []
 		}
 	}
 }
