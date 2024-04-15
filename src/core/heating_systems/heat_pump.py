@@ -1251,12 +1251,9 @@ class HeatPump:
         self.__temp_diff_flow_return_min \
             = float(hp_dict['min_temp_diff_flow_return_for_hp_to_operate'])
         self.__var_flow_temp_ctrl_during_test = bool(hp_dict['var_flow_temp_ctrl_during_test'])
-        self.__power_heating_circ_pump = 0
-        if 'power_heating_circ_pump' in hp_dict:
-            self.__power_heating_circ_pump = hp_dict['power_heating_circ_pump']
-        self.__power_heating_warm_air_fan = 0
-        if 'power_heating_warm_air_fan' in hp_dict:
-            self.__power_heating_warm_air_fan = hp_dict['power_heating_warm_air_fan']
+        self.__power_heating_circ_pump = 0.0 if 'power_heating_circ_pump' not in hp_dict else hp_dict['power_heating_circ_pump']
+        self.__power_heating_warm_air_fan = 0.0 if 'power_heating_warm_air_fan' not in hp_dict else hp_dict['power_heating_warm_air_fan']
+
         self.__power_source_circ_pump = hp_dict['power_source_circ_pump']
         self.__power_standby = hp_dict['power_standby']
         self.__power_crankcase_heater_mode = hp_dict['power_crankcase_heater']
