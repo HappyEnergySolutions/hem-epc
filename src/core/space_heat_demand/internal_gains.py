@@ -96,9 +96,9 @@ class EventApplianceGains:
         self.__total_floor_area = TFA
         self.__standby_power = appliance_data["Standby"]
         self.__usage_events = appliance_data["Events"]
-        self.__total_power_supply = self.total_power_supply()
+        self.__total_power_supply = self.__total_power_supply()
         
-    def total_power_supply(self):
+    def __total_power_supply(self):
         #initialize list with standby power on all timesteps
         total_power_supply = [self.__standby_power for x in range(\
                                 ceil(self.__simulation_time.total_steps()

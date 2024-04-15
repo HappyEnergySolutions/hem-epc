@@ -41,18 +41,17 @@ simtime_start = 0
 simtime_end = 8760
 simtime_step = 0.5
 
-appliance_propensities_file = os.path.join(this_directory, 'appliance_propensities.csv')
-with open(appliance_propensities_file,'r') as appfile:
-    appfilereader = csv.DictReader(appfile)
-    appliance_propensities = {fieldname:[] for fieldname in appfilereader.fieldnames}
-    for row in appfilereader:
-        for key in row.keys():
-            appliance_propensities[key].append(float(row[key]))
-
 
 
 def apply_fhs_preprocessing(project_dict):
     """ Apply assumptions and pre-processing steps for the Future Homes Standard """
+    appliance_propensities_file = os.path.join(this_directory, 'appliance_propensities.csv')
+    with open(appliance_propensities_file,'r') as appfile:
+        appfilereader = csv.DictReader(appfile)
+        appliance_propensities = {fieldname:[] for fieldname in appfilereader.fieldnames}
+        for row in appfilereader:
+            for key in row.keys():
+                appliance_propensities[key].append(float(row[key]))
     
     project_dict['SimulationTime']["start"] = simtime_start
     project_dict['SimulationTime']["end"] = simtime_end
@@ -71,7 +70,9 @@ def apply_fhs_preprocessing(project_dict):
         sys.exit("Invalid data used in occupancy calculation. {0}".format(e))
     
     #construct schedules
-    schedule_occupancy_weekday, schedule_occupancy_weekend = create_occupancy(N_occupants)
+    schedule_occupancy_weekday, schedule_occupancy_weekend =\
+        create_occupancy(N_occupants, 
+                         appliance_propensities['Occupied prop ( Chance the house is occupied)'])
     create_metabolic_gains(
         project_dict,
         TFA, 
@@ -82,8 +83,7 @@ def apply_fhs_preprocessing(project_dict):
     create_heating_pattern(project_dict)
     create_evaporative_losses(project_dict, TFA, N_occupants)
     create_lighting_gains(project_dict, TFA, N_occupants)
-    #create_cooking_gains(project_dict,TFA, N_occupants)
-    create_appliance_gains(project_dict, TFA, N_occupants)
+    create_appliance_gains(project_dict, TFA, N_occupants, appliance_propensities)
     
     for hwsource in project_dict["HotWaterSource"]:
         if project_dict["HotWaterSource"][hwsource]["type"] == "StorageTank":
@@ -367,9 +367,8 @@ def calc_N_occupants(TFA, nbeds):
             
     return N
 
-def create_occupancy(N_occupants):
+def create_occupancy(N_occupants, occupancy_FHS):
     #in number of occupants
-    occupancy_FHS = appliance_propensities['Occupied prop ( Chance the house is occupied)']
     
     schedule_occupancy_weekday = [
         x * N_occupants for x in occupancy_FHS
@@ -804,7 +803,7 @@ def annual_cooking(project_dict, TFA, N_occupants, cookingfuels):
     
     return annual_cooking_elec_kWh, annual_cooking_gas_kWh
 
-def create_appliance_gains(project_dict,TFA,N_occupants):
+def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities):
     #derived from EFUS 2017 total energy demand profiles
     avg_monthly_hr_profiles = [
         [0.025995114, 0.023395603, 0.022095847, 0.020796091, 0.019496336, 0.022095847, 0.02729487, 0.040292427, 0.048090962, 0.049390717, 0.050690473, 0.049390717, 0.053289984, 0.049390717, 0.050690473, 0.053289984, 0.074086076, 0.087083633, 0.08188461, 0.070186809, 0.064987786, 0.057189252, 0.046791206, 0.033793649],

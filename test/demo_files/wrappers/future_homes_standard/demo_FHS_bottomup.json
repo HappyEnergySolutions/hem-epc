@@ -4,20 +4,20 @@
 	"GroundFloorArea" : 50,
 	"NumberOfBedrooms": 2,
 	"NumberOfWetRooms": 2,
-    "Appliances":{
-        "Dishwasher":{
-            "kWh_per_100cycle" : 92.0
-        },
-        "Clothes_washing":{
-            "kWh_per_100cycle" : 79.0
-        },
-        "Clothes_drying":{
-            "kWh_per_100cycle" : 213.0
-        },
-        "Fridge":{
-            "kWh_per_annum" : 223.0
-        }
-    },
+	"Appliances":{
+		"Dishwasher":{
+			"kWh_per_100cycle" : 92.0
+		},
+		"Clothes_washing":{
+			"kWh_per_100cycle" : 79.0
+		},
+		"Clothes_drying":{
+			"kWh_per_100cycle" : 213.0
+		},
+		"Fridge":{
+			"kWh_per_annum" : 223.0
+		}
+	},
 	"HeatingControlType": "SeparateTempControl",
 	"SimulationTime": {
 		"start": 0,
