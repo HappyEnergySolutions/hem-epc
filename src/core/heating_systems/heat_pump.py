@@ -1847,12 +1847,19 @@ class HeatPump:
         energy_input_backup = energy_delivered_backup
 
         # Energy used by pumps
-        energy_heating_circ_pump \
-            = time_running_current_service * self.__power_heating_circ_pump
-        energy_heating_warm_air_fan \
-            = time_running_current_service * self.__power_heating_warm_air_fan 
         energy_source_circ_pump \
             = time_running_current_service * self.__power_source_circ_pump
+        if service_type == ServiceType.SPACE and self.__sink_type == SinkType.AIR:
+            # If warm air distribution add electricity for warm air fan
+            energy_heating_warm_air_fan \
+                = time_running_current_service * self.__power_heating_warm_air_fan
+            energy_heating_circ_pump = 0
+        else:
+            # if wet distribution add electricity for wet distribution. 
+            energy_heating_warm_air_fan = 0
+            energy_heating_circ_pump \
+                = time_running_current_service * self.__power_heating_circ_pump
+
 
         # Calculate total energy delivered and input
         energy_delivered_total = energy_delivered_HP + energy_delivered_backup
