@@ -44,9 +44,7 @@ def get_kwh_headings(project_dict, results_df):
         'Space cool demand',
         ]
     for z_name in project_dict['Zone'].keys():
-        headings_dict['Hot water energy demand'] = ['Hot water energy demand']
         for space_heading in space_headings:
-            headings_dict[f'{space_heading} {z_name}'] = [f'{space_heading} {z_name}']
             if f'{space_heading} Total' in headings_dict.keys():
                 headings_dict[f'{space_heading} Total'].append(f'{space_heading} {z_name}')
             else:
@@ -62,12 +60,11 @@ def get_kwh_headings(project_dict, results_df):
         for sys_name in project_dict['SpaceCoolSystem'].keys():
             headings_dict['Space Cooling Output'].append(f'Cooling system output {sys_name}')
     
-    #collect heading sand column names for energy consumed variables
+    #collect headings and column names for energy consumed variables
     headings_dict['Space Heating Energy Use'] = []
     headings_dict['Space Cooling Energy Use'] = []
     headings_dict['DHW Energy Use'] = []
     headings_dict['Pumps and Fans Energy Use'] = []
-    headings_dict['Ventilation Energy Use'] = ['Ventilation system']
     headings_dict['Cooking Energy Use'] = []
     headings_dict['Appliances Energy Use'] = []
     headings_dict['Lighting Energy Use'] = []
