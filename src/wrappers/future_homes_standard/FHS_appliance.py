@@ -36,6 +36,7 @@ class FHS_appliance:
             events = appliance_rng.poisson([(x * self.annual_expected_uses / days_per_year) for x in flatprofile], len(flatprofile))
             num_events = sum(events)
             eventsizedeviations = appliance_rng.normal(0, self.duration_std_dev, num_events)
+            
             for i, dev in enumerate(eventsizedeviations):
                 if dev < -1:
                     #seeded random variation in event length cannot be negative.
@@ -43,15 +44,6 @@ class FHS_appliance:
                     eventsizedeviations[i] = max(appliance_rng.normal(0, self.duration_std_dev), -1)
             
             norm_events = num_events + sum(eventsizedeviations)
-            '''
-            print(num_events, norm_events)
-            events_expected_demand  = (norm_events * self.op_kWh
-                          + self.standby_W * 
-                          (hours_per_day * days_per_year 
-                           - norm_events * self.event_duration)
-                          / W_per_kW)
-            print("FHW", events_expected_demand, self.annual_expected_demand)
-            '''
             #adjustment in overall event size for random variation
             Fappliance = (norm_events * self.op_kWh
                           + self.standby_W * 
@@ -76,17 +68,7 @@ class FHS_appliance:
                     eventlist.append({"start": step + startoffset,
                                       "duration": duration,
                                       "demand_W": demand_W_event})
-                    #create hourly profile by spreading events over a number of steps in the schedule
-                    #depending on their length
-                    convolution = 0.0
-                    while convolution < duration:
-                        segment = min(math.ceil(startoffset) - startoffset, duration - convolution)
-                        sched[(step + math.floor(startoffset + convolution)) % len(sched)] += (demand_W_event - standby_adjusted) * segment
-                        convolution += segment
-                    
                     startoffset += e * duration
-
-            print(self.annual_expected_demand, sum(sched) / 1000)
             
             return eventlist, sched
         

@@ -981,7 +981,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
             "gains_frac": 0.7,
             "prof": flat_annual_propensities['Cooking Electric Oven'],
             "dur": 0.5,
-            "dur_devation": 0.1,
+            "dur_devation": 0.7,
         },
         "Gas_Oven": {
             "util_unit":N_occupants,
@@ -990,7 +990,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
             "gains_frac": 0.7,
             "prof": flat_annual_propensities['Cooking Electric Oven'],
             "dur": 0.5,
-            "dur_devation": 0.2,
+            "dur_devation": 0.7,
         },
         "Electric_Cooker": {
             "util_unit":N_occupants,
@@ -1008,7 +1008,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
             "gains_frac": 0.7,
             "prof": flat_annual_propensities['Cooking Gas Cooker'],
             "dur": 0.1,
-            "dur_devation": 0.3,
+            "dur_devation": 0.7,
         },
         "Microwave": {
             "util_unit":N_occupants,
@@ -1072,7 +1072,6 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
     gains_scheds = {}
     #loop through appliances in the assessment.
     for appliancename in project_dict["Appliances"]:
-        print(appliancename)
         #if it needs to be modelled per use
         if isinstance(appliancemap[appliancename]["use"], int):
             #value on energy label is defined differently between appliance types
@@ -1135,19 +1134,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants):
                     "main": flatschedule
                 }
             }
-    
-    main_sched =[0 for x in range(len(flatEFUSprofile))]
-    testout = []
-    for sched in gains_scheds:
-        print(sched)
-        #print(len(gains_scheds[sched]))
-        main_sched = [x + y for x,y in zip(main_sched, gains_scheds[sched])]
-        testout.append(gains_scheds[sched])
-    #print(testout)
-    testout_T = list(map(list,zip(*testout)))
-    with open("schedulestestout2.csv", 'w', newline = '') as testf:
-        wr = csv.writer(testf)
-        wr.writerows(testout_T)
+
 # check whether the shower flowrate is not less than the minimum allowed    
 def check_shower_flowrate(project_dict):
     
