@@ -86,7 +86,7 @@ def postproc_QA_output_format(folderpath):
         new_row['Space Heating Energy Use'] = results_df['Space Heating Energy Use'].sum()
         new_row['Total DHW Energy Use'] = results_df['DHW Energy Use'].sum()
         new_row['Space/DHW Pumping Energy'] = results_df['Pumps and Fans Energy Use'].sum()
-        new_row['Ventilation System'] = results_df['Ventilation Energy Use'].sum()
+        new_row['Ventilation System'] = results_df['Ventilation system'].sum()
         new_row['Cooking'] = results_df['Cooking Energy Use'].sum()
         new_row['Appliances'] = results_df['Appliances Energy Use'].sum()
         new_row['Lighting'] = results_df['Lighting Energy Use'].sum()
