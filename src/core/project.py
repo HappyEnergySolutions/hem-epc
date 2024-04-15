@@ -795,6 +795,7 @@ class Project:
                     data['solar_loop_piping_hlc'],
                     self.__external_conditions,
                     self.__simtime,
+                    self,
                     )
                 
             elif heat_source_type == 'HeatSourceWet':
