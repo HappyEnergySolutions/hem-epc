@@ -1363,6 +1363,10 @@ class HeatPump:
             temp_hot_water,
             cold_feed,
             ):
+
+        if self.__boiler == None:
+            sys.exit('Missing Boiler object')
+
         return self.__boiler.create_service_hot_water_combi(
                 boiler_data,
                 service_name,
