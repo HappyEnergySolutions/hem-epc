@@ -1999,11 +1999,13 @@ class HeatPump:
         # TODO Account for backup heater efficiency, or call another heating
         #      system object. For now, assume 100% efficiency
         energy_input_backup = energy_delivered_backup
-        energy_output_required_boiler = 0.0
+
         if hybrid_boiler_service is not None:
             energy_output_required_boiler = energy_delivered_backup
             energy_delivered_backup = 0.0
             energy_input_backup = 0.0
+        else:
+            energy_output_required_boiler = 0.0
 
         # Energy used by pumps
         energy_heating_circ_pump \
@@ -2077,7 +2079,7 @@ class HeatPump:
                 hybrid_boiler_service,
                 )
 
-        service_results['energy_output_delivered_boiler'] = 0.0
+
         if hybrid_boiler_service is not None:
             service_results['energy_output_delivered_boiler'] = self.__boiler._Boiler__demand_energy(
                 service_name,
@@ -2085,6 +2087,8 @@ class HeatPump:
                 service_results['energy_output_required_boiler'],
                 temp_return_feed,
                 )
+        else:
+            service_results['energy_output_delivered_boiler'] = 0.0
 
         # Save results that are needed later (in the timestep_end function)
         self.__service_results.append(service_results)
