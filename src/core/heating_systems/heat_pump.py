@@ -1921,9 +1921,8 @@ class HeatPump:
             boiler_eff = self.__boiler._Boiler__calc_boiler_eff(
                 service_type,
                 temp_return_feed,
-                energy_output_provided,
                 energy_output_required,
-                current_boiler_power
+                timestep
                 )
 
         use_backup_heater_only = self.__use_backup_heater_only(

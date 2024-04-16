@@ -519,10 +519,13 @@ class Boiler:
             self,
             service_type,
             temp_return_feed,
-            energy_output_provided,
             energy_output_required,
-            current_boiler_power
+            timestep
             ):
+
+        energy_output_provided = self.__calc_energy_output_provided(energy_output_required, timestep)
+
+        current_boiler_power = self.__calc_current_boiler_power(energy_output_provided)
 
         time_available = self.__simulation_time.timestep() - self.__total_time_running_current_timestep
 
@@ -615,18 +618,18 @@ class Boiler:
             fuel_demand = 0.0
             self.__energy_supply_connections[service_name].demand_energy(fuel_demand)
 
-        energy_output_provided = self.__calc_energy_output_provided(energy_output_required, timestep)
-        
-        current_boiler_power = self.__calc_current_boiler_power(energy_output_provided)
+
         
         blr_eff_final = self.__calc_boiler_eff(
             service_type,
             temp_return_feed,
-            energy_output_provided,
             energy_output_required,
-            current_boiler_power,
+            timestep
             )
- 
+
+        energy_output_provided = self.__calc_energy_output_provided(energy_output_required, timestep)
+        current_boiler_power = self.__calc_current_boiler_power(energy_output_provided)
+
         fuel_demand = energy_output_provided / blr_eff_final
 
         self.__energy_supply_connections[service_name].demand_energy(fuel_demand)
