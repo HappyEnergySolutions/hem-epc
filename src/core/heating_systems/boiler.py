@@ -230,7 +230,6 @@ class BoilerServiceWaterRegular(BoilerService):
 
     def __init__(self,
                  boiler,
-                 boiler_data,
                  service_name,
                  temp_hot_water,
                  cold_feed,
@@ -242,7 +241,6 @@ class BoilerServiceWaterRegular(BoilerService):
 
         Arguments:
         boiler       -- reference to the Boiler object providing the service
-        boiler_data       -- regular boiler heating properties
         service_name -- name of the service demanding energy from the boiler_data
         temp_hot_water -- temperature of the hot water to be provided, in deg C
         cold_feed -- reference to ColdWaterSource object
@@ -441,7 +439,6 @@ class Boiler:
     
     def create_service_hot_water_regular(
             self,
-            boiler_data,
             service_name,
             temp_hot_water,
             cold_feed,
@@ -461,7 +458,6 @@ class Boiler:
             self.__create_service_connection(service_name)
             return BoilerServiceWaterRegular(
                 self,
-                boiler_data,
                 service_name,
                 temp_hot_water,
                 cold_feed,

@@ -839,7 +839,6 @@ class Project:
                         )
                 elif isinstance(heat_source_wet, Boiler):
                     heat_source = heat_source_wet.create_service_hot_water_regular(
-                        data,
                         energy_supply_conn_name,
                         temp_setpoint,
                         cold_water_source,

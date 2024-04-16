@@ -1390,7 +1390,6 @@ class HeatPump:
 
         if self.__boiler is not None:
             boiler_service = self.__boiler.create_service_hot_water_regular(
-                self.__boiler,
                 service_name,
                 temp_hot_water,
                 cold_feed,
