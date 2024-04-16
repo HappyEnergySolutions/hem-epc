@@ -284,13 +284,13 @@
 				"electricity_part_load" : 0.0131,
 				"electricity_full_load" : 0.0388,
 				"electricity_standby" : 0.0244,
-				"optimising_ratio":{
-					"start_day": 0,
-					"time_series_step": 1,
-					"optimising_ratio_hp":{
+				"cost_schedule_hybrid":{
+					"cost_schedule_start_day": 0,
+					"cost_schedule_time_series_step": 1,
+					"cost_schedule_hp":{
 						"main": [16, 20, 24, {"value": 16, "repeat": 5}]
 					},
-					"optimising_ratio_boiler" :{
+					"cost_schedule_boiler" :{
 						"main": [{"value": 4, "repeat": 8}]
 					}
 				}

@@ -1161,7 +1161,7 @@ class HeatPump:
             heat_network=None,
             output_detailed_results=False,
             boiler=None,
-            unit_optimising_ratio=None
+            cost_schedule_hybrid_hp=None
             ):
         """ Construct a HeatPump object
 
@@ -1230,6 +1230,7 @@ class HeatPump:
                                    for later reporting
         boiler -- reference to EnergySupply object representing boiler
                         (for hybrid heat pumps)
+        cost_schedule_hybrid_hp -- dict of cost schedule for heat pump and boiler
 
         Other variables:
         energy_supply_connections
@@ -1273,13 +1274,12 @@ class HeatPump:
         self.__power_crankcase_heater_mode = hp_dict['power_crankcase_heater']
         self.__power_off_mode = hp_dict['power_off']
         self.__boiler = boiler
-        self.__unit_optimising_ratio = unit_optimising_ratio
-        if unit_optimising_ratio is not None:
-            unit_optimising_ratio_hp = expand_schedule(float, unit_optimising_ratio["optimising_ratio_hp"], "main", False) 
-            unit_optimising_ratio_boiler = expand_schedule(float, unit_optimising_ratio["optimising_ratio_boiler"], "main", False)
-            self.__unit_optimising_ratio_overall = [hp / boiler for hp, boiler in zip(unit_optimising_ratio_hp, unit_optimising_ratio_boiler)]
-            self.__start_day = unit_optimising_ratio["start_day"]
-            self.__time_series_step = unit_optimising_ratio["time_series_step"]
+        self.__cost_schedule_hybrid_hp = cost_schedule_hybrid_hp
+        if cost_schedule_hybrid_hp is not None:
+            self.__cost_schedule_hp = expand_schedule(float, cost_schedule_hybrid_hp["cost_schedule_hp"], "main", False) 
+            self.__cost_schedule_boiler = expand_schedule(float, cost_schedule_hybrid_hp["cost_schedule_boiler"], "main", False)
+            self.__cost_schedule_start_day = cost_schedule_hybrid_hp["cost_schedule_start_day"]
+            self.__cost_schedule_time_series_step = cost_schedule_hybrid_hp["cost_schedule_time_series_step"]
 
         # HPs that use heat network as heat source require different/additional
         # initialisation, which is implemented here
@@ -1752,7 +1752,8 @@ class HeatPump:
             boiler_eff,
             ):
 
-        unit_ratio = self.__unit_optimising_ratio_overall[self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)]
+        cost_hp = self.__cost_schedule_hp[self.__simulation_time.time_series_idx(self.__cost_schedule_start_day, self.__cost_schedule_time_series_step)]
+        cost_boiler = self.__cost_schedule_boiler[self.__simulation_time.time_series_idx(self.__cost_schedule_start_day, self.__cost_schedule_time_series_step)]
 
         if cop_op_cond / boiler_eff > unit_ratio:
             hp_not_cost_effective  = True
@@ -1785,7 +1786,7 @@ class HeatPump:
                 )
 
         hp_not_cost_effective = False
-        if self.__unit_optimising_ratio is not None:
+        if self.__cost_schedule_hybrid_hp is not None:
             hp_not_cost_effective = not self.__is_heat_pump_cost_effective(
                 cop_op_cond,
                 boiler_eff,
