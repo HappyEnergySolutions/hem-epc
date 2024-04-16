@@ -1755,7 +1755,7 @@ class HeatPump:
         cost_hp = self.__cost_schedule_hp[self.__simulation_time.time_series_idx(self.__cost_schedule_start_day, self.__cost_schedule_time_series_step)]
         cost_boiler = self.__cost_schedule_boiler[self.__simulation_time.time_series_idx(self.__cost_schedule_start_day, self.__cost_schedule_time_series_step)]
 
-        if cop_op_cond / boiler_eff > unit_ratio:
+        if cop_op_cond / cost_hp >= boiler_eff / cost_boiler:
             hp_not_cost_effective  = True
         else:
             hp_not_cost_effective = False
