@@ -1228,8 +1228,8 @@ class HeatPump:
                         (for HPs that use heat network as heat source)
         output_detailed_results -- if true, save detailed results from each timestep
                                    for later reporting
-        boiler -- reference to EnergySupply object representing boiler
-                        (for hybrid heat pumps)
+        boiler -- reference to Boiler object representing boiler
+                  (for hybrid heat pumps)
         cost_schedule_hybrid_hp -- dict of cost schedule for heat pump and boiler
 
         Other variables:
