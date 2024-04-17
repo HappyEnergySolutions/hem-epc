@@ -2230,7 +2230,7 @@ class HeatPump:
         cop_h1_denominator = results_totals[('energy_input_HP', 'kWh')] + energy_auxiliary
         cop_h2_numerator = cop_h1_numerator
         cop_h2_denominator \
-            = cop_h1_denominator
+            = cop_h1_denominator + results_totals[('energy_source_circ_pump', 'kWh')]
         cop_h3_numerator \
             = cop_h2_numerator + results_totals[('energy_delivered_backup', 'kWh')]
         cop_h3_denominator \
@@ -2239,7 +2239,6 @@ class HeatPump:
         cop_h4_denominator \
             = cop_h3_denominator \
             + results_totals[('energy_heating_circ_pump', 'kWh')] \
-            + results_totals[('energy_source_circ_pump', 'kWh')] \
             + results_totals[('energy_heating_warm_air_fan', 'kWh')]
 
         cop_h4_note = 'Note: For water heating services, only valid when HP is only heat source'
