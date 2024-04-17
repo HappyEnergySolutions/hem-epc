@@ -883,18 +883,20 @@ class HeatPumpServiceWater(HeatPumpService):
         """ Calculate the maximum energy output of the HP, accounting for time
             spent on higher-priority services
         """
+        temp_return_K = Celcius2Kelvin(temp_return)
         if not self.is_on():
             return 0.0
 
         return self._HeatPumpService__hp._HeatPump__energy_output_max(
             self.__temp_hot_water,
-            temp_return,
+            temp_return_K,
             )
 
     def demand_energy(self, energy_demand, temp_return):
         """ Demand energy (in kWh) from the heat pump """
         temp_cold_water = Celcius2Kelvin(self.__cold_feed.temperature())
-
+        temp_return_K = Celcius2Kelvin(temp_return)
+        
         service_on = self.is_on()
         if not service_on:
             energy_demand = 0.0
@@ -904,7 +906,7 @@ class HeatPumpServiceWater(HeatPumpService):
             ServiceType.WATER,
             energy_demand,
             self.__temp_hot_water,
-            temp_return,
+            temp_return_K,
             self.__temp_limit_upper,
             self.__TIME_CONSTANT_WATER,
             service_on,
