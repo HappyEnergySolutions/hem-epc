@@ -858,7 +858,6 @@ class HeatPumpServiceWater(HeatPumpService):
             heat_pump,
             service_name,
             temp_hot_water,
-            temp_return_feed,
             temp_limit_upper,
             cold_feed,
             control=None,
@@ -877,11 +876,10 @@ class HeatPumpServiceWater(HeatPumpService):
 
         self.__temp_hot_water = Celcius2Kelvin(temp_hot_water)
         # TODO Should temp_return_feed be calculated per timestep?
-        self.__temp_return_feed = Celcius2Kelvin(temp_return_feed)
         self.__temp_limit_upper = Celcius2Kelvin(temp_limit_upper)
         self.__cold_feed = cold_feed
 
-    def energy_output_max(self):
+    def energy_output_max(self, temp_return):
         """ Calculate the maximum energy output of the HP, accounting for time
             spent on higher-priority services
         """
@@ -890,10 +888,10 @@ class HeatPumpServiceWater(HeatPumpService):
 
         return self._HeatPumpService__hp._HeatPump__energy_output_max(
             self.__temp_hot_water,
-            self.__temp_return_feed,
+            temp_return,
             )
 
-    def demand_energy(self, energy_demand):
+    def demand_energy(self, energy_demand, temp_return):
         """ Demand energy (in kWh) from the heat pump """
         temp_cold_water = Celcius2Kelvin(self.__cold_feed.temperature())
 
@@ -906,7 +904,7 @@ class HeatPumpServiceWater(HeatPumpService):
             ServiceType.WATER,
             energy_demand,
             self.__temp_hot_water,
-            self.__temp_return_feed,
+            temp_return,
             self.__temp_limit_upper,
             self.__TIME_CONSTANT_WATER,
             service_on,
@@ -1335,7 +1333,6 @@ class HeatPump:
             self,
             service_name,
             temp_hot_water,
-            temp_return_feed,
             temp_limit_upper,
             cold_feed,
             control=None,
@@ -1354,7 +1351,6 @@ class HeatPump:
             self,
             service_name,
             temp_hot_water,
-            temp_return_feed,
             temp_limit_upper,
             cold_feed,
             control,
