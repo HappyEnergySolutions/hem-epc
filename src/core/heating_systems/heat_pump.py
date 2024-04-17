@@ -1251,7 +1251,9 @@ class HeatPump:
         self.__temp_diff_flow_return_min \
             = float(hp_dict['min_temp_diff_flow_return_for_hp_to_operate'])
         self.__var_flow_temp_ctrl_during_test = bool(hp_dict['var_flow_temp_ctrl_during_test'])
-        self.__power_heating_circ_pump = hp_dict['power_heating_circ_pump']
+        self.__power_heating_circ_pump = 0.0 if 'power_heating_circ_pump' not in hp_dict else hp_dict['power_heating_circ_pump']
+        self.__power_heating_warm_air_fan = 0.0 if 'power_heating_warm_air_fan' not in hp_dict else hp_dict['power_heating_warm_air_fan']
+
         self.__power_source_circ_pump = hp_dict['power_source_circ_pump']
         self.__power_standby = hp_dict['power_standby']
         self.__power_crankcase_heater_mode = hp_dict['power_crankcase_heater']
@@ -1845,16 +1847,25 @@ class HeatPump:
         energy_input_backup = energy_delivered_backup
 
         # Energy used by pumps
-        energy_heating_circ_pump \
-            = time_running_current_service * self.__power_heating_circ_pump
         energy_source_circ_pump \
             = time_running_current_service * self.__power_source_circ_pump
+        if service_type == ServiceType.SPACE and self.__sink_type == SinkType.AIR:
+            # If warm air distribution add electricity for warm air fan
+            energy_heating_warm_air_fan \
+                = time_running_current_service * self.__power_heating_warm_air_fan
+            energy_heating_circ_pump = 0
+        else:
+            # if wet distribution add electricity for wet distribution. 
+            energy_heating_warm_air_fan = 0
+            energy_heating_circ_pump \
+                = time_running_current_service * self.__power_heating_circ_pump
+
 
         # Calculate total energy delivered and input
         energy_delivered_total = energy_delivered_HP + energy_delivered_backup
         energy_input_total \
             = energy_input_HP + energy_input_backup \
-            + energy_heating_circ_pump + energy_source_circ_pump
+            + energy_heating_circ_pump + energy_source_circ_pump + energy_heating_warm_air_fan
 
         return {
             'service_name': service_name,
@@ -1881,6 +1892,7 @@ class HeatPump:
             'energy_delivered_total': energy_delivered_total,
             'energy_heating_circ_pump': energy_heating_circ_pump,
             'energy_source_circ_pump': energy_source_circ_pump,
+            'energy_heating_warm_air_fan' : energy_heating_warm_air_fan,
             }
 
     def __demand_energy(
@@ -2124,6 +2136,7 @@ class HeatPump:
             ('energy_input_backup', 'kWh', True),
             ('energy_heating_circ_pump', 'kWh', True),
             ('energy_source_circ_pump', 'kWh', True),
+            ('energy_heating_warm_air_fan', 'kWh', True),
             ('energy_input_total', 'kWh', True),
             ]
         aux_parameters = [
@@ -2224,7 +2237,9 @@ class HeatPump:
             = cop_h2_denominator + results_totals[('energy_input_backup', 'kWh')]
         cop_h4_numerator = results_totals[('energy_delivered_H4', 'kWh')]
         cop_h4_denominator \
-            = cop_h3_denominator + results_totals[('energy_heating_circ_pump', 'kWh')]
+            = cop_h3_denominator \
+            + results_totals[('energy_heating_circ_pump', 'kWh')] \
+            + results_totals[('energy_heating_warm_air_fan', 'kWh')]
 
         cop_h4_note = 'Note: For water heating services, only valid when HP is only heat source'
         results_totals[('CoP (H1)', None)] = cop_h1_numerator / cop_h1_denominator

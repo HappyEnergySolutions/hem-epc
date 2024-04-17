@@ -154,6 +154,7 @@
 			"temp_lower_operating_limit": -5.0,
 			"min_temp_diff_flow_return_for_hp_to_operate": 0.0,
 			"var_flow_temp_ctrl_during_test": false,
+			"power_heating_warm_air_fan": 0.015,
 			"power_heating_circ_pump": 0.015,
 			"power_source_circ_pump": 0.010,
 			"power_standby": 0.015,
