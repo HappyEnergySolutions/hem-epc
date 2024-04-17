@@ -687,13 +687,13 @@ class StorageTank:
             if temp_s8_n[thermostat_layer] >= self.__temp_set_on:
                 self.__heating_active[heat_source] = False
 
-            #print interim steps to output file for investigation
+            """ #print interim steps to output file for investigation
             self.testoutput(
                 volume_demanded, Q_out_W_n, Q_out_W_dis_req, Q_use_W_n, Q_out_W_dis_req_rem,
                 Vol_use_W_n, temp_s3_n, Q_x_in_n, Q_s6, temp_s6_n,
                 temp_s7_n, Q_in_H_W, Q_ls_this_heat_source, temp_s8_n,
                 )
-            
+            """
 
         #Additional calculations
         #6.4.6 Calculation of the auxiliary energy
