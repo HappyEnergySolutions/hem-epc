@@ -109,14 +109,34 @@ def merge_dicts(dict1, dict2):
 
 def generate_configs(dict_configs, current = None, configs = None):
     '''
-    Generate dictionary of configurations for a given dictionary of configurations.
+    This function generates a list of unique configurations for each individual
+    test variations for a given input dictionary of configurations.
+    
+    For example if the input dict_config is:
+    {"test": {
+        "base_json":"example_base",
+        "energy_generated": ["PV_1", "PV_2"]
+        }
+    }
+    The list of configurations will be:
+    [
+        {"test": {
+            "base_json":"example_base",
+            "energy_generated": "PV_1"
+            }
+        }.
+        {"test": {
+            "base_json":"example_base",
+            "energy_generated": "PV_2"
+            }
+        }
+    ]
     
     Args:
         dict_configs - dictionary of configurations extracted from the input JSON config file.
     
     Returns:
-        configs - dictionary of configurations where keys are run IDs 
-                  and values are associated input configurations for the specific run ID.
+        configs - list of unique configuration dictionaries.
     '''
     if current == None:
         current = {}
