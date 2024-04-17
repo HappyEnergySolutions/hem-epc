@@ -518,7 +518,7 @@ class StorageTank:
                    ):
         """ print output to a file for analysis """
         #write headers first
-        with open("../sap_files/test_storage_tank.csv", "a") as o:
+        with open("test_storage_tank.csv", "a") as o:
             if self.__simulation_time.index() == 0:
                 o.write("\n")
                 o.write("time,volume total,specific heat,density,cold water,\
