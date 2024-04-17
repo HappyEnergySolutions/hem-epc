@@ -333,8 +333,7 @@ class StorageTank:
                 self.__heating_active[heat_source] = True
 
             if self.__heating_active[heat_source]:
-                #energy_potential = heat_source.energy_output_max(temp_s3_n[0])
-                energy_potential = heat_source.energy_output_max(0)
+                energy_potential = heat_source.energy_output_max(temp_s3_n[0])
 
                 # TODO Consolidate checks for systems with/without primary pipework
                 if type(heat_source) not in (ImmersionHeater,):
@@ -854,7 +853,7 @@ class ImmersionHeater:
         self.__energy_supply_conn.demand_energy(energy_supplied)
         return energy_supplied
 
-    def energy_output_max(self, ignore_standard_ctrl=False):
+    def energy_output_max(self, return_temp, ignore_standard_ctrl=False):
         """ Calculate the maximum energy output (in kWh) from the heater """
 
         # Account for time control where present. If no control present, assume
@@ -901,7 +900,7 @@ class PVDiverter:
         """
         # Check how much spare capacity the immersion heater has
         imm_heater_max_capacity_spare \
-            = self.__immersion_heater.energy_output_max(ignore_standard_ctrl=True) \
+            = self.__immersion_heater.energy_output_max(0, ignore_standard_ctrl=True) \
             - self.__capacity_already_in_use
 
         # Calculate the maximum energy that could be diverted
