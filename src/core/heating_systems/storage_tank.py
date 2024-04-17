@@ -333,7 +333,7 @@ class StorageTank:
                 self.__heating_active[heat_source] = True
 
             if self.__heating_active[heat_source]:
-                energy_potential = heat_source.energy_output_max(temp_s3_n[0])
+                energy_potential = heat_source.energy_output_max(self.__temp_set_on)
 
                 # TODO Consolidate checks for systems with/without primary pipework
                 if type(heat_source) not in (ImmersionHeater,):
