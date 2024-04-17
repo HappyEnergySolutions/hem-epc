@@ -1918,8 +1918,6 @@ class HeatPump:
         # TODO Consider moving some of these checks earlier or to HeatPumpService
         #      classes. May be able to skip a lot of the calculation.
         if hybrid_boiler_service is not None:
-            energy_output_provided = self.__boiler._Boiler__calc_energy_output_provided(energy_output_required, timestep)
-            current_boiler_power = self.__boiler._Boiler__calc_current_boiler_power(energy_output_provided)
             boiler_eff = self.__boiler._Boiler__calc_boiler_eff(
                 service_type,
                 temp_return_feed,
