@@ -1365,7 +1365,9 @@ class HeatPump:
             ):
 
         if self.__boiler == None:
-            sys.exit('Missing Boiler object')
+            sys.exit('Error: Missing Boiler object for hybrid heat pump. '
+                     'Non-hybrid heat pumps cannot be used as an '
+                     'instantaneous hot water system')
 
         return self.__boiler.create_service_hot_water_combi(
                 boiler_data,
