@@ -29,7 +29,8 @@ class Emitters:
             ext_cond,
             ecodesign_controller,
             design_flow_temp,
-            simulation_time
+            simulation_time,
+            output_detailed_results=False 
             ):
         """ Construct an Emitters object
 
@@ -44,6 +45,7 @@ class Emitters:
         zone -- reference to the Zone object representing the zone in which the
                 emitters are located
         simulation_time -- reference to SimulationTime object
+        output_detailed_results -- flag to create detailed emitter output results
 
         Other variables:
         temp_emitter_prev -- temperature of the emitters at the end of the
@@ -60,6 +62,7 @@ class Emitters:
         self.__zone = zone
         self.__simtime = simulation_time
         self.__external_conditions = ext_cond
+        self.__output_detailed_results = output_detailed_results
 
         self.__design_flow_temp = design_flow_temp
         self.__ecodesign_control_class = Ecodesign_control_class.from_num(ecodesign_controller['ecodesign_control_class'])
@@ -74,6 +77,12 @@ class Emitters:
         
         # Set initial values
         self.__temp_emitter_prev = 20.0
+        
+        # Create instance variable for emitter detailed output 
+        if self.__output_detailed_results:
+            self.__emitters_detailed_results = {}
+        else:
+            self.__emitters_detailed_results  = None
 
     def temp_setpnt(self):
         return self.__heat_source.temp_setpnt()
@@ -418,6 +427,15 @@ class Emitters:
 
         # Save emitter temperature for next timestep
         self.__temp_emitter_prev = temp_emitter
+        
+        #If detailed results flag is set populate dict with values 
+        if self.__output_detailed_results:       
+          
+            dr_list = [self.__simtime.index(), energy_demand, energy_provided_by_heat_source, temp_emitter,
+                       temp_emitter_max, energy_released_from_emitters, temp_flow_target, 
+                       temp_return_target, temp_emitter_max_is_final_temp, energy_req_from_heat_source]
+        
+            self.__emitters_detailed_results[self.__simtime.index()] = dr_list
 
         return energy_released_from_emitters
 
@@ -460,6 +478,10 @@ class Emitters:
                 temp_flow_target,
                 temp_return_target,
                 )
+            
+    def output_emitter_results(self):
+        ''' Return the data dictionary containing detailed emitter results'''
+        return self.__emitters_detailed_results 
 
 
 class Ecodesign_control_class(Enum):
