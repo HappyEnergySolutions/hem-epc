@@ -1640,6 +1640,8 @@ class Project:
         hot_water_no_events_dict = {}
         hot_water_pipework_dict = {}
         ductwork_gains_dict = {}
+        hot_water_primary_pipework_dict = {}
+        hot_water_storage_losses_dict = {}
         heat_balance_all_dict = {'air_node': {}, 'internal_boundary': {},'external_boundary': {}}
         heat_source_wet_results_dict = {}
         heat_source_wet_results_annual_dict = {}
@@ -1671,6 +1673,8 @@ class Project:
         hot_water_no_events_dict['no_events'] = []
         hot_water_pipework_dict['pw_losses'] = []
         ductwork_gains_dict['ductwork_gains'] = []
+        hot_water_primary_pipework_dict['primary_pw_losses'] =[]
+        hot_water_storage_losses_dict['storage_losses'] =[]
 
         # Loop over each timestep
         for t_idx, t_current, delta_t_h in self.__simtime:
@@ -1710,6 +1714,13 @@ class Project:
             if isinstance(self.__hot_water_sources['hw cylinder'], StorageTank) \
             or isinstance(self.__hot_water_sources['hw cylinder'], BoilerServiceWaterCombi):
                 gains_internal_dhw += self.__hot_water_sources['hw cylinder'].internal_gains()
+
+            # Addition of primary_pipework_losses_kWh for reporting as part of investigation of issue #31225: FDEV A082
+            if isinstance(self.__hot_water_sources['hw cylinder'], StorageTank):
+                primary_pw_losses, storage_losses = self.__hot_water_sources['hw cylinder'].toreport()
+            else:
+                primary_pw_losses = 0.0
+                storage_losses = 0.0
 
             gains_internal_zone, gains_solar_zone, \
                 operative_temp, internal_air_temp, \
@@ -1771,6 +1782,8 @@ class Project:
             hot_water_no_events_dict['no_events'].append(no_events)
             hot_water_pipework_dict['pw_losses'].append(pw_losses_internal + pw_losses_external)
             ductwork_gains_dict['ductwork_gains'].append(ductwork_gains)
+            hot_water_primary_pipework_dict['primary_pw_losses'].append(primary_pw_losses)
+            hot_water_storage_losses_dict['storage_losses'].append(storage_losses)
 
             #loop through on-site energy generation
             for g_name, gen in self.__on_site_generation.items():
@@ -1804,6 +1817,8 @@ class Project:
             'Hot water duration': hot_water_duration_dict,
             'Hot Water Events': hot_water_no_events_dict,
             'Pipework losses': hot_water_pipework_dict,
+            'Primary pipework losses': hot_water_primary_pipework_dict,
+            'Storage losses': hot_water_storage_losses_dict,
             }
 
         # Report detailed outputs from heat source wet objects, if requested and available
