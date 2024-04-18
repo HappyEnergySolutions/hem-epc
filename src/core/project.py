@@ -1085,6 +1085,7 @@ class Project:
                     data['ecodesign_controller'],
                     data['design_flow_temp'],
                     self.__simtime,
+                    self.__detailed_output_heating_cooling
                     )
             elif space_heater_type == 'WarmAir':
                 energy_supply_conn_name = data['HeatSource']['name'] + '_space_heating: ' + name
@@ -1645,6 +1646,7 @@ class Project:
         heat_balance_all_dict = {'air_node': {}, 'internal_boundary': {},'external_boundary': {}}
         heat_source_wet_results_dict = {}
         heat_source_wet_results_annual_dict = {}
+        emitters_output_dict = {}
 
         for z_name in self.__zones.keys():
             gains_internal_dict[z_name] = []
@@ -1835,6 +1837,12 @@ class Project:
                         = heat_source_wet.output_detailed_results(
                             hot_water_energy_output_dict['energy_output']
                             )
+            # Emitter detailed output results are stored with respect to heat_system_name
+            for heat_system_name, heat_system in self.__space_heat_systems.items():
+                if hasattr(heat_system, 'output_emitter_results') \
+                and callable(heat_system.output_emitter_results): 
+                    emitters_output_dict[heat_system_name] = heat_system.output_emitter_results()
+
 
         # Return results from all energy supplies
         results_totals = {}
@@ -1880,7 +1888,8 @@ class Project:
             zone_dict, zone_list, hc_system_dict, hot_water_dict, \
             heat_cop_dict, cool_cop_dict, dhw_cop_dict, \
             ductwork_gains_dict, heat_balance_all_dict, \
-            heat_source_wet_results_dict, heat_source_wet_results_annual_dict
+            heat_source_wet_results_dict, heat_source_wet_results_annual_dict, \
+            emitters_output_dict
 
     def __heat_cool_cop(
             self,
