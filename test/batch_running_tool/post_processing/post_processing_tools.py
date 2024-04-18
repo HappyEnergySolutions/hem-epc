@@ -246,9 +246,8 @@ def expand_heat_balance_df(heat_balance_df, project_dict):
     
     #Convert all columns to kWh
     stepping = project_dict['SimulationTime']['step']
-    for column in heat_balance_df.columns.tolist():
-        if column != 'Timestep':
-            heat_balance_df[column] = heat_balance_df[column] * stepping / 1000
+    heat_balance_df.loc[:,heat_balance_df.columns != 'Timestep'] = \
+        heat_balance_df.loc[:,heat_balance_df.columns != 'Timestep'].mul(stepping / 1000)
     
     #create whole dwelling total columns
     variables = []
