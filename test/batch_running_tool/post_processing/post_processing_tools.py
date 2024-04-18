@@ -99,24 +99,22 @@ def get_kwh_headings(project_dict, results_df):
 
 def get_total_kWh_results_df(results_df,project_dict):
     '''
-    Creates a dataframe of total kWh figures for the whole dwelling 
+    Add new columns to the results dataframe for
+    total kWh figures for the whole dwelling 
     and per end-uses where relevant.
     
     Args:
         project_dict - dictionary produced from a HEM input JSON file
-        results_df   - data frame created from the results CSV (file endng __results.csv)
-                       associated with the project_dict.
-    
-    Retruns:
-        total_kWh_results_df - data frame as defined above. 
+        results_df   - data frame created from the results CSV 
+                       (file endng __results.csv) associated with
+                       the project_dict.
     '''
     columns_dict = get_kwh_headings(project_dict, results_df)
-    total_kWh_results_df = pd.DataFrame(columns = columns_dict.keys())
     for column, results_columns in columns_dict.items():
-        total_kWh_results_df[column] = [0.0 for i in range(len(results_df.index))]
+        results_df[column] = [0.0 for i in range(len(results_df.index))]
         for result_column in results_columns:
-            total_kWh_results_df[column] = [x+y for x,y in zip(total_kWh_results_df[column],results_df[result_column])]
-    return total_kWh_results_df
+            results_df[column] = results_df[[column, result_column]].sum(axis=1)
+    return results_df
 
 
 def get_temperature_headings(project_dict):
@@ -155,35 +153,33 @@ def get_temperature_headings(project_dict):
 
 def get_temperature_df(results_df,project_dict):
     '''
-    Creates a dataframe of volume weight average internal air and operative temperatures.
+    Add new columns to the results dataframe for
+    volume weighted average internal air and operative temperatures.
     
     Args:
         project_dict - dictionary from HEM input JSON file
         results_df   - data frame created from the results CSV (file endng __results.csv)
                        associated with the project_dict.
-    
-    Retruns:
-        temp_results_df - data frame as defined above.
     '''
     columns_dict = get_temperature_headings(project_dict)
     
-    temp_results_df = pd.DataFrame(columns = columns_dict.keys())
     for column, columns_volumes_list in columns_dict.items():
-        temp_results_df[column] = [0.0 for i in range(len(results_df.index))]
+        results_df[column] = [0.0 for i in range(len(results_df.index))]
         volume_tot = 0
         for columns_volumes_dict in columns_volumes_list:
-            new_list = [i*columns_volumes_dict['volume'] for i in results_df[columns_volumes_dict['column']]]
-            temp_results_df[column] = [x+y for x,y in zip (temp_results_df[column],new_list)]
+            results_df[column] = \
+                (results_df[columns_volumes_dict['column']] * columns_volumes_dict['volume']) \
+                + results_df[column]
             volume_tot += columns_volumes_dict['volume']
-        temp_results_df[column] = [i/volume_tot for i in temp_results_df[column]]
+        results_df[column] = results_df[column].div(volume_tot)
     
-    return temp_results_df
+    return results_df
 
 
 def get_energy_generated_df(results_df,project_dict):
     '''
-    Creates a data frame that collects Total energy geenerated per
-    Renewable heat source category.
+    Add new columns to the results dataframe for
+    total energy generated per renewable heat source category.
     
     For example output from all PV array will be collected under
     a column named PV Generation.
@@ -192,20 +188,15 @@ def get_energy_generated_df(results_df,project_dict):
         project_dict - dictionary from HEM input JSON file
         results_df   - data frame created from the results CSV (file endng __results.csv)
                        associated with the project_dict.
-    Returns:
-        energy_generated_df - data frame as defined above.
     '''
     
     #TODO include other reneable energy sources
-    energy_generated_df = pd.DataFrame(columns = ['PV Generation'])
-    energy_generated_df['PV Generation'] = [0.0 for i in range(len(results_df.index))]
-    
+    results_df['PV Generation'] = [0.0 for i in range(len(results_df.index))]
     if 'OnSiteGeneration' in project_dict.keys():
         for source_name, source_data in project_dict['OnSiteGeneration'].items():
             if source_data['type'] == 'PhotovoltaicSystem':
-                energy_generated_df['PV Generation'] = \
-                    [x+y for x,y in zip(energy_generated_df['PV Generation'],results_df[source_name])]
-    return energy_generated_df
+                results_df['PV Generation'] = results_df[['PV Generation',source_name]].sum(axis=1)
+    return results_df
 
 
 def expand_results_df(results_df, project_dict):
@@ -214,24 +205,24 @@ def expand_results_df(results_df, project_dict):
     the main results csv file produced by the HEM engine,
     and adds summary columns for whole dwelling totals and averages.
     It also adds extra columns for formating timesteps into date and time.
-    '''
-    #get summary data frames
-    total_kWh_results = get_total_kWh_results_df(results_df,project_dict)
-    temperature_df = get_temperature_df(results_df,project_dict)
-    energy_generated_df = get_energy_generated_df(results_df,project_dict)
     
-    #concatenate summary data frames with results_df
-    expanded_results_df = pd.concat([results_df, total_kWh_results], axis = 1)
-    expanded_results_df = pd.concat([expanded_results_df, temperature_df], axis = 1)
-    expanded_results_df = pd.concat([expanded_results_df, energy_generated_df], axis = 1)
+    Args:
+        project_dict - dictionary from HEM input JSON file
+        results_df   - data frame created from the results CSV (file endng __results.csv)
+                       associated with the project_dict.
+    '''
+    
+    results_df = get_total_kWh_results_df(results_df,project_dict)
+    results_df = get_temperature_df(results_df,project_dict)
+    results_df = get_energy_generated_df(results_df,project_dict)
     
     #convert timesteps to date and time format
-    expanded_results_df['datetime'] = convert_timestep_to_datetime(
-                                        timestep = expanded_results_df['Timestep'],
+    results_df['datetime'] = convert_timestep_to_datetime(
+                                        timestep = results_df['Timestep'],
                                         start_timestep = project_dict['SimulationTime']['start'],
                                         step_size = project_dict['SimulationTime']['step'])
     
-    return expanded_results_df
+    return results_df
 
 
 def expand_heat_balance_df(heat_balance_df, project_dict):
