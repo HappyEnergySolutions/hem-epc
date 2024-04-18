@@ -250,17 +250,14 @@ def expand_heat_balance_df(heat_balance_df, project_dict):
         heat_balance_df.loc[:,heat_balance_df.columns != 'Timestep'].mul(stepping / 1000)
     
     #create whole dwelling total columns
-    variables = []
+    #collect relevant variable names
     zone_ref = list(project_dict['Zone'].keys())[0]
-    for column in heat_balance_df.columns.tolist():
-        if zone_ref in column:
-            #collect relevant variable name for each column
-            variable = column.replace(f'{zone_ref}: ', '')
-            #create a Total column for the variable
-            heat_balance_df[f'Total {variable}'] = [0.0] * len(heat_balance_df)
-            #sum the zone columns for the variable to populate the relevant totla column
-            for zone_name in project_dict['Zone'].keys():
-                heat_balance_df[f'Total {variable}'] += heat_balance_df[f'{zone_name}: {variable}']
+    variables = [s.replace(f'{zone_ref}: ','')
+                 for s in heat_balance_df.loc[:,heat_balance_df.columns.str.contains(zone_ref)].columns]
+    #sum the zone columns for the variable to populate the relevant total column
+    zone_names = project_dict['Zone'].keys()
+    for variable in variables:
+        heat_balance_df[f'Total {variable}'] = heat_balance_df[[f'{z_n}: {variable}' for z_n in zone_names]].sum(axis=1)
     
     #add a date time column
     heat_balance_df['datetime'] = convert_timestep_to_datetime(
