@@ -62,7 +62,7 @@ def run_project(
     else:
         output_file_run_name = 'core'
     output_file_name_stub = results_folder + file_name + '__' + output_file_run_name + '__'
-    output_file_detailed = output_file_name_stub + 'resultss.csv'
+    output_file_detailed = output_file_name_stub + 'results.csv'
     output_file_static = output_file_name_stub + 'results_static.csv'
     output_file_summary = output_file_name_stub + 'results_summary.csv'
 
