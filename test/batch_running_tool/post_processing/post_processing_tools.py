@@ -111,9 +111,7 @@ def get_total_kWh_results_df(results_df,project_dict):
     '''
     columns_dict = get_kwh_headings(project_dict, results_df)
     for column, results_columns in columns_dict.items():
-        results_df[column] = [0.0 for i in range(len(results_df.index))]
-        for result_column in results_columns:
-            results_df[column] = results_df[[column, result_column]].sum(axis=1)
+        results_df[column] = results_df[results_columns].sum(axis=1)
     return results_df
 
 
