@@ -1764,11 +1764,10 @@ class HeatPump:
         cost_boiler = self.__cost_schedule_boiler[self.__simulation_time.time_series_idx(self.__cost_schedule_start_day, self.__cost_schedule_time_series_step)]
 
         if cop_op_cond / cost_hp >= boiler_eff / cost_boiler:
-            hp_not_cost_effective  = True
+            hp_cost_effective  = True
         else:
-            hp_not_cost_effective = False
-
-        return hp_not_cost_effective
+            hp_cost_effective = False
+        return hp_cost_effective
 
     def __use_backup_heater_only(
             self,
