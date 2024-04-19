@@ -173,15 +173,27 @@ class Project:
         self.__energy_supplies['_unmet_demand'] = energy_supply_unmet_demand
         diverters = {}
         for name, data in proj_dict['EnergySupply'].items():
-            if 'ElectricBattery' in data:
-                self.__energy_supplies[name] = EnergySupply(
-                    data['fuel'],
-                    self.__simtime,
-                    ElectricBattery(
-                        data['ElectricBattery']['capacity'],
-                        data['ElectricBattery']['charge_discharge_efficiency'],
+            if 'ElectricBattery' in data :
+                # Check if priority list is specified and pass as argument
+                if 'priority' in data:
+                    self.__energy_supplies[name] = EnergySupply(
+                        data['fuel'],
+                        self.__simtime,
+                        ElectricBattery(
+                            data['ElectricBattery']['capacity'],
+                            data['ElectricBattery']['charge_discharge_efficiency'],
+                            ),
+                        data['priority']
                         )
-                    )
+                else:
+                    self.__energy_supplies[name] = EnergySupply(
+                        data['fuel'],
+                        self.__simtime,
+                        ElectricBattery(
+                            data['ElectricBattery']['capacity'],
+                            data['ElectricBattery']['charge_discharge_efficiency'],
+                            )
+                        )
             else:
                 self.__energy_supplies[name] = EnergySupply(data['fuel'], self.__simtime)
             # TODO Consider replacing fuel type string with fuel type object
@@ -1867,8 +1879,8 @@ class Project:
             for g_name, gen in self.__on_site_generation.items():
                 # Get energy produced for the current timestep
                 self.__on_site_generation[g_name].produce_energy()
-
-            for _, supply in self.__energy_supplies.items():
+            
+            for _, supply in self.__energy_supplies.items():                
                 supply.calc_energy_import_export_betafactor()
 
             for diverter in self.__diverters:
