@@ -515,7 +515,7 @@ class Boiler:
 
         return current_boiler_power
 
-    def __calc_boiler_eff(
+    def calc_boiler_eff(
             self,
             service_type,
             temp_return_feed,
@@ -620,7 +620,7 @@ class Boiler:
 
 
         
-        blr_eff_final = self.__calc_boiler_eff(
+        blr_eff_final = self.calc_boiler_eff(
             service_type,
             temp_return_feed,
             energy_output_required,
