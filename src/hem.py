@@ -119,8 +119,8 @@ def run_project(
         zone_dict, zone_list, hc_system_dict, hot_water_dict, \
         heat_cop_dict, cool_cop_dict, dhw_cop_dict, \
         ductwork_gains, heat_balance_dict, heat_source_wet_results_dict, \
-        heat_source_wet_results_annual_dict \
-        = project.run()
+        heat_source_wet_results_annual_dict, \
+        emitters_output_dict = project.run()
 
     write_core_output_file(
         output_file_detailed,
@@ -201,6 +201,16 @@ def run_project(
         dhw_cop_dict,
         daily_hw_demand_75th_percentile,
         )
+    
+    #Create a file for emitters detailed ouput and write
+    if detailed_output_heating_cooling:
+        for heat_source_wet_name, heat_source_wet_results_annual in heat_source_wet_results_annual_dict.items():
+            emitters_detailed_output = output_file_name_stub + 'results_emitters__' \
+                                   + heat_source_wet_name + '.csv'
+            write_emitters_detailed_output_file(results_folder,\
+                                            emitters_detailed_output,\
+                                            emitters_output_dict)
+
 
     # Apply required postprocessing steps, if any
     if fhs_assumptions or fhs_notA_assumptions or fhs_notB_assumptions:
@@ -333,6 +343,31 @@ def write_heat_source_wet_summary_output_file(output_file, heat_source_wet_resul
             for name, value in service_results.items():
                 writer.writerow((name[0], name[1], value))
             writer.writerow('')
+
+
+def write_emitters_detailed_output_file(results_folder,emitters_detailed_output,\
+                                            emitters_output_dict):
+    ''' The function writes detailed emitter output results in csv format.
+        Specific file is created for every heat_system'''
+    
+
+    for emitter,emitter_output in emitters_output_dict.items() : 
+        #Create CSV file with specified emitter name  
+        original_file_name = emitters_detailed_output.split(".csv")
+        specific_file_name = original_file_name[0]+'_'+ emitter + '.csv'  
+
+        with open(specific_file_name, 'w', newline='') as f:
+            writer = csv.writer(f)
+            headings = ['timestep','demand_energy','energy_provided_by_heat_source',
+                        'temp_emitter','temp_emitter_max','energy_released_from_emitters',
+                        'temp_flow_target','temp_return_target',
+                        'temp_emitter_max_is_final_temp','energy_req_from_heat_source']
+            units_row = ['[count]','[kWh]','[kWh]','[Celsius]','[Celsius]','[kWh]','[Celsius]',
+                         '[Celsius]','[Boolean]','[kWh]']
+            writer.writerow(headings)
+            writer.writerow(units_row)
+            for timestep, emitter_results in emitter_output.items():
+                writer.writerow((emitter_results))
 
 def write_core_output_file(
         output_file,
