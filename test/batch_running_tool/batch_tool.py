@@ -27,6 +27,7 @@ from wrappers.future_homes_standard.future_homes_standard_notional import \
 from wrappers.future_homes_standard.future_homes_standard_FEE import \
     apply_fhs_FEE_preprocessing, apply_fhs_FEE_postprocessing
 import hem
+from post_processing.QA_output_format import postproc_QA_output_format
 
 
 def batch_package_folder(packages_folder_path, package_header):
@@ -514,6 +515,12 @@ if __name__ == '__main__':
         default=False,
         help=('Create JSON variations from input config file without running them.'),
         )
+    parser.add_argument(
+        '--QA-output-format',
+        action='store_true',
+        default=False,
+        help='formats outputs in QA spreadsheet format',
+        )
     #TODO allow user to specify an output path
     #TODO for compatibility with git add __results to results filepath
     cli_args = parser.parse_args()
@@ -550,4 +557,7 @@ if __name__ == '__main__':
                    external_conditions_dict,
                    variations_only
                    )
+    
+    if cli_args.QA_output_format:
+        postproc_QA_output_format(results_path)
 
