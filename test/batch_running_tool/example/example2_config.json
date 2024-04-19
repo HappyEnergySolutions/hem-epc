@@ -1,7 +1,0 @@
-{
-    "run_1": {
-        "base_json":["ESPr_DE"],
-        "wrapper":["future-homes-standard"],
-        "heating_schedule":["bi_z1_21_z2_off", "bi_z1_21_z2_16"]
-    }
-}

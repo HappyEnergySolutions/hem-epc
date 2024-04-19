@@ -110,14 +110,34 @@ def merge_dicts(dict1, dict2):
 
 def generate_configs(dict_configs, current = None, configs = None):
     '''
-    Generate dictionary of configurations for a given dictionary of configurations.
+    This function generates a list of unique configurations for each individual
+    test variations for a given input dictionary of configurations.
+    
+    For example if the input dict_config is:
+    {"test": {
+        "base_json":"example_base",
+        "energy_generated": ["PV_1", "PV_2"]
+        }
+    }
+    The list of configurations will be:
+    [
+        {"test": {
+            "base_json":"example_base",
+            "energy_generated": "PV_1"
+            }
+        }.
+        {"test": {
+            "base_json":"example_base",
+            "energy_generated": "PV_2"
+            }
+        }
+    ]
     
     Args:
         dict_configs - dictionary of configurations extracted from the input JSON config file.
     
     Returns:
-        configs - dictionary of configurations where keys are run IDs 
-                  and values are associated input configurations for the specific run ID.
+        configs - list of unique configuration dictionaries.
     '''
     if current == None:
         current = {}
@@ -136,6 +156,84 @@ def generate_configs(dict_configs, current = None, configs = None):
     return configs
 
 
+def flatten_configs(dict_configs):
+    '''
+    The generate_configs function does not work with nested dictionaries.
+    For compatibility with the generate_configs function,
+    this function flattens the dictionary of configurations dict_configs
+    and stores lists of packages that were retrieved under the 
+    following sub-dictionaries: wrapper_postproc and wrapper_preproc,
+    in order to restructure the configuration dictionaries
+    after creating all configurations.
+    
+    Args:
+        dict_configs - dictionary of configurations
+        
+    Returns:
+        flat_dict_configs     - flattened dictionary of configurations
+        list_wrapper_preproc  - list of package headers retrieved under 
+                                flat_dict_configs['wrapper_preproc']
+        list_wrapper_postproc - list of package headers retrieved under 
+                                flat_dict_configs['wrapper_postproc']
+    '''
+    list_wrapper_preproc = []
+    list_wrapper_postproc = []
+    
+    flat_dict_configs = dict_configs.copy()
+    for key, value in flat_dict_configs.items():
+        if key == 'wrapper_postproc':
+            for k, v in value.items():
+                list_wrapper_postproc.append(k)
+        elif key == 'wrapper_preproc':
+            for k, v in value.items():
+                list_wrapper_preproc.append(k)
+    
+    for key in list_wrapper_postproc:
+        flat_dict_configs[key] = flat_dict_configs['wrapper_postproc'][key]
+    for key in list_wrapper_preproc:
+        flat_dict_configs[key] = flat_dict_configs['wrapper_preproc'][key]
+    
+    if 'wrapper_postproc' in flat_dict_configs.keys():
+        del flat_dict_configs['wrapper_postproc']
+    if 'wrapper_preproc' in flat_dict_configs.keys():
+        del flat_dict_configs['wrapper_preproc']
+    
+    return flat_dict_configs, list_wrapper_preproc, list_wrapper_postproc
+
+
+def restructure_configs(configs, list_wrapper_preproc, list_wrapper_postproc):
+    '''
+    This function restructed the flattened dictionary of configurations.
+    It nests packages back under the following sub-dictionaries:
+    wrapper_postproc and wrapper_preproc.
+    
+    Args:
+        configs - list of configuration dictionaries
+        list_wrapper_preproc  - list of package headers to be nested under
+                                config_dict['wrapper_preproc']
+        list_wrapper_postproc - list of package headers to be nested under
+                                config_dict['wrapper_postproc']
+    Returns:
+        new_configs - list of restructured configuration dictionaries
+    '''
+    new_configs = []
+    for config in configs:
+        new_config = {}
+        for key, value in config.items():
+            if key in list_wrapper_preproc:
+                if 'wrapper_preproc' not in new_config.keys():
+                    new_config['wrapper_preproc'] = {}
+                new_config['wrapper_preproc'][key] = value
+            elif key in list_wrapper_postproc:
+                if 'wrapper_postproc' not in new_config.keys():
+                    new_config['wrapper_postproc'] = {}
+                new_config['wrapper_postproc'][key] = value
+            else:
+                new_config[key] = value
+        new_configs.append(new_config)
+    return new_configs
+
+
 def collect_summary(packages_folder_path, run):
     '''
     For a given run configuration, this function collects the description 
@@ -150,13 +248,20 @@ def collect_summary(packages_folder_path, run):
                   and values are package descriptions
     '''
     summary = {}
-    for package_header in run.keys():
-        package_name = run[package_header]
-        if package_header == 'wrapper':
-            summary[package_header] = package_name
+    for key in run.keys():
+        if key in ('wrapper_preproc', 'wrapper_postproc'):
+            sub_packages_folder_path = os.path.join(packages_folder_path,key)
+            for package_header, package_name in run[key].items():
+                package_folder_path = os.path.join(sub_packages_folder_path,package_header)
+                summary[package_header] = description_package(package_folder_path, package_name)
         else:
-            package_folder_path = os.path.join(packages_folder_path,package_header)
-            summary[package_header] = description_package(package_folder_path, package_name)
+            package_header = key 
+            package_name = run[key]
+            if key == 'wrapper_flags':
+                summary[package_header] = package_name
+            else:
+                package_folder_path = os.path.join(packages_folder_path,package_header)
+                summary[package_header] = description_package(package_folder_path, package_name)
     return summary
 
 
@@ -170,61 +275,29 @@ def create_json(run, packages_folder_path, filepath):
         packages_folder_path - path to packages folder.
         filepath             - filepath for collecting the JSON file for the run.
     '''
-    #find the data from each package to merge all packages and create a JSON file
-    all_data = {}
-    
-    #There are two routes for creating a test case, as illustrated by the two example files
-    # 1 - Where all components of the json are specified with packages (example_config.json).
-    #     In this case the following packages are compulsory:#
-    #        geometry (which will essentially form the parent dictionary in which all other packages will slot into)
-    #        fabric
-    #        ventilation
-    #        power
-    #        assumptions
-    #        heating_system
-    #        hot_water
-    #        distribution
-    # 2 - Where the base_json is provided directly (example2_config.json).
-    #     In this case the geometry package is obsolete and all other packages are optional.
+    #collect base json snippet, 
+    #this will form the core of the base case and 
+    #should be able to be run as a stand alone JSON input file to the hem engine
     if 'base_json' in run.keys():
-        geom_path = batch_package_folder(packages_folder_path,'base_json')
-        geom_dict = json_package(geom_path + '/',run['base_json'])
-    elif 'geometry' in run.keys():
-        geom_path = batch_package_folder(packages_folder_path,'geometry')
-        geom_dict = json_package(geom_path + '/',run['geometry'])
+        base_json_path = batch_package_folder(packages_folder_path,'base_json')
+        project_dict = json_package(base_json_path + '/',run['base_json'])
     else:
-        sys.exit('The config file must have either a base_json or a geometry package specified.')
+        sys.exit('The config file must have either a base_json package specified.')
     
-    if 'base_json' in run.keys() and 'geometry' in run.keys():
-        print('Warning: Packages base_json and geometry are mutually exclusive. ' + \
-              'The batch tool will give priority to the base_json package, '+ \
-              'the geometry package will be ignored.')
-    
-    all_data.update(geom_dict)
-    
-    if 'ventilation' in run.keys():
-        vent_path = batch_package_folder(packages_folder_path,'ventilation')
-        vent_dict = json_package(vent_path + '/',run['ventilation'])
-        #move over the additional ventilation and infiltration inputs from vent package to base case
-        all_data["Ventilation"].update(vent_dict["Ventilation"])
-        all_data["Infiltration"].update(vent_dict["Infiltration"])
-    
-    #TODO the approach below is a simplified approach which applies a single 
-    #heat loss paramter for a given fabric component type to all components of the type
+    #apply simplified fabric package if present
+    # the simplified fabric approach applies a single heat loss paramter
+    #for a given fabric component type to all components of the type
     #for example all walls will get the same u-value
-    #future improvement should allow for more precise editing of fabric parameters 
-    #for example with reference to specific component names.
-    if 'fabric' in run.keys():
-        print('Warning: The fabric package will apply heat loss paramters ' + \
+    if 'simplified_fabric' in run.keys():
+        print('Warning: The simplified_fabric package will apply heat loss paramters ' + \
               'for a given fabric component type to all components of the type. ' + \
-              'For example all walls will be edited with the same U-value. ' + \
-              'Further development is needed to allow for more bespoke fabric packages.'
+              'For example all walls will be edited with the same U-value. '
               )
-        fab_path = batch_package_folder(packages_folder_path,'fabric')
-        fab_dict = json_package(fab_path + '/',run['fabric'])
+        fab_path = batch_package_folder(packages_folder_path,'simplified_fabric')
+        fab_dict = json_package(fab_path + '/',run['simplified_fabric'])
         
-        for zone_name in all_data["Zone"].keys():
-            for tb_name, tb_dict in all_data["Zone"][zone_name]["ThermalBridging"].items():
+        for zone_name in project_dict["Zone"].keys():
+            for tb_name, tb_dict in project_dict["Zone"][zone_name]["ThermalBridging"].items():
                 if tb_dict["type"] == "ThermalBridgeLinear":
                     tb_dict["linear_thermal_transmittance"] = \
                         fab_dict["ThermalBridging"]["TB_linear"]["linear_thermal_transmittance"]
@@ -237,8 +310,8 @@ def create_json(run, packages_folder_path, filepath):
         #    for example an external wall is a vertical opaque element.
         #    To distinguish between external doors and walls, 
         #    the script looks for the word 'door' in the element name.
-        for zone_name in all_data['Zone'].keys():
-            for name, data in all_data['Zone'][zone_name]["BuildingElement"].items():
+        for zone_name in project_dict['Zone'].keys():
+            for name, data in project_dict['Zone'][zone_name]["BuildingElement"].items():
                 if data["type"] == "BuildingElementOpaque" and data["pitch"] == 90: #external walls
                     data.update(fab_dict["wall"])
                 if data["type"] == "BuildingElementTransparent": #windows
@@ -252,88 +325,99 @@ def create_json(run, packages_folder_path, filepath):
                 if data["type"] == "BuildingElementAdjacentZTC" and data["pitch"] == 90: #party walls
                     data.update(fab_dict["party_wall"])
     
-    if 'power' in run.keys():
-        power_path = batch_package_folder(packages_folder_path,'power')
-        power_dict = json_package(power_path + '/',run['power'])
-        
-        #move lighting into zones
-        all_data["Zone"]["zone 1"]["Lighting"] = power_dict["Lighting"]
-        all_data["Zone"]["zone 2"]["Lighting"] = power_dict["Lighting"]
-        
-        all_data["OnSiteGeneration"] = power_dict["OnSiteGeneration"]
-    
-    other_packages = [
-        'assumptions',
-        'heating_system',
-        'hot_water',
-        'distribution',
-        'heat_pump',
-        'boiler',
-        'direct_electric',
-        'cooling',
-        'heat_network',
-        'storage_heaters'
-        ]
+    #Apply other packages that are not wrapper related
     for package in run.keys():
-        if package in other_packages:
-            path = batch_package_folder(packages_folder_path,package)
-            dict = json_package(path + '/',run[package])
+        if package not in ["base_json",
+                           "simplified_fabric",
+                           "wrapper_flags",
+                           "wrapper_preproc",
+                           "wrapper_postproc"]:
+            try:
+                path = batch_package_folder(packages_folder_path,package)
+                dict = json_package(path + '/',run[package])
+            except:
+                raise Exception(f'Issue with JSON file for the following package: {run[package]}')
+                
             if dict is not None:
-                merge_dicts(all_data, dict)
+                if 'HotWaterSource' in dict.keys() \
+                    or 'SpaceHeatSystem'in dict.keys():
+                    #These packages should overwrite any existing specifications
+                    #from the base json to avoid confusion
+                    #for example to avoid having an additional heat source
+                    # serving the cylinder when the intension was
+                    #to overwrite the existing heat source
+                    project_dict.update(dict)
+                else:
+                    merge_dicts(project_dict, dict)
     
+    #edit wrapper related inputs and assumptions
+    #first, collect the wrapper flag
+    if 'wrapper_flags' in run.keys():
+        wrapper = run['wrapper_flags']
+    else:
+        sys.exit('If you wish to edit wrapper package inputs or assumptions, ' + \
+                 'you must procide at least one wrapper flag. ' + \
+                 'Optionas are: future-homes-standard, future-homes-standard-FEE, '+\
+                 'future-homes-standard-notA, future-homes-standard-notB, '+\
+                 'future-homes-standard-FEE-notA, future-homes-standard-FEE-notB')
+    #second, overwrite any wrapper inputs with wrapper_preproc packages
+    if 'wrapper_preproc' in run.keys():
+        w_packages_folder_path = os.path.join(packages_folder_path,'wrapper_preproc')
+        for package in run['wrapper_preproc'].keys():
+            path = batch_package_folder(w_packages_folder_path,package)
+            dict = json_package(path + '/',run['wrapper_preproc'][package])
+            if dict is not None:
+                merge_dicts(project_dict, dict)
+    
+    #third, create and overwrite any assumptions with given wrapper
     #TODO instead call the run_project function instead of copy pasting things from that function
-    #create and overwrite any assumptions with given wrapper
-    if 'wrapper' in run.keys():
-        wrapper = run['wrapper']
-        options = [
-            "future-homes-standard",
-            "future-homes-standard-FEE",
-            "future-homes-standard-notA",
-            "future-homes-standard-notB",
-            "future-homes-standard-FEE-notA",
-            "future-homes-standard-FEE-notB",
-            ]
-        fhs_assumptions          = "future-homes-standard" == wrapper
-        fhs_FEE_assumptions      = "future-homes-standard-FEE" == wrapper
-        fhs_notA_assumptions     = "future-homes-standard-notA" == wrapper
-        fhs_notB_assumptions     = "future-homes-standard-notB" == wrapper
-        fhs_FEE_notA_assumptions = "future-homes-standard-FEE-notA" == wrapper
-        fhs_FEE_notB_assumptions = "future-homes-standard-FEE-notB" == wrapper
-        if wrapper not in options:
-            sys.exit(f'The wrapper {wrapper} is not an option.')
-        
-        if fhs_notA_assumptions or fhs_notB_assumptions \
-        or fhs_FEE_notA_assumptions or fhs_FEE_notB_assumptions:
-            all_data = apply_fhs_not_preprocessing(all_data, 
-                                                       fhs_notA_assumptions, 
-                                                       fhs_notB_assumptions,
-                                                       fhs_FEE_notA_assumptions,
-                                                       fhs_FEE_notB_assumptions)
-        if fhs_assumptions or fhs_notA_assumptions or fhs_notB_assumptions:
-            all_data = apply_fhs_preprocessing(all_data)
-        elif fhs_FEE_assumptions or fhs_FEE_notA_assumptions or fhs_FEE_notB_assumptions:
-            all_data = apply_fhs_FEE_preprocessing(all_data)
-    
-    #overwite wrapper assumptions with wrapper packages
-    wrapper_packages = [
-        'heating_schedule'
+    options = [
+        "future-homes-standard",
+        "future-homes-standard-FEE",
+        "future-homes-standard-notA",
+        "future-homes-standard-notB",
+        "future-homes-standard-FEE-notA",
+        "future-homes-standard-FEE-notB",
         ]
+    fhs_assumptions          = "future-homes-standard" == wrapper
+    fhs_FEE_assumptions      = "future-homes-standard-FEE" == wrapper
+    fhs_notA_assumptions     = "future-homes-standard-notA" == wrapper
+    fhs_notB_assumptions     = "future-homes-standard-notB" == wrapper
+    fhs_FEE_notA_assumptions = "future-homes-standard-FEE-notA" == wrapper
+    fhs_FEE_notB_assumptions = "future-homes-standard-FEE-notB" == wrapper
+    if wrapper not in options:
+        sys.exit(f'The wrapper {wrapper} is not an option.')
     
-    for wrapper_package in wrapper_packages:
-        if wrapper_package in run.keys():
-            path = batch_package_folder(packages_folder_path,wrapper_package)
-            dict = json_package(path + '/',run[wrapper_package])
-            merge_dicts(all_data, dict)
+    if fhs_notA_assumptions or fhs_notB_assumptions \
+    or fhs_FEE_notA_assumptions or fhs_FEE_notB_assumptions:
+        project_dict = apply_fhs_not_preprocessing(project_dict, 
+                                                   fhs_notA_assumptions, 
+                                                   fhs_notB_assumptions,
+                                                   fhs_FEE_notA_assumptions,
+                                                   fhs_FEE_notB_assumptions)
+    if fhs_assumptions or fhs_notA_assumptions or fhs_notB_assumptions:
+        project_dict = apply_fhs_preprocessing(project_dict)
+    elif fhs_FEE_assumptions or fhs_FEE_notA_assumptions or fhs_FEE_notB_assumptions:
+        project_dict = apply_fhs_FEE_preprocessing(project_dict)
     
+    #finally, overwite wrapper assumptions with wrapper_postproc packages
+    if 'wrapper_postproc' in run.keys():
+        w_packages_folder_path = os.path.join(packages_folder_path,'wrapper_postproc')
+        for package in run['wrapper_postproc'].keys():
+            path = batch_package_folder(w_packages_folder_path,package)
+            dict = json_package(path + '/',run['wrapper_postproc'][package])
+            if dict is not None:
+                merge_dicts(project_dict, dict)
     
     with open(filepath, 'w') as json_file:
-        json.dump(all_data, json_file, sort_keys=True, indent=4)
+        json.dump(project_dict, json_file, sort_keys=True, indent=4)
 
 
 def process_config(config_filepath,
                    packages_folder_path,
                    results_path,
                    external_conditions_dict,
+                   variations_only
                    ):
     '''
     Creates test variations described in a config file and runs them through hem.
@@ -344,6 +428,7 @@ def process_config(config_filepath,
         results_path             - path to a results folder meant to collect 
                                    all test variations JSON files and their results.
         external_conditions_dict - dictionary describing the content of a weather file.
+        variations_only          - boolean, if true only create JSON variations, without running them
     '''
     with open(config_filepath) as json_file:
         inp_dict = json.load(json_file)
@@ -351,7 +436,15 @@ def process_config(config_filepath,
     summary = {} # this dictionary will collect package descriptions for each run
     for run_name in inp_dict: #run through each variant specified in the config JSON file
         config_count = 0
-        for run in generate_configs(inp_dict[run_name]):
+        
+        #flatten the config dictionary for compatibility with generate_configs function
+        #but store which packages need to be re-nested under
+        #wrapper_preproc and wrapper_postproc with the function restructure_configs
+        flat_configs, list_wrapper_preproc, list_wrapper_postproc = flatten_configs(inp_dict[run_name])
+        configs = generate_configs(flat_configs)
+        configs = restructure_configs(configs, list_wrapper_preproc, list_wrapper_postproc)
+        
+        for run in configs:
             
             f_name = f"{run_name}_{str(config_count)}"
             print(f_name)
@@ -365,24 +458,25 @@ def process_config(config_filepath,
             #wrappers are be specified in flags,
             #they are specified under the wrapper element in the config file
             #and the json variations get created with wrapper assumptions separately.
-            hem.run_project(
-                filepath,
-                external_conditions_dict,
-                preproc_only = False,
-                fhs_assumptions = False,
-                fhs_FEE_assumptions = False,
-                fhs_notA_assumptions = False,
-                fhs_notB_assumptions = False,
-                fhs_FEE_notA_assumptions = False,
-                fhs_FEE_notB_assumptions = False,
-                heat_balance = True,
-                detailed_output_heating_cooling = True,
-                )
+            if not variations_only:
+                hem.run_project(
+                    filepath,
+                    external_conditions_dict,
+                    preproc_only = False,
+                    fhs_assumptions = False,
+                    fhs_FEE_assumptions = False,
+                    fhs_notA_assumptions = False,
+                    fhs_notB_assumptions = False,
+                    fhs_FEE_notA_assumptions = False,
+                    fhs_FEE_notB_assumptions = False,
+                    heat_balance = True,
+                    detailed_output_heating_cooling = True,
+                    )
     
     #write summary to csv
     directory_path, file_name = os.path.split(config_filepath)
     summary_filename = file_name.split('.')[0]+'_summary.csv'
-    summary_filepath = os.path.join(directory_path,summary_filename)
+    summary_filepath = os.path.join(results_path,summary_filename)
     df = pd.DataFrame(summary)
     df.to_csv(summary_filepath, index=True)
 
@@ -416,6 +510,12 @@ if __name__ == '__main__':
         help=('path to CIBSE weather file in .csv format'),
         )
     parser.add_argument(
+        '--json-variations-only',
+        action='store_true',
+        default=False,
+        help=('Create JSON variations from input config file without running them.'),
+        )
+    parser.add_argument(
         '--QA-output-format',
         action='store_true',
         default=False,
@@ -429,6 +529,7 @@ if __name__ == '__main__':
     packages_folder_path = cli_args.packages
     epw_filename = cli_args.epw_file
     cibse_weather_filename = cli_args.CIBSE_weather_file
+    variations_only = cli_args.json_variations_only
     
     if epw_filename is not None:
         external_conditions_dict = weather_data_to_dict(epw_filename)
@@ -437,9 +538,16 @@ if __name__ == '__main__':
     else:
         external_conditions_dict = None
     
-    #the results will be stored in the same location as the input config file
     config_filename = os.path.basename(config_filepath).split('.')[0]
-    results_path = os.path.join(os.path.dirname(config_filepath),config_filename)
+    
+    #a documentation file must be provided alongside the config file
+    config_md = os.path.join(os.path.dirname(config_filepath),f'{config_filename}.md')
+    if not os.path.isfile(config_md):
+        sys.exit(f'Missing documentation file for {config_filename}. ' + \
+                 f'The documentation file must be named {config_filename}.md')
+    
+    #the results will be stored in the same location as the input config file
+    results_path = os.path.join(os.path.dirname(config_filepath),config_filename + '__results')
     if not os.path.exists(results_path):
         os.mkdir(results_path)
     
@@ -447,6 +555,7 @@ if __name__ == '__main__':
                    packages_folder_path,
                    results_path,
                    external_conditions_dict,
+                   variations_only
                    )
     
     if cli_args.QA_output_format:

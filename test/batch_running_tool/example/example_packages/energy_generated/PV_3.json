@@ -1,0 +1,27 @@
+{
+        "OnSiteGeneration": {
+            "PV 1": {
+                "EnergySupply": "mains elec",
+                "orientation360": 180,
+                "peak_power": 1.0,
+                "pitch": 37.5,
+                "type": "PhotovoltaicSystem",
+                "ventilation_strategy": "moderately_ventilated",
+                "height":1.5,
+                "width":3.0,
+                "base_height": 5.564
+            },
+            "PV 2": {
+                "EnergySupply": "mains elec",
+                "orientation360": 180,
+                "peak_power": 1.0,
+                "pitch": 37.5,
+                "type": "PhotovoltaicSystem",
+                "ventilation_strategy": "moderately_ventilated",
+                "height":1.5,
+                "width":3.0,
+                "base_height": 5.564
+            }
+        }
+    }
+

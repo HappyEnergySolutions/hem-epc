@@ -1,1 +1,0 @@
-basecase: example fabric package.
