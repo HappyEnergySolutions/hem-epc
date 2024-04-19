@@ -79,7 +79,7 @@ class EnergySupply:
     #      account for generators? Or do we just handle it in this object and
     #      have an empty list of generators when not electricity?
 
-    def __init__(self, fuel_type, simulation_time, elec_battery = None):
+    def __init__(self, fuel_type, simulation_time, elec_battery = None, priority = None):
         """ Construct an EnergySupply object
 
         Arguments:
@@ -97,6 +97,7 @@ class EnergySupply:
         self.__simulation_time    = simulation_time
         self.__elec_battery       = elec_battery
         self.__diverter = None
+        self.__priority = priority
 
         self.__demand_total       = self.__init_demand_list()
         self.__demand_by_end_user = {}
@@ -241,28 +242,48 @@ class EnergySupply:
         supply_surplus = sum(supplies) * (1 - self.__beta_factor[t_idx])
         # Elec demand not met by PV (kWh) - ie amount to be imported from the grid or batteries
         demand_not_met = sum(demands) + supply_consumed
-        #See if there is a net supply/demand for the timestep
-        if self.__elec_battery is not None:
+        
+        if self.__priority is None and self.__elec_battery is not None:
+            #print('Before es.calc_energy_import_export_betafactor batery')
             #See if the battery can deal with excess supply/demand for this timestep
             #supply_surplus is -ve by convention and demand_not_met is +ve
             #TODO: assumption made here that supply is done before demand, could
-            #      revise in future if more evidence becomes available.
+            # revise in future if more evidence becomes available.
             energy_out_of_battery = self.__elec_battery.charge_discharge_battery(supply_surplus)
             supply_surplus -= energy_out_of_battery
             self.__energy_into_battery[t_idx] = - energy_out_of_battery
             energy_out_of_battery = self.__elec_battery.charge_discharge_battery(demand_not_met)
             demand_not_met -= energy_out_of_battery
             self.__energy_out_of_battery[t_idx] = - energy_out_of_battery
-
-        if self.__diverter is not None:
+            
+        if self.__priority is None and self.__diverter is not None:
+            # print('Before es.calc_energy_import_export_betafactor diverter')
             # Divert as much surplus energy as possible, and calculate remaining surplus
             self.__energy_diverted[t_idx] = self.__diverter.divert_surplus(supply_surplus)
             supply_surplus += self.__energy_diverted[t_idx]
 
+        
+        # If the priority order of energy surplus is specified,calculate the same according to the order
+        if self.__priority is not None:
+            for item in self.__priority:
+                if item == 'ElectricBattery' and self.__elec_battery is not None:
+                    energy_out_of_battery = self.__elec_battery.charge_discharge_battery(supply_surplus)
+                    supply_surplus -= energy_out_of_battery
+                    self.__energy_into_battery[t_idx] = - energy_out_of_battery
+                    energy_out_of_battery = self.__elec_battery.charge_discharge_battery(demand_not_met)
+                    demand_not_met -= energy_out_of_battery
+                    self.__energy_out_of_battery[t_idx] = - energy_out_of_battery                
+                
+                if item == 'diverter'and self.__diverter is not None:
+                    self.__energy_diverted[t_idx] = self.__diverter.divert_surplus(supply_surplus)
+                    supply_surplus += self.__energy_diverted[t_idx]
+                    
         self.__supply_surplus[t_idx] += supply_surplus
         self.__demand_not_met[t_idx] += demand_not_met
         # Report energy generated and consumed as positive number, so subtract negative number
         self.__energy_generated_consumed[t_idx] -= supply_consumed
+                
+        
 
     def beta_factor_function(self,supply,demand,beta_factor_function):
         """
