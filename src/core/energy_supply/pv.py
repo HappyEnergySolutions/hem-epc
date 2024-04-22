@@ -5,6 +5,7 @@ This module contains objects that represent photovoltaic systems.
 """
 
 # Standard library imports
+from numpy import math
 
 # Local imports
 import core.units as units
@@ -41,7 +42,7 @@ class PhotovoltaicSystem:
 
     def __init__(self, peak_power, ventilation_strategy, pitch, orientation,
                  base_height, height, width,
-                 ext_cond, energy_supply_conn, simulation_time, shading):
+                 ext_cond, energy_supply_conn, simulation_time, shading, inverter_peak_power):
         """ Construct a PhotovoltaicSystem object
 
         Arguments:
@@ -70,6 +71,7 @@ class PhotovoltaicSystem:
         ext_cond         -- reference to ExternalConditions object
         energy_supply_conn    -- reference to EnergySupplyConnection object
         simulation_time  -- reference to SimulationTime object
+        inverter_peak_power   -- Peak power in kW; represents the peak electrical power of an inverter  
         overshading      -- TODO could add at a later date. Feed into solar module
         """
         self.__peak_power = peak_power
@@ -83,6 +85,7 @@ class PhotovoltaicSystem:
         self.__energy_supply_conn = energy_supply_conn
         self.__simulation_time = simulation_time
         self.__shading = shading
+        self.__inverter_peak_power = inverter_peak_power
 
     def produce_energy(self):
         """ Produce electrical energy (in kWh) from the PV system
@@ -98,6 +101,7 @@ class PhotovoltaicSystem:
         #solar_irradiation in kWh/m2
         solar_irradiation = (i_sol_dir * f_sh_dir + i_sol_dif * f_sh_dif) \
                             * self.__simulation_time.timestep() / units.W_per_kW
+
         #reference_solar_irradiance kW/m2
         ref_solar_irradiance = 1
 
@@ -105,9 +109,31 @@ class PhotovoltaicSystem:
         #E.el.pv.out.h = E.sol.pv.h * P.pk * f.perf / I.ref
         #energy_produced = solar_irradiation * peak_power * system_performance_factor
         #                    / reference_solar_irradiance
-        #energy produced in kWh
-        energy_produced \
+        # energy input in kWh; now need to calculate total energy produce taking into account inverter efficiency
+        energy_input \
             = solar_irradiation * self.__peak_power * self.__f_perf / ref_solar_irradiance
+        
+        # solar_irradiation power in kW to calculate ratio for efficiency lost of inverters from DC to AC
+        solar_irradiation = energy_input / self.__simulation_time.timestep()
+
+        # Calulate Ratio of Rated Power
+        ratio_of_rated_output = min(solar_irradiation, self.__inverter_peak_power) / self.__inverter_peak_power
+
+        # Using Ratio of Rated Power, calulate Inverter DC to AC efficiency 
+        # equation was estimated based on graph from 
+        # https://www.researchgate.net/publication/260286647_Performance_of_PV_inverters figure 9
+        if ratio_of_rated_output == 0:
+            inverter_dc_ac_efficiency = 0
+        else:
+            inverter_dc_ac_efficiency = 0.92 * (math.tanh(4.67375 * ratio_of_rated_output) ** 0.137951)
+
+        # Calulate energy input taking into account peak power of inverter + array
+        energy_input \
+            = solar_irradiation * min(self.__peak_power, self.__inverter_peak_power) * self.__f_perf / ref_solar_irradiance
+        
+        # Calulate energy produced output, now we have the inverter DC to AC efficiency
+        energy_produced = energy_input * inverter_dc_ac_efficiency 
+
         #add energy produced to the applicable energy supply connection (this will reduce demand)
         self.__energy_supply_conn.supply_energy(energy_produced)
 

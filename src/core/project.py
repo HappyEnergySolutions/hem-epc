@@ -1286,6 +1286,7 @@ class Project:
                     energy_supply_conn,
                     self.__simtime,
                     data["shading"],
+                    data['inverter_peak_power'],
                     )
             else:
                 sys.exit(name + ': on site generation type ('

@@ -547,7 +547,8 @@
 				{"type": "overhang", "depth": 0.5, "distance": 0.5},
 				{"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
 				{"type": "sidefinright", "depth":0.25, "distance":0.1}
-			]
+			],
+			"inverter_peak_power": 2
 		}
 	}
 }

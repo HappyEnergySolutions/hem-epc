@@ -348,7 +348,8 @@
 			"height":1,
 			"width":1,
 			"EnergySupply": "mains elec",
-			"shading": []
+			"shading": [],
+			"inverter_peak_power": 2
 		}
 	}
 }

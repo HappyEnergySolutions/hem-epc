@@ -97,6 +97,7 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                 energysupplyconn,
                 self.simtime,
                 [],
+                2.5,
                 )
         
         energysupplyconn = self.energysupply.connection("pv generation with shading")
@@ -114,6 +115,7 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                 [{"type": "overhang", "depth": 0.5, "distance": 0.5},
                  {"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
                  {"type": "sidefinright", "depth":0.25, "distance":0.1}],
+                 2.5
                 )
 
     def test_produce_energy(self):
@@ -125,8 +127,8 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                 decimal_places = 6
                 self.assertAlmostEqual(
                     self.energysupply.results_by_end_user()["pv generation without shading"][t_idx],
-                    [-0.019039734375, -0.04586317375, -0.072234285625, -0.08283324375,
-                     -0.089484801875, -0.074557144375, -0.05198861375, -0.040747119375][t_idx],
+                    [-0.023493339563, -0.063869986270, -0.10704708842, -0.125061974114,
+                     -0.136526945613, -0.110966888060, -0.07365628898, -0.055830851863][t_idx],
                     decimal_places,
                     "incorrect electricity produced from pv returned"
                     )
@@ -141,8 +143,8 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                 decimal_places = 6
                 self.assertAlmostEqual(
                     self.energysupply.results_by_end_user()["pv generation with shading"][t_idx],
-                    [-0.011243420325834847, -0.027083304212267217, -0.0426560756930883, -0.04891501288731707,
-                     -0.05284291828155763, -0.044027779172061, -0.03070051900550078, -0.028406989141776296][t_idx],
+                    [-0.01290151399455963, -0.035080976107780, -0.05881527666767466, -0.06872492805593013,
+                     -0.07503409508313777, -0.060971097092095, -0.04045868688404470, -0.03703812058777289][t_idx],
                     decimal_places,
                     "incorrect electricity produced from pv returned"
                     )
