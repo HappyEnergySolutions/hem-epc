@@ -1465,7 +1465,7 @@ class ExternalConditions:
                   / diffuse_irr_total
             Fdiff_list.append(Fdiff)
 
-        Fdiff = max(Fdiff_list)
+        Fdiff = min(Fdiff_list)
 
         return Fdiff
 
