@@ -460,8 +460,7 @@ class Emitters:
 
         if energy_demand <= 0:
             # Emitters cooling down or at steady-state with heating off
-            # In this case, running time is 0.0 and throughput factor is 1.0
-            return 0.0, 1.0
+            energy_req_from_heat_source = 0.0
         else:
             # Emitters warming up or cooling down to a target temperature
             energy_req_from_heat_source, _ \
@@ -472,12 +471,12 @@ class Emitters:
                     temp_emitter_max,
                     temp_return_target,
                     )
-            return self.__heat_source.running_time_throughput_factor(
-                space_heat_running_time_cumulative,
-                energy_req_from_heat_source,
-                temp_flow_target,
-                temp_return_target,
-                )
+        return self.__heat_source.running_time_throughput_factor(
+            space_heat_running_time_cumulative,
+            energy_req_from_heat_source,
+            temp_flow_target,
+            temp_return_target,
+            )
             
     def output_emitter_results(self):
         ''' Return the data dictionary containing detailed emitter results'''
