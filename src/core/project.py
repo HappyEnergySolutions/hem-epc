@@ -2213,23 +2213,23 @@ class Project:
                 diverter.timestep_end()
 
         zone_dict = {
-            'Internal gains': gains_internal_dict,
-            'Solar gains': gains_solar_dict,
-            'Operative temp': operative_temp_dict,
-            'Internal air temp': internal_air_temp_dict,
-            'Space heat demand': space_heat_demand_dict,
-            'Space cool demand': space_cool_demand_dict,
+            'internal gains': gains_internal_dict,
+            'solar gains': gains_solar_dict,
+            'operative temp': operative_temp_dict,
+            'internal air temp': internal_air_temp_dict,
+            'space heat demand': space_heat_demand_dict,
+            'space cool demand': space_cool_demand_dict,
             }
         hc_system_dict = {
             'Heating system': space_heat_demand_system_dict,
-            'Cooling system': space_cool_demand_system_dict,
             'Heating system output': space_heat_provided_dict,
+            'Cooling system': space_cool_demand_system_dict,            
             'Cooling system output': space_cool_provided_dict,
             }
         hot_water_dict = {
             'Hot water demand': hot_water_demand_dict,
-            'Hot water energy demand': hot_water_energy_demand_dict,
             'Hot water energy demand incl pipework_loss': hot_water_energy_demand_dict_incl_pipework,
+            'Hot water energy demand': hot_water_energy_demand_dict,
             'Hot water duration': hot_water_duration_dict,
             'Hot Water Events': hot_water_no_events_dict,
             'Pipework losses': hot_water_pipework_dict,

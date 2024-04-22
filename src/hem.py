@@ -173,8 +173,8 @@ def run_project(
                 )
 
     # Sum per-timestep figures as needed
-    space_heat_demand_total = sum(sum(h_dem) for h_dem in zone_dict['Space heat demand'].values())
-    space_cool_demand_total = sum(sum(c_dem) for c_dem in zone_dict['Space cool demand'].values())
+    space_heat_demand_total = sum(sum(h_dem) for h_dem in zone_dict['space heat demand'].values())
+    space_cool_demand_total = sum(sum(c_dem) for c_dem in zone_dict['space cool demand'].values())
     total_floor_area = project.total_floor_area()
     daily_hw_demand = units.convert_profile_to_daily(
         hot_water_dict['Hot water energy demand incl pipework_loss']['energy_demand_incl_pipework_loss'],
@@ -393,78 +393,119 @@ def write_core_output_file(
         writer = csv.writer(f)
         headings = ['Timestep']
         units_row = ['[count]']
-        for totals_key in results_totals.keys():
-            totals_header = str(totals_key)
-            totals_header = totals_header + ' total'
-            headings.append(totals_header)
-            units_row.append('[kWh]')
-            for end_user_key in results_end_user[totals_key].keys():
-                headings.append(end_user_key)
-                units_row.append('[kWh]')
-            headings.append(str(totals_key) + ' import')
-            units_row.append('[kWh]')
-            headings.append(str(totals_key) + ' export')
-            units_row.append('[kWh]')
-            headings.append(str(totals_key) + ' generated and consumed')
-            units_row.append('[kWh]')
-            headings.append(str(totals_key) + ' beta factor')
-            units_row.append('[ratio]')
-            headings.append(str(totals_key) + ' to storage')
-            units_row.append('[kWh]')
-            headings.append(str(totals_key) + ' from storage')
-            units_row.append('[kWh]')
-            headings.append(str(totals_key) + ' diverted')
-            units_row.append('[kWh]')
-
+        
         # Dictionary for most of the units (future output headings need respective units)
         unitsDict = {
-            'Internal gains': '[W]',
-            'Solar gains': '[W]',
-            'Operative temp': '[deg C]',
-            'Internal air temp': '[deg C]',
-            'Space heat demand': '[kWh]',
-            'Space cool demand': '[kWh]',
-            'Hot water demand': '[litres]',
-            'Hot water energy demand': '[kWh]',
-            'Hot water energy demand incl pipework_loss': '[kWh]',
-            'Hot water duration': '[mins]',
-            'Hot Water Events': '[count]',
-            'Pipework losses': '[kWh]',
-            'Primary pipework losses': '[kWh]',
-            'Storage losses': '[kWh]'
+            'internal gains': '[W]',
+            'solar gains': '[W]',
+            'operative temp': '[deg C]',
+            'internal air temp': '[deg C]',
+            'space heat demand': '[kWh]',
+            'space cool demand': '[kWh]',
+            'DHW: demand volume (including distribution pipework losses)': '[litres]',           
+            'DHW: demand energy (including distribution pipework losses)': '[kWh]',
+            'DHW: demand energy (excluding distribution pipework losses)': '[kWh]',
+            'DHW: total event duration': '[mins]',
+            'DHW: number of events': '[count]',
+            'DHW: distribution pipework losses': '[kWh]',
+            'DHW: primary pipework losses': '[kWh]',
+            'DHW: storage losses': '[kWh]'
         }
-
-        for zone in zone_list:
-            for zone_outputs in zone_dict.keys():
-                zone_headings = zone_outputs + ' ' + zone
-                headings.append(zone_headings)
-                if zone_outputs in unitsDict:
-                    units_row.append(unitsDict.get(zone_outputs))
-                else:
-                    this_filename = os.path.basename(__file__)
-                    units_row.append('Unit not defined (unitsDict ' + this_filename + ')')
-
-        for system in hc_system_dict:
-            for hc_name in hc_system_dict[system].keys():
-                if hc_name == None:
-                    hc_name = 'None'
-                    hc_system_headings = system + ' ' + hc_name
-                else:
-                    hc_system_headings = system + ' ' + hc_name
-                headings.append(hc_system_headings)
-                units_row.append('[kWh]')
+        
         #Hot_water_dict headings
-        for system in hot_water_dict:
-            headings.append(system)
+        for system in hot_water_dict:                
+            if system == 'Hot water demand':
+                system = 'DHW: demand volume (including distribution pipework losses)'
+            if system == 'Hot water energy demand':
+                system = 'DHW: demand energy (excluding distribution pipework losses)'
+            if system == 'Hot water energy demand incl pipework_loss':
+                system = 'DHW: demand energy (including distribution pipework losses)'
+            if system == 'Hot water duration':
+                system = 'DHW: total event duration'
+            if system == 'Hot Water Events':
+                system = 'DHW: number of events'
+            if system == 'Pipework losses':
+                system = 'DHW: distribution pipework losses'
+            if system == 'Primary pipework losses':
+                system = 'DHW: primary pipework losses'
+            if system == 'Storage losses':
+                system = 'DHW: storage losses'
+            headings.append(system)        
             if system in unitsDict:
                 units_row.append(unitsDict.get(system))
             else:
                 this_filename = os.path.basename(__file__)
                 units_row.append('Unit not defined (add to unitsDict ' + this_filename + ')')
 
-        headings.append('Ductwork gains')
+        headings.append('Ventilation: Ductwork gains')
         units_row.append('[kWh]')
 
+        for zone in zone_list:
+            for zone_outputs in zone_dict.keys():
+                zone_headings = zone + ': ' + zone_outputs
+                headings.append(zone_headings)
+                if zone_outputs in unitsDict:
+                    units_row.append(unitsDict.get(zone_outputs))
+                else:
+                    this_filename = os.path.basename(__file__)
+                    units_row.append('Unit not defined (unitsDict ' + this_filename + ')')
+                    
+        # hc_system_dict holds heating demand and output as first level keys
+        # and the system name as second level keys.
+        # Reorganising this dictionary so system names can be grouped together       
+        
+        # Initialize the reorganized dictionary for grouping systems in hc_system_dict
+        reorganized_dict = {}
+
+        # Iterate over the original dictionary 
+        for key, value in hc_system_dict.items():
+            # Iterate over the nested dictionary 
+            for nested_key, nested_value in value.items():
+                # Check if the nested_key already exists in reorganized_dict
+                if nested_key not in reorganized_dict:
+                    # If not, create a new entry
+                    reorganized_dict[nested_key] = {}
+                # Add the nested_value to the corresponding entry in reorganized_dict
+                reorganized_dict[nested_key][key] = nested_value
+
+        # Loop over reorganised dictionary to add  column and unit headers        
+        for system in reorganized_dict:
+            for hc_name in reorganized_dict[system].keys():
+                if hc_name == 'Heating system' or hc_name =='Cooling system':
+                    alternate_name = 'energy demand'
+                    hc_system = system + ': ' + alternate_name
+                elif hc_name == 'Heating system output' or hc_name =='Cooling system output':
+                    alternate_name = 'energy output'
+                    hc_system = system + ': ' + alternate_name
+                else:
+                    hc_system = system + ': ' + hc_name
+                headings.append(hc_system)
+                units_row.append('[kWh]')      
+               
+        
+        for totals_key in results_totals.keys():
+            totals_header = str(totals_key)
+            totals_header = totals_header + ': total'
+            headings.append(totals_header)
+            units_row.append('[kWh]')
+            for end_user_key in results_end_user[totals_key].keys():
+                headings.append(str(totals_key)+ ': '+ end_user_key)
+                units_row.append('[kWh]')
+            headings.append(str(totals_key) + ': import')
+            units_row.append('[kWh]')
+            headings.append(str(totals_key) + ': export')
+            units_row.append('[kWh]')
+            headings.append(str(totals_key) + ': generated and consumed')
+            units_row.append('[kWh]')
+            headings.append(str(totals_key) + ': beta factor')
+            units_row.append('[ratio]')
+            headings.append(str(totals_key) + ': to storage')
+            units_row.append('[kWh]')
+            headings.append(str(totals_key) + ': from storage')
+            units_row.append('[kWh]')
+            headings.append(str(totals_key) + ': diverted')
+            units_row.append('[kWh]')                        
+        
         # Write headings & units to output file
         writer.writerow(headings)
         writer.writerow(units_row)
@@ -501,10 +542,10 @@ def write_core_output_file(
             for zone in zone_list:
                 for zone_outputs in zone_dict:
                     zone_row.append(zone_dict[zone_outputs][zone][t_idx])
-                # Loop over heating and cooling system demand
-            for system in hc_system_dict:
-                for hc_name in hc_system_dict[system]:
-                    hc_system_row.append(hc_system_dict[system][hc_name][t_idx])
+                # Loop over system names and print the heating and cooling enery demand and output
+            for system in reorganized_dict:
+                for hc_name in reorganized_dict[system]:
+                    hc_system_row.append(reorganized_dict[system][hc_name][t_idx])
 
             # loop over hot water demand
             hw_system_row.append(hot_water_dict['Hot water demand']['demand'][t_idx])
@@ -516,12 +557,13 @@ def write_core_output_file(
             storage_losses_row.append(hot_water_dict['Storage losses']['storage_losses'][t_idx])
             hw_system_row_events.append(hot_water_dict['Hot Water Events']['no_events'][t_idx])
             ductwork_row.append(ductwork_gains['ductwork_gains'][t_idx])
-
-            # create row of outputs and write to output file
-            row = [t_idx] + energy_use_row + zone_row + hc_system_row + \
-            hw_system_row + hw_system_row_energy + hw_system_row_energy_with_pipework_losses + \
-            hw_system_row_duration + hw_system_row_events + pw_losses_row + primary_pw_losses_row + \
-            storage_losses_row + ductwork_row + energy_shortfall
+            
+          
+            row = [t_idx] + hw_system_row + hw_system_row_energy + hw_system_row_energy_with_pipework_losses + \
+                  hw_system_row_duration + hw_system_row_events +  pw_losses_row + primary_pw_losses_row + \
+                  storage_losses_row + ductwork_row + energy_shortfall + zone_row + hc_system_row + energy_use_row 
+ 
+            
             writer.writerow(row)
 
 def write_core_output_file_summary(
