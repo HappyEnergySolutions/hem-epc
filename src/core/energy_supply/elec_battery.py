@@ -11,13 +11,13 @@ This module contains objects that represent electric battery systems.
 class ElectricBattery:
     """ An object to represent an electric battery system """
 
-    __charge_rate_soc_equ = lambda x: -1/90 * x**2 + 1.38888889 * x + 57.22222222223149
+    __charge_rate_soc_equ = lambda self, x: -1/90 * x**2 + 1.38888889 * x + 57.22222222223149
 
-    __discharge_rate_soc_equ = lambda x: -2/300 * x ** 2 + 0.633333333333 * x + 85
+    __discharge_rate_soc_equ = lambda self, x: -2/300 * x ** 2 + 0.633333333333 * x + 85
 
-    __efficiency_temp_equ = lambda x: 1/30 * x + 0.5
+    __efficiency_temp_equ = lambda self, x: 1/30 * x + 0.5
 
-    __state_of_health_equ = lambda x: -0.04 * x + 1
+    __state_of_health_equ = lambda self, x: -0.04 * x + 1
     
     def __init__(self, capacity, charge_discharge_efficiency, battery_age, 
                  minimum_charge_rate, maximum_charge_rate, maximum_discharge_rate, battery_location,
