@@ -4,6 +4,12 @@
 	"GroundFloorArea" : 50,
 	"NumberOfBedrooms": 2,
 	"NumberOfWetRooms": 2,
+	"HeatingControlType": "SeparateTempControl",
+	"SimulationTime": {
+		"start": 0,
+		"end": 8,
+		"step": 1
+	},
 	"Appliances":{
 		"Dishwasher":{
 			"kWh_per_100cycle" : 92.0
@@ -17,12 +23,6 @@
 		"Fridge":{
 			"kWh_per_annum" : 223.0
 		}
-	},
-	"HeatingControlType": "SeparateTempControl",
-	"SimulationTime": {
-		"start": 0,
-		"end": 8,
-		"step": 1
 	},
 	"ExternalConditions": {
 		"air_temperatures": [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0],
@@ -41,18 +41,18 @@
 		"leap_day_included": false,
 		"direct_beam_conversion_needed": false,
 		"shading_segments": [
-			{"number": 1, "start": 180, "end": 135},
-			{"number": 2, "start": 135, "end": 90},
-			{"number": 3, "start": 90, "end": 45},
-			{"number": 4, "start": 45, "end": 0, 
+		    {"number": 1, "start360": 0, "end360": 45},
+			{"number": 2, "start360": 45, "end360": 90},
+			{"number": 3, "start360": 90, "end360": 135},
+			{"number": 4, "start360": 135, "end360": 180, 
 				"shading": [
 					{"type": "obstacle", "height": 10.5, "distance": 12}
 				]
 			},
-			{"number": 5, "start": 0, "end": -45},
-			{"number": 6, "start": -45, "end": -90},
-			{"number": 7, "start": -90, "end": -135},
-			{"number": 8, "start": -135, "end": -180}
+			{"number": 5, "start360": 180, "end360": 225},
+			{"number": 6, "start360": 225, "end360": 270},
+			{"number": 7, "start360": 270, "end360": 315},
+			{"number": 8, "start360": 315, "end360": 360}
 		]
 		
 	},
@@ -159,45 +159,37 @@
 			}
 		}
 	},
-	"Shower": {
-		"mixer": {
-			"type": "MixerShower",
-			"flowrate": 8.0,
-			"ColdWaterSource": "header tank",
-			"WWHRS": "Waste Water Heat Recovery System"
-		}
-	},
-	"Bath": {
-		"medium": {
-			"size": 100,
-			"ColdWaterSource": "header tank",
-			"flowrate": 8.0
-		}
-	},
-	"Other": {
-		"other": {
-			"flowrate": 8.0,
-			"ColdWaterSource": "header tank"
-		}
-	},
-	"Distribution": {
-		"internal": {
-			"internal_diameter_mm": 25,
-			"external_diameter_mm": 27,
-			"length": 8.0,
-			"insulation_thermal_conductivity": 0.035,
-			"insulation_thickness_mm": 38,
-			"surface_reflectivity": false,
-			"pipe_contents": "water"
+	"HotWaterDemand": {
+		"Shower": {
+			"mixer": {
+				"type": "MixerShower",
+				"flowrate": 8.0,
+				"ColdWaterSource": "header tank",
+				"WWHRS": "Waste Water Heat Recovery System"
+			}
 		},
-		"external": {
-			"internal_diameter_mm": 25,
-			"external_diameter_mm": 27,
-			"length": 8.0,
-			"insulation_thermal_conductivity": 0.035,
-			"insulation_thickness_mm": 38,
-			"surface_reflectivity": false,
-			"pipe_contents": "water"
+		"Bath": {
+			"medium": {
+				"size": 100,
+				"ColdWaterSource": "header tank",
+				"flowrate": 8.0
+			}
+		},
+		"Other": {
+			"other": {
+				"flowrate": 8.0,
+				"ColdWaterSource": "header tank"
+			}
+		},
+		"Distribution": {
+			"internal": {
+				"internal_diameter_mm": 25,
+				"length": 8.0
+			},
+			"external": {
+				"internal_diameter_mm": 25,
+				"length": 8.0
+			}
 		}
 	},
 	"Events": {
@@ -270,14 +262,17 @@
 		"SFP": 1.5,
 		"EnergySupply": "mains elec"
 	},
+	
+	"General": {
+	    "storeys_in_building": 1,
+	    "build_type": "house"
+	},
+	
 	"Infiltration": {
-		"storeys_in_building": 1,
 		"shelter": "normal",
-		"build_type": "house",
 		"test_result": 4.0,
 		"test_type": "50Pa",
 		"env_area": 125.0,
-		"volume": 250.0,
 		"sheltered_sides": 1,
 		"open_chimneys": 1,
 		"open_flues": 1,
