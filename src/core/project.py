@@ -175,7 +175,7 @@ class Project:
         for name, data in proj_dict['EnergySupply'].items():
             if 'ElectricBattery' in data :
                 # Check if priority list is specified and pass as argument
-                if 'priority' in data:
+                if 'priority' in data.keys():
                     self.__energy_supplies[name] = EnergySupply(
                         data['fuel'],
                         self.__simtime,
