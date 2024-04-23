@@ -244,7 +244,6 @@ class EnergySupply:
         demand_not_met = sum(demands) + supply_consumed
         
         if self.__priority is None and self.__elec_battery is not None:
-            #print('Before es.calc_energy_import_export_betafactor batery')
             #See if the battery can deal with excess supply/demand for this timestep
             #supply_surplus is -ve by convention and demand_not_met is +ve
             #TODO: assumption made here that supply is done before demand, could
@@ -257,11 +256,9 @@ class EnergySupply:
             self.__energy_out_of_battery[t_idx] = - energy_out_of_battery
             
         if self.__priority is None and self.__diverter is not None:
-            # print('Before es.calc_energy_import_export_betafactor diverter')
             # Divert as much surplus energy as possible, and calculate remaining surplus
             self.__energy_diverted[t_idx] = self.__diverter.divert_surplus(supply_surplus)
             supply_surplus += self.__energy_diverted[t_idx]
-
         
         # If the priority order of energy surplus is specified,calculate the same according to the order
         if self.__priority is not None:
@@ -272,8 +269,7 @@ class EnergySupply:
                     self.__energy_into_battery[t_idx] = - energy_out_of_battery
                     energy_out_of_battery = self.__elec_battery.charge_discharge_battery(demand_not_met)
                     demand_not_met -= energy_out_of_battery
-                    self.__energy_out_of_battery[t_idx] = - energy_out_of_battery                
-                
+                    self.__energy_out_of_battery[t_idx] = - energy_out_of_battery   
                 if item == 'diverter'and self.__diverter is not None:
                     self.__energy_diverted[t_idx] = self.__diverter.divert_surplus(supply_surplus)
                     supply_surplus += self.__energy_diverted[t_idx]
@@ -281,9 +277,7 @@ class EnergySupply:
         self.__supply_surplus[t_idx] += supply_surplus
         self.__demand_not_met[t_idx] += demand_not_met
         # Report energy generated and consumed as positive number, so subtract negative number
-        self.__energy_generated_consumed[t_idx] -= supply_consumed
-                
-        
+        self.__energy_generated_consumed[t_idx] -= supply_consumed                        
 
     def beta_factor_function(self,supply,demand,beta_factor_function):
         """
