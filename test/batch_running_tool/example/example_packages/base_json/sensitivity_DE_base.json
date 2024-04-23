@@ -47,7 +47,7 @@
         "time_series_step": "WEATHER",
         "january_first": "WEATHER",
         "leap_day_included": "WEATHER",
-        "direct_beam_coversion_needed": "WEATHER",
+        "direct_beam_conversion_needed": "WEATHER",
         "shading_segments": [
 		    {"number": 1, "start360": 0, "end360": 45},
 			{"number": 2, "start360": 45, "end360": 90},
