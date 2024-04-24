@@ -50,6 +50,7 @@ def create_statistical_tests_df(folderpath):
         folderpath - folder path to the input JSON and results folder created 
                      via the batch_tool script.
     '''
+    # FIXME: change this function to create column names only (or MultiIndex object)
     columns=[
         'RunID',
         'Annual_SH_Demand',
@@ -103,6 +104,121 @@ def create_statistical_tests_df(folderpath):
     return statistical_test_df
 
 
+def create_statistical_tests_dfs(folderpath, months=12, ts_in_week=336):
+    """
+    Creates empty MultiIndex DataFrames that will hold data for relevant key
+    metrics of the statistical analysis script.
+
+    Args:
+        folderpath - folder path to the input JSON and results folder created
+                     via the batch_tool script.
+        months - number of months needed for monthly average air temp
+    """
+    annual_mi, month_mi, week_mi, zone_mi = \
+        create_statistical_tests_df_columns(folderpath=folderpath, months=months)
+
+    annual_arr, month_arr, week_arr, zone_arr = \
+        create_statistical_tests_arrays(annual_mi, week_mi, month_mi, zone_mi, ts_in_week=ts_in_week)
+
+    annual_df = pd.DataFrame(annual_arr, columns=annual_mi)
+    month_df = pd.DataFrame(month_arr, columns=month_mi)
+    week_df = pd.DataFrame(week_arr, columns=week_mi)
+    zone_df = pd.DataFrame(zone_arr, columns=zone_mi)
+
+    return annual_df, month_df, week_df, zone_df
+
+
+def create_statistical_tests_df_columns(folderpath, months=12):
+    """
+    This function creates MultiIndex column names for DataFrames that will hold
+    data for relevant key metrics of the statistical analysis script.
+
+    Args:
+        folderpath - folder path to the input JSON and results folder created
+                     via the batch_tool script.
+        months - number of months needed for monthly average air temp
+    """
+
+    all_vars = get_statistical_df_vars(folderpath=folderpath, months=months)
+
+    annual_cols = list(zip(np.repeat(all_vars['run_ids'], len(all_vars['annual_vars'])),
+                           np.tile(all_vars['annual_vars'], len(all_vars['run_ids']))))
+    annual_mi = pd.MultiIndex.from_tuples(annual_cols, names=['RunID', 'Variable'])
+
+    monthly_cols = list(zip(np.repeat(all_vars['run_ids'], len(all_vars['month_vars'])),
+                            np.tile(all_vars['month_vars'], len(all_vars['run_ids']))))
+    month_mi = pd.MultiIndex.from_tuples(monthly_cols, names=['RunID', 'Month'])
+
+    week_cols = []
+    for run in all_vars['run_ids']:
+        for var in all_vars['week_vars']:
+            for week in all_vars['weeks']:
+                week_cols.append((run, var, week))
+    week_mi = pd.MultiIndex.from_tuples(week_cols, names=['RunID', 'Variable', 'Week'])
+
+    # loop through runs to collect all zone names available
+    zone_cols = []
+    for run_id in all_vars['run_ids']:
+        json_path = os.path.join(folderpath, run_id+'.json')
+        with open(json_path) as json_file:
+            project_dict = json.load(json_file)
+        for var in all_vars['zone_vars']:
+            for zone_name in list(project_dict['Zone'].keys()):
+                for week in all_vars['weeks']:
+                    zone_cols.append((run_id, var, zone_name, week))
+    zone_mi = pd.MultiIndex.from_tuples(zone_cols, names=['RunID', 'Variable', 'Zone', 'Week'])
+
+    return annual_mi, month_mi, week_mi, zone_mi
+
+
+def create_statistical_tests_arrays(annual_mi, week_mi, month_mi, zone_mi, ts_in_week=336):
+    """
+    This function creates empty arrays to hold data for relevant key metrics of
+    the statistical analysis script.
+
+    Args:
+        folderpath - folder path to the input JSON and results folder created
+                     via the batch_tool script.
+        months - number of months needed for monthly average air temp
+    """
+    annual_arr = np.full(annual_mi.shape, fill_value=np.nan)
+    month_arr = np.full(month_mi.shape, fill_value=np.nan)
+    week_arr = np.full((week_mi.shape[0], ts_in_week), fill_value=np.nan)
+    zone_arr = np.full(zone_mi.shape, fill_value=np.nan)
+
+    return annual_arr, month_arr, week_arr, zone_arr
+
+
+def get_statistical_df_vars(folderpath, months):
+    """
+
+    """
+    run_filepaths = [f for f in os.listdir(folderpath) if f.endswith('.json')]
+    run_ids = [f.split('.')[0] for f in run_filepaths]
+
+    annual_vars = ['Annual_SH_Demand', 'Annual_HW_Demand',
+                   'Annual_Ventilation_kWh', 'Annual_Lighting_kWh',
+                   'Annual_Pump/Fan_kWh', 'Annual_PV_Generation']
+
+    month_vars = [f'Month{m}_Average_Air_Temp' for m in np.arange(1, months+1)]
+
+    week_vars = ['Average_Op_Temp', 'Average_Air_Temp',
+                 'Total_Heat_Output', 'Total_Cooling_Output']
+    weeks = ['Winter_Week', 'Spring_Week',
+             'Summer_Week']
+
+    zone_vars = ['Op_Temp', 'Air_Temp']
+
+    all_vars = {'run_filepaths': run_filepaths,
+                'run_ids': run_ids,
+                'annual_vars': annual_vars,
+                'month_vars': month_vars,
+                'week_vars': week_vars,
+                'weeks': weeks,
+                'zone_vars': zone_vars}
+
+    return all_vars
+
 def statistical_tests_raw_data_df(folderpath):
     '''
     Collects output data for relevant metrics from each test run 
@@ -112,7 +228,9 @@ def statistical_tests_raw_data_df(folderpath):
         folderpath - folder path to the input JSON and results folder created 
                      via the batch_tool script.
     '''
-    statistical_test_df = create_statistical_tests_df(folderpath)
+
+    annual_df, monthly_df, week_df, zone_df = \
+        create_statistical_tests_dfs(folderpath=folderpath)
     
     run_filenames = [f for f in os.listdir(folderpath) if f.endswith('.json')]
     
@@ -122,7 +240,7 @@ def statistical_tests_raw_data_df(folderpath):
             project_dict = json.load(json_file)
         RunID = run_file.split('.')[0]
         results_folder= os.path.join(folderpath, RunID+'__results')
-        
+
         results_filepath = os.path.join(results_folder, RunID+'__core__results.csv')
         results_df = pd.read_csv(results_filepath,skiprows=[1])
         results_df = results_df.astype(float)
@@ -134,6 +252,7 @@ def statistical_tests_raw_data_df(folderpath):
         new_row = pd.Series({key:0 for key in statistical_test_df.columns.tolist()})
         
         #Get annual results
+        # FIXME: change to list of results, add to df later
         new_row['RunID'] = RunID
         new_row['Annual_HW_Demand'] = results_df['Hot water energy demand'].sum()
         new_row['Annual_Ventilation_kWh'] = results_df['Ventilation system'].sum()
@@ -146,6 +265,7 @@ def statistical_tests_raw_data_df(folderpath):
         new_row['Monthly_Average_Air_Temp'] = []
         for month in range(1,13):
             current_month_results_df = results_df[results_df['datetime'].dt.month == month]
+            # FIXME: this needs averaging
             new_row['Monthly_Average_Air_Temp'].append(current_month_results_df['Internal air temp Average'].mean())
         
         #Get typical weeks profiles
@@ -155,18 +275,22 @@ def statistical_tests_raw_data_df(folderpath):
             "Summer_Week": typical_summer_week
             }
         for week_name, week_number in weeks.items():
+            # FIXME: all these values need aggregating (average or sum)
             current_week_results_df = results_df[results_df['datetime'].dt.isocalendar().week == week_number]
             new_row[f'Average_{week_name}_Op_Temp'] = current_week_results_df['Operative temp Average'].tolist()
             new_row[f'Average_{week_name}_Air_Temp'] = current_week_results_df['Internal air temp Average'].tolist()
-            
+            # CHECKTHIS: Should this be sum?
             new_row[f'Total_{week_name}_Heat_Output'] = current_week_results_df['Space Heat Output'].tolist()
-            new_row[f'Total_{week_name}_Cooling_Output'] = current_week_results_df['Space Cooling Output'].tolist()
+            new_row[f'Total_{week_name}_Cooling_Output'] = (current_week_results_df['Space Cooling Output'].tolist())
             
             for zone_name in project_dict['Zone'].keys():
-                new_row[f'{zone_name}_{week_name}_Op_Temp'] = current_week_results_df['Operative temp Average'].tolist()
-                new_row[f'{zone_name}_{week_name}_Air_Temp'] = current_week_results_df['Internal air temp Average'].tolist()
+                # CHECKTHIS: Assumed this needs an aggregate value (chosen mean for now)
+                new_row[f'{zone_name}_{week_name}_Op_Temp'] = \
+                    current_week_results_df[f'Operative temp {zone_name}'].tolist()
+                new_row[f'{zone_name}_{week_name}_Air_Temp'] = \
+                    current_week_results_df[f'Internal air temp {zone_name}'].tolist()
             
-        statistical_test_df = statistical_test_df.append(new_row, ignore_index = True)
+        statistical_test_df = pd.concat([statistical_test_df, new_row], ignore_index=True)
     
     return statistical_test_df
 
@@ -197,7 +321,7 @@ def get_row_pairs(config_dict, raw_data_df):
     #combinations we may want in future and set them up as optional flags.
     row_pairs = []
     run_names = [run_name for run_name in config_dict.keys()]
-    
+    # FIXME: all RunIDs are nan
     config_ids = ['_'+str(run_id.split('_')[-1]) for run_id in raw_data_df['RunID'].tolist()]
     #convert to list to a dict and back to a list to avoid storing duplicates
     config_ids = list(dict.fromkeys(config_ids))
