@@ -120,10 +120,10 @@ def create_statistical_tests_dfs(folderpath, months=12, ts_in_week=336):
     annual_arr, month_arr, week_arr, zone_arr = \
         create_statistical_tests_arrays(annual_mi, week_mi, month_mi, zone_mi, ts_in_week=ts_in_week)
 
-    annual_df = pd.DataFrame(annual_arr, columns=annual_mi)
-    month_df = pd.DataFrame(month_arr, columns=month_mi)
-    week_df = pd.DataFrame(week_arr, columns=week_mi)
-    zone_df = pd.DataFrame(zone_arr, columns=zone_mi)
+    annual_df = pd.DataFrame([annual_arr], columns=annual_mi)
+    month_df = pd.DataFrame([month_arr], columns=month_mi)
+    week_df = pd.DataFrame(week_arr, columns=week_mi, index=np.arange(ts_in_week))
+    zone_df = pd.DataFrame(zone_arr, columns=zone_mi, index=np.arange(ts_in_week))
 
     return annual_df, month_df, week_df, zone_df
 
@@ -183,8 +183,8 @@ def create_statistical_tests_arrays(annual_mi, week_mi, month_mi, zone_mi, ts_in
     """
     annual_arr = np.full(annual_mi.shape, fill_value=np.nan)
     month_arr = np.full(month_mi.shape, fill_value=np.nan)
-    week_arr = np.full((week_mi.shape[0], ts_in_week), fill_value=np.nan)
-    zone_arr = np.full(zone_mi.shape, fill_value=np.nan)
+    week_arr = np.full((ts_in_week, week_mi.shape[0]), fill_value=np.nan)
+    zone_arr = np.full((ts_in_week, zone_mi.shape[0]), fill_value=np.nan)
 
     return annual_arr, month_arr, week_arr, zone_arr
 
@@ -219,6 +219,31 @@ def get_statistical_df_vars(folderpath, months):
 
     return all_vars
 
+
+def variable_maps():
+    """
+
+    """
+    annual_map = {'Annual_SH_Demand': 'Space heat demand Total',
+                  'Annual_HW_Demand': 'Hot water energy demand',
+                  'Annual_Ventilation_kWh': 'Ventilation system',
+                  'Annual_Lighting_kWh': 'Lighting Energy Use',
+                  'Annual_Pump/Fan_kWh': 'Pumps and Fans Energy Use',
+                  'Annual_PV_Generation': 'PV Generation'}
+
+    month_map = {'_Average_Air_Temp': 'Internal air temp Average'}
+
+    week_map = {'Average_Op_Temp': 'Operative temp Average',
+                  'Average_Air_Temp': 'Internal air temp Average',
+                  'Total_Heat_Output': 'Space Heat Output',
+                  'Total_Cooling_Output': 'Space Cooling Output'}
+
+    zone_map = {'Op_Temp': 'Operative temp ',
+                'Air_Temp': 'Internal air temp '}
+
+    return annual_map, month_map, week_map, zone_map
+
+
 def statistical_tests_raw_data_df(folderpath):
     '''
     Collects output data for relevant metrics from each test run 
@@ -228,18 +253,19 @@ def statistical_tests_raw_data_df(folderpath):
         folderpath - folder path to the input JSON and results folder created 
                      via the batch_tool script.
     '''
-
+    idx = pd.IndexSlice
+    statistical_df_vars = get_statistical_df_vars(folderpath=folderpath, months=12)
     annual_df, monthly_df, week_df, zone_df = \
         create_statistical_tests_dfs(folderpath=folderpath)
-    
+    annual_map, month_map, week_map, zone_map = variable_maps()
     run_filenames = [f for f in os.listdir(folderpath) if f.endswith('.json')]
-    
+
     for run_file in run_filenames:
         json_path= os.path.join(folderpath,run_file)
         with open(json_path) as json_file:
             project_dict = json.load(json_file)
         RunID = run_file.split('.')[0]
-        results_folder= os.path.join(folderpath, RunID+'__results')
+        results_folder = os.path.join(folderpath, RunID+'__results')
 
         results_filepath = os.path.join(results_folder, RunID+'__core__results.csv')
         results_df = pd.read_csv(results_filepath,skiprows=[1])
@@ -248,26 +274,21 @@ def statistical_tests_raw_data_df(folderpath):
         results_df = expand_results_df(results_df, project_dict)
         results_df.to_csv(os.path.join(folderpath,'all_results_dataframe.csv'))
         
-        #create panda series for new row in statistical_test_df
-        new_row = pd.Series({key:0 for key in statistical_test_df.columns.tolist()})
-        
         #Get annual results
-        # FIXME: change to list of results, add to df later
-        new_row['RunID'] = RunID
-        new_row['Annual_HW_Demand'] = results_df['Hot water energy demand'].sum()
-        new_row['Annual_Ventilation_kWh'] = results_df['Ventilation system'].sum()
-        new_row['Annual_Lighting_kWh'] = results_df['Lighting Energy Use'].sum()
-        new_row['Annual_PV_Generation'] = results_df['PV Generation'].sum()
-        new_row['Annual_SH_Demand'] = results_df['Space heat demand Total'].sum()
-        new_row['Annual_Pump/Fan_kWh'] = results_df['Pumps and Fans Energy Use'].sum()
-        
-        #Get monthly average internal air temperatures
-        new_row['Monthly_Average_Air_Temp'] = []
-        for month in range(1,13):
-            current_month_results_df = results_df[results_df['datetime'].dt.month == month]
-            # FIXME: this needs averaging
-            new_row['Monthly_Average_Air_Temp'].append(current_month_results_df['Internal air temp Average'].mean())
-        
+        annual_df.loc[:, (RunID, list(annual_map.keys()))] = \
+            results_df.loc[:, list(annual_map.values())].sum(axis=0).values
+
+        # Get month results
+        # Over-engineered for just one variable but works if you want to add another
+        monthly_df.loc[:, idx[RunID,
+                                [f'Month{m}' + '_Average_Air_Temp'
+                                 for m in range(1, 13)
+                                 for k in list(month_map.keys())]]] = \
+            np.vstack(
+                results_df.groupby(
+                    by=results_df['datetime'].dt.month).agg('mean')[list(month_map.values())].loc[range(1, 13)].values.T
+            ).flatten()
+
         #Get typical weeks profiles
         weeks = {
             "Winter_Week": typical_winter_week,
@@ -275,24 +296,16 @@ def statistical_tests_raw_data_df(folderpath):
             "Summer_Week": typical_summer_week
             }
         for week_name, week_number in weeks.items():
-            # FIXME: all these values need aggregating (average or sum)
-            current_week_results_df = results_df[results_df['datetime'].dt.isocalendar().week == week_number]
-            new_row[f'Average_{week_name}_Op_Temp'] = current_week_results_df['Operative temp Average'].tolist()
-            new_row[f'Average_{week_name}_Air_Temp'] = current_week_results_df['Internal air temp Average'].tolist()
-            # CHECKTHIS: Should this be sum?
-            new_row[f'Total_{week_name}_Heat_Output'] = current_week_results_df['Space Heat Output'].tolist()
-            new_row[f'Total_{week_name}_Cooling_Output'] = (current_week_results_df['Space Cooling Output'].tolist())
-            
+            week_df.loc[:, idx[RunID, list(week_map.keys()), week_name]] = \
+                results_df[results_df['datetime'].dt.isocalendar().week == week_number][list(week_map.values())].values
+
+            # Get weekly profiles by zone
             for zone_name in project_dict['Zone'].keys():
-                # CHECKTHIS: Assumed this needs an aggregate value (chosen mean for now)
-                new_row[f'{zone_name}_{week_name}_Op_Temp'] = \
-                    current_week_results_df[f'Operative temp {zone_name}'].tolist()
-                new_row[f'{zone_name}_{week_name}_Air_Temp'] = \
-                    current_week_results_df[f'Internal air temp {zone_name}'].tolist()
-            
-        statistical_test_df = pd.concat([statistical_test_df, new_row], ignore_index=True)
-    
-    return statistical_test_df
+                zone_df.loc[:, idx[RunID, list(zone_map.keys()), zone_name, week_name]] = \
+                    results_df[results_df['datetime'].dt.isocalendar().week == week_number][
+                        [z + zone_name for z in list(zone_map.values())]].values
+
+    return annual_df, monthly_df, week_df, zone_df
 
 def get_row_pairs(config_dict, raw_data_df):
     '''
