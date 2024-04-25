@@ -106,6 +106,12 @@ class EventApplianceGains:
                                      / self.__time_series_step))]
         #todo - this loop could be adapted to only add events within a particular window
         #in order to implement load shifting
+        #we need an time series telling us the peak hours (ie 7 hour tariff?)
+        #and to be aware of the other demand present in the dwelling at a given timestep
+        #and then if the demand of a particular appliance event would put us over a limit, shift the load?
+        
+        
+        
         for eventdict in self.__usage_events:
             self.event_to_schedule(eventdict, total_power_supply)
         return total_power_supply
