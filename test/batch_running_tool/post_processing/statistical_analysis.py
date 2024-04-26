@@ -42,69 +42,6 @@ from .format_dates import convert_timestep_to_datetime, \
     typical_winter_week, typical_summer_week, typical_transition_week
 
 
-def create_statistical_tests_df(folderpath):
-    '''
-    This function creates an empty data frame where columns are organised
-    to collect data for relevant key metrics of the statistical analysis script.
-
-    Args:
-        folderpath - folder path to the input JSON and results folder created
-                     via the batch_tool script.
-    '''
-    # FIXME: change this function to create column names only (or MultiIndex object)
-    columns = [
-        'RunID',
-        'Annual_SH_Demand',
-        'Annual_HW_Demand',
-        'Annual_Ventilation_kWh',
-        'Annual_Lighting_kWh',
-        'Annual_Pump/Fan_kWh',
-        'Annual_PV_Generation',
-        'Monthly_Average_Air_Temp',
-        'Average_Winter_Week_Op_Temp',
-        'Average_Spring_Week_Op_Temp',
-        'Average_Summer_Week_Op_Temp',
-        'Average_Winter_Week_Air_Temp',
-        'Average_Spring_Week_Air_Temp',
-        'Average_Summer_Week_Air_Temp',
-        'Total_Winter_Week_Heat_Output',
-        'Total_Spring_Week_Heat_Output',
-        'Total_Summer_Week_Heat_Output',
-        'Total_Winter_Week_Cooling_Output',
-        'Total_Spring_Week_Cooling_Output',
-        'Total_Summer_Week_Cooling_Output',
-    ]
-    # loop through runs to collect all zone names available
-    run_filenames = [f for f in os.listdir(folderpath) if f.endswith('.json')]
-    for run_file in run_filenames:
-        json_path = os.path.join(folderpath, run_file)
-        with open(json_path) as json_file:
-            project_dict = json.load(json_file)
-
-        for zone_name in project_dict['Zone'].keys():
-            extra_columns = [
-                f'{zone_name}_Winter_Week_Op_Temp',
-                f'{zone_name}_Spring_Week_Op_Temp',
-                f'{zone_name}_Summer_Week_Op_Temp',
-                f'{zone_name}_Winter_Week_Air_Temp',
-                f'{zone_name}_Spring_Week_Air_Temp',
-                f'{zone_name}_Summer_Week_Air_Temp',
-                f'{zone_name}_Winter_Week_Heat_Output',
-                f'{zone_name}_Spring_Week_Heat_Output',
-                f'{zone_name}_Summer_Week_Heat_Output',
-                f'{zone_name}_Winter_Week_Cooling_Output',
-                f'{zone_name}_Spring_Week_Cooling_Output',
-                f'{zone_name}_Summer_Week_Cooling_Output'
-            ]
-
-            existing_items = set(columns)
-            columns = columns + [item for item in extra_columns if item not in existing_items]
-
-    statistical_test_df = pd.DataFrame(columns=columns)
-
-    return statistical_test_df
-
-
 def create_statistical_tests_dfs(folderpath, months=12, ts_in_week=336):
     """
     Creates empty MultiIndex DataFrames that will hold data for relevant key
@@ -192,7 +129,7 @@ def create_statistical_tests_arrays(annual_mi, week_mi, month_mi, zone_mi, ts_in
 
 def get_statistical_df_vars(folderpath, months):
     """
-
+    Creates dictionaries of statistics variable names
     """
     run_filepaths = [f for f in os.listdir(folderpath) if f.endswith('.json')]
     run_ids = [f.split('.')[0] for f in run_filepaths]
@@ -223,7 +160,8 @@ def get_statistical_df_vars(folderpath, months):
 
 def variable_maps():
     """
-
+    Create dictionaries that map raw data variable names to names used for
+    statistics
     """
     annual_map = {'Annual_SH_Demand': 'Space heat demand Total',
                   'Annual_HW_Demand': 'Hot water energy demand',
@@ -307,43 +245,6 @@ def statistical_tests_raw_data_df(folderpath):
                         [z + zone_name for z in list(zone_map.values())]].values
 
     return annual_df, monthly_df, week_df, zone_df
-
-
-def get_row_pairs(config_dict, raw_data_df):
-    '''
-    Creates a list of test run pairs to perform statistical analysis.
-    It will compare two runs of same variation code
-    for example, if the config is set up as:
-        run1 : {package: [var1, var2]},
-        run2 : {package: [var1, var2]}
-    The function will pair run1_0 with run2_0 and run1_1 with run2_1.
-
-    WARNING: This function is reliant on having test runs specified
-    with a same number of variations and with variations specified
-    in an order that is coherent for all runs.
-
-    Args:
-        config_dict - dictionary created from batch_tool input
-                      configuration JSON file.
-        raw_data_df - dataframe holding output data for
-                      relevant metrics from each test run.
-
-    Returns:
-        row_pairs - list of test run pairs
-    '''
-    # TODO the pairing of runs for the statistical analysis
-    # was designed for the zone tests. We should think of other
-    # combinations we may want in future and set them up as optional flags.
-    row_pairs = []
-    run_names = [run_name for run_name in config_dict.keys()]
-    config_ids = ['_' + str(run_id.split('_')[-1]) for run_id in raw_data_df['RunID'].tolist()]
-    # convert to list to a dict and back to a list to avoid storing duplicates
-    config_ids = list(dict.fromkeys(config_ids))
-    run_name_pairs = list(combinations(run_names, 2))
-    for config_id in config_ids:
-        for run_name_pair in run_name_pairs:
-            row_pairs.append([i + config_id for i in run_name_pair])
-    return row_pairs
 
 
 def get_run_comparison_pairs(config_dict):
@@ -489,7 +390,7 @@ def statistical_analysis(folderpath,
     zone_stat_analysis_df = populate_statistical_tests_df(zone_df, row_pairs)
 
     # saved transposed dfs to CSV
-    print(folderpath+'/annual_statistical_results.csv')
+
     annual_stat_analysis_df.T.to_csv(folderpath+'/annual_statistical_results.csv')
     month_stat_analysis_df.T.to_csv(folderpath+'/month_statistical_results.csv')
     week_stat_analysis_df.T.to_csv(folderpath+'/week_statistical_results.csv')
