@@ -66,6 +66,7 @@ def apply_fhs_preprocessing(project_dict):
     create_water_heating_pattern(project_dict)
     create_heating_pattern(project_dict)
     create_evaporative_losses(project_dict, TFA, N_occupants)
+    create_cold_water_losses(project_dict, TFA, N_occupants)
     create_lighting_gains(project_dict, TFA, N_occupants)
     create_cooking_gains(project_dict,TFA, N_occupants)
     create_appliance_gains(project_dict, TFA, N_occupants)
@@ -612,6 +613,18 @@ def create_evaporative_losses(project_dict,TFA, N_occupants):
             "main": [{"value": evaporative_losses_fhs, "repeat": 8760 }]
         }
     } #repeats for length of simulation which in FHS should be whole year.
+    
+def create_cold_water_losses(project_dict,TFA, N_occupants):
+    cold_water_losses_fhs = -20 * N_occupants / TFA
+    
+    project_dict['InternalGains']['ColdWaterLosses'] = {
+        "start_day": 0,
+        "time_series_step": 1,
+        "schedule": {
+            #in Wm^-2
+            "main": [{"value": cold_water_losses_fhs, "repeat": 8760 }]
+        }
+    } #repeats for length of simulation which in FHS should be whole year.    
 
 def create_lighting_gains(project_dict, TFA, N_occupants):
     '''
