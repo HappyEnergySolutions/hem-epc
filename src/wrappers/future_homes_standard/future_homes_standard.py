@@ -602,7 +602,7 @@ def create_water_heating_pattern(project_dict):
                       + hw_source_type)
 
 def create_evaporative_losses(project_dict,TFA, N_occupants):
-    evaporative_losses_fhs = -40 * N_occupants / TFA
+    evaporative_losses_fhs = -25 * N_occupants / TFA
     
     project_dict['InternalGains']['EvaporativeLosses'] = {
         "start_day": 0,
