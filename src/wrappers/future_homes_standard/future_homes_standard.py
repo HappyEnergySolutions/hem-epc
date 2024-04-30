@@ -40,7 +40,8 @@ simtime_step = 0.5
 def apply_fhs_preprocessing(project_dict):
     """ Apply assumptions and pre-processing steps for the Future Homes Standard """
     
-    evap_profile_data = load_evaporative_profile('evap_loss_profile.csv')    
+    evap_profile_data = load_evaporative_profile('evap_loss_profile.csv')
+    cold_water_loss_profile_data = load_evaporative_profile('cold_water_loss_profile.csv')       
     project_dict['SimulationTime']["start"] = simtime_start
     project_dict['SimulationTime']["end"] = simtime_end
     project_dict['SimulationTime']["step"] = simtime_step
@@ -67,7 +68,7 @@ def apply_fhs_preprocessing(project_dict):
     create_water_heating_pattern(project_dict)
     create_heating_pattern(project_dict)
     create_evaporative_losses(project_dict, TFA, N_occupants, evap_profile_data)
-    create_cold_water_losses(project_dict, TFA, N_occupants)
+    create_cold_water_losses(project_dict, TFA, N_occupants, cold_water_loss_profile_data)
     create_lighting_gains(project_dict, TFA, N_occupants)
     create_cooking_gains(project_dict,TFA, N_occupants)
     create_appliance_gains(project_dict, TFA, N_occupants)
@@ -608,7 +609,7 @@ def load_evaporative_profile(filename):
     file_path = os.path.join(this_directory, filename)
     with open(file_path, mode='r') as infile:
         reader = csv.DictReader(infile)
-        evap_profile_data = {day: [] for day in reader.fieldnames[1:]}  # Skip 'Half_hour'
+        evap_profile_data = {day: [] for day in reader.fieldnames[1:]}
         for row in reader:
             for day in evap_profile_data:
                 evap_profile_data[day].append(float(row[day]))
@@ -650,17 +651,53 @@ def create_evaporative_losses(project_dict, TFA, N_occupants, evap_profile_data)
         }
     }
     
-def create_cold_water_losses(project_dict,TFA, N_occupants):
+def load_cold_water_loss_profile(filename):
+    this_directory = os.path.dirname(os.path.abspath(__file__))
+    file_path = os.path.join(this_directory, filename)
+    with open(file_path, mode='r') as infile:
+        reader = csv.DictReader(infile)
+        cold_water_loss_profile_data = {day: [] for day in reader.fieldnames[1:]}
+        for row in reader:
+            for day in cold_water_loss_profile_data:
+                cold_water_loss_profile_data[day].append(float(row[day]))
+    return cold_water_loss_profile_data
+
+def create_cold_water_losses(project_dict, TFA, N_occupants, evap_profile_data):
+    # Base cold_water loss calculation
     cold_water_losses_fhs = -20 * N_occupants / TFA
     
+    # Prepare to populate a full-year schedule of gains adjusted by the profile
+    cold_water_losses_schedule = []
+
+    # Days of the week in the order they are likely in the profile data
+    days_of_week = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+    
+    # Each week in a year
+    for week in range(52):
+        for day in days_of_week:
+            # Apply each half-hour factor to the base loss
+            for factor in evap_profile_data[day]:
+                adjusted_loss = cold_water_losses_fhs * factor
+                cold_water_losses_schedule.append(adjusted_loss)
+    
+    # The last week might need to be handled if a year isn't exactly divisible by the weekly cycle
+    # Adjust as necessary based on the actual data (leap year considerations, etc.)
+    last_week_days = days_of_week[:1]  # Example: Just handle an extra Monday
+    for day in last_week_days:
+        for factor in evap_profile_data[day]:
+            adjusted_loss = cold_water_losses_fhs * factor
+            cold_water_losses_schedule.append(adjusted_loss)
+
+    # Assign the detailed schedule to the project dictionary
     project_dict['InternalGains']['ColdWaterLosses'] = {
         "start_day": 0,
-        "time_series_step": 1,
+        "time_series_step": 0.5,  # Adjusted for half-hour steps
         "schedule": {
-            #in Wm^-2
-            "main": [{"value": cold_water_losses_fhs, "repeat": 8760 }]
+            # Each value now individually specified for each half-hour
+            "main": cold_water_losses_schedule
         }
-    } #repeats for length of simulation which in FHS should be whole year.    
+    }
+    
 
 def create_lighting_gains(project_dict, TFA, N_occupants):
     '''
