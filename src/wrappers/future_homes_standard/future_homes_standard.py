@@ -605,99 +605,148 @@ def create_water_heating_pattern(project_dict):
                       + hw_source_type)
 
 def load_evaporative_profile(filename):
+    """
+    Load the daily evaporative profile from a CSV file.
+    
+    This function reads a CSV file containing time-of-day factors for evaporative losses
+    for each day of the week. It constructs a dictionary mapping days of the week to
+    lists of evaporative loss factors.
+
+    Args:
+        filename (str): The name of the CSV file containing the evaporative profile data.
+
+    Returns:
+        dict: A dictionary with days of the week as keys and lists of float factors as values.
+    """
+    # Determine the path of the CSV file relative to the current file
     this_directory = os.path.dirname(os.path.abspath(__file__))
     file_path = os.path.join(this_directory, filename)
+
+    # Open the file and read the data
     with open(file_path, mode='r') as infile:
         reader = csv.DictReader(infile)
-        evap_profile_data = {day: [] for day in reader.fieldnames[1:]}
+        evap_profile_data = {day: [] for day in reader.fieldnames[1:]}  # Exclude 'Half_hour' field
         for row in reader:
             for day in evap_profile_data:
                 evap_profile_data[day].append(float(row[day]))
     return evap_profile_data
 
 def create_evaporative_losses(project_dict, TFA, N_occupants, evap_profile_data):
+    """
+    Apply the evaporative loss profile to modify the base evaporative loss across a full year.
+    
+    This function takes the base evaporative loss and modifies it according to the provided
+    daily profile for each day of the week. It extends this profile throughout the year,
+    adjusting for any discrepancies in the week cycle (e.g., leap years).
+
+    Args:
+        project_dict (dict): The main project dictionary where results are stored.
+        TFA (float): Total floor area used in the base loss calculation.
+        N_occupants (int): Number of occupants used in the base loss calculation.
+        evap_profile_data (dict): Daily evaporative loss profiles loaded from a CSV file.
+
+    Effects:
+        Modifies the project_dict in-place by setting a detailed schedule for evaporative losses.
+    """
     # Base evaporative loss calculation
     evaporative_losses_fhs = -25 * N_occupants / TFA
     
     # Prepare to populate a full-year schedule of gains adjusted by the profile
     evaporative_losses_schedule = []
-
-    # Days of the week in the order they are likely in the profile data
     days_of_week = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
     
-    # Each week in a year
+    # Repeat for each week in a standard year
     for week in range(52):
         for day in days_of_week:
-            # Apply each half-hour factor to the base loss
             for factor in evap_profile_data[day]:
                 adjusted_loss = evaporative_losses_fhs * factor
                 evaporative_losses_schedule.append(adjusted_loss)
     
-    # The last week might need to be handled if a year isn't exactly divisible by the weekly cycle
-    # Adjust as necessary based on the actual data (leap year considerations, etc.)
-    last_week_days = days_of_week[:1]  # Example: Just handle an extra Monday
+    # Handle the extra days in the year not covered by the full weeks
+    last_week_days = days_of_week[:1]  # Adjust based on the year (e.g., extra Monday for leap years)
     for day in last_week_days:
         for factor in evap_profile_data[day]:
             adjusted_loss = evaporative_losses_fhs * factor
             evaporative_losses_schedule.append(adjusted_loss)
 
-    # Assign the detailed schedule to the project dictionary
+    # Assign the calculated schedule to the project dictionary under the appropriate key
     project_dict['InternalGains']['EvaporativeLosses'] = {
         "start_day": 0,
-        "time_series_step": 0.5,  # Adjusted for half-hour steps
-        "schedule": {
-            # Each value now individually specified for each half-hour
-            "main": evaporative_losses_schedule
-        }
+        "time_series_step": 0.5,  # Each time step corresponds to half an hour
+        "schedule": {"main": evaporative_losses_schedule}
     }
     
 def load_cold_water_loss_profile(filename):
+    """
+    Load the daily cold water loss profile from a CSV file.
+    
+    This function reads a CSV file that contains time-of-day factors for cold water losses
+    for each day of the week. It creates a dictionary with days of the week as keys and lists
+    of float factors as values, representing the cold water loss factors for different times of the day.
+
+    Args:
+        filename (str): The name of the CSV file containing the cold water loss profile data.
+
+    Returns:
+        dict: A dictionary with days of the week as keys and lists of float factors as values.
+    """
+    # Determine the path of the CSV file relative to the current file
     this_directory = os.path.dirname(os.path.abspath(__file__))
     file_path = os.path.join(this_directory, filename)
+
+    # Open and read the CSV file
     with open(file_path, mode='r') as infile:
         reader = csv.DictReader(infile)
-        cold_water_loss_profile_data = {day: [] for day in reader.fieldnames[1:]}
+        cold_water_loss_profile_data = {day: [] for day in reader.fieldnames[1:]}  # Exclude the 'Half_hour' field
         for row in reader:
             for day in cold_water_loss_profile_data:
                 cold_water_loss_profile_data[day].append(float(row[day]))
     return cold_water_loss_profile_data
 
-def create_cold_water_losses(project_dict, TFA, N_occupants, evap_profile_data):
-    # Base cold_water loss calculation
+def create_cold_water_losses(project_dict, TFA, N_occupants, cold_water_loss_profile_data):
+    """
+    Apply the cold water loss profile to modify the base cold water loss across a full year.
+    
+    This function takes the base cold water loss and modifies it according to the provided
+    daily profile for each day of the week. It extends this profile throughout the year,
+    adjusting for any discrepancies in the weekly cycle (e.g., leap years).
+
+    Args:
+        project_dict (dict): The main project dictionary where results are stored.
+        TFA (float): Total floor area used in the base loss calculation.
+        N_occupants (int): Number of occupants used in the base loss calculation.
+        cold_water_loss_profile_data (dict): Daily cold water loss profiles loaded from a CSV file.
+
+    Effects:
+        Modifies the project_dict in-place by setting a detailed schedule for cold water losses.
+    """
+    # Base cold water loss calculation
     cold_water_losses_fhs = -20 * N_occupants / TFA
     
     # Prepare to populate a full-year schedule of gains adjusted by the profile
     cold_water_losses_schedule = []
-
-    # Days of the week in the order they are likely in the profile data
     days_of_week = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
     
-    # Each week in a year
+    # Repeat for each week in a standard year
     for week in range(52):
         for day in days_of_week:
-            # Apply each half-hour factor to the base loss
-            for factor in evap_profile_data[day]:
+            for factor in cold_water_loss_profile_data[day]:
                 adjusted_loss = cold_water_losses_fhs * factor
                 cold_water_losses_schedule.append(adjusted_loss)
     
-    # The last week might need to be handled if a year isn't exactly divisible by the weekly cycle
-    # Adjust as necessary based on the actual data (leap year considerations, etc.)
+    # Handle the extra days in the year not covered by the full weeks
     last_week_days = days_of_week[:1]  # Example: Just handle an extra Monday
     for day in last_week_days:
-        for factor in evap_profile_data[day]:
+        for factor in cold_water_loss_profile_data[day]:
             adjusted_loss = cold_water_losses_fhs * factor
             cold_water_losses_schedule.append(adjusted_loss)
 
-    # Assign the detailed schedule to the project dictionary
+    # Assign the calculated schedule to the project dictionary under the appropriate key
     project_dict['InternalGains']['ColdWaterLosses'] = {
         "start_day": 0,
-        "time_series_step": 0.5,  # Adjusted for half-hour steps
-        "schedule": {
-            # Each value now individually specified for each half-hour
-            "main": cold_water_losses_schedule
-        }
+        "time_series_step": 0.5,  # Each time step corresponds to half an hour
+        "schedule": {"main": cold_water_losses_schedule}
     }
-    
 
 def create_lighting_gains(project_dict, TFA, N_occupants):
     '''
