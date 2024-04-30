@@ -205,3 +205,48 @@ class TestExternalConditions(unittest.TestCase):
                     self.solar_reflectivity_of_ground[t_idx],
                     "incorrect solar_reflectivity_of_ground returned",
                     )
+                
+    def test_window_shading(self):
+        """ Test that using a reveal produces the same results as an equivalent overhang and side fins """
+        reveal_depth = 0.1
+        reveal_distance = 0.2
+        base_height = 0
+        height = 2
+        width = 2
+        tilt = 90
+        orientation = 180
+
+        # Create shading objects with reveal
+        shading_with_reveal = [{"type": "reveal", "depth": reveal_depth, "distance": reveal_distance}]
+
+        # Create shading objects with overhang and fins
+        shading_with_overhang_fin = [
+            {"type": "overhang", "depth": reveal_depth, "distance": reveal_distance},
+            {"type": "sidefinright", "depth": reveal_depth, "distance": reveal_distance},
+            {"type": "sidefinleft", "depth": reveal_depth, "distance": reveal_distance},
+        ]
+
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                # Calculate shading factors with reveal
+                shading_factor_reveal = self.extcond.shading_reduction_factor_direct_diffuse(
+                    base_height,
+                    height,
+                    width,
+                    tilt,
+                    orientation,
+                    shading_with_reveal,
+                    )
+
+                # Calculate shading factors with overhang and fins
+                shading_factor_overhang_fin = self.extcond.shading_reduction_factor_direct_diffuse(
+                    base_height,
+                    height,
+                    width,
+                    tilt,
+                    orientation,
+                    shading_with_overhang_fin,
+                    )
+
+                # Assert that shading factors are equal
+                self.assertAlmostEqual(shading_factor_reveal, shading_factor_overhang_fin, places=5)

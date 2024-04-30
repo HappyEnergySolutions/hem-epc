@@ -933,6 +933,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             temp_limit_upper,
             temp_diff_emit_dsgn,
             control,
+            volume_heated,
             ):
         """ Construct a BoilerServiceSpace object
 
@@ -942,11 +943,13 @@ class HeatPumpServiceSpace(HeatPumpService):
         temp_limit_upper -- upper operating limit for temperature, in deg C
         temp_diff_emit_dsgn -- design temperature difference across the emitters, in deg C or K
         control -- reference to a control object which must implement is_on() and setpnt() funcs
+        volume_heated -- volume of zones heated (required for exhaust air HPs only), in m3
         """
         super().__init__(heat_pump, service_name, control)
 
         self.__temp_limit_upper = Celcius2Kelvin(temp_limit_upper)
         self.__temp_diff_emit_dsgn = temp_diff_emit_dsgn
+        self.__volume_heated = volume_heated
 
     def temp_setpnt(self):
         return self._HeatPumpService__control.setpnt()
@@ -1013,6 +1016,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             self.__temp_limit_upper,
             self.__TIME_CONSTANT_SPACE[self._HeatPumpService__hp._HeatPump__sink_type],
             service_on,
+            self.__volume_heated,
             temp_spread_correction = self.temp_spread_correction,
             )
 
@@ -1065,6 +1069,7 @@ class HeatPumpServiceSpaceWarmAir(HeatPumpServiceSpace):
             control,
             temp_flow,
             frac_convective,
+            volume_heated,
             ):
         """ Construct a HeatPumpServiceSpaceWarmAir object
 
@@ -1075,6 +1080,7 @@ class HeatPumpServiceSpaceWarmAir(HeatPumpServiceSpace):
         control -- reference to a control object which must implement is_on() and setpnt() funcs
         temp_flow -- flow temperature, in deg C
         frac_convective -- convective fraction for heating
+        volume_heated -- volume of zones heated (required for exhaust air HPs only), in m3
         """
         self.__frac_convective = frac_convective
         self.__temp_flow = temp_flow
@@ -1090,6 +1096,7 @@ class HeatPumpServiceSpaceWarmAir(HeatPumpServiceSpace):
             temp_limit_upper,
             temp_diff_emit_dsgn,
             control,
+            volume_heated,
             )
 
     def demand_energy(self, energy_demand):
@@ -1251,7 +1258,9 @@ class HeatPump:
         self.__temp_diff_flow_return_min \
             = float(hp_dict['min_temp_diff_flow_return_for_hp_to_operate'])
         self.__var_flow_temp_ctrl_during_test = bool(hp_dict['var_flow_temp_ctrl_during_test'])
-        self.__power_heating_circ_pump = hp_dict['power_heating_circ_pump']
+        self.__power_heating_circ_pump = 0.0 if 'power_heating_circ_pump' not in hp_dict else hp_dict['power_heating_circ_pump']
+        self.__power_heating_warm_air_fan = 0.0 if 'power_heating_warm_air_fan' not in hp_dict else hp_dict['power_heating_warm_air_fan']
+
         self.__power_source_circ_pump = hp_dict['power_source_circ_pump']
         self.__power_standby = hp_dict['power_standby']
         self.__power_crankcase_heater_mode = hp_dict['power_crankcase_heater']
@@ -1278,6 +1287,7 @@ class HeatPump:
                 1.0,
                 lowest_air_flow_rate_in_test_data / throughput_exhaust_air,
                 )
+            self.__volume_heated_all_services = 0.0
         else:
             self.__overvent_ratio = 1.0
 
@@ -1366,6 +1376,7 @@ class HeatPump:
             temp_limit_upper,
             temp_diff_emit_dsgn,
             control,
+            volume_heated,
             ):
         """ Return a HeatPumpServiceSpace object and create an EnergySupplyConnection for it
 
@@ -1374,7 +1385,10 @@ class HeatPump:
         temp_limit_upper -- upper operating limit for temperature, in deg C
         temp_diff_emit_dsgn -- design temperature difference across the emitters, in deg C or K
         control -- reference to a control object which must implement is_on() func
+        volume_heated -- volume of zones heated (required for exhaust air HPs only), in m3
         """
+        if self.source_is_exhaust_air():
+            self.__volume_heated_all_services += volume_heated
         self.__create_service_connection(service_name)
         return HeatPumpServiceSpace(
             self,
@@ -1382,6 +1396,7 @@ class HeatPump:
             temp_limit_upper,
             temp_diff_emit_dsgn,
             control,
+            volume_heated,
             )
 
     def create_service_space_heating_warm_air(
@@ -1389,6 +1404,7 @@ class HeatPump:
             service_name,
             control,
             frac_convective,
+            volume_heated,
             ):
         """ Return a HeatPumpServiceSpaceWarmAir object and create an EnergySupplyConnection for it
 
@@ -1396,9 +1412,13 @@ class HeatPump:
         service_name -- name of the service demanding energy from the heat pump
         control -- reference to a control object which must implement is_on() func
         frac_convective -- convective fraction for heating
+        volume_heated -- volume of zones heated (required for exhaust air HPs only), in m3
         """
         if self.__sink_type != SinkType.AIR:
             sys.exit('Warm air space heating service requires heat pump with sink type Air')
+
+        if self.source_is_exhaust_air():
+            self.__volume_heated_all_services += volume_heated
 
         # Use low temperature test data for space heating - set flow temp such
         # that it matches the one used in the test
@@ -1418,6 +1438,7 @@ class HeatPump:
             control,
             temp_flow,
             frac_convective,
+            volume_heated,
             )
 
     def __get_temp_source(self):
@@ -1436,10 +1457,18 @@ class HeatPump:
             temp_source = 20.0
         # elif self.__source_type == SourceType.EXHAUST_AIR_MIXED:
         #     # TODO
-        # elif self.__source_type == SourceType.WATER_GROUND:
-        #     # TODO
-        # elif self.__source_type == SourceType.WATER_SURFACE:
-        #     # TODO
+        elif self.__source_type == SourceType.WATER_GROUND:
+            # Where water is extracted from the ground and re-injected into the
+            # ground or discharged at the surface, the surface temperature is assumed
+            # to be constant and equal to the annual average air temperature.
+            temp_source = self.__external_conditions.air_temp_annual()
+        elif self.__source_type == SourceType.WATER_SURFACE:
+            # Where water is extracted from surface water, such as rivers and lakes,
+            # it is assumed that this extraction does not substantively effect the
+            # average temperature of the water volume, thus it must have a sufficient
+            # thermal capacity. The source temperature is taken as the monthly air
+            # temperature.
+            temp_source = self.__external_conditions.air_temp_monthly()
         elif self.__source_type == SourceType.HEAT_NETWORK:
             temp_source = self.__temp_distribution_heat_network
         else:
@@ -1837,16 +1866,25 @@ class HeatPump:
         energy_input_backup = energy_delivered_backup
 
         # Energy used by pumps
-        energy_heating_circ_pump \
-            = time_running_current_service * self.__power_heating_circ_pump
         energy_source_circ_pump \
             = time_running_current_service * self.__power_source_circ_pump
+        if service_type == ServiceType.SPACE and self.__sink_type == SinkType.AIR:
+            # If warm air distribution add electricity for warm air fan
+            energy_heating_warm_air_fan \
+                = time_running_current_service * self.__power_heating_warm_air_fan
+            energy_heating_circ_pump = 0
+        else:
+            # if wet distribution add electricity for wet distribution. 
+            energy_heating_warm_air_fan = 0
+            energy_heating_circ_pump \
+                = time_running_current_service * self.__power_heating_circ_pump
+
 
         # Calculate total energy delivered and input
         energy_delivered_total = energy_delivered_HP + energy_delivered_backup
         energy_input_total \
             = energy_input_HP + energy_input_backup \
-            + energy_heating_circ_pump + energy_source_circ_pump
+            + energy_heating_circ_pump + energy_source_circ_pump + energy_heating_warm_air_fan
 
         return {
             'service_name': service_name,
@@ -1873,6 +1911,7 @@ class HeatPump:
             'energy_delivered_total': energy_delivered_total,
             'energy_heating_circ_pump': energy_heating_circ_pump,
             'energy_source_circ_pump': energy_source_circ_pump,
+            'energy_heating_warm_air_fan' : energy_heating_warm_air_fan,
             }
 
     def __demand_energy(
@@ -1927,11 +1966,10 @@ class HeatPump:
             temp_limit_upper,
             time_constant_for_service,
             service_on,
+            volume_heated_by_service,
             temp_spread_correction,
             ):
         """ Return the cumulative running time and throughput factor (exhaust air HPs only) """
-
-        timestep = self.__simulation_time.timestep()
 
         # TODO Run HP calculation to get total running time incl space heating,
         #      but do not save space heating running time
@@ -1948,24 +1986,32 @@ class HeatPump:
                 additional_time_unavailable=space_heat_running_time_cumulative,
                 )
 
-        # Add running time for the current space heating service to the cumulative total
-        space_heat_running_time_cumulative += service_results['time_running']
-        # Total running time for calculating throughput factor is time already
-        # spent on water heating plus (unsaved) time running space heating. This
-        # assumes that water heating service is always calculated before space
-        # heating service.
-        total_running_time \
-            = self.__total_time_running_current_timestep + space_heat_running_time_cumulative
+        throughput_factor = self.__calc_throughput_factor(service_results['time_running'])
+
+        # Adjust throughput factor to match simplifying assumption that all
+        # extra ventilation required due to space heating demand in the current
+        # zone is assigned to current zone
+        throughput_factor_zone \
+            = (throughput_factor - 1.0) \
+            * self.__volume_heated_all_services / volume_heated_by_service \
+            + 1.0
+
+        return service_results['time_running'], throughput_factor_zone
+
+    def __calc_throughput_factor(self, time_running):
+        timestep = self.__simulation_time.timestep()
 
         # Apply overventilation ratio to part of timestep where HP is running
         # to calculate throughput_factor.
         throughput_factor \
-            = ( (timestep - total_running_time) \
-              + self.__overvent_ratio * total_running_time \
+            = ( (timestep - time_running) \
+              + self.__overvent_ratio * time_running \
               ) \
             / timestep
+        return throughput_factor
 
-        return total_running_time, throughput_factor
+    def throughput_factor(self):
+        return self.__calc_throughput_factor(self.__total_time_running_current_timestep)
 
     def __calc_ancillary_energy(self, timestep, time_remaining_current_timestep):
         """ Calculate ancillary energy for each service """
@@ -2116,6 +2162,7 @@ class HeatPump:
             ('energy_input_backup', 'kWh', True),
             ('energy_heating_circ_pump', 'kWh', True),
             ('energy_source_circ_pump', 'kWh', True),
+            ('energy_heating_warm_air_fan', 'kWh', True),
             ('energy_input_total', 'kWh', True),
             ]
         aux_parameters = [
@@ -2216,7 +2263,9 @@ class HeatPump:
             = cop_h2_denominator + results_totals[('energy_input_backup', 'kWh')]
         cop_h4_numerator = results_totals[('energy_delivered_H4', 'kWh')]
         cop_h4_denominator \
-            = cop_h3_denominator + results_totals[('energy_heating_circ_pump', 'kWh')]
+            = cop_h3_denominator \
+            + results_totals[('energy_heating_circ_pump', 'kWh')] \
+            + results_totals[('energy_heating_warm_air_fan', 'kWh')]
 
         cop_h4_note = 'Note: For water heating services, only valid when HP is only heat source'
         results_totals[('CoP (H1)', None)] = cop_h1_numerator / cop_h1_denominator
