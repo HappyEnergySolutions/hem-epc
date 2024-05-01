@@ -1157,6 +1157,7 @@ class HeatPump:
             throughput_exhaust_air=None,
             heat_network=None,
             output_detailed_results=False,
+            project=None,
             ):
         """ Construct a HeatPump object
 
@@ -1266,6 +1267,7 @@ class HeatPump:
         self.__power_crankcase_heater_mode = hp_dict['power_crankcase_heater']
         self.__power_off_mode = hp_dict['power_off']
         self.__power_max_backup = hp_dict['power_max_backup']
+        self.__project = project
 
         # HPs that use heat network as heat source require different/additional
         # initialisation, which is implemented here

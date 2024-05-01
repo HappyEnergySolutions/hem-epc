@@ -762,8 +762,11 @@ class Project:
                         * units.litres_per_cubic_metre
                     # Record heat source as potentially requiring overventilation
                     self.__heat_source_wet_names_requiring_overvent.append(name)
+                    # Only pass in proj_obj into HeatPump class for exhaust air hps
+                    proj_obj = self
                 else:
                     throughput_exhaust_air = None
+                    proj_obj =  None
 
                 if SourceType.from_string(data['source_type']) == SourceType.HEAT_NETWORK:
                     energy_supply_HN = self.__energy_supplies[data['EnergySupply_heat_network']]
@@ -782,7 +785,8 @@ class Project:
                     self.__external_conditions,
                     throughput_exhaust_air,
                     energy_supply_HN,
-                    self.__detailed_output_heating_cooling
+                    self.__detailed_output_heating_cooling,
+                    proj_obj,
                     )
                 self.__timestep_end_calcs.append(heat_source)
             elif heat_source_type == 'Boiler':
