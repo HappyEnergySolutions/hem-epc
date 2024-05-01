@@ -916,7 +916,6 @@ class Project:
                     heat_source = heat_source_wet.create_service_hot_water(
                         energy_supply_conn_name,
                         temp_setpoint,
-                        55, # TODO Remove hard-coding of return temp
                         data['temp_flow_limit_upper'],
                         cold_water_source,
                         ctrl,
@@ -927,7 +926,6 @@ class Project:
                         energy_supply_conn_name,
                         temp_setpoint,
                         cold_water_source,
-                        55, # TODO Remove hard-coding of return temp
                         ctrl,
                         )
                 elif isinstance(heat_source_wet, HeatNetwork):
@@ -943,7 +941,6 @@ class Project:
                         energy_supply_conn_name,
                         temp_setpoint,
                         cold_water_source,
-                        55, # TODO Remove hard-coding of return temp
                         ctrl,
                         )
                 else:

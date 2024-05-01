@@ -234,7 +234,6 @@ class BoilerServiceWaterRegular(BoilerService):
                  service_name,
                  temp_hot_water,
                  cold_feed,
-                 temp_return,
                  simulation_time,
                  control=None,
                 ):
@@ -255,10 +254,9 @@ class BoilerServiceWaterRegular(BoilerService):
         self.__cold_feed = cold_feed
         self.__service_name = service_name
         self.__simulation_time = simulation_time
-        self.__temp_return = temp_return
 
 
-    def demand_energy(self, energy_demand):
+    def demand_energy(self, energy_demand, temp_return):
         """ Demand energy (in kWh) from the boiler """
         service_on = self.is_on()
         if not service_on:
@@ -268,11 +266,11 @@ class BoilerServiceWaterRegular(BoilerService):
             self.__service_name,
             ServiceType.WATER_REGULAR,
             energy_demand,
-            self.__temp_return
+            temp_return
             )
 
 
-    def energy_output_max(self):
+    def energy_output_max(self, temp_return):
         """ Calculate the maximum energy output of the boiler"""
         service_on = self.is_on()
         if not service_on:
@@ -445,7 +443,6 @@ class Boiler:
             service_name,
             temp_hot_water,
             cold_feed,
-            temp_return,
             control=None,
             ):
             """ Return a BoilerServiceWaterRegular object and create an EnergySupplyConnection for it
@@ -465,7 +462,6 @@ class Boiler:
                 service_name,
                 temp_hot_water,
                 cold_feed,
-                temp_return,
                 self.__simulation_time,
                 control,
                 )

@@ -333,7 +333,7 @@ class StorageTank:
                 self.__heating_active[heat_source] = True
 
             if self.__heating_active[heat_source]:
-                energy_potential = heat_source.energy_output_max()
+                energy_potential = heat_source.energy_output_max(self.__temp_set_on)
 
                 # TODO Consolidate checks for systems with/without primary pipework
                 if type(heat_source) not in (ImmersionHeater,):
@@ -519,7 +519,7 @@ class StorageTank:
         """ print output to a file for analysis """
         #write headers first
         with open("test_storage_tank.csv", "a") as o:
-            if self.__simulation_time.current_hour() == 0:
+            if self.__simulation_time.index() == 0:
                 o.write("\n")
                 o.write("time,volume total,specific heat,density,cold water,\
                 initial temperatures,,,,energy stored,,,,volume demanded,\
@@ -549,35 +549,35 @@ class StorageTank:
             o.write(",")
             o.write(str(self.__cold_feed.temperature()))
             o.write(",")
-            o.write(str(self.__temp_n))
+            o.write(str(self.__temp_n)[1:-1])
             o.write(",")
-            o.write(str(Q_out_W_n))
+            o.write(str(Q_out_W_n)[1:-1])
             o.write(",")
             o.write(str(volume_demanded))
             o.write(",")
             o.write(str(Q_out_W_dis_req))
             o.write(",")
-            o.write(str(Q_use_W_n))
+            o.write(str(Q_use_W_n)[1:-1])
             o.write(",")
             o.write(str(Q_out_W_dis_req_rem))
             o.write(",")
-            o.write(str(Vol_use_W_n))
+            o.write(str(Vol_use_W_n)[1:-1])
             o.write(",")
-            o.write(str(temp_s3_n))
+            o.write(str(temp_s3_n)[1:-1])
             o.write(",")
-            o.write(str(Q_x_in_n))
+            o.write(str(Q_x_in_n)[1:-1])
             o.write(",")
             o.write(str(Q_s6))
             o.write(",")
-            o.write(str(temp_s6_n))
+            o.write(str(temp_s6_n)[1:-1])
             o.write(",")
-            o.write(str(temp_s7_n))
+            o.write(str(temp_s7_n)[1:-1])
             o.write(",")
             o.write(str(Q_in_H_W))
             o.write(",")
             o.write(str(Q_ls))
             o.write(",")
-            o.write(str(temp_s8_n))
+            o.write(str(temp_s8_n)[1:-1])
             o.write(",")
 
     def run_heat_sources(self, temp_s3_n, heat_source, heater_layer, thermostat_layer, Q_ls_prev_heat_source):
@@ -687,7 +687,7 @@ class StorageTank:
             if temp_s8_n[thermostat_layer] >= self.__temp_set_on:
                 self.__heating_active[heat_source] = False
 
-            """#print interim steps to output file for investigation
+            """ #print interim steps to output file for investigation
             self.testoutput(
                 volume_demanded, Q_out_W_n, Q_out_W_dis_req, Q_use_W_n, Q_out_W_dis_req_rem,
                 Vol_use_W_n, temp_s3_n, Q_x_in_n, Q_s6, temp_s6_n,
@@ -798,7 +798,7 @@ class StorageTank:
             primary_pipework_losses_kWh, primary_gains \
                 = self.__primary_pipework_losses(input_energy_adj)
             input_energy_adj += primary_pipework_losses_kWh
-            heat_source_output = heat_source.demand_energy(input_energy_adj) - primary_pipework_losses_kWh
+            heat_source_output = heat_source.demand_energy(input_energy_adj, self.__temp_set_on) - primary_pipework_losses_kWh
             # Save input energy for next timestep
             self.__input_energy_adj_prev_timestep = input_energy_adj
             # Save primary gains for internal gains calculation
@@ -853,7 +853,7 @@ class ImmersionHeater:
         self.__energy_supply_conn.demand_energy(energy_supplied)
         return energy_supplied
 
-    def energy_output_max(self, ignore_standard_ctrl=False):
+    def energy_output_max(self, return_temp, ignore_standard_ctrl=False):
         """ Calculate the maximum energy output (in kWh) from the heater """
 
         # Account for time control where present. If no control present, assume
@@ -900,7 +900,7 @@ class PVDiverter:
         """
         # Check how much spare capacity the immersion heater has
         imm_heater_max_capacity_spare \
-            = self.__immersion_heater.energy_output_max(ignore_standard_ctrl=True) \
+            = self.__immersion_heater.energy_output_max(0, ignore_standard_ctrl=True) \
             - self.__capacity_already_in_use
 
         # Calculate the maximum energy that could be diverted
