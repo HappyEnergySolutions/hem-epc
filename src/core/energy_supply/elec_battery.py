@@ -47,16 +47,20 @@ class ElectricBattery:
         self.__current_energy_stored = 0
 
     # Equation for State of Charge against the Charge ratio (allows for calculating the maximum charge)
-    def __charge_rate_soc_equ(self, x): -1/90 * x**2 + 25/18 * x + 515/9
+    def __charge_rate_soc_equ(self, x): 
+        return -1/90 * x**2 + 25/18 * x + 515/9
 
     # Equation for State of Charge against the Discharge ratio (allows for calculating the maximum discharge)
-    def __discharge_rate_soc_equ(self, x): -2/300 * x ** 2 + 19/30 * x + 85
+    def __discharge_rate_soc_equ(self, x): 
+        return-2/300 * x ** 2 + 19/30 * x + 85
 
     # Equation for air temperature battery is in against the efficiency of the battery
-    def __efficiency_temp_equ(self, x): 1/30 * x + 0.5
+    def __efficiency_temp_equ(self, x): 
+        return 1/30 * x + 0.5
 
     # Equation for the Age of the battery to calculate State of Health
-    def __state_of_health_equ(self, x): -0.04 * x + 1
+    def __state_of_health_equ(self, x): 
+        return -0.04 * x + 1
 
     def charge_discharge_battery(self, elec_demand):
         """
