@@ -2321,7 +2321,7 @@ class HeatPump_HWOnly:
 
         self.__efficiency = init_efficiency()
 
-    def demand_energy(self, energy_demand):
+    def demand_energy(self, energy_demand, temp_return):
         """ Demand energy (in kWh) from the heat pump """
         # Account for time control where present. If no control present, assume
         # system is always active (except for basic thermostatic control, which
@@ -2336,7 +2336,7 @@ class HeatPump_HWOnly:
         self.__energy_supply_conn.demand_energy(energy_required)
         return energy_supplied
 
-    def energy_output_max(self):
+    def energy_output_max(self, temp_return):
         """ Calculate the maximum energy output (in kWh) from the heater """
 
         # Account for time control where present. If no control present, assume
