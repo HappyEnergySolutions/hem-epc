@@ -1471,11 +1471,9 @@ class HeatPump:
         elif self.__source_type == SourceType.OUTSIDE_AIR:
             temp_source = self.__external_conditions.air_temp()
         elif self.__source_type == SourceType.EXHAUST_AIR_MEV:
-            # TODO Get from internal air temp of zone?
-            temp_source = 20.0
+            temp_source = self.__project.temp_internal_air()
         elif self.__source_type == SourceType.EXHAUST_AIR_MVHR:
-            # TODO Get from internal air temp of zone?
-            temp_source = 20.0
+            temp_source = self.__project.temp_internal_air()
         elif self.__source_type == SourceType.EXHAUST_AIR_MIXED:
             # Mixed exhaust air heat pumps use proportion of airflow from outside
             # combined with the internal air. However, when the external temperature
