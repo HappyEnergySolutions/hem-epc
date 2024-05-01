@@ -107,8 +107,8 @@ class TestZone(unittest.TestCase):
         #TODO implement rest of external conditions in unit tests
 
         # Create objects for the different building elements in the zone
-        be_opaque_I = BuildingElementOpaque(20, 180, 0.60, 0.25, 19000.0, "I", 0, 0, 2, 10, ec)
-        be_opaque_D = BuildingElementOpaque(26, 180, 0.55, 0.33, 16000.0, "D", 0, 0, 2, 10, ec)
+        be_opaque_I = BuildingElementOpaque(20,False, 180, 0.60, 0.25, 19000.0, "I", 0, 0, 2, 10, ec)
+        be_opaque_D = BuildingElementOpaque(26, True, 45, 0.55, 0.33, 16000.0, "D", 0, 0, 2, 10, ec)
         be_ZTC = BuildingElementAdjacentZTC(22.5, 135, 0.50, 18000.0, "E", ec)
         be_ground = BuildingElementGround(25.0,
                                           90,
@@ -195,7 +195,7 @@ class TestZone(unittest.TestCase):
         temp_int_surface = 19.0
 
         self.assertAlmostEqual(self.zone.total_fabric_heat_loss(),
-                               174.58,
+                               181.99557093947166,
                                2,
                                "incorrect total fabric heat loss returned")
 
