@@ -122,7 +122,7 @@ class HeatNetworkServiceWaterStorage(HeatNetworkService):
 
         self.__service_name = service_name
 
-    def demand_energy(self, energy_demand):
+    def demand_energy(self, energy_demand, temp_return):
         """ Demand energy (in kWh) from the heat network """
         if not self.is_on():
             return 0.0
@@ -133,7 +133,7 @@ class HeatNetworkServiceWaterStorage(HeatNetworkService):
             energy_demand,
             )
 
-    def energy_output_max(self):
+    def energy_output_max(self, temp_return):
         """ Calculate the maximum energy output of the heat network"""
         if not self.is_on():
             return 0.0
