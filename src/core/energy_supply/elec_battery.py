@@ -40,7 +40,7 @@ class ElectricBattery:
         self.__battery_age = battery_age
         self.__minimum_charge_rate = minimum_charge_rate
         self.__maximum_charge_rate = maximum_charge_rate
-        self.__maximum_discharge_rate = maximum_discharge_rate * -1
+        self.__maximum_discharge_rate = maximum_discharge_rate #* -1
         self.__battery_location = battery_location
         self.__simulation_time = simulation_time
         self.__external_conditions = external_conditions
@@ -52,7 +52,7 @@ class ElectricBattery:
 
     # Equation for State of Charge against the Discharge ratio (allows for calculating the maximum discharge)
     def __discharge_rate_soc_equ(self, x): 
-        return-2/300 * x ** 2 + 19/30 * x + 85
+        return -2/300 * x ** 2 + 19/30 * x + 85
 
     # Equation for air temperature battery is in against the efficiency of the battery
     def __efficiency_temp_equ(self, x): 
