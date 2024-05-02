@@ -4,11 +4,6 @@
 This module contains objects that represent electric battery systems.
 """
 
-# Standard library imports
-
-# Local imports
-
-
 class ElectricBattery:
     """ An object to represent an electric battery system """
 
@@ -46,19 +41,19 @@ class ElectricBattery:
         self.__external_conditions = external_conditions
         self.__current_energy_stored = 0
 
-    # Equation for State of Charge against the Charge ratio (used for calculating the maximum charge)
+    # Equation for charge ratio as function of state of charge (used for calculating the maximum charge rate)
     def __charge_rate_soc_equ(self, x): 
         return -1/90 * x**2 + 25/18 * x + 515/9
 
-    # Equation for State of Charge against the Discharge ratio (used for calculating the maximum discharge)
+    # Equation for discharge ratio as function of state of charge (used for calculating the maximum discharge rate)
     def __discharge_rate_soc_equ(self, x): 
         return -2/300 * x ** 2 + 19/30 * x + 85
 
-    # Equation for air temperature battery is in, to modify the efficiency of the battery
+    # Equation for battery efficiency as function of external air temperature (only used if battery is outside)
     def __efficiency_temp_equ(self, x): 
         return 1/30 * x + 0.5
 
-    # Equation for the Age of the battery to calculate State of Health
+    # Equation for battery state of health as function of battery age
     def __state_of_health_equ(self, x):
         return -0.04 * x + 1
     
@@ -69,31 +64,30 @@ class ElectricBattery:
         elec_demand -- the supply (-ve) or demand (+ve) to/on the electric battery (kWh)
 
         Other variables:
-        energy_available_to_charge_battery -- the total energy that would charge/discharge the battery
+        energy_available_to_charge_battery -- the total energy that could charge/discharge the battery
                                               including losses from charging efficiency (kWh)
-        current_energy_stored_unconstrained -- Current energy stored in battery + the total energy that
+        current_energy_stored_unconstrained -- current energy stored in battery + the total energy that
                                                would charge/discharge the battery without minimum/maximum
                                                constraints of the battery (kWh)
-        energy_accepted_by_battery -- The total energy the battery is able to supply or charge (kWh)
+        energy_accepted_by_battery -- the total energy the battery is able to supply or charge (kWh)
         """
 
-        # Calculate state of Health (SoH) of battery. Equation defined from average
-        # degradation of lithium batteries over time (battery degrades by 40% over 10 years)
+        # Calculate state of health of battery. 
         state_of_health = max(self.__state_of_health_equ(self.__battery_age), 0)
 
         # Calculate max capacity based on battery original capacity * state of health
         max_capacity = self.__capacity * state_of_health
 
-        # Calculate the efficiency of the battery based on air temperature
+        # Calculate the efficiency of the battery based on external air temperature
         efficiency_due_to_temp = self.__calculate_efficiency_from_temp()
 
         # Calculate State of Charge (SoC)
         state_of_charge = self.__current_energy_stored / max_capacity * 100
 
-        # Derive Elec Demand in kW by dividing energy by length of current timestep (in hours)
+        # Convert elec_demand (in kWh) to a power (in kW) by dividing energy by timestep (in hours)
         elec_demand_power = elec_demand / self.__simulation_time.timestep()
         if elec_demand < 0:  # Charging battery
-            # If supply is less than minimum charge rate, then we do not add charge to the battery
+            # If supply is less than minimum charge rate, do not add charge to the battery
             if -elec_demand_power < self.__minimum_charge_rate:
                 energy_available_to_charge_battery = 0
             else:
@@ -122,12 +116,6 @@ class ElectricBattery:
             return -energy_accepted_by_battery*((self.__charge_discharge_efficiency) ** 0.5)
 
     def __calculate_efficiency_from_temp(self):
-        """ Calculate efficiency of charging based of air temperature.
-            Equation based of following figures
-            - 100% at 15 degrees
-            - 50%  at 0 degrees
-            - 20%  at -10 degrees
-        """
         if self.__battery_location == "outside":
             efficiency_due_to_temp = self.__efficiency_temp_equ(self.__external_conditions.air_temp())
 
@@ -138,7 +126,7 @@ class ElectricBattery:
             # If equation returns value below 0 then assign efficiency_due_to_temp to 0
             if efficiency_due_to_temp < 0:
                 efficiency_due_to_temp = 0
-        else:
+        else: # battery is inside, so temp assumed to be >15°C, above which efficiency factor is 1
             efficiency_due_to_temp = 1
 
         return efficiency_due_to_temp
@@ -148,12 +136,11 @@ class ElectricBattery:
         Arguments:
         state_of_charge -- the current state of charge (0 - 100) of the battery
         """
-        # Ensuring state_of_charge is between 0 - 100
+        # Ensure state_of_charge is between 0 and 100%
         state_of_charge = min(state_of_charge, 100)
         state_of_charge = max(state_of_charge, 0)
 
-        # Equation does not represent state_of_charge < 70
-        # If state_of_charge is anything below 70, the charge rate efficiency is at 100%
+        # If state_of_charge is below 70, the charge rate efficiency is 100%
         if state_of_charge <= 70:
             charge_factor_for_soc = 100
         else:
@@ -171,12 +158,11 @@ class ElectricBattery:
         Arguments:
         state_of_charge -- the current state of charge (0 - 100) of the battery
         """
-        # Ensuring state_of_charge is between 0 - 100
+        # Ensure state_of_charge is between 0 and 100%
         state_of_charge = min(state_of_charge, 100)
         state_of_charge = max(state_of_charge, 0)
 
-        # Equation does not represent state_of_charge >= 50
-        # If state_of_charge is anything >= 50, the discharge rate efficiency is at 100%
+        # If state_of_charge is above 50, the discharge rate efficiency is 100%
         if state_of_charge >= 50:
             discharge_factor_for_soc = 100
         else:
