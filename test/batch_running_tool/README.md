@@ -5,48 +5,50 @@ The purpose of the batch tool is to allow to run multiple variations on a base J
 
 # Contents of the batch_running_tool folder
 
-Batch_tool.py      – This is the core script which allows to run test variations and to coordinate the output analysis.
-Post_processing – this folder contains scripts relevant for the analysis of result files.
-Example              – this folder contains example configuration files and folder packages, i.e. inputs to the batch_tool.py script.
+Batch_tool.py      – This is the core script which allows to run test variations and to coordinate the output analysis.<br>
+Post_processing    – this folder contains scripts relevant for the analysis of result files.<br>
+Example            – this folder contains example configuration files and folder packages, i.e. inputs to the batch_tool.py script.
 
 
 # Running
 
-To run the batch tool, you must have activated the python environment as set out in the overall README.md file under section “Installing dependencies”. 
-The batch_tool.py script takes the following arguments:
-path to a configuration JSON file
-path to packages folder
-flag to specify the weather file type (CIBSE or EPW, as for hem.py)
-path to weather file
-optional flag to determine the type of analysis required.
+To run the batch tool, you must have activated the python environment as set out in the overall README.md file under section “Installing dependencies”.<br>
+The batch_tool.py script takes the following arguments:<br>
+- path to a configuration JSON file<br>
+- path to packages folder<br>
+- flag to specify the weather file type (CIBSE or EPW, as for hem.py)<br>
+- path to weather file<br>
+- optional flag to determine the type of analysis required.<br>
 For example, you may test the script by running the following command (assuming the working directory is the batch_tunning_tool folder):
 
 ## RHEL 7 / CentOS 7:
-'''
+```
 Python3 batch_tool.py example/example_config.json example/example_packages --–CIBSE-weather-file path/to/CIBSE/weather.csv
-'''
+```
 
 ## Windows 10:
-'''
-TODO test it works with windowspython batch_tool.py example\example_config.json example\example_packages --IBSE-weather-file path\to\CIBSE_weather.csv
-'''
+```
+python batch_tool.py example\example_config.json example\example_packages --IBSE-weather-file path\to\CIBSE_weather.csv
+```
 
 
 # Configuration files and packages
 
-The configuration file is set up as a nested {key: value} pairs as follows:
-At the highest level, the key is a given name for a set of tests, the value to this key is a nested set of {key: values} pairs that describe the different variations for this set of tests. See table 1.
+The configuration file is set up as a nested {key: value} pairs as follows:<br>
+At the highest level, the key is a given name for a set of tests, the value to this key is a nested set of {key: values} pairs that describe the different variations for this set of tests. See table 1.<br><br>
 
-The general structure followed to create the variation is the user provides a list of base cases on which to perform test variations, and then lists of variations for specific components of the JSON files. The general structure of a nested {key: value} pair would look like:
+The general structure followed to create the variation is the user provides a list of base cases on which to perform test variations, and then lists of variations for specific components of the JSON files. The general structure of a nested {key: value} pair would look like:<br>
+```
 {
 Base cases: [archetype1, archetype2],
 Package example: [variation1, variation2]
 }
-The script will create input JSON files for every possible configuration and run them through hem. In the example above, the tool would create the following cases:
-Archetype1 with variation1,
-Archetype1 with variation2,wrapper_flag
-Archetype2 with variation1,
-Archetype2 with variation2
+```
+The script will create input JSON files for every possible configuration and run them through hem. In the example above, the tool would create the following cases:<br>
+- Archetype1 with variation1,<br>
+- Archetype1 with variation2,<br>
+- Archetype2 with variation1,<br>
+- Archetype2 with variation2<br><br>
 
 Table 1 Description of {key:value} pairs available to describe the different variations for a given set of tests.
 |key       | value |
@@ -60,8 +62,9 @@ Table 1 Description of {key:value} pairs available to describe the different var
 
 
 ## Note 1
-JSON packages must be set up to match the structure of the base_json file. 
-For example, given the fictional base_json file structure below:
+JSON packages must be set up to match the structure of the base_json file. <br>
+For example, given the fictional base_json file structure below:<br>
+```
 {
 “Variable 1”: { 
 	“Variable a”: 1,
@@ -69,28 +72,30 @@ For example, given the fictional base_json file structure below:
 	},
 “Variable 2”: 3
 }
-
-If the user wished to create JSON packages to edit “variable a”, the JSON package should be structure as:
+```
+If the user wished to create JSON packages to edit “variable a”, the JSON package should be structure as:<br>
+```
 {
 “Variable 1”: { 
 	“Variable a”: 7
 	}
 }
-This is to allow packages to get merged smoothly with the base JSON.
+```
+This is to allow packages to get merged smoothly with the base JSON.<br>
 Important to note that packages must be designed to work with the base JSON. There are numerous cross-references in input JSON files, and these must be coherent between all packages. For example zone name references must remain the same across all packages. The concept applies to heating and cooling system names, heat source names etc. 
 
 ## Note 2
-List of wrapper inputs:
-	NumberOfBedRooms
-	NumberOfWetRooms
-	HeatingControlType
-	storeys_in_building
-	build_type
+List of wrapper inputs:<br>
+-	NumberOfBedRooms<br>
+-	NumberOfWetRooms<br>
+-	HeatingControlType<br>
+-	storeys_in_building<br>
+-	build_type<br>
 
 
 ## Note 3
-Table 2 below describes the structure of a simplified fabric JSON.
-For definition of each variables, please refer to the HEM module building_elements.py.
+Table 2 below describes the structure of a simplified fabric JSON.<br>
+For definition of each variables, please refer to the HEM module building_elements.py.<br>
 
 Table 2 Structure of a simplified fabric JSON.
 |key|Value|
@@ -105,13 +110,14 @@ Table 2 Structure of a simplified fabric JSON.
 
 
 For example if the user wishes to test windows, the user should create JSON packages which look like:
+```
 {
         "window":{
             "g_value":xx,
             "r_c": xx
             }
 }
-
+```
 Note internal walls and walls adjacent to unheated zones not editable via the simplified_fabric package currently.
 
 
