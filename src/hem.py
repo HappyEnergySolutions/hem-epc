@@ -473,16 +473,16 @@ def write_core_output_file(
             for hc_name in reorganized_dict[system].keys():
                 if hc_name == 'Heating system' or hc_name =='Cooling system':
                     alternate_name = 'energy demand'
-                    # Interim correction to deal with None system but check with James how to ensure system is populated for elec_batteries
+                    # Interim correction to deal with None system 
                     if system is None:
-                        hc_system = 'elec_battery?' + ': ' + alternate_name
+                        hc_system = 'None' + ': ' + alternate_name
                     else:
                         hc_system = system + ': ' + alternate_name
                 elif hc_name == 'Heating system output' or hc_name =='Cooling system output':
                     alternate_name = 'energy output'
-                    # Interim correction to deal with None system but check with James how to ensure system is populated for elec_batteries
+                    # Interim correction to deal with None system 
                     if system is None:
-                        hc_system = 'elec_battery?' + ': ' + alternate_name
+                        hc_system = 'None' + ': ' + alternate_name
                     else:
                         hc_system = system + ': ' + alternate_name
                 else:
