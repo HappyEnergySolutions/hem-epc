@@ -71,7 +71,7 @@ class PhotovoltaicSystem:
         ext_cond         -- reference to ExternalConditions object
         energy_supply_conn    -- reference to EnergySupplyConnection object
         simulation_time  -- reference to SimulationTime object
-        inverter_peak_power   -- Peak power in kW; represents the peak electrical power of an inverter  
+        inverter_peak_power   -- Peak power in kW; represents the peak electrical power input to the inverter  
         overshading      -- TODO could add at a later date. Feed into solar module
         """
         self.__peak_power = peak_power
@@ -113,13 +113,13 @@ class PhotovoltaicSystem:
         energy_input \
             = solar_irradiation * self.__peak_power * self.__f_perf / ref_solar_irradiance
         
-        # solar_irradiation power in kW to calculate ratio for efficiency lost of inverters from DC to AC
-        solar_irradiation = energy_input / self.__simulation_time.timestep()
+        # power output from PV panel in kW used to calculate ratio for efficiency loss of inverters from DC to AC
+        power_input_inverter = energy_input / self.__simulation_time.timestep()
 
-        # Calulate Ratio of Rated Power
-        ratio_of_rated_output = min(solar_irradiation, self.__inverter_peak_power) / self.__inverter_peak_power
+        # Calculate Ratio of Rated Power
+        ratio_of_rated_output = min(power_input_inverter, self.__inverter_peak_power) / self.__inverter_peak_power
 
-        # Using Ratio of Rated Power, calulate Inverter DC to AC efficiency 
+        # Using Ratio of Rated Power, calculate Inverter DC to AC efficiency 
         # equation was estimated based on graph from 
         # https://www.researchgate.net/publication/260286647_Performance_of_PV_inverters figure 9
         if ratio_of_rated_output == 0:
@@ -127,14 +127,13 @@ class PhotovoltaicSystem:
         else:
             inverter_dc_ac_efficiency = 0.92 * (math.tanh(4.67375 * ratio_of_rated_output) ** 0.137951)
 
-        # Calulate energy input taking into account peak power of inverter + array
-        energy_input \
-            = solar_irradiation * min(self.__peak_power, self.__inverter_peak_power) * self.__f_perf / ref_solar_irradiance
+        # Calculate energy produced output taking into account peak power of inverter + array 
+        # and inverter DC to AC efficiency
+        energy_produced \
+            = min (energy_input, self.__inverter_peak_power * self.__simulation_time.timestep()) \
+                 * inverter_dc_ac_efficiency
         
-        # Calulate energy produced output, now we have the inverter DC to AC efficiency
-        energy_produced = energy_input * inverter_dc_ac_efficiency 
-
-        #add energy produced to the applicable energy supply connection (this will reduce demand)
+        # Add energy produced to the applicable energy supply connection (this will reduce demand)
         self.__energy_supply_conn.supply_energy(energy_produced)
 
     def shading_factors_direct_diffuse(self):
