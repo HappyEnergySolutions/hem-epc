@@ -18,7 +18,8 @@ The batch_tool.py script takes the following arguments:<br>
 - path to packages folder<br>
 - flag to specify the weather file type (CIBSE or EPW, as for hem.py)<br>
 - path to weather file<br>
-- optional flag to determine the type of analysis required.<br>
+- optional flag to determine the type of analysis required.<br><br>
+
 For example, you may test the script by running the following command (assuming the working directory is the batch_tunning_tool folder):
 
 ## RHEL 7 / CentOS 7:
@@ -34,14 +35,17 @@ python batch_tool.py example\example_config.json example\example_packages --IBSE
 
 # Configuration files and packages
 
-The configuration file is set up as a nested {key: value} pairs as follows:<br>
+The configuration file is set up as nested {key: value} pairs as follows:<br>
 At the highest level, the key is a given name for a set of tests, the value to this key is a nested set of {key: values} pairs that describe the different variations for this set of tests. See table 1.<br><br>
+
 
 The general structure followed to create the variation is the user provides a list of base cases on which to perform test variations, and then lists of variations for specific components of the JSON files. The general structure of a nested {key: value} pair would look like:<br>
 ```
 {
-Base cases: [archetype1, archetype2],
-Package example: [variation1, variation2]
+    "Example test named by user":{
+        Base cases: [archetype1, archetype2],
+        Package example: [variation1, variation2]
+        }
 }
 ```
 The script will create input JSON files for every possible configuration and run them through hem. In the example above, the tool would create the following cases:<br>
@@ -53,12 +57,12 @@ The script will create input JSON files for every possible configuration and run
 Table 1 Description of {key:value} pairs available to describe the different variations for a given set of tests.
 |key       | value |
 |----------|-------|
-|base_json | Takes a list of JSON filenames to be found at location path_to_packages/base_json/ <br> For example, a filename may be “base_filename” in which case a file base_filename.json must be found at path_to_packages/base_json/base_filename.json <br>This is the only mandatory input, as it provides the base json files on which all variations will be performed. The given files must be set up in a way that they could be ran as stand-alone JSON input files to the HEM engine. <br>For example if you wish to perform tests on 2 existing base input files called base1.json and base2.json, you should place these files in your base_json package folder, named base1.json and base2.json and the value to this key will be:<br>[“base1”, “base2”] |
+|base_json | Takes a list of JSON filenames to be found at location path_to_packages/base_json/ <br><br> For example, a filename may be “base_filename” in which case a file base_filename.json must be found at path_to_packages/base_json/base_filename.json <br><br>This is the only mandatory input, as it provides the base json files on which all variations will be performed.<br><br> The given files must be set up in a way that they could be ran as stand-alone JSON input files to the HEM engine. <br><br>For example if you wish to perform tests on 2 existing base input files called base1.json and base2.json, you should place these files in your base_json package folder, named base1.json and base2.json and the value to this key will be:<br>[“base1”, “base2”] |
 |wrapper_flag | Takes a list of wrapper flags HEM can accept (you may see the list of flags HEM can accept if you call the hem.py script with the flag -h).<br><br>For example, if you wish to run the base file with the following set of wrappers: FHS and FEE, then the value will be:<br>[“future-homes-standards”, “future-homes-standards-FEE”] |
-|wrapper_preproc| Takes {key: value} pairs.<br><br>This input is designed to specify applies variations on inputs used withinbefore the wrapper equationss are applied. For example inputs such as the number of wet rooms or number of floors (see note 2 below for list of wrapper inputs).<br><br>{key: value} pairs where:<br>Key is a package folder name defined under path_to_packages/wrapper_preproc/[package_name]<br>The value is a list of relevant JSON snippet filenames found within the package folder. <br><br>For example, if you wish to test different numbers of wet rooms on a base case, you can create a folder called wet_rooms_count at the location path_to_packages/wrapper_preproc/<br><br>And create json snippets to test different number of wet rooms counts for example<br>1_wet_room.json<br>2_wet_rooms.json<br>See note 1 below for how to create JSON snippets.<br>In the config file you would then call upon them as<br>“wrapper_preproc”: <br>     “wet_rooms_count”: [“1_wet_room”, “2_wet_rooms”] |
-|wrapper_postproc| Takes {key: value} pairs.<br><br>This input is designed to specifyapplies variations to the inputs after the wrappers have been applied – i.e. you can use it to on wrapper assumptions and overwrite pre-existing wrapper assumptions.<br>{key: value} pairs where:<br>Key is a package folder name defined under path_to_packages/wrapper_postproc/[package_name]<br>The value is a list of relevant JSON snippet filenames found within the package folder. <br>For example, if you wish to test different sets of heating control schedules a base case, you can create a folder called heating_schedules at the location path_to_packages/wrapper_preproc/<br>And create json snippets to test different schedules, for example<br>continuous.json<br>intermittent.json<br>See note 1 below for how to create JSON snippets.<br>In the config file you would then call upon them as<br>“wrapper_postproc”: <br>     “heating_schedules”: [“continuous”, “intermittent”] |
-|simplified_fabric|Takes a list of JSON filenames to be found at location path_to_packages/ simplified_fabric/<br>This {key: value} pair is designed to edit fabric heat loss specifications easily. The ‘simplified’ aspect means it will apply heat loss parameters for a given component type to all components of the same type. For example, a same u-value will be applied to all external walls.<br>For example, if you wish to have a quick look at how a poor vs good fabric may affect a base case, you can create 2 simplified fabric packages named poor_fabric.json and good_fabric.json and call upon them in the configuration file as follows:<br>“simplified_fabric”: [“poor_fabric”, “good_fabric”]<br>Note the JSON files for the simplified  fabric package must follow a specific structure which is described in Note 3. The example folder also records an example simplified fabric package at the following location example/example_packages/simplified_fabric/simple_fabric.json. |
-|User defined package name | Takes a list of JSON filenames found at location path_to_packages/[user defined package name]/<br>With this input, the user may edit any component of the JSON file that is not a wrapper-related input.<br>For example, if the user wishes to test different sizes of hot water cylinders, the user may create a package named “cylinder_sizes” and create JSON snipets for the different sizes to test for example 150L.json and 300L.json which will overwrite the relevant component of the base input JSON file. And call upon these packages in the configuration file as follows:<br>“cylinder_sizes”: [“150L”,”300L”]<br>Note 1 below applies. |
+|wrapper_preproc| Takes {key: value} pairs.<br><br>This input applies variations on inputs used withinbefore the wrapper equationss are applied. For example inputs such as the number of wet rooms or number of floors (see note 2 below for list of wrapper inputs).<br><br>{key: value} pairs where:<br>- The Key is a package folder name defined under path_to_packages/wrapper_preproc/[package_name]<br>- The value is a list of relevant JSON snippet filenames found within the package folder. <br><br>For example, if you wish to test different numbers of wet rooms on a base case, you can create a folder called wet_rooms_count at the location path_to_packages/wrapper_preproc/<br>And create json snippets to test different number of wet rooms counts for example:<br>- 1_wet_room.json<br>- 2_wet_rooms.json<br>See note 1 below for how to create JSON snippets.<br>In the config file you would then call upon them as<br>{“wrapper_preproc”: {<br>     “wet_rooms_count”: [“1_wet_room”, “2_wet_rooms”]}<br>} |
+|wrapper_postproc| Takes {key: value} pairs.<br><br>This input applies variations to the inputs after the wrappers have been applied – i.e. you can use it to on wrapper assumptions and overwrite pre-existing wrapper assumptions.<br><br>{key: value} pairs where:<br>- The Key is a package folder name defined under path_to_packages/wrapper_postproc/[package_name]<br>- The value is a list of relevant JSON snippet filenames found within the package folder. <br><br>For example, if you wish to test different sets of heating control schedules a base case, you can create a folder called heating_schedules at the location path_to_packages/wrapper_preproc/<br>And create json snippets to test different schedules, for example:<br>- continuous.json<br>- intermittent.json<br>See note 1 below for how to create JSON snippets.<br>In the config file you would then call upon them as<br>{“wrapper_postproc”: {<br>     “heating_schedules”: [“continuous”, “intermittent”]}<br>} |
+|simplified_fabric|Takes a list of JSON filenames to be found at location path_to_packages/ simplified_fabric/<br><br>This {key: value} pair is designed to edit fabric heat loss specifications easily.<br> The ‘simplified’ aspect means it will apply heat loss parameters for a given component type to all components of the same type. For example, a same u-value will be applied to all external walls.<br><br>For example, if you wish to have a quick look at how a poor vs good fabric may affect a base case, you can create 2 simplified fabric packages named poor_fabric.json and good_fabric.json and call upon them in the configuration file as follows:<br>{“simplified_fabric”: [“poor_fabric”, “good_fabric”]}<br>Note the JSON files for the simplified  fabric package must follow a specific structure which is described in Note 3. <br><br>The example folder also records an example simplified fabric package at the following location example/example_packages/simplified_fabric/simple_fabric.json. |
+|User defined package name | Takes a list of JSON filenames found at location path_to_packages/[user defined package name]/<br><br>With this input, the user may edit any component of the JSON file that is not a wrapper-related input.<br><br>For example, if the user wishes to test different sizes of hot water cylinders, the user may create a package named “cylinder_sizes” and create JSON snipets for the different sizes to test for example 150L.json and 300L.json which will overwrite the relevant component of the base input JSON file. And call upon these packages in the configuration file as follows:<br>{“cylinder_sizes”: [“150L”,”300L”]}<br>Note 1 below applies. |
 
 
 ## Note 1
@@ -81,7 +85,7 @@ If the user wished to create JSON packages to edit “variable a”, the JSON pa
 	}
 }
 ```
-This is to allow packages to get merged smoothly with the base JSON.<br>
+This is to allow packages to get merged smoothly with the base JSON.<br><br>
 Important to note that packages must be designed to work with the base JSON. There are numerous cross-references in input JSON files, and these must be coherent between all packages. For example zone name references must remain the same across all packages. The concept applies to heating and cooling system names, heat source names etc. 
 
 ## Note 2
@@ -123,16 +127,16 @@ Note internal walls and walls adjacent to unheated zones not editable via the si
 
 # Documentation requirements
 
-Each configuration JSON file must be accompanied by a .md file to describe the purpose of the set of tests. See example provided at example/example_config.json and example/example_config.md
-Each JSON file package must be accompanied by a .md file of the same name structured as follows:
+Each configuration JSON file must be accompanied by a .md file to describe the purpose of the set of tests. See example provided at example/example_config.json and example/example_config.md <br>
+Each JSON file package must be accompanied by a .md file of the same name structured as follows: <br>
 Filename, short description of its purpose, include the source is relevant. See example at example/example_packages/base_json/ESPr_DE.json and example/example_packages/base_json/ESPr_DE.md
 
 
 # Outputs
 
-A results folder will be created in the same location as the configuration file. The folder has the same name as the configuration file with the suffix __results. This folder collects all outputs for a given configuration file.
-The script will create input JSON files for every possible configurations. The JSON files will be named with the high-level name for a set of tests (provided at highest level of the configuration file) and each configuration will be identified with a unique id, which counts the configurations starting from 0.
-Each JSON files will be ruan through hem and their accompanying results will be savedfound int the same location.
+A results folder will be created in the same location as the configuration file. The folder has the same name as the configuration file with the suffix __results. This folder collects all outputs for a given configuration file.<br>
+The script will create input JSON files for every possible configurations. The JSON files will be named with the high-level name for a set of tests (provided at highest level of the configuration file) and each configuration will be identified with a unique id, which counts the configurations starting from 0.<br>
+Each JSON files will be run through hem and their accompanying results will be savedfound int the same location.<br>
 A summary CSV file also gets created to allow to easily identify each configuration. The summary file is named [configuration_filename]_summary.csv. It is structure as:
 
 |Package name|[test_name]_0|[test_name]_1|etc. for all test names and their variations specified in input config file|
@@ -140,7 +144,7 @@ A summary CSV file also gets created to allow to easily identify each configurat
 |Base_json   |Text snippet from the relevant base JSON file’s accompanying .md file.|||
 |Other package |Text snippet from the relevant package JSON file’s accompanying .md file.|||
 
-s
+
 # post-processing scripts
 
 If the batch_tool is run with the flag –QA-post-processing, the outputs get formatted into a CSV file ready for copy-pasting into the phase 1 sensitivity analysis spreadsheet created by the HEM QA team.
