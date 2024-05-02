@@ -467,29 +467,34 @@ def write_core_output_file(
                     reorganized_dict[nested_key] = {}
                 # Add the nested_value to the corresponding entry in reorganized_dict
                 reorganized_dict[nested_key][key] = nested_value
-
-        # Loop over reorganised dictionary to add  column and unit headers        
+ 
+        # Loop over reorganised dictionary to add  column and unit headers  
+        # Check if the system name is set ,else add a designated empty 'None' string      
         for system in reorganized_dict:
-            for hc_name in reorganized_dict[system].keys():
-                if hc_name == 'Heating system' or hc_name =='Cooling system':
-                    alternate_name = 'energy demand'
-                    # Interim correction to deal with None system 
-                    if system is None:
+            if system is not None:         
+                for hc_name in reorganized_dict[system].keys():
+                    if hc_name == 'Heating system' or hc_name =='Cooling system':
+                        alternate_name = 'energy demand'
+                        hc_system = system + ': ' + alternate_name
+                    elif hc_name == 'Heating system output' or hc_name =='Cooling system output':
+                        alternate_name = 'energy output'
+                        hc_system = system + ': ' + alternate_name
+                    else:
+                        hc_system = system + ': ' + hc_name  
+                    headings.append(hc_system)
+                    units_row.append('[kWh]')  
+            else:
+                for hc_name in reorganized_dict[system].keys():
+                    if hc_name == 'Heating system' or hc_name =='Cooling system':
+                        alternate_name = 'energy demand'
+                        hc_system = 'None' + ': ' + alternate_name
+                    elif hc_name == 'Heating system output' or hc_name =='Cooling system output':
+                        alternate_name = 'energy output'
                         hc_system = 'None' + ': ' + alternate_name
                     else:
-                        hc_system = system + ': ' + alternate_name
-                elif hc_name == 'Heating system output' or hc_name =='Cooling system output':
-                    alternate_name = 'energy output'
-                    # Interim correction to deal with None system 
-                    if system is None:
-                        hc_system = 'None' + ': ' + alternate_name
-                    else:
-                        hc_system = system + ': ' + alternate_name
-                else:
-                    hc_system = system + ': ' + hc_name
-                headings.append(hc_system)
-                units_row.append('[kWh]')      
-               
+                        hc_system = 'None' + ': ' + hc_name
+                    headings.append(hc_system)
+                    units_row.append('[kWh]')   
         
         for totals_key in results_totals.keys():
             totals_header = str(totals_key)
