@@ -805,6 +805,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
                 flat_annual_propensities[key].extend(appliance_propensities[key]) 
     
     #todo - change to enum
+    #todo - check appliances are named correctly and what to do if not?
     appliancemap = { 
         "Fridge": {
             "util_unit": 1,
@@ -951,13 +952,14 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
         #if it needs to be modelled per use
         if isinstance(appliancemap[appliancename]["use"], int):
             #value on energy label is defined differently between appliance types
+            #todo - translation of efficiencies should be its own function
             if "kWh_per_cycle" in project_dict["Appliances"][appliancename]:
                 kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_cycle"]
             elif "kWh_per_100cycle" in project_dict["Appliances"][appliancename]:
                 kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_100cycle"] /100
             elif "kWh_per_annum" in project_dict["Appliances"][appliancename]:
                 #standard use is the number of cycles per annum dictated by EU standard for energy label
-                kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_100cycle"]\
+                kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_annum"]\
                             /project_dict["Appliances"][appliancename]["standard_use"]
             else:
                 continue
@@ -978,8 +980,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
                 "time_series_step": 1,
                 #engine applies gains fraction, dont preapply it
                 "gains_fraction": app.gains_frac,
-                #TODO - Schedule and Events are both specifying the same thing - the engine does not
-                #accept gains as an event schedule
+                #TODO - remove schedule?
                 "schedule": {
                     #watts
                     "main": app.flatschedule
@@ -994,7 +995,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
                 annualkWh = project_dict["Appliances"][appliancename]["kWh_per_annum"]
             else:
                 continue
-
+            #todo - check normalisation of flat profile here?
+            #todo - should multiply by util unit here?
             flatschedule = [W_per_kW /days_per_year * frac * annualkWh for frac in flatEFUSprofile]
             gains_scheds.update({appliancename:flatschedule})
             project_dict['ApplianceGains'][appliancename] = {
