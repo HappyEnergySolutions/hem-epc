@@ -59,7 +59,7 @@ Table 1 Description of {key:value} pairs available to describe the different var
 |User defined package name | Takes a list of JSON filenames found at location path_to_packages/[user defined package name]/<br>With this input, the user may edit any component of the JSON file that is not a wrapper-related input.<br>For example, if the user wishes to test different sizes of hot water cylinders, the user may create a package named “cylinder_sizes” and create JSON snipets for the different sizes to test for example 150L.json and 300L.json which will overwrite the relevant component of the base input JSON file. And call upon these packages in the configuration file as follows:<br>“cylinder_sizes”: [“150L”,”300L”]<br>Note 1 below applies. |
 
 
-# Note 1
+## Note 1
 JSON packages must be set up to match the structure of the base_json file. 
 For example, given the fictional base_json file structure below:
 {
@@ -79,7 +79,7 @@ If the user wished to create JSON packages to edit “variable a”, the JSON pa
 This is to allow packages to get merged smoothly with the base JSON.
 Important to note that packages must be designed to work with the base JSON. There are numerous cross-references in input JSON files, and these must be coherent between all packages. For example zone name references must remain the same across all packages. The concept applies to heating and cooling system names, heat source names etc. 
 
-# Note 2
+## Note 2
 List of wrapper inputs:
 	NumberOfBedRooms
 	NumberOfWetRooms
@@ -88,7 +88,7 @@ List of wrapper inputs:
 	build_type
 
 
-# Note 3
+## Note 3
 Table 2 below describes the structure of a simplified fabric JSON.
 For definition of each variables, please refer to the HEM module building_elements.py.
 
@@ -115,14 +115,14 @@ For example if the user wishes to test windows, the user should create JSON pack
 Note internal walls and walls adjacent to unheated zones not editable via the simplified_fabric package currently.
 
 
-## Documentation requirements
+# Documentation requirements
 
 Each configuration JSON file must be accompanied by a .md file to describe the purpose of the set of tests. See example provided at example/example_config.json and example/example_config.md
 Each JSON file package must be accompanied by a .md file of the same name structured as follows:
 Filename, short description of its purpose, include the source is relevant. See example at example/example_packages/base_json/ESPr_DE.json and example/example_packages/base_json/ESPr_DE.md
 
 
-## Outputs
+# Outputs
 
 A results folder will be created in the same location as the configuration file. The folder has the same name as the configuration file with the suffix __results. This folder collects all outputs for a given configuration file.
 The script will create input JSON files for every possible configurations. The JSON files will be named with the high-level name for a set of tests (provided at highest level of the configuration file) and each configuration will be identified with a unique id, which counts the configurations starting from 0.
@@ -135,7 +135,7 @@ A summary CSV file also gets created to allow to easily identify each configurat
 |Other package |Text snippet from the relevant package JSON file’s accompanying .md file.|||
 
 s
-## post-processing scripts
+# post-processing scripts
 
 If the batch_tool is run with the flag –QA-post-processing, the outputs get formatted into a CSV file ready for copy-pasting into the phase 1 sensitivity analysis spreadsheet created by the HEM QA team.
 
