@@ -82,7 +82,7 @@ class TestElectricBattery(unittest.TestCase):
             )
                 
         """ Create ElectricBattery object to be tested """
-        self.elec_battery = ElectricBattery(2000, 0.8, 3, 0.001, 1.5, 1.5, "outside", self.simtime, self.__external_conditions)
+        self.elec_battery = ElectricBattery(2, 0.8, 3, 0.001, 1.5, 1.5, "outside", self.simtime, self.__external_conditions)
 
     def test_charge_discharge_battery(self):
         """ Test the charge_discharge_battery function including for
@@ -90,28 +90,28 @@ class TestElectricBattery(unittest.TestCase):
         """
         #Supply to battery exceeds limit
         self.assertAlmostEqual(
-            self.elec_battery.charge_discharge_battery(-1000000),
-            -2000/(0.8**0.5),
+            self.elec_battery.charge_discharge_battery(-1000),
+            -0.66,
             msg = "Test failed: Supply to battery exceeds limit",
             )
 
         #Demand on battery exceeds limit
         self.assertAlmostEqual(
-            self.elec_battery.charge_discharge_battery(100000000),
-            2000*(0.8**0.5),
+            self.elec_battery.charge_discharge_battery(1000),
+            0.528,
             msg = "Test failed: Demand on battery exceeds limit",
             )
 
         #Normal charge
         self.assertAlmostEqual(
-            self.elec_battery.charge_discharge_battery(-200),
-            -200,
+            self.elec_battery.charge_discharge_battery(-0.2),
+            -0.088,
             msg = "Test failed: Normal charge",
             )
 
         #Normal discharge
         self.assertAlmostEqual(
-            self.elec_battery.charge_discharge_battery(100),
-            100,
+            self.elec_battery.charge_discharge_battery(0.1),
+            0.044,
             msg = "Test failed: Normal discharge",
             )
