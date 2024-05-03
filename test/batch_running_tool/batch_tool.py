@@ -265,7 +265,7 @@ def collect_summary(packages_folder_path, run):
     return summary
 
 
-def create_json(run, packages_folder_path, filepath):
+def create_json(run, packages_folder_path, filepath, debug_JSONs):
     '''
     Create JSON input file for a single run
     
@@ -409,6 +409,15 @@ def create_json(run, packages_folder_path, filepath):
             if dict is not None:
                 merge_dicts(project_dict, dict)
     
+    #if debug-JSONs flag is True, reduce the number of timesteps to 10.
+    if debug_JSONs:
+        project_dict['SimulationTime']['end'] = 10
+        #remove hot water events as schedule crashes if start of hot water event
+        #is greater then simulation time end.
+        for outlet_type, outlets in project_dict['Events'].items():
+            for outlet, events_list in outlets.items():
+                outlets[outlet] = []
+    
     with open(filepath, 'w') as json_file:
         json.dump(project_dict, json_file, sort_keys=True, indent=4)
 
@@ -417,7 +426,8 @@ def process_config(config_filepath,
                    packages_folder_path,
                    results_path,
                    external_conditions_dict,
-                   variations_only
+                   variations_only,
+                   debug_JSONs
                    ):
     '''
     Creates test variations described in a config file and runs them through hem.
@@ -452,7 +462,7 @@ def process_config(config_filepath,
             summary[f_name] = collect_summary(packages_folder_path, run)
             
             filepath = os.path.join(results_path, f"{f_name}.json")
-            create_json(run, packages_folder_path, filepath)
+            create_json(run, packages_folder_path, filepath, debug_JSONs)
             config_count += 1
             
             #wrappers are be specified in flags,
@@ -521,6 +531,12 @@ if __name__ == '__main__':
         default=False,
         help='formats outputs in QA spreadsheet format',
         )
+    parser.add_argument(
+        '--debug-JSONs',
+        action='store_true',
+        default=False,
+        help='This flag allows to run the JSON configurations for 10 timesteps, to help debugging faulty packages.',
+        )
     #TODO allow user to specify an output path
     #TODO for compatibility with git add __results to results filepath
     cli_args = parser.parse_args()
@@ -530,6 +546,7 @@ if __name__ == '__main__':
     epw_filename = cli_args.epw_file
     cibse_weather_filename = cli_args.CIBSE_weather_file
     variations_only = cli_args.json_variations_only
+    debug_JSONs = cli_args.debug_JSONs
     
     if epw_filename is not None:
         external_conditions_dict = weather_data_to_dict(epw_filename)
@@ -555,7 +572,8 @@ if __name__ == '__main__':
                    packages_folder_path,
                    results_path,
                    external_conditions_dict,
-                   variations_only
+                   variations_only,
+                   debug_JSONs
                    )
     
     if cli_args.QA_output_format:
