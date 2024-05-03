@@ -52,6 +52,10 @@ def apply_fhs_preprocessing(project_dict):
         for row in appfilereader:
             for key in row.keys():
                 appliance_propensities[key].append(float(row[key]))
+        #normalise appliance propensities, but not occupancy
+        for key in list(appliance_propensities.keys())[2:]:
+            sumcol = sum(appliance_propensities[key])
+            appliance_propensities[key] = [ x / sumcol for x in appliance_propensities[key]]
     
     project_dict['SimulationTime']["start"] = simtime_start
     project_dict['SimulationTime']["end"] = simtime_end

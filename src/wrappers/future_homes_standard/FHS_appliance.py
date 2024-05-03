@@ -30,11 +30,11 @@ class FHS_appliance:
             self.gains_frac = gains_frac
             self.flatprofile = flatprofile
             self.eventlist, self.flatschedule = self.build_sched(flatprofile)
-            self.__total_power_supply = self.__total_power_supply()
             
             
         def build_sched(self, flatprofile):
             appliance_rng = np.random.default_rng(seed = [self.seed + x for x in range(len(flatprofile) + math.ceil(self.annual_expected_uses))])
+            #todo - this logic assumes the profile is normalised to sum to 1 per day    
             events = appliance_rng.poisson([(x * self.annual_expected_uses / days_per_year) for x in flatprofile], len(flatprofile))
             num_events = sum(events)
             eventsizedeviations = appliance_rng.normal(0, self.duration_std_dev, num_events)
@@ -75,40 +75,3 @@ class FHS_appliance:
             
             return eventlist, sched
         
-        def __total_power_supply(self):
-            #initialize list with standby power on all timesteps
-            total_power_supply = [self.__standby_W for x in range(len(self.flatprofile))]
-            #todo - this loop could be adapted to only add events within a particular window
-            #in order to implement load shifting
-            #we need an time series telling us the peak hours (ie 7 hour tariff?)
-            #and to be aware of the other demand present in the dwelling at a given timestep
-            #and then if the demand of a particular appliance event would put us over a limit, shift the load?
-            
-            
-            
-            for eventdict in self.eventlist:
-                self.event_to_schedule(eventdict, total_power_supply)
-            return total_power_supply
-        
-        def event_to_schedule(self, eventdict, total_power_supply, start_shift = 0):
-            
-            self.__time_series_step = 365 * 24 / len(self.flatprofile)
-            demand_W_event = eventdict["demand_W"]
-            start = eventdict["start"] + start_shift
-            duration = eventdict["duration"]
-            startoffset = start % self.__time_series_step
-            
-            #if the event overruns the end of the timestep it starts in,
-            #power needs to be allocated to two (or more) timesteps
-            #according to the length of time within each timestep the appliance is being used for
-            integralx = 0.0
-            while integralx < duration:
-                segment = min(self.__time_series_step - startoffset, duration - integralx)
-                idx = math.floor((start + integralx) 
-                             / self.__time_series_step)\
-                            % len(total_power_supply)
-                #subtract standby power from the added event power
-                #as it is already accounted for when the list is initialised
-                total_power_supply[idx] += (demand_W_event - self.__standby_power) * segment
-                integralx += segment
-            
