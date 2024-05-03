@@ -48,8 +48,8 @@ def create_statistical_tests_dfs(folderpath, months=12, ts_in_week=336):
     metrics of the statistical analysis script.
 
     Args:
-        folderpath - folder path to the input JSON and results folder created
-                     via the batch_tool script.
+        folderpath - path to the folder holding the input JSON and results
+                     created via the batch_tool script.
         months - number of months needed for monthly average air temp
     """
     annual_mi, month_mi, week_mi, zone_mi = \
@@ -72,8 +72,8 @@ def create_statistical_tests_df_columns(folderpath, months=12):
     data for relevant key metrics of the statistical analysis script.
 
     Args:
-        folderpath - folder path to the input JSON and results folder created
-                     via the batch_tool script.
+        folderpath - path to the folder holding the input JSON and results
+                     created via the batch_tool script.
         months - number of months needed for monthly average air temp
     """
 
@@ -115,8 +115,8 @@ def create_statistical_tests_arrays(annual_mi, week_mi, month_mi, zone_mi, ts_in
     the statistical analysis script.
 
     Args:
-        folderpath - folder path to the input JSON and results folder created
-                     via the batch_tool script.
+        folderpath - path to the folder holding the input JSON and results
+                     created via the batch_tool script.
         months - number of months needed for monthly average air temp
     """
     annual_arr = np.full(annual_mi.shape, fill_value=np.nan)
@@ -189,8 +189,8 @@ def statistical_tests_raw_data_df(folderpath):
     to perform statistical analysis.
 
     Args:
-        folderpath - folder path to the input JSON and results folder created
-                     via the batch_tool script.
+        folderpath - path to the folder holding the input JSON and results
+                     created via the batch_tool script.
     '''
     idx = pd.IndexSlice
     statistical_df_vars = get_statistical_df_vars(folderpath=folderpath, months=12)
@@ -247,8 +247,8 @@ def statistical_tests_raw_data_df(folderpath):
     return annual_df, monthly_df, week_df, zone_df
 
 
-def get_run_comparison_pairs(config_dict):
-    '''
+def get_run_comparison_pairs(folderpath):
+    """
     Creates a list of test run pairs to perform statistical analysis.
     It will compare two runs of same variation code
     for example, if the config is set up as:
@@ -261,20 +261,14 @@ def get_run_comparison_pairs(config_dict):
     in an order that is coherent for all runs.
 
     Args:
-        config_dict - dictionary created from batch_tool input
-                      configuration JSON file.
-        raw_data_df - dataframe holding output data for
-                      relevant metrics from each test run.
+        folderpath - path to the folder holding the input JSON and results
+                     created via the batch_tool script.
 
     Returns:
         row_pairs - list of test run pairs
-    '''
-    # TODO the pairing of runs for the statistical analysis
-    # was designed for the zone tests. We should think of other
-    # combinations we may want in future and set them up as optional flags.
-    row_pairs = []
-    run_names = [run_name for run_name in config_dict.keys()]
-    row_pairs = list(permutations(run_names))
+    """
+    run_ids = [f.split('.')[0] for f in os.listdir(folderpath) if f.endswith('.json')]
+    row_pairs = list(combinations(run_ids, 2))
     return row_pairs
 
 
@@ -378,11 +372,7 @@ def statistical_analysis(folderpath,
                       configuration JSON file.
     """
     annual_df, month_df, week_df, zone_df = statistical_tests_raw_data_df(folderpath)
-    # Define the column pairs to compare
-    # raw_data_df = pd.DataFrame(data = [["DE_SH_bi_z1_21_z2_off_0", 1,3],["DE_SH_bi_z1_21_z2_16_0",2,4]],
-    #                            columns=['RunID', 'A', 'B'])
-    # row_pairs = get_row_pairs(config_dict, raw_data_df)
-    row_pairs = get_run_comparison_pairs(config_dict=config_dict)
+    row_pairs = get_run_comparison_pairs(folderpath=folderpath)
 
     annual_stat_analysis_df = populate_statistical_tests_df(annual_df, row_pairs)
     month_stat_analysis_df = populate_statistical_tests_df(month_df, row_pairs)
@@ -390,15 +380,13 @@ def statistical_analysis(folderpath,
     zone_stat_analysis_df = populate_statistical_tests_df(zone_df, row_pairs)
 
     # saved transposed dfs to CSV
-
     annual_stat_analysis_df.T.to_csv(folderpath+'/annual_statistical_results.csv')
     month_stat_analysis_df.T.to_csv(folderpath+'/month_statistical_results.csv')
     week_stat_analysis_df.T.to_csv(folderpath+'/week_statistical_results.csv')
     zone_stat_analysis_df.T.to_csv(folderpath+'/zone_statistical_results.csv')
 
-    # write full results data frame to csv
-    # temp_df = create_statistical_tests_df(folderpath)
-    # columns_order = temp_df.columns.tolist()
-    # raw_data_df = raw_data_df.reindex(columns=columns_order)
-    # data_frame_csv = raw_data_df.transpose()
-    # data_frame_csv.to_csv(os.path.join(folderpath, 'statistical_raw_dataframe.csv'))
+    # write raw results to csv
+    annual_df.to_csv(folderpath + 'annual_statistical_raw_dataframe.csv')
+    month_df.to_csv(folderpath + 'month_statistical_raw_dataframe.csv')
+    week_df.to_csv(folderpath + 'week_statistical_raw_dataframe.csv')
+    zone_df.to_csv(folderpath + 'zone_statistical_raw_dataframe.csv')
