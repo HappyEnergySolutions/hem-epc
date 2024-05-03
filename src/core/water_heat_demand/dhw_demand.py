@@ -115,96 +115,120 @@ class DHWDemand:
         for name, data in hw_pipework_dict.items():
             self.__hw_distribution_pipework[name] = dict_to_water_distribution_system(name, data)
 
-    def hot_water_demand(self, t_idx):
+    def hot_water_demand(self, t_idx, temp_hot_water):
         """ Calculate the hot water demand for the current timestep
 
         Arguments:
         t_idx -- timestep index/count
         """
         hw_demand_vol = 0.0
+        hw_demand_vol_target = {}
         hw_energy_demand = 0.0
         hw_duration = 0.0
         all_events = 0.0
         vol_hot_water_equiv_elec_shower = 0.0
 
-        for name, shower in self.__showers.items():
-            # Get all shower use events for the current timestep
-            usage_events = self.__event_schedules['Shower'][name][t_idx]
-            the_cold_water_temp = shower.get_cold_water_source()
-            cold_water_temperature = the_cold_water_temp.temperature()
+        """
+        Events have been organised now so that they are structured by timple step t_idx and 
+        sorted for each time step from start to end. 
+        """
+        # TODO No overlapping is currently considered in terms of interaction with hot water
+        #      source (tank). The first event that starts is Served before the second event 
+        #      is considered even if this starts before the previous event has finished.
+        
+        usage_events = self.__event_schedules[t_idx]
 
-            # If shower is used in the current timestep, get details of use
-            # and calculate HW demand from shower
+        if usage_events is not None:
+            for event in usage_events:
+                if event['type'] == "Shower":
+                    for name, shower in self.__showers.items():
+                        if name is event['name']:
+                            # If shower is used in the current timestep, get details of use
+                            # and calculate HW demand from shower
+                            the_cold_water_temp = shower.get_cold_water_source()
+                            cold_water_temperature = the_cold_water_temp.temperature()
 
-            # TODO revisit structure and eliminate the branch on the type
-            if usage_events is not None:
-                for event in usage_events:
-                    shower_temp = event['temperature']
-                    shower_duration = event['duration']
-                    hw_demand_i = shower.hot_water_demand(shower_temp, shower_duration)
-                    if not isinstance(shower, InstantElecShower):
-                        # don't add hw demand and pipework loss from electric shower
-                        hw_demand_vol += hw_demand_i
-                        hw_energy_demand += misc.water_demand_to_kWh(
-                            hw_demand_i,
-                            shower.get_temp_hot(),
-                            cold_water_temperature
-                            )
-                        hw_duration += event['duration'] # shower minutes duration
-                        all_events += 1
-                    else:
-                        # If electric shower, function returns equivalent
-                        # amount of hot water for internal gains calculation
-                        vol_hot_water_equiv_elec_shower += hw_demand_i
+                            shower_temp = event['temperature']
+                            shower_duration = event['duration']
 
-        for name, other in self.__other_hw_users.items():
-            # Get all other use events for the current timestep
-            usage_events = self.__event_schedules['Other'][name][t_idx]
-            the_cold_water_temp = other.get_cold_water_source()
-            cold_water_temperature = the_cold_water_temp.temperature()
-            
-            # If other is used in the current timestep, get details of use
-            # and calculate HW demand from other
-            if usage_events is not None:
-                for event in usage_events:
-                    other_temp = event['temperature']
-                    other_duration = event['duration']
-                    hw_demand_vol += other.hot_water_demand(other_temp, other_duration)
-                    hw_energy_demand += misc.water_demand_to_kWh(
-                        other.hot_water_demand(other_temp, other_duration),
-                        other.get_temp_hot(),
-                        cold_water_temperature
-                        )
-                    hw_duration += event['duration'] # other minutes duration
-                    all_events += 1
+                            hw_demand_i, hw_demand_target_i = shower.hot_water_demand(shower_temp, temp_hot_water, shower_duration)
+
+                            if not isinstance(shower, InstantElecShower):
+                                # don't add hw demand and pipework loss from electric shower
+                                hw_demand_vol += hw_demand_i
+                                hw_energy_demand += misc.water_demand_to_kWh(
+                                    hw_demand_i,
+                                    temp_hot_water,
+                                    cold_water_temperature
+                                    )
+                                hw_duration += event['duration'] # shower minutes duration
+                                all_events += 1
+                                if shower_temp in hw_demand_vol_target:
+                                    hw_demand_vol_target[shower_temp][1] += hw_demand_target_i
+                                else:
+                                    hw_demand_vol_target[shower_temp] = [shower_temp, hw_demand_target_i]
+                            else:
+                                # If electric shower, function returns equivalent
+                                # amount of hot water for internal gains calculation
+                                vol_hot_water_equiv_elec_shower += hw_demand_i
+                            
+                elif event['type'] == "Other":
+                    for name, other in self.__other_hw_users.items():
+                        if name is event['name']:
+                            # If shower is used in the current timestep, get details of use
+                            # and calculate HW demand from shower
+                            the_cold_water_temp = other.get_cold_water_source()
+                            cold_water_temperature = the_cold_water_temp.temperature()
+
+                            other_temp = event['temperature']
+                            other_duration = event['duration']
+                            hw_demand_i, hw_demand_target_i = other.hot_water_demand(other_temp, temp_hot_water, other_duration)
+                            if other_temp in hw_demand_vol_target:
+                                hw_demand_vol_target[other_temp][1] += hw_demand_target_i
+                            else:
+                                hw_demand_vol_target[other_temp] = [other_temp, hw_demand_target_i]
+                                
+                            hw_demand_vol += hw_demand_i
+                            # Check if it makes sense to call again the hot_water_demand function instead of sending hw_demand_i previously calculated
+                            # other.hot_water_demand(other_temp, temp_hot_water, other_duration)[0],
+                            hw_energy_demand += misc.water_demand_to_kWh(
+                                hw_demand_i,
+                                temp_hot_water,
+                                cold_water_temperature
+                                )
+                            hw_duration += event['duration'] # other minutes duration
+                            all_events += 1
                     
+                elif event['type'] == "Bath":
+                    for name, bath in self.__baths.items():
+                        if name is event['name']:
+                            # If shower is used in the current timestep, get details of use
+                            # and calculate HW demand from shower
+                            the_cold_water_temp = bath.get_cold_water_source()
+                            cold_water_temperature = the_cold_water_temp.temperature()
 
-        for name, bath in self.__baths.items():
-            # Get all bath use events for the current timestep
-            usage_events = self.__event_schedules['Bath'][name][t_idx]
-            the_cold_water_temp = bath.get_cold_water_source()
-            cold_water_temperature = the_cold_water_temp.temperature()
+                            # Assume flow rate for bath event is the same as other hot water events
+                            peak_flowrate = bath.get_flowrate()
+                            bath_temp = event['temperature']
+                            hw_demand_i, hw_demand_target_i = bath.hot_water_demand(bath_temp, temp_hot_water)
+                            if bath_temp in hw_demand_vol_target:
+                                hw_demand_vol_target[bath_temp][1] += hw_demand_target_i
+                            else:
+                                hw_demand_vol_target[bath_temp] = [bath_temp, hw_demand_target_i]
 
-            # Assume flow rate for bath event is the same as other hot water events
-            peak_flowrate = bath.get_flowrate()
-
-            # If bath is used in the current timestep, get details of use
-            # and calculate HW demand from bath
-            # Note that bath size is the total water used per bath, not the total capacity of the bath
-            if usage_events is not None:
-                for event in usage_events:
-                    bath_temp = event['temperature']
-                    hw_demand_vol += bath.hot_water_demand(bath_temp)
-                    # litres bath  / litres per minute flowrate = minutes
-                    bath_duration = bath.get_size() / peak_flowrate
-                    hw_energy_demand += misc.water_demand_to_kWh(
-                        bath.hot_water_demand(bath_temp),
-                        bath.get_temp_hot(),
-                        cold_water_temperature
-                        )
-                    hw_duration += bath_duration
-                    all_events += 1
-
+                            hw_demand_vol += hw_demand_i
+                            # litres bath  / litres per minute flowrate = minutes
+                            bath_duration = bath.get_size() / peak_flowrate
+                            # Check if it makes sense to call again the hot_water_demand function instead of sending hw_demand_i previously calculated
+                            # bath.hot_water_demand(bath_temp, temp_hot_water)[0],
+                            hw_energy_demand += misc.water_demand_to_kWh(
+                                hw_demand_i,
+                                temp_hot_water,
+                                cold_water_temperature
+                                )
+                            hw_duration += bath_duration
+                            all_events += 1
+                            
         hw_vol_at_tapping_points = hw_demand_vol + vol_hot_water_equiv_elec_shower
 
         if self.__hw_distribution_pipework:
@@ -213,6 +237,10 @@ class DHWDemand:
                 + self.__hw_distribution_pipework['external'].volume_litres()
             hw_demand_vol += all_events * vol_hot_water_left_in_pipework
 
+        if hw_demand_vol > 0.0:
+            hw_demand_vol_target['temp_hot_water'] = [temp_hot_water, hw_demand_vol]
+        
+        #print(hw_demand_vol_target)
         # Return:
         # - litres hot water per timestep (demand on hw system)
         # - litres hot water per timestep (output at tapping points)
@@ -221,6 +249,7 @@ class DHWDemand:
         # - hot water energy demand (kWh)
         return \
             hw_demand_vol, \
+            hw_demand_vol_target, \
             hw_vol_at_tapping_points, \
             hw_duration, \
             all_events, \

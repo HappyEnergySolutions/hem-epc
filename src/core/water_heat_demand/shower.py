@@ -25,15 +25,15 @@ class MixerShower:
         self.__flowrate          = flowrate
         self.__cold_water_source = cold_water_source
         self.__wwhrs = wwhrs
-        self.__temp_hot  = 52.0 # TODO Get hot temp from somewhere rather than hard-coding
+        #self.__temp_hot  = 52.0 # TODO Get hot temp from somewhere rather than hard-coding
 
     def get_cold_water_source(self):
         return(self.__cold_water_source)
     
-    def get_temp_hot(self):
-        return(self.__temp_hot)
+    #def get_temp_hot(self):
+    #    return(self.__temp_hot)
         
-    def hot_water_demand(self, temp_target, total_shower_duration):
+    def hot_water_demand(self, temp_target, temp_hot_water, total_shower_duration):
         """ Calculate volume of hot water required
 
         (and volume of warm water draining to WWHRS, if applicable)
@@ -48,7 +48,7 @@ class MixerShower:
         # TODO Account for behavioural variation factor fbeh
         vol_warm_water = self.__flowrate * total_shower_duration
         # ^^^ litres = litres/minute * minutes
-        vol_hot_water  = vol_warm_water * frac_hot_water(temp_target, self.__temp_hot, temp_cold)
+        vol_hot_water  = vol_warm_water * frac_hot_water(temp_target, temp_hot_water, temp_cold)
         # first calculate the volume of hot water needed if heating from cold water source
 
         if self.__wwhrs is not None:
@@ -64,7 +64,7 @@ class MixerShower:
 
             if isinstance(self.__wwhrs, wwhrs.WWHRS_InstantaneousSystemB): # just returns hot water to the shower
                 # return the required volume of hot water once the recovered heat has been accounted for.
-                vol_hot_water  = vol_warm_water * frac_hot_water(temp_target, self.__temp_hot, wwhrs_return_temperature)
+                vol_hot_water  = vol_warm_water * frac_hot_water(temp_target, temp_hot_water, wwhrs_return_temperature)
 
             elif isinstance(self.__wwhrs, wwhrs.WWHRS_InstantaneousSystemC): # just returns hot water to the hot water source
                 # Set the actual return temperature given the temperature and flowrate of the waste water.
@@ -75,9 +75,9 @@ class MixerShower:
                 self.__wwhrs.set_temperature_for_return(wwhrs_return_temperature)
                 
                 # return the required volume of hot water once the recovered heat has been accounted for.
-                vol_hot_water  = vol_warm_water * frac_hot_water(temp_target, self.__temp_hot, wwhrs_return_temperature)
+                vol_hot_water  = vol_warm_water * frac_hot_water(temp_target, temp_hot_water, wwhrs_return_temperature)
 
-        return vol_hot_water
+        return vol_hot_water, vol_warm_water
 
 
 class InstantElecShower:
@@ -107,7 +107,7 @@ class InstantElecShower:
     def get_cold_water_source(self):
         return(self.__cold_water_source)
 
-    def hot_water_demand(self, temp_target, total_shower_duration):
+    def hot_water_demand(self, temp_target, temp_hot_water, total_shower_duration):
         """ Calculate electrical energy required
 
         (and volume of warm water draining to WWHRS, if applicable)
@@ -124,9 +124,9 @@ class InstantElecShower:
         # ^^^ kWh = kW * hours
         vol_warm_water = elec_demand \
                        / WATER.volumetric_energy_content_kWh_per_litre(temp_target, temp_cold)
-        temp_hot = 52.0 # TODO Define this centrally rather than hard-coding
+        #temp_hot = 52.0 # TODO Define this centrally rather than hard-coding
         vol_hot_water_equiv \
-            = vol_warm_water * frac_hot_water(temp_target, temp_hot, temp_cold)
+            = vol_warm_water * frac_hot_water(temp_target, temp_hot_water, temp_cold)
 
         self.__elec_supply_conn.demand_energy(elec_demand)
 
@@ -137,7 +137,7 @@ class InstantElecShower:
         #      find a way to do this that preserves the same interface between
         #      shower types, but at the time of writing the code that calls this
         #      function handles shower types differently anyway.
-        return vol_hot_water_equiv
+        return vol_hot_water_equiv, vol_warm_water
         # TODO Should this return hot water demand or send message to HW system?
         #      The latter would allow for different showers to be connected to
         #      different HW systems, but complicates the implementation of the

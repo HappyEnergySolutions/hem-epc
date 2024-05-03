@@ -699,7 +699,8 @@ def edit_bath_shower_other(project_dict, cold_water_source):
         notional_shower_name: {
             "ColdWaterSource": cold_water_source,
             "flowrate": 8,
-            "type": "MixerShower"
+            "type": "MixerShower",
+            "temp_hot_water": 41
         }
     }
 
@@ -798,15 +799,16 @@ def calc_daily_hw_demand(proj_dict, TFA, cold_water_source_name):
         ('Shower', notional_shower_name),
         ('Bath', notional_bath_name),
         ('Other', notional_other_hw_name),
-        )
-    event_schedules = {
-        event_type: {
-            event_name:
-            expand_events(proj_dict['Events'][event_type][event_name], sim_timestep, tot_timesteps)
-        }
-        for event_type, event_name in event_types_names_list
-    }
-
+    )
+    
+    # Initialize a single schedule dictionary
+    event_schedules = {t_idx: None for t_idx in range(tot_timesteps)}
+    
+    # Populate the event_schedules dictionary using the modified expand_events function
+    for event_type, event_name in event_types_names_list:
+        event_data = proj_dict['Events'][event_type][event_name]
+        event_schedules = expand_events(event_data, sim_timestep, tot_timesteps, event_name, event_type, event_schedules)
+    
     # Create DHWDemand object
     dhw_demand = DHWDemand(
         proj_dict['HotWaterDemand']['Shower'],

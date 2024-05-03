@@ -80,9 +80,18 @@ class HeatNetworkServiceWaterDirect(HeatNetworkService):
     def get_cold_water_source(self):
         return self.__cold_feed
 
-    def demand_hot_water(self, volume_demanded):
+    def get_temp_hot_water(self):
+        return self.__temp_hot_water
+
+    def demand_hot_water(self, volume_demanded_target):
         """ Demand energy for hot water (in kWh) from the heat network """
         # Calculate energy needed to meet hot water demand
+        if 'temp_hot_water' in volume_demanded_target:
+            volume_demanded = volume_demanded_target['temp_hot_water'][1]
+        else:
+            volume_demanded = 0.0
+
+        
         energy_content_kWh_per_litre = WATER.volumetric_energy_content_kWh_per_litre(
             self.__temp_hot_water,
             self.__cold_feed.temperature()

@@ -326,18 +326,25 @@ class Project:
         else:
             self.__wwhrs = None
 
-        def dict_to_event_schedules(data):
+        def dict_to_event_schedules(data, name, event_type, existing_schedule):
             """ Process list of events (for hot water draw-offs, appliance use etc.) """
             sim_timestep = self.__simtime.timestep()
             tot_timesteps = self.__simtime.total_steps()
-            return expand_events(data, sim_timestep, tot_timesteps)
+            
+            # Initialise schedule of events with no events taking place if no existing schedule is provided
+            if existing_schedule is None:
+                schedule = {t_idx: None for t_idx in range(tot_timesteps)}
+            else:
+                schedule = existing_schedule
+            
+            return expand_events(data, sim_timestep, tot_timesteps, name, event_type, schedule)
 
-        self.__event_schedules = {}
+        self.__event_schedules = None
         for sched_type, schedules in proj_dict['Events'].items():
-            if sched_type not in self.__event_schedules:
-                self.__event_schedules[sched_type] = {}
             for name, data in schedules.items():
-                self.__event_schedules[sched_type][name] = dict_to_event_schedules(data)
+                self.__event_schedules = dict_to_event_schedules(data, name, sched_type, self.__event_schedules)
+                #print(self.__event_schedules)
+                #input("hit it")
 
         # TODO - this assumes there is only one hot water source, and if any
         # hot water source is point of use, they all are. In future, allow more
@@ -1040,7 +1047,7 @@ class Project:
                 hw_source = self.__heat_sources_wet[data['HeatSourceWet']].create_service_hot_water_combi(
                     data,
                     energy_supply_conn_name,
-                    60, # TODO Remove hard-coding of HW temp
+                    data['setpoint_temp'], # 60 TODO Remove hard-coding of HW temp
                     cold_water_source
                     )
             elif hw_source_type == 'PointOfUse':
@@ -1055,7 +1062,8 @@ class Project:
                     data['efficiency'],
                     energy_supply_conn,
                     self.__simtime,
-                    cold_water_source
+                    cold_water_source,
+                    data['setpoint_temp']
                 )
             elif hw_source_type == 'HIU':
                 energy_supply_conn_name = data['HeatSourceWet'] + '_water_heating'
@@ -1063,7 +1071,7 @@ class Project:
                 cold_water_source = self.__cold_water_sources[data['ColdWaterSource']]
                 hw_source = self.__heat_sources_wet[data['HeatSourceWet']].create_service_hot_water_direct(
                     energy_supply_conn_name,
-                    60, # TODO Remove hard-coding of HW temp
+                    data['setpoint_temp'],  # 60 TODO Remove hard-coding of HW temp
                     cold_water_source,
                     )
             elif hw_source_type == 'HeatBattery':
@@ -2112,21 +2120,22 @@ class Project:
         # Loop over each timestep
         for t_idx, t_current, delta_t_h in self.__simtime:
             timestep_array.append(t_current)
-            hw_demand_vol, hw_vol_at_tapping_points, hw_duration, no_events, \
+            temp_hot_water = self.__hot_water_sources['hw cylinder'].get_temp_hot_water()
+            hw_demand_vol, hw_demand_vol_target, hw_vol_at_tapping_points, hw_duration, no_events, \
                 hw_energy_demand \
-                = self.__dhw_demand.hot_water_demand(t_idx)
+                = self.__dhw_demand.hot_water_demand(t_idx, temp_hot_water)
 
             # Convert from litres to kWh
             cold_water_source = self.__hot_water_sources['hw cylinder'].get_cold_water_source()
             cold_water_temperature = cold_water_source.temperature()
             hw_energy_demand_incl_pipework_loss = misc.water_demand_to_kWh(
-                hw_demand_vol,
-                52.0, # Assumed hot water temperature. TODO Need to define/calculate this centrally.
+                hw_demand_vol, # it could be hw_demand_vol or hw_demand_vol_target['temp_heat_source'][1] if it was populated
+                temp_hot_water, #52.0, # Assumed hot water temperature. TODO Need to define/calculate this centrally.
                 cold_water_temperature,
                 )
 
             hw_energy_output \
-                = self.__hot_water_sources['hw cylinder'].demand_hot_water(hw_demand_vol)
+                    = self.__hot_water_sources['hw cylinder'].demand_hot_water(hw_demand_vol_target)
             # TODO Remove hard-coding of hot water source name
             # TODO Reporting of the hot water energy output assumes that there
             #      is only one water heating system. If the model changes in

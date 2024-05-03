@@ -1029,7 +1029,9 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
         sys.exit("Exited: invalid flow rate")    
     
     #temperature of mixed hot water for event
-    event_temperature = 41.0
+    event_temperature_showers = 41.0
+    event_temperature_bath = 41.0
+    event_temperature_others = 41.0
     HW_temperature = 52.0
     mean_feedtemp = sum(cold_water_feed_temps) / len(cold_water_feed_temps)
     mean_delta_T = HW_temperature - mean_feedtemp
@@ -1081,7 +1083,7 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
     
     HW_event_aa = HW_event_adjust_allocate(project_dict,
                      FHW,
-                     event_temperature, 
+                     event_temperature_others, 
                      HW_temperature, 
                      cold_water_feed_temps,
                      partGbonus
@@ -1113,11 +1115,25 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
                                                            "eventstart": eventstart,
                                                            "eventend": eventstart + duration / 60.0})
                 
-            project_dict["Events"][eventtype][name].append(
-                {"start": eventstart,
-                "duration": duration, 
-                "temperature": event_temperature}
-                )
+            if event["type"].find("shower")!=-1:
+                project_dict["Events"][eventtype][name].append(
+                    {"start": eventstart,
+                    "duration": duration, 
+                    "temperature": event_temperature_showers}
+                    )
+            elif event["type"].find("bath")!=-1:
+                project_dict["Events"][eventtype][name].append(
+                    {"start": eventstart,
+                    "duration": duration, 
+                    "temperature": event_temperature_bath}
+                    )
+            else:
+                project_dict["Events"][eventtype][name].append(
+                    {"start": eventstart,
+                    "duration": duration, 
+                    "temperature": event_temperature_others}
+                    )
+    #print(project_dict["Events"])
 
 def create_window_opening_schedule(project_dict):
 
