@@ -750,10 +750,15 @@ class BuildingElementGround(BuildingElement):
         d_eq = total_equiv_thickness()
 
         def init_h_pli():
-            r_c = 1.0 / u_value
-            h_4 = 4.0 / r_c
-            h_3 = 2.0 / r_c
-            h_2 = 1.0 / (r_c / 4 + r_gr / 2)
+            """ BS EN ISO 52016:2017 states that the r_c (resistance including the 
+            effect of the ground) should be used in the equations below. However, 
+            this leads to double-counting of r_si, r_gr and r_vi as these are already 
+            accounted for separately, so we have used r_f (resistance of the floor 
+            construction only) here instead
+            """
+            h_4 = 4.0 / r_f
+            h_3 = 2.0 / r_f
+            h_2 = 1.0 / (r_f / 4 + r_gr / 2)
             h_1 = 2.0 / r_gr
             return [h_1, h_2, h_3, h_4]
 

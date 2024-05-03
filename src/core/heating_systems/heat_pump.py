@@ -858,7 +858,6 @@ class HeatPumpServiceWater(HeatPumpService):
             heat_pump,
             service_name,
             temp_hot_water,
-            temp_return_feed,
             temp_limit_upper,
             cold_feed,
             control=None,
@@ -877,26 +876,27 @@ class HeatPumpServiceWater(HeatPumpService):
 
         self.__temp_hot_water = Celcius2Kelvin(temp_hot_water)
         # TODO Should temp_return_feed be calculated per timestep?
-        self.__temp_return_feed = Celcius2Kelvin(temp_return_feed)
         self.__temp_limit_upper = Celcius2Kelvin(temp_limit_upper)
         self.__cold_feed = cold_feed
 
-    def energy_output_max(self):
+    def energy_output_max(self, temp_return):
         """ Calculate the maximum energy output of the HP, accounting for time
             spent on higher-priority services
         """
+        temp_return_K = Celcius2Kelvin(temp_return)
         if not self.is_on():
             return 0.0
 
         return self._HeatPumpService__hp._HeatPump__energy_output_max(
             self.__temp_hot_water,
-            self.__temp_return_feed,
+            temp_return_K,
             )
 
-    def demand_energy(self, energy_demand):
+    def demand_energy(self, energy_demand, temp_return):
         """ Demand energy (in kWh) from the heat pump """
         temp_cold_water = Celcius2Kelvin(self.__cold_feed.temperature())
-
+        temp_return_K = Celcius2Kelvin(temp_return)
+        
         service_on = self.is_on()
         if not service_on:
             energy_demand = 0.0
@@ -906,7 +906,7 @@ class HeatPumpServiceWater(HeatPumpService):
             ServiceType.WATER,
             energy_demand,
             self.__temp_hot_water,
-            self.__temp_return_feed,
+            temp_return_K,
             self.__temp_limit_upper,
             self.__TIME_CONSTANT_WATER,
             service_on,
@@ -1345,7 +1345,6 @@ class HeatPump:
             self,
             service_name,
             temp_hot_water,
-            temp_return_feed,
             temp_limit_upper,
             cold_feed,
             control=None,
@@ -1364,7 +1363,6 @@ class HeatPump:
             self,
             service_name,
             temp_hot_water,
-            temp_return_feed,
             temp_limit_upper,
             cold_feed,
             control,
@@ -2372,7 +2370,7 @@ class HeatPump_HWOnly:
 
         self.__efficiency = init_efficiency()
 
-    def demand_energy(self, energy_demand):
+    def demand_energy(self, energy_demand, temp_return):
         """ Demand energy (in kWh) from the heat pump """
         # Account for time control where present. If no control present, assume
         # system is always active (except for basic thermostatic control, which
@@ -2387,7 +2385,7 @@ class HeatPump_HWOnly:
         self.__energy_supply_conn.demand_energy(energy_required)
         return energy_supplied
 
-    def energy_output_max(self):
+    def energy_output_max(self, temp_return):
         """ Calculate the maximum energy output (in kWh) from the heater """
 
         # Account for time control where present. If no control present, assume
