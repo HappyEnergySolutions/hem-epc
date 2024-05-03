@@ -1,0 +1,23 @@
+{
+  "annual_map": {
+    "Annual_SH_Demand": "Space heat demand Total",
+    "Annual_HW_Demand": "Hot water energy demand",
+    "Annual_Ventilation_kWh": "Ventilation system",
+    "Annual_Lighting_kWh": "Lighting Energy Use",
+    "Annual_Pump/Fan_kWh": "Pumps and Fans Energy Use",
+    "Annual_PV_Generation": "PV Generation"
+  },
+  "month_map": {
+    "_Average_Air_Temp": "Internal air temp Average"
+  },
+  "week_map": {
+    "Average_Op_Temp": "Operative temp Average",
+    "Average_Air_Temp": "Internal air temp Average",
+    "Total_Heat_Output": "Space Heat Output",
+    "Total_Cooling_Output": "Space Cooling Output"
+  },
+  "zone_map": {
+    "Op_Temp": "Operative temp ",
+    "Air_Temp": "Internal air temp "
+  }
+}

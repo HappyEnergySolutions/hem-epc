@@ -162,7 +162,8 @@ def variable_maps(folderpath=None):
     """
     Create dictionaries that map raw data variable names to names used for
     statistics. This dictionary may be read from a JSON file, named
-    'statiscalvarmap.json' under the config directory.
+    'statisticalvarmap.json' under the results directory (example included under
+    /test/batch_running_tool/example/statisticalvarmap.json).
 
     Args:
         folderpath - path to the folder holding the input JSON, variable
