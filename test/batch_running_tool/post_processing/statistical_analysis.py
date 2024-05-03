@@ -403,7 +403,7 @@ def statistical_analysis(folderpath,
     zone_stat_analysis_df.T.to_csv(folderpath+'/zone_statistical_results.csv')
 
     # write raw results to csv
-    annual_df.to_csv(folderpath + 'annual_statistical_raw_dataframe.csv')
-    month_df.to_csv(folderpath + 'month_statistical_raw_dataframe.csv')
-    week_df.to_csv(folderpath + 'week_statistical_raw_dataframe.csv')
-    zone_df.to_csv(folderpath + 'zone_statistical_raw_dataframe.csv')
+    annual_df.to_csv(folderpath + '/annual_statistical_raw_dataframe.csv')
+    month_df.to_csv(folderpath + '/month_statistical_raw_dataframe.csv')
+    week_df.to_csv(folderpath + '/week_statistical_raw_dataframe.csv')
+    zone_df.to_csv(folderpath + '/zone_statistical_raw_dataframe.csv')
