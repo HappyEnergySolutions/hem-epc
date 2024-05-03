@@ -421,6 +421,7 @@
 				},
 				"ground":{
 					"type": "BuildingElementGround",
+					"total_area": 30.0,
 					"area": 15.0,
 					"pitch": 180.0,
 					"u_value": 1.4,
@@ -534,6 +535,7 @@
 				},
 				"ground":{
 					"type": "BuildingElementGround",
+					"total_area": 30.0,
 					"area": 15.0,
 					"pitch": 180.0,
 					"u_value": 1.4,
