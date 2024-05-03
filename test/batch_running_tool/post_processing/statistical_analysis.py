@@ -158,27 +158,43 @@ def get_statistical_df_vars(folderpath, months):
     return all_vars
 
 
-def variable_maps():
+def variable_maps(folderpath=None):
     """
     Create dictionaries that map raw data variable names to names used for
-    statistics
+    statistics. This dictionary may be read from a JSON file, named
+    'statiscalvarmap.json' under the config directory.
+
+    Args:
+        folderpath - path to the folder holding the input JSON, variable
+                     mapping JSON, and results created via the batch_tool
+                     script.
     """
-    annual_map = {'Annual_SH_Demand': 'Space heat demand Total',
-                  'Annual_HW_Demand': 'Hot water energy demand',
-                  'Annual_Ventilation_kWh': 'Ventilation system',
-                  'Annual_Lighting_kWh': 'Lighting Energy Use',
-                  'Annual_Pump/Fan_kWh': 'Pumps and Fans Energy Use',
-                  'Annual_PV_Generation': 'PV Generation'}
+    if folderpath is not None and os.path.isfile(folderpath + '/statisticalvarmap.json'):
+        with open(folderpath + '/statisticalvarmap.json') as json_file:
+            json_dict = json.load(json_file)
 
-    month_map = {'_Average_Air_Temp': 'Internal air temp Average'}
+        annual_map = json_dict['annual_map']
+        month_map = json_dict['month_map']
+        week_map = json_dict['week_map']
+        zone_map = json_dict['zone_map']
 
-    week_map = {'Average_Op_Temp': 'Operative temp Average',
-                'Average_Air_Temp': 'Internal air temp Average',
-                'Total_Heat_Output': 'Space Heat Output',
-                'Total_Cooling_Output': 'Space Cooling Output'}
+    else:
+        annual_map = {'Annual_SH_Demand': 'Space heat demand Total',
+                      'Annual_HW_Demand': 'Hot water energy demand',
+                      'Annual_Ventilation_kWh': 'Ventilation system',
+                      'Annual_Lighting_kWh': 'Lighting Energy Use',
+                      'Annual_Pump/Fan_kWh': 'Pumps and Fans Energy Use',
+                      'Annual_PV_Generation': 'PV Generation'}
 
-    zone_map = {'Op_Temp': 'Operative temp ',
-                'Air_Temp': 'Internal air temp '}
+        month_map = {'_Average_Air_Temp': 'Internal air temp Average'}
+
+        week_map = {'Average_Op_Temp': 'Operative temp Average',
+                    'Average_Air_Temp': 'Internal air temp Average',
+                    'Total_Heat_Output': 'Space Heat Output',
+                    'Total_Cooling_Output': 'Space Cooling Output'}
+
+        zone_map = {'Op_Temp': 'Operative temp ',
+                    'Air_Temp': 'Internal air temp '}
 
     return annual_map, month_map, week_map, zone_map
 
@@ -220,7 +236,7 @@ def statistical_tests_raw_data_df(folderpath):
         # Get month results
         # Over-engineered for just one variable but works if you want to add another
         monthly_df.loc[:, idx[RunID,
-        [f'Month{m}' + '_Average_Air_Temp'
+        [f'Month{m}' + k
          for m in range(1, 13)
          for k in list(month_map.keys())]]] = \
             np.vstack(
