@@ -173,29 +173,20 @@ class Project:
         self.__energy_supplies['_unmet_demand'] = energy_supply_unmet_demand
         diverters = {}
         for name, data in proj_dict['EnergySupply'].items():
-            if 'ElectricBattery' in data :
-                # Check if priority list is specified and pass as argument
-                if 'priority' in data.keys():
-                    self.__energy_supplies[name] = EnergySupply(
-                        data['fuel'],
-                        self.__simtime,
-                        ElectricBattery(
-                            data['ElectricBattery']['capacity'],
-                            data['ElectricBattery']['charge_discharge_efficiency'],
-                            ),
-                        data['priority']
-                        )
-                else:
-                    self.__energy_supplies[name] = EnergySupply(
-                        data['fuel'],
-                        self.__simtime,
-                        ElectricBattery(
-                            data['ElectricBattery']['capacity'],
-                            data['ElectricBattery']['charge_discharge_efficiency'],
-                            )
-                        )
+            if 'ElectricBattery' in data:
+                electric_battery = ElectricBattery(
+                    data['ElectricBattery']['capacity'],
+                    data['ElectricBattery']['charge_discharge_efficiency'],
+                ),
             else:
-                self.__energy_supplies[name] = EnergySupply(data['fuel'], self.__simtime)
+                electric_battery = None
+            self.__energy_supplies[name] = EnergySupply(
+                data['fuel'],
+                self.__simtime,
+                electric_battery,
+                data.get('priority'),
+                data.get('is_export_capable')
+                )
             # TODO Consider replacing fuel type string with fuel type object
 
             if 'diverter' in data:
