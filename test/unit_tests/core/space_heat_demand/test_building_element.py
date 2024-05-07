@@ -436,7 +436,8 @@ class TestBuildingElementGround(unittest.TestCase):
         #TODO implement rest of external conditions in unit tests
 
         # Create an object for each mass distribution class
-        be_I = BuildingElementGround(area=20.0,
+        be_I = BuildingElementGround(total_area=20.0,
+                                     area=20.0,
                                      pitch=180,
                                      u_value=1.5,
                                      r_f=0.1,
@@ -459,7 +460,8 @@ class TestBuildingElementGround(unittest.TestCase):
                                      ext_cond=ec,
                                      simulation_time=self.simtime,
                                      )
-        be_E = BuildingElementGround(area=22.5,
+        be_E = BuildingElementGround(total_area=22.5,
+                                     area=22.5,
                                      pitch=135,
                                      u_value=1.4,
                                      r_f=0.2,
@@ -482,7 +484,8 @@ class TestBuildingElementGround(unittest.TestCase):
                                      ext_cond=ec,
                                      simulation_time=self.simtime,
                                      )
-        be_IE = BuildingElementGround(area=25.0,
+        be_IE = BuildingElementGround(total_area=25.0,
+                                     area=25.0,
                                      pitch=90,
                                      u_value=1.33,
                                      r_f=0.2,
@@ -508,7 +511,8 @@ class TestBuildingElementGround(unittest.TestCase):
                                      ext_cond=ec,
                                      simulation_time=self.simtime,
                                      )
-        be_D = BuildingElementGround(area=27.5,
+        be_D = BuildingElementGround(total_area=27.5,
+                                     area=27.5,
                                      pitch=45,
                                      u_value=1.25,
                                      r_f=0.2,
@@ -531,7 +535,8 @@ class TestBuildingElementGround(unittest.TestCase):
                                      ext_cond=ec,
                                      simulation_time=self.simtime,
                                      )
-        be_M = BuildingElementGround(area=30.0,
+        be_M = BuildingElementGround(total_area=30.0,
+                                     area=30.0,
                                      pitch=0,
                                      u_value=1.0,
                                      r_f=0.3,
