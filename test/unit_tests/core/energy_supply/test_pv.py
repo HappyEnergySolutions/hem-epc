@@ -97,6 +97,7 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                 energysupplyconn,
                 self.simtime,
                 [],
+                2.5,
                 )
         
         energysupplyconn = self.energysupply.connection("pv generation with shading")
@@ -114,10 +115,11 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                 [{"type": "overhang", "depth": 0.5, "distance": 0.5},
                  {"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
                  {"type": "sidefinright", "depth":0.25, "distance":0.1}],
+                 2.5
                 )
 
     def test_produce_energy(self):
-        """ Test that PhotovoltaicSystem object returns correct electricty generated kWh
+        """ Test that PhotovoltaicSystem object returns correct electricity generated kWh
             Note: produced energy stored as a negative demand"""
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
@@ -125,14 +127,14 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                 decimal_places = 6
                 self.assertAlmostEqual(
                     self.energysupply.results_by_end_user()["pv generation without shading"][t_idx],
-                    [-0.019039734375, -0.04586317375, -0.072234285625, -0.08283324375,
-                     -0.089484801875, -0.074557144375, -0.05198861375, -0.040747119375][t_idx],
+                    [-0.011055689206223891, -0.030056464127364076, -0.0503751004348585, -0.058852693700952044,
+                     -0.06424797440620003, -0.05221971202861697, -0.03466178305348155, -0.02627334205354929][t_idx],
                     decimal_places,
                     "incorrect electricity produced from pv returned"
                     )
 
     def test_produce_energy_with_shading(self):
-        """ Test that PhotovoltaicSystem object with shading returns correct electricty 
+        """ Test that PhotovoltaicSystem object with shading returns correct electricity 
             generated kWh
             Note: produced energy stored as a negative demand"""
         for t_idx, _, _ in self.simtime:
@@ -141,8 +143,8 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                 decimal_places = 6
                 self.assertAlmostEqual(
                     self.energysupply.results_by_end_user()["pv generation with shading"][t_idx],
-                    [-0.011243420325834847, -0.027083304212267217, -0.0426560756930883, -0.04891501288731707,
-                     -0.05284291828155763, -0.044027779172061, -0.03070051900550078, -0.028406989141776296][t_idx],
+                    [-0.006071300703322183, -0.01650869463895562, -0.027677777255376314, -0.032341142614555354,
+                     -0.03531016239206483, -0.02869228098451539, -0.019039382063079858, -0.017429703806010773][t_idx],
                     decimal_places,
                     "incorrect electricity produced from pv returned"
                     )
