@@ -380,8 +380,15 @@ class Project:
             data['r_c'] = self.__init_resistance_or_uvalue(name, data)
 
             if building_element_type == 'BuildingElementOpaque':
+
+                if data['pitch'] < BuildingElement._BuildingElement__PITCH_LIMIT_HORIZ_CEILING:
+                    is_unheated_pitched_roof = data['is_unheated_pitched_roof']
+                else:
+                    is_unheated_pitched_roof = False
+
                 building_element = BuildingElementOpaque(
                     data['area'],
+                    is_unheated_pitched_roof,
                     data['pitch'],
                     data['a_sol'],
                     data['r_c'],

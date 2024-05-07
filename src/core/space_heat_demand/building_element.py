@@ -227,6 +227,7 @@ class BuildingElementOpaque(BuildingElement):
 
     def __init__(self,
             area,
+            is_unheated_pitched_roof,
             pitch,
             a_sol,
             r_c,
@@ -275,11 +276,20 @@ class BuildingElementOpaque(BuildingElement):
         self.__r_c = r_c
         self.__k_m = k_m
 
+        #To determine if element is a unheated pitched roof
+
+        if is_unheated_pitched_roof:
+            self.__external_pitch = pitch
+            internal_pitch = 0
+        else:
+            self.__external_pitch = pitch
+            internal_pitch = pitch
+
         # This is the f_sky value for an unshaded surface
-        f_sky = sky_view_factor(pitch)
+        f_sky = sky_view_factor(self.__external_pitch)
 
         # Initialise the base BuildingElement class
-        super().__init__(self.__area, pitch, a_sol, f_sky)
+        super().__init__(self.__area, internal_pitch, a_sol, f_sky)
 
         # Calculate node conductances (h_pli) and node heat capacities (k_pli)
         # according to BS EN ISO 52016-1:2017, section 6.5.7.2
@@ -314,14 +324,14 @@ class BuildingElementOpaque(BuildingElement):
     def i_sol_dir_dif(self):
         """ Return calculated i_sol_dir and i_sol_dif using pitch and orientation of element """
         i_sol_dir, i_sol_dif, _ \
-            = self.__external_conditions.calculated_direct_diffuse_total_irradiance(self._pitch, self.__orientation)
+            = self.__external_conditions.calculated_direct_diffuse_total_irradiance(self.__external_pitch, self.__orientation)
         return i_sol_dir, i_sol_dif
 
     def shading_factors_direct_diffuse(self):
         """ return calculated shading factor """
         return self.__external_conditions.shading_reduction_factor_direct_diffuse( \
                 self.__base_height, self.__projected_height, self.__width, \
-                self._pitch, self.__orientation, False)
+                self.__external_pitch, self.__orientation, False)
 
     def temp_ext(self):
         """ Return the temperature of the air on the other side of the building element """

@@ -343,6 +343,20 @@
 			"volume": 250.0,
 			"temp_setpnt_init": 21.0,
 			"BuildingElement": {
+				"roof 0": {
+					"type": "BuildingElementOpaque",
+					"is_unheated_pitched_roof": true,
+					"a_sol": 0.6,
+					"r_c": 0.7,
+					"k_m": 19000,
+					"mass_distribution_class": "IE",
+					"pitch": 45,
+					"orientation360": 90,
+					"base_height": 2.5,
+					"height": 2.5,
+					"width": 10,
+					"area": 20.0
+				},
 				"wall 0": {
 					"type": "BuildingElementOpaque",
 					"a_sol": 0.6,
