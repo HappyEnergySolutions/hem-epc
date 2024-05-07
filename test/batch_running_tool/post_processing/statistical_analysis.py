@@ -83,9 +83,12 @@ def create_statistical_tests_df_columns(folderpath, months=12):
                            np.tile(all_vars['annual_vars'], len(all_vars['run_ids']))))
     annual_mi = pd.MultiIndex.from_tuples(annual_cols, names=['RunID', 'Variable'])
 
-    monthly_cols = list(zip(np.repeat(all_vars['run_ids'], len(all_vars['month_vars'])),
-                            np.tile(all_vars['month_vars'], len(all_vars['run_ids']))))
-    month_mi = pd.MultiIndex.from_tuples(monthly_cols, names=['RunID', 'Month'])
+    month_cols = []
+    for run in all_vars['run_ids']:
+        for var in all_vars['month_vars']:
+            for month in [f'Month{m}' for m in range(1, months + 1)]:
+                month_cols.append((run, var, month))
+    month_mi = pd.MultiIndex.from_tuples(month_cols, names=['RunID', 'Variable', 'Month'])
 
     week_cols = []
     for run in all_vars['run_ids']:
@@ -138,7 +141,7 @@ def get_statistical_df_vars(folderpath, months):
                    'Annual_Ventilation_kWh', 'Annual_Lighting_kWh',
                    'Annual_Pump/Fan_kWh', 'Annual_PV_Generation']
 
-    month_vars = [f'Month{m}_Average_Air_Temp' for m in np.arange(1, months + 1)]
+    month_vars = [f'Average_Air_Temp']
 
     week_vars = ['Average_Op_Temp', 'Average_Air_Temp',
                  'Total_Heat_Output', 'Total_Cooling_Output']
@@ -187,7 +190,7 @@ def variable_maps(folderpath=None):
                       'Annual_Pump/Fan_kWh': 'Pumps and Fans Energy Use',
                       'Annual_PV_Generation': 'PV Generation'}
 
-        month_map = {'_Average_Air_Temp': 'Internal air temp Average'}
+        month_map = {'Average_Air_Temp': 'Internal air temp Average'}
 
         week_map = {'Average_Op_Temp': 'Operative temp Average',
                     'Average_Air_Temp': 'Internal air temp Average',
@@ -200,7 +203,7 @@ def variable_maps(folderpath=None):
     return annual_map, month_map, week_map, zone_map
 
 
-def statistical_tests_raw_data_df(folderpath):
+def statistical_tests_raw_data_df(folderpath, months=12):
     '''
     Collects output data for relevant metrics from each test run
     to perform statistical analysis.
@@ -211,7 +214,7 @@ def statistical_tests_raw_data_df(folderpath):
     '''
     idx = pd.IndexSlice
     statistical_df_vars = get_statistical_df_vars(folderpath=folderpath, months=12)
-    annual_df, monthly_df, week_df, zone_df = \
+    annual_df, month_df, week_df, zone_df = \
         create_statistical_tests_dfs(folderpath=folderpath)
     annual_map, month_map, week_map, zone_map = variable_maps()
     run_filenames = [f for f in os.listdir(folderpath) if f.endswith('.json')]
@@ -235,15 +238,10 @@ def statistical_tests_raw_data_df(folderpath):
             results_df.loc[:, list(annual_map.values())].sum(axis=0).values
 
         # Get month results
-        # Over-engineered for just one variable but works if you want to add another
-        monthly_df.loc[:, idx[RunID,
-        [f'Month{m}' + k
-         for m in range(1, 13)
-         for k in list(month_map.keys())]]] = \
-            np.vstack(
-                results_df.groupby(
-                    by=results_df['datetime'].dt.month).agg('mean')[list(month_map.values())].loc[range(1, 13)].values.T
-            ).flatten()
+        for month in range(1, months+1):
+            # NB: mean aggregate might not be suitable for future added variables
+            month_df.loc[:, idx[RunID, list(month_map.keys()), f'Month{month}']] = \
+                results_df[results_df['datetime'].dt.month == month].mean()[list(month_map.values())].astype(float).values
 
         # Get typical weeks profiles
         weeks = {
@@ -261,7 +259,7 @@ def statistical_tests_raw_data_df(folderpath):
                     results_df[results_df['datetime'].dt.isocalendar().week == week_number][
                         [z + zone_name for z in list(zone_map.values())]].values
 
-    return annual_df, monthly_df, week_df, zone_df
+    return annual_df, month_df, week_df, zone_df
 
 
 def get_run_comparison_pairs(folderpath):
