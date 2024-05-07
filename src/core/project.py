@@ -483,6 +483,7 @@ class Project:
                     sys.exit("Type of Floor ("+str(data['floor_type'])+") is not valid")
 
                 building_element = BuildingElementGround(
+                    data['total_area'],
                     data['area'],
                     data['pitch'],
                     data['u_value'],
