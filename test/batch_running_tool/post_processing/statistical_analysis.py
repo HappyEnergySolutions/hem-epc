@@ -318,8 +318,14 @@ def populate_statistical_tests_df(raw_data_df, row_pairs):
             perc_change = (raw_data_df.loc[:, index_0].droplevel(0, axis=1) -
                            raw_data_df.loc[:, index_1].droplevel(0, axis=1)) \
                           / raw_data_df.loc[:, index_0].droplevel(0, axis=1)
-            perc_change = perc_change.rename(columns={var: var + ' % change' for var in perc_change.columns},
-                                             index={perc_change.index.values[0]: row_pair[0] + ' and ' + row_pair[1]})
+            if perc_change.columns.nlevels == 1:
+                perc_change = perc_change.rename(columns={var: var + ' % change' for var in perc_change.columns},
+                                                 index={perc_change.index.values[0]: row_pair[0]+' and '+row_pair[1]})
+            elif perc_change.columns.nlevels == 2:
+                perc_change = perc_change.rename(columns={var: var + ' % change'
+                                                          for var in perc_change.columns.get_level_values(0)}, level=0)
+                perc_change = perc_change.rename(index={
+                                                     perc_change.index.values[0]: row_pair[0] + ' and ' + row_pair[1]})
             # Turn into a series
             perc_change = perc_change.squeeze(axis=0)
 
