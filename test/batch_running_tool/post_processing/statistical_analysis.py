@@ -77,7 +77,7 @@ def create_statistical_tests_df_columns(folderpath, months=12):
         months - number of months needed for monthly average air temp
     """
 
-    all_vars = get_statistical_df_vars(folderpath=folderpath, months=months)
+    all_vars = variables_for_analysis(folderpath=folderpath)
 
     annual_cols = list(zip(np.repeat(all_vars['run_ids'], len(all_vars['annual_vars'])),
                            np.tile(all_vars['annual_vars'], len(all_vars['run_ids']))))
@@ -203,6 +203,55 @@ def variable_maps(folderpath=None):
     return annual_map, month_map, week_map, zone_map
 
 
+def variables_for_analysis(folderpath=None):
+    """
+    Get list variable names to names used for statistics. These may be read
+    from a JSON file, named 'statisticalanalysisvars.json' under the results
+    directory (example included under
+    /test/batch_running_tool/example/'statisticalanalysisvars.json).
+
+    Args:
+        folderpath - path to the folder holding the input JSON, variable
+                     mapping JSON, and results created via the batch_tool
+                     script.
+    """
+
+    run_filepaths = [f for f in os.listdir(folderpath) if f.endswith('.json')]
+    run_ids = [f.split('.')[0] for f in run_filepaths]
+
+    # FIXME: For some reason lists are read as being within a tuple
+    # if folderpath is not None and os.path.isfile(folderpath + '/statisticalanalysisvars.json'):
+    #     with open(folderpath + '/statisticalanalysisvars.json') as json_file:
+    #         json_dict = json.load(json_file)
+    #
+    #     vars = json_dict['variables']
+    #     annual_vars = vars['annual_vars']
+    #     month_vars = vars['month_vars']
+    #     week_vars = vars['week_vars']
+    #     zone_vars = vars['zone_vars']
+    #     settings = json_dict['settings']
+    #     weeks = settings['weeks']
+
+    # else:
+    annual_vars = ["Space heat demand Total", "Hot water energy demand", "Ventilation system",
+                   "Lighting Energy Use", "Pumps and Fans Energy Use", "PV Generation"]
+    month_vars = ["Internal air temp Average"]
+    week_vars = ["Operative temp Average", "Internal air temp Average", "Space Heat Output",
+                 "Space Cooling Output"]
+    zone_vars = ["Operative temp ", "Internal air temp "]
+    weeks = ["Winter_Week", "Spring_Week", "Summer_Week"]
+
+    all_vars = {'run_filepaths': run_filepaths,
+                'run_ids': run_ids,
+                'annual_vars': annual_vars,
+                'month_vars': month_vars,
+                'week_vars': week_vars,
+                'weeks': weeks,
+                'zone_vars': zone_vars}
+
+    return all_vars
+
+
 def statistical_tests_raw_data_df(folderpath, months=12):
     '''
     Collects output data for relevant metrics from each test run
@@ -213,10 +262,9 @@ def statistical_tests_raw_data_df(folderpath, months=12):
                      created via the batch_tool script.
     '''
     idx = pd.IndexSlice
-    statistical_df_vars = get_statistical_df_vars(folderpath=folderpath, months=12)
     annual_df, month_df, week_df, zone_df = \
         create_statistical_tests_dfs(folderpath=folderpath)
-    annual_map, month_map, week_map, zone_map = variable_maps()
+    all_vars = variables_for_analysis(folderpath=None)
     run_filenames = [f for f in os.listdir(folderpath) if f.endswith('.json')]
 
     for run_file in run_filenames:
@@ -234,14 +282,14 @@ def statistical_tests_raw_data_df(folderpath, months=12):
         results_df.to_csv(os.path.join(folderpath, 'all_results_dataframe.csv'))
 
         # Get annual results
-        annual_df.loc[:, (RunID, list(annual_map.keys()))] = \
-            results_df.loc[:, list(annual_map.values())].sum(axis=0).values
+        annual_df.loc[:, (RunID, all_vars["annual_vars"])] = \
+            results_df.loc[:, all_vars["annual_vars"]].sum(axis=0).values
 
         # Get month results
         for month in range(1, months+1):
             # NB: mean aggregate might not be suitable for future added variables
-            month_df.loc[:, idx[RunID, list(month_map.keys()), f'Month{month}']] = \
-                results_df[results_df['datetime'].dt.month == month].mean()[list(month_map.values())].astype(float).values
+            month_df.loc[:, idx[RunID, all_vars["month_vars"], f'Month{month}']] = \
+                results_df[results_df['datetime'].dt.month == month].mean()[all_vars["month_vars"]].values.astype(float)
 
         # Get typical weeks profiles
         weeks = {
@@ -250,14 +298,14 @@ def statistical_tests_raw_data_df(folderpath, months=12):
             "Summer_Week": typical_summer_week
         }
         for week_name, week_number in weeks.items():
-            week_df.loc[:, idx[RunID, list(week_map.keys()), week_name]] = \
-                results_df[results_df['datetime'].dt.isocalendar().week == week_number][list(week_map.values())].values
+            week_df.loc[:, idx[RunID, all_vars["week_vars"], week_name]] = \
+                results_df[results_df['datetime'].dt.isocalendar().week == week_number][all_vars["week_vars"]].values
 
             # Get weekly profiles by zone
             for zone_name in project_dict['Zone'].keys():
-                zone_df.loc[:, idx[RunID, list(zone_map.keys()), zone_name, week_name]] = \
+                zone_df.loc[:, idx[RunID, all_vars["zone_vars"], zone_name, week_name]] = \
                     results_df[results_df['datetime'].dt.isocalendar().week == week_number][
-                        [z + zone_name for z in list(zone_map.values())]].values
+                        [z + zone_name for z in all_vars["zone_vars"]]].values
 
     return annual_df, month_df, week_df, zone_df
 
@@ -313,7 +361,7 @@ def populate_statistical_tests_df(raw_data_df, row_pairs):
             # i.e. which lines of raw data we will compare
             index_0 = raw_data_df.loc[0, idx[row_pair[0], :, :]].index
             index_1 = raw_data_df.loc[0, idx[row_pair[1], :, :]].index
-            # loop through each column of the raw data data frame (i.e. through each run results)
+            # loop through each column of the raw data DataFrame (i.e. through each run results)
 
             perc_change = (raw_data_df.loc[:, index_0].droplevel(0, axis=1) -
                            raw_data_df.loc[:, index_1].droplevel(0, axis=1)) \
