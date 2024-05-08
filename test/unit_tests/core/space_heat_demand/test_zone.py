@@ -111,6 +111,7 @@ class TestZone(unittest.TestCase):
         be_opaque_D = BuildingElementOpaque(26, True, 45, 0.55, 0.33, 16000.0, "D", 0, 0, 2, 10, ec)
         be_ZTC = BuildingElementAdjacentZTC(22.5, 135, 0.50, 18000.0, "E", ec)
         be_ground = BuildingElementGround(25.0,
+                                          25.0,
                                           90,
                                           1.33,
                                           0.2,
