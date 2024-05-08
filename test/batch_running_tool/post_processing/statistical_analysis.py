@@ -42,7 +42,7 @@ from .format_dates import convert_timestep_to_datetime, \
     typical_winter_week, typical_summer_week, typical_transition_week
 
 
-def create_statistical_tests_dfs(folderpath, months=12, ts_in_week=336):
+def create_statistical_tests_dfs(folderpath, variables, months=12, ts_in_week=336):
     """
     Creates empty MultiIndex DataFrames that will hold data for relevant key
     metrics of the statistical analysis script.
@@ -53,7 +53,7 @@ def create_statistical_tests_dfs(folderpath, months=12, ts_in_week=336):
         months - number of months needed for monthly average air temp
     """
     annual_mi, month_mi, week_mi, zone_mi = \
-        create_statistical_tests_df_columns(folderpath=folderpath, months=months)
+        create_statistical_tests_df_columns(folderpath=folderpath, variables=variables, months=months)
 
     annual_arr, month_arr, week_arr, zone_arr = \
         create_statistical_tests_arrays(annual_mi, week_mi, month_mi, zone_mi, ts_in_week=ts_in_week)
@@ -66,7 +66,7 @@ def create_statistical_tests_dfs(folderpath, months=12, ts_in_week=336):
     return annual_df, month_df, week_df, zone_df
 
 
-def create_statistical_tests_df_columns(folderpath, months=12):
+def create_statistical_tests_df_columns(folderpath, variables, months=12):
     """
     This function creates MultiIndex column names for DataFrames that will hold
     data for relevant key metrics of the statistical analysis script.
@@ -74,38 +74,38 @@ def create_statistical_tests_df_columns(folderpath, months=12):
     Args:
         folderpath - path to the folder holding the input JSON and results
                      created via the batch_tool script.
+        variables - dictionary of variables to be analysed under annual, month,
+                    week and zone results
         months - number of months needed for monthly average air temp
     """
 
-    all_vars = variables_for_analysis(folderpath=folderpath)
-
-    annual_cols = list(zip(np.repeat(all_vars['run_ids'], len(all_vars['annual_vars'])),
-                           np.tile(all_vars['annual_vars'], len(all_vars['run_ids']))))
+    annual_cols = list(zip(np.repeat(variables['run_ids'], len(variables['annual_vars'])),
+                           np.tile(variables['annual_vars'], len(variables['run_ids']))))
     annual_mi = pd.MultiIndex.from_tuples(annual_cols, names=['RunID', 'Variable'])
 
     month_cols = []
-    for run in all_vars['run_ids']:
-        for var in all_vars['month_vars']:
+    for run in variables['run_ids']:
+        for var in variables['month_vars']:
             for month in [f'Month{m}' for m in range(1, months + 1)]:
                 month_cols.append((run, var, month))
     month_mi = pd.MultiIndex.from_tuples(month_cols, names=['RunID', 'Variable', 'Month'])
 
     week_cols = []
-    for run in all_vars['run_ids']:
-        for var in all_vars['week_vars']:
-            for week in all_vars['weeks']:
+    for run in variables['run_ids']:
+        for var in variables['week_vars']:
+            for week in variables['weeks']:
                 week_cols.append((run, var, week))
     week_mi = pd.MultiIndex.from_tuples(week_cols, names=['RunID', 'Variable', 'Week'])
 
     # loop through runs to collect all zone names available
     zone_cols = []
-    for run_id in all_vars['run_ids']:
+    for run_id in variables['run_ids']:
         json_path = os.path.join(folderpath, run_id + '.json')
         with open(json_path) as json_file:
             project_dict = json.load(json_file)
-        for var in all_vars['zone_vars']:
+        for var in variables['zone_vars']:
             for zone_name in list(project_dict['Zone'].keys()):
-                for week in all_vars['weeks']:
+                for week in variables['weeks']:
                     zone_cols.append((run_id, var, zone_name, week))
     zone_mi = pd.MultiIndex.from_tuples(zone_cols, names=['RunID', 'Variable', 'Zone', 'Week'])
 
@@ -203,7 +203,7 @@ def variable_maps(folderpath=None):
     return annual_map, month_map, week_map, zone_map
 
 
-def variables_for_analysis(folderpath=None):
+def variables_for_analysis(folderpath):
     """
     Get list variable names to names used for statistics. These may be read
     from a JSON file, named 'statisticalanalysisvars.json' under the results
@@ -217,29 +217,32 @@ def variables_for_analysis(folderpath=None):
     """
 
     run_filepaths = [f for f in os.listdir(folderpath) if f.endswith('.json')]
+
+    if os.path.isfile(folderpath + '/statisticalanalysisvars.json'):
+
+        run_filepaths.remove('statisticalanalysisvars.json')
+
+        with open(folderpath + '/statisticalanalysisvars.json') as json_file:
+            json_dict = json.load(json_file)
+
+        vars = json_dict['variables']
+        annual_vars = vars['annual_vars']
+        month_vars = vars['month_vars']
+        week_vars = vars['week_vars']
+        zone_vars = vars['zone_vars']
+        settings = json_dict['settings']
+        weeks = settings['weeks']
+
+    else:
+        annual_vars = ["Space heat demand Total", "Hot water energy demand", "Ventilation system",
+                       "Lighting Energy Use", "Pumps and Fans Energy Use", "PV Generation"]
+        month_vars = ["Internal air temp Average"]
+        week_vars = ["Operative temp Average", "Internal air temp Average", "Space Heat Output",
+                     "Space Cooling Output"]
+        zone_vars = ["Operative temp ", "Internal air temp "]
+        weeks = ["Winter_Week", "Spring_Week", "Summer_Week"]
+
     run_ids = [f.split('.')[0] for f in run_filepaths]
-
-    # FIXME: For some reason lists are read as being within a tuple
-    # if folderpath is not None and os.path.isfile(folderpath + '/statisticalanalysisvars.json'):
-    #     with open(folderpath + '/statisticalanalysisvars.json') as json_file:
-    #         json_dict = json.load(json_file)
-    #
-    #     vars = json_dict['variables']
-    #     annual_vars = vars['annual_vars']
-    #     month_vars = vars['month_vars']
-    #     week_vars = vars['week_vars']
-    #     zone_vars = vars['zone_vars']
-    #     settings = json_dict['settings']
-    #     weeks = settings['weeks']
-
-    # else:
-    annual_vars = ["Space heat demand Total", "Hot water energy demand", "Ventilation system",
-                   "Lighting Energy Use", "Pumps and Fans Energy Use", "PV Generation"]
-    month_vars = ["Internal air temp Average"]
-    week_vars = ["Operative temp Average", "Internal air temp Average", "Space Heat Output",
-                 "Space Cooling Output"]
-    zone_vars = ["Operative temp ", "Internal air temp "]
-    weeks = ["Winter_Week", "Spring_Week", "Summer_Week"]
 
     all_vars = {'run_filepaths': run_filepaths,
                 'run_ids': run_ids,
@@ -252,7 +255,7 @@ def variables_for_analysis(folderpath=None):
     return all_vars
 
 
-def statistical_tests_raw_data_df(folderpath, months=12):
+def statistical_tests_raw_data_df(folderpath, variables, months=12):
     '''
     Collects output data for relevant metrics from each test run
     to perform statistical analysis.
@@ -260,14 +263,16 @@ def statistical_tests_raw_data_df(folderpath, months=12):
     Args:
         folderpath - path to the folder holding the input JSON and results
                      created via the batch_tool script.
+        variables - dictionary of variables to be analysed under annual, month,
+                    week and zone results
     '''
     idx = pd.IndexSlice
+    # all_vars = variables_for_analysis(folderpath=folderpath)
     annual_df, month_df, week_df, zone_df = \
-        create_statistical_tests_dfs(folderpath=folderpath)
-    all_vars = variables_for_analysis(folderpath=None)
-    run_filenames = [f for f in os.listdir(folderpath) if f.endswith('.json')]
+        create_statistical_tests_dfs(folderpath=folderpath, variables=variables)
+    # run_filenames = [f for f in os.listdir(folderpath) if f.endswith('.json')]
 
-    for run_file in run_filenames:
+    for run_file in variables['run_filepaths']:
         json_path = os.path.join(folderpath, run_file)
         with open(json_path) as json_file:
             project_dict = json.load(json_file)
@@ -282,14 +287,14 @@ def statistical_tests_raw_data_df(folderpath, months=12):
         results_df.to_csv(os.path.join(folderpath, 'all_results_dataframe.csv'))
 
         # Get annual results
-        annual_df.loc[:, (RunID, all_vars["annual_vars"])] = \
-            results_df.loc[:, all_vars["annual_vars"]].sum(axis=0).values
+        annual_df.loc[:, (RunID, variables["annual_vars"])] = \
+            results_df.loc[:, variables["annual_vars"]].sum(axis=0).values
 
         # Get month results
         for month in range(1, months+1):
             # NB: mean aggregate might not be suitable for future added variables
-            month_df.loc[:, idx[RunID, all_vars["month_vars"], f'Month{month}']] = \
-                results_df[results_df['datetime'].dt.month == month].mean()[all_vars["month_vars"]].values.astype(float)
+            month_df.loc[:, idx[RunID, variables["month_vars"], f'Month{month}']] = \
+                results_df[results_df['datetime'].dt.month == month].mean()[variables["month_vars"]].values.astype(float)
 
         # Get typical weeks profiles
         weeks = {
@@ -298,19 +303,19 @@ def statistical_tests_raw_data_df(folderpath, months=12):
             "Summer_Week": typical_summer_week
         }
         for week_name, week_number in weeks.items():
-            week_df.loc[:, idx[RunID, all_vars["week_vars"], week_name]] = \
-                results_df[results_df['datetime'].dt.isocalendar().week == week_number][all_vars["week_vars"]].values
+            week_df.loc[:, idx[RunID, variables["week_vars"], week_name]] = \
+                results_df[results_df['datetime'].dt.isocalendar().week == week_number][variables["week_vars"]].values
 
             # Get weekly profiles by zone
             for zone_name in project_dict['Zone'].keys():
-                zone_df.loc[:, idx[RunID, all_vars["zone_vars"], zone_name, week_name]] = \
+                zone_df.loc[:, idx[RunID, variables["zone_vars"], zone_name, week_name]] = \
                     results_df[results_df['datetime'].dt.isocalendar().week == week_number][
-                        [z + zone_name for z in all_vars["zone_vars"]]].values
+                        [z + zone_name for z in variables["zone_vars"]]].values
 
     return annual_df, month_df, week_df, zone_df
 
 
-def get_run_comparison_pairs(folderpath):
+def get_run_comparison_pairs(folderpath, run_ids):
     """
     Creates a list of test run pairs to perform statistical analysis.
     It will compare two runs of same variation code
@@ -326,11 +331,11 @@ def get_run_comparison_pairs(folderpath):
     Args:
         folderpath - path to the folder holding the input JSON and results
                      created via the batch_tool script.
+        run_ids - list of all run IDs to be analysed
 
     Returns:
         row_pairs - list of test run pairs
     """
-    run_ids = [f.split('.')[0] for f in os.listdir(folderpath) if f.endswith('.json')]
     row_pairs = list(combinations(run_ids, 2))
     return row_pairs
 
@@ -427,8 +432,7 @@ def populate_statistical_tests_df(raw_data_df, row_pairs):
         return stats_analysis_df
 
 
-def statistical_analysis(folderpath,
-                         config_dict):
+def statistical_analysis(folderpath, config_dict):
     """
     Calls upon relevant functions from the module to
     perform statistical analysis and publish results and
@@ -440,8 +444,10 @@ def statistical_analysis(folderpath,
         config_dict - dictionary created from batch_tool input
                       configuration JSON file.
     """
-    annual_df, month_df, week_df, zone_df = statistical_tests_raw_data_df(folderpath)
-    row_pairs = get_run_comparison_pairs(folderpath=folderpath)
+    all_vars = variables_for_analysis(folderpath=folderpath)
+    annual_df, month_df, week_df, zone_df = (
+        statistical_tests_raw_data_df(folderpath, variables=all_vars))
+    row_pairs = get_run_comparison_pairs(folderpath=folderpath, run_ids=all_vars['run_ids'])
 
     annual_stat_analysis_df = populate_statistical_tests_df(annual_df, row_pairs)
     month_stat_analysis_df = populate_statistical_tests_df(month_df, row_pairs)
