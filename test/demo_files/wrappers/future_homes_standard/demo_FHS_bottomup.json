@@ -120,6 +120,7 @@
 		"PV 1": {
 			"type": "PhotovoltaicSystem",
 			"peak_power": 3.5,
+			"inverter_peak_power":3.5,
 			"ventilation_strategy": "moderately_ventilated",
 			"pitch": 30,
 			"orientation360": 180,
@@ -370,6 +371,7 @@
 				},
 				"ground":{
 					"type": "BuildingElementGround",
+					"total_area": 15.0,
 					"area": 15.0,
 					"pitch": 180.0,
 					"u_value": 1.4,

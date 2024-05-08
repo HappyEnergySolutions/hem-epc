@@ -380,8 +380,15 @@ class Project:
             data['r_c'] = self.__init_resistance_or_uvalue(name, data)
 
             if building_element_type == 'BuildingElementOpaque':
+
+                if data['pitch'] < BuildingElement._BuildingElement__PITCH_LIMIT_HORIZ_CEILING:
+                    is_unheated_pitched_roof = data['is_unheated_pitched_roof']
+                else:
+                    is_unheated_pitched_roof = False
+
                 building_element = BuildingElementOpaque(
                     data['area'],
+                    is_unheated_pitched_roof,
                     data['pitch'],
                     data['a_sol'],
                     data['r_c'],
@@ -476,6 +483,7 @@ class Project:
                     sys.exit("Type of Floor ("+str(data['floor_type'])+") is not valid")
 
                 building_element = BuildingElementGround(
+                    data['total_area'],
                     data['area'],
                     data['pitch'],
                     data['u_value'],
@@ -1295,6 +1303,7 @@ class Project:
                     energy_supply_conn,
                     self.__simtime,
                     data["shading"],
+                    data['inverter_peak_power'],
                     )
             else:
                 sys.exit(name + ': on site generation type ('
