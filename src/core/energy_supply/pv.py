@@ -42,7 +42,7 @@ class PhotovoltaicSystem:
 
     def __init__(self, peak_power, ventilation_strategy, pitch, orientation,
                  base_height, height, width,
-                 ext_cond, energy_supply_conn, simulation_time, shading, inverter_peak_power):
+                 ext_cond, energy_supply_conn, simulation_time, shading, inverter_peak_power, is_inside):
         """ Construct a PhotovoltaicSystem object
 
         Arguments:
@@ -86,6 +86,11 @@ class PhotovoltaicSystem:
         self.__simulation_time = simulation_time
         self.__shading = shading
         self.__inverter_peak_power = inverter_peak_power
+        self.__is_inside = is_inside
+
+    def is_inside(self):
+        """ Return whether this unit is considered inside the building or not """
+        return self.__is_inside
 
     def produce_energy(self):
         """ Produce electrical energy (in kWh) from the PV system
@@ -135,6 +140,10 @@ class PhotovoltaicSystem:
         
         # Add energy produced to the applicable energy supply connection (this will reduce demand)
         self.__energy_supply_conn.supply_energy(energy_produced)
+
+        energy_lost = energy_input - energy_produced
+
+        return energy_produced, energy_lost  # kWh
 
     def shading_factors_direct_diffuse(self):
         """ return calculated shading factor """
