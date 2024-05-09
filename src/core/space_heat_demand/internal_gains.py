@@ -110,13 +110,75 @@ class EventApplianceGains:
         #and to be aware of the other demand present in the dwelling at a given timestep
         #and then if the demand of a particular appliance event would put us over a limit, shift the load?
         
+        #focus on 2 factors - per appliance shiftability
+        #and overall shifting
+        
+        #also intended to respond to CO2, primary energy factors instead of cost, for example
+        
+        
+        
+        #create year long cost profile
+        a = 0.5
+        b = 1.0
+        eco7 = [a,a,a,a,a,a,a,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b]
+        eco7annual = []
+        for month in range(len(units.days_in_month)):
+            for day in range(units.days_in_month[month]):
+                eco7annual.extend(eco7)
+        
+        #dummy other known demand (could be processed from schedules somehow?)
+        import numpy as np
+        otherdemand = [x * 1000 for x in np.random.random(units.days_per_year * units.hours_per_day)]
+        
         
         
         for eventdict in self.__usage_events:
-            self.event_to_schedule(eventdict, total_power_supply)
+            s, a = self.shift_event(eventdict, otherdemand, eco7annual)
+            for i, x in enumerate(a):
+                total_power_supply[floor(s + i) % len(total_power_supply)] += x
         return total_power_supply
     
-    def event_to_schedule(self, eventdict, total_power_supply, start_shift = 0):
+    def shift_event(self, eventdict, demand_timeseries, weight_timeseries):
+        start_shift = 0
+        
+        #this could be a timeseries, determined from wrapper?
+        #could also use ie a linear function instead of a hard limit...
+        demandlimit = 2000.0
+        
+        s, a = self.event_to_schedule(eventdict, start_shift)
+        max_shift = 8
+        
+        start_shift = self.shift_recursive(s, a, demand_timeseries, weight_timeseries, demandlimit,max_shift,[], 0)
+        #print(start_shift)
+        return s + start_shift, a
+    
+    def shift_recursive(self, s, a, demand_timeseries, weight_timeseries, demandlimit, max_shift, pos_list, start_shift):
+        """ 
+        shifts an event forward in time one timestep at a time,
+        until either the total weighted demand on that timestep is below demandlimit
+        or the event has been shifted beyond the maximum allowed number of timesteps
+        away from its original position. In the latter case, move the event to the
+        most favourable time within the allowed window
+        """
+        pos_list.append(0)
+        for i, x in enumerate(a):
+            idx = (floor(s + i) +start_shift) % len(demand_timeseries)
+            otherdemand = demand_timeseries[idx] * weight_timeseries[idx]
+            newdemand = x * weight_timeseries[idx]
+            pos_list[-1] += newdemand + otherdemand
+            if newdemand + otherdemand > demandlimit:
+                #check if start shift is too high? and if its past limit look up results of
+                #each prev shift and choose the best one
+                start_shift += 1
+                if start_shift <= max_shift:
+                    start_shift = self.shift_recursive(s, a, demand_timeseries, weight_timeseries, demandlimit, max_shift, pos_list, start_shift)
+                else:
+                    print(pos_list)
+                    start_shift = pos_list.index(min(pos_list))
+                    print(start_shift)
+        return start_shift
+    
+    def event_to_schedule(self, eventdict,start_shift = 0):
         demand_W_event = eventdict["demand_W"]
         start = eventdict["start"] + start_shift
         duration = eventdict["duration"]
@@ -126,15 +188,15 @@ class EventApplianceGains:
         #power needs to be allocated to two (or more) timesteps
         #according to the length of time within each timestep the appliance is being used for
         integralx = 0.0
+        res = [0 for x in range(ceil(duration / self.__time_series_step))]
         while integralx < duration:
             segment = min(self.__time_series_step - startoffset, duration - integralx)
-            idx = floor((start + integralx) 
-                         / self.__time_series_step)\
-                        % len(total_power_supply)
+            idx = floor((integralx) / self.__time_series_step)
             #subtract standby power from the added event power
             #as it is already accounted for when the list is initialised
-            total_power_supply[idx] += (demand_W_event - self.__standby_power) * segment
+            res[idx] += (demand_W_event - self.__standby_power) * segment
             integralx += segment
+        return start, res
 
     def total_internal_gain(self, zone_area):
         """ Return the total internal gain for the current timestep, in W """
