@@ -636,7 +636,8 @@ class Project:
                                                  energy_supply_conn,
                                                  self.__simtime,
                                                  data,
-                                                 self.__total_floor_area
+                                                 self.__total_floor_area,
+                                                 proj_dict["__predicted_demand"]
                                                  )
             else:
                 # Convert energy supplied to appliances from W to W / m2

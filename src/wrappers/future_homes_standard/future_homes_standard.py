@@ -41,8 +41,6 @@ simtime_start = 0
 simtime_end = 8760
 simtime_step = 0.5
 
-
-
 def apply_fhs_preprocessing(project_dict):
     """ Apply assumptions and pre-processing steps for the Future Homes Standard """
     appliance_propensities_file = os.path.join(this_directory, 'appliance_propensities.csv')
@@ -949,8 +947,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             if appliancename not in project_dict["Appliances"].keys():
                 project_dict["Appliances"].update({appliancename:defaults[appliancename]})
     
-        #add any missing required appliances to the assessment
-    gains_scheds = {}
+    #add any missing required appliances to the assessment
+    demand_scheds = {}
     #loop through appliances in the assessment.
     for appliancename in project_dict["Appliances"]:
         #if it needs to be modelled per use
@@ -981,10 +979,10 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
                 "type": appliancename,
                 "EnergySupply": energysupplyname_gas if "Gas" in appliancename else energysupplyname_electricity,
                 "start_day": 0,
+                #todo - this should vary
                 "time_series_step": 1,
-                #engine applies gains fraction, dont preapply it
                 "gains_fraction": app.gains_frac,
-                #TODO - remove schedule?
+                #TODO - remove unused schedule
                 "schedule": {
                     #watts
                     "main": app.flatschedule
@@ -992,7 +990,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
                 "Events": app.eventlist,
                 "Standby": app.standby_W
             }
-            gains_scheds.update({appliancename:app.flatschedule})
+            demand_scheds.update({appliancename:app.flatschedule})
         else:
             #model as yearlong time series schedule of demand in W
             if "kWh_per_annum" in project_dict["Appliances"][appliancename]:
@@ -1002,21 +1000,29 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
                 continue
             #todo - check normalisation of flat profile here
             flatschedule = [W_per_kW /days_per_year * frac * annualkWh for frac in flatEFUSprofile]
-            gains_scheds.update({appliancename:flatschedule})
+            demand_scheds.update({appliancename:flatschedule})
             project_dict['ApplianceGains'][appliancename] = {
                 "type": appliancename,
                 "EnergySupply": energysupplyname_gas if "Gas" in appliancename else energysupplyname_electricity,
                 "start_day": 0,
+                #todo - this should vary
                 "time_series_step": 1,
-                #engine applies gains fraction, dont preapply it
                 "gains_fraction": appliancemap[appliancename]["gains_frac"],
-                #TODO - dont need both of these, input should be as events for load shifting
                 "schedule": {
                     #watts
                     "main": flatschedule
                 }
             }
     
+    #sum schedules for use with loadshifting
+    #will this work with variable timestep?
+    #print(list(demand_scheds.values())[0])
+    sched_len = len(list(demand_scheds.values())[0])
+    main_sched = [0 for x in range(sched_len)]
+    for sched in demand_scheds.keys():
+        main_sched = [main_sched[i] + demand_scheds[sched][i] for i in range(sched_len)]
+    
+    project_dict["__predicted_demand"] = main_sched
 
 # check whether the shower flowrate is not less than the minimum allowed    
 def check_shower_flowrate(project_dict):

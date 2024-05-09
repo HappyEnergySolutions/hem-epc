@@ -34,7 +34,7 @@ class FHS_appliance:
             
         def build_sched(self, flatprofile):
             appliance_rng = np.random.default_rng(seed = [self.seed + x for x in range(len(flatprofile) + math.ceil(self.annual_expected_uses))])
-            #todo - this logic assumes the profile is normalised to sum to 1 per day    
+            #this logic assumes the profile is normalised to sum to 1 per day    
             events = appliance_rng.poisson([(x * self.annual_expected_uses / days_per_year) for x in flatprofile], len(flatprofile))
             num_events = sum(events)
             eventsizedeviations = appliance_rng.normal(0, self.duration_std_dev, num_events)
@@ -71,7 +71,15 @@ class FHS_appliance:
                     eventlist.append({"start": step + startoffset,
                                       "duration": duration,
                                       "demand_W": demand_W_event})
+                    
+                    #build the flattened profile for use with loadshifting
+                    convolution = 0.0
+                    while convolution < duration:
+                        segment = min(math.ceil(startoffset) - startoffset, duration - convolution)
+                        sched[(step + math.floor(startoffset + convolution)) % len(sched)] += (demand_W_event - standby_adjusted) * segment
+                        convolution += segment
                     startoffset += e * duration
+                    
             
             return eventlist, sched
         

@@ -70,7 +70,7 @@ class ApplianceGains:
 class EventApplianceGains:
     """ An object to represent internal gains and energy consumption from appliances"""
 
-    def __init__(self, energy_supply_conn, simulation_time, appliance_data, TFA):
+    def __init__(self, energy_supply_conn, simulation_time, appliance_data, TFA, predicted_demand):
         """ Construct a InternalGains object
 
         Arguments:
@@ -86,6 +86,7 @@ class EventApplianceGains:
                                                          containing demand_W, start and duration, 
                                                          with start and duration in hours
         TFA                      -- total floor area of dwelling
+        predicted_demand         -- approximate profile of overall dwelling energy demand, for loadshifting
         """
 
         self.__energy_supply_conn = energy_supply_conn
@@ -96,6 +97,7 @@ class EventApplianceGains:
         self.__total_floor_area = TFA
         self.__standby_power = appliance_data["Standby"]
         self.__usage_events = appliance_data["Events"]
+        self.__otherdemand = predicted_demand
         self.__total_power_supply = self.__total_power_supply()
         
     def __total_power_supply(self):
@@ -127,13 +129,13 @@ class EventApplianceGains:
                 eco7annual.extend(eco7)
         
         #dummy other known demand (could be processed from schedules somehow?)
-        import numpy as np
-        otherdemand = [x * 1000 for x in np.random.random(units.days_per_year * units.hours_per_day)]
+        #import numpy as np
+        #otherdemand = [x * 1000 for x in np.random.random(units.days_per_year * units.hours_per_day)]
         
-        
+        print(self.__otherdemand)
         
         for eventdict in self.__usage_events:
-            s, a = self.shift_event(eventdict, otherdemand, eco7annual)
+            s, a = self.shift_event(eventdict, self.__otherdemand, eco7annual)
             for i, x in enumerate(a):
                 total_power_supply[floor(s + i) % len(total_power_supply)] += x
         return total_power_supply
@@ -143,13 +145,12 @@ class EventApplianceGains:
         
         #this could be a timeseries, determined from wrapper?
         #could also use ie a linear function instead of a hard limit...
-        demandlimit = 2000.0
+        demandlimit = 1000.0
         
         s, a = self.event_to_schedule(eventdict, start_shift)
-        max_shift = 8
+        max_shift = 12
         
         start_shift = self.shift_recursive(s, a, demand_timeseries, weight_timeseries, demandlimit,max_shift,[], 0)
-        #print(start_shift)
         return s + start_shift, a
     
     def shift_recursive(self, s, a, demand_timeseries, weight_timeseries, demandlimit, max_shift, pos_list, start_shift):
@@ -173,9 +174,10 @@ class EventApplianceGains:
                 if start_shift <= max_shift:
                     start_shift = self.shift_recursive(s, a, demand_timeseries, weight_timeseries, demandlimit, max_shift, pos_list, start_shift)
                 else:
-                    print(pos_list)
-                    start_shift = pos_list.index(min(pos_list))
-                    print(start_shift)
+                    #choose the timestep within the allowed window with the lowest demand.
+                    #also add the entire length of the series - this will be removed again by the modulo operator,
+                    #but prevents an infinite loop from occuring
+                    start_shift = pos_list.index(min(pos_list)) + len(demand_timeseries)
         return start_shift
     
     def event_to_schedule(self, eventdict,start_shift = 0):
