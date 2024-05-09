@@ -996,11 +996,11 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
         else:
             #model as yearlong time series schedule of demand in W
             if "kWh_per_annum" in project_dict["Appliances"][appliancename]:
-                annualkWh = project_dict["Appliances"][appliancename]["kWh_per_annum"]
+                annualkWh = project_dict["Appliances"][appliancename]["kWh_per_annum"] *\
+                            appliancemap[appliancename]["util_unit"]
             else:
                 continue
-            #todo - check normalisation of flat profile here?
-            #todo - should multiply by util unit here?
+            #todo - check normalisation of flat profile here
             flatschedule = [W_per_kW /days_per_year * frac * annualkWh for frac in flatEFUSprofile]
             gains_scheds.update({appliancename:flatschedule})
             project_dict['ApplianceGains'][appliancename] = {
@@ -1016,6 +1016,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
                     "main": flatschedule
                 }
             }
+    
 
 # check whether the shower flowrate is not less than the minimum allowed    
 def check_shower_flowrate(project_dict):
