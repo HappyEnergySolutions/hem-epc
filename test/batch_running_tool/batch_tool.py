@@ -559,14 +559,14 @@ if __name__ == '__main__':
     results_path = os.path.join(os.path.dirname(config_filepath),config_filename + '__results')
     if not os.path.exists(results_path):
         os.mkdir(results_path)
-    
+
     config_dict = process_config(config_filepath,
                    packages_folder_path,
                    results_path,
                    external_conditions_dict,
                    variations_only
                    )
-    
+
     if cli_args.QA_output_format:
         postproc_QA_output_format(results_path)
     if cli_args.statistical_analysis:
