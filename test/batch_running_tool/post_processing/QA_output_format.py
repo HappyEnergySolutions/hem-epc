@@ -86,18 +86,19 @@ def postproc_QA_output_format(folderpath):
         new_row['Space Heating Energy Use'] = results_df['Space Heating Energy Use'].sum()
         new_row['Total DHW Energy Use'] = results_df['DHW Energy Use'].sum()
         new_row['Space/DHW Pumping Energy'] = results_df['Pumps and Fans Energy Use'].sum()
-        new_row['Ventilation System'] = results_df['Ventilation system'].sum()
+        vent_energy_supply = project_dict['Ventilation']['EnergySupply']
+        new_row['Ventilation System'] = results_df[f'{vent_energy_supply}: Ventilation system'].sum()
         new_row['Cooking'] = results_df['Cooking Energy Use'].sum()
         new_row['Appliances'] = results_df['Appliances Energy Use'].sum()
         new_row['Lighting'] = results_df['Lighting Energy Use'].sum()
-        new_row['Space Heating Demand'] = results_df['Space heat demand Total'].sum()
+        new_row['Space Heating Demand'] = results_df['space heat demand Total'].sum()
         new_row['Heat Source Output'] = results_df['Space Heat Output'].sum()
-        new_row['Space Cooling Demand'] = results_df['Space cool demand Total'].sum()
-        new_row['DHW Demand'] = results_df['Hot water energy demand'].sum()
-        new_row['Unmet Demand'] = results_df['_unmet_demand total'].sum()
-        new_row['Ductwork'] = results_df['Ductwork gains'].sum()
+        new_row['Space Cooling Demand'] = results_df['space cool demand Total'].sum()
+        new_row['DHW Demand'] = results_df['DHW: demand energy (including distribution pipework losses)'].sum()
+        new_row['Unmet Demand'] = results_df['_unmet_demand: total'].sum()
+        new_row['Ductwork'] = results_df['Ventilation: Ductwork gains'].sum()
         new_row['PV Generation'] = results_df['PV Generation'].sum()
-        new_row['Mean Internal Temperature'] = results_df['Internal air temp Average'].mean()
+        new_row['Mean Internal Temperature'] = results_df['internal air temp Average'].mean()
         
         new_row['Opaque Fabric Element Losses'] = heat_balance_df['Total opaque_fabric_ext'].sum()
         new_row['Transparent Fabric Element Losses'] = heat_balance_df['Total transparent_fabric_ext'].sum()
@@ -112,8 +113,8 @@ def postproc_QA_output_format(folderpath):
         
         for month in range(1,13):
             current_month_results_df = results_df[results_df['datetime'].dt.month == month]
-            new_row[f'Month: {month} Mean Internal Temperature'] = current_month_results_df['Internal air temp Average'].mean()
-            new_row[f'Month: {month} Space Heating Demand'] = current_month_results_df['Space cool demand Total'].sum()
+            new_row[f'Month: {month} Mean Internal Temperature'] = current_month_results_df['internal air temp Average'].mean()
+            new_row[f'Month: {month} Space Heating Demand'] = current_month_results_df['space heat demand Total'].sum()
             new_row[f'Month: {month} Space Heating Energy Use'] = current_month_results_df['Space Heating Energy Use'].sum()
             
             current_month_heat_balance_df = heat_balance_df[heat_balance_df['datetime'].dt.month == month]

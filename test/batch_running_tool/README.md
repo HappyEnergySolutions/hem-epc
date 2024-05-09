@@ -108,8 +108,8 @@ Table 2 Structure of a simplified fabric JSON.
 |wall|{<br>"a_sol": xx,<br>"r_c": xx,<br>"k_m": xx,<br>"mass_distribution_class": xx<br>}|
 |party_wall|{<br>"r_c": xx,<br>"k_m": xx,<br>"mass_distribution_class": xx<br>}|
 |door|{<br>"a_sol": xx,<br>"r_c": xx,<br>"k_m": xx,<br>"mass_distribution_class": xx<br>}|
-|ground|{<br>"h_pe": xx,<br>"h_pi": xx,<br>"psi_wall_floor_junc": xx,<br>"u_value": xx,<br>"r_f": xx,<br>"k_m": xx,<br>"mass_distribution_class": xx<br>}|
-|roof|{<br>"a_sol": xx,<br>"r_c": xx,<br>"k_m": xx,<br>"mass_distribution_class": xx<br>}|
+|ground|{<br>"floor_type": "xx",<br>"thickness_walls": xx,<br>"psi_wall_floor_junc": xx,<br>"u_value": xx,<br>"r_f": xx,<br>"k_m": xx,<br>"mass_distribution_class": xx<br>}|
+|roof|{<br>"a_sol": xx,<br>"r_c": xx,<br>"k_m": xx,<br>"mass_distribution_class": xx,<br>"is_unheated_pitched_roof": xx<br>}|
 |ThermalBridging|"TB_linear": {<br>                        "type": "ThermalBridgeLinear",<br>                        "linear_thermal_transmittance": xx<br>                    },<br>"TB_point": {<br>                        "type": "ThermalBridgePoint",<br>                        "heat_transfer_coeff": xx<br>                }|
 
 
