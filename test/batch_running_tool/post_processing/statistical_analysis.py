@@ -130,80 +130,7 @@ def create_statistical_tests_arrays(annual_mi, week_mi, month_mi, zone_mi, ts_in
     return annual_arr, month_arr, week_arr, zone_arr
 
 
-def get_statistical_df_vars(folderpath, months):
-    """
-    Creates dictionaries of statistics variable names
-    """
-    run_filepaths = [f for f in os.listdir(folderpath) if f.endswith('.json')]
-    run_ids = [f.split('.')[0] for f in run_filepaths]
-
-    annual_vars = ['Annual_SH_Demand', 'Annual_HW_Demand',
-                   'Annual_Ventilation_kWh', 'Annual_Lighting_kWh',
-                   'Annual_Pump/Fan_kWh', 'Annual_PV_Generation']
-
-    month_vars = [f'Average_Air_Temp']
-
-    week_vars = ['Average_Op_Temp', 'Average_Air_Temp',
-                 'Total_Heat_Output', 'Total_Cooling_Output']
-    weeks = ['Winter_Week', 'Spring_Week',
-             'Summer_Week']
-
-    zone_vars = ['Op_Temp', 'Air_Temp']
-
-    all_vars = {'run_filepaths': run_filepaths,
-                'run_ids': run_ids,
-                'annual_vars': annual_vars,
-                'month_vars': month_vars,
-                'week_vars': week_vars,
-                'weeks': weeks,
-                'zone_vars': zone_vars}
-
-    return all_vars
-
-
-def variable_maps(folderpath=None):
-    """
-    Create dictionaries that map raw data variable names to names used for
-    statistics. This dictionary may be read from a JSON file, named
-    'statisticalvarmap.json' under the results directory (example included under
-    /test/batch_running_tool/example/statisticalvarmap.json).
-
-    Args:
-        folderpath - path to the folder holding the input JSON, variable
-                     mapping JSON, and results created via the batch_tool
-                     script.
-    """
-    if folderpath is not None and os.path.isfile(folderpath + '/statisticalvarmap.json'):
-        with open(folderpath + '/statisticalvarmap.json') as json_file:
-            json_dict = json.load(json_file)
-
-        annual_map = json_dict['annual_map']
-        month_map = json_dict['month_map']
-        week_map = json_dict['week_map']
-        zone_map = json_dict['zone_map']
-
-    else:
-        annual_map = {'Annual_SH_Demand': 'Space heat demand Total',
-                      'Annual_HW_Demand': 'Hot water energy demand',
-                      'Annual_Ventilation_kWh': 'Ventilation system',
-                      'Annual_Lighting_kWh': 'Lighting Energy Use',
-                      'Annual_Pump/Fan_kWh': 'Pumps and Fans Energy Use',
-                      'Annual_PV_Generation': 'PV Generation'}
-
-        month_map = {'Average_Air_Temp': 'Internal air temp Average'}
-
-        week_map = {'Average_Op_Temp': 'Operative temp Average',
-                    'Average_Air_Temp': 'Internal air temp Average',
-                    'Total_Heat_Output': 'Space Heat Output',
-                    'Total_Cooling_Output': 'Space Cooling Output'}
-
-        zone_map = {'Op_Temp': 'Operative temp ',
-                    'Air_Temp': 'Internal air temp '}
-
-    return annual_map, month_map, week_map, zone_map
-
-
-def variables_for_analysis(folderpath):
+def variables_for_analysis(config_filepath):
     """
     Get list variable names to names used for statistics. These may be read
     from a JSON file, named 'statisticalanalysisvars.json' under the results
@@ -211,18 +138,16 @@ def variables_for_analysis(folderpath):
     /test/batch_running_tool/example/'statisticalanalysisvars.json).
 
     Args:
-        folderpath - path to the folder holding the input JSON, variable
-                     mapping JSON, and results created via the batch_tool
-                     script.
+        config_filepath - path to the configuration JSON file.
     """
-
-    run_filepaths = [f for f in os.listdir(folderpath) if f.endswith('.json')]
-
-    if os.path.isfile(folderpath + '/statisticalanalysisvars.json'):
-
-        run_filepaths.remove('statisticalanalysisvars.json')
-
-        with open(folderpath + '/statisticalanalysisvars.json') as json_file:
+    
+    #if a _statsvars.json file accompanies the config file
+    #process the variables specified in the _statsvar,json file
+    #otherwise, use defaults variables.
+    
+    statsvars_filepath = config_filepath.split('.')[0]+'_statsvars.json'
+    if os.path.isfile(statsvars_filepath):
+        with open(statsvars_filepath) as json_file:
             json_dict = json.load(json_file)
 
         vars = json_dict['variables']
@@ -315,23 +240,14 @@ def statistical_tests_raw_data_df(folderpath, variables, months=12):
     return annual_df, month_df, week_df, zone_df
 
 
-def get_run_comparison_pairs(folderpath, run_ids):
+def get_run_comparison_pairs(run_ids):
     """
-    Creates a list of test run pairs to perform statistical analysis.
-    It will compare two runs of same variation code
-    for example, if the config is set up as:
-        run1 : {package: [var1, var2]},
-        run2 : {package: [var1, var2]}
-    The function will pair run1_0 with run2_0 and run1_1 with run2_1.
-
-    WARNING: This function is reliant on having test runs specified
-    with a same number of variations and with variations specified
-    in an order that is coherent for all runs.
-
+    Create all possible comninations of run_id pairs.
+    Meaning all cases created by the conifuration file
+    will be compared with eachother.
+    
     Args:
-        folderpath - path to the folder holding the input JSON and results
-                     created via the batch_tool script.
-        run_ids - list of all run IDs to be analysed
+        run_ids - list of all run IDs
 
     Returns:
         row_pairs - list of test run pairs
@@ -432,22 +348,23 @@ def populate_statistical_tests_df(raw_data_df, row_pairs):
         return stats_analysis_df
 
 
-def statistical_analysis(folderpath, config_dict):
+def statistical_analysis(folderpath, config_filepath, config_dict):
     """
     Calls upon relevant functions from the module to
     perform statistical analysis and publish results and
     raw data in CSV files.
 
     Args:
-        folderpath  - folder path to the input JSON and results folder created
-                      via the batch_tool script.
-        config_dict - dictionary created from batch_tool input
-                      configuration JSON file.
+        folderpath      - folder path to the input JSON and results folder created
+                          via the batch_tool script.
+        config_filepath - file path to the configuration JSON.
+        config_dict     - dictionary created from batch_tool input
+                          configuration JSON file.
     """
-    all_vars = variables_for_analysis(folderpath=folderpath)
+    all_vars = variables_for_analysis(config_filepath=config_filepath)
     annual_df, month_df, week_df, zone_df = (
         statistical_tests_raw_data_df(folderpath, variables=all_vars))
-    row_pairs = get_run_comparison_pairs(folderpath=folderpath, run_ids=all_vars['run_ids'])
+    row_pairs = get_run_comparison_pairs(run_ids=all_vars['run_ids'])
 
     annual_stat_analysis_df = populate_statistical_tests_df(annual_df, row_pairs)
     month_stat_analysis_df = populate_statistical_tests_df(month_df, row_pairs)

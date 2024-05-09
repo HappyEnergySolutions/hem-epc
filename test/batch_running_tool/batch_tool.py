@@ -570,4 +570,4 @@ if __name__ == '__main__':
     if cli_args.QA_output_format:
         postproc_QA_output_format(results_path)
     if cli_args.statistical_analysis:
-        statistical_analysis(results_path,config_dict)
+        statistical_analysis(results_path,config_filepath,config_dict)
