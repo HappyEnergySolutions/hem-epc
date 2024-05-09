@@ -130,7 +130,7 @@ def create_statistical_tests_arrays(annual_mi, week_mi, month_mi, zone_mi, ts_in
     return annual_arr, month_arr, week_arr, zone_arr
 
 
-def variables_for_analysis(config_filepath):
+def variables_for_analysis(folderpath, config_filepath):
     """
     Get list variable names to names used for statistics. These may be read
     from a JSON file, named 'statisticalanalysisvars.json' under the results
@@ -138,6 +138,8 @@ def variables_for_analysis(config_filepath):
     /test/batch_running_tool/example/'statisticalanalysisvars.json).
 
     Args:
+        folderpath - path to the folder holding results created via the batch_tool
+                     script.
         config_filepath - path to the configuration JSON file.
     """
     
@@ -166,7 +168,8 @@ def variables_for_analysis(config_filepath):
                      "Space Cooling Output"]
         zone_vars = ["Operative temp ", "Internal air temp "]
         weeks = ["Winter_Week", "Spring_Week", "Summer_Week"]
-
+    
+    run_filepaths = [f for f in os.listdir(folderpath) if f.endswith('.json')]
     run_ids = [f.split('.')[0] for f in run_filepaths]
 
     all_vars = {'run_filepaths': run_filepaths,
@@ -192,10 +195,9 @@ def statistical_tests_raw_data_df(folderpath, variables, months=12):
                     week and zone results
     '''
     idx = pd.IndexSlice
-    # all_vars = variables_for_analysis(folderpath=folderpath)
+    
     annual_df, month_df, week_df, zone_df = \
         create_statistical_tests_dfs(folderpath=folderpath, variables=variables)
-    # run_filenames = [f for f in os.listdir(folderpath) if f.endswith('.json')]
 
     for run_file in variables['run_filepaths']:
         json_path = os.path.join(folderpath, run_file)
@@ -331,7 +333,7 @@ def populate_statistical_tests_df(raw_data_df, row_pairs):
             RMSE = np.sqrt(prof_diff_squared.mean(axis=0))
             RMSE.index = pd.MultiIndex.from_product(RMSE.index.levels + [['RMSE']],
                                                       names=list(RMSE.index.names) + ['Stat'])
-            # MAE - I added the np.abs here to absolute it, please check.
+            # MAE
             MAE = np.abs(prof_diff.mean(axis=0))
             MAE.index = pd.MultiIndex.from_product(MAE.index.levels + [['MAE']],
                                                      names=list(MAE.index.names) + ['Stat'])
@@ -361,7 +363,7 @@ def statistical_analysis(folderpath, config_filepath, config_dict):
         config_dict     - dictionary created from batch_tool input
                           configuration JSON file.
     """
-    all_vars = variables_for_analysis(config_filepath=config_filepath)
+    all_vars = variables_for_analysis(folderpath,config_filepath=config_filepath)
     annual_df, month_df, week_df, zone_df = (
         statistical_tests_raw_data_df(folderpath, variables=all_vars))
     row_pairs = get_run_comparison_pairs(run_ids=all_vars['run_ids'])
