@@ -267,7 +267,7 @@ def collect_summary(packages_folder_path, run):
 def delete_r_c_u_value(bd_element_data_dict):
     '''
     This function deletes the resistance (r_c) and u-value (u_value)
-    varibales from a given building element dictionary.
+    variables from a given building element dictionary.
     
     This function is used in combination with the simplified fabric package
     option. If both the u-value  and resistance are given,
