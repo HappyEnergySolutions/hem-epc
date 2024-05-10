@@ -915,7 +915,11 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "kWh_per_annum": 100 + 200 * N_occupants
         },
         "Dishwasher":{
-            "kWh_per_100cycle" : 92.0
+            "kWh_per_100cycle" : 92.0,
+            "loadshifting": {
+                "max_shift_hrs": 12,
+                "demand_limit_kWh": 2000
+            }
         },
         "Clothes_washing":{
             "kWh_per_100cycle" : 79.0
@@ -990,7 +994,23 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
                 "Events": app.eventlist,
                 "Standby": app.standby_W
             }
-            demand_scheds.update({appliancename:app.flatschedule})
+            #if the appliance specifies load shifting, add it to the dict
+            if "loadshifting" in project_dict["Appliances"][appliancename].keys():
+                project_dict['ApplianceGains'][appliancename].update(project_dict["Appliances"][appliancename]["loadshifting"])
+                #create year long cost profile
+                #loadshifting is also intended to respond to CO2, primary energy factors instead of cost, for example
+                #so the weight timeseries is generic.
+                a = 0.5
+                b = 1.0
+                eco7 = [a,a,a,a,a,a,a,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b]
+                eco7annual = []
+                for month in range(len(units.days_in_month)):
+                    for day in range(units.days_in_month[month]):
+                        eco7annual.extend(eco7)
+                project_dict['ApplianceGains'][appliancename]["loadshifting"].update({"weight_timeseries": eco7annual})
+            else:
+                #only add demand from appliances that DO NOT have loadshifting to the demands
+                demand_scheds.update({appliancename:app.flatschedule})
         else:
             #model as yearlong time series schedule of demand in W
             if "kWh_per_annum" in project_dict["Appliances"][appliancename]:
@@ -1016,13 +1036,17 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
     
     #sum schedules for use with loadshifting
     #will this work with variable timestep?
-    #print(list(demand_scheds.values())[0])
+    #todo - better approach would keep them separate and appliances sum all
+    #other (non shiftable) loads for themselves?
     sched_len = len(list(demand_scheds.values())[0])
     main_sched = [0 for x in range(sched_len)]
     for sched in demand_scheds.keys():
         main_sched = [main_sched[i] + demand_scheds[sched][i] for i in range(sched_len)]
     
-    project_dict["__predicted_demand"] = main_sched
+    for appliancename in project_dict['ApplianceGains'].keys():
+        if "loadshifting" in project_dict["ApplianceGains"][appliancename].keys():
+            project_dict["Appliances"][appliancename]["loadshifting"]["demand_timeseries"] = main_sched
+
 
 # check whether the shower flowrate is not less than the minimum allowed    
 def check_shower_flowrate(project_dict):
