@@ -85,8 +85,12 @@ class EventApplianceGains:
                                     Events            -- list of appliance usage events, which are dictionaries,
                                                          containing demand_W, start and duration, 
                                                          with start and duration in hours
+                                    loadshifting      -- (optional) dictionary definining loadshifting parameters
+                                                         max_shift_hrs
+                                                         demand_limit_weighted
+                                                         weight_timeseries
+                                                         demand_timeseries
         TFA                      -- total floor area of dwelling
-        predicted_demand         -- approximate profile of overall dwelling energy demand, for loadshifting
         """
 
         self.__energy_supply_conn = energy_supply_conn
@@ -98,9 +102,8 @@ class EventApplianceGains:
         self.__standby_power = appliance_data["Standby"]
         self.__usage_events = appliance_data["Events"]
         if "loadshifting" in appliance_data:
-            #todo -  convert hours to timesteps here
-            self.__max_shift = appliance_data["loadshifting"]["max_shift_hrs"]
-            self.__demand_limit = appliance_data["loadshifting"]["demand_limit_kWh"]
+            self.__max_shift = appliance_data["loadshifting"]["max_shift_hrs"] / self.__time_series_step
+            self.__demand_limit = appliance_data["loadshifting"]["demand_limit_weighted"]
             self.__weight_timeseries = appliance_data["loadshifting"]["weight_timeseries"]
             self.__otherdemand_timeseries = appliance_data["loadshifting"]["demand_timeseries"]
         else:
