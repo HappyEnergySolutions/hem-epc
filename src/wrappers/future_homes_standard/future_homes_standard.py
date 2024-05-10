@@ -915,12 +915,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "kWh_per_annum": 100 + 200 * N_occupants
         },
         "Dishwasher":{
-            "kWh_per_100cycle" : 92.0,
-            "loadshifting": {
-                "max_shift_hrs": 12,
-                "demand_limit_kWh": 2000,
-                "weight": "Tariff"
-            }
+            "kWh_per_100cycle" : 92.0
         },
         "Clothes_washing":{
             "kWh_per_100cycle" : 79.0
@@ -984,14 +979,9 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
                 "type": appliancename,
                 "EnergySupply": energysupplyname_gas if "Gas" in appliancename else energysupplyname_electricity,
                 "start_day": 0,
-                #todo - this should vary
+                #TODO - variable timestep
                 "time_series_step": 1,
                 "gains_fraction": app.gains_frac,
-                #TODO - remove unused schedule
-                "schedule": {
-                    #watts
-                    "main": app.flatschedule
-                },
                 "Events": app.eventlist,
                 "Standby": app.standby_W
             }
@@ -1001,7 +991,6 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
                 #create year long cost profile
                 #loadshifting is also intended to respond to CO2, primary energy factors instead of cost, for example
                 #so the weight timeseries is generic.
-                #TODO - define weight timeseries within appliance object in input
                 weight_timeseries = schedule.expand_schedule(float, project_dict["Tariff"], "main", False)
                 project_dict['ApplianceGains'][appliancename]["loadshifting"].update({
                         "weight_timeseries": weight_timeseries

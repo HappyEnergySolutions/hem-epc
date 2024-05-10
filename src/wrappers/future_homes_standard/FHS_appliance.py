@@ -53,7 +53,7 @@ class FHS_appliance:
                           / W_per_kW)\
                           / self.annual_expected_demand
             
-            #todo - should we be modifying the duration instead as with HW?
+            #TODO - this could be modifying the duration instead as with HW
             expected_demand_W_event = self.op_kWh * W_per_kW / self.event_duration / Fappliance
             standby_adjusted = self.standby_W / Fappliance
             self.standby_W = standby_adjusted
@@ -73,11 +73,11 @@ class FHS_appliance:
                                       "demand_W": demand_W_event})
                     
                     #build the flattened profile for use with loadshifting
-                    convolution = 0.0
-                    while convolution < duration:
-                        segment = min(math.ceil(startoffset) - startoffset, duration - convolution)
-                        sched[(step + math.floor(startoffset + convolution)) % len(sched)] += (demand_W_event - standby_adjusted) * segment
-                        convolution += segment
+                    integralx = 0.0
+                    while integralx < duration:
+                        segment = min(math.ceil(startoffset) - startoffset, duration - integralx)
+                        sched[(step + math.floor(startoffset + integralx)) % len(sched)] += (demand_W_event - standby_adjusted) * segment
+                        integralx += segment
                     startoffset += e * duration
                     
             
