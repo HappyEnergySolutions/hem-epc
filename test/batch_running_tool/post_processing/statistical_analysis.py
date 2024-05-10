@@ -132,10 +132,10 @@ def create_statistical_tests_arrays(annual_mi, week_mi, month_mi, zone_mi, ts_in
 
 def variables_for_analysis(folderpath, config_filepath):
     """
-    Get list variable names to names used for statistics. These may be read
-    from a JSON file, named 'statisticalanalysisvars.json' under the results
-    directory (example included under
-    /test/batch_running_tool/example/'statisticalanalysisvars.json).
+    Get list variable names to names used for statistics.
+    These may optionally be read from a JSON file, 
+    which should be accompanying the configuration JSON and named as:
+    [config filename]_statsvars.json' 
 
     Args:
         folderpath - path to the folder holding results created via the batch_tool
@@ -350,7 +350,7 @@ def populate_statistical_tests_df(raw_data_df, row_pairs):
         return stats_analysis_df
 
 
-def statistical_analysis(folderpath, config_filepath, config_dict):
+def statistical_analysis(folderpath, config_filepath):
     """
     Calls upon relevant functions from the module to
     perform statistical analysis and publish results and
@@ -360,8 +360,6 @@ def statistical_analysis(folderpath, config_filepath, config_dict):
         folderpath      - folder path to the input JSON and results folder created
                           via the batch_tool script.
         config_filepath - file path to the configuration JSON.
-        config_dict     - dictionary created from batch_tool input
-                          configuration JSON file.
     """
     all_vars = variables_for_analysis(folderpath,config_filepath=config_filepath)
     annual_df, month_df, week_df, zone_df = (
