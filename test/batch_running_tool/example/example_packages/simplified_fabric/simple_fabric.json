@@ -21,19 +21,19 @@
             "mass_distribution_class": "D"
             },
         "ground":{
-            "h_pe":1.64,
-            "h_pi":11.9,
             "psi_wall_floor_junc":0.16,
             "k_m": 282355,
             "r_f": 6.12,
             "mass_distribution_class": "E",
-            "u_value":0.13
+            "u_value":0.13,
+            "floor_type": "Slab_no_edge_insulation"
             },
         "roof":{
             "a_sol":0.60,
             "r_c": 9.091,
             "k_m":8750,
-            "mass_distribution_class": "D"
+            "mass_distribution_class": "D",
+            "is_unheated_pitched_roof": true
             },
         "ThermalBridging": {
                     "TB_linear": {

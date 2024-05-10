@@ -264,6 +264,26 @@ def collect_summary(packages_folder_path, run):
                 summary[package_header] = description_package(package_folder_path, package_name)
     return summary
 
+def delete_r_c_u_value(bd_element_data_dict):
+    '''
+    This function deletes the resistance (r_c) and u-value (u_value)
+    variables from a given building element dictionary.
+    
+    This function is used in combination with the simplified fabric package
+    option. If both the u-value  and resistance are given,
+    the engine will use the resistance. To allow to specify r_c or u_value 
+    in the simplified fabric package, we first remove the variables
+    from the project_dict, so that there is no contradiction between the 
+    base JSON and what is provided in the simplified fabric package.
+    
+    Args:
+        bd_element_data_dict - a BuildingElement from the project_dict dictionary
+    '''
+    
+    if 'r_c' in bd_element_data_dict.keys():
+        del bd_element_data_dict['r_c']
+    if 'u_value' in bd_element_data_dict.keys():
+        del bd_element_data_dict['u_value']
 
 def create_json(run, packages_folder_path, filepath):
     '''
@@ -313,16 +333,22 @@ def create_json(run, packages_folder_path, filepath):
         for zone_name in project_dict['Zone'].keys():
             for name, data in project_dict['Zone'][zone_name]["BuildingElement"].items():
                 if data["type"] == "BuildingElementOpaque" and data["pitch"] == 90: #external walls
+                    delete_r_c_u_value(data)
                     data.update(fab_dict["wall"])
                 if data["type"] == "BuildingElementTransparent": #windows
+                    delete_r_c_u_value(data)
                     data.update(fab_dict["window"])
                 if data["type"] == "BuildingElementOpaque" and data["pitch"] == 0: #roof
+                    delete_r_c_u_value(data)
                     data.update(fab_dict["roof"])    
                 if data["type"] == "BuildingElementGround": #ground
+                    delete_r_c_u_value(data)
                     data.update(fab_dict["ground"])  
                 if 'door' in name.lower() and data["type"] == "BuildingElementOpaque": #door
+                    delete_r_c_u_value(data)
                     data.update(fab_dict["door"])
                 if data["type"] == "BuildingElementAdjacentZTC" and data["pitch"] == 90: #party walls
+                    delete_r_c_u_value(data)
                     data.update(fab_dict["party_wall"])
     
     #Apply other packages that are not wrapper related

@@ -40,25 +40,25 @@ def get_kwh_headings(project_dict, results_df):
     #collect headings and column names for space and cooling demand
     #TODO add unmet demand for space heat, cool, and hot water
     space_headings = [
-        'Space heat demand',
-        'Space cool demand',
+        'space heat demand',
+        'space cool demand',
         ]
     for z_name in project_dict['Zone'].keys():
         for space_heading in space_headings:
             if f'{space_heading} Total' in headings_dict.keys():
-                headings_dict[f'{space_heading} Total'].append(f'{space_heading} {z_name}')
+                headings_dict[f'{space_heading} Total'].append(f'{z_name}: {space_heading}')
             else:
-                headings_dict[f'{space_heading} Total'] = [f'{space_heading} {z_name}']
+                headings_dict[f'{space_heading} Total'] = [f'{z_name}: {space_heading}']
     
     #collect headings and column names for space and cooling system outputs
     headings_dict['Space Heat Output'] = []
     headings_dict['Space Cooling Output'] = []
     if 'SpaceHeatSystem' in project_dict.keys():
         for sys_name in project_dict['SpaceHeatSystem'].keys():
-            headings_dict['Space Heat Output'].append(f'Heating system output {sys_name}')
+            headings_dict['Space Heat Output'].append(f'{sys_name}: energy output')
     if 'SpaceCoolSystem' in project_dict.keys():
         for sys_name in project_dict['SpaceCoolSystem'].keys():
-            headings_dict['Space Cooling Output'].append(f'Cooling system output {sys_name}')
+            headings_dict['Space Cooling Output'].append(f'{sys_name}: energy output')
     
     #collect headings and column names for energy consumed variables
     headings_dict['Space Heating Energy Use'] = []
@@ -70,22 +70,29 @@ def get_kwh_headings(project_dict, results_df):
     headings_dict['Lighting Energy Use'] = []
     
     for app_name, app_dict in project_dict['ApplianceGains'].items():
+        energy_supply = app_dict['EnergySupply']
         if app_dict['type'] == 'cooking':
-            headings_dict['Cooking Energy Use'].append(app_name)
+            headings_dict['Cooking Energy Use'].append(f'{energy_supply}: {app_name}')
         elif app_dict['type'] == 'appliances':
-            headings_dict['Appliances Energy Use'].append(app_name)
+            headings_dict['Appliances Energy Use'].append(f'{energy_supply}: {app_name}')
         elif app_dict['type'] == 'lighting':
-            headings_dict['Lighting Energy Use'].append(app_name)
+            headings_dict['Lighting Energy Use'].append(f'{energy_supply}: {app_name}')
     
     for col in results_df.columns:
         if 'SpaceHeatSystem' in project_dict.keys():
-            for sys_name in project_dict['SpaceHeatSystem'].keys():
-                if sys_name in col and 'Heating system' not in col:
+            for sys_name, sys_dict in project_dict['SpaceHeatSystem'].items():
+                if 'EnergySupply' in sys_dict.keys():
+                    energy_supply = sys_dict['EnergySupply']
+                else:
+                    heat_source = sys_dict['HeatSource']['name']
+                    energy_supply = project_dict['HeatSourceWet'][heat_source]['EnergySupply']
+                if sys_name in col and energy_supply in col:
                     headings_dict['Space Heating Energy Use'].append(col)
         
         if 'SpaceCoolSystem' in project_dict.keys():
             for sys_name in project_dict['SpaceCoolSystem'].keys():
-                if sys_name in col and 'Cooling system' not in col:
+                energy_supply = sys_dict['EnergySupply']
+                if sys_name in col and energy_supply in col:
                     headings_dict['Space Cooling Energy Use'].append(col)
         
         if '_water_heating' in col:
@@ -134,18 +141,18 @@ def get_temperature_headings(project_dict):
         headings_dict - dictionary as defined above.
     '''
     headings = [
-        'Operative temp',
-        'Internal air temp',
+        'operative temp',
+        'internal air temp',
         ]
     headings_dict = {}
     for z_name in project_dict['Zone'].keys():
         volume = project_dict['Zone'][z_name]['volume']
         for heading in headings:
-            headings_dict[f'{heading} {z_name}'] = [{'column':f'{heading} {z_name}', 'volume':volume}]
+            headings_dict[f'{heading} {z_name}'] = [{'column':f'{z_name}: {heading}', 'volume':volume}]
             if f'{heading} Total' in headings_dict.keys():
-                headings_dict[f'{heading} Average'].append({'column':f'{heading} {z_name}', 'volume':volume})
+                headings_dict[f'{heading} Average'].append({'column':f'{z_name}: {heading}', 'volume':volume})
             else:
-                headings_dict[f'{heading} Average'] = [{'column':f'{heading} {z_name}', 'volume':volume}]
+                headings_dict[f'{heading} Average'] = [{'column':f'{z_name}: {heading}', 'volume':volume}]
     return headings_dict
 
 
@@ -192,8 +199,10 @@ def get_energy_generated_df(results_df,project_dict):
     results_df['PV Generation'] = [0.0 for i in range(len(results_df.index))]
     if 'OnSiteGeneration' in project_dict.keys():
         for source_name, source_data in project_dict['OnSiteGeneration'].items():
+            energy_supply = source_data['EnergySupply']
+            column = f'{energy_supply}: {source_name}'
             if source_data['type'] == 'PhotovoltaicSystem':
-                results_df['PV Generation'] = results_df[['PV Generation',source_name]].sum(axis=1)
+                results_df['PV Generation'] = results_df[['PV Generation',column]].sum(axis=1)
     return results_df
 
 

@@ -9,7 +9,9 @@
                 "ventilation_strategy": "moderately_ventilated",
                 "height":2.879453,
                 "width":5.758906,
-                "base_height": 5.564
+                "base_height": 5.564,
+                "shading": [],
+                "inverter_peak_power": 2
             },
             "PV 2": {
                 "EnergySupply": "mains elec",
@@ -20,7 +22,9 @@
                 "ventilation_strategy": "moderately_ventilated",
                 "height":2.879453,
                 "width":5.758906,
-                "base_height": 5.564
+                "base_height": 5.564,
+                "shading": [],
+                "inverter_peak_power": 2
             }
         }
     }

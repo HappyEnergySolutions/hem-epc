@@ -2,6 +2,7 @@
 
 The purpose of the batch tool is to allow to run multiple variations on a base JSON file in one go, and to process the results for producing summary CSV files, charts and tables. 
 
+The reader is advised to view this README file in a markdown file viewer such as DevOps Preview.
 
 # Contents of the batch_running_tool folder
 
@@ -24,12 +25,12 @@ For example, you may test the script by running the following command (assuming 
 
 ## RHEL 7 / CentOS 7:
 ```
-Python3 batch_tool.py example/example_config.json example/example_packages --–CIBSE-weather-file path/to/CIBSE/weather.csv
+python3 batch_tool.py example/example_config.json example/example_packages --–CIBSE-weather-file path/to/CIBSE/weather.csv
 ```
 
 ## Windows 10:
 ```
-python batch_tool.py example\example_config.json example\example_packages --IBSE-weather-file path\to\CIBSE_weather.csv
+python batch_tool.py example\example_config.json example\example_packages --CIBSE-weather-file path\to\CIBSE_weather.csv
 ```
 
 
@@ -39,7 +40,10 @@ The configuration file is set up as nested {key: value} pairs as follows:<br>
 At the highest level, the key is a given name for a set of tests, the value to this key is a nested set of {key: values} pairs that describe the different variations for this set of tests. See table 1.<br><br>
 
 
-The general structure followed to create the variation is the user provides a list of base cases on which to perform test variations, and then lists of variations for specific components of the JSON files. The general structure of a nested {key: value} pair would look like:<br>
+The general structure is as follows: <br>
+- the user provides a list of base cases on which to perform test variations,<br>
+- and lists of variations for specific components of the JSON files. <br><br>
+The general structure of a nested {key: value} pair would look like:<br>
 ```
 {
     "Example test named by user":{
@@ -48,7 +52,7 @@ The general structure followed to create the variation is the user provides a li
         }
 }
 ```
-The script will create input JSON files for every possible configuration and run them through hem. In the example above, the tool would create the following cases:<br>
+The script will create input JSON files for each specified configuration and run them through hem. In the example above, the tool would create the following cases:<br>
 - Archetype1 with variation1,<br>
 - Archetype1 with variation2,<br>
 - Archetype2 with variation1,<br>
@@ -108,8 +112,8 @@ Table 2 Structure of a simplified fabric JSON.
 |wall|{<br>"a_sol": xx,<br>"r_c": xx,<br>"k_m": xx,<br>"mass_distribution_class": xx<br>}|
 |party_wall|{<br>"r_c": xx,<br>"k_m": xx,<br>"mass_distribution_class": xx<br>}|
 |door|{<br>"a_sol": xx,<br>"r_c": xx,<br>"k_m": xx,<br>"mass_distribution_class": xx<br>}|
-|ground|{<br>"h_pe": xx,<br>"h_pi": xx,<br>"psi_wall_floor_junc": xx,<br>"u_value": xx,<br>"r_f": xx,<br>"k_m": xx,<br>"mass_distribution_class": xx<br>}|
-|roof|{<br>"a_sol": xx,<br>"r_c": xx,<br>"k_m": xx,<br>"mass_distribution_class": xx<br>}|
+|ground|{<br>"floor_type": "xx",<br>"thickness_walls": xx,<br>"psi_wall_floor_junc": xx,<br>"u_value": xx,<br>"r_f": xx,<br>"k_m": xx,<br>"mass_distribution_class": xx<br>}|
+|roof|{<br>"a_sol": xx,<br>"r_c": xx,<br>"k_m": xx,<br>"mass_distribution_class": xx,<br>"is_unheated_pitched_roof": xx<br>}|
 |ThermalBridging|"TB_linear": {<br>                        "type": "ThermalBridgeLinear",<br>                        "linear_thermal_transmittance": xx<br>                    },<br>"TB_point": {<br>                        "type": "ThermalBridgePoint",<br>                        "heat_transfer_coeff": xx<br>                }|
 
 

@@ -301,14 +301,15 @@
 				},
 				"ground":{
 					"type": "BuildingElementGround",
+					"total_area": 15.0,
 					"area": 15.0,
 					"pitch": 180.0,
 					"u_value": 0.4,
 					"r_f": 0.2,
 					"k_m": 19300,
 					"mass_distribution_class": "D",
-					"h_pi": 2.0,
-					"h_pe": 2.5,
+					"floor_type": "Slab_no_edge_insulation",
+					"thickness_walls": 0.2,
 					"perimeter": 16.0,
 					"psi_wall_floor_junc": 0.5
 				},
@@ -349,7 +350,9 @@
 			"base_height":10,
 			"height":1,
 			"width":1,
-			"EnergySupply": "mains elec"
+			"EnergySupply": "mains elec",
+			"shading": [],
+			"inverter_peak_power": 2
 		}
 	}
 }

@@ -45,11 +45,11 @@ class TestBuildingElementOpaque(unittest.TestCase):
         #TODO implement rest of external conditions in unit tests
 
         # Create an object for each mass distribution class
-        be_I = BuildingElementOpaque(20, 180, 0.60, 0.25, 19000.0, "I", 0, 0, 2, 10, ec)
-        be_E = BuildingElementOpaque(22.5, 135, 0.61, 0.50, 18000.0, "E", 180, 0, 2.25, 10, ec)
-        be_IE = BuildingElementOpaque(25, 90, 0.62, 0.75, 17000.0, "IE", 90, 0, 2.5, 10, ec)
-        be_D = BuildingElementOpaque(27.5, 45, 0.63, 0.80, 16000.0, "D", -90, 0, 2.75, 10, ec)
-        be_M = BuildingElementOpaque(30, 0, 0.64, 0.40, 15000.0, "M", 0, 0, 3, 10, ec)
+        be_I = BuildingElementOpaque(20, False, 180, 0.60, 0.25, 19000.0, "I", 0, 0, 2, 10, ec)
+        be_E = BuildingElementOpaque(22.5, False, 135, 0.61, 0.50, 18000.0, "E", 180, 0, 2.25, 10, ec)
+        be_IE = BuildingElementOpaque(25, False, 90, 0.62, 0.75, 17000.0, "IE", 90, 0, 2.5, 10, ec)
+        be_D = BuildingElementOpaque(27.5, True, 45, 0.63, 0.80, 16000.0, "D", -90, 0, 2.75, 10, ec)
+        be_M = BuildingElementOpaque(30, False, 0, 0.64, 0.40, 15000.0, "M", 0, 0, 3, 10, ec)
 
         # Put objects in a list that can be iterated over
         self.test_be_objs = [be_I, be_E, be_IE, be_D, be_M]
@@ -417,7 +417,7 @@ class TestBuildingElementGround(unittest.TestCase):
 
         ec = ExternalConditions(self.simtime,
                                 airtemp,
-                                None,
+                                [2] * 8760,
                                 [0.0] * 8760, # Diffuse horizontal radiation
                                 [0.0] * 8760, # Direct beam radiation
                                 None,
@@ -436,11 +436,129 @@ class TestBuildingElementGround(unittest.TestCase):
         #TODO implement rest of external conditions in unit tests
 
         # Create an object for each mass distribution class
-        be_I = BuildingElementGround(20.0, 180, 1.5, 0.1, 19000.0, "I", 2.0, 2.5, 18.0, 0.5, ec, self.simtime)
-        be_E = BuildingElementGround(22.5, 135, 1.4, 0.2, 18000.0, "E", 2.1, 2.6, 19.0, 0.6, ec, self.simtime)
-        be_IE = BuildingElementGround(25.0, 90, 1.33, 0.2, 17000.0, "IE", 2.2, 2.7, 20.0, 0.7, ec, self.simtime)
-        be_D = BuildingElementGround(27.5, 45, 1.25, 0.2, 16000.0, "D", 2.3, 2.8, 21.0, 0.8, ec, self.simtime)
-        be_M = BuildingElementGround(30.0, 0, 1.0, 0.3, 15000.0, "M", 2.4, 2.9, 22.0, 0.9, ec, self.simtime)
+        be_I = BuildingElementGround(total_area=20.0,
+                                     area=20.0,
+                                     pitch=180,
+                                     u_value=1.5,
+                                     r_f=0.1,
+                                     k_m=19000.0,
+                                     mass_distribution_class="I",
+                                     floor_type='Suspended_floor',
+                                     edge_insulation=None,
+                                     h_upper=0.5,
+                                     u_f_s=None,
+                                     u_w=0.5,
+                                     area_per_perimeter_vent=0.01,
+                                     shield_fact_location='Sheltered',
+                                     d_we=0.3,
+                                     r_f_ins=7,
+                                     z_b=None,
+                                     r_w_b=None,
+                                     h_w=None,
+                                     perimeter=18.0,
+                                     psi_wall_floor_junc=0.5,
+                                     ext_cond=ec,
+                                     simulation_time=self.simtime,
+                                     )
+        be_E = BuildingElementGround(total_area=22.5,
+                                     area=22.5,
+                                     pitch=135,
+                                     u_value=1.4,
+                                     r_f=0.2,
+                                     k_m=18000.0,
+                                     mass_distribution_class="E",
+                                     floor_type='Slab_no_edge_insulation',
+                                     edge_insulation=None,
+                                     h_upper=None,
+                                     u_f_s=None,
+                                     u_w=None,
+                                     area_per_perimeter_vent=None,
+                                     shield_fact_location=None,
+                                     d_we=0.3,
+                                     r_f_ins=None,
+                                     z_b=None,
+                                     r_w_b=None,
+                                     h_w=None,
+                                     perimeter=19.0,
+                                     psi_wall_floor_junc=0.6,
+                                     ext_cond=ec,
+                                     simulation_time=self.simtime,
+                                     )
+        be_IE = BuildingElementGround(total_area=25.0,
+                                     area=25.0,
+                                     pitch=90,
+                                     u_value=1.33,
+                                     r_f=0.2,
+                                     k_m=17000.0,
+                                     mass_distribution_class="IE",
+                                     floor_type='Slab_edge_insulation',
+                                     edge_insulation= [
+                                         {"type": "horizontal", "width": 3.0, "edge_thermal_resistance": 2.0},
+                                         {"type": "vertical", "depth": 1.0, "edge_thermal_resistance": 2.0}
+                                         ],
+                                     h_upper=None,
+                                     u_f_s=None,
+                                     u_w=None,
+                                     area_per_perimeter_vent=None,
+                                     shield_fact_location=None,
+                                     d_we=0.3,
+                                     r_f_ins=None,
+                                     z_b=None,
+                                     r_w_b=None,
+                                     h_w=None,
+                                     perimeter=20.0,
+                                     psi_wall_floor_junc=0.7,
+                                     ext_cond=ec,
+                                     simulation_time=self.simtime,
+                                     )
+        be_D = BuildingElementGround(total_area=27.5,
+                                     area=27.5,
+                                     pitch=45,
+                                     u_value=1.25,
+                                     r_f=0.2,
+                                     k_m=16000.0,
+                                     mass_distribution_class="D",
+                                     floor_type='Heated_basement',
+                                     edge_insulation=None,
+                                     h_upper=None,
+                                     u_f_s=None,
+                                     u_w=None,
+                                     area_per_perimeter_vent=None,
+                                     shield_fact_location=None,
+                                     d_we=0.3,
+                                     r_f_ins=None,
+                                     z_b=2.3,
+                                     r_w_b=6,
+                                     h_w=None,
+                                     perimeter=21.0,
+                                     psi_wall_floor_junc=0.8,
+                                     ext_cond=ec,
+                                     simulation_time=self.simtime,
+                                     )
+        be_M = BuildingElementGround(total_area=30.0,
+                                     area=30.0,
+                                     pitch=0,
+                                     u_value=1.0,
+                                     r_f=0.3,
+                                     k_m=15000.0,
+                                     mass_distribution_class="M",
+                                     floor_type='Unheated_basement',
+                                     edge_insulation=None,
+                                     h_upper=None,
+                                     u_f_s=1.2,
+                                     u_w=0.5,
+                                     area_per_perimeter_vent=None,
+                                     shield_fact_location=None,
+                                     d_we=0.3,
+                                     r_f_ins=None,
+                                     z_b=2.3,
+                                     r_w_b=0.15,
+                                     h_w=2.3,
+                                     perimeter=22.0,
+                                     psi_wall_floor_junc=0.9,
+                                     ext_cond=ec,
+                                     simulation_time=self.simtime,
+                                     )
 
         # Put objects in a list that can be iterated over
         self.test_be_objs = [be_I, be_E, be_IE, be_D, be_M]
@@ -469,7 +587,7 @@ class TestBuildingElementGround(unittest.TestCase):
 
         for i, be in enumerate(self.test_be_objs):
             with self.subTest(i=i):
-                self.assertAlmostEqual(
+                self.assertEqual(
                     be.heat_flow_direction(temp_int_air, temp_int_surface[i]),
                     results[i],
                     msg="incorrect heat flow direction returned"
@@ -544,11 +662,11 @@ class TestBuildingElementGround(unittest.TestCase):
     def test_h_pli(self):
         """ Test that correct h_pli list is returned when queried """
         results = [
-            [6.0, 3.0, 3.0, 6.0],
-            [6.0, 2.896551724137931, 2.8, 5.6],
-            [6.0, 2.8197879858657244, 2.66, 5.32],
-            [6.0, 2.727272727272727, 2.5, 5.0],
-            [6.0, 2.4000000000000004, 2.0, 4.0],
+            [6.0, 5.217391304347826, 20.0, 40.0],
+            [6.0, 4.615384615384615, 10.0, 20.0],
+            [6.0, 4.615384615384615, 10.0, 20.0],
+            [6.0, 4.615384615384615, 10.0, 20.0],
+            [6.0, 4.137931034482759, 6.666666666666667, 13.333333333333334],
             ]
         for i, be in enumerate(self.test_be_objs):
             with self.subTest(i=i):
@@ -569,12 +687,16 @@ class TestBuildingElementGround(unittest.TestCase):
 
     def test_temp_ext(self):
         """ Test that the correct external temperature is returned when queried """
-        results = [8.474795225438358, 8.474795225438358, 8.988219392771693, 8.988219392771693]
-
-        for i, be in enumerate(self.test_be_objs):
-            for t_idx, _, _ in self.simtime:
-                with self.subTest(i = i * t_idx):
-                    self.assertEqual(be.temp_ext(), results[t_idx], "incorrect ext temp returned")
+        results = [[-0.6471789638993641, -0.6471789638993641, 2.505131315506123, 2.505131315506123],
+                   [7.428039862980361, 7.428039862980361, 8.234778286483786, 8.234778286483786],
+                   [7.732888552541917, 7.732888552541917, 8.448604706949336, 8.448604706949336],
+                   [8.366361777378224, 8.366361777378224, 8.86671506616569, 8.86671506616569],
+                   [6.293446005722892, 6.293446005722892, 7.413004622032444, 7.413004622032444]
+                  ]
+        for t_idx, _, _ in self.simtime:
+            for i, be in enumerate(self.test_be_objs):
+                with self.subTest(i = i + len(self.test_be_objs) * t_idx):
+                    self.assertEqual(be.temp_ext(), results[i][t_idx], "incorrect ext temp returned")
 
     def test_fabric_heat_loss(self):
         """ Test that the correct fabric heat loss is returned when queried """

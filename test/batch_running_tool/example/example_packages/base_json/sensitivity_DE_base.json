@@ -49,15 +49,15 @@
         "leap_day_included": "WEATHER",
         "direct_beam_coversion_needed": "WEATHER",
         "shading_segments": [
-		    {"number": 1, "start360": 0, "end360": 45},
-			{"number": 2, "start360": 45, "end360": 90},
-			{"number": 3, "start360": 90, "end360": 135},
-			{"number": 4, "start360": 135, "end360": 180},
-			{"number": 5, "start360": 180, "end360": 225},
-			{"number": 6, "start360": 225, "end360": 270},
-			{"number": 7, "start360": 270, "end360": 315},
-			{"number": 8, "start360": 315, "end360": 360}
-		]
+            {"number": 1, "start360": 0, "end360": 45},
+            {"number": 2, "start360": 45, "end360": 90},
+            {"number": 3, "start360": 90, "end360": 135},
+            {"number": 4, "start360": 135, "end360": 180},
+            {"number": 5, "start360": 180, "end360": 225},
+            {"number": 6, "start360": 225, "end360": 270},
+            {"number": 7, "start360": 270, "end360": 315},
+            {"number": 8, "start360": 315, "end360": 360}
+        ]
     },
     "InternalGains": {
         "metabolic gains": {
@@ -849,16 +849,17 @@
                 },
                 "ground0": {
                     "type": "BuildingElementGround",
+                    "total_area": 42.52,
                     "area": 32.65,
                     "pitch": 180,
                     "u_value": 0.13,
                     "r_f": 6.12,
                     "k_m": 150000,
                     "mass_distribution_class": "E",
-                    "h_pi": 11.9,
-                    "h_pe": 1.64,
                     "perimeter": 26.2,
-                    "psi_wall_floor_junc": 0.16
+                    "psi_wall_floor_junc": 0.16,
+                    "floor_type": "Slab_no_edge_insulation",
+                    "thickness_walls": 0.40
                 },
                 "party_ceiling0": {
                     "type": "BuildingElementAdjacentZTC",
@@ -1316,16 +1317,17 @@
                 },
                 "ground0": {
                     "type": "BuildingElementGround",
+                    "total_area": 42.52,
                     "area": 9.87,
                     "pitch": 180,
                     "u_value": 0.13,
                     "r_f": 6.12,
                     "k_m": 150000,
                     "mass_distribution_class": "E",
-                    "h_pi": 11.9,
-                    "h_pe": 1.64,
                     "perimeter": 26.2,
-                    "psi_wall_floor_junc": 0.16
+                    "psi_wall_floor_junc": 0.16,
+                    "floor_type": "Slab_no_edge_insulation",
+                    "thickness_walls": 0.40
                 },
                 "party_floor0": {
                     "type": "BuildingElementAdjacentZTC",
@@ -1353,6 +1355,7 @@
                 },
                 "roof0": {
                     "type": "BuildingElementOpaque",
+                    "is_unheated_pitched_roof": true,
                     "a_sol": 0.6,
                     "u_value": 0.11,
                     "k_m": 8750,

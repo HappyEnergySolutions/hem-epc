@@ -7,7 +7,7 @@ initialises the relevant objects in the core model.
 
 # Standard library imports
 import sys
-from math import ceil
+from math import ceil, floor
 
 # Local imports
 import core.units as units
@@ -43,7 +43,7 @@ from core.space_heat_demand.thermal_bridge import \
     ThermalBridgeLinear, ThermalBridgePoint
 from core.water_heat_demand.cold_water_source import ColdWaterSource
 from core.water_heat_demand.dhw_demand import DHWDemand
-from core.space_heat_demand.internal_gains import InternalGains, ApplianceGains
+from core.space_heat_demand.internal_gains import InternalGains, ApplianceGains, EventApplianceGains
 import core.water_heat_demand.misc as misc
 from core.ductwork import Ductwork
 import core.heating_systems.wwhrs as wwhrs
@@ -173,15 +173,27 @@ class Project:
         self.__energy_supplies['_unmet_demand'] = energy_supply_unmet_demand
         diverters = {}
         for name, data in proj_dict['EnergySupply'].items():
-            if 'ElectricBattery' in data:
-                self.__energy_supplies[name] = EnergySupply(
-                    data['fuel'],
-                    self.__simtime,
-                    ElectricBattery(
-                        data['ElectricBattery']['capacity'],
-                        data['ElectricBattery']['charge_discharge_efficiency'],
+            if 'ElectricBattery' in data :
+                # Check if priority list is specified and pass as argument
+                if 'priority' in data.keys():
+                    self.__energy_supplies[name] = EnergySupply(
+                        data['fuel'],
+                        self.__simtime,
+                        ElectricBattery(
+                            data['ElectricBattery']['capacity'],
+                            data['ElectricBattery']['charge_discharge_efficiency'],
+                            ),
+                        data['priority']
                         )
-                    )
+                else:
+                    self.__energy_supplies[name] = EnergySupply(
+                        data['fuel'],
+                        self.__simtime,
+                        ElectricBattery(
+                            data['ElectricBattery']['capacity'],
+                            data['ElectricBattery']['charge_discharge_efficiency'],
+                            )
+                        )
             else:
                 self.__energy_supplies[name] = EnergySupply(data['fuel'], self.__simtime)
             # TODO Consider replacing fuel type string with fuel type object
@@ -368,8 +380,15 @@ class Project:
             data['r_c'] = self.__init_resistance_or_uvalue(name, data)
 
             if building_element_type == 'BuildingElementOpaque':
+
+                if data['pitch'] < BuildingElement._BuildingElement__PITCH_LIMIT_HORIZ_CEILING:
+                    is_unheated_pitched_roof = data['is_unheated_pitched_roof']
+                else:
+                    is_unheated_pitched_roof = False
+
                 building_element = BuildingElementOpaque(
                     data['area'],
+                    is_unheated_pitched_roof,
                     data['pitch'],
                     data['a_sol'],
                     data['r_c'],
@@ -395,15 +414,94 @@ class Project:
                     self.__external_conditions,
                     )
             elif building_element_type == 'BuildingElementGround':
+                if data['floor_type'] == 'Slab_no_edge_insulation':
+                    edge_insulation = None
+                    height_upper_surface = None
+                    thermal_transm_envi_base = None
+                    thermal_transm_walls = None
+                    area_per_perimeter_vent = None
+                    shield_fact_location = None
+                    thickness_walls = data['thickness_walls']
+                    thermal_resist_insul = None
+                    depth_basement_floor = None
+                    thermal_resist_walls_base = None
+                    height_basement_walls = None
+
+                elif data['floor_type'] == 'Slab_edge_insulation':
+                    edge_insulation = data['edge_insulation']
+                    height_upper_surface = None
+                    thermal_transm_envi_base = None
+                    thermal_transm_walls = None
+                    area_per_perimeter_vent = None
+                    shield_fact_location = None
+                    thickness_walls = data['thickness_walls']
+                    thermal_resist_insul = None
+                    depth_basement_floor = None
+                    thermal_resist_walls_base = None
+                    height_basement_walls = None
+
+                elif data['floor_type'] == 'Suspended_floor':
+                    edge_insulation = None
+                    height_upper_surface = data['height_upper_surface']
+                    thermal_transm_envi_base = None
+                    thermal_transm_walls = data['thermal_transm_walls']
+                    area_per_perimeter_vent = data['area_per_perimeter_vent']
+                    shield_fact_location = data['shield_fact_location']
+                    thickness_walls = data['thickness_walls']
+                    thermal_resist_insul = data['thermal_resist_insul']
+                    depth_basement_floor = None
+                    thermal_resist_walls_base = None
+                    height_basement_walls = None
+
+                elif data['floor_type'] == 'Heated_basement':
+                    edge_insulation = None
+                    height_upper_surface = None
+                    thermal_transm_envi_base = None
+                    thermal_transm_walls = None
+                    area_per_perimeter_vent = None
+                    shield_fact_location = None
+                    thickness_walls = data['thickness_walls']
+                    thermal_resist_insul = None
+                    depth_basement_floor = data['depth_basement_floor']
+                    thermal_resist_walls_base = data['thermal_resist_walls_base']
+                    height_basement_walls = None
+
+                elif data['floor_type'] == 'Unheated_basement':
+                    edge_insulation = None
+                    height_upper_surface = None
+                    thermal_transm_envi_base = data['thermal_transm_envi_base']
+                    thermal_transm_walls = data['thermal_transm_walls']
+                    area_per_perimeter_vent = None
+                    shield_fact_location = None
+                    thickness_walls = data['thickness_walls']
+                    thermal_resist_insul = None
+                    depth_basement_floor = data['depth_basement_floor']
+                    thermal_resist_walls_base = data['thermal_resist_walls_base']
+                    height_basement_walls = data['height_basement_walls']
+
+                else:
+                    sys.exit("Type of Floor ("+str(data['floor_type'])+") is not valid")
+
                 building_element = BuildingElementGround(
+                    data['total_area'],
                     data['area'],
                     data['pitch'],
                     data['u_value'],
                     data['r_f'],
                     data['k_m'],
                     data['mass_distribution_class'],
-                    data['h_pi'],
-                    data['h_pe'],
+                    data['floor_type'],
+                    edge_insulation,
+                    height_upper_surface,
+                    thermal_transm_envi_base,
+                    thermal_transm_walls,
+                    area_per_perimeter_vent ,
+                    shield_fact_location,
+                    thickness_walls,
+                    thermal_resist_insul,
+                    depth_basement_floor,
+                    thermal_resist_walls_base,
+                    height_basement_walls,
                     data['perimeter'],
                     data['psi_wall_floor_junc'],
                     self.__external_conditions,
@@ -531,6 +629,7 @@ class Project:
             # Record which heating and cooling system this zone is heated/cooled by (if applicable)
             if 'SpaceHeatSystem' in data:
                 # Check that no heating system has been assigned to more than one zone
+                # TODO Adapt this check to work for multiple systems per zone
                 if data['SpaceHeatSystem'] in self.__heat_system_name_for_zone.values():
                     sys.exit('Invalid input: SpaceHeatSystem (' + data['SpaceHeatSystem'] 
                            + ') has been assigned to more than one Zone')
@@ -539,6 +638,7 @@ class Project:
                 self.__heat_system_name_for_zone[name] = None
             if 'SpaceCoolSystem' in data:
                 # Check that no cooling system has been assigned to more than one zone
+                # TODO Adapt this check to work for multiple systems per zone
                 if data['SpaceCoolSystem'] in self.__cool_system_name_for_zone.values():
                     sys.exit('Invalid input: SpaceCoolSystem (' + data['SpaceCoolSystem'] 
                            + ') has been assigned to more than one Zone')
@@ -633,16 +733,24 @@ class Project:
             energy_supply = self.__energy_supplies[data['EnergySupply']]
             # TODO Need to handle error if EnergySupply name is invalid.
             energy_supply_conn = energy_supply.connection(name)
-
-            self.__internal_gains[name] = ApplianceGains(
-                                             convert_energy_to_Wm2(data),
-                                             energy_supply_conn,
-                                             data['gains_fraction'],
-                                             self.__simtime,
-                                             data['start_day'],
-                                             data['time_series_step']
-                                             )
-
+            if "Events" in data.keys() and "Standby" in data.keys():
+                self.__internal_gains[name] = EventApplianceGains(
+                                                 energy_supply_conn,
+                                                 self.__simtime,
+                                                 data,
+                                                 self.__total_floor_area
+                                                 )
+            else:
+                # Convert energy supplied to appliances from W to W / m2
+                self.__internal_gains[name] = ApplianceGains(
+                                                 convert_energy_to_Wm2(data),
+                                                 energy_supply_conn,
+                                                 data['gains_fraction'],
+                                                 self.__simtime,
+                                                 data['start_day'],
+                                                 data['time_series_step']
+                                                 )
+            
         # Where wet distribution heat source provide more than one service, some
         # calculations can only be performed after all services have been
         # calculated. Give these systems a timestep_end function and add these
@@ -660,6 +768,8 @@ class Project:
                     throughput_exhaust_air \
                         = air_change_rate_to_flow_rate(air_change_rate_req, self.__total_volume) \
                         * units.litres_per_cubic_metre
+                    # Record heat source as potentially requiring overventilation
+                    self.__heat_source_wet_names_requiring_overvent.append(name)
                 else:
                     throughput_exhaust_air = None
 
@@ -746,6 +856,7 @@ class Project:
 
         # If one or more wet distribution heat sources have been provided, add them to the project
         self.__heat_sources_wet = {}
+        self.__heat_source_wet_names_requiring_overvent = []
         # If no wet distribution heat sources have been provided, then skip.
         if 'HeatSourceWet' in proj_dict:
             for name, data in proj_dict['HeatSourceWet'].items():
@@ -795,6 +906,7 @@ class Project:
                     data['solar_loop_piping_hlc'],
                     self.__external_conditions,
                     self.__simtime,
+                    self,
                     )
                 
             elif heat_source_type == 'HeatSourceWet':
@@ -805,7 +917,6 @@ class Project:
                     heat_source = heat_source_wet.create_service_hot_water(
                         energy_supply_conn_name,
                         temp_setpoint,
-                        55, # TODO Remove hard-coding of return temp
                         data['temp_flow_limit_upper'],
                         cold_water_source,
                         ctrl,
@@ -816,7 +927,6 @@ class Project:
                         energy_supply_conn_name,
                         temp_setpoint,
                         cold_water_source,
-                        55, # TODO Remove hard-coding of return temp
                         ctrl,
                         )
                 elif isinstance(heat_source_wet, HeatNetwork):
@@ -832,7 +942,6 @@ class Project:
                         energy_supply_conn_name,
                         temp_setpoint,
                         cold_water_source,
-                        55, # TODO Remove hard-coding of return temp
                         ctrl,
                         )
                 else:
@@ -1043,11 +1152,14 @@ class Project:
                 energy_supply_conn_name = data['HeatSource']['name'] + '_space_heating: ' + name
                 heat_source = self.__heat_sources_wet[data['HeatSource']['name']]
                 if isinstance(heat_source, HeatPump):
+                    # TODO If EAHP, feed zone volume into function below
+                    volume_heated = self.__total_volume_heated_by_system(name)
                     heat_source_service = heat_source.create_service_space_heating(
                         energy_supply_conn_name,
                         data['HeatSource']['temp_flow_limit_upper'],
                         data['temp_diff_emit_dsgn'],
                         ctrl,
+                        volume_heated,
                         )
                     if heat_source.source_is_exhaust_air():
                         # Record heating system as potentially requiring overventilation
@@ -1084,15 +1196,18 @@ class Project:
                     data['ecodesign_controller'],
                     data['design_flow_temp'],
                     self.__simtime,
+                    self.__detailed_output_heating_cooling
                     )
             elif space_heater_type == 'WarmAir':
                 energy_supply_conn_name = data['HeatSource']['name'] + '_space_heating: ' + name
                 heat_source = self.__heat_sources_wet[data['HeatSource']['name']]
                 if isinstance(heat_source, HeatPump):
+                    volume_heated = self.__total_volume_heated_by_system(name)
                     space_heater = heat_source.create_service_space_heating_warm_air(
                         energy_supply_conn_name,
                         ctrl,
-                        data['frac_convective']
+                        data['frac_convective'],
+                        volume_heated,
                         )
                     if heat_source.source_is_exhaust_air():
                         # Record heating system as potentially requiring overventilation
@@ -1115,6 +1230,7 @@ class Project:
         if 'SpaceHeatSystem' in proj_dict:
             for name, data in proj_dict['SpaceHeatSystem'].items():
                 # Only initialise systems that are actually used
+                # TODO Adapt check to work with multiple systems per zone
                 if name not in self.__heat_system_name_for_zone.values():
                     # TODO Add warning message here. Not adding now because it may break web interface
                     pass
@@ -1186,6 +1302,8 @@ class Project:
                     self.__external_conditions,
                     energy_supply_conn,
                     self.__simtime,
+                    data["shading"],
+                    data['inverter_peak_power'],
                     )
             else:
                 sys.exit(name + ': on site generation type ('
@@ -1228,6 +1346,14 @@ class Project:
 
     def total_floor_area(self):
         return self.__total_floor_area
+
+    def __total_volume_heated_by_system(self, heat_system_name):
+        # TODO Adapt if condition to work with multiple systems per zone
+        return sum(
+            zone.volume()
+            for z_name, zone in self.__zones.items()
+            if self.__heat_system_name_for_zone[z_name] == heat_system_name
+            )
 
     def calc_HTC_HLP(self):
         """ Calculate heat transfer coefficient (HTC) and heat loss parameter (HLP)
@@ -1343,281 +1469,598 @@ class Project:
             external_air_temperature,
             )
 
-    def run(self):
-        """ Run the simulation """
+    def __calc_ductwork_losses(self, t_idx, delta_t_h, efficiency):
+        """ Calculate the losses/gains in the MVHR ductwork
 
-        def calc_ductwork_losses(t_idx, delta_t_h, efficiency):
-            """ Calculate the losses/gains in the MVHR ductwork
+        Arguments:
+        t_idx -- timestep index/count
+        delta_t_h -- calculation timestep, in hours
+        efficiency - MVHR heat recovery efficiency
+        """
+        # assume 100% efficiency 
+        # i.e. temp inside the supply and extract ducts is room temp and temp inside exhaust and intake is external temp
+        # assume MVHR unit is running 100% of the time
 
-            Arguments:
-            t_idx -- timestep index/count
-            delta_t_h -- calculation timestep, in hours
-            efficiency - MVHR heat recovery efficiency
-            """
-            # assume 100% efficiency 
-            # i.e. temp inside the supply and extract ducts is room temp and temp inside exhaust and intake is external temp
-            # assume MVHR unit is running 100% of the time
+        internal_air_temperature = self.temp_internal_air()
 
-            internal_air_temperature = self.temp_internal_air()
+        # Calculate heat loss from ducts when unit is inside
+        # Air temp inside ducts increases, heat lost from dwelling
+        ductwork = self.__space_heating_ductwork
+        if ductwork == None:
+            return 0
 
-            # Calculate heat loss from ducts when unit is inside
-            # Air temp inside ducts increases, heat lost from dwelling
-            ductwork = self.__space_heating_ductwork
-            if ductwork == None:
-                return 0
+        ductwork_watts_heat_loss = 0.0
 
-            ductwork_watts_heat_loss = 0.0
+        # MVHR duct temperatures:
+        # extract_duct_temp - indoor air temperature 
+        # intake_duct_temp - outside air temperature
+        
+        temp_diff = internal_air_temperature - self.__external_conditions.air_temp()
+        
+        # Supply duct contains what the MVHR could recover
+        supply_duct_temp = self.__external_conditions.air_temp() + (efficiency * temp_diff)
+        
+        # Exhaust duct contans the heat that couldn't be recovered
+        exhaust_duct_temp = self.__external_conditions.air_temp() + ((1- efficiency) * temp_diff)
+        
+        ductwork_watts_heat_loss = \
+            ductwork.total_duct_heat_loss(
+            internal_air_temperature,
+            supply_duct_temp,
+            internal_air_temperature,
+            self.__external_conditions.air_temp(),
+            exhaust_duct_temp,
+            efficiency)
 
-            # MVHR duct temperatures:
-            # extract_duct_temp - indoor air temperature 
-            # intake_duct_temp - outside air temperature
-            
-            temp_diff = internal_air_temperature - self.__external_conditions.air_temp()
-            
-            # Supply duct contains what the MVHR could recover
-            supply_duct_temp = self.__external_conditions.air_temp() + (efficiency * temp_diff)
-            
-            # Exhaust duct contans the heat that couldn't be recovered
-            exhaust_duct_temp = self.__external_conditions.air_temp() + ((1- efficiency) * temp_diff)
-            
-            ductwork_watts_heat_loss = \
-                ductwork.total_duct_heat_loss(
-                internal_air_temperature,
-                supply_duct_temp,
-                internal_air_temperature,
-                self.__external_conditions.air_temp(),
-                exhaust_duct_temp,
-                efficiency)
+        return ductwork_watts_heat_loss # heat loss in Watts for the timestep
 
-            return ductwork_watts_heat_loss # heat loss in Watts for the timestep
+    def __space_heat_internal_gains_for_zone(
+            self,
+            zone: Zone,
+            gains_internal_dhw: float,
+            ductwork_losses_per_m3: float,
+            ):
+        # Initialise to dhw internal gains split proportionally to zone floor area
+        gains_internal_zone = gains_internal_dhw * zone.area() / self.__total_floor_area
+        for internal_gains_name, internal_gains_object in self.__internal_gains.items():
+            gains_internal_zone \
+                += internal_gains_object.total_internal_gain(zone.area())
 
-        def calc_space_heating(delta_t_h, gains_internal_dhw):
-            """ Calculate space heating demand, heating system output and temperatures
+        # Add gains from ventilation fans (also calculates elec demand from fans)
+        # TODO Remove the branch on the type of ventilation (find a better way)
+        if self.__ventilation is not None \
+        and not isinstance(self.__ventilation, NaturalVentilation):
+            gains_internal_zone += self.__ventilation.fans(zone.volume())
+            gains_internal_zone += ductwork_losses_per_m3 * zone.volume()
 
-            Arguments:
-            delta_t_h -- calculation timestep, in hours
-            gains_internal_dhw -- internal gains from hot water system for this timestep, in W
-            """
-            temp_ext_air = self.__external_conditions.air_temp()
-            # Calculate timestep in seconds
-            delta_t = delta_t_h * units.seconds_per_hour
+        return gains_internal_zone
 
-            ductwork_losses, ductwork_losses_per_m3 = 0.0, 0.0
-            # ductwork gains/losses only for MVHR
-            if isinstance(self.__ventilation, MechnicalVentilationHeatRecovery):
-                ductwork_losses = calc_ductwork_losses(0, delta_t_h, self.__ventilation.efficiency())
-                ductwork_losses_per_m3 = ductwork_losses / self.__total_volume
+    def __get_heat_cool_systems_for_zone(self, z_name):
+        """ Look up relevant heating and cooling systems for the specified zone """
+        # TODO For now, the existing single system inputs are each added to a
+        #      list. This will eventually need to handle a list being specified
+        #      in the inputs.
+        h_name_list = [self.__heat_system_name_for_zone[z_name]]
+        c_name_list = [self.__cool_system_name_for_zone[z_name]]
 
-            # Calculate internal and solar gains for each zone
-            gains_internal_zone = {}
-            gains_solar_zone = {}
-            for z_name, zone in self.__zones.items():
-                # Initialise to dhw internal gains split proportionally to zone floor area
-                gains_internal_zone_inner = gains_internal_dhw * zone.area() / self.__total_floor_area
-                for internal_gains_name, internal_gains_object in self.__internal_gains.items():
-                    gains_internal_zone_inner\
-                        += internal_gains_object.total_internal_gain(zone.area())
-                gains_internal_zone[z_name] = gains_internal_zone_inner
-                # Add gains from ventilation fans (also calculates elec demand from fans)
-                # TODO Remove the branch on the type of ventilation (find a better way)
-                if self.__ventilation is not None \
-                and not isinstance(self.__ventilation, NaturalVentilation):
-                    gains_internal_zone[z_name] += self.__ventilation.fans(zone.volume())
-                    gains_internal_zone[z_name] += ductwork_losses_per_m3 * zone.volume()
+        temp_setpnt_heat_system, temp_setpnt_cool_system, \
+            frac_convective_heat_system, frac_convective_cool_system \
+            = self.__get_setpoints_and_convective_fractions(h_name_list, c_name_list)
 
-                gains_solar_zone[z_name] = zone.gains_solar()
+        # Sort heating and cooling systems by setpoint (highest first for
+        # heating, lowest first for cooling)
+        # TODO In the event of two systems having the same setpoint, make
+        #      sure the one listed first by the user takes priority
+        h_name_list_sorted \
+            = sorted(temp_setpnt_heat_system, key=lambda x: temp_setpnt_heat_system[x], reverse=True)
+        c_name_list_sorted \
+            = sorted(temp_setpnt_cool_system, key=lambda x: temp_setpnt_cool_system[x], reverse=False)
 
-            # Calculate space heating and cooling demand for each zone and sum
-            # Keep track of how much is from each zone, so that energy provided
-            # can be split between them in same proportion later
-            space_heat_demand_system, space_cool_demand_system, \
-                space_heat_demand_zone, space_cool_demand_zone, h_ve_cool_extra_zone \
-                = self.__space_heat_cool_demand_by_system_and_zone(
+        return \
+            h_name_list_sorted, c_name_list_sorted, \
+            temp_setpnt_heat_system, temp_setpnt_cool_system, \
+            frac_convective_heat_system, frac_convective_cool_system
+
+    def __get_setpoints_and_convective_fractions(self, h_name_list, c_name_list):
+        """ Look up convective fractions and setpoints for heating/cooling """
+        # Use default setpoints when there is no heat/cool system or
+        # there is no setpoint for the current timestep
+        frac_convective_heat = {}
+        frac_convective_cool = {}
+        temp_setpnt_heat = {}
+        temp_setpnt_cool = {}
+        for h_name in h_name_list:
+            if h_name is not None:
+                frac_convective_heat[h_name] = self.__space_heat_systems[h_name].frac_convective()
+                temp_setpnt_heat[h_name] = self.__space_heat_systems[h_name].temp_setpnt()
+            else:
+                frac_convective_heat[h_name] = 1.0
+                temp_setpnt_heat[h_name] = None
+            if temp_setpnt_heat[h_name] is None:
+                # Set heating setpoint to absolute zero to ensure no heating demand
+                temp_setpnt_heat[h_name] = Kelvin2Celcius(0.0)
+
+        for c_name in c_name_list:
+            if c_name is not None:
+                frac_convective_cool[c_name] = self.__space_cool_systems[c_name].frac_convective()
+                temp_setpnt_cool[c_name] = self.__space_cool_systems[c_name].temp_setpnt()
+            else:
+                frac_convective_cool[c_name] = 1.0
+                temp_setpnt_cool[c_name] = None
+            if temp_setpnt_cool[c_name] is None:
+                # Set cooling setpoint to Planck temperature to ensure no cooling demand
+                temp_setpnt_cool[c_name] = Kelvin2Celcius(1.4e32)
+
+        return temp_setpnt_heat, temp_setpnt_cool, frac_convective_heat, frac_convective_cool
+
+    def __gains_heat_cool(self, delta_t_h, hc_output_convective, hc_output_radiative):
+        gains_heat_cool_convective \
+            = sum(hc_output_convective.values()) * units.W_per_kW / delta_t_h
+        gains_heat_cool_radiative \
+            = sum(hc_output_radiative.values()) * units.W_per_kW / delta_t_h
+        return gains_heat_cool_convective, gains_heat_cool_radiative
+
+    def __calc_space_heating(self, delta_t_h: float, gains_internal_dhw: float):
+        """ Calculate space heating demand, heating system output and temperatures
+
+        Arguments:
+        delta_t_h -- calculation timestep, in hours
+        gains_internal_dhw -- internal gains from hot water system for this timestep, in W
+        """
+        temp_ext_air = self.__external_conditions.air_temp()
+        # Calculate timestep in seconds
+        delta_t = delta_t_h * units.seconds_per_hour
+
+        ductwork_losses, ductwork_losses_per_m3 = 0.0, 0.0
+        # ductwork gains/losses only for MVHR
+        if isinstance(self.__ventilation, MechnicalVentilationHeatRecovery):
+            ductwork_losses \
+                = self.__calc_ductwork_losses(0, delta_t_h, self.__ventilation.efficiency())
+            ductwork_losses_per_m3 = ductwork_losses / self.__total_volume
+
+        # Loop over systems requiring overventilation, and calculate throughput
+        # factors based on DHW running time
+        throughput_factor_dhw \
+            = 1.0 \
+            + sum(
+                self.__heat_sources_wet[hsw_name].throughput_factor() - 1.0
+                for hsw_name in self.__heat_source_wet_names_requiring_overvent
+                )
+
+        gains_internal_zone = {}
+        gains_solar_zone = {}
+        h_name_list_sorted_zone = {}
+        c_name_list_sorted_zone = {}
+        temp_setpnt_heat_zone_system = {}
+        temp_setpnt_cool_zone_system = {}
+        frac_convective_heat_zone_system = {}
+        frac_convective_cool_zone_system = {}
+        internal_air_temp = {}
+        operative_temp = {}
+        space_heat_demand_zone = {}
+        space_cool_demand_zone = {}
+        space_heat_demand_system = {}
+        space_cool_demand_system = {}
+        space_heat_provided_system = {}
+        space_cool_provided_system = {}
+        h_ve_cool_extra_zone = {}
+        heat_balance_dict = {}
+        for z_name, zone in self.__zones.items():
+            # Calculate internal and solar gains
+            gains_internal_zone[z_name] = self.__space_heat_internal_gains_for_zone(
+                zone,
+                gains_internal_dhw,
+                ductwork_losses_per_m3,
+                )
+            gains_solar_zone[z_name] = zone.gains_solar()
+
+            # Get heating and cooling characteristics for the current zone
+            h_name_list_sorted_zone[z_name], c_name_list_sorted_zone[z_name], \
+                temp_setpnt_heat_zone_system[z_name], temp_setpnt_cool_zone_system[z_name], \
+                frac_convective_heat_zone_system[z_name], frac_convective_cool_zone_system[z_name] \
+                = self.__get_heat_cool_systems_for_zone(z_name)
+
+            # Calculate space heating demand based on highest-priority systems,
+            # assuming no output from any other systems
+            space_heat_demand_zone[z_name], space_cool_demand_zone[z_name], \
+                h_ve_cool_extra_zone[z_name] \
+                = zone.space_heat_cool_demand(
                     delta_t_h,
                     temp_ext_air,
-                    gains_internal_zone,
-                    gains_solar_zone,
+                    gains_internal_zone[z_name],
+                    gains_solar_zone[z_name],
+                    frac_convective_heat_zone_system[z_name][h_name_list_sorted_zone[z_name][0]],
+                    frac_convective_cool_zone_system[z_name][c_name_list_sorted_zone[z_name][0]],
+                    temp_setpnt_heat_zone_system[z_name][h_name_list_sorted_zone[z_name][0]],
+                    temp_setpnt_cool_zone_system[z_name][c_name_list_sorted_zone[z_name][0]],
+                    throughput_factor = throughput_factor_dhw,
                     )
 
-            # If any heating systems potentially require overventilation,
-            # calculate running time and throughput factor for all services
-            # combined based on space heating demand assuming no overventilation
+        # Calculate heating/cooling system response and temperature achieved in each zone
+        for z_name, zone in self.__zones.items():
+            # Check for name clash between heating and cooling systems
+            if set(h_name_list_sorted_zone[z_name]).intersection(c_name_list_sorted_zone[z_name]):
+                sys.exit('All heating and cooling systems must have unique names')
+            # TODO Populate the lists below with minimum output of each heating and cooling system
+            hc_output_convective = {
+                hc_name: 0.0
+                for hc_name in h_name_list_sorted_zone[z_name] + c_name_list_sorted_zone[z_name]
+                }
+            hc_output_radiative = {
+                hc_name: 0.0
+                for hc_name in h_name_list_sorted_zone[z_name] + c_name_list_sorted_zone[z_name]
+                }
+
+            space_heat_demand_zone_system \
+                = {h_name: 0.0 for h_name in h_name_list_sorted_zone[z_name]}
+            space_cool_demand_zone_system \
+                = {c_name: 0.0 for c_name in c_name_list_sorted_zone[z_name]}
+            space_heat_provided_zone_system \
+                = {h_name: 0.0 for h_name in h_name_list_sorted_zone[z_name]}
+            space_cool_provided_zone_system \
+                = {c_name: 0.0 for c_name in c_name_list_sorted_zone[z_name]}
+            h_idx = 0
+            c_idx = 0
             space_heat_running_time_cumulative = 0.0
-            throughput_factor = 1.0
-            for heat_system_name, heat_system in self.__space_heat_systems.items():
-                if heat_system_name in self.__heat_system_names_requiring_overvent:
-                    space_heat_running_time_cumulative, throughput_factor \
-                        = heat_system.running_time_throughput_factor(
-                            space_heat_demand_system[heat_system_name],
-                            space_heat_running_time_cumulative,
+            throughput_factor_zone_overall = 1.0
+            while(    h_idx < len(h_name_list_sorted_zone[z_name])
+                  and c_idx < len(c_name_list_sorted_zone[z_name])
+                 ):
+                h_name = h_name_list_sorted_zone[z_name][h_idx]
+                c_name = c_name_list_sorted_zone[z_name][c_idx]
+                frac_convective_heat = frac_convective_heat_zone_system[z_name][h_name]
+                frac_convective_cool = frac_convective_cool_zone_system[z_name][c_name]
+                temp_setpnt_heat = temp_setpnt_heat_zone_system[z_name][h_name]
+                temp_setpnt_cool = temp_setpnt_cool_zone_system[z_name][c_name]
+
+                # Calculate space heating/cooling demand, accounting for any
+                # output from systems (either output already calculated for
+                # higher-priority systems, or min output of current or
+                # lower-priority systems).
+                # TODO This doesn't yet handle minimum output from current or
+                #      lower-priority systems
+                gains_heat_cool_convective, gains_heat_cool_radiative \
+                    = self.__gains_heat_cool(delta_t_h, hc_output_convective, hc_output_radiative)
+                if gains_heat_cool_convective == 0.0 and gains_heat_cool_radiative == 0.0:
+                    # If there is no output from any systems, then don't need to
+                    # calculate demand again
+                    space_heat_demand_zone_system[h_name] = space_heat_demand_zone[z_name]
+                    space_cool_demand_zone_system[c_name] = space_cool_demand_zone[z_name]
+                else:
+                    space_heat_demand_zone_system[h_name], space_cool_demand_zone_system[c_name], \
+                        h_ve_cool_extra_zone[z_name] \
+                        = zone.space_heat_cool_demand(
+                            delta_t_h,
+                            temp_ext_air,
+                            gains_internal_zone[z_name],
+                            gains_solar_zone[z_name],
+                            frac_convective_heat,
+                            frac_convective_cool,
+                            temp_setpnt_heat,
+                            temp_setpnt_cool,
+                            gains_heat_cool_convective = gains_heat_cool_convective,
+                            gains_heat_cool_radiative = gains_heat_cool_radiative,
                             )
 
-            # If there is overventilation due to heating or hot water system (e.g.
-            # exhaust air heat pump) then recalculate space heating/cooling demand
-            # with additional ventilation calculated based on throughput factor
-            # based on original space heating demand calculation. Note the
-            # additional ventilation throughput is the result of the HP running
-            # to satisfy both space and water heating demand but will affect
-            # space heating demand only
-            # TODO The space heating demand is only recalculated once, rather
-            #      than feeding back in to the throughput factor calculation
-            #      above to get a further-refined space heating demand. This is
-            #      consistent with the approach in SAP 10.2 and keeps the
-            #      execution time of the calculation bounded. However, the
-            #      merits of iterating over this calculation until converging on
-            #      a solution should be considered in the future.
-            if throughput_factor > 1.0:
-                for z_name, zone in self.__zones.items():
+                # If any heating systems potentially require overventilation,
+                # calculate running time and throughput factor for current service
+                # based on space heating demand assuming only overventilation
+                # required for DHW
+                if h_name in self.__heat_system_names_requiring_overvent:
+                    time_running_space, throughput_factor_zone \
+                        = self.__space_heat_systems[h_name].running_time_throughput_factor(
+                            space_heat_demand_zone_system[h_name],
+                            space_heat_running_time_cumulative,
+                            )
+                    # Add running time for the current space heating service to
+                    # the cumulative total
+                    space_heat_running_time_cumulative += time_running_space
+
+                    # Combine throughput factors for space and water heating.
+                    # Note that any additional ventilation due to water heating
+                    # is apportioned to the zones in proportion to their volume,
+                    # while any additional ventilation due to space heating is
+                    # assigned to the zone that the heating demand originates
+                    # from, in order to simplify the calculation. If the
+                    # additional ventilation for space heating was assigned on a
+                    # whole-dwelling basis, then handling any system requiring
+                    # overventilation would require recalculation of demand and
+                    # system response for the other zone, if it has already been
+                    # calculated. This may mean rolling back (or finding a way
+                    # to calculate but not commit) system calculations until all
+                    # system calculations have been done for both zones.
+                    # TODO Make sure this works with more than one system
+                    #      requiring overventilation.
+                    throughput_factor_zone_overall \
+                        = (throughput_factor_zone - 1.0) \
+                        + (throughput_factor_dhw - 1.0) \
+                        + 1.0
+
+                # If there is overventilation due to heating or hot water system (e.g.
+                # exhaust air heat pump) then recalculate space heating/cooling demand
+                # with additional ventilation calculated based on throughput factor
+                # based on original space heating demand calculation. Note the
+                # additional ventilation throughput is the result of the HP running
+                # to satisfy both space and water heating demand but will affect
+                # space heating demand only
+                # TODO The space heating demand is only recalculated once, rather
+                #      than feeding back in to the throughput factor calculation
+                #      above to get a further-refined space heating demand. This is
+                #      consistent with the approach in SAP 10.2 and keeps the
+                #      execution time of the calculation bounded. However, the
+                #      merits of iterating over this calculation until converging on
+                #      a solution should be considered in the future.
+                if throughput_factor_zone_overall > 1.0:
                     # Add additional gains from ventilation fans
                     # TODO Remove the branch on the type of ventilation (find a better way)
                     if self.__ventilation is not None \
                     and not isinstance(self.__ventilation, NaturalVentilation):
                         gains_internal_zone[z_name] \
-                            += self.__ventilation.fans(zone.volume(), throughput_factor - 1.0)
-                space_heat_demand_system, space_cool_demand_system, \
-                    space_heat_demand_zone, space_cool_demand_zone, h_ve_cool_extra_zone \
-                    = self.__space_heat_cool_demand_by_system_and_zone(
-                        delta_t_h,
-                        temp_ext_air,
-                        gains_internal_zone,
-                        gains_solar_zone,
-                        throughput_factor,
-                        )
+                            += self.__ventilation.fans(
+                                zone.volume(),
+                                throughput_factor_zone_overall - 1.0,
+                                )
+                    space_heat_demand_zone_system[h_name], space_cool_demand_zone_system[c_name], _ \
+                        = zone.space_heat_cool_demand(
+                            delta_t_h,
+                            temp_ext_air,
+                            gains_internal_zone[z_name],
+                            gains_solar_zone[z_name],
+                            frac_convective_heat,
+                            frac_convective_cool,
+                            temp_setpnt_heat,
+                            temp_setpnt_cool,
+                            gains_heat_cool_convective = sum(hc_output_convective.values()) * units.W_per_kW / delta_t_h,
+                            gains_heat_cool_radiative = sum(hc_output_radiative.values()) * units.W_per_kW / delta_t_h,
+                            throughput_factor = throughput_factor_zone_overall,
+                            )
+                    # Need to recalculate space heating demand on zone to account
+                    # for extra ventilation, for reporting purposes
+                    space_heat_demand_zone[z_name], _, _ \
+                        = zone.space_heat_cool_demand(
+                            delta_t_h,
+                            temp_ext_air,
+                            gains_internal_zone[z_name],
+                            gains_solar_zone[z_name],
+                            frac_convective_heat_zone_system[z_name][h_name_list_sorted_zone[z_name][0]],
+                            frac_convective_cool_zone_system[z_name][c_name_list_sorted_zone[z_name][0]],
+                            temp_setpnt_heat_zone_system[z_name][h_name_list_sorted_zone[z_name][0]],
+                            temp_setpnt_cool_zone_system[z_name][c_name_list_sorted_zone[z_name][0]],
+                            throughput_factor = throughput_factor_zone_overall,
+                            )
 
-            # Calculate how much heating the systems can provide
-            space_heat_provided = {}
-            for heat_system_name, heat_system in self.__space_heat_systems.items():
-                space_heat_provided[heat_system_name] = \
-                    heat_system.demand_energy(space_heat_demand_system[heat_system_name])
+                # Calculate heating/cooling provided
+                if space_heat_demand_zone_system[h_name] > 0.0:
+                    space_heat_provided_zone_system[h_name] \
+                        = self.__space_heat_systems[h_name].demand_energy(
+                            space_heat_demand_zone_system[h_name],
+                            )
+                    hc_output_convective[h_name] \
+                        = space_heat_provided_zone_system[h_name] * frac_convective_heat
+                    hc_output_radiative[h_name] \
+                        = space_heat_provided_zone_system[h_name] * (1.0 - frac_convective_heat)
+                    # If heating has been provided, then next iteration of loop
+                    # should use next-priority heating system
+                    h_idx += 1
+                if space_cool_demand_zone_system[c_name] < 0.0:
+                    space_cool_provided_zone_system[c_name] \
+                        = self.__space_cool_systems[c_name].demand_energy(
+                            space_cool_demand_zone_system[c_name],
+                            )
+                    hc_output_convective[c_name] \
+                        = space_cool_provided_zone_system[c_name] * frac_convective_cool
+                    hc_output_radiative[c_name] \
+                        = space_cool_provided_zone_system[c_name] * (1.0 - frac_convective_cool)
+                    # If cooling has been provided, then next iteration of loop
+                    # should use next-priority cooling system
+                    c_idx += 1
 
-            # Calculate how much cooling the systems can provide
-            space_cool_provided = {}
-            for cool_system_name, cool_system in self.__space_cool_systems.items():
-                space_cool_provided[cool_system_name] = \
-                    cool_system.demand_energy(space_cool_demand_system[cool_system_name])
+                # Terminate loop if there is no more demand
+                if (space_heat_demand_zone_system[h_name] <= 0.0 \
+                and space_cool_demand_zone_system[c_name] >= 0.0) :
+                    break
 
-            # Apportion the provided heating/cooling between the zones in
-            # proportion to the heating/cooling demand in each zone. Then
-            # update resultant temperatures in zones.
-            internal_air_temp = {}
-            operative_temp = {}
-            heat_balance_dict = {}
-            for z_name, zone in self.__zones.items():
-                # Look up names of relevant heating and cooling systems for this zone
-                h_name = self.__heat_system_name_for_zone[z_name]
-                c_name = self.__cool_system_name_for_zone[z_name]
-
-                # If zone is unheated or there was no demand on heating system,
-                # set heating gains for zone to zero, else calculate
-                # TODO Commented-out code in the block below was used to
-                #      apportion the delivered heating between the zones that
-                #      are served by the system in question, in proportion to
-                #      demand from each zone. However, this does not work when
-                #      the demand is zero but the system is delivering heating
-                #      anyway, e.g. as may be the case with radiators cooling
-                #      down at the end of a heating period. Therefore, for now
-                #      assume that each system only serves a single zone (for
-                #      systems such as boiler feeding radiators, this means one
-                #      emitter system for each zone, but they can all be served
-                #      by the same boiler).
-                if h_name is None: # or space_heat_demand_system[h_name] == 0.0:
-                    gains_heat = 0.0
+            # Call any remaining heating and cooling systems with zero demand
+            for h_name in h_name_list_sorted_zone[z_name][h_idx:]:
+                if h_name is not None:
+                    space_heat_provided_zone_system[h_name] \
+                        = self.__space_heat_systems[h_name].demand_energy(0.0)
                 else:
-                    # frac_heat_zone = space_heat_demand_zone[z_name] \
-                    #                / space_heat_demand_system[h_name]
-                    # gains_heat = space_heat_provided[h_name] * frac_heat_zone
-                    gains_heat = space_heat_provided[h_name]
-
-                # If zone is uncooled or there was no demand on cooling system,
-                # set cooling gains for zone to zero, else calculate
-                # TODO Commented-out code in the block below was used to
-                #      apportion the delivered cooling between the zones that
-                #      are served by the system in question, in proportion to
-                #      demand from each zone. However, this does not work when
-                #      the demand is zero but the system is delivering cooling
-                #      anyway. Therefore, for now assume that each system only
-                #      serves a single zone.
-                if c_name is None: # or space_cool_demand_system[c_name] == 0.0:
-                    gains_cool = 0.0
+                    space_heat_provided_zone_system[h_name] = 0.0
+                hc_output_convective[h_name] \
+                    = space_heat_provided_zone_system[h_name] * frac_convective_heat
+                hc_output_radiative[h_name] \
+                    = space_heat_provided_zone_system[h_name] * (1.0 - frac_convective_heat)
+            for c_name in c_name_list_sorted_zone[z_name][c_idx:]:
+                if c_name is not None:
+                    space_cool_provided_zone_system[c_name] \
+                        = self.__space_cool_systems[c_name].demand_energy(0.0)
                 else:
-                    # frac_cool_zone = space_cool_demand_zone[z_name] \
-                    #                / space_cool_demand_system[c_name]
-                    # gains_cool = space_cool_provided[c_name] * frac_cool_zone
-                    gains_cool = space_cool_provided[c_name]
+                    space_cool_provided_zone_system[c_name] = 0.0
+                hc_output_convective[c_name] \
+                    = space_cool_provided_zone_system[c_name] * frac_convective_cool
+                hc_output_radiative[c_name] \
+                    = space_cool_provided_zone_system[c_name] * (1.0 - frac_convective_cool)
 
-                # Sum heating gains (+ve) and cooling gains (-ve) and convert from kWh to W
-                gains_heat_cool = (gains_heat + gains_cool) * units.W_per_kW / delta_t_h
+            # Calculate unmet demand
+            self.__unmet_demand(
+                delta_t_h,
+                temp_ext_air,
+                z_name,
+                zone,
+                gains_internal_zone[z_name],
+                gains_solar_zone[z_name],
+                temp_setpnt_heat_zone_system[z_name],
+                temp_setpnt_cool_zone_system[z_name],
+                frac_convective_heat_zone_system[z_name],
+                frac_convective_cool_zone_system[z_name],
+                h_name_list_sorted_zone[z_name],
+                c_name_list_sorted_zone[z_name],
+                space_heat_demand_zone[z_name],
+                space_cool_demand_zone[z_name],
+                hc_output_convective,
+                hc_output_radiative,
+                )
 
-                # Calculate how much space heating / cooling demand is unmet
-                # Note: Demand is not considered unmet if it is outside the
-                #       required heating/cooling period (which does not include
-                #       times when the system is on due to setback or advanced
-                #       start)
-                # Note: Need to check that demand is non-zero, to avoid
-                #       reporting unmet demand when heating system is absorbing
-                #       energy from zone or cooling system is releasing energy
-                #       to zone, which may be the case in some timesteps for
-                #       systems with significant thermal mass.
-                in_req_heat_period \
-                    = False if h_name is None \
-                      else self.__space_heat_systems[h_name].in_required_period()
-                if in_req_heat_period and space_heat_demand_zone[z_name] > 0:
-                    energy_shortfall_heat = max(0, space_heat_demand_zone[z_name] - gains_heat)
-                    self.__energy_supply_conn_unmet_demand_zone[z_name].demand_energy(energy_shortfall_heat)
-                in_req_cool_period \
-                    = False if c_name is None \
-                      else self.__space_cool_systems[c_name].in_required_period()
-                if in_req_cool_period and space_cool_demand_zone[z_name] < 0:
-                    energy_shortfall_cool = max(0, - (space_cool_demand_zone[z_name] - gains_cool))
-                    self.__energy_supply_conn_unmet_demand_zone[z_name].demand_energy(energy_shortfall_cool)
+            # Sum heating gains (+ve) and cooling gains (-ve) and convert from kWh to W
+            hc_output_convective_total = sum(hc_output_convective.values())
+            hc_output_radiative_total = sum(hc_output_radiative.values())
+            gains_heat_cool \
+                = (hc_output_convective_total + hc_output_radiative_total) \
+                * units.W_per_kW / delta_t_h
+            if gains_heat_cool != 0.0:
+                frac_convective \
+                    = hc_output_convective_total \
+                    / (hc_output_convective_total + hc_output_radiative_total)
+            else:
+                frac_convective = 1.0
 
-                # Look up convective fraction for heating/cooling for this zone
-                # Note: gains_heat could be negative (or gains_cool could be
-                #       positive) if thermal mass of emitters causes e.g. the
-                #       heat emitters to absorb energy from the zone.
-                if gains_heat != 0:
-                    # Note: If h_name is None then there will be a KeyError
-                    # exception in the line below, but this should not happen as
-                    # gains_heat != 0 should only occur if a heating system
-                    # has been defined.
-                    frac_convective = self.__space_heat_systems[h_name].frac_convective()
-                elif gains_cool != 0:
-                    # Note: If c_name is None then there will be a KeyError
-                    # exception in the line below, but this should not happen as
-                    # gains_cool != 0 should only occur if a cooling system
-                    # has been defined.
-                    frac_convective = self.__space_cool_systems[c_name].frac_convective()
-                else:
-                    frac_convective = 1.0
+            # Calculate final temperatures achieved
+            heat_balance_dict[z_name] = zone.update_temperatures(
+                delta_t,
+                temp_ext_air,
+                gains_internal_zone[z_name],
+                gains_solar_zone[z_name],
+                gains_heat_cool,
+                frac_convective,
+                vent_extra_h_ve = h_ve_cool_extra_zone[z_name],
+                throughput_factor = throughput_factor_zone_overall,
+                )
+            internal_air_temp[z_name] = zone.temp_internal_air()
+            operative_temp[z_name] = zone.temp_operative()
 
-                heat_balance_dict[z_name] = zone.update_temperatures(
-                    delta_t,
-                    temp_ext_air,
-                    gains_internal_zone[z_name],
-                    gains_solar_zone[z_name],
-                    gains_heat_cool,
-                    frac_convective,
-                    vent_extra_h_ve = h_ve_cool_extra_zone[z_name],
-                    throughput_factor = throughput_factor,
-                    )
-                
-                if h_name is None:
+            for h_name in h_name_list_sorted_zone[z_name]:
+                if h_name not in space_heat_demand_system.keys():
                     space_heat_demand_system[h_name] = 0.0
-                    space_heat_provided[h_name] = 0.0
-                if c_name is None:
+                    space_heat_provided_system[h_name] = 0.0
+                space_heat_demand_system[h_name] += space_heat_demand_zone_system[h_name]
+                space_heat_provided_system[h_name] += space_heat_provided_zone_system[h_name]
+            for c_name in c_name_list_sorted_zone[z_name]:
+                if c_name not in space_cool_demand_system.keys():
                     space_cool_demand_system[c_name] = 0.0
-                    space_cool_provided[c_name] = 0.0
+                    space_cool_provided_system[c_name] = 0.0
+                space_cool_demand_system[c_name] += space_cool_demand_zone_system[c_name]
+                space_cool_provided_system[c_name] += space_cool_provided_zone_system[c_name]
 
-                internal_air_temp[z_name] = zone.temp_internal_air()
-                operative_temp[z_name] = zone.temp_operative()
+        return \
+            gains_internal_zone, gains_solar_zone, \
+            operative_temp, internal_air_temp, \
+            space_heat_demand_zone, space_cool_demand_zone, \
+            space_heat_demand_system, space_cool_demand_system, \
+            space_heat_provided_system, space_cool_provided_system, \
+            ductwork_losses, heat_balance_dict
 
-            return gains_internal_zone, gains_solar_zone, \
-                   operative_temp, internal_air_temp, \
-                   space_heat_demand_zone, space_cool_demand_zone, \
-                   space_heat_demand_system, space_cool_demand_system, \
-                   space_heat_provided, space_cool_provided, \
-                   ductwork_losses, heat_balance_dict
+    def __get_highest_priority_required_system(self, hc_name_list_sorted, space_heatcool_systems):
+        """ Determine highest-priority system that is in its required heating
+        or cooling period (and not just the setback period)
 
+        Arguments:
+        hc_name_list_sorted -- list of heating or cooling systems (not combined
+                               list), sorted in order of priority
+        space_heatcool_systems -- dict of space heating or cooling system objects
+                                  (not combined list)
+        """
+        hc_name_highest_req = None
+        for hc_name in hc_name_list_sorted:
+            if hc_name is not None and space_heatcool_systems[hc_name].in_required_period():
+                hc_name_highest_req = hc_name
+                break
+        return hc_name_highest_req
+
+    def __unmet_demand(
+            self,
+            delta_t_h,
+            temp_ext_air,
+            z_name,
+            zone,
+            gains_internal,
+            gains_solar,
+            temp_setpnt_heat_system,
+            temp_setpnt_cool_system,
+            frac_convective_heat_system,
+            frac_convective_cool_system,
+            h_name_list_sorted,
+            c_name_list_sorted,
+            space_heat_demand,
+            space_cool_demand,
+            hc_output_convective,
+            hc_output_radiative,
+            ):
+        """ Calculate how much space heating / cooling demand is unmet """
+        # Note: Use demand calculated based on highest-priority systems
+        # Note: Demand is not considered unmet if it is outside the
+        #       required heating/cooling period (which does not include
+        #       times when the system is on due to setback or advanced
+        #       start). If different systems have different required
+        #       heating/cooling periods, unmet demand will be based on the
+        #       system with the highest setpoint, ignoring any systems that
+        #       are not in required periods (e.g. systems that are in
+        #       setback or advanced start periods.
+        # Note: Need to check that demand is non-zero, to avoid
+        #       reporting unmet demand when heating system is absorbing
+        #       energy from zone or cooling system is releasing energy
+        #       to zone, which may be the case in some timesteps for
+        #       systems with significant thermal mass.
+
+        # Determine highest-priority system that is in its required heating
+        # or cooling period (and not just the setback period)
+        h_name_highest_req = self.__get_highest_priority_required_system(
+            h_name_list_sorted,
+            self.__space_heat_systems,
+            )
+        c_name_highest_req = self.__get_highest_priority_required_system(
+            c_name_list_sorted,
+            self.__space_cool_systems,
+            )
+
+        gains_heat \
+            = sum(hc_output_convective[h_name] + hc_output_radiative[h_name] \
+                  for h_name in h_name_list_sorted \
+                  )
+        gains_cool \
+            = sum(hc_output_convective[c_name] + hc_output_radiative[c_name] \
+                  for c_name in c_name_list_sorted \
+                  )
+        energy_shortfall_heat = max(0, space_heat_demand - gains_heat)
+        energy_shortfall_cool = max(0, -(space_cool_demand - gains_cool))
+        if (   h_name_highest_req is not None \
+           and space_heat_demand > 0.0 \
+           and energy_shortfall_heat > 0.0 \
+           ) \
+        or (   c_name_highest_req is not None \
+           and space_cool_demand < 0.0 \
+           and energy_shortfall_cool > 0.0 \
+           ):
+            if energy_shortfall_heat > 0.0 and h_name_highest_req != h_name_list_sorted[0] \
+            or energy_shortfall_cool > 0.0 and c_name_highest_req != c_name_list_sorted[0]:
+                # If the highest-priority system is not in required heating
+                # period, but a lower-priority system is, calculate demand
+                # based on the highest-priority system that is in required
+                # heating period
+                space_heat_demand_req, space_cool_demand_req, _ = zone.space_heat_cool_demand(
+                    delta_t_h, 
+                    temp_ext_air, 
+                    gains_internal, 
+                    gains_solar, 
+                    frac_convective_heat_system[h_name_highest_req], 
+                    frac_convective_cool_system[c_name_highest_req], 
+                    temp_setpnt_heat_system[h_name_highest_req], 
+                    temp_setpnt_cool_system[c_name_highest_req],
+                    )
+                unmet_demand_heat = max(0, space_heat_demand_req - gains_heat)
+                unmet_demand_cool = max(0, -(space_cool_demand_req - gains_cool))
+            else:
+                # If highest-priority system is in required heating period,
+                # use the demand already calculated for the zone
+                unmet_demand_heat = energy_shortfall_heat
+                unmet_demand_cool = energy_shortfall_cool
+
+            self.__energy_supply_conn_unmet_demand_zone[z_name].demand_energy(
+                unmet_demand_heat + unmet_demand_cool,
+                )
+
+    def run(self):
+        """ Run the simulation """
         timestep_array = []
         gains_internal_dict = {}
         gains_solar_dict = {}
@@ -1638,9 +2081,12 @@ class Project:
         hot_water_no_events_dict = {}
         hot_water_pipework_dict = {}
         ductwork_gains_dict = {}
+        hot_water_primary_pipework_dict = {}
+        hot_water_storage_losses_dict = {}
         heat_balance_all_dict = {'air_node': {}, 'internal_boundary': {},'external_boundary': {}}
         heat_source_wet_results_dict = {}
         heat_source_wet_results_annual_dict = {}
+        emitters_output_dict = {}
 
         for z_name in self.__zones.keys():
             gains_internal_dict[z_name] = []
@@ -1669,6 +2115,8 @@ class Project:
         hot_water_no_events_dict['no_events'] = []
         hot_water_pipework_dict['pw_losses'] = []
         ductwork_gains_dict['ductwork_gains'] = []
+        hot_water_primary_pipework_dict['primary_pw_losses'] =[]
+        hot_water_storage_losses_dict['storage_losses'] =[]
 
         # Loop over each timestep
         for t_idx, t_current, delta_t_h in self.__simtime:
@@ -1709,13 +2157,20 @@ class Project:
             or isinstance(self.__hot_water_sources['hw cylinder'], BoilerServiceWaterCombi):
                 gains_internal_dhw += self.__hot_water_sources['hw cylinder'].internal_gains()
 
+            # Addition of primary_pipework_losses_kWh for reporting as part of investigation of issue #31225: FDEV A082
+            if isinstance(self.__hot_water_sources['hw cylinder'], StorageTank):
+                primary_pw_losses, storage_losses = self.__hot_water_sources['hw cylinder'].toreport()
+            else:
+                primary_pw_losses = 0.0
+                storage_losses = 0.0
+
             gains_internal_zone, gains_solar_zone, \
                 operative_temp, internal_air_temp, \
                 space_heat_demand_zone, space_cool_demand_zone, \
                 space_heat_demand_system, space_cool_demand_system, \
                 space_heat_provided, space_cool_provided, \
                 ductwork_gains, heat_balance_dict \
-                = calc_space_heating(delta_t_h, gains_internal_dhw)
+                = self.__calc_space_heating(delta_t_h, gains_internal_dhw)
 
             # Perform calculations that can only be done after all heating
             # services have been calculated.
@@ -1769,39 +2224,43 @@ class Project:
             hot_water_no_events_dict['no_events'].append(no_events)
             hot_water_pipework_dict['pw_losses'].append(pw_losses_internal + pw_losses_external)
             ductwork_gains_dict['ductwork_gains'].append(ductwork_gains)
+            hot_water_primary_pipework_dict['primary_pw_losses'].append(primary_pw_losses)
+            hot_water_storage_losses_dict['storage_losses'].append(storage_losses)
 
             #loop through on-site energy generation
             for g_name, gen in self.__on_site_generation.items():
                 # Get energy produced for the current timestep
                 self.__on_site_generation[g_name].produce_energy()
-
-            for _, supply in self.__energy_supplies.items():
+            
+            for _, supply in self.__energy_supplies.items():                
                 supply.calc_energy_import_export_betafactor()
 
             for diverter in self.__diverters:
                 diverter.timestep_end()
 
         zone_dict = {
-            'Internal gains': gains_internal_dict,
-            'Solar gains': gains_solar_dict,
-            'Operative temp': operative_temp_dict,
-            'Internal air temp': internal_air_temp_dict,
-            'Space heat demand': space_heat_demand_dict,
-            'Space cool demand': space_cool_demand_dict,
+            'internal gains': gains_internal_dict,
+            'solar gains': gains_solar_dict,
+            'operative temp': operative_temp_dict,
+            'internal air temp': internal_air_temp_dict,
+            'space heat demand': space_heat_demand_dict,
+            'space cool demand': space_cool_demand_dict,
             }
         hc_system_dict = {
             'Heating system': space_heat_demand_system_dict,
-            'Cooling system': space_cool_demand_system_dict,
             'Heating system output': space_heat_provided_dict,
+            'Cooling system': space_cool_demand_system_dict,            
             'Cooling system output': space_cool_provided_dict,
             }
         hot_water_dict = {
             'Hot water demand': hot_water_demand_dict,
-            'Hot water energy demand': hot_water_energy_demand_dict,
             'Hot water energy demand incl pipework_loss': hot_water_energy_demand_dict_incl_pipework,
+            'Hot water energy demand': hot_water_energy_demand_dict,
             'Hot water duration': hot_water_duration_dict,
             'Hot Water Events': hot_water_no_events_dict,
             'Pipework losses': hot_water_pipework_dict,
+            'Primary pipework losses': hot_water_primary_pipework_dict,
+            'Storage losses': hot_water_storage_losses_dict,
             }
 
         # Report detailed outputs from heat source wet objects, if requested and available
@@ -1818,6 +2277,12 @@ class Project:
                         = heat_source_wet.output_detailed_results(
                             hot_water_energy_output_dict['energy_output']
                             )
+            # Emitter detailed output results are stored with respect to heat_system_name
+            for heat_system_name, heat_system in self.__space_heat_systems.items():
+                if hasattr(heat_system, 'output_emitter_results') \
+                and callable(heat_system.output_emitter_results): 
+                    emitters_output_dict[heat_system_name] = heat_system.output_emitter_results()
+
 
         # Return results from all energy supplies
         results_totals = {}
@@ -1863,7 +2328,8 @@ class Project:
             zone_dict, zone_list, hc_system_dict, hot_water_dict, \
             heat_cop_dict, cool_cop_dict, dhw_cop_dict, \
             ductwork_gains_dict, heat_balance_all_dict, \
-            heat_source_wet_results_dict, heat_source_wet_results_annual_dict
+            heat_source_wet_results_dict, heat_source_wet_results_annual_dict, \
+            emitters_output_dict
 
     def __heat_cool_cop(
             self,
@@ -1898,78 +2364,4 @@ class Project:
                 cop_dict[hc_name] = 'DIV/0'
 
         return cop_dict
-
-    def __space_heat_cool_demand_by_system_and_zone(
-            self,
-            delta_t_h,
-            temp_ext_air,
-            gains_internal_zone,
-            gains_solar_zone,
-            throughput_factor=1.0,
-            ):
-        """ Calculate space heating and cooling demand for each zone and sum.
-
-        Keep track of how much is from each zone, so that energy provided
-        can be split between them in same proportion later
-        """
-        space_heat_demand_system = {} # in kWh
-        for heat_system_name in self.__space_heat_systems.keys():
-            space_heat_demand_system[heat_system_name] = 0.0
-
-        space_cool_demand_system = {} # in kWh
-        for cool_system_name in self.__space_cool_systems.keys():
-            space_cool_demand_system[cool_system_name] = 0.0
-
-        space_heat_demand_zone = {}
-        space_cool_demand_zone = {}
-        h_ve_cool_extra_zone = {}
-        for z_name, zone in self.__zones.items():
-            # Look up names of relevant heating and cooling systems for this zone
-            h_name = self.__heat_system_name_for_zone[z_name]
-            c_name = self.__cool_system_name_for_zone[z_name]
-
-            # Look up convective fraction for heating/cooling for this zone
-            if h_name is not None:
-                frac_convective_heat = self.__space_heat_systems[h_name].frac_convective()
-                temp_setpnt_heat = self.__space_heat_systems[h_name].temp_setpnt()
-            else:
-                frac_convective_heat = 1.0
-                temp_setpnt_heat = None
-            if c_name is not None:
-                frac_convective_cool = self.__space_cool_systems[c_name].frac_convective()
-                temp_setpnt_cool = self.__space_cool_systems[c_name].temp_setpnt()
-            else:
-                frac_convective_cool = 1.0
-                temp_setpnt_cool = None
-
-            # Use default setpoints when there is no heat/cool system or
-            # there is no setpoint for the current timestep
-            if temp_setpnt_heat is None:
-                # Set heating setpoint to absolute zero to ensure no heating demand
-                temp_setpnt_heat = Kelvin2Celcius(0.0)
-            if temp_setpnt_cool is None:
-                # Set cooling setpoint to Planck temperature to ensure no cooling demand
-                temp_setpnt_cool = Kelvin2Celcius(1.4e32)
-
-            space_heat_demand_zone[z_name], space_cool_demand_zone[z_name], h_ve_cool_extra_zone[z_name] \
-                = zone.space_heat_cool_demand(
-                    delta_t_h,
-                    temp_ext_air,
-                    gains_internal_zone[z_name],
-                    gains_solar_zone[z_name],
-                    frac_convective_heat,
-                    frac_convective_cool,
-                    temp_setpnt_heat,
-                    temp_setpnt_cool,
-                    throughput_factor = throughput_factor,
-                    )
-
-            if h_name is not None: # If the zone is heated
-                space_heat_demand_system[h_name] += space_heat_demand_zone[z_name]
-            if c_name is not None: # If the zone is cooled
-                space_cool_demand_system[c_name] += space_cool_demand_zone[z_name]
-
-        return \
-            space_heat_demand_system, space_cool_demand_system, \
-            space_heat_demand_zone, space_cool_demand_zone, h_ve_cool_extra_zone
 

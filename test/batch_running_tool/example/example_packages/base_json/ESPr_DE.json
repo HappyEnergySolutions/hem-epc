@@ -9907,6 +9907,32 @@
         }
     },
     "Control": {
+        "Window_Opening_LivingRoom": {
+            "type": "SetpointTimeControl",
+            "time_series_step": 1,
+            "start_day": 0,
+            "schedule": {
+                "main": [
+                    {
+                        "repeat": 8760,
+                        "value": null
+                    }
+                ]
+            }
+        },
+        "Window_Opening_RestOfDwelling": {
+            "type": "SetpointTimeControl",
+            "time_series_step": 1,
+            "start_day": 0,
+            "schedule": {
+                "main": [
+                    {
+                        "repeat": 8760,
+                        "value": null
+                    }
+                ]
+            }
+        },
         "HeatingPattern_LivingRoom": {
             "schedule": {
                 "main": [
@@ -45938,15 +45964,15 @@
         "leap_day_included": "WEATHER",
         "direct_beam_coversion_needed": "WEATHER",
         "shading_segments": [
-		    {"number": 1, "start360": 0, "end360": 45},
-			{"number": 2, "start360": 45, "end360": 90},
-			{"number": 3, "start360": 90, "end360": 135},
-			{"number": 4, "start360": 135, "end360": 180},
-			{"number": 5, "start360": 180, "end360": 225},
-			{"number": 6, "start360": 225, "end360": 270},
-			{"number": 7, "start360": 270, "end360": 315},
-			{"number": 8, "start360": 315, "end360": 360}
-		]
+            {"number": 1, "start360": 0, "end360": 45},
+            {"number": 2, "start360": 45, "end360": 90},
+            {"number": 3, "start360": 90, "end360": 135},
+            {"number": 4, "start360": 135, "end360": 180},
+            {"number": 5, "start360": 180, "end360": 225},
+            {"number": 6, "start360": 225, "end360": 270},
+            {"number": 7, "start360": 270, "end360": 315},
+            {"number": 8, "start360": 315, "end360": 360}
+        ]
     },
     "General": {
         "storeys_in_building": 2,
@@ -46248,9 +46274,8 @@
                     "width": 7.2
                 },
                 "zone 1 ground": {
+                    "total_area": 42.52,
                     "area": 32.65,
-                    "h_pe": 1.995,
-                    "h_pi": 4.264,
                     "k_m": 282355,
                     "mass_distribution_class": "I",
                     "perimeter": 26.2,
@@ -46258,7 +46283,9 @@
                     "psi_wall_floor_junc": 0.059,
                     "r_f": 7.91,
                     "type": "BuildingElementGround",
-                    "u_value": 0.117
+                    "u_value": 0.117,
+                    "floor_type": "Slab_no_edge_insulation",
+                    "thickness_walls": 0.40
                 },
                 "zone 1 internal ceiling": {
                     "area": 32.65,
@@ -46337,6 +46364,7 @@
             },
             "SpaceHeatControl": "livingroom",
             "SpaceHeatSystem": "heating system zone 1",
+            "Control_WindowOpening": "Window_Opening_LivingRoom",
             "ThermalBridging": {
                 "total": {
                     "length": 1.0,
@@ -46495,6 +46523,7 @@
                     "width": 0.9
                 },
                 "ground floor": {
+                    "total_area": 42.52,
                     "area": 9.87,
                     "h_pe": 1.995,
                     "h_pi": 4.264,
@@ -46505,7 +46534,9 @@
                     "psi_wall_floor_junc": 0.059,
                     "r_f": 7.91,
                     "type": "BuildingElementGround",
-                    "u_value": 0.117
+                    "u_value": 0.117,
+                    "floor_type": "Slab_no_edge_insulation",
+                    "thickness_walls": 0.40
                 },
                 "internal door": {
                     "area": 1.47,
@@ -46571,6 +46602,7 @@
                 "roof": {
                     "a_sol": 0.7,
                     "area": 42.524,
+                    "is_unheated_pitched_roof": true,
                     "base_height": 5.564,
                     "height": 7.2,
                     "k_m": 86029,
@@ -46642,6 +46674,7 @@
             },
             "SpaceHeatControl": "restofdwelling",
             "SpaceHeatSystem": "heating system zone 2",
+            "Control_WindowOpening": "Window_Opening_RestOfDwelling",
             "ThermalBridging": {
                 "total": {
                     "length": 1.0,
