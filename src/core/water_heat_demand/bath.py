@@ -25,7 +25,6 @@ class Bath:
         self.__bathsize          = size # TODO entire capacity or typical usage?
         self.__cold_water_source = cold_water_source
         self.__flowrate = flowrate
-        #self.__temp_hot = 52.0  # TODO Get hot temp from somewhere rather than hard-coding
 
     def get_size(self):
         return self.__bathsize

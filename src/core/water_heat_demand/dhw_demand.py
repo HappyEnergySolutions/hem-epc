@@ -154,6 +154,7 @@ class DHWDemand:
                             hw_demand_i, hw_demand_target_i = shower.hot_water_demand(shower_temp, temp_hot_water, shower_duration)
 
                             if not isinstance(shower, InstantElecShower):
+                                event['warm_volume'] = hw_demand_target_i
                                 # don't add hw demand and pipework loss from electric shower
                                 hw_demand_vol += hw_demand_i
                                 hw_energy_demand += misc.water_demand_to_kWh(
@@ -183,6 +184,7 @@ class DHWDemand:
                             other_temp = event['temperature']
                             other_duration = event['duration']
                             hw_demand_i, hw_demand_target_i = other.hot_water_demand(other_temp, temp_hot_water, other_duration)
+                            event['warm_volume'] = hw_demand_target_i
                             if other_temp in hw_demand_vol_target:
                                 hw_demand_vol_target[other_temp][1] += hw_demand_target_i
                             else:
@@ -211,6 +213,7 @@ class DHWDemand:
                             peak_flowrate = bath.get_flowrate()
                             bath_temp = event['temperature']
                             hw_demand_i, hw_demand_target_i = bath.hot_water_demand(bath_temp, temp_hot_water)
+                            event['warm_volume'] = hw_demand_target_i
                             if bath_temp in hw_demand_vol_target:
                                 hw_demand_vol_target[bath_temp][1] += hw_demand_target_i
                             else:
@@ -253,7 +256,8 @@ class DHWDemand:
             hw_vol_at_tapping_points, \
             hw_duration, \
             all_events, \
-            hw_energy_demand
+            hw_energy_demand, \
+            usage_events
 
     def calc_pipework_losses(
             self,

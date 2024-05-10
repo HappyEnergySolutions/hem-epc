@@ -41,6 +41,8 @@ simtime_start = 0
 simtime_end = 8760
 simtime_step = 0.5
 
+# Central point for hot water temperature (temp_hot_water) across the code
+HW_temperature = 52.0
 
 
 def apply_fhs_preprocessing(project_dict):
@@ -86,7 +88,7 @@ def apply_fhs_preprocessing(project_dict):
     
     for hwsource in project_dict["HotWaterSource"]:
         if project_dict["HotWaterSource"][hwsource]["type"] == "StorageTank":
-            project_dict["HotWaterSource"][hwsource]["min_temp"] = 52.0
+            project_dict["HotWaterSource"][hwsource]["min_temp"] = HW_temperature #52.0 # Assuming this 52.0 is equivalent to temp_hot_water !Check
             project_dict["HotWaterSource"][hwsource]["setpoint_temp"] = 60.0
         
     cold_water_feed_temps = create_cold_water_feed_temps(project_dict)
@@ -1032,7 +1034,7 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
     event_temperature_showers = 41.0
     event_temperature_bath = 41.0
     event_temperature_others = 41.0
-    HW_temperature = 52.0
+    
     mean_feedtemp = sum(cold_water_feed_temps) / len(cold_water_feed_temps)
     mean_delta_T = HW_temperature - mean_feedtemp
     
@@ -1133,7 +1135,6 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
                     "duration": duration, 
                     "temperature": event_temperature_others}
                     )
-    #print(project_dict["Events"])
 
 def create_window_opening_schedule(project_dict):
 

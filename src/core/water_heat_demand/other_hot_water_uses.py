@@ -23,7 +23,6 @@ class OtherHotWater:
         """
         self.__flowrate          = flowrate
         self.__cold_water_source = cold_water_source
-        #self.__temp_hot = 52.0 # TODO Get hot temp from somewhere rather than hard-coding
 
     def get_flowrate(self):
         return self.__flowrate

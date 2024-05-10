@@ -139,7 +139,7 @@
 					"tilt": 30,
 					"orientation360": 180,
   					"solar_loop_piping_hlc": 0.5,
-					"heater_position": 0.1,
+					"heater_position": 0.08,
 					"thermostat_position": 0.33
 				}
 			}
@@ -191,7 +191,7 @@
 				{"start": 6, "duration": 6, "temperature": 41.0}
 			],
 			"mixer": [
-				{"start": 7, "duration": 6, "temperature": 41.0}
+				{"start": 7.1, "duration": 6, "temperature": 41.0}
 			]
 		},
 		"Bath":{
@@ -201,7 +201,9 @@
 		},
 		"Other": {
 			"other": [
-				{"start": 7, "duration": 1, "temperature": 41.0}
+				{"start": 7, "duration": 1, "temperature": 41.0},
+				{"start": 14, "duration": 1, "temperature": 41.0},
+				{"start": 18, "duration": 1, "temperature": 41.0}
 			]
 		}
 	},

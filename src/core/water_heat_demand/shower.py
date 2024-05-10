@@ -25,7 +25,6 @@ class MixerShower:
         self.__flowrate          = flowrate
         self.__cold_water_source = cold_water_source
         self.__wwhrs = wwhrs
-        #self.__temp_hot  = 52.0 # TODO Get hot temp from somewhere rather than hard-coding
 
     def get_cold_water_source(self):
         return(self.__cold_water_source)
@@ -124,7 +123,6 @@ class InstantElecShower:
         # ^^^ kWh = kW * hours
         vol_warm_water = elec_demand \
                        / WATER.volumetric_energy_content_kWh_per_litre(temp_target, temp_cold)
-        #temp_hot = 52.0 # TODO Define this centrally rather than hard-coding
         vol_hot_water_equiv \
             = vol_warm_water * frac_hot_water(temp_target, temp_hot_water, temp_cold)
 
