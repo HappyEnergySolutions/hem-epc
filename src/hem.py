@@ -897,7 +897,7 @@ if __name__ == '__main__':
     if cli_args.parallel == 0:
         print('Running '+str(len(inp_filenames))+' cases in series')
         for inpfile in inp_filenames:
-            print(inpfile)
+            #print(inpfile)
             run_project(
                 inpfile,
                 external_conditions_dict,
