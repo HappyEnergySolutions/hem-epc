@@ -524,14 +524,14 @@ class StorageTank:
         remaining_vols = deepcopy(self.__Vol_n)
 
         # Extract the temperature and required warm volume from the event
-        temp_target = event['temperature']
-        target_volume = event['warm_volume']
-        remaining_volume = target_volume
+        warm_temp = event['temperature']
+        warm_volume = event['warm_volume']
+        remaining_volume = warm_volume
     
         # Initialize the unmet and met volume dictionaries
-        volume_unmet_target = {temp_target: [temp_target, 0.0]}
+        volume_unmet_target = {warm_temp: [warm_temp, 0.0]}
         volume_unmet_target['energy_unmet'] = 0.0
-        volume_met_target = {temp_target: [temp_target, 0.0]}
+        volume_met_target = {warm_temp: [warm_temp, 0.0]}
         volume_met_target['energy_withdrawn'] = 0.0
     
         # Loop through storage layers (starting from the top)
@@ -547,20 +547,21 @@ class StorageTank:
                 continue
     
             # Skip this layer if its temperature is lower than the target temperature
-            if layer_temp < temp_target:
+            if layer_temp < warm_temp:
                 continue
     
             # Calculate the fraction of hot water required
-            fraction = round(frac_hot_water(temp_target, layer_temp, self.__cold_feed.temperature()), 4)
+            fraction = frac_hot_water(warm_temp, layer_temp, self.__cold_feed.temperature())
     
             # Volume of hot water required at this layer
             required_vol = min(layer_vol, remaining_volume * fraction)
     
             # Record the met volume demand for the current temperature target
-            vol_removed = round(required_vol / fraction, 4)
-            volume_met_target[temp_target][1] += vol_removed
+            # vol_removed is the volume of warm water that has been satisfied from hot water in this layer
+            vol_removed = required_vol / fraction
+            volume_met_target[warm_temp][1] += vol_removed
             volume_met_target['energy_withdrawn'] += (
-                self.__rho * self.__Cp * vol_removed * (temp_target - self.__cold_feed.temperature())
+                self.__rho * self.__Cp * vol_removed * (warm_temp - self.__cold_feed.temperature())
             )
     
             # Deduct the required volume from the remaining demand and update the layer's volume
@@ -568,9 +569,9 @@ class StorageTank:
             remaining_volume -= required_vol / fraction
     
         # Record the remaining unmet volume for the current temperature target
-        volume_unmet_target[temp_target][1] = round(remaining_volume, 4)
+        volume_unmet_target[warm_temp][1] = remaining_volume
         volume_unmet_target['energy_unmet'] += (
-            self.__rho * self.__Cp * volume_unmet_target[temp_target][1] * (temp_target - self.__cold_feed.temperature())
+            self.__rho * self.__Cp * volume_unmet_target[warm_temp][1] * (warm_temp - self.__cold_feed.temperature())
         )
     
         # Calculate the remaining total volume
