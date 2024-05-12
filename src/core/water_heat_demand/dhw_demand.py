@@ -239,6 +239,9 @@ class DHWDemand:
                 = self.__hw_distribution_pipework['internal'].volume_litres() \
                 + self.__hw_distribution_pipework['external'].volume_litres()
             hw_demand_vol += all_events * vol_hot_water_left_in_pipework
+            if usage_events:
+                for event in usage_events:
+                    event['pipework_volume'] = vol_hot_water_left_in_pipework
 
         if hw_demand_vol > 0.0:
             hw_demand_vol_target['temp_hot_water'] = [temp_hot_water, hw_demand_vol]
