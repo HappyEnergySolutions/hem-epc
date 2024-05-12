@@ -17,6 +17,7 @@ from core.water_heat_demand.misc import frac_hot_water, water_demand_to_kWh
 from core.pipework import Pipework
 import core.units as units
 import sys
+from pickle import TRUE
 
 
 class StorageTank:
@@ -45,6 +46,9 @@ class StorageTank:
 
     # Primary pipework gains for the timestep
     __primary_gains = 0
+
+    # Time of finalisation of the previous hot water event
+    __time_end_previous_event = 0.0
 
     def __init__(
             self,
@@ -402,8 +406,8 @@ class StorageTank:
         
         #write headers first
         # Generate a timestamp in the desired format
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        filename = f"../sap_files/test_storage_tank_{timestamp}.csv"
+        label = "_000"
+        filename = f"../sap_files/test_storage_tank_{label}.csv"
         with open(filename, "a") as o:
             if self.__simulation_time.index() == 0:
                 o.write("\n")
@@ -525,22 +529,34 @@ class StorageTank:
 
         # Extract the temperature and required warm volume from the event
         warm_temp = event['temperature']
+        label_temp = warm_temp
         warm_volume = event['warm_volume']
         remaining_volume = warm_volume
     
         # Initialize the unmet and met volume dictionaries
-        volume_unmet_target = {warm_temp: [warm_temp, 0.0]}
+        volume_unmet_target = {label_temp: [warm_temp, 0.0]}
         volume_unmet_target['energy_unmet'] = 0.0
-        volume_met_target = {warm_temp: [warm_temp, 0.0]}
+        volume_met_target = {label_temp: [warm_temp, 0.0]}
         volume_met_target['energy_withdrawn'] = 0.0
     
+        if event['pipework_volume'] <= 0.0:
+            pipework_considered = True
+        else:
+            pipework_considered = False
+            
         # Loop through storage layers (starting from the top)
         for layer_index in reversed(range(len(self.__temp_n))):
             layer_temp = self.__temp_n[layer_index]
             layer_vol = remaining_vols[layer_index]
     
             if remaining_volume <= 0:
-                break
+                if pipework_considered:
+                    break
+                else:
+                    remaining_volume = event['pipework_volume']
+                    warm_temp = layer_temp
+                    pipework_considered = True
+                    continue
     
             # Skip this layer if its remaining volume is already zero
             if remaining_vols[layer_index] <= 0.0:
@@ -559,7 +575,7 @@ class StorageTank:
             # Record the met volume demand for the current temperature target
             # vol_removed is the volume of warm water that has been satisfied from hot water in this layer
             vol_removed = required_vol / fraction
-            volume_met_target[warm_temp][1] += vol_removed
+            volume_met_target[label_temp][1] += vol_removed
             volume_met_target['energy_withdrawn'] += (
                 self.__rho * self.__Cp * vol_removed * (warm_temp - self.__cold_feed.temperature())
             )
@@ -567,11 +583,16 @@ class StorageTank:
             # Deduct the required volume from the remaining demand and update the layer's volume
             remaining_vols[layer_index] -= required_vol
             remaining_volume -= required_vol / fraction
-    
+
+        # Take care of the pipework_volume if the tank failed to deliver even the event demand 
+        # event['pipework_volume'] with energy at warm_temp level
+        if not pipework_considered:
+            remaining_volume += event['pipework_volume']
+                   
         # Record the remaining unmet volume for the current temperature target
-        volume_unmet_target[warm_temp][1] = remaining_volume
+        volume_unmet_target[label_temp][1] = remaining_volume
         volume_unmet_target['energy_unmet'] += (
-            self.__rho * self.__Cp * volume_unmet_target[warm_temp][1] * (warm_temp - self.__cold_feed.temperature())
+            self.__rho * self.__Cp * volume_unmet_target[label_temp][1] * (warm_temp - self.__cold_feed.temperature())
         )
     
         # Calculate the remaining total volume
@@ -660,7 +681,19 @@ class StorageTank:
         else:
             filtered_events = filter(lambda e: 'warm_volume' in e, usage_events)
             volume_demanded = 0.0
+            
             for event in filtered_events:
+                # Check if 'pipework_volume' key exists in the event dictionary
+                if 'pipework_volume' not in event:
+                    # If 'pipework_volume' is not found, add it with a default value of 0.0
+                    event['pipework_volume'] = 0.0
+                # Avoid double counting pipework loses when events overlap
+                time_start_current_event = event['start']
+                if self.__time_end_previous_event >= time_start_current_event:
+                    event['pipework_volume'] = 0.0
+                # 0.0 can be modified for additional minutes when pipework could be considered still warm/hot
+                self.__time_end_previous_event = deepcopy(time_start_current_event + (event['duration'] + 0.0) / 60.0)
+                
                 volume_used, temp_s3_n, volume_met_target, volume_unmet_target = self.allocate_hot_water(event)
                 self.__temp_n = deepcopy(temp_s3_n)
                 
@@ -705,8 +738,8 @@ class StorageTank:
 
 
 
-            """
-            #print interim steps to output file for investigation
+            
+            """#print interim steps to output file for investigation
             self.testoutput(
                 usage_events,volume_demanded, Q_use_W_n, energy_unmet,
                 temp_ini_n,temp_s3_n, Q_x_in_n, Q_s6, temp_s6_n,

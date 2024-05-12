@@ -51,7 +51,7 @@ class Test_StorageTank(unittest.TestCase):
             ({41.0: [41.0, 48.0], 43.0: [43.0, 100], 40.0: [40.0, 8.0], 'temp_hot_water': [55.0, 110.59194954841298]},
              [{'start': 6, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'IES'},
               {'start': 6, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'mixer', 'warm_volume': 48.0},
-              {'start': 6.0, 'temperature': 43.0, 'type': 'Bath', 'name': 'medium', 'warm_volume': 100},
+              {'start': 6.0, 'duration': 20, 'temperature': 43.0, 'type': 'Bath', 'name': 'medium', 'warm_volume': 100},
               {'start': 6, 'duration': 1, 'temperature': 40.0, 'type': 'Other', 'name': 'other', 'warm_volume': 8.0}]),
 
             ({41.0: [41.0, 48.0], 'temp_hot_water': [55.0, 32.60190808710678]},
