@@ -112,6 +112,10 @@ class StorageTank:
         self.__temp_n = [self.__temp_set_on] * self.__NB_VOL
         self.__energy_demand_test = 0
         
+        # __primary_pipework_losses_kWh added for reporting
+        self.__primary_pipework_losses_kWh = 0
+        self.__storage_losses_kWh = 0
+        
         # Set initial values
         self.__input_energy_adj_prev_timestep = 0
         
@@ -329,7 +333,7 @@ class StorageTank:
                 self.__heating_active[heat_source] = True
 
             if self.__heating_active[heat_source]:
-                energy_potential = heat_source.energy_output_max()
+                energy_potential = heat_source.energy_output_max(self.__temp_set_on)
 
                 # TODO Consolidate checks for systems with/without primary pipework
                 if type(heat_source) not in (ImmersionHeater,):
@@ -456,7 +460,8 @@ class StorageTank:
 
         #total thermal losses kWh
         Q_ls = sum(Q_ls_n)
-
+        self.__storage_losses_kWh = Q_ls
+        
         #the final value of the temperature is reduced due to the effect of the thermal losses.
         #check temperature compared to set point
         #the temperature for each volume are limited to the set point for any volume controlled
@@ -502,6 +507,10 @@ class StorageTank:
 
         return Q_in_H_W, Q_ls, temp_s8_n, Q_ls_n
 
+    def toreport(self):
+        """ Send more intermediate output parameters to report """
+        return self.__primary_pipework_losses_kWh, self.__storage_losses_kWh
+
     def testoutput(self, volume_demanded, Q_out_W_n, Q_out_W_dis_req, Q_use_W_n,
                    Q_out_W_dis_req_rem, Vol_use_W_n, temp_s3_n, Q_x_in_n,
                    Q_s6, temp_s6_n, temp_s7_n, Q_in_H_W, Q_ls,
@@ -510,7 +519,7 @@ class StorageTank:
         """ print output to a file for analysis """
         #write headers first
         with open("test_storage_tank.csv", "a") as o:
-            if self.__simulation_time.current_hour() == 0:
+            if self.__simulation_time.index() == 0:
                 o.write("\n")
                 o.write("time,volume total,specific heat,density,cold water,\
                 initial temperatures,,,,energy stored,,,,volume demanded,\
@@ -540,35 +549,35 @@ class StorageTank:
             o.write(",")
             o.write(str(self.__cold_feed.temperature()))
             o.write(",")
-            o.write(str(self.__temp_n))
+            o.write(str(self.__temp_n)[1:-1])
             o.write(",")
-            o.write(str(Q_out_W_n))
+            o.write(str(Q_out_W_n)[1:-1])
             o.write(",")
             o.write(str(volume_demanded))
             o.write(",")
             o.write(str(Q_out_W_dis_req))
             o.write(",")
-            o.write(str(Q_use_W_n))
+            o.write(str(Q_use_W_n)[1:-1])
             o.write(",")
             o.write(str(Q_out_W_dis_req_rem))
             o.write(",")
-            o.write(str(Vol_use_W_n))
+            o.write(str(Vol_use_W_n)[1:-1])
             o.write(",")
-            o.write(str(temp_s3_n))
+            o.write(str(temp_s3_n)[1:-1])
             o.write(",")
-            o.write(str(Q_x_in_n))
+            o.write(str(Q_x_in_n)[1:-1])
             o.write(",")
             o.write(str(Q_s6))
             o.write(",")
-            o.write(str(temp_s6_n))
+            o.write(str(temp_s6_n)[1:-1])
             o.write(",")
-            o.write(str(temp_s7_n))
+            o.write(str(temp_s7_n)[1:-1])
             o.write(",")
             o.write(str(Q_in_H_W))
             o.write(",")
             o.write(str(Q_ls))
             o.write(",")
-            o.write(str(temp_s8_n))
+            o.write(str(temp_s8_n)[1:-1])
             o.write(",")
 
     def run_heat_sources(self, temp_s3_n, heat_source, heater_layer, thermostat_layer, Q_ls_prev_heat_source):
@@ -678,7 +687,7 @@ class StorageTank:
             if temp_s8_n[thermostat_layer] >= self.__temp_set_on:
                 self.__heating_active[heat_source] = False
 
-            """#print interim steps to output file for investigation
+            """ #print interim steps to output file for investigation
             self.testoutput(
                 volume_demanded, Q_out_W_n, Q_out_W_dis_req, Q_use_W_n, Q_out_W_dis_req_rem,
                 Vol_use_W_n, temp_s3_n, Q_x_in_n, Q_s6, temp_s6_n,
@@ -773,6 +782,9 @@ class StorageTank:
                 += self.__primary_pipework.cool_down_loss(self.__temp_set_on, self.__temp_amb) \
                  * units.W_per_kW / self.__simulation_time.timestep()
 
+        #keeping primary_pipework_losses_kWh for reporting as part of investigation of issue #31225: FDEV A082
+        self.__primary_pipework_losses_kWh = deepcopy(primary_pipework_losses_kWh)
+        
         return primary_pipework_losses_kWh, primary_gains_W
 
     def heat_source_output(self, heat_source, input_energy_adj):
@@ -786,7 +798,7 @@ class StorageTank:
             primary_pipework_losses_kWh, primary_gains \
                 = self.__primary_pipework_losses(input_energy_adj)
             input_energy_adj += primary_pipework_losses_kWh
-            heat_source_output = heat_source.demand_energy(input_energy_adj) - primary_pipework_losses_kWh
+            heat_source_output = heat_source.demand_energy(input_energy_adj, self.__temp_set_on) - primary_pipework_losses_kWh
             # Save input energy for next timestep
             self.__input_energy_adj_prev_timestep = input_energy_adj
             # Save primary gains for internal gains calculation
@@ -841,7 +853,7 @@ class ImmersionHeater:
         self.__energy_supply_conn.demand_energy(energy_supplied)
         return energy_supplied
 
-    def energy_output_max(self, ignore_standard_ctrl=False):
+    def energy_output_max(self, return_temp, ignore_standard_ctrl=False):
         """ Calculate the maximum energy output (in kWh) from the heater """
 
         # Account for time control where present. If no control present, assume
@@ -888,7 +900,7 @@ class PVDiverter:
         """
         # Check how much spare capacity the immersion heater has
         imm_heater_max_capacity_spare \
-            = self.__immersion_heater.energy_output_max(ignore_standard_ctrl=True) \
+            = self.__immersion_heater.energy_output_max(0, ignore_standard_ctrl=True) \
             - self.__capacity_already_in_use
 
         # Calculate the maximum energy that could be diverted
@@ -915,12 +927,6 @@ Method 3 in BS EN 15316-4-3:2017.
 class SolarThermalSystem:
     """ An object to represent a solar thermal system """
 
-    #BS EN 15316-4-3:2017 Appendix B default input data
-    #Model Information
-    #Air temperature in a heated space in the building
-    #Default taken from Table B20 of standard
-    __air_temp_heated_room = 20
-
     def __init__(self, 
                  sol_loc,
                  area_module,
@@ -938,6 +944,7 @@ class SolarThermalSystem:
                  solar_loop_piping_hlc,
                  ext_cond, 
                  simulation_time,
+                 project,
                  contents=WATER,
                  ):
         """ Construct a SolarThermalSystem object
@@ -994,8 +1001,9 @@ class SolarThermalSystem:
         self.__external_conditions = ext_cond
         self.__simulation_time = simulation_time
         self.__heat_output_collector_loop = 0
-        self.__energy_supplied = 0 
-        
+        self.__energy_supplied = 0
+        self.__project = project
+
         # Water specific heat in J/kg.K
         # (defined under eqn 51 on page 40 of BS EN ISO 15316-4-3:2017)
         self.__Cp = contents.specific_heat_capacity()
@@ -1004,12 +1012,15 @@ class SolarThermalSystem:
         """ Calculate collector loop heat output
             eq 49 to 58 of STANDARD """
 
+        #Air temperature in a heated space in the building
+        air_temp_heated_room = self.__project.temp_internal_air()
+
         # Eq 49        
         if self.__sol_loc == 'HS':
-            self.__air_temp_coll_loop = self.__air_temp_heated_room
+            self.__air_temp_coll_loop = air_temp_heated_room
         elif self.__sol_loc == 'NHS':
             self.__air_temp_coll_loop \
-                = ( self.__air_temp_heated_room
+                = (air_temp_heated_room
                 + self.__external_conditions.air_temp()
                 ) / 2
         elif self.__sol_loc == 'OUT':

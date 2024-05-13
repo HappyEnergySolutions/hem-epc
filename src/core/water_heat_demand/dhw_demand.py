@@ -8,7 +8,7 @@ This module contains the hot water demand calculations.
 import sys
 
 # Local imports
-from core.pipework import Pipework
+from core.pipework import Pipework_Simple
 import core.units as units
 import core.water_heat_demand.misc as misc
 from core.water_heat_demand.shower import MixerShower, InstantElecShower
@@ -103,15 +103,12 @@ class DHWDemand:
             # Calculate average length of pipework between HW system and tapping point
             length_average = data["length"] / total_no_of_hot_water_tapping_points
 
-            pipework = Pipework(
+            pipework = Pipework_Simple(
                 data["internal_diameter_mm"] / units.mm_per_m,
-                data["external_diameter_mm"] / units.mm_per_m,
                 length_average,
-                data["insulation_thermal_conductivity"],
-                data["insulation_thickness_mm"] / units.mm_per_m,
-                data["surface_reflectivity"],
-                data["pipe_contents"])
-                
+                "water",
+                )
+
             return(pipework)
 
         self.__hw_distribution_pipework = {}
@@ -243,48 +240,15 @@ class DHWDemand:
             # Return heat loss in kWh for the timestep
             return 0.0, 0.0
 
-        hot_water_time_fraction = hw_duration / (delta_t_h * units.minutes_per_hour)
-        if hot_water_time_fraction > 1:
-            hot_water_time_fraction = 1
-
-        '''
-        TODO For now, ignore heat loss from pipes while water is flowing, as
-             this is is not currently added to hot water demand, but is added
-             to the internal gains. This would mean that reducing insulation
-             would reduce overall energy demand, which would not be correct.
-        pipework_watts_heat_loss_internal = self.__hw_distribution_pipework["internal"].heat_loss(
-            demand_water_temperature,
-            internal_air_temperature,
-            )
-        pipework_watts_heat_loss_external = self.__hw_distribution_pipework["external"].heat_loss(
-            demand_water_temperature,
-            external_air_temperature,
-            )
-
-        # only calculate loss for times when there is hot water in the pipes - multiply by time fraction to get to kWh
         pipework_heat_loss_internal \
-            = pipework_watts_heat_loss_internal \
-            * hot_water_time_fraction \
-            * delta_t_h \
-            / units.W_per_kW # convert to kWh
-        pipework_heat_loss_external \
-            = pipework_watts_heat_loss_external \
-            * hot_water_time_fraction \
-            * delta_t_h \
-            / units.W_per_kW # convert to kWh
-        '''
-        pipework_heat_loss_internal = 0.0
-        pipework_heat_loss_external = 0.0
-
-        pipework_heat_loss_internal \
-            += no_of_hw_events \
-             * self.__hw_distribution_pipework["internal"].cool_down_loss(
+            = no_of_hw_events \
+            * self.__hw_distribution_pipework["internal"].cool_down_loss(
                 demand_water_temperature,
                 internal_air_temperature
                 )
         pipework_heat_loss_external \
-            += no_of_hw_events \
-             * self.__hw_distribution_pipework["external"].cool_down_loss(
+            = no_of_hw_events \
+            * self.__hw_distribution_pipework["external"].cool_down_loss(
                 demand_water_temperature,
                 external_air_temperature,
                 )

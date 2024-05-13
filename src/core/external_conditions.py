@@ -1099,8 +1099,14 @@ class ExternalConditions:
 
         current_hour = self.__simulation_time.current_hour()
         azimuth = self.__solar_azimuth_angle[current_hour]
-
+        
+        previous_segment_end = None
         for segment in self.__shading_segments:
+            if previous_segment_end != None and previous_segment_end != segment["start"]: 
+                sys.exit("Error: No gaps between segments allowed")
+            previous_segment_end = segment["end"]
+            if segment["end"] > segment["start"]:
+                sys.exit("Error: End orientation is less than the start orientation. Check shading inputs")
             if (azimuth < segment["start"] and azimuth > segment["end"]):
                 return segment
         #if not exited function yet then segment has not been found and there
@@ -1451,13 +1457,15 @@ class ExternalConditions:
             F_sh_dif = max(0.0, min(F_sh_dif_fins, F_sh_dif_overhangs))
             F_sh_ref = max(0.0, min(F_sh_ref_fins, F_sh_ref_overhangs))
 
+            if diffuse_irr_total == 0:
+                sys.exit('Error: Zero diffuse radiation with non-zero direct radiation.')
             Fdiff = ( F_sh_dif * (diffuse_irr_sky + diffuse_irr_hor)
                     + F_sh_ref * diffuse_irr_ref
                     ) \
                   / diffuse_irr_total
             Fdiff_list.append(Fdiff)
 
-        Fdiff = max(Fdiff_list)
+        Fdiff = min(Fdiff_list)
 
         return Fdiff
 
@@ -1495,6 +1503,33 @@ class ExternalConditions:
         if direct + diffuse == 0:
             return 0.0, 0.0
 
+        window_shading_expanded = []
+        if window_shading:
+            for shading_obj in window_shading:
+                if shading_obj["type"] == "reveal":
+                    window_shading_expanded.append(
+                        {
+                            "type": "overhang",
+                            "depth": shading_obj["depth"],
+                            "distance": shading_obj["distance"],
+                        }
+                    )
+                    window_shading_expanded.append(
+                        {
+                            "type": "sidefinleft",
+                            "depth": shading_obj["depth"],
+                            "distance": shading_obj["distance"]
+                        }
+                    )
+                    window_shading_expanded.append(
+                        {
+                            "type": "sidefinright",
+                            "depth": shading_obj["depth"],
+                            "distance": shading_obj["distance"]
+                        }
+                    )
+                else:
+                    window_shading_expanded.append(shading_obj)
         # first check if the surface is outside the solar beam
         # if so then direct shading is complete and we don't need to
         # calculate shading from objects
@@ -1516,14 +1551,14 @@ class ExternalConditions:
             Fdir = 1.0
         else:
             Fdir = self.direct_shading_reduction_factor \
-                    (base_height, height, width, orientation, window_shading)
+                    (base_height, height, width, orientation, window_shading_expanded)
 
         Fdiff = self.diffuse_shading_reduction_factor(
             diffuse_breakdown,
             tilt,
             height,
             width,
-            window_shading,
+            window_shading_expanded,
             )
 
         return Fdir, Fdiff

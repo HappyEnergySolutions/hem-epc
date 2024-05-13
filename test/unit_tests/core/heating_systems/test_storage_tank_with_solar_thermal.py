@@ -9,6 +9,7 @@ import unittest
 
 # Set path to include modules to be tested (must be before local imports)
 from unit_tests.common import test_setup
+from core import project
 test_setup()
 
 # Local imports
@@ -19,6 +20,12 @@ from core.heating_systems.storage_tank import StorageTank, ImmersionHeater, Sola
 from core.water_heat_demand.cold_water_source import ColdWaterSource
 from core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
 from core.controls.time_control import OnOffTimeControl
+
+class DummyProject:
+  def __init__(self, temp_internal_air):
+    self.__temp_internal_air = temp_internal_air
+  def temp_internal_air(self):
+      return self.__temp_internal_air
 
 class Test_StorageTankWithSolarThermal(unittest.TestCase):
     """ Unit tests for StorageTank class """
@@ -67,7 +74,7 @@ class Test_StorageTankWithSolarThermal(unittest.TestCase):
             {"number": 3, "start": 90, "end": 45},
             {"number": 4, "start": 45, "end": 0, 
                 "shading": [
-                    {"type": "obstacle", "height": 10.5, "distance": 120}
+                    {"type": "obstacle", "height": 10.5, "distance": 12}
                 ]
             },
             {"number": 5, "start": 0, "end": -45},
@@ -98,7 +105,8 @@ class Test_StorageTankWithSolarThermal(unittest.TestCase):
             )
         self.solthermal  = SolarThermalSystem("OUT", 3, 1, 0.8, 0.9, 3.5, 0, 1, 100, 10, 
                                               energysupplyconnst, 30, 0, 0.5, 
-                                              self.__external_conditions, self.simtime
+                                              self.__external_conditions, self.simtime, 
+                                              DummyProject(20),
                                               )
         heat_source_dict = {self.solthermal: (0.1, 0.33)}
         self.storagetank = StorageTank(150.0, 1.68, 52.0, 55.0, coldfeed, self.simtime, heat_source_dict)
