@@ -1458,6 +1458,15 @@ def daylight_factor(project_dict,TFA):
     return df
     
 def shading_factor(project_dict,base_height, height, width, orientation, shading):
+    def __init_orientation(orientation360):
+        """ Convert orientation from 0-360 (clockwise) to -180 to +180 (anticlockwise) """
+        return 180 - orientation360
+    def convert_shading(shading_segments):
+        """ Function to convert orientation from -180 to +180 (anticlockwise) to 0-360 (clockwise) """
+        for element in shading_segments:
+            element["start"] = __init_orientation(element["start360"])
+            element["end"] = __init_orientation(element["end360"])
+        return shading_segments
     
     time = deepcopy(simtime)
     dir_shade = []
@@ -1484,7 +1493,7 @@ def shading_factor(project_dict,base_height, height, width, orientation, shading
             None,
             None,
             dir_beam_conversion,
-            project_dict['ExternalConditions']['shading_segments'],
+            convert_shading(project_dict['ExternalConditions']['shading_segments']),
             )
             
     #for each half hourly timestep get the shading factor
