@@ -1138,7 +1138,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
 def check_shower_flowrate(project_dict):
     
     MIN_FLOWRATE = 6.0 # minimum flow allowed. Return False if below minimum.
-    showers = project_dict['Shower']
+    showers = project_dict['HotWaterDemand']['Shower']
   
     for name, shower in showers.items():
         if 'flowrate' in shower:
