@@ -847,6 +847,8 @@ class Zone:
             frac_convective_cool: cython.double,
             temp_setpnt_heat: cython.double,
             temp_setpnt_cool: cython.double,
+            gains_heat_cool_convective: cython.double=0.0,
+            gains_heat_cool_radiative: cython.double=0.0,
             throughput_factor: cython.double=1.0,
             ) -> tuple:
         """ Calculate heating and cooling demand in the zone for the current timestep
@@ -881,7 +883,12 @@ class Zone:
         delta_t: cython.double = delta_t_h * units.seconds_per_hour
 
         # For calculation of demand, set heating/cooling gains to zero
-        gains_heat_cool: cython.double = 0.0
+        gains_heat_cool: cython.double = gains_heat_cool_convective + gains_heat_cool_radiative
+        if gains_heat_cool == 0.0:
+            frac_conv_gains_heat_cool: cython.double = 0.0
+        else:
+            frac_conv_gains_heat_cool: cython.double \
+                = gains_heat_cool_convective / gains_heat_cool
 
         # Calculate node and internal air temperatures with heating/cooling gains of zero
         temp_vector_no_heat_cool: cython.double[:]
@@ -892,7 +899,7 @@ class Zone:
             gains_internal,
             gains_solar,
             gains_heat_cool,
-            1.0, # Value does not matter as gains_heat_cool = 0.0
+            frac_conv_gains_heat_cool,
             throughput_factor = throughput_factor,
             )
 
@@ -921,7 +928,7 @@ class Zone:
                 gains_internal,
                 gains_solar,
                 gains_heat_cool,
-                1.0, # Value does not matter as gains_heat_cool = 0.0
+                frac_conv_gains_heat_cool,
                 vent_extra_h_ve = h_ve_cool_max,
                 throughput_factor = throughput_factor,
                 )
@@ -954,7 +961,7 @@ class Zone:
                     gains_internal,
                     gains_solar,
                     gains_heat_cool,
-                    1.0, # Value does not matter as gains_heat_cool = 0.0
+                    frac_conv_gains_heat_cool,
                     vent_extra_h_ve = h_ve_cool_extra,
                     throughput_factor = throughput_factor,
                     )
@@ -995,14 +1002,20 @@ class Zone:
             return 0.0, 0.0, h_ve_cool_extra # No heating or cooling load
 
         # Calculate node and internal air temperatures with maximum heating/cooling
+        gains_heat_cool_upper: cython.double = gains_heat_cool + heat_cool_load_upper
+        frac_convective_heat_cool_upper: cython.double \
+            = ( gains_heat_cool * frac_conv_gains_heat_cool 
+              + heat_cool_load_upper * frac_convective
+              ) \
+            / gains_heat_cool_upper
         temp_vector_upper_heat_cool, _ = self.__calc_temperatures(
             delta_t,
             self.__temp_prev,
             temp_ext_air,
             gains_internal,
             gains_solar,
-            heat_cool_load_upper,
-            frac_convective,
+            gains_heat_cool_upper,
+            frac_convective_heat_cool_upper,
             vent_extra_h_ve = h_ve_cool_extra,
             throughput_factor = throughput_factor,
             )
