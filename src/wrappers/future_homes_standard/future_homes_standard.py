@@ -926,12 +926,109 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             for day in range(units.days_in_month[month]):
                 flat_annual_propensities[key].extend(appliance_propensities[key]) 
     
-    appliance_gains_W = []
-    for monthly_profile in avg_monthly_hr_profiles:
-        appliance_gains_W.append([1000 * EA_annual_kWh * frac / 365
-                                  for frac in monthly_profile])
+    #todo - change to enum
+    appliancemap = { 
+        "Fridge": {
+            "util_unit": 1,
+            "use": None,
+            "standby": 0,
+            "gains_frac": 0.7,
+            "prof": flatEFUSprofile
+        },
+        "Otherdevices": {
+            "util_unit": 1,
+            "use": None,
+            "standby": 0,
+            "gains_frac": 0.7,
+            "prof": flat_annual_propensities['Consumer Electronics']
+        },
+        "Dishwasher": {
+            "util_unit":N_occupants,
+             "use": 132, 
+             "standard_use": 280, #EU standard
+             "standby": 0.75,
+             "gains_frac": 0.7,
+             "prof": flat_annual_propensities['Cleaning Dishwasher'],
+             "dur": 1.5,
+             "dur_devation": 0,
+        },
+        "Clothes_washing": {
+            "util_unit":N_occupants, 
+            "use": 174,
+            "standard_use": 220, #EU standard
+            "standby": 0.75,
+            "gains_frac": 0.7,
+            "prof": flat_annual_propensities['Cleaning Washing machine Prop'],
+            "dur": 2.5,
+            "dur_devation": 0,
+        },
+        "Clothes_drying": {
+            "util_unit":N_occupants,
+            "use": 145,
+            "standard_use": 160,  #EU standard
+            "standby": 0.50,
+            "gains_frac": 0.7,
+            "prof": flat_annual_propensities['Cleaning Tumble dryer'],
+            "dur": 0.75,
+            "dur_devation": 0,
+        },
+        "Electric_Oven": {
+            "util_unit":N_occupants,
+            "use": 300,
+            "standby": 0.50,
+            "gains_frac": 0.7,
+            "prof": flat_annual_propensities['Cooking Electric Oven'],
+            "dur": 0.5,
+            "dur_devation": 0.7,
+        },
+        "Gas_Oven": {
+            "util_unit":N_occupants,
+            "use": 300,
+            "standby": 0.50,
+            "gains_frac": 0.7,
+            "prof": flat_annual_propensities['Cooking Electric Oven'],
+            "dur": 0.5,
+            "dur_devation": 0.7,
+        },
+        "Electric_Cooker": {
+            "util_unit":N_occupants,
+            "use": 300,
+            "standby": 0.50,
+            "gains_frac": 0.7,
+            "prof": flat_annual_propensities['Cooking Gas Cooker'],
+            "dur": 0.1,
+            "dur_devation": 0.3,
+        },
+        "Gas_Cooker": {
+            "util_unit":N_occupants,
+            "use": 300,
+            "standby": 0.50,
+            "gains_frac": 0.7,
+            "prof": flat_annual_propensities['Cooking Gas Cooker'],
+            "dur": 0.1,
+            "dur_devation": 0.7,
+        },
+        "Microwave": {
+            "util_unit":N_occupants,
+            "use": 700,
+            "standby": 0.50,
+            "gains_frac": 0.7,
+            "prof": flat_annual_propensities['Cooking Microwave'],
+            "dur": 0.05,
+            "dur_devation": 0.3,
+        },
+        "Kettle": {
+            "util_unit":N_occupants,
+            "use": 700,
+            "standby": 0.50,
+            "gains_frac": 0.7,
+            "prof": flat_annual_propensities['Cooking Kettle'],
+            "dur": 0.05,
+            "dur_devation": 0.3,
+        },
         
     }
+    
     
     defaults  = { 
         "Otherdevices": {
