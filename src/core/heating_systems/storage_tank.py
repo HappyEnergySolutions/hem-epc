@@ -570,20 +570,26 @@ class StorageTank:
             fraction = frac_hot_water(warm_temp, layer_temp, self.__cold_feed.temperature())
     
             # Volume of hot water required at this layer
-            required_vol = min(layer_vol, remaining_volume * fraction)
-    
+            if layer_vol <= remaining_volume * fraction:
+                required_vol = layer_vol
+                vol_removed = layer_vol / fraction
+                # Deduct the required volume from the remaining demand and update the layer's volume
+                remaining_vols[layer_index] -= layer_vol
+                remaining_volume -= vol_removed
+            else:
+                required_vol = remaining_volume * fraction
+                vol_removed = remaining_volume
+                # Deduct the required volume from the remaining demand and update the layer's volume
+                remaining_vols[layer_index] -= required_vol
+                remaining_volume = 0.0
+                
             # Record the met volume demand for the current temperature target
             # vol_removed is the volume of warm water that has been satisfied from hot water in this layer
-            vol_removed = required_vol / fraction
             volume_met_target[label_temp][1] += vol_removed
             volume_met_target['energy_withdrawn'] += (
                 self.__rho * self.__Cp * vol_removed * (warm_temp - self.__cold_feed.temperature())
             )
     
-            # Deduct the required volume from the remaining demand and update the layer's volume
-            remaining_vols[layer_index] -= required_vol
-            remaining_volume -= required_vol / fraction
-
         # Take care of the pipework_volume if the tank failed to deliver even the event demand 
         # event['pipework_volume'] with energy at warm_temp level
         if not pipework_considered:

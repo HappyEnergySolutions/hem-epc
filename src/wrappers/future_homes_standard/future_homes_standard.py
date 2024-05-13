@@ -90,6 +90,12 @@ def apply_fhs_preprocessing(project_dict):
         if project_dict["HotWaterSource"][hwsource]["type"] == "StorageTank":
             project_dict["HotWaterSource"][hwsource]["min_temp"] = HW_temperature #52.0 # Assuming this 52.0 is equivalent to temp_hot_water !Check
             project_dict["HotWaterSource"][hwsource]["setpoint_temp"] = 60.0
+        elif project_dict["HotWaterSource"][hwsource]["type"] == "PointOfUse":
+            project_dict["HotWaterSource"][hwsource]["setpoint_temp"] = 52.0
+        elif project_dict["HotWaterSource"][hwsource]["type"] == "CombiBoiler":
+            project_dict["HotWaterSource"][hwsource]["setpoint_temp"] = 52.0
+        elif project_dict["HotWaterSource"][hwsource]["type"] == "HIU":
+            project_dict["HotWaterSource"][hwsource]["setpoint_temp"] = 52.0
         
     cold_water_feed_temps = create_cold_water_feed_temps(project_dict)
     create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed_temps)
