@@ -17,7 +17,6 @@ from core.water_heat_demand.misc import frac_hot_water, water_demand_to_kWh
 from core.pipework import Pipework
 import core.units as units
 import sys
-from pickle import TRUE
 
 
 class StorageTank:
