@@ -29,10 +29,6 @@ class OtherHotWater:
         
     def get_cold_water_source(self):
         return(self.__cold_water_source)
-    
-    #def get_temp_hot(self):
-    #    return(self.__temp_hot)
-
         
     def hot_water_demand(self, temp_target, temp_hot_water, total_demand_duration):
         """ Calculate volume of hot water required

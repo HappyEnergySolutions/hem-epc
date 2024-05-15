@@ -256,7 +256,11 @@ class DHWDemand:
             vol_hot_water_left_in_pipework \
                 = self.__hw_distribution_pipework['internal'].volume_litres() \
                 + self.__hw_distribution_pipework['external'].volume_litres()
-            hw_demand_vol += none_overlapping_events * vol_hot_water_left_in_pipework
+            hw_demand_vol += all_events * vol_hot_water_left_in_pipework
+            # TODO     Refine pipework losses by considering overlapping of events
+            #          and shared pipework between serving tap points
+            #          none_overlapping_events calculated above is a lower bound(ish)
+            #          approximation for this
             if usage_events:
                 for event in usage_events:
                     event['pipework_volume'] = vol_hot_water_left_in_pipework

@@ -343,8 +343,6 @@ class Project:
         for sched_type, schedules in proj_dict['Events'].items():
             for name, data in schedules.items():
                 self.__event_schedules = dict_to_event_schedules(data, name, sched_type, self.__event_schedules)
-                #print(self.__event_schedules)
-                #input("hit it")
 
         # TODO - this assumes there is only one hot water source, and if any
         # hot water source is point of use, they all are. In future, allow more
@@ -1048,7 +1046,7 @@ class Project:
                 hw_source = self.__heat_sources_wet[data['HeatSourceWet']].create_service_hot_water_combi(
                     data,
                     energy_supply_conn_name,
-                    data['setpoint_temp'], # 60 TODO Remove hard-coding of HW temp
+                    data['setpoint_temp'],
                     cold_water_source
                     )
             elif hw_source_type == 'PointOfUse':
@@ -1072,7 +1070,7 @@ class Project:
                 cold_water_source = self.__cold_water_sources[data['ColdWaterSource']]
                 hw_source = self.__heat_sources_wet[data['HeatSourceWet']].create_service_hot_water_direct(
                     energy_supply_conn_name,
-                    data['setpoint_temp'],  # 60 TODO Remove hard-coding of HW temp
+                    data['setpoint_temp'],
                     cold_water_source,
                     )
             elif hw_source_type == 'HeatBattery':

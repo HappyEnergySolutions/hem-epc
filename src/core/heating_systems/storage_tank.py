@@ -524,12 +524,14 @@ class StorageTank:
         #"""
         # Make a copy of the volume list to keep track of remaining volumes
 
+        # Remaining volume of water in storage tank layers
         remaining_vols = deepcopy(self.__Vol_n)
 
         # Extract the temperature and required warm volume from the event
         warm_temp = event['temperature']
         label_temp = warm_temp
         warm_volume = event['warm_volume']
+        # Remaining volume of warm water to be satisfied for current event
         remaining_volume = warm_volume
     
         # Initialize the unmet and met volume dictionaries
@@ -563,19 +565,21 @@ class StorageTank:
     
             # Skip this layer if its temperature is lower than the target temperature
             if layer_temp < warm_temp:
-                continue
+                break
     
             # Calculate the fraction of hot water required
             fraction = frac_hot_water(warm_temp, layer_temp, self.__cold_feed.temperature())
     
             # Volume of hot water required at this layer
             if layer_vol <= remaining_volume * fraction:
+                # This is the case where layer cannot meet all remaining demand for this event
                 required_vol = layer_vol
                 vol_removed = layer_vol / fraction
                 # Deduct the required volume from the remaining demand and update the layer's volume
                 remaining_vols[layer_index] -= layer_vol
                 remaining_volume -= vol_removed
             else:
+                # This is the case where layer can meet all remaining demand for this event
                 required_vol = remaining_volume * fraction
                 vol_removed = remaining_volume
                 # Deduct the required volume from the remaining demand and update the layer's volume
@@ -586,18 +590,16 @@ class StorageTank:
             # vol_removed is the volume of warm water that has been satisfied from hot water in this layer
             volume_met_target[label_temp][1] += vol_removed
             volume_met_target['energy_withdrawn'] += (
-                self.__rho * self.__Cp * vol_removed * (warm_temp - self.__cold_feed.temperature())
+                # Calculation with event water parameters
+                #self.__rho * self.__Cp * vol_removed * (warm_temp - self.__cold_feed.temperature())
+                # Calculation with layer water parameters
+                self.__rho * self.__Cp * required_vol * (layer_temp - self.__cold_feed.temperature())
             )
     
-        # Take care of the pipework_volume if the tank failed to deliver even the event demand 
-        # event['pipework_volume'] with energy at warm_temp level
-        if not pipework_considered:
-            remaining_volume += event['pipework_volume']
-                   
         # Record the remaining unmet volume for the current temperature target
         volume_unmet_target[label_temp][1] = remaining_volume
         volume_unmet_target['energy_unmet'] += (
-            self.__rho * self.__Cp * volume_unmet_target[label_temp][1] * (warm_temp - self.__cold_feed.temperature())
+            self.__rho * self.__Cp * remaining_volume * (warm_temp - self.__cold_feed.temperature())
         )
     
         # Calculate the remaining total volume
@@ -626,11 +628,11 @@ class StorageTank:
             needed_volume = self.__Vol_n[i] - remaining_vols[i]
             # If this layer is already full, continue to the next
             if needed_volume <= 0:
-                continue
+                break
     
             # Initialize the variables for mixing temperatures
             total_volume = remaining_vols[i]
-            total_temperature = remaining_vols[i] * self.__temp_n[i]
+            volume_weighted_temperature = remaining_vols[i] * self.__temp_n[i]
     
             # Add water from the layers below to this layer
             for j in range(i - 1, -1, -1):
@@ -642,7 +644,7 @@ class StorageTank:
     
                     # Adjust the temperature by mixing in the moved volume
                     total_volume += move_volume
-                    total_temperature += move_volume * self.__temp_n[j]
+                    volume_weighted_temperature += move_volume * self.__temp_n[j]
     
                     # Decrease the amount of volume needed for the current layer
                     needed_volume -= move_volume
@@ -652,10 +654,10 @@ class StorageTank:
             # If not enough water is available from the lower layers, use the cold supply
             if needed_volume > 0:
                 total_volume += needed_volume
-                total_temperature += needed_volume * self.__cold_feed.temperature()
+                volume_weighted_temperature += needed_volume * self.__cold_feed.temperature()
     
             # Calculate the new temperature for the current layer
-            new_temps[i] = round(total_temperature / total_volume, 2)
+            new_temps[i] = volume_weighted_temperature / total_volume
             remaining_vols[i] = total_volume
     
         return new_temps

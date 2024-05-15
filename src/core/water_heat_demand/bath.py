@@ -34,9 +34,6 @@ class Bath:
 
     def get_flowrate(self):
         return self.__flowrate
-    
-    #def get_temp_hot(self):
-    #    return(self.__temp_hot)
 
     def hot_water_demand(self, temp_target, temp_hot_water):
         """ Calculate volume of hot water required
