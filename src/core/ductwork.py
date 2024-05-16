@@ -20,7 +20,18 @@ class Ductwork:
     (MVHR), assuming steady state heat transfer in a hollow cyclinder (duct)
     with radial heat flow. ISO 12241:2022 """
 
-    def __init__(self, internal_diameter, external_diameter, length_in, length_out, k_insulation, thickness_insulation, reflective, MVHR_location):
+    def __init__(self,
+                 cross_section_shape,
+                 duct_perimeter,
+                 internal_diameter,
+                 external_diameter,
+                 length_in,
+                 length_out,
+                 k_insulation,
+                 thickness_insulation,
+                 reflective,
+                 MVHR_location
+                 ):
         """Construct a ductwork object
         Arguments:
         internal_diameter    -- internal diameter of the duct, in m
@@ -32,6 +43,7 @@ class Ductwork:
         reflective           -- whether the outer surface of the duct is reflective (true) or not (false) (boolean input)
         MVHR_location        -- location of the MVHR unit (inside or outside the thermal envelope) 
         """
+        self.__cross_section_shape = cross_section_shape
         self.__length_in = length_in
         self.__length_out = length_out
         self.__MVHR_location = MVHR_location 
@@ -42,17 +54,34 @@ class Ductwork:
         else:
             external_htc = EXTERNAL_NONREFLECTIVE_HTC
 
-        """ Calculate the diameter of the duct including the insulation (D_ins), in m"""
-        self.__D_ins = external_diameter + (2.0 * thickness_insulation)
+        if self.__cross_section_shape == "circular":
+            """ Calculate the diameter of the duct including the insulation (D_ins), in m"""
+            self.__D_ins = external_diameter + (2.0 * thickness_insulation)
+    
+            """ Calculate the interior linear surface resistance, in K m / W  """
+            self.__internal_surface_resistance = 1.0 / (INTERNAL_HTC * pi * internal_diameter)
+    
+            """ Calculate the insulation linear thermal resistance, in K m / W  """
+            self.__insulation_resistance = log(self.__D_ins / internal_diameter) / (2.0 * pi * k_insulation)
 
-        """ Calculate the interior linear surface resistance, in K m / W  """
-        self.__internal_surface_resistance = 1.0 / (INTERNAL_HTC * pi * internal_diameter)
+            """ Calculate the exterior linear surface resistance, in K m / W  """
+            self.__external_surface_resistance = 1.0 / (external_htc * pi * self.__D_ins)
 
-        """ Calculate the insulation linear thermal resistance, in K m / W  """
-        self.__insulation_resistance = log(self.__D_ins / internal_diameter) / (2.0 * pi * k_insulation)
-
-        """ Calculate the exterior linear surface resistance, in K m / W  """
-        self.__external_surface_resistance = 1.0 / (external_htc * pi * self.__D_ins)
+        elif self.__cross_section_shape == "rectangular":
+            """ Calculate the perimeter of the duct including the insulation, in m"""
+            duct_perimeter_external = duct_perimeter + (8 * thickness_insulation)
+    
+            """ Calculate the interior linear surface resistance, in K m / W  """
+            self.__internal_surface_resistance = 1.0 / (INTERNAL_HTC * duct_perimeter)
+    
+            """ Calculate the insulation linear thermal resistance, in K m / W  """
+            self.__insulation_resistance = (2.0 * thickness_insulation) \
+                                           / (k_insulation * (duct_perimeter + duct_perimeter_external))
+    
+            """ Calculate the exterior linear surface resistance, in K m / W  """
+            self.__external_surface_resistance = 1.0 / (external_htc * duct_perimeter_external)
+        else:
+            sys.exit("Duct shape not valid")
 
     def get_MVHR_location(self):
         return self.__MVHR_location

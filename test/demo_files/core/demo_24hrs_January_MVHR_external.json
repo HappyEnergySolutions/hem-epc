@@ -201,14 +201,16 @@
 		"efficiency" : 0.80,
 		"EnergySupply": "mains elec",
 		"ductwork": {
+			"cross_section_shape": "rectangular",
+			"duct_perimeter": 2400.0,
 			"internal_diameter_mm": 200,
 			"external_diameter_mm": 300,
-			 "length_in": 10.0,
-			 "length_out": 10.0,
-			 "insulation_thermal_conductivity": 0.023,
+			"length_in": 10.0,
+			"length_out": 10.0,
+			"insulation_thermal_conductivity": 0.023,
 			"insulation_thickness_mm": 100,
-			 "reflective": false,
-			 "MVHR_location": "outside"
+			"reflective": false,
+			"MVHR_location": "outside"
 		}
 	},
 	
