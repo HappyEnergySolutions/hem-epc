@@ -149,7 +149,7 @@ def get_temperature_headings(project_dict):
         volume = project_dict['Zone'][z_name]['volume']
         for heading in headings:
             headings_dict[f'{heading} {z_name}'] = [{'column':f'{z_name}: {heading}', 'volume':volume}]
-            if f'{heading} Total' in headings_dict.keys():
+            if f'{heading} Average' in headings_dict.keys():
                 headings_dict[f'{heading} Average'].append({'column':f'{z_name}: {heading}', 'volume':volume})
             else:
                 headings_dict[f'{heading} Average'] = [{'column':f'{z_name}: {heading}', 'volume':volume}]
