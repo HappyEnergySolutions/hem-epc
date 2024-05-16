@@ -2130,7 +2130,7 @@ class Project:
             cold_water_source = self.__hot_water_sources['hw cylinder'].get_cold_water_source()
             cold_water_temperature = cold_water_source.temperature()
             hw_energy_demand_incl_pipework_loss = misc.water_demand_to_kWh(
-                hw_demand_vol, # it could be hw_demand_vol or hw_demand_vol_target['temp_heat_source'][1] if it was populated
+                hw_demand_vol,
                 temp_hot_water,
                 cold_water_temperature,
                 )

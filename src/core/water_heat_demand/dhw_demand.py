@@ -156,6 +156,7 @@ class DHWDemand:
                             cold_water_temperature = the_cold_water_temp.temperature()
 
                             shower_temp = event['temperature']
+                            label_temp = str(shower_temp)  # Convert to string for dictionary key
                             shower_duration = event['duration']
 
                             hw_demand_i, hw_demand_target_i = shower.hot_water_demand(shower_temp, temp_hot_water, shower_duration)
@@ -172,10 +173,10 @@ class DHWDemand:
                                 hw_duration += event['duration'] # shower minutes duration
                                 all_events += 1
                                 
-                                if shower_temp in hw_demand_vol_target:
-                                    hw_demand_vol_target[shower_temp][1] += hw_demand_target_i
+                                if label_temp in hw_demand_vol_target:
+                                    hw_demand_vol_target[label_temp]['warm_vol'] += hw_demand_target_i
                                 else:
-                                    hw_demand_vol_target[shower_temp] = [shower_temp, hw_demand_target_i]
+                                    hw_demand_vol_target[label_temp] = {'warm_temp': shower_temp, 'warm_vol': hw_demand_target_i}
                             else:
                                 # If electric shower, function returns equivalent
                                 # amount of hot water for internal gains calculation
@@ -191,13 +192,14 @@ class DHWDemand:
                             cold_water_temperature = the_cold_water_temp.temperature()
 
                             other_temp = event['temperature']
+                            label_temp = str(other_temp)  # Convert to string for dictionary key
                             other_duration = event['duration']
                             hw_demand_i, hw_demand_target_i = other.hot_water_demand(other_temp, temp_hot_water, other_duration)
                             event['warm_volume'] = hw_demand_target_i
-                            if other_temp in hw_demand_vol_target:
-                                hw_demand_vol_target[other_temp][1] += hw_demand_target_i
+                            if label_temp in hw_demand_vol_target:
+                                hw_demand_vol_target[label_temp]['warm_vol'] += hw_demand_target_i
                             else:
-                                hw_demand_vol_target[other_temp] = [other_temp, hw_demand_target_i]
+                                hw_demand_vol_target[label_temp] = {'warm_temp': other_temp, 'warm_vol': hw_demand_target_i}
                                 
                             hw_demand_vol += hw_demand_i
                             # Check if it makes sense to call again the hot_water_demand function instead of sending hw_demand_i previously calculated
@@ -221,12 +223,13 @@ class DHWDemand:
                             # Assume flow rate for bath event is the same as other hot water events
                             peak_flowrate = bath.get_flowrate()
                             bath_temp = event['temperature']
+                            label_temp = str(bath_temp)  # Convert to string for dictionary key
                             hw_demand_i, hw_demand_target_i = bath.hot_water_demand(bath_temp, temp_hot_water)
                             event['warm_volume'] = hw_demand_target_i
                             if bath_temp in hw_demand_vol_target:
-                                hw_demand_vol_target[bath_temp][1] += hw_demand_target_i
+                                hw_demand_vol_target[label_temp]['warm_vol'] += hw_demand_target_i
                             else:
-                                hw_demand_vol_target[bath_temp] = [bath_temp, hw_demand_target_i]
+                                hw_demand_vol_target[label_temp] = {'warm_temp': bath_temp, 'warm_vol': hw_demand_target_i}
 
                             hw_demand_vol += hw_demand_i
                             # litres bath  / litres per minute flowrate = minutes
@@ -266,15 +269,16 @@ class DHWDemand:
                     event['pipework_volume'] = vol_hot_water_left_in_pipework
 
         if hw_demand_vol > 0.0:
-            hw_demand_vol_target['temp_hot_water'] = [temp_hot_water, hw_demand_vol]
-        
-        #print(hw_demand_vol_target)
+            hw_demand_vol_target['temp_hot_water'] = {'warm_temp': temp_hot_water, 'warm_vol': hw_demand_vol}
+
         # Return:
         # - litres hot water per timestep (demand on hw system)
+        # - dictionary with litrese of warm water required at different temperature levels
         # - litres hot water per timestep (output at tapping points)
         # - minutes demand per timestep,
         # - number of events in timestep
         # - hot water energy demand (kWh)
+        # - usage_events updated to reflect pipework volumes and bath durations 
         return \
             hw_demand_vol, \
             hw_demand_vol_target, \

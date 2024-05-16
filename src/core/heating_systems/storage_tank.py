@@ -373,7 +373,7 @@ class StorageTank:
         """ Send more intermediate output parameters to report """
         return self.__primary_pipework_losses_kWh, self.__storage_losses_kWh
 
-    def testoutput(self, usage_events,volume_extracted, Q_use_W_n, energy_unmet, 
+    def testoutput(self, usage_events,volume_extracted, Q_use_W, Q_unmet_W, 
                    temp_ini_n,temp_s3_n, Q_x_in_n,
                    Q_s6, temp_s6_n, temp_s7_n, Q_in_H_W, Q_ls,
                    temp_s8_n
@@ -405,7 +405,7 @@ class StorageTank:
         
         #write headers first
         # Generate a timestamp in the desired format
-        label = "_000"
+        label = "_1pr"
         filename = f"../sap_files/test_storage_tank_{label}.csv"
         with open(filename, "a") as o:
             if self.__simulation_time.index() == 0:
@@ -443,9 +443,9 @@ class StorageTank:
             #o.write(",")
             #o.write(str(Q_out_W_dis_req))
             #o.write(",")
-            o.write(str(Q_use_W_n))
+            o.write(str(Q_use_W))
             o.write(",")
-            o.write(str(energy_unmet))
+            o.write(str(Q_unmet_W))
             o.write(",")
             #o.write(str(Vol_use_W_n)[1:-1])
             #o.write(",")
@@ -529,16 +529,13 @@ class StorageTank:
 
         # Extract the temperature and required warm volume from the event
         warm_temp = event['temperature']
-        label_temp = warm_temp
         warm_volume = event['warm_volume']
         # Remaining volume of warm water to be satisfied for current event
         remaining_volume = warm_volume
     
-        # Initialize the unmet and met volume dictionaries
-        volume_unmet_target = {label_temp: [warm_temp, 0.0]}
-        volume_unmet_target['energy_unmet'] = 0.0
-        volume_met_target = {label_temp: [warm_temp, 0.0]}
-        volume_met_target['energy_withdrawn'] = 0.0
+        # Initialize the unmet and met energies
+        energy_unmet = 0.0
+        energy_withdrawn = 0.0
     
         if event['pipework_volume'] <= 0.0:
             pipework_considered = True
@@ -588,17 +585,15 @@ class StorageTank:
                 
             # Record the met volume demand for the current temperature target
             # vol_removed is the volume of warm water that has been satisfied from hot water in this layer
-            volume_met_target[label_temp][1] += vol_removed
-            volume_met_target['energy_withdrawn'] += (
+            energy_withdrawn += (
                 # Calculation with event water parameters
                 #self.__rho * self.__Cp * vol_removed * (warm_temp - self.__cold_feed.temperature())
                 # Calculation with layer water parameters
                 self.__rho * self.__Cp * required_vol * (layer_temp - self.__cold_feed.temperature())
             )
     
-        # Record the remaining unmet volume for the current temperature target
-        volume_unmet_target[label_temp][1] = remaining_volume
-        volume_unmet_target['energy_unmet'] += (
+        # Record the unmet energy for the current event
+        energy_unmet += (
             self.__rho * self.__Cp * remaining_volume * (warm_temp - self.__cold_feed.temperature())
         )
     
@@ -612,7 +607,7 @@ class StorageTank:
         new_temp_distribution = self.calculate_new_temperatures(remaining_vols)
     
         # Return the remaining storage volumes, volume used, new temperature distribution, and the met/unmet targets
-        return volume_used, new_temp_distribution, volume_met_target, volume_unmet_target
+        return volume_used, new_temp_distribution, energy_withdrawn, energy_unmet
     
     def calculate_new_temperatures(self, remaining_vols):
         """Calculate the new temperature distribution after displacement.
@@ -673,24 +668,20 @@ class StorageTank:
         __temp_out_W_min values 
 
         Arguments:
-        volume_demanded_target -- volume of hot water required, in litres, accumulated by event temp
+        volume_demanded_target -- volume of hot water required, in litres, accumulated by event temp (only for
+                                  compatibility with other heat sources.
         usage_events -- All draw off events for the timestep
         """
-
-        # Extract only float keys, ignoring 'temp_hot_water'
-        temp_events = sorted([key for key in volume_demanded_target.keys() if isinstance(key, (float, int))], reverse=True)
     
         Q_use_W = 0.0
-        energy_unmet = 0.0
+        Q_unmet_W = 0.0
+        volume_demanded = 0.0
         temp_ini_n = deepcopy(self.__temp_n)
-        # Check if there are any numeric keys left after filtering
-        if not temp_events:
-            volume_demanded = 0.0
-            temp_s3_n = deepcopy(self.__temp_n)
-        else:
+        temp_s3_n = deepcopy(self.__temp_n)
+        
+        if usage_events is not None:
             filtered_events = filter(lambda e: 'warm_volume' in e, usage_events)
-            volume_demanded = 0.0
-            
+        
             for event in filtered_events:
                 # Check if 'pipework_volume' key exists in the event dictionary
                 if 'pipework_volume' not in event:
@@ -703,17 +694,16 @@ class StorageTank:
                 # 0.0 can be modified for additional minutes when pipework could be considered still warm/hot
                 self.__time_end_previous_event = deepcopy(time_start_current_event + (event['duration'] + 0.0) / 60.0)
                 
-                volume_used, temp_s3_n, volume_met_target, volume_unmet_target = self.allocate_hot_water(event)
+                volume_used, temp_s3_n, energy_withdrawn, energy_unmet = self.allocate_hot_water(event)
                 self.__temp_n = deepcopy(temp_s3_n)
                 
                 volume_demanded += volume_used
-                energy_unmet += volume_unmet_target['energy_unmet']
-                Q_use_W += volume_met_target['energy_withdrawn']
-            
-
+                Q_unmet_W += energy_unmet
+                Q_use_W += energy_withdrawn
+        
         # if tank cannot provide enough hot water report unmet demand
         if self.__energy_supply_conn_unmet_demand is not None:
-            self.__energy_supply_conn_unmet_demand.demand_energy(energy_unmet)
+            self.__energy_supply_conn_unmet_demand.demand_energy(Q_unmet_W)
        
         #TODO 6.4.3.6 STEP 4 Volume to be withdrawn from the storage (for Heating)
         #TODO - 6.4.3.7 STEP 5 Temperature of the storage after volume withdrawn (for Heating)
@@ -748,13 +738,13 @@ class StorageTank:
 
 
             
-            """#print interim steps to output file for investigation
+            #"""#print interim steps to output file for investigation
             self.testoutput(
-                usage_events,volume_demanded, Q_use_W_n, energy_unmet,
+                usage_events,volume_demanded, Q_use_W, Q_unmet_W,
                 temp_ini_n,temp_s3_n, Q_x_in_n, Q_s6, temp_s6_n,
                 temp_s7_n, Q_in_H_W, Q_ls_this_heat_source, temp_s8_n,
                 )
-            """
+            #"""
 
 
 

@@ -87,7 +87,7 @@ class HeatNetworkServiceWaterDirect(HeatNetworkService):
         """ Demand energy for hot water (in kWh) from the heat network """
         # Calculate energy needed to meet hot water demand
         if 'temp_hot_water' in volume_demanded_target:
-            volume_demanded = volume_demanded_target['temp_hot_water'][1]
+            volume_demanded = volume_demanded_target['temp_hot_water']['warm_vol']
         else:
             volume_demanded = 0.0
 

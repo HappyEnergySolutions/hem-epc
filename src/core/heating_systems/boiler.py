@@ -148,7 +148,7 @@ class BoilerServiceWaterCombi(BoilerService):
             )
         
         if 'temp_hot_water' in volume_demanded_target:
-            volume_demanded = volume_demanded_target['temp_hot_water'][1]
+            volume_demanded = volume_demanded_target['temp_hot_water']['warm_vol']
         else:
             volume_demanded = 0.0
 
