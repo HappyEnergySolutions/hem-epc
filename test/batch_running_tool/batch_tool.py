@@ -440,6 +440,7 @@ def create_json(run, packages_folder_path, filepath, debug_JSONs):
     
     #if debug-JSONs flag is True, reduce the number of timesteps to 10.
     if debug_JSONs:
+        project_dict['SimulationTime']['start'] = 0
         project_dict['SimulationTime']['end'] = 10
         #remove hot water events as schedule crashes if start of hot water event
         #is greater then simulation time end.
@@ -564,7 +565,7 @@ if __name__ == '__main__':
         '--debug-JSONs',
         action='store_true',
         default=False,
-        help='This flag allows to run the JSON configurations for 10 timesteps, to help debugging faulty packages.',
+        help='This flag allows to run the JSON configurations for the first 10 hours of the year, to help debugging faulty packages.',
         )
     #TODO allow user to specify an output path
     #TODO for compatibility with git add __results to results filepath
