@@ -9,6 +9,7 @@ import unittest
 
 # Set path to include modules to be tested (must be before local imports)
 from unit_tests.common import test_setup
+
 test_setup()
 
 # Local imports
@@ -98,6 +99,7 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                 self.simtime,
                 [],
                 2.5,
+                inverter_is_inside=False,
                 )
         
         energysupplyconn = self.energysupply.connection("pv generation with shading")
@@ -115,36 +117,70 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                 [{"type": "overhang", "depth": 0.5, "distance": 0.5},
                  {"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
                  {"type": "sidefinright", "depth":0.25, "distance":0.1}],
-                 2.5
+                 2.5,
+                inverter_is_inside=True,
                 )
+
+    def test_is_inside(self):
+        """ Test that the PhotovoltaicSystem object 'is inside' flag is being returned correctly """
+        self.assertFalse(self.pv_system.inverter_is_inside())
+        self.assertTrue(self.pv_system_with_shading.inverter_is_inside())
 
     def test_produce_energy(self):
         """ Test that PhotovoltaicSystem object returns correct electricity generated kWh
             Note: produced energy stored as a negative demand"""
+        expected_results = [
+            -0.011055689206223891, -0.030056464127364076, -0.0503751004348585, -0.058852693700952044,
+            -0.06424797440620003, -0.05221971202861697, -0.03466178305348155, -0.02627334205354929
+        ]
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.pv_system.produce_energy()
-                decimal_places = 6
                 self.assertAlmostEqual(
                     self.energysupply.results_by_end_user()["pv generation without shading"][t_idx],
-                    [-0.011055689206223891, -0.030056464127364076, -0.0503751004348585, -0.058852693700952044,
-                     -0.06424797440620003, -0.05221971202861697, -0.03466178305348155, -0.02627334205354929][t_idx],
-                    decimal_places,
-                    "incorrect electricity produced from pv returned"
+                    expected_results[t_idx],
+                    places=6,
+                    msg="incorrect electricity produced from pv returned"
                     )
 
     def test_produce_energy_with_shading(self):
         """ Test that PhotovoltaicSystem object with shading returns correct electricity 
             generated kWh
             Note: produced energy stored as a negative demand"""
+        expected_results = [
+            -0.006071300703322183, -0.01650869463895562, -0.027677777255376314, -0.032341142614555354,
+            -0.03531016239206483, -0.02869228098451539, -0.019039382063079858, -0.017429703806010773
+        ]
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.pv_system_with_shading.produce_energy()
-                decimal_places = 6
                 self.assertAlmostEqual(
                     self.energysupply.results_by_end_user()["pv generation with shading"][t_idx],
-                    [-0.006071300703322183, -0.01650869463895562, -0.027677777255376314, -0.032341142614555354,
-                     -0.03531016239206483, -0.02869228098451539, -0.019039382063079858, -0.017429703806010773][t_idx],
-                    decimal_places,
-                    "incorrect electricity produced from pv returned"
+                    expected_results[t_idx],
+                    places=6,
+                    msg="incorrect electricity produced from pv returned"
                     )
+
+    def test_produce_energy_produced_and_lost(self):
+        """ Test that PhotovoltaicSystem object returns correct electricity produced and lost (in kWh) """
+        expected_energy_produced = [
+            0.011055689206223891,0.030056464127364076,0.0503751004348585,0.058852693700952044,
+            0.06424797440620003,0.05221971202861697,0.03466178305348155,0.02627334205354929
+        ]
+        expected_energy_lost = [
+            0.007984049204709269,0.015806717410056854,0.02185919298270622,0.023980556569159886,
+            0.025236836424837594,0.02233743997291411,0.017326831976901935,0.014473779917644567
+        ]
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                energy_produced, energy_lost = self.pv_system.produce_energy()
+                self.assertAlmostEqual(
+                    energy_produced, expected_energy_produced[t_idx],
+                    places=6,
+                    msg=f"incorrect electricity produced from pv returned for timestep {t_idx}"
+                )
+                self.assertAlmostEqual(
+                    energy_lost, expected_energy_lost[t_idx],
+                    places=6,
+                    msg=f"incorrect electricity lost from pv returned for timestep {t_idx}"
+                )

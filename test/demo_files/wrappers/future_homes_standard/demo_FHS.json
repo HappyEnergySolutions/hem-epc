@@ -106,7 +106,6 @@
 		"PV 1": {
 			"type": "PhotovoltaicSystem",
 			"peak_power": 3.5,
-			"inverter_peak_power":3.5,
 			"ventilation_strategy": "moderately_ventilated",
 			"pitch": 30,
 			"orientation360": 180,
@@ -114,7 +113,9 @@
 			"height":1,
 			"width":1,
 			"EnergySupply": "mains elec",
-			"shading": []
+			"shading": [],
+			"inverter_peak_power":3.5,
+			"is_inside": false
 		}
 	},
 	"Control": {

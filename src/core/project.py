@@ -1304,6 +1304,7 @@ class Project:
                     self.__simtime,
                     data["shading"],
                     data['inverter_peak_power'],
+                    data['is_inside'],
                     )
             else:
                 sys.exit(name + ': on site generation type ('
@@ -2157,6 +2158,15 @@ class Project:
             or isinstance(self.__hot_water_sources['hw cylinder'], BoilerServiceWaterCombi):
                 gains_internal_dhw += self.__hot_water_sources['hw cylinder'].internal_gains()
 
+            # loop through on-site energy generation
+            for g_name, gen in self.__on_site_generation.items():
+                pv = self.__on_site_generation[g_name]
+                # Get energy produced for the current timestep
+                energy_produced, energy_lost = pv.produce_energy()
+                # Add the energy lost figure to the internal gains if it is considered inside the building
+                if pv.inverter_is_inside():
+                    gains_internal_dhw += energy_lost * units.W_per_kW / self.__simtime.timestep()
+
             # Addition of primary_pipework_losses_kWh for reporting as part of investigation of issue #31225: FDEV A082
             if isinstance(self.__hot_water_sources['hw cylinder'], StorageTank):
                 primary_pw_losses, storage_losses = self.__hot_water_sources['hw cylinder'].toreport()
@@ -2227,12 +2237,7 @@ class Project:
             hot_water_primary_pipework_dict['primary_pw_losses'].append(primary_pw_losses)
             hot_water_storage_losses_dict['storage_losses'].append(storage_losses)
 
-            #loop through on-site energy generation
-            for g_name, gen in self.__on_site_generation.items():
-                # Get energy produced for the current timestep
-                self.__on_site_generation[g_name].produce_energy()
-            
-            for _, supply in self.__energy_supplies.items():                
+            for _, supply in self.__energy_supplies.items():
                 supply.calc_energy_import_export_betafactor()
 
             for diverter in self.__diverters:

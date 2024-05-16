@@ -554,7 +554,8 @@
 				{"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
 				{"type": "sidefinright", "depth":0.25, "distance":0.1}
 			],
-			"inverter_peak_power": 2
+			"inverter_peak_power": 2,
+			"is_inside": false
 		}
 	}
 }
