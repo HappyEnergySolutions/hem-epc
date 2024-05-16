@@ -89,7 +89,7 @@ class PhotovoltaicSystem:
         self.__inverter_peak_power = inverter_peak_power
         self.__inverter_is_inside = inverter_is_inside
 
-    def is_inside(self):
+    def inverter_is_inside(self):
         """ Return whether this unit is considered inside the building or not """
         return self.__inverter_is_inside
 

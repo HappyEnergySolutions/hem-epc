@@ -99,7 +99,7 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                 self.simtime,
                 [],
                 2.5,
-                is_inside=False,
+                inverter_is_inside=False,
                 )
         
         energysupplyconn = self.energysupply.connection("pv generation with shading")
@@ -118,13 +118,13 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                  {"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
                  {"type": "sidefinright", "depth":0.25, "distance":0.1}],
                  2.5,
-                is_inside=True,
+                inverter_is_inside=True,
                 )
 
     def test_is_inside(self):
         """ Test that the PhotovoltaicSystem object 'is inside' flag is being returned correctly """
-        self.assertFalse(self.pv_system.is_inside())
-        self.assertTrue(self.pv_system_with_shading.is_inside())
+        self.assertFalse(self.pv_system.inverter_is_inside())
+        self.assertTrue(self.pv_system_with_shading.inverter_is_inside())
 
     def test_produce_energy(self):
         """ Test that PhotovoltaicSystem object returns correct electricity generated kWh

@@ -2164,7 +2164,7 @@ class Project:
                 # Get energy produced for the current timestep
                 energy_produced, energy_lost = pv.produce_energy()
                 # Add the energy lost figure to the internal gains if it is considered inside the building
-                if pv.is_inside():
+                if pv.inverter_is_inside():
                     gains_internal_dhw += energy_lost * units.W_per_kW / self.__simtime.timestep()
 
             # Addition of primary_pipework_losses_kWh for reporting as part of investigation of issue #31225: FDEV A082
