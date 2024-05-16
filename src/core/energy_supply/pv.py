@@ -42,7 +42,7 @@ class PhotovoltaicSystem:
 
     def __init__(self, peak_power, ventilation_strategy, pitch, orientation,
                  base_height, height, width,
-                 ext_cond, energy_supply_conn, simulation_time, shading, inverter_peak_power, is_inside):
+                 ext_cond, energy_supply_conn, simulation_time, shading, inverter_peak_power, inverter_is_inside):
         """ Construct a PhotovoltaicSystem object
 
         Arguments:
@@ -69,9 +69,10 @@ class PhotovoltaicSystem:
         height           -- is the height of the PV panel, in m
         width            -- is the width of the PV panel, in m
         ext_cond         -- reference to ExternalConditions object
-        energy_supply_conn    -- reference to EnergySupplyConnection object
+        energy_supply_conn -- reference to EnergySupplyConnection object
         simulation_time  -- reference to SimulationTime object
-        inverter_peak_power   -- Peak power in kW; represents the peak electrical power input to the inverter  
+        inverter_peak_power -- Peak power in kW; represents the peak electrical power input to the inverter
+        inverter_is_inside -- tells us that the inverter is considered inside the building
         overshading      -- TODO could add at a later date. Feed into solar module
         """
         self.__peak_power = peak_power
@@ -86,11 +87,11 @@ class PhotovoltaicSystem:
         self.__simulation_time = simulation_time
         self.__shading = shading
         self.__inverter_peak_power = inverter_peak_power
-        self.__is_inside = is_inside
+        self.__inverter_is_inside = inverter_is_inside
 
     def is_inside(self):
         """ Return whether this unit is considered inside the building or not """
-        return self.__is_inside
+        return self.__inverter_is_inside
 
     def produce_energy(self):
         """ Produce electrical energy (in kWh) from the PV system

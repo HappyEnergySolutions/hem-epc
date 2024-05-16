@@ -1601,7 +1601,7 @@ class Project:
             = sum(hc_output_radiative.values()) * units.W_per_kW / delta_t_h
         return gains_heat_cool_convective, gains_heat_cool_radiative
 
-    def __calc_space_heating(self, delta_t_h: float, gains_internal_dhw: float): # KEITH needs more info
+    def __calc_space_heating(self, delta_t_h: float, gains_internal_dhw: float):
         """ Calculate space heating demand, heating system output and temperatures
 
         Arguments:
@@ -2180,7 +2180,7 @@ class Project:
                 space_heat_demand_system, space_cool_demand_system, \
                 space_heat_provided, space_cool_provided, \
                 ductwork_gains, heat_balance_dict \
-                = self.__calc_space_heating(delta_t_h, gains_internal_dhw) # KEITH needs more info
+                = self.__calc_space_heating(delta_t_h, gains_internal_dhw)
 
             # Perform calculations that can only be done after all heating
             # services have been calculated.
