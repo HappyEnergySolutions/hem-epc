@@ -148,7 +148,14 @@ class StorageTank:
         return self.__cold_feed
 
     def get_temp_hot_water(self):
-        return self.__temp_n[-1]
+        # This is only used to calculate the equivalent volume of water for IES showers
+        # in order to get the energy content for the internal gains. 
+        # Therefore the actual value used is not critical.
+        # It has been suggested/considered the use of the top layer of the storage tank
+        # but this could be similar to the cold feed temperature after big draw-offs
+        # To avoid any issues in those situations we use the setpoing temperature of the
+        # tank.
+        return self.__temp_set_on
 
     def __get_setpnt_min(self):
         """ Return temp_out_W_min unless tank is being held at setpnt, in which case return that """
