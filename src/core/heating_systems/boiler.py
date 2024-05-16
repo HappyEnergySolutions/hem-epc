@@ -137,7 +137,7 @@ class BoilerServiceWaterCombi(BoilerService):
     def get_temp_hot_water(self):
         return self.__temp_hot_water
 
-    def demand_hot_water(self, volume_demanded_target, usage_events):
+    def demand_hot_water(self, volume_demanded_target):
         """ Demand volume from boiler. Currently combi only """
         timestep = self.__simulation_time.timestep()
         return_temperature = 60 

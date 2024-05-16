@@ -71,7 +71,7 @@ class Test_StorageTank(unittest.TestCase):
 
             ({}, None)
         ]
-        
+
         # Expected results for the unit test
         expected_temperatures_1 = [
             [55.0, 55.0, 55.0, 55.0],
@@ -99,7 +99,7 @@ class Test_StorageTank(unittest.TestCase):
         for t_idx, _, _ in self.simtime:  # Assuming simtime generates correct time indices
             volume_demanded_target, usage_events = test_data_pairs[t_idx]
             with self.subTest(timestep=t_idx):
-                self.storagetank.demand_hot_water(volume_demanded_target, usage_events)
+                self.storagetank.demand_hot_water(usage_events)
         
                 # Verify the temperatures against expected results
                 self.assertListEqual(
@@ -121,7 +121,7 @@ class Test_StorageTank(unittest.TestCase):
                     msg="incorrect energy supplied returned",
                     )
 
-                self.storagetank2.demand_hot_water(volume_demanded_target, usage_events)
+                self.storagetank2.demand_hot_water(usage_events)
         
                 #print(self.storagetank2._StorageTank__temp_n)
                 # Verify the temperatures against expected results

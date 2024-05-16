@@ -289,7 +289,8 @@ class DHWDemand:
             hw_duration, \
             all_events, \
             hw_energy_demand, \
-            usage_events
+            usage_events, \
+            vol_hot_water_equiv_elec_shower
 
     def calc_pipework_losses(
             self,

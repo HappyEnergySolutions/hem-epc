@@ -38,7 +38,7 @@ class PointOfUse:
     def get_temp_hot_water(self):
         return self.__temp_hot_water
 
-    def demand_hot_water(self, volume_demanded_target, usage_events):
+    def demand_hot_water(self, volume_demanded_target):
         demand_temp = self.__temp_hot_water
         # TODO set required temperature rather than hard coding - also elsewhere in the code
         if 'temp_hot_water' in volume_demanded_target:

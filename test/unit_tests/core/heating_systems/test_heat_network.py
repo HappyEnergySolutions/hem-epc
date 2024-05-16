@@ -146,7 +146,7 @@ class TestHeatNetworkServiceWaterDirect(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.heat_network_service_water_direct.demand_hot_water(volume_demanded[t_idx],None),
+                    self.heat_network_service_water_direct.demand_hot_water(volume_demanded[t_idx]),
                     [7.5834, 2.2279][t_idx],
                     3,
                     msg="incorrect energy_output_provided"

@@ -174,7 +174,7 @@ class Test_StorageTankWithSolarThermal(unittest.TestCase):
         for t_idx, _, _ in self.simtime:  # Assuming simtime generates correct time indices
             volume_demanded_target, usage_events = test_data_pairs[t_idx]
             with self.subTest(timestep=t_idx):
-                self.storagetank.demand_hot_water(volume_demanded_target, usage_events)
+                self.storagetank.demand_hot_water(usage_events)
                 self.assertAlmostEqual(
                     self.storagetank.test_energy_demand(),
                     [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,

@@ -826,7 +826,7 @@ def calc_daily_hw_demand(proj_dict, TFA, cold_water_source_name):
     total_steps = simtime.total_steps()
     hw_energy_demand = [0.0] * total_steps
     for t_idx, _, _ in simtime:
-        hw_demand_vol, _, _, _, _, _, _ = dhw_demand.hot_water_demand(t_idx, HW_temperature)
+        hw_demand_vol, _, _, _, _, _, _, _ = dhw_demand.hot_water_demand(t_idx, HW_temperature)
 
         # Convert from litres to kWh
         cold_water_temperature = cold_water_sources[cold_water_source_name].temperature()

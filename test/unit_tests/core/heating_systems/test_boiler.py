@@ -264,7 +264,7 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.boiler_service_water.demand_hot_water(self.volume_demanded[t_idx],None),
+                    self.boiler_service_water.demand_hot_water(self.volume_demanded[t_idx]),
                     [7.624602058956146, 2.267017951167212][t_idx],
                     msg="incorrect energy_output_provided"
                     )

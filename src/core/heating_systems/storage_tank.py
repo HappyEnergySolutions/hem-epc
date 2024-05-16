@@ -148,7 +148,7 @@ class StorageTank:
         return self.__cold_feed
 
     def get_temp_hot_water(self):
-        return self.__temp_set_on
+        return self.__temp_n[-1]
 
     def __get_setpnt_min(self):
         """ Return temp_out_W_min unless tank is being held at setpnt, in which case return that """
@@ -376,7 +376,7 @@ class StorageTank:
     def testoutput(self, usage_events,volume_extracted, Q_use_W, Q_unmet_W, 
                    temp_ini_n,temp_s3_n, Q_x_in_n,
                    Q_s6, temp_s6_n, temp_s7_n, Q_in_H_W, Q_ls,
-                   temp_s8_n
+                   temp_s8_n, temp_final, temp_average,
                    ):
         """ print output to a file for analysis """
         
@@ -405,15 +405,15 @@ class StorageTank:
         
         #write headers first
         # Generate a timestamp in the desired format
-        label = "_1pr"
+        label = "_10r"
         filename = f"../sap_files/test_storage_tank_{label}.csv"
         with open(filename, "a") as o:
             if self.__simulation_time.index() == 0:
                 o.write("\n")
-                o.write("time,volume total,specific heat,density,cold water,events,volume extracted,initial temperatures,,,,,,,,,,,,,,,,,,,,,,,,energy withdrawn,energy unmet,temperatures after volume withdrawn,,,,,,,,,,,,,,,,,,,,,,,,potential energy input,,,,,,,,,,,,,,,,,,,,,,,,theoretical energy stored after energy input,theoretical temperatures after energy input,,,,,,,,,,,,,,,,,,,,,,,,temperatures after volume mixing,,,,,,,,,,,,,,,,,,,,,,,,energy input (adjusted),thermal losses,temperatures after thermal losses"
+                o.write("time,volume total,specific heat,density,cold water,events,volume extracted,initial temperatures,,,,,,,,,,,,,,,,,,,,,,,,energy withdrawn,energy unmet,temperatures after volume withdrawn,,,,,,,,,,,,,,,,,,,,,,,,potential energy input,,,,,,,,,,,,,,,,,,,,,,,,theoretical energy stored after energy input,theoretical temperatures after energy input,,,,,,,,,,,,,,,,,,,,,,,,temperatures after volume mixing,,,,,,,,,,,,,,,,,,,,,,,,energy input (adjusted),thermal losses,temperatures after thermal losses,,,,,,,,,,,,,,,,,,,,,,,,temp_final,temp_average"
                 )
                 o.write("\n")
-                o.write("h,litres,kWh/kgK,kg/l,oC,T(l@0C),litres,oC,,,,,,,,,,,,,,,,,,,,,,,,kWh,kWh,oC,,,,,,,,,,,,,,,,,,,,,,,,kWh,,,,,,,,,,,,,,,,,,,,,,,,kWh,oC,,,,,,,,,,,,,,,,,,,,,,,,oC,,,,,,,,,,,,,,,,,,,,,,,,kWh,kWh,oC"
+                o.write("h,litres,kWh/kgK,kg/l,oC,T(l@0C),litres,oC,,,,,,,,,,,,,,,,,,,,,,,,kWh,kWh,oC,,,,,,,,,,,,,,,,,,,,,,,,kWh,,,,,,,,,,,,,,,,,,,,,,,,kWh,oC,,,,,,,,,,,,,,,,,,,,,,,,oC,,,,,,,,,,,,,,,,,,,,,,,,kWh,kWh,oC,,,,,,,,,,,,,,,,,,,,,,,,oC,oC"
                         )
 
             
@@ -464,6 +464,10 @@ class StorageTank:
             o.write(str(Q_ls))
             o.write(",")
             o.write(str(temp_s8_n)[1:-1])
+            o.write(",")
+            o.write(str(temp_final))
+            o.write(",")
+            o.write(str(temp_average))
             o.write(",")
 
     def run_heat_sources(self, temp_s3_n, heat_source, heater_layer, thermostat_layer, Q_ls_prev_heat_source):
@@ -536,6 +540,7 @@ class StorageTank:
         # Initialize the unmet and met energies
         energy_unmet = 0.0
         energy_withdrawn = 0.0
+        pipework_temp = self.__cold_feed.temperature()
     
         if event['pipework_volume'] <= 0.0:
             pipework_considered = True
@@ -549,12 +554,18 @@ class StorageTank:
     
             if remaining_volume <= 0:
                 if pipework_considered:
+                    # Event inclusive of pipework is completed at this layer temp
+                    self.__temp_final_drawoff = pipework_temp
                     break
                 else:
                     remaining_volume = event['pipework_volume']
                     warm_temp = layer_temp
                     pipework_considered = True
-                    continue
+                    #continue
+                
+            # If event is finished and we are serving the pipework, this is the temperature
+            # of the water stranded    
+            pipework_temp = layer_temp
     
             # Skip this layer if its remaining volume is already zero
             if remaining_vols[layer_index] <= 0.0:
@@ -582,7 +593,10 @@ class StorageTank:
                 # Deduct the required volume from the remaining demand and update the layer's volume
                 remaining_vols[layer_index] -= required_vol
                 remaining_volume = 0.0
-                
+            
+            self.__temp_average_drawoff_volweighted += required_vol * layer_temp
+            self.__total_volume_drawoff += required_vol
+            
             # Record the met volume demand for the current temperature target
             # vol_removed is the volume of warm water that has been satisfied from hot water in this layer
             energy_withdrawn += (
@@ -591,7 +605,13 @@ class StorageTank:
                 # Calculation with layer water parameters
                 self.__rho * self.__Cp * required_vol * (layer_temp - self.__cold_feed.temperature())
             )
-    
+
+
+        # When the event has not been fully met or has been exactly met with the last of the hot water
+        # in the tank, there's only cold water from the feed left to fill the pipework after the event.    
+        if not pipework_considered:
+            self.__temp_final_drawoff = self.__cold_feed.temperature()
+
         # Record the unmet energy for the current event
         energy_unmet += (
             self.__rho * self.__Cp * remaining_volume * (warm_temp - self.__cold_feed.temperature())
@@ -659,7 +679,7 @@ class StorageTank:
     
         return new_temps
 
-    def demand_hot_water(self, volume_demanded_target, usage_events):
+    def demand_hot_water(self, usage_events):
         """ Draw off hot water from the tank
         Energy calculation as per BS EN 15316-5:2017 Method A sections 6.4.3, 6.4.6, 6.4.7
         Modification of calculation based on volumes and actual temperatures for each layer of water in the tank
@@ -668,8 +688,6 @@ class StorageTank:
         __temp_out_W_min values 
 
         Arguments:
-        volume_demanded_target -- volume of hot water required, in litres, accumulated by event temp (only for
-                                  compatibility with other heat sources.
         usage_events -- All draw off events for the timestep
         """
     
@@ -678,6 +696,11 @@ class StorageTank:
         volume_demanded = 0.0
         temp_ini_n = deepcopy(self.__temp_n)
         temp_s3_n = deepcopy(self.__temp_n)
+        
+        self.__temp_final_drawoff = self.get_temp_hot_water()
+        self.__temp_average_drawoff_volweighted = 0.0
+        self.__total_volume_drawoff = 0.0
+        self.__temp_average_drawoff = self.get_temp_hot_water()
         
         if usage_events is not None:
             # Filtering out IES events that don't get added a 'warm_volume' when processing 
@@ -712,6 +735,14 @@ class StorageTank:
         # if tank cannot provide enough hot water report unmet demand
         if self.__energy_supply_conn_unmet_demand is not None:
             self.__energy_supply_conn_unmet_demand.demand_energy(Q_unmet_W)
+
+        
+        if self.__total_volume_drawoff != 0.0:
+            self.__temp_average_drawoff = self.__temp_average_drawoff_volweighted / self.__total_volume_drawoff
+        else: 
+            self.__temp_average_drawoff = temp_s3_n[-1]
+
+
        
         #TODO 6.4.3.6 STEP 4 Volume to be withdrawn from the storage (for Heating)
         #TODO - 6.4.3.7 STEP 5 Temperature of the storage after volume withdrawn (for Heating)
@@ -746,11 +777,12 @@ class StorageTank:
 
 
             
-            """#print interim steps to output file for investigation
+            #"""#print interim steps to output file for investigation
             self.testoutput(
                 usage_events,volume_demanded, Q_use_W, Q_unmet_W,
                 temp_ini_n,temp_s3_n, Q_x_in_n, Q_s6, temp_s6_n,
                 temp_s7_n, Q_in_H_W, Q_ls_this_heat_source, temp_s8_n,
+                self.__temp_final_drawoff, self.__temp_average_drawoff
                 )
             #"""
 
@@ -776,8 +808,10 @@ class StorageTank:
 
         #TODOrecoverable heat losses for heating should impact heating
 
-        # Return total energy of hot water supplied
-        return Q_use_W
+        # Return total energy of hot water supplied and unmet
+        return Q_use_W, Q_unmet_W, self.__temp_final_drawoff, self.__temp_average_drawoff, self.__total_volume_drawoff
+        # Sending temp_final_drawoff, temp_average_drawoff
+        # for pipework loss and internal gains calculations
 
     def additional_energy_input(self, heat_source, energy_input):
         if energy_input == 0.0:
