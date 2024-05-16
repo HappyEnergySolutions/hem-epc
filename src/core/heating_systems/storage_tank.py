@@ -657,7 +657,9 @@ class StorageTank:
                 volume_weighted_temperature += needed_volume * self.__cold_feed.temperature()
     
             # Calculate the new temperature for the current layer
-            new_temps[i] = volume_weighted_temperature / total_volume
+            # Round to 2 decimals to match instrumentation limits and significant figures,
+            # ensuring practical accuracy, computational efficiency, and avoiding minute e-18 differences.
+            new_temps[i] = round(volume_weighted_temperature / total_volume,2)
             remaining_vols[i] = total_volume
     
         return new_temps
@@ -678,7 +680,7 @@ class StorageTank:
         # Extract only float keys, ignoring 'temp_hot_water'
         temp_events = sorted([key for key in volume_demanded_target.keys() if isinstance(key, (float, int))], reverse=True)
     
-        Q_use_W_n = 0.0
+        Q_use_W = 0.0
         energy_unmet = 0.0
         temp_ini_n = deepcopy(self.__temp_n)
         # Check if there are any numeric keys left after filtering
@@ -706,7 +708,7 @@ class StorageTank:
                 
                 volume_demanded += volume_used
                 energy_unmet += volume_unmet_target['energy_unmet']
-                Q_use_W_n += volume_met_target['energy_withdrawn']
+                Q_use_W += volume_met_target['energy_withdrawn']
             
 
         # if tank cannot provide enough hot water report unmet demand
@@ -777,7 +779,7 @@ class StorageTank:
         #TODOrecoverable heat losses for heating should impact heating
 
         # Return total energy of hot water supplied
-        return Q_use_W_n
+        return Q_use_W
 
     def additional_energy_input(self, heat_source, energy_input):
         if energy_input == 0.0:
