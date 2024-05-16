@@ -161,12 +161,13 @@ def variables_for_analysis(folderpath, config_filepath):
         weeks = settings['weeks']
 
     else:
-        annual_vars = ["Space heat demand Total", "Hot water energy demand", "Ventilation system",
+        annual_vars = ["space heat demand Total", "DHW: demand energy (including distribution pipework losses)",
+                       "mains elec: Ventilation system",
                        "Lighting Energy Use", "Pumps and Fans Energy Use", "PV Generation"]
-        month_vars = ["Internal air temp Average"]
-        week_vars = ["Operative temp Average", "Internal air temp Average", "Space Heat Output",
+        month_vars = ["internal air temp Average"]
+        week_vars = ["operative temp Average", "internal air temp Average", "Space Heat Output",
                      "Space Cooling Output"]
-        zone_vars = ["Operative temp ", "Internal air temp "]
+        zone_vars = ["operative temp", "internal air temp"]
         weeks = ["Winter_Week", "Spring_Week", "Summer_Week"]
     
     run_filepaths = [f for f in os.listdir(folderpath) if f.endswith('.json')]
@@ -237,7 +238,7 @@ def statistical_tests_raw_data_df(folderpath, variables, months=12):
             for zone_name in project_dict['Zone'].keys():
                 zone_df.loc[:, idx[RunID, variables["zone_vars"], zone_name, week_name]] = \
                     results_df[results_df['datetime'].dt.isocalendar().week == week_number][
-                        [z + zone_name for z in variables["zone_vars"]]].values
+                        [f"{zone_name}: {z}" for z in variables["zone_vars"]]].values
 
     return annual_df, month_df, week_df, zone_df
 

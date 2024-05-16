@@ -1,24 +1,24 @@
 {"variables": {
   "annual_vars": [
-    "Space heat demand Total",
-    "Hot water energy demand",
-    "Ventilation system",
+    "space heat demand Total",
+    "DHW: demand energy (including distribution pipework losses)",
+    "mains elec: Ventilation system",
     "Lighting Energy Use",
     "Pumps and Fans Energy Use",
     "PV Generation"
   ],
   "month_vars": [
-    "Internal air temp Average"
+    "internal air temp Average"
   ],
   "week_vars": [
-    "Operative temp Average",
-    "Internal air temp Average",
+    "operative temp Average",
+    "internal air temp Average",
     "Space Heat Output",
     "Space Cooling Output"
   ],
   "zone_vars": [
-    "Operative temp ",
-    "Internal air temp "
+    "operative temp",
+    "internal air temp"
   ]
 },
   "settings": {
