@@ -6,7 +6,6 @@ This module contains the hot water demand calculations.
 
 # Standard library imports
 import sys
-from copy import deepcopy
 
 # Local imports
 from core.pipework import Pipework_Simple
@@ -15,13 +14,15 @@ import core.water_heat_demand.misc as misc
 from core.water_heat_demand.shower import MixerShower, InstantElecShower
 from core.water_heat_demand.bath import Bath
 from core.water_heat_demand.other_hot_water_uses import OtherHotWater
-from pickle import TRUE
 
 
 class DHWDemand:
 
+    # TODO    Enhance analysis for overlapping events
+    # Part of draft code for future overlapping analysis of events            
+    # For pipework losses count only none overlapping events
     # Time of finalisation of the previous hot water event
-    __time_end_previous_event = 0.0
+    #__time_end_previous_event = 0.0
 
     def __init__(
             self,
@@ -131,7 +132,7 @@ class DHWDemand:
         hw_energy_demand = 0.0
         hw_duration = 0.0
         all_events = 0.0
-        none_overlapping_events = 0.0
+        #none_overlapping_events = 0.0
         vol_hot_water_equiv_elec_shower = 0.0
 
         """
@@ -146,7 +147,7 @@ class DHWDemand:
 
         if usage_events is not None:
             for event in usage_events:
-                is_IES = False
+                # is_IES = False
                 if event['type'] == "Shower":
                     for name, shower in self.__showers.items():
                         if name is event['name']:
@@ -181,7 +182,7 @@ class DHWDemand:
                                 # If electric shower, function returns equivalent
                                 # amount of hot water for internal gains calculation
                                 vol_hot_water_equiv_elec_shower += hw_demand_i
-                                is_IES = True
+                                # is_IES = True
                             
                 elif event['type'] == "Other":
                     for name, other in self.__other_hw_users.items():
@@ -244,14 +245,16 @@ class DHWDemand:
                                 )
                             hw_duration += bath_duration
                             all_events += 1
-                            
+                
+                # TODO    Enhance analysis for overlapping events
+                # Part of draft code for future overlapping analysis of events            
                 # For pipework losses count only none overlapping events
-                if not is_IES:
-                    time_start_current_event = event['start']
-                    if time_start_current_event > self.__time_end_previous_event:
-                        none_overlapping_events += 1
-                    # 0.0 can be modified for additional minutes when pipework could be considered still warm/hot    
-                    self.__time_end_previous_event = deepcopy(time_start_current_event + (event['duration'] + 0.0) / 60.0)
+                #if not is_IES:
+                #    time_start_current_event = event['start']
+                #    if time_start_current_event > self.__time_end_previous_event:
+                #        none_overlapping_events += 1
+                #    # 0.0 can be modified for additional minutes when pipework could be considered still warm/hot    
+                #    self.__time_end_previous_event = deepcopy(time_start_current_event + (event['duration'] + 0.0) / 60.0)
                             
         hw_vol_at_tapping_points = hw_demand_vol + vol_hot_water_equiv_elec_shower
 

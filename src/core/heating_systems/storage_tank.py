@@ -680,19 +680,27 @@ class StorageTank:
         temp_s3_n = deepcopy(self.__temp_n)
         
         if usage_events is not None:
+            # Filtering out IES events that don't get added a 'warm_volume' when processing 
+            # the dhw_demand calculation
             filtered_events = filter(lambda e: 'warm_volume' in e, usage_events)
-        
+
             for event in filtered_events:
                 # Check if 'pipework_volume' key exists in the event dictionary
                 if 'pipework_volume' not in event:
                     # If 'pipework_volume' is not found, add it with a default value of 0.0
                     event['pipework_volume'] = 0.0
+                # Decision no to include yet the overlapping of events for pipework losses
+                # even if applying pipework losses to all events might be overstimating
+                # the following overlapping processing could be understimating for multiple
+                # branches of the pipework system
+                # TODO  Improve approach for avoiding double counting of genuine overlapping
+                #       events
                 # Avoid double counting pipework loses when events overlap
-                time_start_current_event = event['start']
-                if self.__time_end_previous_event >= time_start_current_event:
-                    event['pipework_volume'] = 0.0
+                #time_start_current_event = event['start']
+                #if self.__time_end_previous_event >= time_start_current_event:
+                #    event['pipework_volume'] = 0.0
                 # 0.0 can be modified for additional minutes when pipework could be considered still warm/hot
-                self.__time_end_previous_event = deepcopy(time_start_current_event + (event['duration'] + 0.0) / 60.0)
+                #self.__time_end_previous_event = deepcopy(time_start_current_event + (event['duration'] + 0.0) / 60.0)
                 
                 volume_used, temp_s3_n, energy_withdrawn, energy_unmet = self.allocate_hot_water(event)
                 self.__temp_n = deepcopy(temp_s3_n)
@@ -738,7 +746,7 @@ class StorageTank:
 
 
             
-            #"""#print interim steps to output file for investigation
+            """#print interim steps to output file for investigation
             self.testoutput(
                 usage_events,volume_demanded, Q_use_W, Q_unmet_W,
                 temp_ini_n,temp_s3_n, Q_x_in_n, Q_s6, temp_s6_n,
