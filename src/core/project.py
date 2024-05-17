@@ -185,7 +185,7 @@ class Project:
                 self.__simtime,
                 electric_battery,
                 data.get('priority'),
-                data.get('is_export_capable')
+                data['is_export_capable']
                 )
             # TODO Consider replacing fuel type string with fuel type object
 

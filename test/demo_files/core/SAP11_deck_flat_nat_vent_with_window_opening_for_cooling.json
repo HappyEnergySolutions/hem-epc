@@ -8817,7 +8817,9 @@
 	},
 	"EnergySupply": {
 		"mains elec": {
-			"fuel": "electricity"
+			"fuel": "electricity",
+			"is_export_capable": true
+
 		}
 	},
 	"Control": {

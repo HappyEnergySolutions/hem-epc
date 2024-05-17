@@ -89,7 +89,8 @@
 			"diverter": {
 				"StorageTank": "hw cylinder",
 				"HeatSource": "immersion"
-			}
+			},
+			"is_export_capable": true
 		}
 	},
 	"Control": {

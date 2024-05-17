@@ -40,10 +40,12 @@
 	},
 	"EnergySupply": {
 		"mains elec": {
-			"fuel": "electricity"
+			"fuel": "electricity",
+			"is_export_capable": true
 		},
 		"bulk LPG": {
-			"fuel": "LPG_bulk"
+			"fuel": "LPG_bulk",
+			"is_export_capable": true
 		}
 	},
 	"Control": {
