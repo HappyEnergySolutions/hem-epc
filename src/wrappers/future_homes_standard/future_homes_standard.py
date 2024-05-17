@@ -44,7 +44,6 @@ simtime_step = 0.5
 # Central point for hot water temperature (temp_hot_water) across the code
 HW_temperature = 52.0
 
-
 def apply_fhs_preprocessing(project_dict):
     """ Apply assumptions and pre-processing steps for the Future Homes Standard """
     appliance_propensities_file = os.path.join(this_directory, 'appliance_propensities.csv')
@@ -54,6 +53,10 @@ def apply_fhs_preprocessing(project_dict):
         for row in appfilereader:
             for key in row.keys():
                 appliance_propensities[key].append(float(row[key]))
+        #normalise appliance propensities, but not occupancy
+        for key in list(appliance_propensities.keys())[2:]:
+            sumcol = sum(appliance_propensities[key])
+            appliance_propensities[key] = [ x / sumcol for x in appliance_propensities[key]]
     
     project_dict['SimulationTime']["start"] = simtime_start
     project_dict['SimulationTime']["end"] = simtime_end
@@ -813,6 +816,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
                 flat_annual_propensities[key].extend(appliance_propensities[key]) 
     
     #todo - change to enum
+    #todo - check appliances are named correctly and what to do if not?
     appliancemap = { 
         "Fridge": {
             "util_unit": 1,
@@ -952,20 +956,21 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             if appliancename not in project_dict["Appliances"].keys():
                 project_dict["Appliances"].update({appliancename:defaults[appliancename]})
     
-        #add any missing required appliances to the assessment
-    gains_scheds = {}
+    #add any missing required appliances to the assessment
+    demand_scheds = {}
     #loop through appliances in the assessment.
     for appliancename in project_dict["Appliances"]:
         #if it needs to be modelled per use
         if isinstance(appliancemap[appliancename]["use"], int):
             #value on energy label is defined differently between appliance types
+            #todo - translation of efficiencies should be its own function
             if "kWh_per_cycle" in project_dict["Appliances"][appliancename]:
                 kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_cycle"]
             elif "kWh_per_100cycle" in project_dict["Appliances"][appliancename]:
                 kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_100cycle"] /100
             elif "kWh_per_annum" in project_dict["Appliances"][appliancename]:
                 #standard use is the number of cycles per annum dictated by EU standard for energy label
-                kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_100cycle"]\
+                kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_annum"]\
                             /project_dict["Appliances"][appliancename]["standard_use"]
             else:
                 continue
@@ -983,41 +988,62 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
                 "type": appliancename,
                 "EnergySupply": energysupplyname_gas if "Gas" in appliancename else energysupplyname_electricity,
                 "start_day": 0,
+                #TODO - variable timestep
                 "time_series_step": 1,
-                #engine applies gains fraction, dont preapply it
                 "gains_fraction": app.gains_frac,
-                #TODO - Schedule and Events are both specifying the same thing - the engine does not
-                #accept gains as an event schedule
-                "schedule": {
-                    #watts
-                    "main": app.flatschedule
-                },
                 "Events": app.eventlist,
                 "Standby": app.standby_W
             }
-            gains_scheds.update({appliancename:app.flatschedule})
+            #if the appliance specifies load shifting, add it to the dict
+            if "loadshifting" in project_dict["Appliances"][appliancename].keys():
+                project_dict['ApplianceGains'][appliancename].update({"loadshifting":project_dict["Appliances"][appliancename]["loadshifting"]})
+                #create year long cost profile
+                #loadshifting is also intended to respond to CO2, primary energy factors instead of cost, for example
+                #so the weight timeseries is generic.
+                weight_timeseries = schedule.expand_schedule(float, project_dict["Tariff"]["schedule"], "main", False)
+                project_dict['ApplianceGains'][appliancename]["loadshifting"].update({
+                        "weight_timeseries": weight_timeseries
+                    }
+                )
+            else:
+                #only add demand from appliances that DO NOT have loadshifting to the demands
+                demand_scheds.update({appliancename:app.flatschedule})
         else:
             #model as yearlong time series schedule of demand in W
             if "kWh_per_annum" in project_dict["Appliances"][appliancename]:
-                annualkWh = project_dict["Appliances"][appliancename]["kWh_per_annum"]
+                annualkWh = project_dict["Appliances"][appliancename]["kWh_per_annum"] *\
+                            appliancemap[appliancename]["util_unit"]
             else:
                 continue
-
+            #todo - check normalisation of flat profile here
             flatschedule = [W_per_kW /days_per_year * frac * annualkWh for frac in flatEFUSprofile]
-            gains_scheds.update({appliancename:flatschedule})
+            demand_scheds.update({appliancename:flatschedule})
             project_dict['ApplianceGains'][appliancename] = {
                 "type": appliancename,
                 "EnergySupply": energysupplyname_gas if "Gas" in appliancename else energysupplyname_electricity,
                 "start_day": 0,
+                #todo - this should vary
                 "time_series_step": 1,
-                #engine applies gains fraction, dont preapply it
                 "gains_fraction": appliancemap[appliancename]["gains_frac"],
-                #TODO - dont need both of these, input should be as events for load shifting
                 "schedule": {
                     #watts
                     "main": flatschedule
                 }
             }
+    
+    #sum schedules for use with loadshifting
+    #will this work with variable timestep?
+    #todo - better approach would keep them separate and appliances sum all
+    #other (non shiftable) loads for themselves?
+    sched_len = len(list(demand_scheds.values())[0])
+    main_sched = [0 for x in range(sched_len)]
+    for sched in demand_scheds.keys():
+        main_sched = [main_sched[i] + demand_scheds[sched][i] for i in range(sched_len)]
+    
+    for appliancename in project_dict['ApplianceGains'].keys():
+        if "loadshifting" in project_dict["ApplianceGains"][appliancename].keys():
+            project_dict["Appliances"][appliancename]["loadshifting"]["demand_timeseries"] = main_sched
+
 
 # check whether the shower flowrate is not less than the minimum allowed    
 def check_shower_flowrate(project_dict):
