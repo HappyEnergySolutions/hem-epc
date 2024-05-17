@@ -87,6 +87,7 @@ class EnergySupply:
                               TODO Consider replacing with fuel_type object
         simulation_time    -- reference to SimulationTime object
         elec_battery       -- reference to an ElectricBattery object
+        is_export_capable  -- denotes that this Energy Supply can export its surplus supply
 
         Other variables:
         demand_total       -- list to hold total demand on this energy supply at each timestep
