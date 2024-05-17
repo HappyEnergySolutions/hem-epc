@@ -112,41 +112,88 @@ class Test_StorageTankWithSolarThermal(unittest.TestCase):
         self.storagetank = StorageTank(150.0, 1.68, 52.0, 55.0, coldfeed, self.simtime, heat_source_dict)
 
     def test_demand_hot_water(self):
-        for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                self.storagetank.demand_hot_water([100.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-                                                   0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-                                                   0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-                                                  [t_idx])
-                               
+        test_data_pairs = [
+            ({}, None),
+
+            ({41.0: [41.0, 48.0], 'temp_hot_water': [55.0, 32.60190808710678]},
+             [{'start': 7, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'mixer', 'warm_volume': 48.0}]),
+
+            ({}, None),
+
+            ({45.0: [45.0, 48.0], 'temp_hot_water': [55.0, 37.953086226276454]},
+             [{'start': 9, 'duration': 6, 'temperature': 45.0, 'type': 'Shower', 'name': 'mixer', 'warm_volume': 48.0}]),
+
+            ({}, None),
+
+            ({41.0: [41.0, 52.0], 'temp_hot_water': [55.0, 35.30764905040529]},
+             [{'start': 11, 'duration': 6.5, 'temperature': 41.0, 'type': 'Shower', 'name': 'mixer', 'warm_volume': 52.0}]),
+
+            ({}, None),
+
+            ({}, None),
+            
+            ({}, None),
+
+            ({41.0: [41.0, 48.0], 'temp_hot_water': [55.0, 32.60190808710678]},
+             [{'start': 7, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'mixer', 'warm_volume': 48.0}]),
+
+            ({}, None),
+
+            ({45.0: [45.0, 48.0], 'temp_hot_water': [55.0, 37.953086226276454]},
+             [{'start': 9, 'duration': 6, 'temperature': 45.0, 'type': 'Shower', 'name': 'mixer', 'warm_volume': 48.0}]),
+
+            ({}, None),
+
+            ({41.0: [41.0, 52.0], 'temp_hot_water': [55.0, 35.30764905040529]},
+             [{'start': 11, 'duration': 6.5, 'temperature': 41.0, 'type': 'Shower', 'name': 'mixer', 'warm_volume': 52.0}]),
+
+            ({}, None),
+
+            ({}, None),
+            
+            ({}, None),
+
+            ({41.0: [41.0, 48.0], 'temp_hot_water': [55.0, 32.60190808710678]},
+             [{'start': 7, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'mixer', 'warm_volume': 48.0}]),
+
+            ({}, None),
+
+            ({45.0: [45.0, 48.0], 'temp_hot_water': [55.0, 37.953086226276454]},
+             [{'start': 9, 'duration': 6, 'temperature': 45.0, 'type': 'Shower', 'name': 'mixer', 'warm_volume': 48.0}]),
+
+            ({}, None),
+
+            ({41.0: [41.0, 52.0], 'temp_hot_water': [55.0, 35.30764905040529]},
+             [{'start': 11, 'duration': 6.5, 'temperature': 41.0, 'type': 'Shower', 'name': 'mixer', 'warm_volume': 52.0}]),
+
+            ({}, None),
+
+            ({}, None)
+        ]
+        # Loop through the timesteps and the associated data pairs using `subTest`
+        for t_idx, _, _ in self.simtime:  # Assuming simtime generates correct time indices
+            volume_demanded_target, usage_events = test_data_pairs[t_idx]
+            with self.subTest(timestep=t_idx):
+                self.storagetank.demand_hot_water(usage_events)
                 self.assertAlmostEqual(
                     self.storagetank.test_energy_demand(),
                     [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-                     0.3944013153635651, 0.7205382866008986, 
-                     1.1792815529120688, 0.9563670953583516, 
-                     1.066201484260018, 0.2842009512268733, 
-                     0.07050814814814632, 0.07050814814814682,
+                     0.3943936789277888, 0.8431700006423382, 1.3873931365189958, 1.0919832923582113, 1.1503273689665232, 1.484482745066628, 0.9003339693974624, 0.49807749362100157, 
                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0][t_idx],
                     msg="incorrect energy demand from tank",
                     )
                 self.assertAlmostEqual(
                     self.solthermal.test_energy_potential(),
-                    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-                     0.3944013153635651, 0.7205382866008986, 
-                     1.1792815529120688, 0.9563670953583516, 
-                     1.066201484260018, 1.3754941274949404, 
-                     0.788682346923819, 0.4490991945005249,
-                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0][t_idx],
+                    [0, 0, 0, 0, 0, 0, 0, 0,
+                     0.3943936789277888, 0.8431700006423382, 1.3873931365189958, 1.0919832923582113, 1.1503273689665232, 1.484482745066628, 0.9003339693974624, 0.49807749362100157, 
+                     0, 0, 0, 0, 0, 0, 0, 0,][t_idx],
                     msg="incorrect energy potential by solar thermal returned",
                     )
                 self.assertAlmostEqual(
                     self.solthermal.test_energy_supplied(),
-                    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-                     0.3944013153635651, 0.7205382866008986, 
-                     1.1792815529120688, 0.9563670953583516, 
-                     1.066201484260018, 0.2842009512268733, 
-                     0.07050814814814632, 0.07050814814814682,
-                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0][t_idx],
+                    [0, 0, 0, 0, 0, 0, 0, 0,
+                     0.3943936789277888, 0.8431700006423382, 1.3873931365189958, 1.0919832923582113, 1.1503273689665232, 1.484482745066628, 0.9003339693974624, 0.49807749362100157, 
+                     0, 0, 0, 0, 0, 0, 0, 0,][t_idx],
                     msg="incorrect energy supplied by solar thermal returned",
                     )
                 self.assertAlmostEqual(

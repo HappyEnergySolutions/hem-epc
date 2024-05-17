@@ -120,8 +120,8 @@
 					"power": 3.0,
 					"EnergySupply": "mains elec",
 					"Control": "hw timer",
-					"heater_position": 0.1,
-					"thermostat_position": 0.33
+					"heater_position": 0.0,
+					"thermostat_position": 0.5
 				}
 			}
 		}
@@ -182,19 +182,20 @@
 				{"start": 6, "duration": 6, "temperature": 41.0}
 			],
 			"mixer": [
+				{"start": 6, "duration": 6, "temperature": 41.0},
 				{"start": 7, "duration": 6, "temperature": 41.0},
-				{"start": 9, "duration": 6, "temperature": 41.0},
-				{"start": 11, "duration": 6, "temperature": 41.0}
+				{"start": 9, "duration": 6, "temperature": 45.0},
+				{"start": 11, "duration": 6.5, "temperature": 41.0}
 			]
 		},
 		"Bath":{
 			"medium": [
-				{"start": 6, "temperature": 41.0}
+				{"start": 6.0, "temperature": 43.0}
 			]
 		},
 		"Other": {
 			"other": [
-				{"start": 7, "duration": 1, "temperature": 41.0}
+				{"start": 6, "duration": 1, "temperature": 40.0}
 			]
 		}
 	},

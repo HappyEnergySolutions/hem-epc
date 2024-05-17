@@ -84,6 +84,7 @@
 			"rejected_energy_2": 0.0004,
 			"storage_loss_factor_2": 0.91574,
 			"rejected_factor_3": 0, 
+			"setpoint_temp": 60.0,
 			"daily_HW_usage" : 120 
 			}
 	},

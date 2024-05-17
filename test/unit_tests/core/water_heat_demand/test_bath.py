@@ -59,7 +59,7 @@ class TestBath(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.bath.hot_water_demand(40.0),
+                    self.bath.hot_water_demand(40.0, 52.0)[0],
                     [76.0, 75.510, 75.0][t_idx],
                     3,
                     "incorrect hot water demand returned"

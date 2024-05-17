@@ -86,7 +86,8 @@
 			"type": "HIU",
 			"ColdWaterSource": "mains water",
 			"HeatSourceWet": "HeatNetwork",
-			"Control": "hw timer"
+			"Control": "hw timer",
+            "setpoint_temp": 52
 			}
 	},
 	"HotWaterDemand": {

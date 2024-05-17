@@ -183,7 +183,13 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
             }
         self.simtime = SimulationTime(0, 2, 1)
         self.energysupply = EnergySupply("mains_gas", self.simtime)
-        self.volume_demanded = [10, 2]
+        self.volume_demanded = [{'41.0': {'warm_temp': 41.0, 'warm_vol': 48.0},
+                                 '43.0': {'warm_temp': 43.0, 'warm_vol': 100.0}, 
+                                 '40.0': {'warm_temp': 40.0, 'warm_vol': 0.0}, 
+                                 'temp_hot_water': {'warm_temp': 55.0, 'warm_vol': 110.59194954841298}},
+                                {'41.0': {'warm_temp': 41.0, 'warm_vol': 48.0},
+                                 'temp_hot_water': {'warm_temp': 55.0, 'warm_vol': 32.60190808710678}}]
+                                 
         self.temp_return_feed = [51.05, 60.00]
 
         self.windspeed = [3.7, 3.8, 3.9, 4.0, 4.1, 4.2, 4.3, 4.4]
@@ -259,7 +265,7 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
                     self.boiler_service_water.demand_hot_water(self.volume_demanded[t_idx]),
-                    [0.7241412, 0.1748878][t_idx],
+                    [7.624602058956146, 2.267017951167212][t_idx],
                     msg="incorrect energy_output_provided"
                     )
 

@@ -572,7 +572,7 @@ def write_core_output_file(
             ductwork_row.append(ductwork_gains['ductwork_gains'][t_idx])
             
           
-            row = [t_idx] + hw_system_row + hw_system_row_energy + hw_system_row_energy_with_pipework_losses + \
+            row = [t_idx] + hw_system_row + hw_system_row_energy_with_pipework_losses + hw_system_row_energy + \
                   hw_system_row_duration + hw_system_row_events +  pw_losses_row + primary_pw_losses_row + \
                   storage_losses_row + ductwork_row + energy_shortfall + zone_row + hc_system_row + energy_use_row 
  
@@ -897,6 +897,7 @@ if __name__ == '__main__':
     if cli_args.parallel == 0:
         print('Running '+str(len(inp_filenames))+' cases in series')
         for inpfile in inp_filenames:
+            #print(inpfile)
             run_project(
                 inpfile,
                 external_conditions_dict,

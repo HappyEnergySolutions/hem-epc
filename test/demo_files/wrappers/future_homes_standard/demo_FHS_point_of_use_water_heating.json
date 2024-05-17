@@ -113,7 +113,8 @@
 			"type": "PointOfUse",
 			"efficiency": 0.8,
 			"EnergySupply": "mains elec",
-			"ColdWaterSource": "mains water"
+			"ColdWaterSource": "mains water",
+			"setpoint_temp": 52.0
 			}
 	},
 	"HotWaterDemand": {
