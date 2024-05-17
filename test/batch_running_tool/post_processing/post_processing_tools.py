@@ -96,7 +96,13 @@ def get_kwh_headings(project_dict, results_df):
                     headings_dict['Space Cooling Energy Use'].append(col)
         
         if '_water_heating' in col:
+            #handles HeatSourceWet systems heating hot water
             headings_dict['DHW Energy Use'].append(col)
+        else:
+            #handles other heat sources
+            for hw_source, source_dict in project_dict['HotWaterSource']['hw cylinder']['HeatSource'].items():
+                if hw_source in col:
+                    headings_dict['DHW Energy Use'].append(col)
         
         if '_auxiliary:' in col:
             headings_dict['Pumps and Fans Energy Use'].append(col)
