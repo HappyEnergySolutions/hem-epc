@@ -54,7 +54,7 @@ from core.units import Kelvin2Celcius
 class Project:
     """ An object to represent the overall model to be simulated """
 
-    frac_dhw_energy_internal_gains = 0.25
+    frac_dhw_energy_internal_gains = 0.25 # used in two functions later for internal gains from pipework
 
     def __init__(
             self,

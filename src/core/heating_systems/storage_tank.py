@@ -412,12 +412,12 @@ class StorageTank:
         
         #write headers first
         # Generate a timestamp in the desired format
-        label = "_" + datetime.now().strftime("%H%M%S")
+        label = "_" # to distinguish between file runs, set as needed. 
         filename = f"../test_storage_tank_{label}.csv"
         with open(filename, "a") as o:
             if self.__simulation_time.index() == 0:
                 o.write("\n")
-                o.write("time,volume total,specific heat,density,cold water,events,volume extracted,initial temperatures,,,,,,,,,,,,,,,,,,,,,,,,energy withdrawn,energy unmet,temperatures after volume withdrawn,,,,,,,,,,,,,,,,,,,,,,,,potential energy input,,,,,,,,,,,,,,,,,,,,,,,,theoretical energy stored after energy input,theoretical temperatures after energy input,,,,,,,,,,,,,,,,,,,,,,,,temperatures after volume mixing,,,,,,,,,,,,,,,,,,,,,,,,energy input (adjusted),thermal losses,temperatures after thermal losses,,,,,,,,,,,,,,,,,,,,,,,,temp_final,temp_average"
+                o.write("time,volume total,specific heat,density,cold water,events,volume extracted,initial temperatures,,,,,,,,,,,,,,,,,,,,,,,,energy withdrawn,energy unmet,temperatures after volume withdrawn,,,,,,,,,,,,,,,,,,,,,,,,potential energy input,,,,,,,,,,,,,,,,,,,,,,,,theoretical energy stored after energy input,theoretical temperatures after energy input,,,,,,,,,,,,,,,,,,,,,,,,temperatures after volume mixing,,,,,,,,,,,,,,,,,,,,,,,,energy input (adjusted),thermal losses,temperatures after thermal losses,,,,,,,,,,,,,,,,,,,,,,,,temp_final_drawoff,temp_average_drawoff"
                 )
                 o.write("\n")
                 o.write("h,litres,kWh/kgK,kg/l,oC,T(l@0C),litres,oC,,,,,,,,,,,,,,,,,,,,,,,,kWh,kWh,oC,,,,,,,,,,,,,,,,,,,,,,,,kWh,,,,,,,,,,,,,,,,,,,,,,,,kWh,oC,,,,,,,,,,,,,,,,,,,,,,,,oC,,,,,,,,,,,,,,,,,,,,,,,,kWh,kWh,oC,,,,,,,,,,,,,,,,,,,,,,,,oC,oC"
@@ -542,7 +542,7 @@ class StorageTank:
         warm_temp = event['temperature']
         warm_volume = event['warm_volume']
         # Remaining volume of warm water to be satisfied for current event
-        remaining_volume = warm_volume
+        remaining_demanded_warm_volume = warm_volume
     
         # Initialize the unmet and met energies
         energy_unmet = 0.0
@@ -559,13 +559,13 @@ class StorageTank:
             layer_temp = self.__temp_n[layer_index]
             layer_vol = remaining_vols[layer_index]
     
-            if remaining_volume <= 0:
+            if remaining_demanded_warm_volume <= 0:
                 if pipework_considered:
                     # Event inclusive of pipework is completed at this layer temp
                     self.__temp_final_drawoff = pipework_temp
                     break
                 else:
-                    remaining_volume = event['pipework_volume']
+                    remaining_demanded_warm_volume = event['pipework_volume']
                     warm_temp = layer_temp
                     pipework_considered = True
                     #continue
@@ -586,29 +586,29 @@ class StorageTank:
             fraction = frac_hot_water(warm_temp, layer_temp, self.__cold_feed.temperature())
     
             # Volume of hot water required at this layer
-            if layer_vol <= remaining_volume * fraction:
+            if layer_vol <= remaining_demanded_warm_volume * fraction:
                 # This is the case where layer cannot meet all remaining demand for this event
                 required_vol = layer_vol
-                vol_removed = layer_vol / fraction
+                warm_vol_removed = layer_vol / fraction
                 # Deduct the required volume from the remaining demand and update the layer's volume
                 remaining_vols[layer_index] -= layer_vol
-                remaining_volume -= vol_removed
+                remaining_demanded_warm_volume -= warm_vol_removed
             else:
                 # This is the case where layer can meet all remaining demand for this event
-                required_vol = remaining_volume * fraction
-                vol_removed = remaining_volume
+                required_vol = remaining_demanded_warm_volume * fraction
+                warm_vol_removed = remaining_demanded_warm_volume
                 # Deduct the required volume from the remaining demand and update the layer's volume
                 remaining_vols[layer_index] -= required_vol
-                remaining_volume = 0.0
+                remaining_demanded_warm_volume = 0.0
             
             self.__temp_average_drawoff_volweighted += required_vol * layer_temp
             self.__total_volume_drawoff += required_vol
             
             # Record the met volume demand for the current temperature target
-            # vol_removed is the volume of warm water that has been satisfied from hot water in this layer
+            # warm_vol_removed is the volume of warm water that has been satisfied from hot water in this layer
             energy_withdrawn += (
                 # Calculation with event water parameters
-                #self.__rho * self.__Cp * vol_removed * (warm_temp - self.__cold_feed.temperature())
+                #self.__rho * self.__Cp * warm_vol_removed * (warm_temp - self.__cold_feed.temperature())
                 # Calculation with layer water parameters
                 self.__rho * self.__Cp * required_vol * (layer_temp - self.__cold_feed.temperature())
             )
@@ -621,7 +621,7 @@ class StorageTank:
 
         # Record the unmet energy for the current event
         energy_unmet += (
-            self.__rho * self.__Cp * remaining_volume * (warm_temp - self.__cold_feed.temperature())
+            self.__rho * self.__Cp * remaining_demanded_warm_volume * (warm_temp - self.__cold_feed.temperature())
         )
     
         # Calculate the remaining total volume
