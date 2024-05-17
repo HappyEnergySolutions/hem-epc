@@ -54,6 +54,8 @@ from core.units import Kelvin2Celcius
 class Project:
     """ An object to represent the overall model to be simulated """
 
+    frac_dhw_energy_internal_gains = 0.25
+
     def __init__(
             self,
             proj_dict,
@@ -1427,7 +1429,6 @@ class Project:
             no_of_hw_events,
             temp_hot_water,
             ):
-        frac_dhw_energy_internal_gains = 0.25
 
         pw_losses_internal, pw_losses_external \
             = self.__calc_pipework_losses(
@@ -1438,7 +1439,7 @@ class Project:
                 )
 
         gains_internal_dhw_use \
-            = frac_dhw_energy_internal_gains \
+            = self.frac_dhw_energy_internal_gains \
             * misc.water_demand_to_kWh(
                 vol_hot_water_at_tapping_point,
                 temp_hot_water,
@@ -1462,7 +1463,6 @@ class Project:
             temp_hot_water,
             vol_hot_water_equiv_elec_shower,
             ):
-        frac_dhw_energy_internal_gains = 0.25
 
         pw_losses_internal, pw_losses_external \
             = self.__calc_pipework_losses(
@@ -1473,7 +1473,7 @@ class Project:
                 )
 
         gains_internal_dhw_use_StorageTank \
-            = frac_dhw_energy_internal_gains \
+            = self.frac_dhw_energy_internal_gains \
             * misc.water_demand_to_kWh(
                 volume_water_remove_from_tank,
                 temp_average_drawoff,
@@ -1481,7 +1481,7 @@ class Project:
                 )
 
         gains_internal_dhw_use_IES \
-            = frac_dhw_energy_internal_gains \
+            = self.frac_dhw_energy_internal_gains \
             * misc.water_demand_to_kWh(
                 vol_hot_water_equiv_elec_shower,
                 temp_hot_water,

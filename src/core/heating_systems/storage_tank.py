@@ -412,8 +412,8 @@ class StorageTank:
         
         #write headers first
         # Generate a timestamp in the desired format
-        label = "_10r"
-        filename = f"../sap_files/test_storage_tank_{label}.csv"
+        label = "_" + datetime.now().strftime("%H%M%S")
+        filename = f"../test_storage_tank_{label}.csv"
         with open(filename, "a") as o:
             if self.__simulation_time.index() == 0:
                 o.write("\n")
@@ -547,7 +547,7 @@ class StorageTank:
         # Initialize the unmet and met energies
         energy_unmet = 0.0
         energy_withdrawn = 0.0
-        pipework_temp = self.__cold_feed.temperature()
+        pipework_temp = self.__cold_feed.temperature() # This value set to initialise, but is never used - overwritten later.
     
         if event['pipework_volume'] <= 0.0:
             pipework_considered = True
@@ -617,7 +617,7 @@ class StorageTank:
         # When the event has not been fully met or has been exactly met with the last of the hot water
         # in the tank, there's only cold water from the feed left to fill the pipework after the event.    
         if not pipework_considered:
-            self.__temp_final_drawoff = self.__cold_feed.temperature()
+            self.__temp_final_drawoff = self.__temp_n[layer_index]
 
         # Record the unmet energy for the current event
         energy_unmet += (
@@ -784,14 +784,14 @@ class StorageTank:
 
 
             
-            #"""#print interim steps to output file for investigation
+            """#print interim steps to output file for investigation
             self.testoutput(
                 usage_events,volume_demanded, Q_use_W, Q_unmet_W,
                 temp_ini_n,temp_s3_n, Q_x_in_n, Q_s6, temp_s6_n,
                 temp_s7_n, Q_in_H_W, Q_ls_this_heat_source, temp_s8_n,
                 self.__temp_final_drawoff, self.__temp_average_drawoff
                 )
-            #"""
+            """
 
 
 

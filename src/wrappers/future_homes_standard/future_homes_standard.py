@@ -88,7 +88,7 @@ def apply_fhs_preprocessing(project_dict):
     
     for hwsource in project_dict["HotWaterSource"]:
         if project_dict["HotWaterSource"][hwsource]["type"] == "StorageTank":
-            project_dict["HotWaterSource"][hwsource]["min_temp"] = HW_temperature #52.0 # Assuming this 52.0 is equivalent to temp_hot_water !Check
+            project_dict["HotWaterSource"][hwsource]["min_temp"] = HW_temperature
             project_dict["HotWaterSource"][hwsource]["setpoint_temp"] = 60.0
         elif project_dict["HotWaterSource"][hwsource]["type"] == "PointOfUse":
             project_dict["HotWaterSource"][hwsource]["setpoint_temp"] = HW_temperature
