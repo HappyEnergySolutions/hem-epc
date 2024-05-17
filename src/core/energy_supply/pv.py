@@ -117,7 +117,11 @@ class PhotovoltaicSystem:
         #                    / reference_solar_irradiance
         # energy input in kWh; now need to calculate total energy produce taking into account inverter efficiency
         energy_input \
-            = solar_irradiation * self.__peak_power * self.__f_perf / ref_solar_irradiance
+            = solar_irradiation * self.__peak_power * self.__f_perf / 0.92 / ref_solar_irradiance 
+            # f_perf is divided by 0.92 to avoid double-applying the inverter efficiency, 
+            # which is applied separately below via 'inverter_dc_ac_efficiency', since 
+            # inverter efficiency was inherently included in the factors taken from
+            # from BS EN 15316-4-3:2017.
         
         # power output from PV panel in kW used to calculate ratio for efficiency loss of inverters from DC to AC
         power_input_inverter = energy_input / self.__simulation_time.timestep()
