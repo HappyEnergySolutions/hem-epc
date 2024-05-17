@@ -33,11 +33,15 @@ class PhotovoltaicSystem:
     #       has been given in Table C.4. Therefore, it was decided to use the
     #       same factor for "rear surface free" as for "strongly or forced
     #       ventilated".
+    #       Since inverter efficiency is now separately applied via 
+    #       'inverter_dc_ac_efficiency', the performance factors have in the EN
+    #       have been divided by 0.92 to avoid double counting on the basis that
+    #       the inverter efficiency equals 0.92, except at very low power ratios.
     __f_perf_lookup = {
-        'unventilated': 0.81,
-        'moderately_ventilated': 0.85,
-        'strongly_or_forced_ventilated': 0.87,
-        'rear_surface_free': 0.87,
+        'unventilated': 0.88, #original value 0.81
+        'moderately_ventilated': 0.92, #original value 0.85
+        'strongly_or_forced_ventilated': 0.95, #original value 0.87
+        'rear_surface_free': 0.95, #original value 0.87
     }
 
     def __init__(self, peak_power, ventilation_strategy, pitch, orientation,
