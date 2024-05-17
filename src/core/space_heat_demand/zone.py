@@ -818,6 +818,11 @@ class Zone:
             return ach_min
 
         frac_interp = (temp_target - temp_ach_min) / (temp_ach_max - temp_ach_min)
+        temp_int_air_req = temp_int_air_min + frac_interp * (temp_int_air_max - temp_int_air_min)
+
+        if temp_int_air_req <= temp_supply:
+            return ach_max
+
         ach_req \
             = ( ach_max * frac_interp \
               * ( (temp_int_air_max - temp_supply)
@@ -825,6 +830,9 @@ class Zone:
                 ) \
               + ach_min * (1.0 - frac_interp) \
               ) \
+            / ( (temp_int_air_req - temp_supply)
+              / (temp_int_air_min - temp_supply)
+              )
         return min(max(ach_req, ach_min), ach_max)
 
     def __calc_cooling_potential_from_ventilation(
