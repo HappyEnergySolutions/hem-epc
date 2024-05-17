@@ -33,15 +33,11 @@ class PhotovoltaicSystem:
     #       has been given in Table C.4. Therefore, it was decided to use the
     #       same factor for "rear surface free" as for "strongly or forced
     #       ventilated".
-    #       Since inverter efficiency is now separately applied via 
-    #       'inverter_dc_ac_efficiency', the performance factors have in the EN
-    #       have been divided by 0.92 to avoid double counting on the basis that
-    #       the inverter efficiency equals 0.92, except at very low power ratios.
     __f_perf_lookup = {
-        'unventilated': 0.88, #original value 0.81
-        'moderately_ventilated': 0.92, #original value 0.85
-        'strongly_or_forced_ventilated': 0.95, #original value 0.87
-        'rear_surface_free': 0.95, #original value 0.87
+        'unventilated': 0.81,
+        'moderately_ventilated': 0.85,
+        'strongly_or_forced_ventilated': 0.87,
+        'rear_surface_free': 0.87,
     }
 
     def __init__(self, peak_power, ventilation_strategy, pitch, orientation,
@@ -121,7 +117,11 @@ class PhotovoltaicSystem:
         #                    / reference_solar_irradiance
         # energy input in kWh; now need to calculate total energy produce taking into account inverter efficiency
         energy_input \
-            = solar_irradiation * self.__peak_power * self.__f_perf / ref_solar_irradiance
+            = solar_irradiation * self.__peak_power * self.__f_perf / 0.92 / ref_solar_irradiance 
+            # f_perf is divided by 0.92 to avoid double-applying the inverter efficiency, 
+            # which is applied separately below via 'inverter_dc_ac_efficiency', since 
+            # inverter efficiency was inherently included in the factors taken from
+            # from BS EN 15316-4-3:2017.
         
         # power output from PV panel in kW used to calculate ratio for efficiency loss of inverters from DC to AC
         power_input_inverter = energy_input / self.__simulation_time.timestep()
