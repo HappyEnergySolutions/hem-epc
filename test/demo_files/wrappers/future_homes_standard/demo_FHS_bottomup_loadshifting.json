@@ -31,10 +31,9 @@
 	},
 	"Tariff":{
 		"schedule": {
-			"main": [{"repeat": 7, "value": "night"},
-					 {"repeat": 17, "value": "day"}],
-			"night": 9.4,
-			"weekend": 19.6
+			"main": [{"repeat": 365, "value": "day"}],
+			"day": [{"repeat": 7, "value": 9.4},
+					 {"repeat": 17, "value": 19.6}]
 		}
 	},
 	"ExternalConditions": {
@@ -54,7 +53,7 @@
 		"leap_day_included": false,
 		"direct_beam_conversion_needed": false,
 		"shading_segments": [
-		    {"number": 1, "start360": 0, "end360": 45},
+			{"number": 1, "start360": 0, "end360": 45},
 			{"number": 2, "start360": 45, "end360": 90},
 			{"number": 3, "start360": 90, "end360": 135},
 			{"number": 4, "start360": 135, "end360": 180, 
@@ -277,8 +276,8 @@
 	},
 	
 	"General": {
-	    "storeys_in_building": 1,
-	    "build_type": "house"
+		"storeys_in_building": 1,
+		"build_type": "house"
 	},
 	
 	"Infiltration": {
