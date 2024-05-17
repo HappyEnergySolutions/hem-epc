@@ -33,6 +33,9 @@ class MaterialProperties:
         """ Return density of the material, in kg / litre """
         return self.__density
 
+    def density_kg_per_m3(self):
+        return self.__density * units.litres_per_cubic_metre
+
     def specific_heat_capacity(self):
         """ Return specific heat capacity, in J / (kg.K) """
         return self.__specific_heat_capacity
@@ -67,3 +70,4 @@ class MaterialProperties:
 # Define materials
 WATER = MaterialProperties(density=1.0, specific_heat_capacity=4184)
 # TODO Check the figures above. Use more precise ones?
+AIR = MaterialProperties(density=0.001204, specific_heat_capacity=1006.0)

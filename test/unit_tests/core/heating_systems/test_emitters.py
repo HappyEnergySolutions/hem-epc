@@ -39,6 +39,7 @@ class TestEmitters(unittest.TestCase):
         zone = Zone()
         self.airtemp = [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0]
         self.windspeed = [3.7, 3.8, 3.9, 4.0, 4.1, 4.2, 4.3, 4.4]
+        self.wind_direction = [200, 220, 230, 240, 250, 260, 260, 270]
         energy_supply_conn_name_auxiliary = 'Boiler_auxiliary'
         self.airtemp = [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0]
         self.diffuse_horizontal_radiation = [333, 610, 572, 420, 0, 10, 90, 275]
@@ -68,6 +69,7 @@ class TestEmitters(unittest.TestCase):
             self.simtime,
             self.airtemp,
             self.windspeed,
+            self.wind_direction,
             self.diffuse_horizontal_radiation,
             self.direct_beam_radiation,
             self.solar_reflectivity_of_ground,

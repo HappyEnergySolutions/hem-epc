@@ -120,7 +120,7 @@ def run_project(
         heat_cop_dict, cool_cop_dict, dhw_cop_dict, \
         ductwork_gains, heat_balance_dict, heat_source_wet_results_dict, \
         heat_source_wet_results_annual_dict, \
-        emitters_output_dict = project.run()
+        emitters_output_dict, vent_output_list = project.run()
 
     write_core_output_file(
         output_file_detailed,
@@ -171,7 +171,10 @@ def run_project(
                 heat_source_wet_output_file,
                 heat_source_wet_results_annual,
                 )
-
+        # Function call to write detailed ventilation results
+        vent_output_file = output_file_name_stub + 'ventilation_results.csv'
+        write_ventilation_detailed_output(vent_output_file, vent_output_list)
+        
     # Sum per-timestep figures as needed
     space_heat_demand_total = sum(sum(h_dem) for h_dem in zone_dict['space heat demand'].values())
     space_cool_demand_total = sum(sum(c_dem) for c_dem in zone_dict['space cool demand'].values())
@@ -368,6 +371,40 @@ def write_emitters_detailed_output_file(results_folder,emitters_detailed_output,
             writer.writerow(units_row)
             for timestep, emitter_results in emitter_output.items():
                 writer.writerow((emitter_results))
+
+def write_ventilation_detailed_output(vent_output_file, vent_output_list):
+    '''The function writed detailed ventilation output in csv format'''
+    
+    with open(vent_output_file, 'w', newline='') as f:
+        writer = csv.writer(f)
+        headings = ['Timestep', 'Incoming air changes per hour', 
+                    'incoming air flow', 'total_volume', 'air changes per hour',
+                    'Internal temperature','Internal reference pressure',
+                    'Air mass flow rate entering through window opening',
+                    'Air mass flow rate leaving through window opening', 
+                    'Air mass flow rate entering through vents (openings in the external envelope)',
+                    'Air mass flow rate leaving through vents (openings in the external envelope)',
+                    'Air mass flow rate entering through envelope leakage',
+                    'Air mass flow rate leaving through envelope leakage',
+                    'Air mass flow rate entering through combustion appliances',
+                    'Air mass flow rate leaving through combustion appliances',
+                    'Air mass flow rate entering through passive or hybrid duct',
+                    'Air mass flow rate leaving through passive or hybrid duct',
+                    'Supply air mass flow rate going to ventilation zone',
+                    'Extract air mass flow rate from a ventilation zone',
+                    'Extract air mass flow rate from heat recovery',
+                    'Total air mass flow rate entering the zone',
+                    'Total air mass flow rate leaving the zone']
+        units_row = ['[count]', '[indicator]', 
+                     '[m3/h]','[m3]','[ACH]',
+                     '[Celsius]', '[Pa]',
+                     '[kg/h]','[kg/h]', '[kg/h]','[kg/h]', '[kg/h]','[kg/h]','[kg/h]',
+                     '[kg/h]', '[kg/h]', '[kg/h]', '[kg/h]', '[kg/h]', '[kg/h]' ,'[kg/h]', '[kg/h]']
+        writer.writerow(headings)
+        writer.writerow(units_row)
+        for ventilation_results in vent_output_list:
+            writer.writerow(ventilation_results)            
+        
 
 def write_core_output_file(
         output_file,

@@ -101,6 +101,9 @@ def apply_fhs_preprocessing(project_dict):
     create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed_temps)
     create_cooling(project_dict)
     create_window_opening_schedule(project_dict)
+    calc_SFP_mech_vent(project_dict)
+    if project_dict['InfiltrationVentilation'].get('MechanicalVentilation') is not None:
+        create_MEV_pattern(project_dict)
 
     return project_dict
 
@@ -1144,50 +1147,78 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
 
 def create_window_opening_schedule(project_dict):
 
-    if "Window_Opening_For_Cooling" not in project_dict.keys():
-        print("Warning: No window opening for cooling has been specified. The "
-              "calculation will assume that there are no openable windows.")
-        return
-
     window_opening_setpoint = 22.0
 
-    # 09:00-22:00
-    project_dict['Control']['WindowOpening_LivingRoom'] = {
+    project_dict['Control']["_window_opening_adjust"] = {
         "type": "SetpointTimeControl",
-        "start_day" : 0,
-        "time_series_step": 0.5,
+        "start_day": 0,
+        "time_series_step": 1.0,
+        "schedule": {
+            "main": [{"repeat": simtime_end, "value": window_opening_setpoint}]
+            }
+        }
+    project_dict['InfiltrationVentilation']['Control_WindowAdjust'] = "_window_opening_adjust"
+ 
+    project_dict['Control']["_window_opening_openablealways"] = {
+        "type": "OnOffTimeControl",
+        "start_day": 0,
+        "time_series_step": 1.0,
+        "schedule": {
+            "main": [{"repeat": simtime_end, "value": True}]
+            }
+        }
+ 
+    project_dict['Control']["_window_opening_closedsleeping"] = {
+        "type": "OnOffTimeControl",
+        "start_day": 0,
+        "time_series_step": 1.0,
         "schedule": {
             "main": [{"repeat": 365, "value": "day"}],
             "day": [
-                {"repeat": 18, "value": None},
-                {"repeat": 26, "value": window_opening_setpoint},
-                {"repeat": 4, "value": None},
-            ],
+                    {"repeat": 7, "value": False},
+                    {"repeat": 15, "value": True},
+                    {"repeat": 2, "value": False}
+                    ]
+            }
         }
-    }
+    
+    noise_nuisance = project_dict['InfiltrationVentilation']["noise_nuisance"]
 
-    # 08:00-23:00
-    project_dict['Control']['WindowOpening_RestOfDwelling'] = {
+    for z_name in project_dict['Zone'].values():
+        if z_name["BuildingElement"] is not None:
+            for build_components,build_elements in z_name["BuildingElement"].items():                 
+                if build_elements['type'] == 'BuildingElementTransparent':
+                    if noise_nuisance is True or build_elements['security_risk'] is True:
+                        build_elements['Control_WindowOpenable'] = "_window_opening_closedsleeping"
+                    else:
+                        build_elements['Control_WindowOpenable'] = "_window_opening_openablealways"                                       
+
+def create_MEV_pattern(proj_dict):
+    proj_dict['Control']['Intermittent_MEV'] = {
         "type": "SetpointTimeControl",
-        "start_day" : 0,
+        "start_day": 0,
         "time_series_step": 0.5,
         "schedule": {
-            "main": [{"repeat": 365, "value": "day"}],
-            "day": [
-                {"repeat": 16, "value": None},
-                {"repeat": 30, "value": window_opening_setpoint},
-                {"repeat": 2, "value": None},
-            ],
+            "main": [{"value": 0.125, "repeat": 17520}]
         }
     }
+    for mech_vents_name, mech_vents_data in proj_dict['InfiltrationVentilation']['MechanicalVentilation'].items():
+        if mech_vents_data["vent_type"] == 'Intermittent MEV':
+            mech_vents_data['Control'] = 'Intermittent_MEV'
 
-    for z_name in project_dict['Zone'].keys():
-        if project_dict['Zone'][z_name]["SpaceHeatControl"] == "livingroom":
-            project_dict['Zone'][z_name]['Control_WindowOpening'] = 'WindowOpening_LivingRoom'
-        elif project_dict['Zone'][z_name]["SpaceHeatControl"] == "restofdwelling":
-            project_dict['Zone'][z_name]['Control_WindowOpening'] = 'WindowOpening_RestOfDwelling'
-        else:
-            sys.exit('SpaceHeatControl value for zone "' + z_name + '" not valid.')
+def calc_SFP_mech_vent(project_dict):
+    if project_dict['InfiltrationVentilation'].get('MechanicalVentilation') is not None:
+        for mech_vents_name, mech_vents_data in project_dict['InfiltrationVentilation']['MechanicalVentilation'].items():
+            if mech_vents_data['vent_type'] in ('Centralised continuous MEV', 'MVHR'):
+                measured_fan_power = mech_vents_data['measured_fan_power'] # in W
+                measured_air_flow_rate = mech_vents_data['measured_air_flow_rate'] # in l/s
+                # Specific fan power is total measured electrical power in Watts divided by air flow rate  
+                measured_sfp = measured_fan_power / measured_air_flow_rate # in W/l/s
+                mech_vents_data['SFP'] = measured_sfp
+            elif mech_vents_data['vent_type'] in ('Decentralised continuous MEV', 'Intermittent MEV'):
+                pass
+            else:
+                sys.exit("Mechanical ventilation type not recognised")
 
 def create_cooling(project_dict):
     cooling_setpoint = 24.0
