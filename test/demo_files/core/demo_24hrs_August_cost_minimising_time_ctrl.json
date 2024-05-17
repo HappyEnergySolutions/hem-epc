@@ -329,6 +329,7 @@
 				},
 				"ground":{
 					"type": "BuildingElementGround",
+					"total_area": 15.0,
 					"area": 15.0,
 					"pitch": 180.0,
 					"u_value": 1.4,
@@ -378,7 +379,9 @@
 			"height":1,
 			"width":1,
 			"EnergySupply": "mains elec",
-			"shading": []
+			"shading": [],
+			"inverter_peak_power": 2,
+			"is_inside": false
 		}
 	}
 }

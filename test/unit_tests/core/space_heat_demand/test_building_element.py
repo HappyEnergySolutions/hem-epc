@@ -45,11 +45,11 @@ class TestBuildingElementOpaque(unittest.TestCase):
         #TODO implement rest of external conditions in unit tests
 
         # Create an object for each mass distribution class
-        be_I = BuildingElementOpaque(20, 180, 0.60, 0.25, 19000.0, "I", 0, 0, 2, 10, ec)
-        be_E = BuildingElementOpaque(22.5, 135, 0.61, 0.50, 18000.0, "E", 180, 0, 2.25, 10, ec)
-        be_IE = BuildingElementOpaque(25, 90, 0.62, 0.75, 17000.0, "IE", 90, 0, 2.5, 10, ec)
-        be_D = BuildingElementOpaque(27.5, 45, 0.63, 0.80, 16000.0, "D", -90, 0, 2.75, 10, ec)
-        be_M = BuildingElementOpaque(30, 0, 0.64, 0.40, 15000.0, "M", 0, 0, 3, 10, ec)
+        be_I = BuildingElementOpaque(20, False, 180, 0.60, 0.25, 19000.0, "I", 0, 0, 2, 10, ec)
+        be_E = BuildingElementOpaque(22.5, False, 135, 0.61, 0.50, 18000.0, "E", 180, 0, 2.25, 10, ec)
+        be_IE = BuildingElementOpaque(25, False, 90, 0.62, 0.75, 17000.0, "IE", 90, 0, 2.5, 10, ec)
+        be_D = BuildingElementOpaque(27.5, True, 45, 0.63, 0.80, 16000.0, "D", -90, 0, 2.75, 10, ec)
+        be_M = BuildingElementOpaque(30, False, 0, 0.64, 0.40, 15000.0, "M", 0, 0, 3, 10, ec)
 
         # Put objects in a list that can be iterated over
         self.test_be_objs = [be_I, be_E, be_IE, be_D, be_M]
@@ -436,7 +436,8 @@ class TestBuildingElementGround(unittest.TestCase):
         #TODO implement rest of external conditions in unit tests
 
         # Create an object for each mass distribution class
-        be_I = BuildingElementGround(area=20.0,
+        be_I = BuildingElementGround(total_area=20.0,
+                                     area=20.0,
                                      pitch=180,
                                      u_value=1.5,
                                      r_f=0.1,
@@ -459,7 +460,8 @@ class TestBuildingElementGround(unittest.TestCase):
                                      ext_cond=ec,
                                      simulation_time=self.simtime,
                                      )
-        be_E = BuildingElementGround(area=22.5,
+        be_E = BuildingElementGround(total_area=22.5,
+                                     area=22.5,
                                      pitch=135,
                                      u_value=1.4,
                                      r_f=0.2,
@@ -482,7 +484,8 @@ class TestBuildingElementGround(unittest.TestCase):
                                      ext_cond=ec,
                                      simulation_time=self.simtime,
                                      )
-        be_IE = BuildingElementGround(area=25.0,
+        be_IE = BuildingElementGround(total_area=25.0,
+                                     area=25.0,
                                      pitch=90,
                                      u_value=1.33,
                                      r_f=0.2,
@@ -508,7 +511,8 @@ class TestBuildingElementGround(unittest.TestCase):
                                      ext_cond=ec,
                                      simulation_time=self.simtime,
                                      )
-        be_D = BuildingElementGround(area=27.5,
+        be_D = BuildingElementGround(total_area=27.5,
+                                     area=27.5,
                                      pitch=45,
                                      u_value=1.25,
                                      r_f=0.2,
@@ -531,7 +535,8 @@ class TestBuildingElementGround(unittest.TestCase):
                                      ext_cond=ec,
                                      simulation_time=self.simtime,
                                      )
-        be_M = BuildingElementGround(area=30.0,
+        be_M = BuildingElementGround(total_area=30.0,
+                                     area=30.0,
                                      pitch=0,
                                      u_value=1.0,
                                      r_f=0.3,

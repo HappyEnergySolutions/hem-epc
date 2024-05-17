@@ -227,6 +227,7 @@ class BuildingElementOpaque(BuildingElement):
 
     def __init__(self,
             area,
+            is_unheated_pitched_roof,
             pitch,
             a_sol,
             r_c,
@@ -275,11 +276,20 @@ class BuildingElementOpaque(BuildingElement):
         self.__r_c = r_c
         self.__k_m = k_m
 
+        #To determine if element is a unheated pitched roof
+
+        if is_unheated_pitched_roof:
+            self.__external_pitch = pitch
+            internal_pitch = 0
+        else:
+            self.__external_pitch = pitch
+            internal_pitch = pitch
+
         # This is the f_sky value for an unshaded surface
-        f_sky = sky_view_factor(pitch)
+        f_sky = sky_view_factor(self.__external_pitch)
 
         # Initialise the base BuildingElement class
-        super().__init__(self.__area, pitch, a_sol, f_sky)
+        super().__init__(self.__area, internal_pitch, a_sol, f_sky)
 
         # Calculate node conductances (h_pli) and node heat capacities (k_pli)
         # according to BS EN ISO 52016-1:2017, section 6.5.7.2
@@ -314,14 +324,14 @@ class BuildingElementOpaque(BuildingElement):
     def i_sol_dir_dif(self):
         """ Return calculated i_sol_dir and i_sol_dif using pitch and orientation of element """
         i_sol_dir, i_sol_dif, _ \
-            = self.__external_conditions.calculated_direct_diffuse_total_irradiance(self._pitch, self.__orientation)
+            = self.__external_conditions.calculated_direct_diffuse_total_irradiance(self.__external_pitch, self.__orientation)
         return i_sol_dir, i_sol_dif
 
     def shading_factors_direct_diffuse(self):
         """ return calculated shading factor """
         return self.__external_conditions.shading_reduction_factor_direct_diffuse( \
                 self.__base_height, self.__projected_height, self.__width, \
-                self._pitch, self.__orientation, False)
+                self.__external_pitch, self.__orientation, False)
 
     def temp_ext(self):
         """ Return the temperature of the air on the other side of the building element """
@@ -596,6 +606,7 @@ class BuildingElementGround(BuildingElement):
 
 
     def __init__(self,
+            total_area,
             area,
             pitch,
             u_value,
@@ -622,15 +633,21 @@ class BuildingElementGround(BuildingElement):
         """ Construct a BuildingElementGround object
 
         Arguments (names based on those in BS EN ISO 52016-1:2017):
-        area     -- area (in m2) of this building element
+        total_area -- total area (in m2) of the building element across entire dwelling.
+                      If the Floor is devided among several zones,
+                      this is the total area across all zones.
+        area     -- area (in m2) of this building element within the zone.
         pitch -- tilt angle of the surface from horizontal, in degrees between 0 and 180,
                  where 0 means the external surface is facing up, 90 means the external
                  surface is vertical and 180 means the external surface is facing down
         u_value  -- steady-state thermal transmittance of floor, including the
                     effect of the ground, in W / (m2.K)
+                    Calculated for the entire ground floor,
+                    even if it is distributed among several zones.
         r_f      -- total thermal resistance of all layers in the floor construction, in (m2.K) / W
         k_m      -- areal heat capacity of the ground floor element, in J / (m2.K)
-        perimeter -- perimeter of the floor, in metres
+        perimeter -- perimeter of the floor, in metres. Calculated for the entire ground floor,
+                     even if it is distributed among several zones.
         psi_wall_floor_junc -- linear thermal transmittance of the junction
                                between the floor and the walls, in W / (m.K)
         ext_cond -- reference to ExternalConditions object
@@ -694,6 +711,7 @@ class BuildingElementGround(BuildingElement):
         self.__external_conditions = ext_cond
         self.__simulation_time = simulation_time
         self.__temp_int_annual = average_monthly_to_annual(self.__TEMP_INT_MONTHLY)
+        self.__total_area = total_area
         self.__area = area
         self.__k_m = k_m
 
@@ -818,7 +836,7 @@ class BuildingElementGround(BuildingElement):
         def internal_temp_variation():
             # H.4.1., H.5.1. Internal temperature variation
             h_pi \
-                = self.__area \
+                = self.__total_area \
                 * (thermal_conductivity / d_eq) \
                 * (2 / (( 1 + periodic_penetration_depth / d_eq) ** 2 + 1)) ** 0.5
             return h_pi
@@ -915,7 +933,7 @@ class BuildingElementGround(BuildingElement):
 
             # H.6.2. Internal temperature variation
             h_pi \
-                = self.__area \
+                = self.__total_area \
                 * (1 / u_f \
                   + 1 / (thermal_conductivity / periodic_penetration_depth + u_x) \
                   )
@@ -926,7 +944,7 @@ class BuildingElementGround(BuildingElement):
                 = u_f \
                 * ((0.37 * self.__perimeter * thermal_conductivity \
                    * log(periodic_penetration_depth / d_g + 1) \
-                   + u_x * self.__area \
+                   + u_x * self.__total_area \
                    ) \
                   / (thermal_conductivity \
                     / (periodic_penetration_depth + u_x + u_f) \
@@ -962,7 +980,7 @@ class BuildingElementGround(BuildingElement):
 
         def charac_dimen_floor():
             """ Characteristic dimension of floor """
-            return self.__area / (0.5 * self.__perimeter) # in m
+            return self.__total_area / (0.5 * self.__perimeter) # in m
 
         def wind_speed():
             """ average wind speed at 10 m height """
@@ -992,7 +1010,7 @@ class BuildingElementGround(BuildingElement):
 
             # H.7.1. Internal temperature variation
             h_pi \
-                = self.__area \
+                = self.__total_area \
                 * ((thermal_conductivity/d_eq)\
                   * (2 / (1 + periodic_penetration_depth / d_eq) ** 2 + 1) \
                   ** 0.5 \
@@ -1027,7 +1045,7 @@ class BuildingElementGround(BuildingElement):
             """ Unheated basement """
 
             thermal_capacity_air = 0.33 # Wh/(m3·K)
-            air_vol_base = self.__area * (self.__h_w + self.__z_b)
+            air_vol_base = self.__total_area * (self.__h_w + self.__z_b)
             
             # air changes per hour
             # From BS EN ISO 13370:2017 section 7.4
@@ -1035,8 +1053,8 @@ class BuildingElementGround(BuildingElement):
 
             # H.8.1. Internal temperature variation
             h_pi \
-                = (1 / (self.__area * self.__u_f_s) 
-                  + 1 / ((self.__area + self.__z_b * self.__perimeter) \
+                = (1 / (self.__total_area * self.__u_f_s) 
+                  + 1 / ((self.__total_area + self.__z_b * self.__perimeter) \
                         * thermal_conductivity / periodic_penetration_depth \
                         + self.__h_w * self.__perimeter * self.__u_w \
                         + thermal_capacity_air * vent_rate_base * air_vol_base \
@@ -1047,18 +1065,18 @@ class BuildingElementGround(BuildingElement):
             # H.8.2. External temperature variation
             # 0.37 is constant in the standard but not labelled
             h_pe \
-                = self.__area * self.__u_f_s \
+                = self.__total_area * self.__u_f_s \
                 * (0.37 * self.__perimeter *  thermal_conductivity \
                   * (2 - exp(- self.__z_b / periodic_penetration_depth)) \
                   * log(periodic_penetration_depth / d_eq + 1) \
                   + self.__h_w * self.__perimeter * self.__u_w \
                   + thermal_capacity_air * vent_rate_base * air_vol_base \
                   ) \
-                / ((self.__area + self.__z_b * self.__perimeter) \
+                / ((self.__total_area + self.__z_b * self.__perimeter) \
                   * thermal_conductivity / periodic_penetration_depth \
                   + self.__h_w * self.__perimeter * self.__u_w \
                   + thermal_capacity_air * vent_rate_base * air_vol_base \
-                  + self.__area * self.__u_f_s \
+                  + self.__total_area * self.__u_f_s \
                   )
             return h_pi, h_pe
 
@@ -1082,7 +1100,7 @@ class BuildingElementGround(BuildingElement):
 
         # BS EN ISO 13370:2017 Eqn C.4
         heat_flow_month \
-            = self.__u_value * self.area * (self.__temp_int_annual - temp_ext_annual) \
+            = self.__u_value * self.__total_area * (self.__temp_int_annual - temp_ext_annual) \
             + self.__perimeter * self.__psi_wall_flr_junc * (temp_int_month - temp_ext_month) \
             - self.__h_pi * (self.__temp_int_annual - temp_int_month) \
             + self.__h_pe * (temp_ext_annual - temp_ext_month)
@@ -1095,7 +1113,7 @@ class BuildingElementGround(BuildingElement):
                 * (self.__temp_int_annual - temp_ext_annual)
                 )
               ) \
-            / (self.area * self.__u_value)
+            / (self.__total_area * self.__u_value)
 
         return temp_ground_virtual
 
