@@ -134,7 +134,10 @@ class BoilerServiceWaterCombi(BoilerService):
     def get_cold_water_source(self):
         return self.__cold_feed
 
-    def demand_hot_water(self, volume_demanded):
+    def get_temp_hot_water(self):
+        return self.__temp_hot_water
+
+    def demand_hot_water(self, volume_demanded_target):
         """ Demand volume from boiler. Currently combi only """
         timestep = self.__simulation_time.timestep()
         return_temperature = 60 
@@ -143,6 +146,12 @@ class BoilerServiceWaterCombi(BoilerService):
             self.__temp_hot_water,
             self.__cold_feed.temperature()
             )
+        
+        if 'temp_hot_water' in volume_demanded_target:
+            volume_demanded = volume_demanded_target['temp_hot_water']['warm_vol']
+        else:
+            volume_demanded = 0.0
+
         energy_demand = volume_demanded * energy_content_kWh_per_litre 
 
         combi_loss = self.boiler_combi_loss(energy_demand, timestep)
