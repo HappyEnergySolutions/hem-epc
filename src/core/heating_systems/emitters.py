@@ -30,7 +30,8 @@ class Emitters:
             ecodesign_controller,
             design_flow_temp,
             simulation_time,
-            output_detailed_results=False 
+            output_detailed_results=False,
+            with_buffer_tank=False, 
             ):
         """ Construct an Emitters object
 
@@ -46,6 +47,7 @@ class Emitters:
                 emitters are located
         simulation_time -- reference to SimulationTime object
         output_detailed_results -- flag to create detailed emitter output results
+        with_buffer_tank -- True/False the emitters loop include a buffer tank (Only for HPs)
 
         Other variables:
         temp_emitter_prev -- temperature of the emitters at the end of the
@@ -63,6 +65,7 @@ class Emitters:
         self.__simtime = simulation_time
         self.__external_conditions = ext_cond
         self.__output_detailed_results = output_detailed_results
+        self.__with_buffer_tank = with_buffer_tank
 
         self.__design_flow_temp = design_flow_temp
         self.__ecodesign_control_class = Ecodesign_control_class.from_num(ecodesign_controller['ecodesign_control_class'])
@@ -139,6 +142,14 @@ class Emitters:
 
         else:
             sys.exit('Ecodesign control class ('+ str(self.__ecodesign_control_class) + ') not valid')
+
+        # Adjustment of flow_temp due to buffer tank
+        if self.__with_buffer_tank:
+            flow_temp_adj = self.__heat_source.buffer_tank_flow_temp_adj(self.__temp_diff_emit_dsgn)
+            pump_energy = self.__heat_source.buffer_tank_pump_energy_kwh(self.__temp_diff_emit_dsgn)
+            flow_temp += flow_temp_adj 
+            print("Flow temp adj: ",flow_temp_adj)
+            print("Pump energy: ",pump_energy)
 
         return_temp = flow_temp * 6.0 / 7.0
         if flow_temp >= 70.0:

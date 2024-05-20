@@ -247,6 +247,62 @@ def interpolate_exhaust_air_heat_pump_test_data(throughput_exhaust_air, hp_dict_
 
 # Classes
 
+class BufferTank:
+    """ A class for Buffer Tanks objects linked to heat pumps.
+    ...
+    """
+
+    def __init__(self, volume, secondary_pump_rated_power, secondary_pump_max_flow_rate):
+        """ Construct a BufferTank object
+
+        Arguments:
+        volume                        -- ...
+        secondary_pump_rated_power    -- ...
+        secondary_pump_max_flow_rate       -- ...
+        """
+        self.__volume = volume
+        self.__secondary_pump_rated_power = secondary_pump_rated_power
+        self.__secondary_pump_max_flow_rate = secondary_pump_max_flow_rate
+
+    def flow_temp_adj(self,temp_lower_op_limit,temp_diff_emit_dsgn):
+        
+        # calculate emitter circuit flow rate
+        
+        
+        
+        # calculate hp flow rate
+        
+        
+        
+        # calculate flow temp adjustment due to differing flow rates
+        
+        
+        flow_temp_adjustment = 4.5
+        
+        #"""
+        print("")
+        print("this is a hp with buffer tank")
+        print("buffer tank props: ")
+        print("   volume: ",self.__volume)
+        print("   secondary_pump_rated_power: ",self.__secondary_pump_rated_power)
+        print("   secondary_pump_max_flow_rate: ",self.__secondary_pump_max_flow_rate)
+        print("hp props: ")
+        print("   temp_lower_op_limit: ",temp_lower_op_limit)
+        print("emmiter props: ")
+        print("   temp_diff_emit_dsgn: ",temp_diff_emit_dsgn)
+        #"""
+        
+        return flow_temp_adjustment
+
+    def pump_energy_kwh(self,temp_lower_op_limit,temp_diff_emit_dsgn):
+        
+        # apply flow rate Vs pump power curves to flow rates calculated in flow_temp_adjutsment
+        
+        pump_energy = 1.3
+        return pump_energy
+        
+
+
 class HeatPumpTestData:
     """ An object to represent EN 14825 test data for a heat pump.
 
@@ -934,6 +990,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             temp_diff_emit_dsgn,
             control,
             volume_heated,
+            with_buffer_tank=False,
             ):
         """ Construct a BoilerServiceSpace object
 
@@ -950,12 +1007,19 @@ class HeatPumpServiceSpace(HeatPumpService):
         self.__temp_limit_upper = Celcius2Kelvin(temp_limit_upper)
         self.__temp_diff_emit_dsgn = temp_diff_emit_dsgn
         self.__volume_heated = volume_heated
+        self.__with_buffer_tank = with_buffer_tank
 
     def temp_setpnt(self):
         return self._HeatPumpService__control.setpnt()
 
     def in_required_period(self):
         return self._HeatPumpService__control.in_required_period()
+    
+    def buffer_tank_flow_temp_adj(self,temp_diff_emit_dsgn):
+        return self._HeatPumpService__hp._HeatPump__buffer_tank_flow_temp_adj(temp_diff_emit_dsgn)
+    
+    def buffer_tank_pump_energy_kwh(self,temp_diff_emit_dsgn):
+        return self._HeatPumpService__hp._HeatPump__buffer_tank_pump_energy_kwh(temp_diff_emit_dsgn)
 
     def energy_output_max(self, temp_output, temp_return_feed):
         """ Calculate the maximum energy output of the HP, accounting for time
@@ -1081,6 +1145,7 @@ class HeatPumpServiceSpaceWarmAir(HeatPumpServiceSpace):
         temp_flow -- flow temperature, in deg C
         frac_convective -- convective fraction for heating
         volume_heated -- volume of zones heated (required for exhaust air HPs only), in m3
+        with_buffer_tank -- Compatibility with HeatPumpServiceSpace
         """
         self.__frac_convective = frac_convective
         self.__temp_flow = temp_flow
@@ -1157,6 +1222,7 @@ class HeatPump:
             throughput_exhaust_air=None,
             heat_network=None,
             output_detailed_results=False,
+            buffer_tank=None,
             ):
         """ Construct a HeatPump object
 
@@ -1327,6 +1393,9 @@ class HeatPump:
             self.__detailed_results = []
         else:
             self.__detailed_results = None
+            
+        # Add Buffer Tank object to HP    
+        self.__buffer_tank       = buffer_tank    
 
     def source_is_exhaust_air(self):
         return SourceType.is_exhaust_air(self.__source_type)
@@ -1381,6 +1450,7 @@ class HeatPump:
             temp_diff_emit_dsgn,
             control,
             volume_heated,
+            with_buffer_tank,
             ):
         """ Return a HeatPumpServiceSpace object and create an EnergySupplyConnection for it
 
@@ -1401,6 +1471,7 @@ class HeatPump:
             temp_diff_emit_dsgn,
             control,
             volume_heated,
+            with_buffer_tank
             )
 
     def create_service_space_heating_warm_air(
@@ -1499,7 +1570,21 @@ class HeatPump:
                     )
 
         return thermal_capacity_op_cond
-
+    
+    def __buffer_tank_flow_temp_adj(self,temp_diff_emit_dsgn):
+        if self.__buffer_tank is not None:
+            return self.__buffer_tank.flow_temp_adj(self.__temp_lower_op_limit,temp_diff_emit_dsgn)
+        else:
+            return 0.0
+        
+    
+    def __buffer_tank_pump_energy_kwh(self,temp_diff_emit_dsgn):
+        if self.__buffer_tank is not None:
+            return self.__buffer_tank.pump_energy_kwh(self.__temp_lower_op_limit,temp_diff_emit_dsgn)
+        else:
+            return 0.0
+        
+    
     def __energy_output_max(self, temp_output, temp_return_feed):
         """ Calculate the maximum energy output of the HP, accounting for time
             spent on higher-priority services

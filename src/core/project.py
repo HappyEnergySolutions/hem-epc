@@ -24,7 +24,7 @@ from core.energy_supply.energy_supply import EnergySupply
 from core.energy_supply.elec_battery import ElectricBattery
 from core.energy_supply.pv import PhotovoltaicSystem
 from core.heating_systems.emitters import Emitters
-from core.heating_systems.heat_pump import HeatPump, HeatPump_HWOnly, SourceType
+from core.heating_systems.heat_pump import HeatPump, HeatPump_HWOnly, SourceType, BufferTank
 from core.heating_systems.storage_tank import \
     ImmersionHeater, SolarThermalSystem, StorageTank, PVDiverter
 from core.heating_systems.instant_elec_heater import InstantElecHeater
@@ -50,6 +50,7 @@ import core.water_heat_demand.misc as misc
 import core.heating_systems.wwhrs as wwhrs
 from core.heating_systems.point_of_use import PointOfUse
 from core.units import Kelvin2Celcius, seconds_per_hour
+from pickle import TRUE
 
 class Project:
     """ An object to represent the overall model to be simulated """
@@ -884,16 +885,34 @@ class Project:
 
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 energy_supply_conn_name_auxiliary = 'HeatPump_auxiliary: ' + name
-                heat_source = HeatPump(
-                    data,
-                    energy_supply,
-                    energy_supply_conn_name_auxiliary,
-                    self.__simtime,
-                    self.__external_conditions,
-                    throughput_exhaust_air,
-                    energy_supply_HN,
-                    self.__detailed_output_heating_cooling
-                    )
+                if 'BufferTank' in data :
+                    heat_source = HeatPump(
+                        data,
+                        energy_supply,
+                        energy_supply_conn_name_auxiliary,
+                        self.__simtime,
+                        self.__external_conditions,
+                        throughput_exhaust_air,
+                        energy_supply_HN,
+                        self.__detailed_output_heating_cooling,
+                        BufferTank (
+                            data['BufferTank']['volume'],
+                            data['BufferTank']['secondary_pump_rated_power'],
+                            data['BufferTank']['secondary_pump_max_flow_rate']
+                            )
+                        )
+                    self.__heat_sources_wet_with_buffer_tank.append(name)
+                else:
+                    heat_source = HeatPump(
+                        data,
+                        energy_supply,
+                        energy_supply_conn_name_auxiliary,
+                        self.__simtime,
+                        self.__external_conditions,
+                        throughput_exhaust_air,
+                        energy_supply_HN,
+                        self.__detailed_output_heating_cooling
+                        )
                 self.__timestep_end_calcs.append(heat_source)
             elif heat_source_type == 'Boiler':
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
@@ -958,6 +977,7 @@ class Project:
 
         # If one or more wet distribution heat sources have been provided, add them to the project
         self.__heat_sources_wet = {}
+        self.__heat_sources_wet_with_buffer_tank = []
         self.__heat_source_wet_names_requiring_overvent = []
         # If no wet distribution heat sources have been provided, then skip.
         if 'HeatSourceWet' in proj_dict:
@@ -1199,6 +1219,11 @@ class Project:
 
         def dict_to_space_heat_system(name, data):
             space_heater_type = data['type']
+
+            # Setting flag on the existence of a buffer tank in the emitter's loop
+            # This is currently only considered in the case of HP as heat source.
+            with_buffer_tank = False
+            
             # ElecStorageHeater needs extra controllers
             if space_heater_type == 'ElecStorageHeater' and 'ControlCharger' in data.keys():
                 charge_control = self.__controls[data['ControlCharger']]
@@ -1257,6 +1282,12 @@ class Project:
                 heat_source = self.__heat_sources_wet[data['HeatSource']['name']]
                 if isinstance(heat_source, HeatPump):
                     # TODO If EAHP, feed zone volume into function below
+                    
+                    # For HPs, checking if there's a buffer tank to inform both the service space heating
+                    # and the emitters of its presence.
+                    if data['HeatSource']['name'] in self.__heat_sources_wet_with_buffer_tank:
+                        with_buffer_tank = True
+                    
                     volume_heated = self.__total_volume_heated_by_system(name)
                     heat_source_service = heat_source.create_service_space_heating(
                         energy_supply_conn_name,
@@ -1264,6 +1295,7 @@ class Project:
                         data['temp_diff_emit_dsgn'],
                         ctrl,
                         volume_heated,
+                        with_buffer_tank,
                         )
                     if heat_source.source_is_exhaust_air():
                         # Record heating system as potentially requiring overventilation
@@ -1300,7 +1332,8 @@ class Project:
                     data['ecodesign_controller'],
                     data['design_flow_temp'],
                     self.__simtime,
-                    self.__detailed_output_heating_cooling
+                    self.__detailed_output_heating_cooling,
+                    with_buffer_tank
                     )
             elif space_heater_type == 'WarmAir':
                 energy_supply_conn_name = data['HeatSource']['name'] + '_space_heating: ' + name
