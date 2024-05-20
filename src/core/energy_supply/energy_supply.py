@@ -97,7 +97,6 @@ class EnergySupply:
         self.__fuel_type          = Fuel_code.from_string(fuel_type)
         self.__simulation_time    = simulation_time
         self.__elec_battery       = elec_battery
-        print(f"self.__elec_battery: {self.__elec_battery}, {type(self.__elec_battery)}")
         self.__diverter           = None
         self.__priority           = priority
         self.__is_export_capable  = is_export_capable
@@ -267,7 +266,6 @@ class EnergySupply:
         if self.__priority is not None:
             for item in self.__priority:
                 if item == 'ElectricBattery' and self.__elec_battery:
-                    print(f"self.__elec_battery: {self.__elec_battery}, {type(self.__elec_battery)}")
                     energy_out_of_battery = self.__elec_battery.charge_discharge_battery(supply_surplus)
                     supply_surplus -= energy_out_of_battery
                     self.__energy_into_battery[t_idx] = - energy_out_of_battery
