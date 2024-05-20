@@ -22,7 +22,7 @@ import core.units as units
 from wrappers.future_homes_standard.future_homes_standard import \
     calc_TFA, calc_nbeds, calc_N_occupants, \
     livingroom_setpoint_fhs, restofdwelling_setpoint_fhs, \
-    simtime_start, simtime_end, simtime_step, \
+    simtime_start, simtime_end, simtime_step, HW_temperature, \
     energysupplyname_electricity, \
     create_hot_water_use_pattern, create_cold_water_feed_temps
 from core.schedule import expand_events
@@ -798,15 +798,18 @@ def calc_daily_hw_demand(proj_dict, TFA, cold_water_source_name):
         ('Shower', notional_shower_name),
         ('Bath', notional_bath_name),
         ('Other', notional_other_hw_name),
-        )
-    event_schedules = {
-        event_type: {
-            event_name:
-            expand_events(proj_dict['Events'][event_type][event_name], sim_timestep, tot_timesteps)
-        }
-        for event_type, event_name in event_types_names_list
-    }
-
+    )
+    
+    # Initialize a single schedule dictionary
+    event_schedules = {t_idx: None for t_idx in range(tot_timesteps)}
+    
+    # Populate the event_schedules dictionary using the modified expand_events function
+    for event_type, event_name in event_types_names_list:
+        event_data = proj_dict['Events'][event_type][event_name]
+        event_schedules = expand_events(event_data, sim_timestep, tot_timesteps, event_name, event_type, event_schedules)
+        
+    #print(event_schedules)
+    
     # Create DHWDemand object
     dhw_demand = DHWDemand(
         proj_dict['HotWaterDemand']['Shower'],
@@ -823,13 +826,13 @@ def calc_daily_hw_demand(proj_dict, TFA, cold_water_source_name):
     total_steps = simtime.total_steps()
     hw_energy_demand = [0.0] * total_steps
     for t_idx, _, _ in simtime:
-        hw_demand_vol, _, _, _, _ = dhw_demand.hot_water_demand(t_idx)
+        hw_demand_vol, _, _, _, _, _, _, _ = dhw_demand.hot_water_demand(t_idx, HW_temperature)
 
         # Convert from litres to kWh
         cold_water_temperature = cold_water_sources[cold_water_source_name].temperature()
         hw_energy_demand[t_idx] = water_demand_to_kWh(
             hw_demand_vol,
-            52.0, # Assumed hot water temperature. TODO Need to define/calculate this centrally.
+            HW_temperature, 
             cold_water_temperature,
             )
 
@@ -1156,7 +1159,7 @@ def add_solar_PV(project_dict, is_notA, is_FEE, TFA):
                 "ventilation_strategy": "moderately_ventilated",
                 "base_height": base_height_pv,
                 "height":PV_height,
-                "width":PV_width,
+                "width":PV_width
                 }
             }
 

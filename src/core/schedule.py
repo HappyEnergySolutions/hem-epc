@@ -64,25 +64,38 @@ def expand_schedule(sched_type, sched_dict, sched_main, nullable):
     return process_schedule_entries(sched_dict[sched_main])
 
 
-def expand_events(event_list, sim_timestep, tot_timesteps):
-    """ Construct a schedule from a list of events
+def expand_events(event_list, sim_timestep, tot_timesteps, name, event_type, schedule):
+    """ Construct or update a schedule from a list of events, appending the event type to each event and
+        ensuring events are ordered by 'start' time within each timestep.
     
     Arguments:
-    event_list    -- list of event dictionaries, where the 'start' element gives
-                     the start time of the event, in hours from the start of the
-                     simulation
-    sim_timestep  -- length of simulation timestep, in hours
-    tot_timesteps -- total number of timesteps in the simulation
+    event_list        -- list of event dictionaries, where the 'start' element gives
+                         the start time of the event, in hours from the start of the simulation
+    sim_timestep      -- length of simulation timestep, in hours
+    tot_timesteps     -- total number of timesteps in the simulation
+    event_type        -- type of the events being processed (e.g., "Shower", "Bath", "Others")
+    schedule          -- the existing schedule dictionary to update
     """
-    # Initialise schedule of events, with no events taking place
-    schedule = [None] * tot_timesteps
-
-    # For each event in the list, calculate which timestep of the simulation it
-    # starts in, and assign the event to that timestep
+    
     for event in event_list:
         starting_timestep = floor(event['start'] / sim_timestep)
-        if schedule[starting_timestep] is None:
-            schedule[starting_timestep] = [event]
-        else:
-            schedule[starting_timestep].append(event)
+        
+        if starting_timestep >= 0 and starting_timestep < tot_timesteps:
+            event_with_type_name = event.copy()
+            event_with_type_name['type'] = event_type
+            event_with_type_name['name'] = name
+
+            if schedule[starting_timestep] is None:
+                schedule[starting_timestep] = [event_with_type_name]
+            else:
+                # Insert the event into the correct position to maintain order by 'start' time
+                inserted = False
+                for i, existing_event in enumerate(schedule[starting_timestep]):
+                    if existing_event['start'] > event_with_type_name['start']:
+                        schedule[starting_timestep].insert(i, event_with_type_name)
+                        inserted = True
+                        break
+                if not inserted:
+                    schedule[starting_timestep].append(event_with_type_name)
+
     return schedule

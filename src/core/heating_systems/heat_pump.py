@@ -160,7 +160,7 @@ def interpolate_exhaust_air_heat_pump_test_data(
     """ Interpolate between test data records for different air flow rates
     
     Arguments:
-    throughput_exhaust_air -- throughput (litres / second) of exhaust air
+    throughput_exhaust_air -- throughput (m3/h) of exhaust air
     hp_dict_test_data
         -- list of dictionaries of heat pump test data, each with the following elements:
                 - air_flow_rate
@@ -1306,6 +1306,12 @@ class HeatPump:
             self.__volume_heated_all_services = 0.0
         else:
             self.__overvent_ratio = 1.0
+        # TODO For now, disable exhaust air heat pump when conditions are out of
+        #      range of test data. Decision to be made on whether to allow this
+        #      and if so how to handle it in the calculation
+        if self.__overvent_ratio > 1.0:
+            sys.exit("Exhaust air heat pump: Flow rate for associated ventilation "
+                     "system is lower than flow rate in any of the test data provided.")
 
         # Check there is no remaining test data specific to an air flow rate
         # For exhaust air HPs, this should have been eliminated in the

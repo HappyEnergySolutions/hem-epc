@@ -9,9 +9,11 @@ Energy calculation (storage modelled with multiple volumes) - Method A from BS E
 
 # Standard library imports
 from copy import deepcopy
+from datetime import datetime
 
 # Local imports
 from core.material_properties import WATER
+from core.water_heat_demand.misc import frac_hot_water, water_demand_to_kWh
 from core.pipework import Pipework
 import core.units as units
 import sys
@@ -29,10 +31,6 @@ class StorageTank:
     """
     #BS EN 15316-5:2017 Appendix B default input data
     #Model Information
-    #number of volumes the storage is modelled with
-    #see App.C (C.1.2 selection of the number of volumes to model the storage unit)
-    #for more details if this wants to be changed.
-    __NB_VOL = 4
     #Product Description Data
     #factors for energy recovery Table B.3
     #part of the auxiliary energy transmitted to the medium
@@ -48,6 +46,9 @@ class StorageTank:
     # Primary pipework gains for the timestep
     __primary_gains = 0
 
+    # Time of finalisation of the previous hot water event
+    __time_end_previous_event = 0.0
+
     def __init__(
             self,
             volume,
@@ -57,10 +58,11 @@ class StorageTank:
             cold_feed,
             simulation_time,
             heat_source_dict,
+            nb_vol=4,
             primary_pipework=None,
             energy_supply_conn_unmet_demand=None,
             ctrl_hold_at_setpnt=None,
-            contents=WATER,
+            contents=WATER
             ):
         """ Construct a StorageTank object
 
@@ -75,6 +77,10 @@ class StorageTank:
         heat_source_dict     -- dict where keys are heat source objects and
                                 values are tuples of heater and thermostat
                                 position
+        nb_vol               --  
+                               #number of volumes the storage is modelled with
+                               #see App.C (C.1.2 selection of the number of volumes to model the storage unit)
+                               #for more details if this wants to be changed.
         energy_supply_conn_unmet_demand 
             -- reference to EnergySupplyConnection object to be used to record unmet energy demand
         ctrl_hold_at_setpnt -- reference to Control object with Boolean schedule
@@ -94,6 +100,7 @@ class StorageTank:
         self.__energy_supply_conn_unmet_demand = energy_supply_conn_unmet_demand
         self.__control_hold_at_setpnt = ctrl_hold_at_setpnt
         self.__simulation_time = simulation_time
+        self.__NB_VOL         = nb_vol
 
         #total volume in litres
         self.__V_total = volume
@@ -140,6 +147,16 @@ class StorageTank:
     def get_cold_water_source(self):
         return self.__cold_feed
 
+    def get_temp_hot_water(self):
+        # This is only used to calculate the equivalent volume of water for IES showers
+        # in order to get the energy content for the internal gains. 
+        # Therefore the actual value used is not critical.
+        # It has been suggested/considered the use of the top layer of the storage tank
+        # but this could be similar to the cold feed temperature after big draw-offs
+        # To avoid any issues in those situations we use the setpoing temperature of the
+        # tank.
+        return self.__temp_set_on
+
     def __get_setpnt_min(self):
         """ Return temp_out_W_min unless tank is being held at setpnt, in which case return that """
         if self.__control_hold_at_setpnt is not None and self.__control_hold_at_setpnt.is_on():
@@ -165,153 +182,6 @@ class StorageTank:
 
         return H_sto_ls
 
-    def energy_stored(self):
-        """Calculate the energy stored for each layer in the storage volume - kWh
-
-        The energy stored is calculated, for information, accordingly to the limit value of
-        temperature for domestic hot water."""
-        Q_out_W_n = [0] * self.__NB_VOL
-        for i, temp_i in enumerate(self.__temp_n):
-            if temp_i > self.__cold_feed.temperature():
-                Q_out_W_n[i] = self.__rho * self.__Cp * self.__Vol_n[i] \
-                               * (self.__temp_n[i] - self.__cold_feed.temperature())
-            else:
-                Q_out_W_n[i] = 0
-
-        return Q_out_W_n
-
-    def energy_required(self, volume_demanded):
-        """Convert the volume (in litres) demanded into an energy required in kWh
-        """
-        #TODO energy delivered to the distribution system for heating and domestic hot water is
-        #obtained in accordance to EN 15316-3. Check here for details for converting from volume.
-        #TODO check what temperatures should be used to determine delta T in this equation.
-        #it should match temperature range used in the enrgy withdrawn function I think.
-        Q_out_W_dis_req = self.__rho * self.__Cp * volume_demanded \
-                            * (self.__temp_out_W_min - self.__cold_feed.temperature())
-
-        return Q_out_W_dis_req
-
-    def energy_withdrawn(self, Q_out_W_dis_req, Q_out_W_n):
-        """the calculation of the volume to be withdrawn is made accordingly with the energy to be
-        delivered to the distribution system with a threshold value for the minimum available
-        temperature according to the scenarios for domestic hot water.
-
-        In this model only domestic hot water is considered for now.
-
-        The volume of water withdrawn is based on contribution of the homogenous volumes of the
-        storage unit, from the volume connected to the water output to the volume connected
-        to the water input."""
-        #initialise list of volume(s) to be withdrawn in litres
-        Vol_use_W_n = [0] * self.__NB_VOL
-        #initialise list of energy used for DHW in kWh
-        Q_use_W_n = [0] * self.__NB_VOL
-        #initialise tracker for energy required remainder / unmet energy
-        Q_out_W_dis_req_rem = Q_out_W_dis_req
-
-        """TODO A few checks to make
-        1. Check condition used to compare minimum temperature in two places below.
-        if self.__temp_n[i] >= self.__temp_out_W_min:
-        2. Also not sure if temperature self.__temp_out_W_min is right temperature to use in deltaT.
-           Using cold temp instead as per spreadsheet"""
-
-        #IMPORTANT to iterate in reversed order -from top of tank where draw off happens
-        for i, vol_i in reversed(list(enumerate(self.__Vol_n))):
-            #special condition for first layer considered (the top layer)
-            if i == self.__NB_VOL-1:
-                #threshold minimum temperature
-                if self.__temp_n[i] >= self.__temp_out_W_min:
-                    #total energy to be delivered can be met by top layer
-                    if Q_out_W_dis_req <= Q_out_W_n[i]:
-                        Vol_use_W_n[i] \
-                            = Q_out_W_dis_req \
-                            / ( self.__rho * self.__Cp \
-                              * (self.__temp_n[i] - self.__cold_feed.temperature()) \
-                              )
-                        Q_use_W_n[i] = Q_out_W_dis_req
-                        Q_out_W_dis_req_rem = 0
-                        #no need to carry on as energy required has been met
-                        break
-                    else:
-                    #top layer cannot meet all energy required
-                    #so all of top layer volume will be withdrawn
-                        Vol_use_W_n[i] = vol_i
-                        Q_use_W_n[i] = Q_out_W_n[i]
-                        #update remaining energy still required from lower layers
-                        Q_out_W_dis_req_rem -= Q_out_W_n[i]
-                else:
-                    #temperature not met by top layer so no volume will be withdrawn
-                    break
-            #now iterate over lower layers in turn
-            #threshold minimum temperature
-            elif self.__temp_n[i] >= self.__temp_out_W_min:
-                #this layer can meet and/or exceed remainder energy required for distribution
-                if Q_out_W_dis_req_rem <= Q_out_W_n[i]:
-                    Vol_use_W_n[i] \
-                        = Q_out_W_dis_req_rem \
-                        / ( self.__rho * self.__Cp \
-                          * (self.__temp_n[i] - self.__cold_feed.temperature()) \
-                          )
-                    Q_use_W_n[i] = Q_out_W_dis_req_rem
-                    Q_out_W_dis_req_rem = 0
-                    #no need to carry on as energy required has been met
-                    break
-                elif Q_out_W_n[i] > 0:
-                #this layer cannot meet remainder energy required
-                #so all of this layer volume will be withdrawn
-                    Vol_use_W_n[i] = vol_i
-                    Q_use_W_n[i] = Q_out_W_n[i]
-                    #update remaining energy still required from lower layers
-                    Q_out_W_dis_req_rem -= Q_out_W_n[i]
-            else:
-                pass
-
-        return Q_use_W_n, Q_out_W_dis_req_rem, Vol_use_W_n
-
-    def volume_withdrawn_replaced(self, Vol_use_W_n):
-        """Principles: the volume withdrawn is replaced with the identical quantity of water
-        provided to the input of the storage heater (bottom). The water of the upper volume is
-        melted with the quantity of withdrawn water at the temperature of the lower level. """
-        #initialise list of temperature of layers AFTER volume withdrawn in degrees
-        temp_s3_n = deepcopy(self.__temp_n)
-        #initialise volume in each layer remaining after draw-off
-        V_sto_rem_n = [x - y for x, y in zip(self.__Vol_n, Vol_use_W_n)]
-
-        #Temperature change only applicable if there is any volume withdrawn
-        if sum(Vol_use_W_n) > 0:
-            #determine how much water is displaced
-            #IMPORTANT to iterate in reverse order -from top of tank
-            for i, vol_i in reversed(list(enumerate(self.__Vol_n))):
-                vol_to_replace = self.__Vol_n[i]
-                #set list of flags for which layers need mixing for this layer
-                vol_mix_n = [0] * self.__NB_VOL
-                #loop through layers i and below
-                for j, vol_j in reversed(list(enumerate(V_sto_rem_n[:i+1]))):
-                    if V_sto_rem_n[j] == 0:
-                        pass
-                    #layer can replace all of volume withdrawn
-                    elif V_sto_rem_n[j] >= vol_to_replace:
-                        vol_mix_n[j] = vol_to_replace
-                        V_sto_rem_n[j] -= vol_to_replace
-                        vol_to_replace = 0
-                        break
-                    #layer can replace some of volume withdrawn
-                    elif V_sto_rem_n[j] < vol_to_replace:
-                        vol_mix_n[j] = V_sto_rem_n[j]
-                        V_sto_rem_n[j] = 0
-                        vol_to_replace -= vol_mix_n[j]
-                #any volume remainder after looping through all layers will be at cold water temp
-
-                #calculate new temperature of layer
-                #note 6.4.3.5 equation 9 has an error as adding temps to volumes.
-                temp_s3_n[i] \
-                    = ( (self.__cold_feed.temperature() * vol_to_replace) \
-                        + (sum(self.__temp_n[k] * vol_mix_n[k] for k in range(len(vol_mix_n)))) \
-                      ) \
-                      / self.__Vol_n[i]
-
-        return temp_s3_n
-
     # Heat source. Addition of temp_s3_n as an argument
     def potential_energy_input(self, temp_s3_n, heat_source, heater_layer, thermostat_layer):
         """Energy input for the storage from the generation system
@@ -327,7 +197,6 @@ class StorageTank:
         else:
             #No demand from heat source if the temperature of the tank at the 
             #thermostat position is below the set point
-
             #Trigger heating to start when temperature falls below the minimum
             if temp_s3_n[thermostat_layer] <= self.__get_setpnt_min():
                 self.__heating_active[heat_source] = True
@@ -393,7 +262,7 @@ class StorageTank:
 
     def rearrange_temperatures(self, temp_s6_n):
         """When the temperature of the volume i is higher than the one of the upper volume,
-        then the 2 volumes are melted. This iterative process is maintained until the temperature
+        then the 2 volumes are melded. This iterative process is maintained until the temperature
         of the volume i is lower or equal to the temperature of the volume i+1."""
         #set list of flags for which layers need mixing
         mix_layer_n = [0] * self.__NB_VOL
@@ -511,33 +380,53 @@ class StorageTank:
         """ Send more intermediate output parameters to report """
         return self.__primary_pipework_losses_kWh, self.__storage_losses_kWh
 
-    def testoutput(self, volume_demanded, Q_out_W_n, Q_out_W_dis_req, Q_use_W_n,
-                   Q_out_W_dis_req_rem, Vol_use_W_n, temp_s3_n, Q_x_in_n,
+    def testoutput(self, usage_events,volume_extracted, Q_use_W, Q_unmet_W, 
+                   temp_ini_n,temp_s3_n, Q_x_in_n,
                    Q_s6, temp_s6_n, temp_s7_n, Q_in_H_W, Q_ls,
-                   temp_s8_n
+                   temp_s8_n, temp_final, temp_average,
                    ):
         """ print output to a file for analysis """
+        
+        def summarise_events(events):
+            # Exclude 'IES' events
+            if events is None:
+                return ''
+            filtered_events = [e for e in events if e['name'] != 'IES']
+            
+            # Map event types to abbreviations
+            abbreviations = {'Shower': 'S', 'Bath': 'B', 'Other': 'O'}
+            
+            # Generate the summary in the desired format
+            def format_event(e):
+                # Retrieve warm_volume if it exists, or use a placeholder if missing
+                warm_volume = e.get('warm_volume', '?')
+                temperature = e['temperature']
+                abbrev = abbreviations[e['type']]
+                return f"{abbrev}({warm_volume}@{temperature})"
+            
+            condensed = '|'.join([format_event(e) for e in filtered_events if e['type'] in abbreviations])
+            
+            return condensed        
+        
+        demand = summarise_events(usage_events)
+        
         #write headers first
-        with open("test_storage_tank.csv", "a") as o:
+        # Generate a timestamp in the desired format
+        label = "_" # to distinguish between file runs, set as needed. 
+        filename = f"../test_storage_tank_{label}.csv"
+        with open(filename, "a") as o:
             if self.__simulation_time.index() == 0:
                 o.write("\n")
-                o.write("time,volume total,specific heat,density,cold water,\
-                initial temperatures,,,,energy stored,,,,volume demanded,\
-                energy required for volume demanded,energy withdrawn,,,,unmet energy required,\
-                volume withdrawn,,,,temperatures after volume withdrawn,,,,\
-                potential energy input,,,,theoretical energy stored after energy input,\
-                theoretical temperatures after energy input,,,,temperatures after volume mixing,,,,\
-                energy input (adjusted),thermal losses,temperatures after thermal losses"
+                o.write("time,volume total,specific heat,density,cold water,events,volume extracted,initial temperatures,,,,,,,,,,,,,,,,,,,,,,,,energy withdrawn,energy unmet,temperatures after volume withdrawn,,,,,,,,,,,,,,,,,,,,,,,,potential energy input,,,,,,,,,,,,,,,,,,,,,,,,theoretical energy stored after energy input,theoretical temperatures after energy input,,,,,,,,,,,,,,,,,,,,,,,,temperatures after volume mixing,,,,,,,,,,,,,,,,,,,,,,,,energy input (adjusted),thermal losses,temperatures after thermal losses,,,,,,,,,,,,,,,,,,,,,,,,temp_final_drawoff,temp_average_drawoff"
                 )
                 o.write("\n")
-                o.write("h,litres,kWh/kgK,kg/l,\
-                        oC,oC,,,,kWh,,,,litres,\
-                        kWh,kWh,,,,kWh,\
-                        litres,,,,oC,,,,\
-                        kWh,,,,kWh,\
-                        oC,,,,oC,,,,\
-                        kWh,kWh,oC"
+                o.write("h,litres,kWh/kgK,kg/l,oC,T(l@0C),litres,oC,,,,,,,,,,,,,,,,,,,,,,,,kWh,kWh,oC,,,,,,,,,,,,,,,,,,,,,,,,kWh,,,,,,,,,,,,,,,,,,,,,,,,kWh,oC,,,,,,,,,,,,,,,,,,,,,,,,oC,,,,,,,,,,,,,,,,,,,,,,,,kWh,kWh,oC,,,,,,,,,,,,,,,,,,,,,,,,oC,oC"
                         )
+
+            
+            
+            
+            
             o.write("\n")
             o.write(str(self.__simulation_time.hour_of_day()))
             o.write(",")
@@ -549,20 +438,24 @@ class StorageTank:
             o.write(",")
             o.write(str(self.__cold_feed.temperature()))
             o.write(",")
-            o.write(str(self.__temp_n)[1:-1])
+            o.write(demand)
             o.write(",")
-            o.write(str(Q_out_W_n)[1:-1])
+            o.write(str(volume_extracted))
             o.write(",")
-            o.write(str(volume_demanded))
+            o.write(str(temp_ini_n)[1:-1])
             o.write(",")
-            o.write(str(Q_out_W_dis_req))
+            #o.write(str(Q_out_W_n)[1:-1])
+            #o.write(",")
+            #o.write(str(volume_demanded))
+            #o.write(",")
+            #o.write(str(Q_out_W_dis_req))
+            #o.write(",")
+            o.write(str(Q_use_W))
             o.write(",")
-            o.write(str(Q_use_W_n)[1:-1])
+            o.write(str(Q_unmet_W))
             o.write(",")
-            o.write(str(Q_out_W_dis_req_rem))
-            o.write(",")
-            o.write(str(Vol_use_W_n)[1:-1])
-            o.write(",")
+            #o.write(str(Vol_use_W_n)[1:-1])
+            #o.write(",")
             o.write(str(temp_s3_n)[1:-1])
             o.write(",")
             o.write(str(Q_x_in_n)[1:-1])
@@ -579,11 +472,16 @@ class StorageTank:
             o.write(",")
             o.write(str(temp_s8_n)[1:-1])
             o.write(",")
+            o.write(str(temp_final))
+            o.write(",")
+            o.write(str(temp_average))
+            o.write(",")
 
     def run_heat_sources(self, temp_s3_n, heat_source, heater_layer, thermostat_layer, Q_ls_prev_heat_source):
         #6.4.3.8 STEP 6 Energy input into the storage
         #input energy delivered to the storage in kWh - timestep dependent
         Q_x_in_n = self.potential_energy_input(temp_s3_n, heat_source, heater_layer, thermostat_layer)
+
         return self.__calculate_temperatures(
             temp_s3_n,
             heat_source,
@@ -627,39 +525,235 @@ class StorageTank:
 
         return temp_s8_n, Q_x_in_n, Q_s6, temp_s6_n, temp_s7_n, Q_in_H_W, Q_ls, Q_ls_n
 
-    def demand_hot_water(self, volume_demanded):
+    def allocate_hot_water(self, event):
+        #"""
+        #Allocate hot water layers to meet a single temperature demand.
+        #
+        #Arguments:
+        #event -- Dictionary containing information about the draw-off event
+        #         (e.g. {'start': 18, 'duration': 1, 'temperature': 41.0, 'type': 'Other', 'name': 'other', 'warm_volume': 8.0})
+        #"""
+        # Make a copy of the volume list to keep track of remaining volumes
+
+        # Remaining volume of water in storage tank layers
+        remaining_vols = deepcopy(self.__Vol_n)
+
+        # Extract the temperature and required warm volume from the event
+        warm_temp = event['temperature']
+        warm_volume = event['warm_volume']
+        # Remaining volume of warm water to be satisfied for current event
+        remaining_demanded_warm_volume = warm_volume
+    
+        # Initialize the unmet and met energies
+        energy_unmet = 0.0
+        energy_withdrawn = 0.0
+        pipework_temp = self.__cold_feed.temperature() # This value set to initialise, but is never used - overwritten later.
+    
+        if event['pipework_volume'] <= 0.0:
+            pipework_considered = True
+        else:
+            pipework_considered = False
+            
+        # Loop through storage layers (starting from the top)
+        for layer_index in reversed(range(len(self.__temp_n))):
+            layer_temp = self.__temp_n[layer_index]
+            layer_vol = remaining_vols[layer_index]
+    
+            if remaining_demanded_warm_volume <= 0:
+                if pipework_considered:
+                    # Event inclusive of pipework is completed at this layer temp
+                    self.__temp_final_drawoff = pipework_temp
+                    break
+                else:
+                    remaining_demanded_warm_volume = event['pipework_volume']
+                    warm_temp = layer_temp
+                    pipework_considered = True
+                    #continue
+                
+            # If event is finished and we are serving the pipework, this is the temperature
+            # of the water stranded    
+            pipework_temp = layer_temp
+    
+            # Skip this layer if its remaining volume is already zero
+            if remaining_vols[layer_index] <= 0.0:
+                continue
+    
+            # Skip this layer if its temperature is lower than the target temperature
+            if layer_temp < warm_temp:
+                break
+    
+            # Calculate the fraction of hot water required
+            fraction = frac_hot_water(warm_temp, layer_temp, self.__cold_feed.temperature())
+    
+            # Volume of hot water required at this layer
+            if layer_vol <= remaining_demanded_warm_volume * fraction:
+                # This is the case where layer cannot meet all remaining demand for this event
+                required_vol = layer_vol
+                warm_vol_removed = layer_vol / fraction
+                # Deduct the required volume from the remaining demand and update the layer's volume
+                remaining_vols[layer_index] -= layer_vol
+                remaining_demanded_warm_volume -= warm_vol_removed
+            else:
+                # This is the case where layer can meet all remaining demand for this event
+                required_vol = remaining_demanded_warm_volume * fraction
+                warm_vol_removed = remaining_demanded_warm_volume
+                # Deduct the required volume from the remaining demand and update the layer's volume
+                remaining_vols[layer_index] -= required_vol
+                remaining_demanded_warm_volume = 0.0
+            
+            self.__temp_average_drawoff_volweighted += required_vol * layer_temp
+            self.__total_volume_drawoff += required_vol
+            
+            # Record the met volume demand for the current temperature target
+            # warm_vol_removed is the volume of warm water that has been satisfied from hot water in this layer
+            energy_withdrawn += (
+                # Calculation with event water parameters
+                #self.__rho * self.__Cp * warm_vol_removed * (warm_temp - self.__cold_feed.temperature())
+                # Calculation with layer water parameters
+                self.__rho * self.__Cp * required_vol * (layer_temp - self.__cold_feed.temperature())
+            )
+
+
+        # When the event has not been fully met or has been exactly met with the last of the hot water
+        # in the tank, there's only cold water from the feed left to fill the pipework after the event.    
+        if not pipework_considered:
+            self.__temp_final_drawoff = self.__temp_n[layer_index]
+
+        # Record the unmet energy for the current event
+        energy_unmet += (
+            self.__rho * self.__Cp * remaining_demanded_warm_volume * (warm_temp - self.__cold_feed.temperature())
+        )
+    
+        # Calculate the remaining total volume
+        remaining_total_volume = sum(remaining_vols)
+    
+        # Calculate the total volume used
+        volume_used = self.__V_total - remaining_total_volume
+    
+        # Determine the new temperature distribution after displacement
+        new_temp_distribution = self.calculate_new_temperatures(remaining_vols)
+    
+        # Return the remaining storage volumes, volume used, new temperature distribution, and the met/unmet targets
+        return volume_used, new_temp_distribution, energy_withdrawn, energy_unmet
+    
+    def calculate_new_temperatures(self, remaining_vols):
+        """Calculate the new temperature distribution after displacement.
+    
+        Arguments:
+        remaining_vols -- List of remaining volumes for each storage layer after draw-off
+        temp_cold     -- Temperature of the cold water being added
+        """
+        new_temps = deepcopy(self.__temp_n)
+        # Iterate from the top layer downwards
+        for i in reversed(range(len(self.__Vol_n))):
+            # Determine how much volume needs to be added to this layer
+            needed_volume = self.__Vol_n[i] - remaining_vols[i]
+            # If this layer is already full, continue to the next
+            if needed_volume <= 0:
+                break
+    
+            # Initialize the variables for mixing temperatures
+            total_volume = remaining_vols[i]
+            volume_weighted_temperature = remaining_vols[i] * self.__temp_n[i]
+    
+            # Add water from the layers below to this layer
+            for j in range(i - 1, -1, -1):
+                available_volume = remaining_vols[j]
+                if available_volume > 0:
+                    # Determine the volume to move up from this layer
+                    move_volume = min(needed_volume, available_volume)
+                    remaining_vols[j] -= move_volume
+    
+                    # Adjust the temperature by mixing in the moved volume
+                    total_volume += move_volume
+                    volume_weighted_temperature += move_volume * self.__temp_n[j]
+    
+                    # Decrease the amount of volume needed for the current layer
+                    needed_volume -= move_volume
+                    if needed_volume <= 0:
+                        break
+    
+            # If not enough water is available from the lower layers, use the cold supply
+            if needed_volume > 0:
+                total_volume += needed_volume
+                volume_weighted_temperature += needed_volume * self.__cold_feed.temperature()
+    
+            # Calculate the new temperature for the current layer
+            # Round to 2 decimals to match instrumentation limits and significant figures,
+            # ensuring practical accuracy, computational efficiency, and avoiding minute e-18 differences.
+            new_temps[i] = round(volume_weighted_temperature / total_volume,2)
+            remaining_vols[i] = total_volume
+    
+        return new_temps
+
+    def demand_hot_water(self, usage_events):
         """ Draw off hot water from the tank
         Energy calculation as per BS EN 15316-5:2017 Method A sections 6.4.3, 6.4.6, 6.4.7
+        Modification of calculation based on volumes and actual temperatures for each layer of water in the tank
+        instead of the energy stored in the layer and a generic temperature (self.__temp_out_W_min) = min_temp
+        to decide if the tank can satisfy the demand (this was producing unnecesary unmet demand for strict high
+        __temp_out_W_min values 
 
         Arguments:
-        volume_demanded -- volume of hot water required, in litres
+        usage_events -- All draw off events for the timestep
         """
-        #6.4.3.3 STEP 1 Calculate energy stored
-        #energy stored for domestic hot water - kWh
-        Q_out_W_n = self.energy_stored()
-        #TODO energy stored for heating - kWh
+    
+        Q_use_W = 0.0
+        Q_unmet_W = 0.0
+        volume_demanded = 0.0
+        temp_ini_n = deepcopy(self.__temp_n)
+        temp_s3_n = deepcopy(self.__temp_n)
+        
+        self.__temp_final_drawoff = self.get_temp_hot_water()
+        self.__temp_average_drawoff_volweighted = 0.0
+        self.__total_volume_drawoff = 0.0
+        self.__temp_average_drawoff = self.get_temp_hot_water()
+        
+        if usage_events is not None:
+            # Filtering out IES events that don't get added a 'warm_volume' when processing 
+            # the dhw_demand calculation
+            filtered_events = filter(lambda e: 'warm_volume' in e, usage_events)
 
-        #6.4.3.4 STEP 2 Volume (and energy) to be withdrawn from the storage (for DHW)
-        #energy required for domestic hot water in kWh
-        # TODO Should demand be in terms of volume or energy? Or option for both?
-        #      In terms of volume is simpler because cold water temperature
-        #      (and therefore baseline energy) is variable.
-        #      But method expects an energy value as input.
-        Q_out_W_dis_req = self.energy_required(volume_demanded)
-        #energy withdrawn, unmet energy required, volume withdrawn
-        Q_use_W_n, Q_out_W_dis_req_rem, Vol_use_W_n \
-            = self.energy_withdrawn(Q_out_W_dis_req, Q_out_W_n)
-
+            for event in filtered_events:
+                # Check if 'pipework_volume' key exists in the event dictionary
+                if 'pipework_volume' not in event:
+                    # If 'pipework_volume' is not found, add it with a default value of 0.0
+                    event['pipework_volume'] = 0.0
+                # Decision no to include yet the overlapping of events for pipework losses
+                # even if applying pipework losses to all events might be overstimating
+                # the following overlapping processing could be understimating for multiple
+                # branches of the pipework system
+                # TODO  Improve approach for avoiding double counting of genuine overlapping
+                #       events
+                # Avoid double counting pipework loses when events overlap
+                #time_start_current_event = event['start']
+                #if self.__time_end_previous_event >= time_start_current_event:
+                #    event['pipework_volume'] = 0.0
+                # 0.0 can be modified for additional minutes when pipework could be considered still warm/hot
+                #self.__time_end_previous_event = deepcopy(time_start_current_event + (event['duration'] + 0.0) / 60.0)
+                
+                volume_used, temp_s3_n, energy_withdrawn, energy_unmet = self.allocate_hot_water(event)
+                self.__temp_n = deepcopy(temp_s3_n)
+                
+                volume_demanded += volume_used
+                Q_unmet_W += energy_unmet
+                Q_use_W += energy_withdrawn
+        
         # if tank cannot provide enough hot water report unmet demand
         if self.__energy_supply_conn_unmet_demand is not None:
-            self.__energy_supply_conn_unmet_demand.demand_energy(Q_out_W_dis_req_rem)
+            self.__energy_supply_conn_unmet_demand.demand_energy(Q_unmet_W)
 
-        #6.4.3.5 STEP 3 Temperature of the storage after volume withdrawn (for DHW)
-        temp_s3_n = self.volume_withdrawn_replaced(Vol_use_W_n)
+        
+        if self.__total_volume_drawoff != 0.0:
+            self.__temp_average_drawoff = self.__temp_average_drawoff_volweighted / self.__total_volume_drawoff
+        else: 
+            self.__temp_average_drawoff = temp_s3_n[-1]
 
+
+       
         #TODO 6.4.3.6 STEP 4 Volume to be withdrawn from the storage (for Heating)
         #TODO - 6.4.3.7 STEP 5 Temperature of the storage after volume withdrawn (for Heating)
-        
+
         # Run over multiple heat sources
         temp_after_prev_heat_source = temp_s3_n
         Q_ls = 0.0
@@ -687,13 +781,19 @@ class StorageTank:
             if temp_s8_n[thermostat_layer] >= self.__temp_set_on:
                 self.__heating_active[heat_source] = False
 
-            """ #print interim steps to output file for investigation
+
+
+            
+            """#print interim steps to output file for investigation
             self.testoutput(
-                volume_demanded, Q_out_W_n, Q_out_W_dis_req, Q_use_W_n, Q_out_W_dis_req_rem,
-                Vol_use_W_n, temp_s3_n, Q_x_in_n, Q_s6, temp_s6_n,
+                usage_events,volume_demanded, Q_use_W, Q_unmet_W,
+                temp_ini_n,temp_s3_n, Q_x_in_n, Q_s6, temp_s6_n,
                 temp_s7_n, Q_in_H_W, Q_ls_this_heat_source, temp_s8_n,
+                self.__temp_final_drawoff, self.__temp_average_drawoff
                 )
             """
+
+
 
         #Additional calculations
         #6.4.6 Calculation of the auxiliary energy
@@ -715,8 +815,10 @@ class StorageTank:
 
         #TODOrecoverable heat losses for heating should impact heating
 
-        # Return total energy of hot water supplied
-        return sum(Q_use_W_n)
+        # Return total energy of hot water supplied and unmet
+        return Q_use_W, Q_unmet_W, self.__temp_final_drawoff, self.__temp_average_drawoff, self.__total_volume_drawoff
+        # Sending temp_final_drawoff, temp_average_drawoff
+        # for pipework loss and internal gains calculations
 
     def additional_energy_input(self, heat_source, energy_input):
         if energy_input == 0.0:
@@ -727,7 +829,6 @@ class StorageTank:
                 break
 
         heater_layer = int(heat_source_data[0] *self.__NB_VOL)
-        thermostat_layer = int(heat_source_data[1] *self.__NB_VOL)
 
         Q_x_in_n = [0] * self.__NB_VOL
         Q_x_in_n[heater_layer] = energy_input
