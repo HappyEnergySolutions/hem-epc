@@ -157,7 +157,7 @@ class Project:
                 electric_battery = ElectricBattery(
                     data['ElectricBattery']['capacity'],
                     data['ElectricBattery']['charge_discharge_efficiency'],
-                ),
+                )
             else:
                 electric_battery = None
             self.__energy_supplies[name] = EnergySupply(
