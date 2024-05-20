@@ -861,34 +861,23 @@ class Project:
             heat_source_type = data['type']
             if heat_source_type == 'HeatPump':
                 if SourceType.is_exhaust_air(data['source_type']):
-<<<<<<< HEAD
-                    # Check that ventilation system is compatible with exhaust air HP
-                    if type(self.__ventilation) \
-                    not in (MechnicalVentilationHeatRecovery, WholeHouseExtractVentilation):
-                        sys.exit('Exhaust air heat pump requires ventilation to be MVHR or WHEV.')
-                    throughput_exhaust_air \
-                        = air_change_rate_to_flow_rate(air_change_rate_req, self.__total_volume) \
-                        * units.litres_per_cubic_metre
-                    # Record heat source as potentially requiring overventilation
-                    self.__heat_source_wet_names_requiring_overvent.append(name)
-                    # Only pass in proj_obj into HeatPump class for exhaust air hps
-                    proj_obj = self
-=======
                     # Check that ventilation system exists and  is compatible with exhaust air HP
-                    if self.__mech_vents_dict.get(data['MechanicalVentilation']) is not None:
-                        if self.__mech_vents_dict.get(data['MechanicalVentilation']).vent_type == 'Intermittent MEV':
-                            sys.exit('Exhaust air heat pump requires ventilation to be MVHR or WHEV.')
-                        else:
-                            throughput_exhaust_air = \
-                                self.__mech_vents_dict.get(data['MechanicalVentilation']).design_outdoor_air_flow_rate_m3_h
-                            # Record heat source as potentially requiring overventilation
-                            self.__heat_source_wet_names_requiring_overvent.append(name)
+                    if self.__mech_vents_dict is not None:
+                        for mech_vent in self.__mech_vents_dict.values():
+                            if mech_vent.vent_type == 'Intermittent MEV':
+                                sys.exit('Exhaust air heat pump requires ventilation to be MVHR or WHEV.')
+                                proj_obj = None
+                            else:
+                                throughput_exhaust_air = \
+                                    mech_vent.design_outdoor_air_flow_rate_m3_h
+                                # Record heat source as potentially requiring overventilation
+                                self.__heat_source_wet_names_requiring_overvent.append(name)
+                                # Only pass in proj_obj into HeatPump class for exhaust air hps
+                                proj_obj = self
                     else:
-                        sys.exit('Ventilation object does not exist')                
->>>>>>> branch 'main' of https://BreGroup@dev.azure.com/BreGroup/SAP%2011/_git/SAP%2011
+                        sys.exit('Ventilation object does not exist')
                 else:
                     throughput_exhaust_air = None
-                    proj_obj =  None
 
                 if SourceType.from_string(data['source_type']) == SourceType.HEAT_NETWORK:
                     energy_supply_HN = self.__energy_supplies[data['EnergySupply_heat_network']]
