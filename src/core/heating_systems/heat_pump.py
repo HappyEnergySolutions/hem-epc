@@ -1322,8 +1322,8 @@ class HeatPump:
         if self.__source_type == SourceType.EXHAUST_AIR_MIXED:
             self.__eahp_mixed_max_temp = hp_dict['eahp_mixed_max_temp']
             self.__eahp_mixed_min_temp = hp_dict['eahp_mixed_min_temp']
-            self.__ext_air_ratio_list = [test_data['ext_air_ratio'] for test_data in hp_dict['test_data']]
-            self.__ext_air_ratio = sum(self.__ext_air_ratio_list) / len(self.__ext_air_ratio_list)
+            ext_air_ratio_list = [test_data['ext_air_ratio'] for test_data in hp_dict['test_data']]
+            self.__ext_air_ratio = sum(ext_air_ratio_list) / len(ext_air_ratio_list)
 
         if self.__modulating_ctrl:
             if self.__sink_type == SinkType.AIR:
