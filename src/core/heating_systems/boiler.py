@@ -561,6 +561,9 @@ class Boiler:
         # where c5 = 4.0, c6 = -0.4 and Pn is the current boiler power
         standing_loss = (4.0 * (current_boiler_power)** - 0.4) / 100.0 
 
+        #use weather temperature at timestep
+        outside_temp = self.__external_conditions.air_temp()
+
         # A boiler’s efficiency reduces when installed outside due to an increase in case heat loss.
         # The following adjustment is made when the boiler is located outside 
         # (when installed inside no adjustment is necessary so location_adjustment=0)
@@ -630,8 +633,7 @@ class Boiler:
         timestep = self.__simulation_time.timestep()
         time_available = timestep - self.__total_time_running_current_timestep
 
-        #use weather temperature at timestep
-        outside_temp = self.__external_conditions.air_temp()
+
         # If there is no demand on the boiler or no remaining time then no energy should be provided
         if energy_output_required == 0.0 or time_available == 0.0:
             energy_output_provided = 0.0
