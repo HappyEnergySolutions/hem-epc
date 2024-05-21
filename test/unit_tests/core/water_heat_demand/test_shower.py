@@ -32,7 +32,7 @@ class TestMixerShower(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertEqual(
-                    self.mixershower.hot_water_demand(40.0, 5.0),
+                    self.mixershower.hot_water_demand(40.0, 52.0, 5.0)[0],
                     [24.7, 24.54081632653061, 24.375][t_idx],
                     "incorrect volume of hot water returned"
                     )
@@ -55,14 +55,14 @@ class TestInstantElecShower(unittest.TestCase):
         """
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                demand = self.instantelecshower.hot_water_demand(40.0, ((t_idx+1)*6))
+                demand = self.instantelecshower.hot_water_demand(40.0, 52.0, ((t_idx+1)*6))[0]
                 self.assertEqual(
                     self.energysupply.results_by_end_user()["shower"][t_idx],
                     [5.0, 10.0, 15.0][t_idx],
                     "correct electricity demand not returned"
                     )
                 self.assertEqual(
-                    self.instantelecshower.hot_water_demand(40.0, ((t_idx+1)*6)),
+                    self.instantelecshower.hot_water_demand(40.0, 52.0, ((t_idx+1)*6))[0],
                     [86.04206500956023, 175.59605103991885, 268.8814531548757][t_idx],
                     "correct hot water demand not returned"
                     )

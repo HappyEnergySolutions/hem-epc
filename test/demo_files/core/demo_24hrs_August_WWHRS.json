@@ -205,33 +205,57 @@
 			"Control": "main__hw timer__converted_from_OnOffTimeControl"
 		}
 	},
-	"Ventilation": {
-		"type": "WHEV",
-		"req_ach": 0.5,
-		"SFP": 1.5,
-		"EnergySupply": "mains elec"
-	},
-	
 	"General": {
 	    "storeys_in_building": 1,
 	    "build_type": "house"
 	},
 	
-	"Infiltration": {
-		"shelter": "normal",
-		"test_result": 4.0,
-		"test_type": "4Pa",
-		"env_area": 105.0,
-		"sheltered_sides": 1,
-		"open_chimneys": 1,
-		"open_flues": 1,
-		"closed_fire": 2,
-		"flues_d": 1,
-		"flues_e": 1,
-		"blocked_chimneys": 1,
-		"extract_fans": 2,
-		"passive_vents": 2,
-		"gas_fires": 1
+	"InfiltrationVentilation": {
+		"cross_vent_factor": true,
+		"shield_class": "Normal",
+		"terrain_class": "Country",
+		"altitude": 30,
+		"Vents": {
+			"vent1": {
+				"mid_height_air_flow_path": 1.5,
+				"area_cm2": 100,
+				"pressure_difference_ref": 20,
+				"orientation360": 180,
+				"pitch": 60
+			}
+		},
+		"Leaks" : {
+			"ventilation_zone_height" : 6,
+			"test_pressure": 50,
+			"test_result": 1.2,
+			"area_roof": 100,
+			"area_facades":50,
+			"env_area":220
+		},
+		"MechanicalVentilation": {
+			"mechvent1":{
+				"sup_air_flw_ctrl": "ODA",
+				"sup_air_temp_ctrl": "CONST",
+				"design_zone_cooling_covered_by_mech_vent": 3.4,
+				"design_zone_heating_covered_by_mech_vent": 1,
+				"vent_type": "Centralised continuous MEV",
+				"SFP":1.5,
+				"EnergySupply": "mains elec",
+				"design_outdoor_air_flow_rate": 80
+			}
+		},
+		"PDUs": {
+		},
+		"Cowls": {
+		},
+		"CombustionAppliances":{
+			"Fireplace":{
+				"supply_situation":"room_air",
+				"exhaust_situation": "into_separate_duct",
+				"fuel_type": "wood",
+				"appliance_type": "open_fireplace"
+			}
+		}
 	},
 	"Zone": {
 		"zone 1": {
@@ -302,6 +326,14 @@
 					"base_height": 1,
 					"height": 1.25,
 					"width": 4,
+					"free_area_height": 1.6,
+					"mid_height": 1.5,
+					"max_window_open_area": 3,
+					"window_part_list": [
+						{
+						"mid_height_air_flow_path":1.5
+						}
+					],
 					"shading": [
 						{"type": "overhang", "depth": 0.5, "distance": 0.5},
 						{"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
@@ -361,7 +393,8 @@
 			"width":1,
 			"EnergySupply": "mains elec",
 			"shading": [],
-			"inverter_peak_power": 2
+			"inverter_peak_power": 2,
+			"is_inside": false
 		}
 	}
 }

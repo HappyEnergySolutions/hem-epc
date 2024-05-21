@@ -15,7 +15,8 @@ class PointOfUse:
             efficiency,
             energy_supply_conn,
             simulation_time,
-            cold_feed
+            cold_feed,
+            temp_hot_water
             ):
         """ Construct an InstantElecHeater object
 
@@ -29,14 +30,22 @@ class PointOfUse:
         self.__energy_supply_conn = energy_supply_conn
         self.__simulation_time    = simulation_time
         self.__cold_feed          = cold_feed
+        self.__temp_hot_water     = temp_hot_water
 
     def get_cold_water_source(self):
         return self.__cold_feed
 
-    def demand_hot_water(self, volume_demanded):
-        demand_temp = 52
+    def get_temp_hot_water(self):
+        return self.__temp_hot_water
+
+    def demand_hot_water(self, volume_demanded_target):
+        demand_temp = self.__temp_hot_water
         # TODO set required temperature rather than hard coding - also elsewhere in the code
-        
+        if 'temp_hot_water' in volume_demanded_target:
+            volume_demanded = volume_demanded_target['temp_hot_water']['warm_vol']
+        else:
+            volume_demanded = 0.0
+
         water_energy_demand = misc.water_demand_to_kWh(volume_demanded, demand_temp, self.__cold_feed.temperature())
         
         energy_used = self.demand_energy(water_energy_demand)

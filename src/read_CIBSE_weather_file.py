@@ -12,6 +12,7 @@ COLUMN_LONGITUDE = 3
 COLUMN_LATITUDE = 1
 COLUMN_AIR_TEMP = 6 # dry bulb temp in degrees
 COLUMN_WIND_SPEED = 11 # in knots
+COLUMN_WIND_DIRECTION = 10 # in degrees
 COLUMN_GHI_RAD = 12 # global irradiation (horizantal plane) in Wh/m2
 #COLUMN_DNI_RAD = # direct beam normal irradiation in Wh/m2 NOT IN FILE
 #COLUMN_DIR_RAD = # direct beam (horizontal plane) irradiation in Wh/m2 NOT IN FILE
@@ -22,6 +23,7 @@ def CIBSE_weather_data_to_dict(weather_file):
     """ Read in weather file, return dictionary"""
     air_temperatures = []
     wind_speeds = []
+    wind_directions = []
     diff_hor_rad = []
     dir_beam_rad = []
     ground_solar_reflc = []
@@ -36,6 +38,7 @@ def CIBSE_weather_data_to_dict(weather_file):
             elif line_count >= 32:
                 air_temperatures.append(float(row[COLUMN_AIR_TEMP]))
                 wind_speeds.append(float(row[COLUMN_WIND_SPEED]) / units.knots_per_m_per_sec)
+                wind_directions.append(float(row[COLUMN_WIND_DIRECTION])) #CHECK ORDER
                 #no DNI direct irradiation in file need to extract from global and diffuse values
                 global_horiz_irr = float(row[COLUMN_GHI_RAD])
                 diffuse_horiz_irr = float(row[COLUMN_DIF_RAD])
@@ -47,6 +50,7 @@ def CIBSE_weather_data_to_dict(weather_file):
     external_conditions = {
         "air_temperatures": air_temperatures,
         "wind_speeds": wind_speeds,
+        "wind_directions": wind_directions,
         "diffuse_horizontal_radiation": diff_hor_rad,
         "direct_beam_radiation": dir_beam_rad,
         "solar_reflectivity_of_ground": ground_solar_reflc,
