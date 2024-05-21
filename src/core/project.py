@@ -882,6 +882,28 @@ class Project:
                 else:
                     energy_supply_HN = None
 
+
+                if 'boiler' in data:
+                    energy_supply_boiler = self.__energy_supplies[data['boiler']['EnergySupply']]
+                    energy_supply_aux_boiler = self.__energy_supplies[data['boiler']['EnergySupply_aux']]
+                    energy_supply_conn_aux_boiler = energy_supply_aux_boiler.connection('Boiler_auxiliary: ' + name)
+                    boiler = Boiler(
+                        data['boiler'],
+                        energy_supply_boiler,
+                        energy_supply_conn_aux_boiler,
+                        self.__simtime,
+                        self.__external_conditions,
+                        )
+
+                    if 'cost_schedule_hybrid'in data['boiler']:
+                        cost_schedule_hybrid_hp = data['boiler']['cost_schedule_hybrid']
+                    else:
+                        cost_schedule_hybrid_hp = None
+
+                    self.__timestep_end_calcs.append(boiler)
+                else:
+                    cost_schedule_hybrid_hp = None
+                    boiler = None
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 energy_supply_conn_name_auxiliary = 'HeatPump_auxiliary: ' + name
                 heat_source = HeatPump(
@@ -892,7 +914,9 @@ class Project:
                     self.__external_conditions,
                     throughput_exhaust_air,
                     energy_supply_HN,
-                    self.__detailed_output_heating_cooling
+                    self.__detailed_output_heating_cooling,
+                    boiler,
+                    cost_schedule_hybrid_hp
                     )
                 self.__timestep_end_calcs.append(heat_source)
             elif heat_source_type == 'Boiler':
@@ -1025,7 +1049,6 @@ class Project:
                         )
                 elif isinstance(heat_source_wet, Boiler):
                     heat_source = heat_source_wet.create_service_hot_water_regular(
-                        data,
                         energy_supply_conn_name,
                         temp_setpoint,
                         cold_water_source,

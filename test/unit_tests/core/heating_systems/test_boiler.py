@@ -359,18 +359,17 @@ class TestBoilerServiceWaterRegular(unittest.TestCase):
             extcond
             )
         self.boiler._Boiler__create_service_connection("boiler_test")
-
+        temp_hot_water = 60
         coldwatertemps = [1.0, 1.2]
         coldfeed = ColdWaterSource(coldwatertemps, self.simtime, 0, 1)
         return_temp = 60
         self.boiler_service_water = BoilerServiceWaterRegular(
             self.boiler,
-            boilerservicewaterregular_dict,
             "boiler_test",
-            return_temp,
+            temp_hot_water,
             coldfeed,
-            return_temp,
-            self.simtime)
+            self.simtime
+            )
 
     def test_boiler_service_water(self):
         """ Test that Regular Boiler object returns correct hot water energy demand """
