@@ -1583,7 +1583,7 @@ class HeatPump:
             elif isinstance(hybrid_boiler_service, BoilerServiceSpace):
                 energy_output_max = hybrid_boiler_service.energy_output_max(temp_output, temp_return_feed)
             
-            if time_available == 0:
+            if time_available <= 0:
                 power_output_max = 0
             else:
                 power_output_max = energy_output_max / time_available

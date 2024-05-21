@@ -377,6 +377,8 @@ class Boiler:
         # boiler properties
         self.__boiler_location = boiler_dict["boiler_location"]
         self.__min_modulation_load = boiler_dict["modulation_load"]
+        if self.__min_modulation_load > 1:
+            sys.exit('Minimum modulation ratio cannot be greater than 1')
         self.__boiler_power = boiler_dict["rated_power"]
         full_load_gross = boiler_dict["efficiency_full_load"]
         part_load_gross = boiler_dict["efficiency_part_load"]
@@ -526,8 +528,10 @@ class Boiler:
     def __calc_current_boiler_power(self, energy_output_provided):
     
         time_available = self.__simulation_time.timestep() - self.__total_time_running_current_timestep
+        if time_available <= 0:
+            return 0.0
 
-        min_power = self.__boiler_power * self.__min_modulation_load if self.__min_modulation_load < 1 else self.__boiler_power
+        min_power = self.__boiler_power * self.__min_modulation_load
 
         current_boiler_power = max(energy_output_provided / time_available , min_power)
 
