@@ -985,15 +985,17 @@ class Project:
                             cold_water_source = self.__wwhrs[wwhrs_name]
 
                 if 'primary_pipework' in data:
-                    primary_pipework = data['primary_pipework']
-                    primary_pipework['internal_diameter'] \
-                        = primary_pipework['internal_diameter_mm'] / units.mm_per_m
-                    primary_pipework['external_diameter'] \
-                        = primary_pipework['external_diameter_mm'] / units.mm_per_m
-                    primary_pipework['insulation_thickness'] \
-                        = primary_pipework['insulation_thickness_mm'] / units.mm_per_m
+                    primary_pipework_lst = data['primary_pipework']
+                    primary_pipework = []
+                    for pipework_data in primary_pipework_lst:
+                        pipework_data['internal_diameter'] \
+                            = pipework_data['internal_diameter_mm'] / units.mm_per_m
+                        pipework_data['external_diameter'] \
+                            = pipework_data['external_diameter_mm'] / units.mm_per_m
+                        pipework_data['insulation_thickness'] \
+                            = pipework_data['insulation_thickness_mm'] / units.mm_per_m
                 else:
-                    primary_pipework = None
+                    primary_pipework_lst = []
 
                 heat_source_dict= {}
                 heat_source_names_dict = {}
@@ -1022,7 +1024,9 @@ class Project:
                     cold_water_source,
                     self.__simtime,
                     heat_source_dict,
-                    primary_pipework,
+                    self,
+                    self.__external_conditions,
+                    primary_pipework_lst,
                     energy_supply_unmet_demand.connection(name),
                     ctrl_hold_at_setpnt,
                     )

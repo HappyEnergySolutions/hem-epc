@@ -8,7 +8,7 @@ This module contains the hot water demand calculations.
 import sys
 
 # Local imports
-from core.pipework import Pipework_Simple
+from core.pipework import Pipework_Simple, Location
 import core.units as units
 import core.water_heat_demand.misc as misc
 from core.water_heat_demand.shower import MixerShower, InstantElecShower
@@ -23,7 +23,7 @@ class DHWDemand:
             showers_dict,
             baths_dict,
             other_hw_users_dict,
-            hw_pipework_dict,
+            hw_pipework_list,
             cold_water_sources,
             wwhrs,
             energy_supplies,
@@ -97,23 +97,23 @@ class DHWDemand:
         total_no_of_hot_water_tapping_points = \
             no_of_showers + len(self.__baths.keys()) + len(self.__other_hw_users.keys())
 
-        def dict_to_water_distribution_system(name, data):
-            # go through internal then external distribution system
-
+        def dict_to_water_distribution_system(data: dict):
             # Calculate average length of pipework between HW system and tapping point
             length_average = data["length"] / total_no_of_hot_water_tapping_points
-
             pipework = Pipework_Simple(
+                Location.from_string(data["location"]),
                 data["internal_diameter_mm"] / units.mm_per_m,
                 length_average,
                 "water",
-                )
+            )
 
             return(pipework)
 
-        self.__hw_distribution_pipework = {}
-        for name, data in hw_pipework_dict.items():
-            self.__hw_distribution_pipework[name] = dict_to_water_distribution_system(name, data)
+        self.__hw_distribution_pipework = []
+
+        for data in hw_pipework_list:
+            pipework = dict_to_water_distribution_system(data)
+            self.__hw_distribution_pipework.append(pipework)
 
     def hot_water_demand(self, t_idx):
         """ Calculate the hot water demand for the current timestep
@@ -207,11 +207,8 @@ class DHWDemand:
 
         hw_vol_at_tapping_points = hw_demand_vol + vol_hot_water_equiv_elec_shower
 
-        if self.__hw_distribution_pipework:
-            vol_hot_water_left_in_pipework \
-                = self.__hw_distribution_pipework['internal'].volume_litres() \
-                + self.__hw_distribution_pipework['external'].volume_litres()
-            hw_demand_vol += all_events * vol_hot_water_left_in_pipework
+        for pipework in self.__hw_distribution_pipework:
+            hw_demand_vol += all_events * pipework.volume_litres()
 
         # Return:
         # - litres hot water per timestep (demand on hw system)
@@ -240,18 +237,29 @@ class DHWDemand:
             # Return heat loss in kWh for the timestep
             return 0.0, 0.0
 
+        cool_down_loss_internal = 0
+        cool_down_loss_external = 0
+
+        for pipework in self.__hw_distribution_pipework:
+            if pipework.get_location() == Location.INTERNAL:
+                cool_down_loss_internal += pipework.cool_down_loss(
+                    demand_water_temperature,
+                    internal_air_temperature
+                    )
+            elif pipework.get_location() == Location.EXTERNAL:
+                cool_down_loss_external += pipework.cool_down_loss(
+                    demand_water_temperature,
+                    external_air_temperature
+                    )
+            else:
+                #fallback else block with a failed exception
+                raise ValueError(f"Unexpected location value: {pipework._Pipework_Simple__location}")
+
         pipework_heat_loss_internal \
-            = no_of_hw_events \
-            * self.__hw_distribution_pipework["internal"].cool_down_loss(
-                demand_water_temperature,
-                internal_air_temperature
-                )
+            = no_of_hw_events * cool_down_loss_internal
+
         pipework_heat_loss_external \
-            = no_of_hw_events \
-            * self.__hw_distribution_pipework["external"].cool_down_loss(
-                demand_water_temperature,
-                external_air_temperature,
-                )
+            = no_of_hw_events * cool_down_loss_external
 
         # Return heat loss in kWh for the timestep
         return pipework_heat_loss_internal, pipework_heat_loss_external
