@@ -24,7 +24,7 @@ from core.energy_supply.energy_supply import EnergySupply
 from core.energy_supply.elec_battery import ElectricBattery
 from core.energy_supply.pv import PhotovoltaicSystem
 from core.heating_systems.emitters import Emitters
-from core.heating_systems.heat_pump import HeatPump, HeatPump_HWOnly, SourceType, BufferTank
+from core.heating_systems.heat_pump import HeatPump, HeatPump_HWOnly, SourceType
 from core.heating_systems.storage_tank import \
     ImmersionHeater, SolarThermalSystem, StorageTank, PVDiverter
 from core.heating_systems.instant_elec_heater import InstantElecHeater
@@ -885,35 +885,19 @@ class Project:
 
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 energy_supply_conn_name_auxiliary = 'HeatPump_auxiliary: ' + name
-                if 'BufferTank' in data :
-                    heat_source = HeatPump(
-                        data,
-                        energy_supply,
-                        energy_supply_conn_name_auxiliary,
-                        self.__simtime,
-                        self.__external_conditions,
-                        throughput_exhaust_air,
-                        energy_supply_HN,
-                        self.__detailed_output_heating_cooling,
-                        BufferTank (
-                            data['BufferTank']['volume'],
-                            data['BufferTank']['secondary_pump_rated_power'],
-                            data['BufferTank']['secondary_pump_max_flow_rate']
-                            )
-                        )
-                    self.__heat_sources_wet_with_buffer_tank.append(name)
-                else:
-                    heat_source = HeatPump(
-                        data,
-                        energy_supply,
-                        energy_supply_conn_name_auxiliary,
-                        self.__simtime,
-                        self.__external_conditions,
-                        throughput_exhaust_air,
-                        energy_supply_HN,
-                        self.__detailed_output_heating_cooling
-                        )
+                heat_source = HeatPump(
+                    data,
+                    energy_supply,
+                    energy_supply_conn_name_auxiliary,
+                    self.__simtime,
+                    self.__external_conditions,
+                    throughput_exhaust_air,
+                    energy_supply_HN,
+                    self.__detailed_output_heating_cooling
+                    )
                 self.__timestep_end_calcs.append(heat_source)
+                if 'BufferTank' in data :
+                    self.__heat_sources_wet_with_buffer_tank.append(name)
             elif heat_source_type == 'Boiler':
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 energy_supply_aux = self.__energy_supplies[data['EnergySupply_aux']]

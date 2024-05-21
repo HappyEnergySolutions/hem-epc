@@ -204,7 +204,7 @@
 			"power_max_backup": 3.0,
 			"BufferTank": {
 				"volume": 50,
-				"secondary_pump_rated_power": 60,
+				"secondary_pump_rated_power": 0.060,
 				"secondary_pump_max_flow_rate": 20.0
 			},
 			"test_data": [

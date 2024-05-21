@@ -146,10 +146,9 @@ class Emitters:
         # Adjustment of flow_temp due to buffer tank
         if self.__with_buffer_tank:
             flow_temp_adj = self.__heat_source.buffer_tank_flow_temp_adj(self.__temp_diff_emit_dsgn)
-            pump_energy = self.__heat_source.buffer_tank_pump_energy_kwh(self.__temp_diff_emit_dsgn)
             flow_temp += flow_temp_adj 
-            print("Flow temp adj: ",flow_temp_adj)
-            print("Pump energy: ",pump_energy)
+            # print("Flow temp adj: ",flow_temp_adj)
+            # print("Pump energy: ",pump_energy)
 
         return_temp = flow_temp * 6.0 / 7.0
         if flow_temp >= 70.0:
