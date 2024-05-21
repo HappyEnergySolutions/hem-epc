@@ -1154,12 +1154,15 @@ def add_solar_PV(project_dict, is_notA, is_FEE, TFA):
                 "EnergySupply": energysupplyname_electricity,
                 "orientation360": 180,
                 "peak_power": peak_kW,
+                "inverter_peak_power": peak_kW,
+                "is_inside": False,
                 "pitch": 45,
                 "type": "PhotovoltaicSystem",
                 "ventilation_strategy": "moderately_ventilated",
                 "base_height": base_height_pv,
                 "height":PV_height,
-                "width":PV_width
+                "width":PV_width,
+                "shading": [],
                 }
             }
 
