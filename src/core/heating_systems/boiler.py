@@ -655,7 +655,7 @@ class Boiler:
         time_available = self.__time_available(time_elapsed_hp)
         
         # If there is no demand on the boiler or no remaining time then no energy should be provided
-        if energy_output_required == 0.0 or time_available == 0.0:
+        if energy_output_required <= 0.0 or time_available <= 0.0:
             energy_output_provided = 0.0
             fuel_demand = 0.0
             self.__energy_supply_connections[service_name].demand_energy(fuel_demand)
