@@ -1329,8 +1329,9 @@ class HeatPump:
             self.__eahp_mixed_max_temp = hp_dict['eahp_mixed_max_temp']
             self.__eahp_mixed_min_temp = hp_dict['eahp_mixed_min_temp']
             ext_air_ratio_list = [test_data['ext_air_ratio'] for test_data in hp_dict['test_data']]
-            same_ext_air_ratio = len(set(ext_air_ratio_list)) == 1 \
-                or sys.exit('Error: More than one unique external air ratio entered.')
+            same_ext_air_ratio = len(set(ext_air_ratio_list))
+            if same_ext_air_ratio > 1:
+                sys.exit('Error: More than one unique external air ratio entered.')
             self.__ext_air_ratio = sum(ext_air_ratio_list) / len(ext_air_ratio_list)
 
         if self.__modulating_ctrl:
