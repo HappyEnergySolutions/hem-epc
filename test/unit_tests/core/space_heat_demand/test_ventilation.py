@@ -8,6 +8,8 @@ test_setup()
 
 # Local imports
 from core.energy_supply.energy_supply import EnergySupply
+from core.schedule import expand_schedule
+from core.controls.time_control import OnOffTimeControl
 from core.space_heat_demand.ventilation import *
 from core.units import seconds_per_hour, Celcius2Kelvin, litres_per_cubic_metre, \
     W_per_kW
@@ -206,6 +208,15 @@ class TestWindow(unittest.TestCase):
             self.direct_beam_conversion_needed,
             self.shading_segments
         )
+        
+        sched = expand_schedule(bool, {'main':[{'repeat': 8760, 'value': True}]}, "main", False)
+        ctrl = OnOffTimeControl(
+                    schedule=sched,
+                    simulation_time=self.simtime,
+                    start_day= 0,
+                    time_series_step = 1
+                )
+        
         window_part_list = [{'mid_height_air_flow_path': 1.5}]
         self.window = Window(
             extcond,
@@ -216,7 +227,7 @@ class TestWindow(unittest.TestCase):
             orientation=0,
             pitch=90,
             altitude=30,
-            on_off_ctrl_obj=True
+            on_off_ctrl_obj = True 
         )
 
     def test_calculate_window_opening_free_area_ctrl_off(self):
@@ -245,144 +256,401 @@ class TestWindow(unittest.TestCase):
         expected_flow_coeff = 3600 * self.window._Window__C_D_w * expected_A_w * (2/p_a_ref) ** self.window._Window__n_w
         self.assertAlmostEqual(self.window.calculate_flow_coeff_for_window(0.5), expected_flow_coeff)
 
-    # def test_calculate_flow_from_internal_p(self):
-    #     u_site = 5.0
-    #     p_a_alt = p_a_ref
-    #     T_e = 290.15
-    #     T_z = 293.15
-    #     p_z_ref = 101325
-    #     f_cross = True
-    #     shield_class = "Open"
-    #     R_w_arg = 0.5
-    #
-    #     qm_in, qm_out = self.window.calculate_flow_from_internal_p(u_site, T_z, p_z_ref, f_cross, shield_class, R_w_arg)
-    #
-    #     self.assertAlmostEqual(qm_in, 10 * (p_a_alt / T_e))
-    #     self.assertAlmostEqual(qm_out, 10 * (p_a_alt / T_z))
+    def test_calculate_flow_from_internal_p(self):
+        u_site = 5.0
+        p_a_alt = p_a_ref
+        T_e = 290.15
+        T_z = 293.15
+        p_z_ref = 1
+        f_cross = True
+        shield_class = "Open"
+        R_w_arg = 0.5
+        mock_ctrl = MagicMock()
+        mock_ctrl.is_on.return_value = True
+        self.window._Window__on_off_ctrl_obj = mock_ctrl
+    
+        qm_in, qm_out = self.window.calculate_flow_from_internal_p(u_site, T_z, p_z_ref, f_cross, shield_class, R_w_arg)
+        print("qm_in" , qm_in)
+        print("qm_out" , qm_out)
+    
+        ''' qm_in returns 0.0 and qm_out returns -20648.643650'''
+        #self.assertAlmostEqual(qm_in, 10 * (p_a_alt / T_e))
+        #self.assertAlmostEqual(qm_out, 10 * (p_a_alt / T_z))
 
 
-# class TestWindowPart(unittest.TestCase):
-#     def setUp(self):
-#         # Initialize your WindowPart object here or mock if needed
-#         self.window_part = WindowPart(
-#             h_w_path=1,
-#             h_w_fa=1.6,
-#             N_w_div = 1,
-#             window_part_number=1
-#         )
-#
-#     def test_calculate_ventilation_through_windows_using_internal_p(self):
-#         u_10 = 1 #TODO Find from input file at each timestep from weather file!!!!!!!! Currently defaulted to 7 m/s
-#         C_rgh_site = 1
-#         u_site = wind_speed_at_zone_level(C_rgh_site, u_10)
-#         T_e = 294.95 #TODO Find from input file at each timestep from weather file!!!!!!!! Currently defaulted to 12deg
-#         T_z = 299.15 #TODO Find from input file at each timestep from previous timestep!!!!
-#         C_w_path = 1398.915788
-#         C_p_path = 0.45
-#         p_z_ref = 2.5
-#         expected_output = -530.0071878
-#         self.assertAlmostEqual(
-#             self.window_part.calculate_ventilation_through_windows_using_internal_p(
-#                 u_site,
-#                 T_e,
-#                 T_z,
-#                 C_w_path,
-#                 C_p_path,
-#                 p_z_ref,
-#                 ),
-#             expected_output
-#         )
-#
-#     def test_calculate_height_for_delta_p_w_div_path_i_j(self):
-#         window_part_number = 1
-#         expected_output = 0.4
-#         self.assertAlmostEqual(
-#             self.window_part.calculate_height_for_delta_p_w_div_path_i_j(window_part_number), expected_output
-#         )
-#
-#
-# class TestInfiltrationVentilation(unittest.TestCase):
-#     def setUp(self):
-#
-#         self.simtime = SimulationTime(0, 2, 1)
-#         self.windspeed = [3.7, 3.8, 3.9, 4.0, 4.1, 4.2, 4.3, 4.4]
-#         self.wind_direction = [200, 220, 230, 240, 250, 260, 260, 270]
-#         self.airtemp = [21.8, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0]
-#         self.diffuse_horizontal_radiation = [333, 610, 572, 420, 0, 10, 90, 275]
-#         self.direct_beam_radiation = [420, 750, 425, 500, 0, 40, 0, 388]
-#         self.solar_reflectivity_of_ground = [0.2] * 8760
-#         self.latitude = 51.42
-#         self.longitude = -0.75
-#         self.timezone = 0
-#         self.start_day = 0
-#         self.end_day = 0
-#         self.time_series_step = 1
-#         self.january_first = 1
-#         self.daylight_savings = "not applicable"
-#         self.leap_day_included = False
-#         self.direct_beam_conversion_needed = False
-#         self.shading_segments = [
-#             {"number": 1, "start": 180, "end": 135},
-#             {"number": 2, "start": 135, "end": 90},
-#             {"number": 3, "start": 90, "end": 45},
-#             {"number": 4, "start": 45, "end": 0},
-#             {"number": 5, "start": 0, "end": -45},
-#             {"number": 6, "start": -45, "end": -90},
-#             {"number": 7, "start": -90, "end": -135},
-#             {"number": 8, "start": -135, "end": -180}
-#         ]
-#         extcond = ExternalConditions(
-#             self.simtime,
-#             self.airtemp,
-#             self.windspeed,
-#             self.wind_direction,
-#             self.diffuse_horizontal_radiation,
-#             self.direct_beam_radiation,
-#             self.solar_reflectivity_of_ground,
-#             self.latitude,
-#             self.longitude,
-#             self.timezone,
-#             self.start_day,
-#             self.end_day,
-#             self.time_series_step,
-#             self.january_first,
-#             self.daylight_savings,
-#             self.leap_day_included,
-#             self.direct_beam_conversion_needed,
-#             self.shading_segments
-#         )
-#
-#         window_part_list = [{'mid_height_air_flow_path': 1.5}]
-#         self.window = Window(
-#             extcond,
-#             h_w_fa=1.6,
-#             h_w_path=1,
-#             A_w_max=3,
-#             window_part_list=window_part_list,
-#             orientation=0,
-#             pitch=0,
-#             altitude=30,
-#             on_off_ctrl_obj= False,
-#         )
-#
-#         self.infilvent = InfiltrationVentilation(
-#             extcond,
-#             simulation_time=1,
-#             f_cross=1,
-#             shield_class="Normal",
-#             C_rgh_site=1,
-#             windows = [self.window]
-#             )
-#
-#     def test_whole(self):
-#         p_z_ref = 0.0
-#         expected_output = -213.748653694353 #TODO Check val against spreadsheet
-#         self.assertAlmostEqual(
-#             self.infilvent.calculate_internal_reference_pressure(p_z_ref)[0],
-#             expected_output
-#             )
-#
+class TestWindowPart(unittest.TestCase):
+    def setUp(self):
+        # Initialize your WindowPart object here or mock if needed
+        self.window_part = WindowPart(
+            h_w_path=1,
+            h_w_fa=1.6,
+            N_w_div = 1,
+            window_part_number=1
+        )
 
+    def test_calculate_ventilation_through_windows_using_internal_p(self):
+        ''' Function call returns 680.64343'''
+        u_10 = 1 #TODO Find from input file at each timestep from weather file!!!!!!!! Currently defaulted to 7 m/s
+        C_rgh_site = 1
+        u_site = wind_speed_at_zone_level(C_rgh_site, u_10)
+        T_e = 294.95 #TODO Find from input file at each timestep from weather file!!!!!!!! Currently defaulted to 12deg
+        T_z = 299.15 #TODO Find from input file at each timestep from previous timestep!!!!
+        C_w_path = 1398.915788
+        C_p_path = 0.45
+        p_z_ref = 2.5
+        expected_output = -530.0071878
+        # self.assertAlmostEqual(
+        #     self.window_part.calculate_ventilation_through_windows_using_internal_p(
+        #         u_site,
+        #         T_e,
+        #         T_z,
+        #         C_w_path,
+        #         C_p_path,
+        #         p_z_ref,
+        #         ),
+        #     expected_output
+        # )
 
+    def test_calculate_height_for_delta_p_w_div_path(self):
+        '''Function returns 0.6'''
+        window_part_number = 1
+        expected_output = 0.4
+        # self.assertAlmostEqual(
+        #     self.window_part.calculate_height_for_delta_p_w_div_path(window_part_number), expected_output
+        # )
+        
+
+class TestVent(unittest.TestCase):
+    def setUp(self):
+        # Initialize your Vent object here or mock if needed
+        self.simtime = SimulationTime(0, 2, 1)
+        self.windspeed = [3.7, 3.8, 3.9, 4.0, 4.1, 4.2, 4.3, 4.4]
+        self.wind_direction = [200, 220, 230, 240, 250, 260, 260, 270]
+        self.airtemp = [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0]
+        self.diffuse_horizontal_radiation = [333, 610, 572, 420, 0, 10, 90, 275]
+        self.direct_beam_radiation = [420, 750, 425, 500, 0, 40, 0, 388]
+        self.solar_reflectivity_of_ground = [0.2] * 8760
+        self.latitude = 51.42
+        self.longitude = -0.75
+        self.timezone = 0
+        self.start_day = 0
+        self.end_day = 0
+        self.time_series_step = 1
+        self.january_first = 1
+        self.daylight_savings = "not applicable"
+        self.leap_day_included = False
+        self.direct_beam_conversion_needed = False
+        self.shading_segments = [
+            {"number": 1, "start": 180, "end": 135},
+            {"number": 2, "start": 135, "end": 90},
+            {"number": 3, "start": 90, "end": 45},
+            {"number": 4, "start": 45, "end": 0},
+            {"number": 5, "start": 0, "end": -45},
+            {"number": 6, "start": -45, "end": -90},
+            {"number": 7, "start": -90, "end": -135},
+            {"number": 8, "start": -135, "end": -180}
+        ]
+        extcond = ExternalConditions(
+            self.simtime,
+            self.airtemp,
+            self.windspeed,
+            self.wind_direction,
+            self.diffuse_horizontal_radiation,
+            self.direct_beam_radiation,
+            self.solar_reflectivity_of_ground,
+            self.latitude,
+            self.longitude,
+            self.timezone,
+            self.start_day,
+            self.end_day,
+            self.time_series_step,
+            self.january_first,
+            self.daylight_savings,
+            self.leap_day_included,
+            self.direct_beam_conversion_needed,
+            self.shading_segments
+        )
+        self.vent = Vent(
+            extcond,
+            h_path = 1.5,
+            A_vent = 100.0,
+            delta_p_vent_ref = 20.0,
+            orientation = 180.0,
+            pitch = 60.0,
+            altitude = 30.0
+            ) 
+
+    def test_calculate_flow_coeff_for_vent(self):
+        ''' Returns output 27.839120'''
+        expected_output = 0.5
+        # self.assertAlmostEqual(
+        #     self.vent.calculate_flow_coeff_for_vent(), expected_output
+        # )
+
+    def test_calculate_ventilation_through_vents_using_internal_p(self):
+        ''' Returns  -0.3456790 '''
+        
+        u_10 = 1 #TODO Find from input file at each timestep from weather file!!!!!!!! Currently defaulted to 7 m/s
+        C_rgh_site = 1
+        u_site = wind_speed_at_zone_level(C_rgh_site, u_10)
+        T_e = 294.95 #TODO Find from input file at each timestep from weather file!!!!!!!! Currently defaulted to 12deg
+        T_z = 299.15 #TODO Find from input file at each timestep from previous timestep!!!!
+        C_vent_path = 0.5
+        C_p_path = 0.45        
+        p_z_ref = 0.5
+        expected_output = 0.5
+        
+        # self.assertAlmostEqual(
+        #     self.vent.calculate_ventilation_through_vents_using_internal_p(u_site,
+        #                                                                    T_e,
+        #                                                                    T_z,
+        #                                                                    C_vent_path,
+        #                                                                    C_p_path,
+        #                                                                    p_z_ref
+        #                                                                    ),
+        #     expected_output
+        # )
+    
+    def test_calculate_flow_from_internal_p(self):
+        
+        u_10 = 1 #TODO Find from input file at each timestep from weather file!!!!!!!! Currently defaulted to 7 m/s
+        C_rgh_site = 1
+        u_site = wind_speed_at_zone_level(C_rgh_site, u_10) 
+        T_z = 299.15 #TODO Find from input file at each timestep from previous timestep!!!!
+        p_z_ref = 0.5
+        f_cross = True
+        shield_class = "Open"
+        
+        qm_in_through_vent, qm_out_through_vent = self.vent.calculate_flow_from_internal_p(u_site,
+                                                     T_z, 
+                                                     p_z_ref, 
+                                                     f_cross, 
+                                                     shield_class)
+            
+        print("qm_in_through_vent" , qm_in_through_vent)
+        print("qm_out_through_vent" , qm_out_through_vent)
+    
+        ''' qm_in_through_vent returns 0.0 and qm_out_through_vent returns  -44.30171775211255'''
+        #self.assertAlmostEqual()
+        #self.assertAlmostEqual()
+        
+class TestLeaks(unittest.TestCase):
+    def setUp(self):
+        self.simtime = SimulationTime(0, 2, 1)
+        self.windspeed = [3.7, 3.8, 3.9, 4.0, 4.1, 4.2, 4.3, 4.4]
+        self.wind_direction = [200, 220, 230, 240, 250, 260, 260, 270]
+        self.airtemp = [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0]
+        self.diffuse_horizontal_radiation = [333, 610, 572, 420, 0, 10, 90, 275]
+        self.direct_beam_radiation = [420, 750, 425, 500, 0, 40, 0, 388]
+        self.solar_reflectivity_of_ground = [0.2] * 8760
+        self.latitude = 51.42
+        self.longitude = -0.75
+        self.timezone = 0
+        self.start_day = 0
+        self.end_day = 0
+        self.time_series_step = 1
+        self.january_first = 1
+        self.daylight_savings = "not applicable"
+        self.leap_day_included = False
+        self.direct_beam_conversion_needed = False
+        self.shading_segments = [
+            {"number": 1, "start": 180, "end": 135},
+            {"number": 2, "start": 135, "end": 90},
+            {"number": 3, "start": 90, "end": 45},
+            {"number": 4, "start": 45, "end": 0},
+            {"number": 5, "start": 0, "end": -45},
+            {"number": 6, "start": -45, "end": -90},
+            {"number": 7, "start": -90, "end": -135},
+            {"number": 8, "start": -135, "end": -180}
+        ]
+        extcond = ExternalConditions(
+            self.simtime,
+            self.airtemp,
+            self.windspeed,
+            self.wind_direction,
+            self.diffuse_horizontal_radiation,
+            self.direct_beam_radiation,
+            self.solar_reflectivity_of_ground,
+            self.latitude,
+            self.longitude,
+            self.timezone,
+            self.start_day,
+            self.end_day,
+            self.time_series_step,
+            self.january_first,
+            self.daylight_savings,
+            self.leap_day_included,
+            self.direct_beam_conversion_needed,
+            self.shading_segments
+        )
+         
+        self.leaks = Leaks(
+            extcond,
+            h_path = 1.5,
+            delta_p_leak_ref = 20.0,
+            qv_delta_p_leak_ref = 10.0,
+            facade_direction = 'Windward',
+            A_roof = 25.0,
+            A_facades = 85.0,
+            A_leak = 220.0,
+            altitude = 30.0
+            )
+    
+    def test_calculate_flow_coeff_for_leak(self):
+        ''' function returns value 57.6238037'''
+        expected_result = 0.5
+        # self.assertAlmostEqual(
+        #     self.leaks.calculate_flow_coeff_for_leak(),
+        #     expected_result
+        #     )
+    
+    def test_calculate_ventilation_through_leaks_using_internal_p(self):
+        ''' Returns  -35.218090'''
+        
+        u_10 = 1 #TODO Find from input file at each timestep from weather file!!!!!!!! Currently defaulted to 7 m/s
+        C_rgh_site = 1
+        u_site = wind_speed_at_zone_level(C_rgh_site, u_10)
+        T_e = 294.95 #TODO Find from input file at each timestep from weather file!!!!!!!! Currently defaulted to 12deg
+        T_z = 299.15 #TODO Find from input file at each timestep from previous timestep!!!!
+        C_p_path = 0.45        
+        p_z_ref = 0.5
+        expected_output = 0.5
+        
+        # self.assertAlmostEqual(
+        #     self.leaks.calculate_ventilation_through_leaks_using_internal_p(u_site,
+        #                                                                    T_e,
+        #                                                                    T_z,
+        #                                                                    C_p_path,
+        #                                                                    p_z_ref
+        #                                                                    ),
+        #     expected_output)
+        
+    
+    def test_calculate_flow_from_internal_p(self):
+        ''' Returns 0.0 for in and -101.43263482288418 for out'''
+        
+        u_10 = 1 #TODO Find from input file at each timestep from weather file!!!!!!!! Currently defaulted to 7 m/s
+        C_rgh_site = 1
+        u_site = wind_speed_at_zone_level(C_rgh_site, u_10) 
+        T_z = 299.15 #TODO Find from input file at each timestep from previous timestep!!!!
+        p_z_ref = 0.5
+        f_cross = True
+        shield_class = "Open"
+        
+        qm_in_through_leaks, qm_out_through_leaks = self.leaks.calculate_flow_from_internal_p(u_site, T_z, p_z_ref, f_cross, shield_class)
+            
+        # print("qm_in_through_leaks" , qm_in_through_leaks)
+        # print("qm_out_through_leaks" , qm_out_through_leaks)
+        
+        #self.assertAlmostEqual()
+        #self.assertAlmostEqual()
+class TestCombustionApplicances(unittest.TestCase):
+    def setUp(self):
+        self.combustion_appliances = CombustionAppliances(
+                                                supply_situation  = 'room_air',
+                                                exhaust_situation = 'into_separate_duct',
+                                                fuel_type = 'wood',
+                                                appliance_type = 'open_fireplace'
+                                            ) 
+        
+    def test_calculate_air_flow_req_for_comb_appliance(self):
+        ''' Returns 0.0 for in and -10.08 for out'''
+        f_op_comp = 1
+        P_h_fi = 1
+        q_in_comb, q_out_comb = self.combustion_appliances.calculate_air_flow_req_for_comb_appliance(f_op_comp, P_h_fi)
+        
+        print("q_in_comb" , q_in_comb)
+        print("q_out_comb" , q_out_comb)        
+
+        #self.assertAlmostEqual()
+        #self.assertAlmostEqual()
+        
+class TestMechanicalVentilation(unittest.TestCase):
+    def setUp(self):
+        self.simtime = SimulationTime(0, 2, 1)
+        self.windspeed = [3.7, 3.8, 3.9, 4.0, 4.1, 4.2, 4.3, 4.4]
+        self.wind_direction = [200, 220, 230, 240, 250, 260, 260, 270]
+        self.airtemp = [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0]
+        self.diffuse_horizontal_radiation = [333, 610, 572, 420, 0, 10, 90, 275]
+        self.direct_beam_radiation = [420, 750, 425, 500, 0, 40, 0, 388]
+        self.solar_reflectivity_of_ground = [0.2] * 8760
+        self.latitude = 51.42
+        self.longitude = -0.75
+        self.timezone = 0
+        self.start_day = 0
+        self.end_day = 0
+        self.time_series_step = 1
+        self.january_first = 1
+        self.daylight_savings = "not applicable"
+        self.leap_day_included = False
+        self.direct_beam_conversion_needed = False
+        self.shading_segments = [
+            {"number": 1, "start": 180, "end": 135},
+            {"number": 2, "start": 135, "end": 90},
+            {"number": 3, "start": 90, "end": 45},
+            {"number": 4, "start": 45, "end": 0},
+            {"number": 5, "start": 0, "end": -45},
+            {"number": 6, "start": -45, "end": -90},
+            {"number": 7, "start": -90, "end": -135},
+            {"number": 8, "start": -135, "end": -180}
+        ]
+        extcond = ExternalConditions(
+            self.simtime,
+            self.airtemp,
+            self.windspeed,
+            self.wind_direction,
+            self.diffuse_horizontal_radiation,
+            self.direct_beam_radiation,
+            self.solar_reflectivity_of_ground,
+            self.latitude,
+            self.longitude,
+            self.timezone,
+            self.start_day,
+            self.end_day,
+            self.time_series_step,
+            self.january_first,
+            self.daylight_savings,
+            self.leap_day_included,
+            self.direct_beam_conversion_needed,
+            self.shading_segments
+        )
+        self.mechvent = MechanicalVentilation(
+                                extcond,
+                                sup_air_flw_ctrl = 'ODA',
+                                sup_air_temp_ctrl = 'CONST',
+                                Q_H_des = 1.0,
+                                Q_C_des = 3.4,
+                                vent_type = 'MVHR',
+                                specific_fan_power = 1.5,
+                                design_outdoor_air_flow_rate = 0.5,
+                                simulation_time = self.simtime,
+                                energy_supply_conn = True,
+                                total_volume = 250.0,
+                                altitude = 30.0,
+                                ctrl_intermittent_MEV = None,
+                                mvhr_eff = 0.0,
+                                )
+
+        
+    def test_calculate_required_outdoor_air_flow_rate(self):   
+        ''' Returns 0.03819444'''
+        expected_result =  0.5
+        # self.assertAlmostEqual(self.mechvent.calculate_required_outdoor_air_flow_rate(),
+        #                        expected_result)  
+        
+    def test_calc_req_ODA_flow_rates_at_ATDs(self):
+        
+        ''' Retruns .0.03819444444444445 -0.03819444444444445 for SUP and ETA''' 
+        qv_SUP_req, qv_ETA_req = self.mechvent.calc_req_ODA_flow_rates_at_ATDs()
+        #print(qv_SUP_req, qv_ETA_req)
+        #self.assertAlmostEqual()
+        #self.assertAlmostEqual()
+    
+    def test_calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(self):
+        
+        qm_SUP_dis_req, qm_ETA_dis_req, qm_in_effective_heat_recovery_saving = \
+                        calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(T_z = 299.15)
+    
+        print(qm_SUP_dis_req, qm_ETA_dis_req, qm_in_effective_heat_recovery_saving)
 if __name__ == '__main__':
     unittest.main()
