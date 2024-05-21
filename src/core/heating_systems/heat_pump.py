@@ -874,7 +874,8 @@ class HeatPumpServiceWater(HeatPumpService):
         temp_limit_upper -- upper operating limit for temperature, in deg C
         cold_feed -- reference to ColdWaterSource object
         control -- reference to a control object which must implement is_on() func
-        boiler_service_water_regular -- name of the service demanding energy from hybrid heat pump
+        boiler_service_water_regular -- reference to the BoilerServiceWaterRegular
+            object that is backing up or supplementing the heat pump service
         """
         super().__init__(heat_pump, service_name, control)
 
