@@ -864,8 +864,8 @@ class Project:
                     # Check that ventilation system exists and  is compatible with exhaust air HP
                     if self.__mech_vents_dict is not None:
                         for mech_vent in self.__mech_vents_dict.values():
-                            if mech_vent.vent_type == 'Intermittent MEV':
-                                sys.exit('Exhaust air heat pump requires ventilation to be MVHR or WHEV.')
+                            if mech_vent.vent_type == 'Intermittent MEV' or mech_vent.vent_type == 'Decentralised continuous MEV':
+                                sys.exit('Exhaust air heat pump does not work with Intermittent MEV or Decentralised continuous MEV.')
                             else:
                                 throughput_exhaust_air = \
                                     mech_vent.design_outdoor_air_flow_rate_m3_h
