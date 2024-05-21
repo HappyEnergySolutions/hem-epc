@@ -1579,8 +1579,8 @@ class HeatPump:
 
         if self.__backup_ctrl == BackupCtrlType.TOPUP:
             # For top up mode, the time passed to the functions
-            # should be set to zero, as the time available is independant.
-            time_elapsed_hp = 0.0
+            # should be set to None, as the time available is independant.
+            time_elapsed_hp = None
         elif self.__backup_ctrl == BackupCtrlType.SUBSTITUTE \
             or self.__backup_ctrl == BackupCtrlType.NONE: \
             time_elapsed_hp = self.__total_time_running_current_timestep
@@ -2154,8 +2154,8 @@ class HeatPump:
             
             if self.__backup_ctrl == BackupCtrlType.TOPUP:
                 # For top up mode, the time passed to the functions
-                # should be set to zero, as the time available is independant.
-                time_elapsed_hp = 0.0
+                # should be set to None, as the time available is independant.
+                time_elapsed_hp = None
             elif self.__backup_ctrl == BackupCtrlType.SUBSTITUTE \
                 or self.__backup_ctrl == BackupCtrlType.NONE: \
                 time_elapsed_hp = self.__total_time_running_current_timestep
