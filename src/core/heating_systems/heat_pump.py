@@ -1622,8 +1622,7 @@ class HeatPump:
 
         if self.__backup_ctrl == BackupCtrlType.NONE \
         or not self.__backup_heater_delay_time_elapsed():
-            power_max = power_max_HP
-            energy_max = power_max * time_available
+            energy_max = power_max_HP * time_available
         elif self.__backup_ctrl == BackupCtrlType.TOPUP:
             energy_max_backup = self.__backup_energy_output_max(
                 temp_output,
@@ -1631,7 +1630,6 @@ class HeatPump:
                 time_available,
                 hybrid_boiler_service,
                 )
-            power_max = power_max_HP
             energy_max = (power_max_HP * time_available) + energy_max_backup
         elif self.__backup_ctrl == BackupCtrlType.SUBSTITUTE:
             energy_max_backup = self.__backup_energy_output_max(
@@ -1640,7 +1638,7 @@ class HeatPump:
                 time_available,
                 hybrid_boiler_service,
                 )
-            energy_max = max(power_max * time_available, energy_max_backup)
+            energy_max = max(power_max_HP * time_available, energy_max_backup)
 
         return energy_max
 
