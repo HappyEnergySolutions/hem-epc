@@ -1599,9 +1599,7 @@ class HeatPump:
                     temp_return_feed,
                     time_elapsed_hp,
                     )
-            
-            if time_available <= 0:
-                energy_output_max = 0
+
         else:
             energy_output_max = self.__power_max_backup * time_available
 
@@ -1633,7 +1631,8 @@ class HeatPump:
                 time_available,
                 hybrid_boiler_service,
                 )
-            energy_max = (power_max_HP * time_available) + energy_max_backup
+            power_max = power_max_HP
+            energy_max = max(power_max * time_available, energy_max_backup)
         elif self.__backup_ctrl == BackupCtrlType.SUBSTITUTE:
             energy_max_backup = self.__backup_energy_output_max(
                 temp_output,
@@ -1791,16 +1790,13 @@ class HeatPump:
                 temp_return_feed,
                 hybrid_boiler_service,
                 )
-        if time_available <= 0.0:
-            power_max_backup = 0.0
-        else: 
-            power_max_backup = energy_max_backup / time_available
+
         if (   self.__backup_ctrl == BackupCtrlType.TOPUP 
            and self.__backup_heater_delay_time_elapsed()
            ) \
         or (   self.__backup_ctrl == BackupCtrlType.SUBSTITUTE
            and self.__backup_heater_delay_time_elapsed()
-           and power_max_backup > thermal_capacity_op_cond
+           and energy_max_backup > thermal_capacity_op_cond * time_available
            ):
             inadequate_capacity = energy_output_required > thermal_capacity_op_cond * timestep
         else:
@@ -1817,7 +1813,7 @@ class HeatPump:
         cost_hp = self.__cost_schedule_hp[self.__simulation_time.time_series_idx(self.__cost_schedule_start_day, self.__cost_schedule_time_series_step)]
         cost_boiler = self.__cost_schedule_boiler[self.__simulation_time.time_series_idx(self.__cost_schedule_start_day, self.__cost_schedule_time_series_step)]
 
-        if cop_op_cond / cost_hp >= boiler_eff / cost_boiler:
+        if cost_hp / cop_op_cond  <= cost_boiler / boiler_eff:
             hp_cost_effective  = True
         else:
             hp_cost_effective = False

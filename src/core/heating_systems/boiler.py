@@ -534,9 +534,8 @@ class Boiler:
                  )
         return location_adjustment
 
-    def __calc_current_boiler_power(self, energy_output_provided):
-    
-        time_available = self.__simulation_time.timestep() - self.__total_time_running_current_timestep
+    def __calc_current_boiler_power(self, energy_output_provided, time_available):
+
         if time_available <= 0:
             return 0.0
 
@@ -551,20 +550,22 @@ class Boiler:
             service_type,
             temp_return_feed,
             energy_output_required,
-            timestep
+            time_elapsed_hp,
             ):
 
-        energy_output_provided = self.__calc_energy_output_provided(energy_output_required, timestep)
+        time_available = self.__time_available(time_elapsed_hp)
+        energy_output_provided = self.__calc_energy_output_provided(energy_output_required, time_available)
 
-        current_boiler_power = self.__calc_current_boiler_power(energy_output_provided)
-
-        time_available = self.__simulation_time.timestep() - self.__total_time_running_current_timestep
+        current_boiler_power = self.__calc_current_boiler_power(energy_output_provided, time_available)
 
         # The efficiency of the boiler depends on whether it cycles on/off.
         # If this occurs, an adjustment is calculated for the calculation 
         # timestep as follows (when the boiler is firing continuously no 
         # adjustment is necessary so cycling_adjustment=0).
-        prop_of_timestep_at_min_rate = min(energy_output_required \
+        if time_available <= 0.0:
+            prop_of_timestep_at_min_rate = 0.0
+        else:
+            prop_of_timestep_at_min_rate = min(energy_output_required \
                                / (self.__boiler_power * self.__min_modulation_load * time_available)
                                ,1.0)
 
@@ -572,7 +573,10 @@ class Boiler:
         # Equation 5 in EN15316-4-1
         # fgen = (c5*(Pn)^c6)/100
         # where c5 = 4.0, c6 = -0.4 and Pn is the current boiler power
-        standing_loss = (4.0 * (current_boiler_power)** - 0.4) / 100.0 
+        if current_boiler_power == 0.0:
+            standing_loss = 0.0
+        else:
+            standing_loss = (4.0 * (current_boiler_power)** - 0.4) / 100.0 
 
         #use weather temperature at timestep
         outside_temp = self.__external_conditions.air_temp()
@@ -597,8 +601,8 @@ class Boiler:
         cycling_adjustment = 0.0
         if (0.0 < prop_of_timestep_at_min_rate < 1.0) and service_type != ServiceType.WATER_COMBI:
             cycling_adjustment = self.__cycling_adjustment(temp_return_feed, 
-                standing_loss, 
-                prop_of_timestep_at_min_rate, 
+                standing_loss,
+                prop_of_timestep_at_min_rate,
                 temp_boiler_loc)
 
         # Calculate combined cyclic and location adjustment
@@ -618,11 +622,16 @@ class Boiler:
         return blr_eff_final
 
 
-    def __calc_energy_output_provided(self, energy_output_required, timestep):
-        energy_output_max_power = self.__boiler_power * (timestep - self.__total_time_running_current_timestep)
+    def __calc_energy_output_provided(self, energy_output_required, time_available):
+        energy_output_max_power = self.__boiler_power * time_available
         energy_output_provided = min(energy_output_required, energy_output_max_power)
 
         return energy_output_provided
+
+    def __time_available(self, time_elapsed_hp = 0.0):
+        timestep = self.__simulation_time.timestep()
+        time_available = timestep - self.__total_time_running_current_timestep - time_elapsed_hp
+        return time_available
 
     def __demand_energy(
             self,
@@ -643,38 +652,36 @@ class Boiler:
         # else:
         #     energy_output_provided = 0.0
 
-
-        timestep = self.__simulation_time.timestep()
-        time_available = timestep - self.__total_time_running_current_timestep - time_elapsed_hp
-
-
+        time_available = self.__time_available(time_elapsed_hp)
+        
         # If there is no demand on the boiler or no remaining time then no energy should be provided
         if energy_output_required == 0.0 or time_available == 0.0:
             energy_output_provided = 0.0
             fuel_demand = 0.0
             self.__energy_supply_connections[service_name].demand_energy(fuel_demand)
 
-
-        
         blr_eff_final = self.calc_boiler_eff(
             service_type,
             temp_return_feed,
             energy_output_required,
-            timestep
+            time_elapsed_hp,
             )
 
-        energy_output_provided = self.__calc_energy_output_provided(energy_output_required, timestep)
-        current_boiler_power = self.__calc_current_boiler_power(energy_output_provided)
+        energy_output_provided = self.__calc_energy_output_provided(energy_output_required, time_available)
+        current_boiler_power = self.__calc_current_boiler_power(energy_output_provided, time_available)
 
         fuel_demand = energy_output_provided / blr_eff_final
 
         self.__energy_supply_connections[service_name].demand_energy(fuel_demand)
 
         # Calculate running time of Boiler
-        time_running_current_service = min(
-            energy_output_provided / current_boiler_power,
-            time_available
-            )
+        if current_boiler_power <= 0.0:
+            time_running_current_service = 0.0
+        else:
+            time_running_current_service = min(
+                energy_output_provided / current_boiler_power,
+                time_available
+                )
         self.__total_time_running_current_timestep += time_running_current_service
         
         # Save results that are needed later (in the timestep_end function)
@@ -732,8 +739,7 @@ class Boiler:
         self.__service_results = []
         
     def __energy_output_max(self, temp_output, time_elapsed_hp = 0.0):
-        timestep = self.__simulation_time.timestep()
-        time_available = timestep - self.__total_time_running_current_timestep - time_elapsed_hp
+        time_available = self.__time_available(time_elapsed_hp)
         return self.__boiler_power * time_available
     
     def effvsreturntemp(self, return_temp, offset):
