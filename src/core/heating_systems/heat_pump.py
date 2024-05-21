@@ -1569,7 +1569,7 @@ class HeatPump:
 
         return thermal_capacity_op_cond
 
-    def __backup_power_output_max(
+    def __backup_energy_output_max(
             self,
             temp_output,
             temp_return_feed,
@@ -1595,13 +1595,11 @@ class HeatPump:
                     )
             
             if time_available <= 0:
-                power_output_max = 0
-            else:
-                power_output_max = energy_output_max / time_available
+                energy_output_max = 0
         else:
-            power_output_max = self.__power_max_backup
+            energy_output_max = self.__power_max_backup * time_available
 
-        return power_output_max
+        return energy_output_max
 
     def __energy_output_max(self, temp_output, temp_return_feed, hybrid_boiler_service): 
         """ Calculate the maximum energy output of the HP, accounting for time
@@ -1621,24 +1619,25 @@ class HeatPump:
         if self.__backup_ctrl == BackupCtrlType.NONE \
         or not self.__backup_heater_delay_time_elapsed():
             power_max = power_max_HP
+            energy_max = power_max * time_available
         elif self.__backup_ctrl == BackupCtrlType.TOPUP:
-            power_max_backup = self.__backup_power_output_max(
+            energy_max_backup = self.__backup_energy_output_max(
                 temp_output,
                 temp_return_feed,
                 time_available,
                 hybrid_boiler_service,
                 )
-            power_max = power_max_HP + power_max_backup
+            energy_max = (power_max_HP * time_available) + energy_max_backup
         elif self.__backup_ctrl == BackupCtrlType.SUBSTITUTE:
-            power_max_backup = self.__backup_power_output_max(
+            energy_max_backup = self.__backup_energy_output_max(
                 temp_output,
                 temp_return_feed,
                 time_available,
                 hybrid_boiler_service,
                 )
-            power_max = max(power_max_HP, power_max_backup)
+            energy_max = (power_max_HP * time_available) + energy_max_backup
 
-        return power_max * time_available
+        return energy_max
 
     def __cop_deg_coeff_op_cond(
             self,
@@ -1780,13 +1779,16 @@ class HeatPump:
         # backup heater can provide more energy than heat pump. This assumption
         # is required to make the maximum energy output of the system
         # predictable before the demand is known.
-        power_max_backup = self.__backup_power_output_max(
+        energy_max_backup = self.__backup_energy_output_max(
                 temp_output,
                 time_available,
                 temp_return_feed,
                 hybrid_boiler_service,
                 )
-
+        if time_available <= 0.0:
+            power_max_backup = 0.0
+        else: 
+            power_max_backup = energy_max_backup / time_available
         if (   self.__backup_ctrl == BackupCtrlType.TOPUP 
            and self.__backup_heater_delay_time_elapsed()
            ) \
@@ -2031,7 +2033,7 @@ class HeatPump:
             energy_delivered_backup = 0.0
         elif self.__backup_ctrl == BackupCtrlType.TOPUP \
         or self.__backup_ctrl == BackupCtrlType.SUBSTITUTE:
-            power_max_backup = self.__backup_power_output_max(
+            energy_max_backup = self.__backup_energy_output_max(
                         temp_output,
                         temp_return_feed,
                         time_available,
@@ -2039,7 +2041,7 @@ class HeatPump:
                         )
             energy_delivered_backup = max(
                 min(
-                    power_max_backup * time_available,
+                    energy_max_backup,
                     energy_output_required - energy_delivered_HP,
                 ),
                 0.0,
