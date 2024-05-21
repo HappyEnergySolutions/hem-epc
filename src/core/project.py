@@ -866,7 +866,6 @@ class Project:
                         for mech_vent in self.__mech_vents_dict.values():
                             if mech_vent.vent_type == 'Intermittent MEV':
                                 sys.exit('Exhaust air heat pump requires ventilation to be MVHR or WHEV.')
-                                proj_obj = None
                             else:
                                 throughput_exhaust_air = \
                                     mech_vent.design_outdoor_air_flow_rate_m3_h
@@ -878,6 +877,7 @@ class Project:
                         sys.exit('Ventilation object does not exist')
                 else:
                     throughput_exhaust_air = None
+                    proj_obj = None
 
                 if SourceType.from_string(data['source_type']) == SourceType.HEAT_NETWORK:
                     energy_supply_HN = self.__energy_supplies[data['EnergySupply_heat_network']]
