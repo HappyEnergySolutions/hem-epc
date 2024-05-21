@@ -80,6 +80,35 @@ class TestExternalConditions(unittest.TestCase):
         self.windspeed.extend(wind_speed_day_Nov * 30)
         self.windspeed.extend(wind_speed_day_Dec * 31)
 
+        wind_direction_day_Jan = [300, 250, 220, 180, 150, 120, 100, 80, 60, 40, 20, 10,
+                              50, 100, 140, 190, 200, 320, 330, 340, 350, 355, 315, 5
+                           ]
+        wind_direction_day_Feb = [x - 1 for x in wind_direction_day_Jan]
+        wind_direction_day_Mar = [x - 2 for x in wind_direction_day_Jan]
+        wind_direction_day_Apr = [x - 3 for x in wind_direction_day_Jan]
+        wind_direction_day_May = [x - 4 for x in wind_direction_day_Jan]
+        wind_direction_day_Jun = [x + 1 for x in wind_direction_day_Jan]
+        wind_direction_day_Jul = [x + 2 for x in wind_direction_day_Jan]
+        wind_direction_day_Aug = [x + 3 for x in wind_direction_day_Jan]
+        wind_direction_day_Sep = [x + 4 for x in wind_direction_day_Jan]
+        wind_direction_day_Oct = [x - 5 for x in wind_direction_day_Jan]
+        wind_direction_day_Nov = [x + 5 for x in wind_direction_day_Jan]
+        wind_direction_day_Dec = [x - 0 for x in wind_direction_day_Jan]
+
+        self.wind_direction = []
+        self.wind_direction.extend(wind_direction_day_Jan * 31)
+        self.wind_direction.extend(wind_direction_day_Feb * 28)
+        self.wind_direction.extend(wind_direction_day_Mar * 31)
+        self.wind_direction.extend(wind_direction_day_Apr * 30)
+        self.wind_direction.extend(wind_direction_day_May * 31)
+        self.wind_direction.extend(wind_direction_day_Jun * 30)
+        self.wind_direction.extend(wind_direction_day_Jul * 31)
+        self.wind_direction.extend(wind_direction_day_Aug * 31)
+        self.wind_direction.extend(wind_direction_day_Sep * 30)
+        self.wind_direction.extend(wind_direction_day_Oct * 31)
+        self.wind_direction.extend(wind_direction_day_Nov * 30)
+        self.wind_direction.extend(wind_direction_day_Dec * 31)
+
         self.diffuse_horizontal_radiation = [333, 610, 572, 420, 0, 10, 90, 275]
         self.direct_beam_radiation = [420, 750, 425, 500, 0, 40, 0, 388]
 
@@ -109,6 +138,7 @@ class TestExternalConditions(unittest.TestCase):
         self.extcond = ExternalConditions(self.simtime,
                                           self.airtemp,
                                           self.windspeed,
+                                          self.wind_direction,
                                           self.diffuse_horizontal_radiation,
                                           self.direct_beam_radiation,
                                           self.solar_reflectivity_of_ground,
@@ -176,6 +206,16 @@ class TestExternalConditions(unittest.TestCase):
             msg="incorrect annual wind speed returned"
             )
 
+    def test_wind_direction(self):
+        """ Test that ExternalConditions object returns correct wind directions"""
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(
+                    self.extcond.wind_direction(),
+                    self.wind_direction[t_idx],
+                    "incorrect wind speed returned",
+                    )
+
     def test_diffuse_horizontal_radiation(self):
         """ Test that ExternalConditions object returns correct diffuse_horizontal_radiation """
         for t_idx, _, _ in self.simtime:
@@ -205,3 +245,48 @@ class TestExternalConditions(unittest.TestCase):
                     self.solar_reflectivity_of_ground[t_idx],
                     "incorrect solar_reflectivity_of_ground returned",
                     )
+                
+    def test_window_shading(self):
+        """ Test that using a reveal produces the same results as an equivalent overhang and side fins """
+        reveal_depth = 0.1
+        reveal_distance = 0.2
+        base_height = 0
+        height = 2
+        width = 2
+        tilt = 90
+        orientation = 180
+
+        # Create shading objects with reveal
+        shading_with_reveal = [{"type": "reveal", "depth": reveal_depth, "distance": reveal_distance}]
+
+        # Create shading objects with overhang and fins
+        shading_with_overhang_fin = [
+            {"type": "overhang", "depth": reveal_depth, "distance": reveal_distance},
+            {"type": "sidefinright", "depth": reveal_depth, "distance": reveal_distance},
+            {"type": "sidefinleft", "depth": reveal_depth, "distance": reveal_distance},
+        ]
+
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                # Calculate shading factors with reveal
+                shading_factor_reveal = self.extcond.shading_reduction_factor_direct_diffuse(
+                    base_height,
+                    height,
+                    width,
+                    tilt,
+                    orientation,
+                    shading_with_reveal,
+                    )
+
+                # Calculate shading factors with overhang and fins
+                shading_factor_overhang_fin = self.extcond.shading_reduction_factor_direct_diffuse(
+                    base_height,
+                    height,
+                    width,
+                    tilt,
+                    orientation,
+                    shading_with_overhang_fin,
+                    )
+
+                # Assert that shading factors are equal
+                self.assertAlmostEqual(shading_factor_reveal, shading_factor_overhang_fin, places=5)

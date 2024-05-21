@@ -94,14 +94,23 @@ class TestSchedule(unittest.TestCase):
         ]
         simulation_timestep = 0.5
         total_timesteps = 10
-        schedule = [
-            None, None, None, None, [{"start": 2, "duration": 6}, {"start": 2.1, "duration": 6}],
-            None, [{"start": 3, "duration": 6}], None, None, None
-            ]
+        schedule = {0: None, 
+                    1: None, 
+                    2: None, 
+                    3: None, 
+                    4: [{'start': 2, 'duration': 6, 'type': 'event_type', 'name': 'name'}, {'start': 2.1, 'duration': 6, 'type': 'event_type', 'name': 'name'}], 
+                    5: None, 
+                    6: [{'start': 3, 'duration': 6, 'type': 'event_type', 'name': 'name'}], 
+                    7: None, 
+                    8: None, 
+                    9: None}
         # Run the list of events through the expand_events function and check it
         # matches the event schedule expected
+        schedule_to_test = {t_idx: None for t_idx in range(total_timesteps)}
+        #schedule_to_test = expand_events(events, simulation_timestep, total_timesteps, "name", "event_type", schedule_to_test)
+        #print(schedule_to_test)
         self.assertEqual(
-            expand_events(events, simulation_timestep, total_timesteps),
+            expand_events(events, simulation_timestep, total_timesteps, "name", "event_type", schedule_to_test),
             schedule,
             "incorrect expansion of event list to schedule",
             )

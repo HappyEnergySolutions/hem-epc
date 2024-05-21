@@ -22,7 +22,7 @@ import core.units as units
 from wrappers.future_homes_standard.future_homes_standard import \
     calc_TFA, calc_nbeds, calc_N_occupants, \
     livingroom_setpoint_fhs, restofdwelling_setpoint_fhs, \
-    simtime_start, simtime_end, simtime_step, \
+    simtime_start, simtime_end, simtime_step, HW_temperature, \
     energysupplyname_electricity, \
     create_hot_water_use_pattern, create_cold_water_feed_temps
 from core.schedule import expand_events
@@ -56,11 +56,18 @@ def apply_fhs_not_preprocessing(project_dict,
     else:
         sys.exit('Error: There should be exactly one cold water type')
 
+    # Retrieve the number of bedrooms and total volume
+    bedroom_number = project_dict['NumberOfBedrooms']
+    # Loop through zones to sum up volume.
+    total_volume = 0
+    for zones, zone_data in project_dict['Zone'].items():
+        total_volume += zone_data['volume']
+
     # Determine the TFA
     TFA = calc_TFA(project_dict)
 
     edit_lighting_efficacy(project_dict)
-    edit_infiltration(project_dict,is_notA)
+    edit_infiltration(project_dict,is_notA,total_volume)
     edit_opaque_ajdZTU_elements(project_dict)
     edit_transparent_element(project_dict, TFA)
     edit_glazing_for_glazing_limit(project_dict, TFA)
@@ -84,7 +91,7 @@ def apply_fhs_not_preprocessing(project_dict,
     remove_electric_battery_if_present(project_dict)
 
     # modify ventilation
-    minimum_ach = minimum_air_change_rate(project_dict, TFA) 
+    minimum_ach = minimum_air_change_rate(project_dict, TFA,total_volume,bedroom_number) 
     edit_ventilation(project_dict, is_notA, minimum_ach)
 
     # Edit space heating system
@@ -129,7 +136,7 @@ def edit_lighting_efficacy(project_dict):
             sys.exit("missing lighting in zone "+ zone)
         project_dict["Zone"][zone]["Lighting"]["efficacy"] = lighting_efficacy
 
-def edit_infiltration(project_dict,is_notA):
+def edit_infiltration(project_dict,is_notA, total_volume):
     '''
     Apply Notional infiltration specifications
     
@@ -145,12 +152,12 @@ def edit_infiltration(project_dict,is_notA):
         test_result = 4
     else:
         test_result = 5
-    
-    #c onvert from air permeability to ach
+
+    #convert from air permeability to ach
     test_result_ach \
         = test_result \
         * project_dict['Infiltration']['env_area'] \
-        / project_dict['Infiltration']['volume']
+        / total_volume
     
     project_dict['Infiltration']['test_type'] = '50Pa'
     project_dict['Infiltration']['test_result'] = test_result_ach
@@ -680,7 +687,7 @@ def edit_heatnetwork_space_heating_distribution_system(project_dict):
 
 def edit_bath_shower_other(project_dict, cold_water_source):
     # Define Bath, Shower, and Other DHW outlet
-    project_dict['Bath'] = {
+    project_dict['HotWaterDemand']['Bath'] = {
         notional_bath_name: {
             "ColdWaterSource": cold_water_source,
             "flowrate": 12,
@@ -688,7 +695,7 @@ def edit_bath_shower_other(project_dict, cold_water_source):
         }
     }
 
-    project_dict['Shower'] = {
+    project_dict['HotWaterDemand']['Shower'] = {
         notional_shower_name: {
             "ColdWaterSource": cold_water_source,
             "flowrate": 8,
@@ -696,7 +703,7 @@ def edit_bath_shower_other(project_dict, cold_water_source):
         }
     }
 
-    project_dict['Other'] = {
+    project_dict['HotWaterDemand']['Other'] = {
         notional_other_hw_name: {
             "ColdWaterSource": cold_water_source,
             "flowrate": 6
@@ -711,9 +718,9 @@ def add_wwhrs(project_dict, cold_water_source, is_notA, is_FEE):
     # TODO Storeys in dwelling is not currently collected as an input, so use
     #      storeys in building for houses and assume 1 for flats. Note that this
     #      means that maisonettes cannot be handled at present.
-    if project_dict['Infiltration']['build_type'] == 'house':
-        storeys_in_dwelling = project_dict['Infiltration']['storeys_in_building']
-    elif project_dict['Infiltration']['build_type'] == 'flat':
+    if project_dict['General']['build_type'] == 'house':
+        storeys_in_dwelling = project_dict['General']['storeys_in_building']
+    elif project_dict['General']['build_type'] == 'flat':
         storeys_in_dwelling = 1
     else:
         sys.exit('Unrecognised building type')
@@ -791,21 +798,24 @@ def calc_daily_hw_demand(proj_dict, TFA, cold_water_source_name):
         ('Shower', notional_shower_name),
         ('Bath', notional_bath_name),
         ('Other', notional_other_hw_name),
-        )
-    event_schedules = {
-        event_type: {
-            event_name:
-            expand_events(proj_dict['Events'][event_type][event_name], sim_timestep, tot_timesteps)
-        }
-        for event_type, event_name in event_types_names_list
-    }
-
+    )
+    
+    # Initialize a single schedule dictionary
+    event_schedules = {t_idx: None for t_idx in range(tot_timesteps)}
+    
+    # Populate the event_schedules dictionary using the modified expand_events function
+    for event_type, event_name in event_types_names_list:
+        event_data = proj_dict['Events'][event_type][event_name]
+        event_schedules = expand_events(event_data, sim_timestep, tot_timesteps, event_name, event_type, event_schedules)
+        
+    #print(event_schedules)
+    
     # Create DHWDemand object
     dhw_demand = DHWDemand(
-        proj_dict['Shower'],
-        proj_dict['Bath'],
-        proj_dict['Other'],
-        proj_dict['Distribution'],
+        proj_dict['HotWaterDemand']['Shower'],
+        proj_dict['HotWaterDemand']['Bath'],
+        proj_dict['HotWaterDemand']['Other'],
+        proj_dict['HotWaterDemand']['Distribution'],
         cold_water_sources,
         wwhrs,
         None, # EnergySupply objects not needed if there are no electric showers
@@ -816,13 +826,13 @@ def calc_daily_hw_demand(proj_dict, TFA, cold_water_source_name):
     total_steps = simtime.total_steps()
     hw_energy_demand = [0.0] * total_steps
     for t_idx, _, _ in simtime:
-        hw_demand_vol, _, _, _, _ = dhw_demand.hot_water_demand(t_idx)
+        hw_demand_vol, _, _, _, _, _, _, _ = dhw_demand.hot_water_demand(t_idx, HW_temperature)
 
         # Convert from litres to kWh
         cold_water_temperature = cold_water_sources[cold_water_source_name].temperature()
         hw_energy_demand[t_idx] = water_demand_to_kWh(
             hw_demand_vol,
-            52.0, # Assumed hot water temperature. TODO Need to define/calculate this centrally.
+            HW_temperature, 
             cold_water_temperature,
             )
 
@@ -875,9 +885,9 @@ def edit_primary_pipework(project_dict, TFA):
     insulation_thermal_conductivity = 0.035
     
     # calculate maximum length
-    if project_dict['Infiltration']['build_type'] == 'flat': 
+    if project_dict['General']['build_type'] == 'flat': 
         length_max =  0.05 * TFA
-    elif project_dict['Infiltration']['build_type'] == 'house':
+    elif project_dict['General']['build_type'] == 'house':
         length_max =  0.05 * project_dict['GroundFloorArea']
     else:
         sys.exit('Unrecognised building type')
@@ -923,7 +933,7 @@ def edit_primary_pipework(project_dict, TFA):
 
 def edit_hot_water_distribution_inner(project_dict, TFA):
     # hot water dictionary
-    hot_water_distribution_inner_dict = project_dict['Distribution']['internal']
+    hot_water_distribution_inner_dict = project_dict['HotWaterDemand']['Distribution']['internal']
 
     # Defaults
     internal_diameter_mm_min = 13
@@ -931,9 +941,9 @@ def edit_hot_water_distribution_inner(project_dict, TFA):
     insulation_thickness_mm = 20
 
     # Calculate maximum length
-    if project_dict['Infiltration']['build_type'] == 'flat': 
+    if project_dict['General']['build_type'] == 'flat': 
         length_max =  0.2 * TFA
-    elif project_dict['Infiltration']['build_type'] == 'house':
+    elif project_dict['General']['build_type'] == 'house':
         length_max =  0.2 * project_dict['GroundFloorArea']
     else:
         sys.exit('Unrecognised building type')
@@ -974,7 +984,7 @@ def edit_hot_water_distribution_inner(project_dict, TFA):
 
 def remove_hot_water_distribution_external(project_dict):
     # setting the length to 0 to effectively remove external pipework
-    project_dict['Distribution']['external']['length'] = 0.0
+    project_dict['HotWaterDemand']['Distribution']['external']['length'] = 0.0
 
 def remove_pv_diverter_if_present(project_dict):
     for energy_supply_name, energy_supply in project_dict['EnergySupply'].items():
@@ -986,13 +996,9 @@ def remove_electric_battery_if_present(project_dict):
         if 'ElectricBattery' in energy_supply:
             del project_dict['EnergySupply'][energy_supply_name]['ElectricBattery']
 
-def minimum_air_change_rate(project_dict, TFA):
+def minimum_air_change_rate(project_dict, TFA,total_volume, bedroom_number):
     """ Calculate effective air change rate accoring to according to Part F 1.24 a """
     
-    # Retrieve the number of bedrooms and total volume
-    bedroom_number = project_dict['NumberOfBedrooms']
-    total_volume = project_dict['Infiltration']['volume']
-
     # minimum ventilation rates method B
     min_ventilation_rates_b = [19, 25, 31, 37, 43]
     
@@ -1068,7 +1074,7 @@ def calc_design_capacity(project_dict):
     # initialisation relies on existence of ColdWaterSource object, which has not
     # been set yet.
     project_dict_copy.pop('WWHRS', None)
-    for shower in project_dict_copy['Shower'].values():
+    for shower in project_dict_copy['HotWaterDemand']['Shower'].values():
         shower.pop('WWHRS', None)
     # Remove window opening for cooling. It is not needed in this part of the
     # calculation and initialisation relies on existing of corresponding control
@@ -1111,13 +1117,13 @@ def remove_onsite_generation_if_present(project_dict):
 
 def add_solar_PV(project_dict, is_notA, is_FEE, TFA):
 
-    number_of_storeys = project_dict['Infiltration']['storeys_in_building']
+    number_of_storeys = project_dict['General']['storeys_in_building']
 
     # PV is included in the notional if the building contains 15 stories or 
     # less that contain dwellings.
     if number_of_storeys <= 15 and is_notA and not is_FEE: 
         GFA = project_dict['GroundFloorArea']
-        if project_dict['Infiltration']['build_type'] == 'house':
+        if project_dict['General']['build_type'] == 'house':
             peak_kW = GFA * 0.4 / 4.5
             base_heights = [
                 building_element['base_height']
@@ -1126,7 +1132,7 @@ def add_solar_PV(project_dict, is_notA, is_FEE, TFA):
                 if 'base_height' in building_element
             ]
             base_height_pv = max(base_heights)
-        elif project_dict['Infiltration']['build_type'] == 'flat':
+        elif project_dict['General']['build_type'] == 'flat':
             peak_kW = TFA * 0.4 / (4.5 * number_of_storeys)
             zone_volumes = [zone['volume'] for zone in project_dict['Zone'].values()]
             zone_total_volume= sum(zone_volumes)
@@ -1153,7 +1159,7 @@ def add_solar_PV(project_dict, is_notA, is_FEE, TFA):
                 "ventilation_strategy": "moderately_ventilated",
                 "base_height": base_height_pv,
                 "height":PV_height,
-                "width":PV_width,
+                "width":PV_width
                 }
             }
 
