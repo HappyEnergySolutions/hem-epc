@@ -256,7 +256,7 @@ class BoilerServiceWaterRegular(BoilerService):
         self.__temp_return = temp_return
 
 
-    def demand_energy(self, energy_demand):
+    def demand_energy(self, energy_demand, hybrid_service_bool=False):
         """ Demand energy (in kWh) from the boiler """
         service_on = self.is_on()
         if not service_on:
@@ -266,7 +266,8 @@ class BoilerServiceWaterRegular(BoilerService):
             self.__service_name,
             ServiceType.WATER_REGULAR,
             energy_demand,
-            self.__temp_return
+            self.__temp_return,
+            hybrid_service_bool,
             )
 
 
@@ -303,16 +304,25 @@ class BoilerServiceSpace(BoilerService):
     def in_required_period(self):
         return self.__control.in_required_period()
 
-    def demand_energy(self, energy_demand, temp_flow, temp_return):
+    def demand_energy(
+            self,
+            energy_demand,
+            temp_flow,
+            temp_return,
+            hybrid_service_bool=False,
+            ):
         """ Demand energy (in kWh) from the boiler """
-        if not self.is_on():
+        if not self.is_on() and not hybrid_service_bool:
             return 0.0
+        elif hybrid_service_bool:
+            return 0.0, 0.0
 
         return self._boiler._Boiler__demand_energy(
             self.__service_name,
             ServiceType.SPACE,
             energy_demand,
-            temp_return
+            temp_return,
+            hybrid_service_bool,
             )
 
     def energy_output_max(self, temp_output, temp_return_feed):
@@ -595,7 +605,8 @@ class Boiler:
             service_name,
             service_type,
             energy_output_required,
-            temp_return_feed
+            temp_return_feed,
+            hybrid_service_bool = False,
             ):
         """ Calculate energy required by boiler to satisfy demand for the service indicated."""
         # Account for time control where present. If no control present, assume
@@ -609,11 +620,12 @@ class Boiler:
 
 
         timestep = self.__simulation_time.timestep()
-        time_remaining_current_timestep = timestep - self.__total_time_running_current_timestep
+        time_available = timestep - self.__total_time_running_current_timestep
+
         #use weather temperature at timestep
         outside_temp = self.__external_conditions.air_temp()
         # If there is no demand on the boiler or no remaining time then no energy should be provided
-        if energy_output_required == 0.0 or (time_remaining_current_timestep) == 0.0:
+        if energy_output_required == 0.0 or time_available == 0.0:
             energy_output_provided = 0.0
             fuel_demand = 0.0
             self.__energy_supply_connections[service_name].demand_energy(fuel_demand)
@@ -637,7 +649,7 @@ class Boiler:
         # Calculate running time of Boiler
         time_running_current_service = min(
             energy_output_provided / current_boiler_power,
-            timestep - self.__total_time_running_current_timestep
+            time_available
             )
         self.__total_time_running_current_timestep += time_running_current_service
         
@@ -648,7 +660,10 @@ class Boiler:
             'current_boiler_power': current_boiler_power
             })
         
-        return energy_output_provided
+        if hybrid_service_bool:
+            return energy_output_provided, time_running_current_service
+        else:
+            return energy_output_provided
     
     def __calc_auxiliary_energy(self, timestep, time_remaining_current_timestep):
         """Calculation of boiler electrical consumption"""

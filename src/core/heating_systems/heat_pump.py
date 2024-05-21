@@ -2086,12 +2086,25 @@ class HeatPump:
 
 
         if hybrid_boiler_service is not None:
-            service_results['energy_output_delivered_boiler'] = self.__boiler._Boiler__demand_energy(
-                service_name,
-                service_type,
-                service_results['energy_output_required_boiler'],
-                temp_return_feed,
-                )
+            # Call demand function for boiler and 
+            # return the boiler running time so that it can be added to the total running time
+            hybrid_service_bool = True
+            if isinstance(hybrid_boiler_service, BoilerServiceWaterRegular):
+                service_results['energy_output_delivered_boiler'], time_running_boiler = \
+                    hybrid_boiler_service.demand_energy(
+                        service_results['energy_output_required_boiler'],
+                        hybrid_service_bool,
+                    )
+            elif isinstance(hybrid_boiler_service, BoilerServiceSpace):
+                service_results['energy_output_delivered_boiler'], time_running_boiler = \
+                    hybrid_boiler_service.demand_energy(
+                        service_results['energy_output_required_boiler'],
+                        temp_output,
+                        temp_return_feed,
+                        hybrid_service_bool,
+                        )
+            if self.__backup_ctrl == BackupCtrlType.SUBSTITUTE:
+                self.__total_time_running_current_timestep += time_running_boiler
         else:
             service_results['energy_output_delivered_boiler'] = 0.0
 
