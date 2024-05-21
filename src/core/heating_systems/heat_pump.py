@@ -1836,7 +1836,8 @@ class HeatPump:
 
         return  self.__backup_ctrl != BackupCtrlType.NONE \
             and (  outside_operating_limits \
-                or ((inadequate_capacity or hp_not_cost_effective) and self.__backup_ctrl == BackupCtrlType.SUBSTITUTE) \
+                or (inadequate_capacity and self.__backup_ctrl == BackupCtrlType.SUBSTITUTE) \
+                or hp_not_cost_effective
                 )
 
     def __run_demand_energy_calc(
