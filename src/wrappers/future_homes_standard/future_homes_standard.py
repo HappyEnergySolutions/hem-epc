@@ -1560,6 +1560,7 @@ def shading_factor(project_dict,base_height, height, width, orientation, shading
             time,
             project_dict['ExternalConditions']['air_temperatures'],
             project_dict['ExternalConditions']['wind_speeds'],
+            project_dict['ExternalConditions']['wind_directions'],
             project_dict['ExternalConditions']['diffuse_horizontal_radiation'],
             project_dict['ExternalConditions']['direct_beam_radiation'],
             project_dict['ExternalConditions']['solar_reflectivity_of_ground'],
