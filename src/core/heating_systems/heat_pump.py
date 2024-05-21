@@ -1990,6 +1990,9 @@ class HeatPump:
             energy_delivered_HP = 0.0
             energy_input_HP = 0.0
             energy_input_HP_divisor = None
+            # If using back heater only then heat pump does not run
+            # therefore set time running to zero.
+            time_running_current_service = 0.0
         else:
             # Backup heater not providing entire energy requirement
             energy_delivered_HP = thermal_capacity_op_cond * time_running_current_service
