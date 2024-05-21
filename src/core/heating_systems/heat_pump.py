@@ -18,6 +18,7 @@ from numpy.polynomial.polynomial import polyfit
 
 # Local imports
 from core.units import Celcius2Kelvin, Kelvin2Celcius, hours_per_day
+from core.material_properties import WATER
 
 # Constants
 N_EXER = 3.0
@@ -252,53 +253,78 @@ class BufferTank:
     ...
     """
 
-    def __init__(self, volume, secondary_pump_rated_power, secondary_pump_max_flow_rate):
+    def __init__(
+            self, 
+            pump_fixed_flow_rate, 
+            pump_power_at_flow_rate,
+            simulation_time,
+            contents=WATER,
+            output_detailed_results=False,
+            ):
         """ Construct a BufferTank object
 
         Arguments:
-        volume                        -- ...
-        secondary_pump_rated_power    -- ...
-        secondary_pump_max_flow_rate       -- ...
+        pump_fixed_flow_rate    -- ...
+        pump_power_at_flow_rate       -- ...
         """
-        self.__volume = volume
-        self.__secondary_pump_rated_power = secondary_pump_rated_power
-        self.__secondary_pump_max_flow_rate = secondary_pump_max_flow_rate
+        self.__pump_fixed_flow_rate = pump_fixed_flow_rate
+        self.__pump_power_at_flow_rate = pump_power_at_flow_rate
+        self.__simulation_time = simulation_time
+        self.__contents=contents
+        self.__service_results = []
         
+        self.__deltaT_hp_to_buffer = 5.0 # potentially from PCDB in future
         self.__buffer_emitter_circ_flow_rate = 0.0    
         self.__hp_buffer_circ_flow_rate = 0.0
         self.__print_warning = True # To avoid multiple warning messages for undersized pump
-                     
-    def flow_temp_adj(self,temp_lower_op_limit,temp_diff_emit_dsgn):
-        print_warning = self.__print_warning
+        #water specific heat in kWh/kg.K
+        self.__Cp = contents.specific_heat_capacity_kWh()
+        #volumic mass in kg/litre
+        self.__rho = contents.density()
         
-        # calculate emitter circuit flow rate
-        self.__buffer_emitter_circ_flow_rate = 15 # calculate
-        if self.__buffer_emitter_circ_flow_rate > self.__secondary_pump_max_flow_rate:
-            if print_warning:
-                print('Warning: buffer tank to emitter pump unable to deliver required flow.')
-                print_warning = False            
-            self.__buffer_emitter_circ_flow_rate = self.__secondary_pump_max_flow_rate       
-
-        # calculate hp flow rate
-        self.__hp_buffer_circ_flow_rate = 10 # calculate       
+        # If detailed results are to be output, initialise list
+        if output_detailed_results:
+            self.__detailed_results = []
+        else:
+            self.__detailed_results = None
+            
+    def demand_energy(self,service_name,emitters_data_for_buffer_tank):
+        if emitters_data_for_buffer_tank['temp_emitter_req'] is not None:
+            deltaT_buffer = (emitters_data_for_buffer_tank['power_req_from_buffer_tank'] \
+                             / (self.__pump_fixed_flow_rate / 60)) / (self.__Cp * self.__rho * 3600)
         
-        # calculate flow temp adjustment due to differing flow rates
-                
-        flow_temp_adjustment = 0
+            buffer_flow_temp = emitters_data_for_buffer_tank['temp_emitter_req'] + 0.5 * deltaT_buffer
+            buffer_return_temp = emitters_data_for_buffer_tank['temp_emitter_req'] - 0.5 * deltaT_buffer
+            theoretical_hp_return_temp = buffer_return_temp
+            theoretical_hp_flow_temp = theoretical_hp_return_temp + self.__deltaT_hp_to_buffer
         
-        self.__print_warning = deepcopy(print_warning)
-        return flow_temp_adjustment
-     
-    def pump_power_kW(self):
+            flow_temp_increase_due_to_buffer = abs(theoretical_hp_flow_temp - buffer_flow_temp)
         
-        # apply flow rate Vs pump power curves to flow rates calculated in flow_temp_adjutsment
-        
-        f1 = 0.4667
-        f2 = 0.028488248
-        pump_power_factor = min(1, f1 + f2 * self.__buffer_emitter_circ_flow_rate)
-        pump_power = self.__secondary_pump_rated_power * pump_power_factor
-        return pump_power    
-
+            # If detailed results are to be output, save the results from the current timestep
+            if self.__detailed_results is not None:
+                self.__service_results.append({
+                    'service_name': service_name + "_buffer_tank",
+                    'power_req_from_buffer_tank': emitters_data_for_buffer_tank['power_req_from_buffer_tank'],
+                    'temp_emitter_req': emitters_data_for_buffer_tank['temp_emitter_req'],
+                    'buffer_emitter_circ_flow_rate': self.__pump_fixed_flow_rate,
+                    'flow_temp_increase_due_to_buffer': flow_temp_increase_due_to_buffer,
+                    'pump_power_at_flow_rate': self.__pump_power_at_flow_rate,
+                    })
+                self.__detailed_results.append(self.__service_results)
+        else:
+            self.__service_results.append({
+                'service_name': service_name + "_buffer_tank",
+                'power_req_from_buffer_tank': 0.0,
+                'temp_emitter_req': 0.0,
+                'buffer_emitter_circ_flow_rate': self.__pump_fixed_flow_rate,
+                'flow_temp_increase_due_to_buffer': 0.0,
+                'pump_power_at_flow_rate': 0.0,
+                })
+            if self.__detailed_results is not None:
+                self.__detailed_results.append(self.__service_results)
+            
+        return self.__service_results
+    
 class HeatPumpTestData:
     """ An object to represent EN 14825 test data for a heat pump.
 
@@ -1012,7 +1038,7 @@ class HeatPumpServiceSpace(HeatPumpService):
         return self._HeatPumpService__control.in_required_period()
     
     def buffer_tank_flow_temp_adj(self,temp_diff_emit_dsgn):
-        return self._HeatPumpService__hp._HeatPump__buffer_tank_flow_temp_adj(temp_diff_emit_dsgn)
+        return self._HeatPumpService__hp._HeatPump__buffer_tank_flow_temp_adj(self._HeatPumpService__service_name,temp_diff_emit_dsgn)
     
     def buffer_tank_pump_energy_kwh(self,temp_diff_emit_dsgn):
         return self._HeatPumpService__hp._HeatPump__buffer_tank_pump_energy_kwh(temp_diff_emit_dsgn)
@@ -1030,7 +1056,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             temp_return_feed,
             )
 
-    def demand_energy(self, energy_demand, temp_flow, temp_return):
+    def demand_energy(self, energy_demand, temp_flow, temp_return, emitters_data_for_buffer_tank=None):
         """ Demand energy (in kWh) from the heat pump
 
         Arguments:
@@ -1052,6 +1078,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             self.__TIME_CONSTANT_SPACE[self._HeatPumpService__hp._HeatPump__sink_type],
             service_on,
             temp_spread_correction = self.temp_spread_correction,
+            emitters_data_for_buffer_tank = emitters_data_for_buffer_tank 
             )
 
     def running_time_throughput_factor(
@@ -1392,9 +1419,11 @@ class HeatPump:
         # Add Buffer Tank object to HP if defined in input file    
         if 'BufferTank' in hp_dict :
             self.__buffer_tank = BufferTank (
-                hp_dict['BufferTank']['volume'],
-                hp_dict['BufferTank']['secondary_pump_rated_power'],
-                hp_dict['BufferTank']['secondary_pump_max_flow_rate']
+                hp_dict['BufferTank']['pump_fixed_flow_rate'],
+                hp_dict['BufferTank']['pump_power_at_flow_rate'],
+                self.__simulation_time,
+                WATER,
+                output_detailed_results,
                 )
         else:
             self.__buffer_tank = None
@@ -1572,18 +1601,6 @@ class HeatPump:
                     )
 
         return thermal_capacity_op_cond
-    
-    def __buffer_tank_flow_temp_adj(self,temp_diff_emit_dsgn):
-        if self.__buffer_tank is not None:
-            return self.__buffer_tank.flow_temp_adj(self.__temp_lower_op_limit,temp_diff_emit_dsgn)
-        else:
-            return 0.0
-        
-    def __buffer_tank_pump_power_kW(self):
-        if self.__buffer_tank is not None:
-            return self.__buffer_tank.pump_power_kW()
-        else:
-            return 0.0        
     
     def __energy_output_max(self, temp_output, temp_return_feed):
         """ Calculate the maximum energy output of the HP, accounting for time
@@ -1786,6 +1803,7 @@ class HeatPump:
             temp_spread_correction=1.0,
             temp_used_for_scaling=None,
             additional_time_unavailable=0.0,
+            emitters_data_for_buffer_tank=None
             ):
         """ Calculate energy required by heat pump to satisfy demand for the service indicated.
 
@@ -1801,6 +1819,21 @@ class HeatPump:
               where the running time has not been added to
               self.__total_time_running_current_timestep
         """
+        flow_temp_increase_due_to_buffer = 0.0    
+        power_buffer_tank_pump = 0.0
+        if self.__buffer_tank is not None and emitters_data_for_buffer_tank is not None:
+            buffer_tank_results = self.__buffer_tank.demand_energy(
+                        service_name,
+                        emitters_data_for_buffer_tank,
+                        )
+            #self.__detailed_results.append(buffer_tank_results)
+            if 'flow_temp_increase_due_to_buffer' in buffer_tank_results[0]:
+                flow_temp_increase_due_to_buffer = buffer_tank_results[0]['flow_temp_increase_due_to_buffer']
+            if 'pump_power_at_flow_rate' in buffer_tank_results[0]:
+                power_buffer_tank_pump = buffer_tank_results[0]['pump_power_at_flow_rate']
+            
+        temp_output += flow_temp_increase_due_to_buffer
+        
         if temp_used_for_scaling is None:
             temp_used_for_scaling = temp_return_feed
 
@@ -1957,7 +1990,6 @@ class HeatPump:
         # Energy used by pumps
         energy_source_circ_pump \
             = time_running_current_service * self.__power_source_circ_pump
-        power_buffer_tank_pump = 0.0
         
         if service_type == ServiceType.SPACE and self.__sink_type == SinkType.AIR:
             # If warm air distribution add electricity for warm air fan
@@ -1967,8 +1999,10 @@ class HeatPump:
         else:
             # if wet distribution add electricity for wet distribution. 
             energy_heating_warm_air_fan = 0
-            if self.__buffer_tank is not None:           
-                power_buffer_tank_pump = self.__buffer_tank_pump_power_kW()         
+            # Temporarily removed as we include various emitter in the calculation
+            # BufferTank
+            #if self.__buffer_tank is not None:           
+            #    power_buffer_tank_pump = self.__buffer_tank_pump_power_kW()         
                 
             energy_heating_circ_pump \
                 = time_running_current_service * (self.__power_heating_circ_pump + power_buffer_tank_pump)
@@ -2019,6 +2053,7 @@ class HeatPump:
             service_on, # bool - is service allowed to run?
             temp_spread_correction=1.0,
             temp_used_for_scaling=None,
+            emitters_data_for_buffer_tank=None
             ):
         """ Calculate energy required by heat pump to satisfy demand for the service indicated.
 
@@ -2035,6 +2070,8 @@ class HeatPump:
                 service_on,
                 temp_spread_correction,
                 temp_used_for_scaling,
+                0.0,
+                emitters_data_for_buffer_tank
                 )
 
         # Save results that are needed later (in the timestep_end function)

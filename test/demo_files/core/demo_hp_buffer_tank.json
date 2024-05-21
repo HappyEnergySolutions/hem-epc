@@ -166,12 +166,11 @@
 			"power_source_circ_pump": 0.010,
 			"power_standby": 0.015,
 			"power_crankcase_heater": 0.01,
-			"power_off": 0.015,
+			"power_off": 15,
 			"power_max_backup": 3.0,
 			"BufferTank": {
-				"volume": 50,
-				"secondary_pump_rated_power": 60,
-				"secondary_pump_max_flow_rate": 20.0
+				"pump_fixed_flow_rate": 15,
+				"pump_power_at_flow_rate": 0.040
 			},
 			"test_data": [
 				{

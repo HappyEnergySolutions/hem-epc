@@ -143,13 +143,6 @@ class Emitters:
         else:
             sys.exit('Ecodesign control class ('+ str(self.__ecodesign_control_class) + ') not valid')
 
-        # Adjustment of flow_temp due to buffer tank
-        if self.__with_buffer_tank:
-            flow_temp_adj = self.__heat_source.buffer_tank_flow_temp_adj(self.__temp_diff_emit_dsgn)
-            flow_temp += flow_temp_adj 
-            # print("Flow temp adj: ",flow_temp_adj)
-            # print("Pump energy: ",pump_energy)
-
         return_temp = flow_temp * 6.0 / 7.0
         if flow_temp >= 70.0:
             return_temp = 60.0
@@ -315,7 +308,10 @@ class Emitters:
             = self.__thermal_mass * (temp_emitter_req - self.__temp_emitter_prev)
         # Calculate energy input required to meet energy demand
         energy_req_from_heat_source = max(energy_req_to_warm_emitters + energy_demand, 0.0)
+        # potential demand from buffer tank
 
+        energy_req_from_buffer_tank = energy_req_from_heat_source
+        
         # === Limit energy to account for maximum emitter temperature ===
 
         if self.__temp_emitter_prev > temp_emitter_max:
@@ -323,6 +319,7 @@ class Emitters:
             # then heat source should provide no energy until emitter temp
             # falls to maximum
             energy_provided_by_heat_source_max_min = 0.0
+            energy_req_from_buffer_tank = 0.0
         else:
             # If emitters are below max. temp for this timestep, then max energy
             # required from heat source will depend on maximum warm-up rate,
@@ -375,7 +372,7 @@ class Emitters:
         # - energy output when emitters reach maximum temperature
         return \
             min(energy_req_from_heat_source, energy_req_from_heat_source_max), \
-            temp_emitter_max_is_final_temp
+            temp_emitter_max_is_final_temp, temp_emitter_req, energy_req_from_buffer_tank
 
     def demand_energy(self, energy_demand):
         """ Demand energy from emitters and calculate how much energy can be provided
@@ -390,13 +387,17 @@ class Emitters:
         temp_flow_target, temp_return_target = self.temp_flow_return()
         temp_emitter_max = (temp_flow_target + temp_return_target) / 2.0
 
+        temp_emitter_req = None
+        energy_req_from_buffer_tank = 0.0
+
         if energy_demand <= 0:
             # Emitters cooling down or at steady-state with heating off
             energy_req_from_heat_source = 0.0
             temp_emitter_max_is_final_temp = False
         else:
             # Emitters warming up or cooling down to a target temperature
-            energy_req_from_heat_source, temp_emitter_max_is_final_temp \
+            energy_req_from_heat_source, temp_emitter_max_is_final_temp, \
+            temp_emitter_req, energy_req_from_buffer_tank \
                 = self.__energy_required_from_heat_source(
                     energy_demand,
                     timestep,
@@ -408,12 +409,27 @@ class Emitters:
         # Get energy output of heat source (i.e. energy input to emitters)
         # TODO Instead of passing temp_flow_req into heating system module,
         #      calculate average flow temp achieved across timestep?
-        energy_provided_by_heat_source = self.__heat_source.demand_energy(
-            energy_req_from_heat_source,
-            temp_flow_target,
-            temp_return_target,
-            )
-
+        
+        # Catering for the possibility of a BufferTank in the emitters' loop
+        if self.__with_buffer_tank:
+            emitters_data_for_buffer_tank = {
+                'temp_emitter_req':temp_emitter_req,
+                'power_req_from_buffer_tank':energy_req_from_buffer_tank / timestep,
+                }
+            # Call to HeatSourceServiceSpace with buffer_tank relevant data
+            energy_provided_by_heat_source = self.__heat_source.demand_energy(
+                energy_req_from_heat_source,
+                temp_flow_target,
+                temp_return_target,
+                emitters_data_for_buffer_tank,
+                )
+        else:
+            energy_provided_by_heat_source = self.__heat_source.demand_energy(
+                energy_req_from_heat_source,
+                temp_flow_target,
+                temp_return_target,
+                )
+            
         # Calculate emitter temperature achieved at end of timestep.
         # Do not allow emitter temp to rise above maximum
         # Do not allow emitter temp to fall below room temp
