@@ -952,7 +952,8 @@ class HeatPumpServiceSpace(HeatPumpService):
         temp_limit_upper -- upper operating limit for temperature, in deg C
         temp_diff_emit_dsgn -- design temperature difference across the emitters, in deg C or K
         control -- reference to a control object which must implement is_on() and setpnt() funcs
-        boiler_service_space -- name of the service demanding energy from hybrid heat pump
+        boiler_service_space -- reference to the BoilerServiceWaterSpace
+            object that is backing up or supplementing the heat pump service
         volume_heated -- volume of zones heated (required for exhaust air HPs only), in m3
         """
         super().__init__(heat_pump, service_name, control)
