@@ -71,9 +71,16 @@ def get_kwh_headings(project_dict, results_df):
     
     for app_name, app_dict in project_dict['ApplianceGains'].items():
         energy_supply = app_dict['EnergySupply']
-        if app_dict['type'] == 'cooking':
+        if app_dict['type'] in ('cooking','Gas_Cooker','Gas_Oven','Microwave'):
             headings_dict['Cooking Energy Use'].append(f'{energy_supply}: {app_name}')
-        elif app_dict['type'] == 'appliances':
+        elif app_dict['type'] in ('appliances',
+                                  'Clothes_drying',
+                                  'Clothes_washing',
+                                  'Dishwasher',
+                                  'Fridge',
+                                  'Kettle',
+                                  'Otherdevices'
+                                  ):
             headings_dict['Appliances Energy Use'].append(f'{energy_supply}: {app_name}')
         elif app_dict['type'] == 'lighting':
             headings_dict['Lighting Energy Use'].append(f'{energy_supply}: {app_name}')
