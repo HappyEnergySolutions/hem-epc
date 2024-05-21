@@ -154,7 +154,11 @@ def carnot_cop(temp_source, temp_outlet, temp_diff_limit_low=None):
         temp_diff = max (temp_diff, temp_diff_limit_low)
     return temp_outlet / temp_diff
 
-def interpolate_exhaust_air_heat_pump_test_data(throughput_exhaust_air, hp_dict_test_data):
+def interpolate_exhaust_air_heat_pump_test_data(
+        throughput_exhaust_air,
+        hp_dict_test_data,
+        source_type,
+        ):
     """ Interpolate between test data records for different air flow rates
     
     Arguments:
@@ -215,6 +219,7 @@ def interpolate_exhaust_air_heat_pump_test_data(throughput_exhaust_air, hp_dict_
         capacity_list = []
         cop_list = []
         degradation_coeff_list = []
+        ext_air_ratio_list = []
         for air_flow_rate in air_flow_rates_ordered:
             for test_record in test_data_by_air_flow_rate[air_flow_rate]:
                 if test_record['design_flow_temp'] == design_flow_temp \
@@ -222,12 +227,19 @@ def interpolate_exhaust_air_heat_pump_test_data(throughput_exhaust_air, hp_dict_
                     capacity_list.append(test_record['capacity'])
                     cop_list.append(test_record['cop'])
                     degradation_coeff_list.append(test_record['degradation_coeff'])
+                    if source_type == SourceType.EXHAUST_AIR_MIXED:
+                        ext_air_ratio_list.append(test_record['eahp_mixed_ext_air_ratio'])
 
         # Interpolate test data by air flow rate
         capacity = np.interp(throughput_exhaust_air, air_flow_rates_ordered, capacity_list)
         cop      = np.interp(throughput_exhaust_air, air_flow_rates_ordered, cop_list)
         degradation_coeff \
                  = np.interp(throughput_exhaust_air, air_flow_rates_ordered, degradation_coeff_list)
+        if source_type == SourceType.EXHAUST_AIR_MIXED:
+            ext_air_ratio \
+                     = np.interp(throughput_exhaust_air, air_flow_rates_ordered, ext_air_ratio_list)
+        else:
+            ext_air_ratio = None
 
         # Construct interpolated test data record 
         hp_dict_test_data_interp_by_air_flow_rate.append({
@@ -239,6 +251,7 @@ def interpolate_exhaust_air_heat_pump_test_data(throughput_exhaust_air, hp_dict_
             "temp_outlet": temp_outlet,
             "temp_source": temp_source,
             "temp_test": temp_test,
+            "ext_air_ratio": ext_air_ratio,
             })
 
     # Find lowest air flow rate in test data
@@ -1173,6 +1186,7 @@ class HeatPump:
             output_detailed_results=False,
             boiler=None,
             cost_schedule_hybrid_hp=None
+            project=None,
             ):
         """ Construct a HeatPump object
 
@@ -1295,6 +1309,7 @@ class HeatPump:
             self.__cost_schedule_boiler = expand_schedule(float, cost_schedule_hybrid_hp["cost_schedule_boiler"], "main", False)
             self.__cost_schedule_start_day = cost_schedule_hybrid_hp["cost_schedule_start_day"]
             self.__cost_schedule_time_series_step = cost_schedule_hybrid_hp["cost_schedule_time_series_step"]
+        self.__project = project
 
         # HPs that use heat network as heat source require different/additional
         # initialisation, which is implemented here
@@ -1311,6 +1326,7 @@ class HeatPump:
                 = interpolate_exhaust_air_heat_pump_test_data(
                     throughput_exhaust_air,
                     hp_dict['test_data'],
+                    self.__source_type,
                     )
             self.__overvent_ratio = max(
                 1.0,
@@ -1336,6 +1352,16 @@ class HeatPump:
 
         # Parse and initialise heat pump test data
         self.__test_data = HeatPumpTestData(hp_dict['test_data'])
+
+        # Mixed exhaust air heat pumps
+        if self.__source_type == SourceType.EXHAUST_AIR_MIXED:
+            self.__eahp_mixed_max_temp = hp_dict['eahp_mixed_max_temp']
+            self.__eahp_mixed_min_temp = hp_dict['eahp_mixed_min_temp']
+            ext_air_ratio_list = [test_data['ext_air_ratio'] for test_data in hp_dict['test_data']]
+            same_ext_air_ratio = len(set(ext_air_ratio_list))
+            if same_ext_air_ratio > 1:
+                sys.exit('Error: More than one unique external air ratio entered.')
+            self.__ext_air_ratio = sum(ext_air_ratio_list) / len(ext_air_ratio_list)
 
         if self.__modulating_ctrl:
             if self.__sink_type == SinkType.AIR:
@@ -1523,13 +1549,23 @@ class HeatPump:
         elif self.__source_type == SourceType.OUTSIDE_AIR:
             temp_source = self.__external_conditions.air_temp()
         elif self.__source_type == SourceType.EXHAUST_AIR_MEV:
-            # TODO Get from internal air temp of zone?
-            temp_source = 20.0
+            temp_source = self.__project.temp_internal_air()
         elif self.__source_type == SourceType.EXHAUST_AIR_MVHR:
-            # TODO Get from internal air temp of zone?
-            temp_source = 20.0
-        # elif self.__source_type == SourceType.EXHAUST_AIR_MIXED:
-        #     # TODO
+            temp_source = self.__project.temp_internal_air()
+        elif self.__source_type == SourceType.EXHAUST_AIR_MIXED:
+            # Mixed exhaust air heat pumps use proportion of airflow from outside
+            # combined with the internal air. However, when the external temperature
+            # is above a maximum temperature threshold only the internal air is used
+            # and when the mixed air temperature is below a minimum temperature threshold. 
+            temp_ext = self.__external_conditions.air_temp()
+            temp_int = self.__project.temp_internal_air()
+            temp_mixed = self.__ext_air_ratio * temp_ext + (1 - self.__ext_air_ratio) * temp_int
+            if  temp_ext > self.__eahp_mixed_max_temp \
+                or temp_mixed < self.__eahp_mixed_min_temp:
+                temp_source =  temp_int
+            else:
+                temp_source = temp_mixed
+
         elif self.__source_type == SourceType.WATER_GROUND:
             # Where water is extracted from the ground and re-injected into the
             # ground or discharged at the surface, the surface temperature is assumed

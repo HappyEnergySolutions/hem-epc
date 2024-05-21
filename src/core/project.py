@@ -862,18 +862,22 @@ class Project:
             if heat_source_type == 'HeatPump':
                 if SourceType.is_exhaust_air(data['source_type']):
                     # Check that ventilation system exists and  is compatible with exhaust air HP
-                    if self.__mech_vents_dict.get(data['MechanicalVentilation']) is not None:
-                        if self.__mech_vents_dict.get(data['MechanicalVentilation']).vent_type == 'Intermittent MEV':
-                            sys.exit('Exhaust air heat pump requires ventilation to be MVHR or WHEV.')
-                        else:
-                            throughput_exhaust_air = \
-                                self.__mech_vents_dict.get(data['MechanicalVentilation']).design_outdoor_air_flow_rate_m3_h
-                            # Record heat source as potentially requiring overventilation
-                            self.__heat_source_wet_names_requiring_overvent.append(name)
+                    if self.__mech_vents_dict is not None:
+                        for mech_vent in self.__mech_vents_dict.values():
+                            if mech_vent.vent_type == 'Intermittent MEV' or mech_vent.vent_type == 'Decentralised continuous MEV':
+                                sys.exit('Exhaust air heat pump does not work with Intermittent MEV or Decentralised continuous MEV.')
+                            else:
+                                throughput_exhaust_air = \
+                                    mech_vent.design_outdoor_air_flow_rate_m3_h
+                                # Record heat source as potentially requiring overventilation
+                                self.__heat_source_wet_names_requiring_overvent.append(name)
+                                # Only pass in proj_obj into HeatPump class for exhaust air hps
+                                proj_obj = self
                     else:
-                        sys.exit('Ventilation object does not exist')                
+                        sys.exit('Ventilation object does not exist')
                 else:
                     throughput_exhaust_air = None
+                    proj_obj = None
 
                 if SourceType.from_string(data['source_type']) == SourceType.HEAT_NETWORK:
                     energy_supply_HN = self.__energy_supplies[data['EnergySupply_heat_network']]
@@ -917,6 +921,7 @@ class Project:
                     self.__detailed_output_heating_cooling,
                     boiler,
                     cost_schedule_hybrid_hp
+                    proj_obj,
                     )
                 self.__timestep_end_calcs.append(heat_source)
             elif heat_source_type == 'Boiler':
