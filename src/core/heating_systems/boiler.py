@@ -263,26 +263,18 @@ class BoilerServiceWaterRegular(BoilerService):
         self.__simulation_time = simulation_time
 
 
-<<<<<<< HEAD
-    def demand_energy(self, energy_demand, hybrid_service_bool=False):
-=======
-    def demand_energy(self, energy_demand, temp_return):
->>>>>>> branch 'main' of https://BreGroup@dev.azure.com/BreGroup/SAP%2011/_git/SAP%2011
+    def demand_energy(self, energy_demand, temp_return, hybrid_service_bool=False):
         """ Demand energy (in kWh) from the boiler """
         service_on = self.is_on()
         if not service_on:
             energy_demand = 0.0
-
+        
         return self._boiler._Boiler__demand_energy(
             self.__service_name,
             ServiceType.WATER_REGULAR,
             energy_demand,
-<<<<<<< HEAD
-            self.__temp_return,
+            temp_return,
             hybrid_service_bool,
-=======
-            temp_return
->>>>>>> branch 'main' of https://BreGroup@dev.azure.com/BreGroup/SAP%2011/_git/SAP%2011
             )
 
 
@@ -327,10 +319,13 @@ class BoilerServiceSpace(BoilerService):
             hybrid_service_bool=False,
             ):
         """ Demand energy (in kWh) from the boiler """
-        if not self.is_on() and not hybrid_service_bool:
-            return 0.0
-        elif hybrid_service_bool:
-            return 0.0, 0.0
+        if not self.is_on():
+            if not hybrid_service_bool:
+                # If not a hybrid hp system
+                return 0.0
+            else:
+                # If hybrid hp system is off
+                return 0.0, 0.0
 
         return self._boiler._Boiler__demand_energy(
             self.__service_name,

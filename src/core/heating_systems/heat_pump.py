@@ -894,12 +894,8 @@ class HeatPumpServiceWater(HeatPumpService):
 
         return self._HeatPumpService__hp._HeatPump__energy_output_max(
             self.__temp_hot_water,
-<<<<<<< HEAD
-            self.__temp_return_feed,
-            self.__hybrid_boiler_service,
-=======
             temp_return_K,
->>>>>>> branch 'main' of https://BreGroup@dev.azure.com/BreGroup/SAP%2011/_git/SAP%2011
+            self.__hybrid_boiler_service,
             )
 
     def demand_energy(self, energy_demand, temp_return):
@@ -944,11 +940,8 @@ class HeatPumpServiceSpace(HeatPumpService):
             temp_limit_upper,
             temp_diff_emit_dsgn,
             control,
-<<<<<<< HEAD
-            boiler_service_space=None,
-=======
             volume_heated,
->>>>>>> branch 'main' of https://BreGroup@dev.azure.com/BreGroup/SAP%2011/_git/SAP%2011
+            boiler_service_space=None,
             ):
         """ Construct a BoilerServiceSpace object
 
@@ -958,21 +951,15 @@ class HeatPumpServiceSpace(HeatPumpService):
         temp_limit_upper -- upper operating limit for temperature, in deg C
         temp_diff_emit_dsgn -- design temperature difference across the emitters, in deg C or K
         control -- reference to a control object which must implement is_on() and setpnt() funcs
-<<<<<<< HEAD
         boiler_service_space -- name of the service demanding energy from hybrid heat pump
-=======
         volume_heated -- volume of zones heated (required for exhaust air HPs only), in m3
->>>>>>> branch 'main' of https://BreGroup@dev.azure.com/BreGroup/SAP%2011/_git/SAP%2011
         """
         super().__init__(heat_pump, service_name, control)
 
         self.__temp_limit_upper = Celcius2Kelvin(temp_limit_upper)
         self.__temp_diff_emit_dsgn = temp_diff_emit_dsgn
-<<<<<<< HEAD
         self.__hybrid_boiler_service = boiler_service_space
-=======
         self.__volume_heated = volume_heated
->>>>>>> branch 'main' of https://BreGroup@dev.azure.com/BreGroup/SAP%2011/_git/SAP%2011
 
     def temp_setpnt(self):
         return self._HeatPumpService__control.setpnt()
@@ -1431,7 +1418,6 @@ class HeatPump:
                 service_name,
                 temp_hot_water,
                 cold_feed,
-                temp_return_feed,
                 control
                 )
         else:
@@ -1464,15 +1450,12 @@ class HeatPump:
         control -- reference to a control object which must implement is_on() func
         volume_heated -- volume of zones heated (required for exhaust air HPs only), in m3
         """
-<<<<<<< HEAD
         if self.__boiler is not None:
             boiler_service = self.__boiler.create_service_space_heating(service_name, control)
         else:
             boiler_service = None
-=======
         if self.source_is_exhaust_air():
             self.__volume_heated_all_services += volume_heated
->>>>>>> branch 'main' of https://BreGroup@dev.azure.com/BreGroup/SAP%2011/_git/SAP%2011
         self.__create_service_connection(service_name)
         return HeatPumpServiceSpace(
             self,
@@ -1480,11 +1463,8 @@ class HeatPump:
             temp_limit_upper,
             temp_diff_emit_dsgn,
             control,
-<<<<<<< HEAD
-            boiler_service,
-=======
             volume_heated,
->>>>>>> branch 'main' of https://BreGroup@dev.azure.com/BreGroup/SAP%2011/_git/SAP%2011
+            boiler_service,
             )
 
     def create_service_space_heating_warm_air(
@@ -1505,14 +1485,11 @@ class HeatPump:
         if self.__sink_type != SinkType.AIR:
             sys.exit('Warm air space heating service requires heat pump with sink type Air')
 
-<<<<<<< HEAD
         if self.__boiler is not None:
             # TODO More evidence is required before warm air space heating systems can work with hybrid heat pumps
             sys.exit('Missing Boiler object')
-=======
         if self.source_is_exhaust_air():
             self.__volume_heated_all_services += volume_heated
->>>>>>> branch 'main' of https://BreGroup@dev.azure.com/BreGroup/SAP%2011/_git/SAP%2011
 
         # Use low temperature test data for space heating - set flow temp such
         # that it matches the one used in the test
@@ -1600,7 +1577,7 @@ class HeatPump:
 
         if hybrid_boiler_service is not None:
             if isinstance(hybrid_boiler_service, BoilerServiceWaterRegular):
-                energy_output_max = hybrid_boiler_service.energy_output_max()
+                energy_output_max = hybrid_boiler_service.energy_output_max(temp_return_feed)
             elif isinstance(hybrid_boiler_service, BoilerServiceSpace):
                 energy_output_max = hybrid_boiler_service.energy_output_max(temp_output, temp_return_feed)
             
@@ -2114,11 +2091,8 @@ class HeatPump:
             'energy_delivered_total': energy_delivered_total,
             'energy_heating_circ_pump': energy_heating_circ_pump,
             'energy_source_circ_pump': energy_source_circ_pump,
-<<<<<<< HEAD
             'energy_output_required_boiler':energy_output_required_boiler,
-=======
             'energy_heating_warm_air_fan' : energy_heating_warm_air_fan,
->>>>>>> branch 'main' of https://BreGroup@dev.azure.com/BreGroup/SAP%2011/_git/SAP%2011
             }
 
     def __demand_energy(
@@ -2162,6 +2136,7 @@ class HeatPump:
                 service_results['energy_output_delivered_boiler'], time_running_boiler = \
                     hybrid_boiler_service.demand_energy(
                         service_results['energy_output_required_boiler'],
+                        temp_return_feed,
                         hybrid_service_bool,
                     )
             elif isinstance(hybrid_boiler_service, BoilerServiceSpace):
