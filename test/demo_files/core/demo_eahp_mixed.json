@@ -346,7 +346,7 @@
 					"temp_outlet": 52,
 					"temp_source": 0,
 					"temp_test": -7,
-					"eahp_mixed_ext_air_ratio": 0.62
+					"eahp_mixed_ext_air_ratio": 0.1
 				},
 				{
 					"air_flow_rate": 200.0,
