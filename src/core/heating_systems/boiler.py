@@ -134,7 +134,10 @@ class BoilerServiceWaterCombi(BoilerService):
     def get_cold_water_source(self):
         return self.__cold_feed
 
-    def demand_hot_water(self, volume_demanded):
+    def get_temp_hot_water(self):
+        return self.__temp_hot_water
+
+    def demand_hot_water(self, volume_demanded_target):
         """ Demand volume from boiler. Currently combi only """
         timestep = self.__simulation_time.timestep()
         return_temperature = 60 
@@ -143,6 +146,12 @@ class BoilerServiceWaterCombi(BoilerService):
             self.__temp_hot_water,
             self.__cold_feed.temperature()
             )
+        
+        if 'temp_hot_water' in volume_demanded_target:
+            volume_demanded = volume_demanded_target['temp_hot_water']['warm_vol']
+        else:
+            volume_demanded = 0.0
+
         energy_demand = volume_demanded * energy_content_kWh_per_litre 
 
         combi_loss = self.boiler_combi_loss(energy_demand, timestep)
@@ -233,7 +242,6 @@ class BoilerServiceWaterRegular(BoilerService):
                  service_name,
                  temp_hot_water,
                  cold_feed,
-                 temp_return,
                  simulation_time,
                  control=None,
                 ):
@@ -253,10 +261,13 @@ class BoilerServiceWaterRegular(BoilerService):
         self.__cold_feed = cold_feed
         self.__service_name = service_name
         self.__simulation_time = simulation_time
-        self.__temp_return = temp_return
 
 
+<<<<<<< HEAD
     def demand_energy(self, energy_demand, hybrid_service_bool=False):
+=======
+    def demand_energy(self, energy_demand, temp_return):
+>>>>>>> branch 'main' of https://BreGroup@dev.azure.com/BreGroup/SAP%2011/_git/SAP%2011
         """ Demand energy (in kWh) from the boiler """
         service_on = self.is_on()
         if not service_on:
@@ -266,12 +277,16 @@ class BoilerServiceWaterRegular(BoilerService):
             self.__service_name,
             ServiceType.WATER_REGULAR,
             energy_demand,
+<<<<<<< HEAD
             self.__temp_return,
             hybrid_service_bool,
+=======
+            temp_return
+>>>>>>> branch 'main' of https://BreGroup@dev.azure.com/BreGroup/SAP%2011/_git/SAP%2011
             )
 
 
-    def energy_output_max(self):
+    def energy_output_max(self, temp_return):
         """ Calculate the maximum energy output of the boiler"""
         service_on = self.is_on()
         if not service_on:
@@ -452,7 +467,6 @@ class Boiler:
             service_name,
             temp_hot_water,
             cold_feed,
-            temp_return,
             control=None,
             ):
             """ Return a BoilerServiceWaterRegular object and create an EnergySupplyConnection for it
@@ -471,7 +485,6 @@ class Boiler:
                 service_name,
                 temp_hot_water,
                 cold_feed,
-                temp_return,
                 self.__simulation_time,
                 control,
                 )

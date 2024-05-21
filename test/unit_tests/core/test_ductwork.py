@@ -20,7 +20,14 @@ class TestDuctwork(unittest.TestCase):
 
     def setUp(self):
         """ Create Ductwork objects to be tested """
-        self.ductwork = Ductwork(0.025, 0.027, 0.4, 0.4, 0.02, 0.022, False, "inside")
+        self.ductwork = Ductwork(0.025, 0.027, 0.4, 0.02, 0.022, False, "exhaust", "inside", 0.4)
+        self.ductwork2 = Ductwork(0.025, 0.027, 0.4, 0.02, 0.022, False, "intake", "inside", 0.4)
+        self.ductwork3 = Ductwork(0.025, 0.027, 0.4, 0.02, 0.022, False, "supply", "inside", 0.4)
+        self.ductwork4 = Ductwork(0.025, 0.027, 0.4, 0.02, 0.022, False, "extract", "inside", 0.4)
+        self.ductwork5 = Ductwork(0.025, 0.027, 0.4, 0.02, 0.022, False, "exhaust", "outside", 0.4)
+        self.ductwork6 = Ductwork(0.025, 0.027, 0.4, 0.02, 0.022, False, "intake", "outside", 0.4)
+        self.ductwork7 = Ductwork(0.025, 0.027, 0.4, 0.02, 0.022, False, "supply", "outside", 0.4)
+        self.ductwork8 = Ductwork(0.025, 0.027, 0.4, 0.02, 0.022, False, "extract", "outside", 0.4)
         self.simtime = SimulationTime(0, 8, 1)
 
     def test_D_ins(self):
@@ -66,7 +73,7 @@ class TestDuctwork(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i = t_idx):
                 self.assertAlmostEqual(
-                    self.ductwork.duct_heat_loss(inside_temp[t_idx], outside_temp[t_idx], 0.4),
+                    self.ductwork.duct_heat_loss(inside_temp[t_idx], outside_temp[t_idx]),
                     [-0.62656, -0.56390, -0.50125, -0.43859, -0.41771, -0.39682, -0.37594, -0.35505][t_idx],
                     5,
                     "incorrect heat loss returned",
@@ -74,16 +81,55 @@ class TestDuctwork(unittest.TestCase):
 
     def test_total_duct_heat_loss(self):
         """ Test that correct total duct heat loss is returned when queried """
-        outside_temp = [20.0, 19.5, 19.0, 18.5, 19.0, 19.5, 20.0, 20.5]
-        intake_temp = [5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0]
-        exhaust_temp = [20.0, 19.5, 19.0, 18.5, 19.0, 19.5, 20.0, 20.5]
-        supply_temp = [5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0]
-        extract_temp = [20.0, 19.5, 19.0, 18.5, 19.0, 19.5, 20.0, 20.5]
+        outside_temp = [10.0] * 4 + [5.0] * 4
+        inside_temp = [20.0, 19.5, 19.0, 18.5, 19.0, 19.5, 20.0, 20.5]
         for t_idx, _, _ in self.simtime:
             with self.subTest(i = t_idx):
                 self.assertAlmostEqual(
-                    self.ductwork.total_duct_heat_loss(outside_temp[t_idx], supply_temp[t_idx], extract_temp[t_idx], intake_temp[t_idx], exhaust_temp[t_idx], 0.7) ,
-                    [-0.43859, -0.39473, -0.35087, -0.30701, -0.29239, -0.27777, -0.26316, -0.24854][t_idx],
-                    5,
-                    "incorrect total heat loss returned",
+                    self.ductwork.total_duct_heat_loss(inside_temp[t_idx], outside_temp[t_idx]),
+                    [-0.1670826785692753, -0.15872854464081157, -0.15037441071234783, -0.14202027678388404,
+                     -0.23391574999698542, -0.24226988392544924, -0.250624017853913, -0.25897815178237676,
+                    ][t_idx],
+                    msg="incorrect total heat loss returned (ductwork1)",
+                    )
+                self.assertAlmostEqual(
+                    self.ductwork2.total_duct_heat_loss(inside_temp[t_idx], outside_temp[t_idx]),
+                    [-0.16708267856927533, -0.15872854464081154, -0.1503744107123478, -0.14202027678388404,
+                     -0.23391574999698542, -0.24226988392544924, -0.250624017853913, -0.25897815178237676,
+                    ][t_idx],
+                    msg="incorrect total heat loss returned (ductwork2)",
+                    )
+                self.assertAlmostEqual(
+                    self.ductwork3.total_duct_heat_loss(inside_temp[t_idx], outside_temp[t_idx]),
+                    0.0,
+                    msg="incorrect total heat loss returned (ductwork3)",
+                    )
+                self.assertAlmostEqual(
+                    self.ductwork4.total_duct_heat_loss(inside_temp[t_idx], outside_temp[t_idx]),
+                    0.0,
+                    msg="incorrect total heat loss returned (ductwork4)",
+                    )
+                self.assertAlmostEqual(
+                    self.ductwork5.total_duct_heat_loss(inside_temp[t_idx], outside_temp[t_idx]),
+                    0.0,
+                    msg="incorrect total heat loss returned (ductwork5)",
+                    )
+                self.assertAlmostEqual(
+                    self.ductwork6.total_duct_heat_loss(inside_temp[t_idx], outside_temp[t_idx]),
+                    0.0,
+                    msg="incorrect total heat loss returned (ductwork6)",
+                    )
+                self.assertAlmostEqual(
+                    self.ductwork7.total_duct_heat_loss(inside_temp[t_idx], outside_temp[t_idx]),
+                    [0.1670826785692753, 0.15872854464081157, 0.15037441071234778, 0.14202027678388404,
+                     0.2339157499969855, 0.24226988392544924, 0.250624017853913, 0.2589781517823767,
+                    ][t_idx],
+                    msg="incorrect total heat loss returned (ductwork7)",
+                    )
+                self.assertAlmostEqual(
+                    self.ductwork8.total_duct_heat_loss(inside_temp[t_idx], outside_temp[t_idx]),
+                    [0.16708267856927533, 0.15872854464081154, 0.1503744107123478, 0.14202027678388404,
+                     0.23391574999698542, 0.24226988392544924, 0.250624017853913, 0.25897815178237676,
+                    ][t_idx],
+                    msg="incorrect total heat loss returned (ductwork8)",
                     )

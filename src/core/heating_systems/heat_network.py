@@ -80,9 +80,18 @@ class HeatNetworkServiceWaterDirect(HeatNetworkService):
     def get_cold_water_source(self):
         return self.__cold_feed
 
-    def demand_hot_water(self, volume_demanded):
+    def get_temp_hot_water(self):
+        return self.__temp_hot_water
+
+    def demand_hot_water(self, volume_demanded_target):
         """ Demand energy for hot water (in kWh) from the heat network """
         # Calculate energy needed to meet hot water demand
+        if 'temp_hot_water' in volume_demanded_target:
+            volume_demanded = volume_demanded_target['temp_hot_water']['warm_vol']
+        else:
+            volume_demanded = 0.0
+
+        
         energy_content_kWh_per_litre = WATER.volumetric_energy_content_kWh_per_litre(
             self.__temp_hot_water,
             self.__cold_feed.temperature()
@@ -93,7 +102,6 @@ class HeatNetworkServiceWaterDirect(HeatNetworkService):
             self.__service_name,
             energy_demand,
             )
-
 
 class HeatNetworkServiceWaterStorage(HeatNetworkService):
     """ An object to represent a water heating service provided by a heat network.
@@ -122,7 +130,7 @@ class HeatNetworkServiceWaterStorage(HeatNetworkService):
 
         self.__service_name = service_name
 
-    def demand_energy(self, energy_demand):
+    def demand_energy(self, energy_demand, temp_return):
         """ Demand energy (in kWh) from the heat network """
         if not self.is_on():
             return 0.0
@@ -133,7 +141,7 @@ class HeatNetworkServiceWaterStorage(HeatNetworkService):
             energy_demand,
             )
 
-    def energy_output_max(self):
+    def energy_output_max(self, temp_return):
         """ Calculate the maximum energy output of the heat network"""
         if not self.is_on():
             return 0.0
