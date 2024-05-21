@@ -1576,11 +1576,17 @@ class HeatPump:
             time_available,
             hybrid_boiler_service=None,
             ):
-        time_elapsed_hp = self.__total_time_running_current_timestep
+
         if self.__backup_ctrl == BackupCtrlType.TOPUP:
             # For top up mode, the time passed to the functions
             # should be set to zero, as the time available is independant.
             time_elapsed_hp = 0.0
+        elif self.__backup_ctrl == BackupCtrlType.SUBSTITUTE \
+            or self.__backup_ctrl == BackupCtrlType.NONE: \
+            time_elapsed_hp = self.__total_time_running_current_timestep
+        else:
+            sys.exit('Invalid BackupCtrlType')
+
         if hybrid_boiler_service is not None:
             if isinstance(hybrid_boiler_service, BoilerServiceWaterRegular):
                 energy_output_max = hybrid_boiler_service.energy_output_max(
@@ -2148,12 +2154,17 @@ class HeatPump:
             # Call demand function for boiler and 
             # return the boiler running time so that it can be added to the total running time
             hybrid_service_bool = True
-            time_elapsed_hp = self.__total_time_running_current_timestep
+            
             if self.__backup_ctrl == BackupCtrlType.TOPUP:
                 # For top up mode, the time passed to the functions
                 # should be set to zero, as the time available is independant.
                 time_elapsed_hp = 0.0
-            
+            elif self.__backup_ctrl == BackupCtrlType.SUBSTITUTE \
+                or self.__backup_ctrl == BackupCtrlType.NONE: \
+                time_elapsed_hp = self.__total_time_running_current_timestep
+            else:
+                sys.exit('Invalid BackupCtrlType')
+
             if isinstance(hybrid_boiler_service, BoilerServiceWaterRegular):
                 service_results['energy_output_delivered_boiler'], time_running_boiler = \
                     hybrid_boiler_service.demand_energy(
