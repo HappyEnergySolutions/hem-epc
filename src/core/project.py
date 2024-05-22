@@ -51,6 +51,12 @@ import core.heating_systems.wwhrs as wwhrs
 from core.heating_systems.point_of_use import PointOfUse
 from core.units import Kelvin2Celcius, seconds_per_hour
 
+# Constants
+# Set heating setpoint to absolute zero to ensure no heating demand
+temp_setpnt_heat_none = Kelvin2Celcius(0.0)
+# Set cooling setpoint to Planck temperature to ensure no cooling demand
+temp_setpnt_cool_none = Kelvin2Celcius(1.4e32)
+
 class Project:
     """ An object to represent the overall model to be simulated """
 
@@ -1726,8 +1732,7 @@ class Project:
                 frac_convective_heat[h_name] = 1.0
                 temp_setpnt_heat[h_name] = None
             if temp_setpnt_heat[h_name] is None:
-                # Set heating setpoint to absolute zero to ensure no heating demand
-                temp_setpnt_heat[h_name] = Kelvin2Celcius(0.0)
+                temp_setpnt_heat[h_name] = temp_setpnt_heat_none
 
         for c_name in c_name_list:
             if c_name is not None:
@@ -1737,8 +1742,7 @@ class Project:
                 frac_convective_cool[c_name] = 1.0
                 temp_setpnt_cool[c_name] = None
             if temp_setpnt_cool[c_name] is None:
-                # Set cooling setpoint to Planck temperature to ensure no cooling demand
-                temp_setpnt_cool[c_name] = Kelvin2Celcius(1.4e32)
+                temp_setpnt_cool[c_name] = temp_setpnt_cool_none
 
         return temp_setpnt_heat, temp_setpnt_cool, frac_convective_heat, frac_convective_cool
 
@@ -2315,15 +2319,32 @@ class Project:
                 # period, but a lower-priority system is, calculate demand
                 # based on the highest-priority system that is in required
                 # heating period
+
+                # Handle case where no heating/cooling system is in required
+                # period. In this case, there will be no heat output anyway so
+                # the convective fraction doesn't matter
+                if h_name_highest_req is None:
+                    frac_convective_heat = 1.0
+                    temp_setpnt_heat = temp_setpnt_heat_none
+                else:
+                    frac_convective_heat = frac_convective_heat_system[h_name_highest_req]
+                    temp_setpnt_heat = temp_setpnt_heat_system[h_name_highest_req]
+                if c_name_highest_req is None:
+                    frac_convective_cool = 1.0
+                    temp_setpnt_cool = temp_setpnt_cool_none
+                else:
+                    frac_convective_cool = frac_convective_cool_system[c_name_highest_req]
+                    temp_setpnt_cool = temp_setpnt_cool_system[c_name_highest_req]
+
                 space_heat_demand_req, space_cool_demand_req, _, _ = zone.space_heat_cool_demand(
                     delta_t_h, 
                     temp_ext_air, 
                     gains_internal, 
                     gains_solar, 
-                    frac_convective_heat_system[h_name_highest_req], 
-                    frac_convective_cool_system[c_name_highest_req], 
-                    temp_setpnt_heat_system[h_name_highest_req], 
-                    temp_setpnt_cool_system[c_name_highest_req],
+                    frac_convective_heat, 
+                    frac_convective_cool, 
+                    temp_setpnt_heat, 
+                    temp_setpnt_cool,
                     avg_air_supply_temp = avg_air_supply_temp,
                     ach_windows_open = ach_max,
                     ach_target = ach_target,
