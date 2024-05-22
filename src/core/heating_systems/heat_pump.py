@@ -1698,7 +1698,7 @@ class HeatPump:
                 = temp_spread_correction_factor \
                 * self.__test_data.cop_op_cond_if_not_air_source(
                     self.__temp_diff_limit_low,
-                    self.__external_conditions.temperature(),
+                    self.__external_conditions.air_temp(),
                     temp_source,
                     temp_output,
                     )
