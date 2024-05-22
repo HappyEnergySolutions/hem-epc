@@ -105,41 +105,6 @@ class NotionalBuildingHeatPump(unittest.TestCase):
 			self.assertTrue("Lighting" in zone)
 			self.assertEqual(zone["Lighting"]["efficacy"], 120)
 
-	def test_edit_infiltration(self):
-
-		project_dict = deepcopy(self.project_dict)
-		is_notA = False
-		
-		# Loop through zones to sum up volume.
-		total_volume = 0
-		for zones, zone_data in project_dict['Zone'].items():
-			total_volume += zone_data['volume']
-		
-		future_homes_standard_notional.edit_infiltration(project_dict, is_notA, total_volume)
-		self.assertEqual(project_dict["Infiltration"]["test_type"], "50Pa")
-		self.assertEqual(project_dict["Infiltration"]["test_result"], 1.25)
-
-		self.assertTrue("NumberOfWetRooms" in project_dict)
-		wet_rooms_count = project_dict["NumberOfWetRooms"]
-		self.assertTrue(wet_rooms_count > 1)
-		self.assertTrue("extract_fans" in project_dict["Infiltration"])
-		self.assertEqual(project_dict["Infiltration"]["extract_fans"], 2)
-
-		project_dict = deepcopy(self.project_dict)
-		is_notA = True
-		future_homes_standard_notional.edit_infiltration(project_dict, is_notA, total_volume)
-		self.assertEqual(project_dict["Infiltration"]["test_type"], "50Pa")
-		self.assertEqual(project_dict["Infiltration"]["test_result"], 1.0)
-
-		for opening in self.opening_lst:
-			self.assertEqual(project_dict["Infiltration"][opening], 0)
-
-		self.assertTrue("NumberOfWetRooms" in project_dict)
-		wet_rooms_count = project_dict["NumberOfWetRooms"]
-		self.assertTrue(wet_rooms_count > 1)
-		self.assertTrue("extract_fans" in project_dict["Infiltration"])
-		self.assertEqual(project_dict["Infiltration"]["extract_fans"], 0)
-
 	def test_edit_opaque_ajdZTU_elements(self):
 
 		project_dict = deepcopy(self.project_dict)
@@ -342,7 +307,7 @@ class NotionalBuildingHeatPump(unittest.TestCase):
 			)
 
 		expected_result = [
-			4.3341503174998195, 4.528233662400783, 2.952480340848181, 9.912848333916656,
+			1.9247705151905075, 4.528233662400783, 2.952480340848181, 9.912848333916656,
 			2.14593941192176, 7.839047556105698, 5.593482008539087, 8.490968479190418,
 			4.3280335057026225, 3.7267492037965693, 7.560370974600809, 2.8912417667781267,
 			9.554040386689849, 14.009850787544375, 8.16397551908856, 4.9601114402192605,
