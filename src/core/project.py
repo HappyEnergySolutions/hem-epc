@@ -1436,7 +1436,7 @@ class Project:
                     self.__simtime,
                     data["shading"],
                     data['inverter_peak_power'],
-                    data['is_inside'],
+                    data['inverter_is_inside'],
                     )
             else:
                 sys.exit(name + ': on site generation type ('

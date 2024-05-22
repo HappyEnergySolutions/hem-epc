@@ -117,7 +117,7 @@
 			"EnergySupply": "mains elec",
 			"shading": [],
 			"inverter_peak_power":3.5,
-			"is_inside": false
+			"inverter_is_inside": false
 		}
 	},
 	"Control": {
