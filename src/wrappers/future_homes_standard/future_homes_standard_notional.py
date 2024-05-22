@@ -914,7 +914,9 @@ def edit_primary_pipework(project_dict, TFA):
 
             # Update insulation thickness based on internal diameter
             if internal_diameter_mm > 25:
-                insulation_thickness_mm_min = 35
+                adjusted_insulation_thickness_mm_min = 35
+            else:
+                adjusted_insulation_thickness_mm_min = insulation_thickness_mm_min
 
             # Primary pipework should not be greater than maximum length
             length = min(length, length_max)
@@ -926,7 +928,7 @@ def edit_primary_pipework(project_dict, TFA):
                 "external_diameter_mm": external_diameter_mm,
                 "length": length,
                 "insulation_thermal_conductivity": insulation_thermal_conductivity,
-                "insulation_thickness_mm": insulation_thickness_mm_min,
+                "insulation_thickness_mm": adjusted_insulation_thickness_mm_min,
                 "surface_reflectivity": surface_reflectivity,
                 "pipe_contents": pipe_contents
             })
@@ -979,14 +981,16 @@ def edit_hot_water_distribution(project_dict, TFA):
 
         # Update insulation thickness based on internal diameter
         if internal_diameter_mm > 25:
-            insulation_thickness_mm = 24
+            adjusted_insulation_thickness_mm = 24
+        else: 
+            adjusted_insulation_thickness_mm = insulation_thickness_mm
 
         # Update the dictionary
         updated_dict = {
             "location": "internal",
             "external_diameter_mm": external_diameter_mm,
             "insulation_thermal_conductivity": 0.035,
-            "insulation_thickness_mm": insulation_thickness_mm,
+            "insulation_thickness_mm": adjusted_insulation_thickness_mm,
             "internal_diameter_mm": internal_diameter_mm,
             "length": length,
             "pipe_contents": "water",

@@ -986,7 +986,6 @@ class Project:
 
                 if 'primary_pipework' in data:
                     primary_pipework_lst = data['primary_pipework']
-                    primary_pipework = []
                     for pipework_data in primary_pipework_lst:
                         pipework_data['internal_diameter'] \
                             = pipework_data['internal_diameter_mm'] / units.mm_per_m
