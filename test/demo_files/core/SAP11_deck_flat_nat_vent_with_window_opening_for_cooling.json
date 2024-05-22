@@ -8817,7 +8817,8 @@
 	},
 	"EnergySupply": {
 		"mains elec": {
-			"fuel": "electricity"
+			"fuel": "electricity",
+			"is_export_capable": true
 		}
 	},
 	"Control": {
@@ -8898,16 +8899,28 @@
 				"ColdWaterSource": "mains water"
 			}
 		},
-		"Distribution": {
-			"internal": {
+		"Distribution": [
+			{
+				"location": "internal",
 				"internal_diameter_mm": 25,
 				"length": 8.0
 			},
-			"external": {
+			{
+				"location": "internal",
+				"internal_diameter_mm": 25,
+				"length": 8.0
+			},
+			{
+				"location": "external",
+				"internal_diameter_mm": 25,
+				"length": 8.0
+			},
+			{
+				"location": "external",
 				"internal_diameter_mm": 25,
 				"length": 8.0
 			}
-		}
+		]
 	},
 	"Events": {
 		"Shower": {
@@ -8941,10 +8954,6 @@
 			"Zone": "zone 2"
 		}
 	},
-	"Ventilation": {
-		"type": "NatVent",
-		"req_ach": 0.5
-	},
 	"Window_Opening_For_Cooling": {
 		"equivalent_area": 3.0
 	},
@@ -8955,21 +8964,52 @@
 	    "build_type": "flat"
     },
 	
-	"Infiltration": {
-	    "shelter": "normal",
-		"test_result": 4.0,
-		"test_type": "50Pa",
-		"env_area": 111.94,
-		"sheltered_sides": 0,
-		"open_chimneys": 0,
-		"open_flues": 0,
-		"closed_fire": 0,
-		"flues_d": 0,
-		"flues_e": 0,
-		"blocked_chimneys": 0,
-		"extract_fans": 0,
-		"passive_vents": 0,
-		"gas_fires": 0
+	"InfiltrationVentilation": {
+		"cross_vent_factor": true,
+		"shield_class": "Normal",
+		"terrain_class": "Country",
+		"altitude": 30,
+		"Vents": {
+			"vent1": {
+				"mid_height_air_flow_path": 1.5,
+				"area_cm2": 100,
+				"pressure_difference_ref": 20,
+				"orientation360": 180,
+				"pitch": 60
+			}
+		},
+		"Leaks" : {
+			"ventilation_zone_height" : 6,
+			"test_pressure": 50,
+			"test_result": 1.2,
+			"area_roof": 100,
+			"area_facades":50,
+			"env_area":220
+		},
+		"MechanicalVentilation": {
+			"mechvent1":{
+				"sup_air_flw_ctrl": "ODA",
+				"sup_air_temp_ctrl": "CONST",
+				"design_zone_cooling_covered_by_mech_vent": 3.4,
+				"design_zone_heating_covered_by_mech_vent": 1,
+				"vent_type": "Centralised continuous MEV",
+				"SFP":1.5,
+				"EnergySupply": "mains elec",
+				"design_outdoor_air_flow_rate": 80
+			}
+		},
+		"PDUs": {
+		},
+		"Cowls": {
+		},
+		"CombustionAppliances":{
+			"Fireplace":{
+				"supply_situation":"room_air",
+				"exhaust_situation": "into_separate_duct",
+				"fuel_type": "wood",
+				"appliance_type": "open_fireplace"
+			}
+		}
 	},
 	"Zone": {
 		"zone 1": {
@@ -9044,29 +9084,51 @@
 				},
 				"living window W03":{
 					"type": "BuildingElementTransparent",
-					"area": 3.626,
-					"r_c": 0.554,
+					"r_c": 0.4,
 					"pitch": 90,
-					"orientation360": 0,
-					"g_value": 0.73,
-					"frame_area_fraction":0.16,
-					"height":2.05,
-					"width":1.77,
-					"base_height": 10,
-					"shading": [{"type": "overhang", "depth": 1.5, "distance": 0.469}]
+					"orientation360": 90,
+					"g_value": 0.75,
+					"frame_area_fraction": 0.25,
+					"base_height": 1,
+					"height": 1.25,
+					"width": 4,
+					"free_area_height": 1.6,
+					"mid_height": 1.5,
+					"max_window_open_area": 3,
+					"window_part_list": [
+						{
+						"mid_height_air_flow_path":1.5
+						}
+					],
+					"shading": [
+						{"type": "overhang", "depth": 0.5, "distance": 0.5},
+						{"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
+						{"type": "sidefinright", "depth":0.25, "distance":0.1}
+					]
 				},
 				"living window W04":{
 					"type": "BuildingElementTransparent",
-					"area": 1.26,
-					"r_c": 0.531,
+					"r_c": 0.4,
 					"pitch": 90,
-					"orientation360": 0,
-					"g_value": 0.73,
-					"frame_area_fraction":0.27,
-					"height":1.05,
-					"width":1.2,
-					"base_height": 11,
-					"shading": [{"type": "overhang", "depth": 1.5, "distance": 0.469}]
+					"orientation360": 90,
+					"g_value": 0.75,
+					"frame_area_fraction": 0.25,
+					"base_height": 1,
+					"height": 1.25,
+					"width": 4,
+					"free_area_height": 1.6,
+					"mid_height": 1.5,
+					"max_window_open_area": 3,
+					"window_part_list": [
+						{
+						"mid_height_air_flow_path":1.5
+						}
+					],
+					"shading": [
+						{"type": "overhang", "depth": 0.5, "distance": 0.5},
+						{"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
+						{"type": "sidefinright", "depth":0.25, "distance":0.1}
+					]
 				}
 			},
 			"ThermalBridging": {
@@ -9267,29 +9329,51 @@
 				},
 				"bath window W01":{
 					"type": "BuildingElementTransparent",
-					"area": 0.472,
-					"r_c": 0.503,
+					"r_c": 0.4,
 					"pitch": 90,
-					"orientation360": 180,
-					"g_value": 0.73,
-					"frame_area_fraction":0.41,
-					"height":0.75,
-					"width":0.63,
-					"base_height": 11,
-					"shading": [{"type": "overhang", "depth": 1.5, "distance": 0.969}]
+					"orientation360": 90,
+					"g_value": 0.75,
+					"frame_area_fraction": 0.25,
+					"base_height": 1,
+					"height": 1.25,
+					"width": 4,
+					"free_area_height": 1.6,
+					"mid_height": 1.5,
+					"max_window_open_area": 3,
+					"window_part_list": [
+						{
+						"mid_height_air_flow_path":1.5
+						}
+					],
+					"shading": [
+						{"type": "overhang", "depth": 0.5, "distance": 0.5},
+						{"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
+						{"type": "sidefinright", "depth":0.25, "distance":0.1}
+					]
 				},
 				"bed window W02":{
 					"type": "BuildingElementTransparent",
-					"area": 2.009,
-					"r_c": 0.541,
+					"r_c": 0.4,
 					"pitch": 90,
-					"orientation360": 180,
-					"g_value": 0.73,
-					"frame_area_fraction":0.22,
-					"height":1.13,
-					"width":1.77,
-					"base_height": 10,
-					"shading": [{"type": "overhang", "depth": 1.5, "distance": 0.969}]
+					"orientation360": 90,
+					"g_value": 0.75,
+					"frame_area_fraction": 0.25,
+					"base_height": 1,
+					"height": 1.25,
+					"width": 4,
+					"free_area_height": 1.6,
+					"mid_height": 1.5,
+					"max_window_open_area": 3,
+					"window_part_list": [
+						{
+						"mid_height_air_flow_path":1.5
+						}
+					],
+					"shading": [
+						{"type": "overhang", "depth": 0.5, "distance": 0.5},
+						{"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
+						{"type": "sidefinright", "depth":0.25, "distance":0.1}
+					]
 				}
 			},
 			"ThermalBridging": {

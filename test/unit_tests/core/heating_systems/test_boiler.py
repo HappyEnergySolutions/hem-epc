@@ -44,6 +44,7 @@ class TestBoiler(unittest.TestCase):
         self.temp_return_feed = [51.05, 60.00]
 
         self.windspeed = [3.7, 3.8, 3.9, 4.0, 4.1, 4.2, 4.3, 4.4]
+        self.wind_direction = [200, 220, 230, 240, 250, 260, 260, 270]
         energy_supply_conn_name_auxiliary = 'Boiler_auxiliary'
         self.airtemp = [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0]
         self.diffuse_horizontal_radiation = [333, 610, 572, 420, 0, 10, 90, 275]
@@ -73,6 +74,7 @@ class TestBoiler(unittest.TestCase):
             self.simtime,
             self.airtemp,
             self.windspeed,
+            self.wind_direction,
             self.diffuse_horizontal_radiation,
             self.direct_beam_radiation,
             self.solar_reflectivity_of_ground,
@@ -183,10 +185,17 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
             }
         self.simtime = SimulationTime(0, 2, 1)
         self.energysupply = EnergySupply("mains_gas", self.simtime)
-        self.volume_demanded = [10, 2]
+        self.volume_demanded = [{'41.0': {'warm_temp': 41.0, 'warm_vol': 48.0},
+                                 '43.0': {'warm_temp': 43.0, 'warm_vol': 100.0}, 
+                                 '40.0': {'warm_temp': 40.0, 'warm_vol': 0.0}, 
+                                 'temp_hot_water': {'warm_temp': 55.0, 'warm_vol': 110.59194954841298}},
+                                {'41.0': {'warm_temp': 41.0, 'warm_vol': 48.0},
+                                 'temp_hot_water': {'warm_temp': 55.0, 'warm_vol': 32.60190808710678}}]
+                                 
         self.temp_return_feed = [51.05, 60.00]
 
         self.windspeed = [3.7, 3.8, 3.9, 4.0, 4.1, 4.2, 4.3, 4.4]
+        self.wind_direction = [200, 220, 230, 240, 250, 260, 260, 270]
         self.airtemp = [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0]
         energy_supply_conn_name_auxiliary = 'Boiler_auxiliary'
         self.airtemp = [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0]
@@ -217,6 +226,7 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
             self.simtime,
             self.airtemp,
             self.windspeed,
+            self.wind_direction,
             self.diffuse_horizontal_radiation,
             self.direct_beam_radiation,
             self.solar_reflectivity_of_ground,
@@ -259,7 +269,7 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
                     self.boiler_service_water.demand_hot_water(self.volume_demanded[t_idx]),
-                    [0.7241412, 0.1748878][t_idx],
+                    [7.624602058956146, 2.267017951167212][t_idx],
                     msg="incorrect energy_output_provided"
                     )
 
@@ -293,6 +303,7 @@ class TestBoilerServiceWaterRegular(unittest.TestCase):
         self.temp_return_feed = [51.05, 60.00]
 
         self.windspeed = [3.7, 3.8, 3.9, 4.0, 4.1, 4.2, 4.3, 4.4]
+        self.wind_direction = [200, 220, 230, 240, 250, 260, 260, 270]
         self.airtemp = [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0]
         energy_supply_conn_name_auxiliary = 'Boiler_auxiliary'
         self.airtemp = [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0]
@@ -323,6 +334,7 @@ class TestBoilerServiceWaterRegular(unittest.TestCase):
             self.simtime,
             self.airtemp,
             self.windspeed,
+            self.wind_direction,
             self.diffuse_horizontal_radiation,
             self.direct_beam_radiation,
             self.solar_reflectivity_of_ground,
@@ -347,18 +359,17 @@ class TestBoilerServiceWaterRegular(unittest.TestCase):
             extcond
             )
         self.boiler._Boiler__create_service_connection("boiler_test")
-
+        temp_hot_water = 60
         coldwatertemps = [1.0, 1.2]
         coldfeed = ColdWaterSource(coldwatertemps, self.simtime, 0, 1)
         return_temp = 60
         self.boiler_service_water = BoilerServiceWaterRegular(
             self.boiler,
-            boilerservicewaterregular_dict,
             "boiler_test",
-            return_temp,
+            temp_hot_water,
             coldfeed,
-            return_temp,
-            self.simtime)
+            self.simtime
+            )
 
     def test_boiler_service_water(self):
         """ Test that Regular Boiler object returns correct hot water energy demand """
@@ -400,6 +411,7 @@ class TestBoilerServiceSpace(unittest.TestCase):
         self.airtemp = [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0]
 
         self.windspeed = [3.7, 3.8, 3.9, 4.0, 4.1, 4.2, 4.3, 4.4]
+        self.wind_direction = [200, 220, 230, 240, 250, 260, 260, 270]
         energy_supply_conn_name_auxiliary = 'Boiler_auxiliary'
         self.airtemp = [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0]
         self.diffuse_horizontal_radiation = [333, 610, 572, 420, 0, 10, 90, 275]
@@ -429,6 +441,7 @@ class TestBoilerServiceSpace(unittest.TestCase):
             self.simtime,
             self.airtemp,
             self.windspeed,
+            self.wind_direction,
             self.diffuse_horizontal_radiation,
             self.direct_beam_radiation,
             self.solar_reflectivity_of_ground,
