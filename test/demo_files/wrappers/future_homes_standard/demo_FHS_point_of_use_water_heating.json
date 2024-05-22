@@ -92,10 +92,12 @@
 	},
 	"EnergySupply": {
 		"mains elec": {
-			"fuel": "electricity"
+			"fuel": "electricity",
+			"is_export_capable": true
 		},
 		"mains gas": {
-			"fuel": "mains_gas"
+			"fuel": "mains_gas",
+			"is_export_capable": true
 		}
 	},
 	"Control": {

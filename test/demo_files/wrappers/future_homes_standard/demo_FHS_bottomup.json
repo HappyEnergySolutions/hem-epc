@@ -118,10 +118,12 @@
 			"ElectricBattery": {
 				"capacity": 2,
 				"charge_discharge_efficiency": 0.8
-			}
+			},
+			"is_export_capable": true
 		},
 		"mains gas": {
-			"fuel": "mains_gas"
+			"fuel": "mains_gas",
+			"is_export_capable": true
 		}
 	},
 	"OnSiteGeneration": {
