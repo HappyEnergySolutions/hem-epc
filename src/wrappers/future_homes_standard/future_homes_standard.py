@@ -13,11 +13,15 @@ import csv
 from fractions import Fraction
 from core import project, schedule, units
 from core.water_heat_demand.misc import frac_hot_water
+from core.simulation_time import SimulationTime
+from core.external_conditions import ExternalConditions
 from cmath import log
 import numpy as np
 from wrappers.future_homes_standard.FHS_HW_events import HW_event_adjust_allocate, HW_events_generator
+from copy import deepcopy
 from wrappers.future_homes_standard.FHS_appliance import FHS_appliance
 from core.units import W_per_kW, days_per_year
+
 this_directory = os.path.dirname(os.path.relpath(__file__))
 FHSEMISFACTORS =  os.path.join(this_directory, "FHS_emisPEfactors_07-06-2023.csv")
 emis_factor_name = 'Emissions Factor kgCO2e/kWh'
@@ -40,6 +44,9 @@ restofdwelling_setpoint_fhs = 20.0
 simtime_start = 0
 simtime_end = 8760
 simtime_step = 0.5
+simtime = SimulationTime(simtime_start, simtime_end, simtime_step)
+
+total_steps = simtime.total_steps()
 
 # Central point for hot water temperature (temp_hot_water) across the code
 HW_temperature = 52.0
@@ -58,6 +65,8 @@ def apply_fhs_preprocessing(project_dict):
             sumcol = sum(appliance_propensities[key])
             appliance_propensities[key] = [ x / sumcol for x in appliance_propensities[key]]
     
+    evap_profile_data = load_evaporative_profile('evap_loss_profile.csv')
+    cold_water_loss_profile_data = load_evaporative_profile('cold_water_loss_profile.csv')       
     project_dict['SimulationTime']["start"] = simtime_start
     project_dict['SimulationTime']["end"] = simtime_end
     project_dict['SimulationTime']["step"] = simtime_step
@@ -85,7 +94,8 @@ def apply_fhs_preprocessing(project_dict):
 
     create_water_heating_pattern(project_dict)
     create_heating_pattern(project_dict)
-    create_evaporative_losses(project_dict, N_occupants)
+    create_evaporative_losses(project_dict, TFA, N_occupants, evap_profile_data)
+    create_cold_water_losses(project_dict, TFA, N_occupants, cold_water_loss_profile_data)
     create_lighting_gains(project_dict, TFA, N_occupants)
     create_appliance_gains(project_dict, TFA, N_occupants, appliance_propensities)
     
@@ -625,17 +635,149 @@ def create_water_heating_pattern(project_dict):
             sys.exit("Standard water heating schedule not defined for HotWaterSource type"
                       + hw_source_type)
 
-def create_evaporative_losses(project_dict, N_occupants):
-    evaporative_losses_fhs = -40 * N_occupants
+def load_evaporative_profile(filename):
+    """
+    Load the daily evaporative profile from a CSV file.
     
+    This function reads a CSV file containing time-of-day factors for evaporative losses
+    for each day of the week. It constructs a dictionary mapping days of the week to
+    lists of evaporative loss factors.
+
+    Args:
+        filename (str): The name of the CSV file containing the evaporative profile data.
+
+    Returns:
+        dict: A dictionary with days of the week as keys and lists of float factors as values.
+    """
+    # Determine the path of the CSV file relative to the current file
+    this_directory = os.path.dirname(os.path.abspath(__file__))
+    file_path = os.path.join(this_directory, filename)
+
+    # Open the file and read the data
+    with open(file_path, mode='r') as infile:
+        reader = csv.DictReader(infile)
+        evap_profile_data = {day: [] for day in reader.fieldnames[1:]}  # Exclude 'Half_hour' field
+        for row in reader:
+            for day in evap_profile_data:
+                evap_profile_data[day].append(float(row[day]))
+    return evap_profile_data
+
+def create_evaporative_losses(project_dict, TFA, N_occupants, evap_profile_data):
+    """
+    Apply the evaporative loss profile to modify the base evaporative loss across a full year.
+    
+    This function takes the base evaporative loss and modifies it according to the provided
+    daily profile for each day of the week. It extends this profile throughout the year,
+    adjusting for any discrepancies in the week cycle (e.g., leap years).
+
+    Args:
+        project_dict (dict): The main project dictionary where results are stored.
+        TFA (float): Total floor area used in the base loss calculation.
+        N_occupants (int): Number of occupants used in the base loss calculation.
+        evap_profile_data (dict): Daily evaporative loss profiles loaded from a CSV file.
+
+    Effects:
+        Modifies the project_dict in-place by setting a detailed schedule for evaporative losses.
+    """
+    # Base evaporative loss calculation
+    evaporative_losses_fhs = -25 * N_occupants / TFA
+    
+    # Prepare to populate a full-year schedule of gains adjusted by the profile
+    evaporative_losses_schedule = []
+    days_of_week = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+    
+    # Repeat for each week in a standard year
+    for week in range(52):
+        for day in days_of_week:
+            for factor in evap_profile_data[day]:
+                adjusted_loss = evaporative_losses_fhs * factor
+                evaporative_losses_schedule.append(adjusted_loss)
+    
+    # Handle the extra days in the year not covered by the full weeks
+    last_week_days = days_of_week[:1]  # Adjust based on the year (e.g., extra Monday for leap years)
+    for day in last_week_days:
+        for factor in evap_profile_data[day]:
+            adjusted_loss = evaporative_losses_fhs * factor
+            evaporative_losses_schedule.append(adjusted_loss)
+
+    # Assign the calculated schedule to the project dictionary under the appropriate key
     project_dict['InternalGains']['EvaporativeLosses'] = {
         "start_day": 0,
-        "time_series_step": 1,
-        "schedule": {
-            #in W
-            "main": [{"value": evaporative_losses_fhs, "repeat": 8760 }]
-        }
-    } #repeats for length of simulation which in FHS should be whole year.
+        "time_series_step": 0.5,  # Each time step corresponds to half an hour
+        "schedule": {"main": evaporative_losses_schedule}
+    }
+    
+def load_cold_water_loss_profile(filename):
+    """
+    Load the daily cold water loss profile from a CSV file.
+    
+    This function reads a CSV file that contains time-of-day factors for cold water losses
+    for each day of the week. It creates a dictionary with days of the week as keys and lists
+    of float factors as values, representing the cold water loss factors for different times of the day.
+
+    Args:
+        filename (str): The name of the CSV file containing the cold water loss profile data.
+
+    Returns:
+        dict: A dictionary with days of the week as keys and lists of float factors as values.
+    """
+    # Determine the path of the CSV file relative to the current file
+    this_directory = os.path.dirname(os.path.abspath(__file__))
+    file_path = os.path.join(this_directory, filename)
+
+    # Open and read the CSV file
+    with open(file_path, mode='r') as infile:
+        reader = csv.DictReader(infile)
+        cold_water_loss_profile_data = {day: [] for day in reader.fieldnames[1:]}  # Exclude the 'Half_hour' field
+        for row in reader:
+            for day in cold_water_loss_profile_data:
+                cold_water_loss_profile_data[day].append(float(row[day]))
+    return cold_water_loss_profile_data
+
+def create_cold_water_losses(project_dict, TFA, N_occupants, cold_water_loss_profile_data):
+    """
+    Apply the cold water loss profile to modify the base cold water loss across a full year.
+    
+    This function takes the base cold water loss and modifies it according to the provided
+    daily profile for each day of the week. It extends this profile throughout the year,
+    adjusting for any discrepancies in the weekly cycle (e.g., leap years).
+
+    Args:
+        project_dict (dict): The main project dictionary where results are stored.
+        TFA (float): Total floor area used in the base loss calculation.
+        N_occupants (int): Number of occupants used in the base loss calculation.
+        cold_water_loss_profile_data (dict): Daily cold water loss profiles loaded from a CSV file.
+
+    Effects:
+        Modifies the project_dict in-place by setting a detailed schedule for cold water losses.
+    """
+    # Base cold water loss calculation
+    cold_water_losses_fhs = -20 * N_occupants / TFA
+    
+    # Prepare to populate a full-year schedule of gains adjusted by the profile
+    cold_water_losses_schedule = []
+    days_of_week = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+    
+    # Repeat for each week in a standard year
+    for week in range(52):
+        for day in days_of_week:
+            for factor in cold_water_loss_profile_data[day]:
+                adjusted_loss = cold_water_losses_fhs * factor
+                cold_water_losses_schedule.append(adjusted_loss)
+    
+    # Handle the extra days in the year not covered by the full weeks
+    last_week_days = days_of_week[:1]  # Example: Just handle an extra Monday
+    for day in last_week_days:
+        for factor in cold_water_loss_profile_data[day]:
+            adjusted_loss = cold_water_losses_fhs * factor
+            cold_water_losses_schedule.append(adjusted_loss)
+
+    # Assign the calculated schedule to the project dictionary under the appropriate key
+    project_dict['InternalGains']['ColdWaterLosses'] = {
+        "start_day": 0,
+        "time_series_step": 0.5,  # Each time step corresponds to half an hour
+        "schedule": {"main": cold_water_losses_schedule}
+    }
 
 def create_lighting_gains(project_dict, TFA, N_occupants):
     '''
@@ -643,6 +785,7 @@ def create_lighting_gains(project_dict, TFA, N_occupants):
     Divide this by 365 to get the average daily energy use.
     Multiply the daily energy consumption figure by the following profiles to
     create a daily profile for each month of the year (to be applied to all days in that month).
+    Multiply by the daylighting at each half hourly timestep to correct for incidence of daylight.
     '''
 
     '''
@@ -737,17 +880,24 @@ def create_lighting_gains(project_dict, TFA, N_occupants):
          0.049851633, 0.063453382, 0.072579104, 0.076921792, 0.079601317, 0.079548711, 0.078653413, 0.076225647,
          0.073936893, 0.073585752, 0.071911165, 0.069220452, 0.065925982, 0.059952377, 0.0510938, 0.041481111]]
 
-    #from analysis of EFUS 2017 data
-    lumens = 1418 * (TFA * N_occupants) ** 0.41
+    #from analysis of EFUS 2017 data (updated to derive from harmonic mean)
+    lumens = 1139 * (TFA * N_occupants) ** 0.39
 
     #dropped 1/3 - 2/3 split based on SAP2012 assumptions about portable lighting
     kWhperyear = lumens/lighting_efficacy
     kWhperday = kWhperyear / 365
+    factor = daylight_factor(project_dict,TFA) 
 
     lighting_gains_W = []
-        
-    for monthly_profile in avg_monthly_halfhr_profiles:
-
+    
+    #Need to expand the monthly profiles to get an annual profile 
+    annual_halfhr_profile = []
+    for month in range(len(units.days_in_month)):
+        for day in range(units.days_in_month[month]):
+            annual_halfhr_profile.extend(avg_monthly_halfhr_profiles[month])
+    
+    #for each half hour time step in annual_halfhr_profiles:
+    for frac in range(len(annual_halfhr_profile)):
         '''
         To obtain the lighting gains,
         the above should be converted to Watts by multiplying the individual half-hourly figure by (2 x 1000).
@@ -755,7 +905,7 @@ def create_lighting_gains(project_dict, TFA, N_occupants):
         (e.g. outdoor security lights or lights in unheated spaces like garages and sheds)
         a factor of 0.85 is also applied to get the internal gains from lighting.
         '''
-        lighting_gains_W.append([(frac * kWhperday) * 2 * 1000 for frac in monthly_profile])
+        lighting_gains_W.append((annual_halfhr_profile[frac] * kWhperday * factor[frac]) * 2 * 1000)
     
     project_dict['ApplianceGains']['lighting'] = {
         "type": "lighting",
@@ -764,32 +914,8 @@ def create_lighting_gains(project_dict, TFA, N_occupants):
         "gains_fraction": 0.85,
         "EnergySupply": energysupplyname_electricity,
         "schedule": {
-            "main": [{"value": "jan", "repeat": 31},
-                    {"value": "feb", "repeat": 28},
-                    {"value": "mar", "repeat": 31},
-                    {"value": "apr", "repeat": 30},
-                    {"value": "may", "repeat": 31},
-                    {"value": "jun", "repeat": 30},
-                    {"value": "jul", "repeat": 31},
-                    {"value": "aug", "repeat": 31},
-                    {"value": "sep", "repeat": 30},
-                    {"value": "oct", "repeat": 31},
-                    {"value": "nov", "repeat": 30},
-                    {"value": "dec", "repeat": 31}
-                     ],
-            "jan":lighting_gains_W[0],
-            "feb":lighting_gains_W[1],
-            "mar":lighting_gains_W[2],
-            "apr":lighting_gains_W[3],
-            "may":lighting_gains_W[4],
-            "jun":lighting_gains_W[5],
-            "jul":lighting_gains_W[6],
-            "aug":lighting_gains_W[7],
-            "sep":lighting_gains_W[8],
-            "oct":lighting_gains_W[9],
-            "nov":lighting_gains_W[10],
-            "dec":lighting_gains_W[11]
-        }
+            "main": lighting_gains_W
+            }
     }
 
 def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities):
@@ -925,6 +1051,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
         
     }
     
+    
     defaults  = { 
         "Otherdevices": {
             "kWh_per_annum": 100 + 200 * N_occupants
@@ -1028,7 +1155,6 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
                 "type": appliancename,
                 "EnergySupply": energysupplyname_gas if "Gas" in appliancename else energysupplyname_electricity,
                 "start_day": 0,
-                #todo - this should vary
                 "time_series_step": 1,
                 "gains_fraction": appliancemap[appliancename]["gains_frac"],
                 "schedule": {
@@ -1087,8 +1213,8 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
     #vol_daily_average = (25 * N_occupants) + 36
     
     #new relation based on Boiler Manufacturer data and EST surveys
-    #reduced by 15% to account for pipework losses present in the source data
-    vol_HW_daily_average =  0.85 * 60.3 * N_occupants ** 0.71
+    #reduced by 30% to account for pipework losses present in the source data
+    vol_HW_daily_average =  0.70 * 60.3 * N_occupants ** 0.71
     
     HWeventgen = HW_events_generator(vol_HW_daily_average)
     ref_eventlist = HWeventgen.build_annual_HW_events(startmod)
@@ -1375,3 +1501,91 @@ def create_cold_water_feed_temps(project_dict):
         "temperatures": outputfeedtemp
     }
     return outputfeedtemp
+
+def daylight_factor(project_dict,TFA):
+    
+    total_area = [0] * total_steps
+    data=[]
+    df = []
+    
+    for zone in project_dict['Zone']:
+        for element in project_dict["Zone"][zone]["BuildingElement"]:
+            if project_dict["Zone"][zone]["BuildingElement"][element]["type"] =="BuildingElementTransparent":
+                #retrieve window properties of each window
+                ff = project_dict["Zone"][zone]["BuildingElement"][element]["frame_area_fraction"]
+                g_val = project_dict["Zone"][zone]["BuildingElement"][element]["g_value"]
+                width = project_dict["Zone"][zone]["BuildingElement"][element]["width"]
+                height = project_dict["Zone"][zone]["BuildingElement"][element]["height"]
+                base_height = project_dict["Zone"][zone]["BuildingElement"][element]["base_height"]
+                orientation = project_dict["Zone"][zone]["BuildingElement"][element]["orientation360"]
+                shading = project_dict["Zone"][zone]["BuildingElement"][element]["shading"]
+                w_area = float(width) * float(height)
+                #retrieve half hourly shading factor
+                direct = shading_factor(project_dict,base_height, height, width, orientation, shading)
+                area = (0.9 * w_area * (1 - float(ff)) * float(g_val))
+                w_tot = [factor * area for factor in direct]
+                
+                data.append(w_tot)
+    
+    
+    for idx in data:
+        for t,gl in enumerate(idx):
+            total_area[t] += gl
+            
+    #calculate Gl for each half hourly timestep 
+    for i in range(len(total_area)):
+        Gl = total_area[i] / TFA
+    
+        if Gl > 0.095:
+            df.append(0.96)
+        else:
+            factor = 52.2 * Gl**2 - 9.94 * Gl + 1.433
+            df.append(factor)
+    return df
+    
+def shading_factor(project_dict,base_height, height, width, orientation, shading):
+    def __init_orientation(orientation360):
+        """ Convert orientation from 0-360 (clockwise) to -180 to +180 (anticlockwise) """
+        return 180 - orientation360
+    def convert_shading(shading_segments):
+        """ Function to convert orientation from -180 to +180 (anticlockwise) to 0-360 (clockwise) """
+        for element in shading_segments:
+            element["start"] = __init_orientation(element["start360"])
+            element["end"] = __init_orientation(element["end360"])
+        return shading_segments
+    
+    time = deepcopy(simtime)
+    dir_shade = []
+    
+    if project_dict['ExternalConditions']['direct_beam_conversion_needed']:
+            dir_beam_conversion = project_dict['ExternalConditions']['direct_beam_conversion_needed']
+    else:
+            dir_beam_conversion = False
+            
+    conditions = ExternalConditions(
+            time,
+            project_dict['ExternalConditions']['air_temperatures'],
+            project_dict['ExternalConditions']['wind_speeds'],
+            project_dict['ExternalConditions']['wind_directions'],
+            project_dict['ExternalConditions']['diffuse_horizontal_radiation'],
+            project_dict['ExternalConditions']['direct_beam_radiation'],
+            project_dict['ExternalConditions']['solar_reflectivity_of_ground'],
+            project_dict['ExternalConditions']['latitude'],
+            project_dict['ExternalConditions']['longitude'],
+            0,
+            0,
+            365,
+            1,
+            None,
+            None,
+            None,
+            dir_beam_conversion,
+            convert_shading(project_dict['ExternalConditions']['shading_segments']),
+            )
+            
+    #for each half hourly timestep get the shading factor
+    for t_idx, _, _ in time: 
+        direct = conditions.direct_shading_reduction_factor(base_height, height, width, orientation, shading)
+        dir_shade.append(direct)
+    
+    return dir_shade
