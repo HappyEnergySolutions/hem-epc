@@ -1056,9 +1056,10 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
         fuel_type = project_dict["EnergySupply"][item]["fuel"]
         cookingfuels.append(fuel_type)
     
+    #also check gas/elec cooker/oven  together - better to have energysupply as a dict entry?    
     if "electricity" in cookingfuels and "mains_gas" in cookingfuels:
         cookingdefaults = {
-            "Gas_Oven":{
+            "Electric_Oven":{
                 "kWh_per_cycle": 1.1
             },
             "Kettle":{
@@ -1067,7 +1068,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "Microwave":{
                 "kWh_per_cycle": 0.045
             },
-            "Electric_Cooker":{
+            "Gas_Cooker":{
                 "kWh_per_cycle": 1.
             }
         }
@@ -1103,7 +1104,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
         }
     else:
         cookingdefaults = {
-            "Gas_Oven":{
+            "Electric_Oven":{
                 "kWh_per_cycle": 1.1
             },
             "Kettle":{
