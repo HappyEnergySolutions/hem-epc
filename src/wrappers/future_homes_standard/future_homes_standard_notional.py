@@ -22,7 +22,7 @@ import core.units as units
 from wrappers.future_homes_standard.future_homes_standard import \
     calc_TFA, calc_nbeds, calc_N_occupants, \
     livingroom_setpoint_fhs, restofdwelling_setpoint_fhs, \
-    simtime_start, simtime_end, simtime_step, \
+    simtime_start, simtime_end, simtime_step, HW_temperature, \
     energysupplyname_electricity, \
     create_hot_water_use_pattern, create_cold_water_feed_temps
 from core.schedule import expand_events
@@ -82,8 +82,7 @@ def apply_fhs_not_preprocessing(project_dict,
     add_wwhrs(project_dict, cold_water_source, is_notA, is_FEE)
     
     #modify hot water distribution
-    edit_hot_water_distribution_inner(project_dict, TFA)
-    remove_hot_water_distribution_external(project_dict)
+    edit_hot_water_distribution(project_dict, TFA)
 
     #remove on-site generation, pv diverter or electric battery if present
     remove_onsite_generation_if_present(project_dict)
@@ -798,15 +797,18 @@ def calc_daily_hw_demand(proj_dict, TFA, cold_water_source_name):
         ('Shower', notional_shower_name),
         ('Bath', notional_bath_name),
         ('Other', notional_other_hw_name),
-        )
-    event_schedules = {
-        event_type: {
-            event_name:
-            expand_events(proj_dict['Events'][event_type][event_name], sim_timestep, tot_timesteps)
-        }
-        for event_type, event_name in event_types_names_list
-    }
-
+    )
+    
+    # Initialize a single schedule dictionary
+    event_schedules = {t_idx: None for t_idx in range(tot_timesteps)}
+    
+    # Populate the event_schedules dictionary using the modified expand_events function
+    for event_type, event_name in event_types_names_list:
+        event_data = proj_dict['Events'][event_type][event_name]
+        event_schedules = expand_events(event_data, sim_timestep, tot_timesteps, event_name, event_type, event_schedules)
+        
+    #print(event_schedules)
+    
     # Create DHWDemand object
     dhw_demand = DHWDemand(
         proj_dict['HotWaterDemand']['Shower'],
@@ -823,13 +825,13 @@ def calc_daily_hw_demand(proj_dict, TFA, cold_water_source_name):
     total_steps = simtime.total_steps()
     hw_energy_demand = [0.0] * total_steps
     for t_idx, _, _ in simtime:
-        hw_demand_vol, _, _, _, _ = dhw_demand.hot_water_demand(t_idx)
+        hw_demand_vol, _, _, _, _, _, _, _ = dhw_demand.hot_water_demand(t_idx, HW_temperature)
 
         # Convert from litres to kWh
         cold_water_temperature = cold_water_sources[cold_water_source_name].temperature()
         hw_energy_demand[t_idx] = water_demand_to_kWh(
             hw_demand_vol,
-            52.0, # Assumed hot water temperature. TODO Need to define/calculate this centrally.
+            HW_temperature, 
             cold_water_temperature,
             )
 
@@ -847,11 +849,10 @@ def edit_storagetank(project_dict, cold_water_source, TFA):
     # Calculate daily losses
     daily_losses = calculate_daily_losses(cylinder_vol)
 
-    # Modify primary pipework chracteristics
+    # Modify primary pipework characteristics
     primary_pipework_dict = edit_primary_pipework(project_dict, TFA)
 
     # Modify cylinder characteristics
-    project_dict['HotWaterSource']['hw cylinder'] = {}
     project_dict['HotWaterSource']['hw cylinder'] = {
             "ColdWaterSource": cold_water_source,
             "HeatSource": {
@@ -868,11 +869,10 @@ def edit_storagetank(project_dict, cold_water_source, TFA):
             "daily_losses": daily_losses,
             "type": "StorageTank",
             "volume": cylinder_vol,
-            "primary_pipework":primary_pipework_dict
+            "primary_pipework": primary_pipework_dict
         }
 
 def edit_primary_pipework(project_dict, TFA):
-    
     # Define minimum values
     internal_diameter_mm_min = 20
     external_diameter_mm_min = 22
@@ -880,8 +880,8 @@ def edit_primary_pipework(project_dict, TFA):
     surface_reflectivity = False
     pipe_contents = "water"
     insulation_thermal_conductivity = 0.035
-    
-    # calculate maximum length
+
+    # Calculate maximum length
     if project_dict['General']['build_type'] == 'flat': 
         length_max =  0.05 * TFA
     elif project_dict['General']['build_type'] == 'house':
@@ -891,46 +891,63 @@ def edit_primary_pipework(project_dict, TFA):
 
     # Update primary pipework object when primary pipework not present
     if 'primary_pipework' not in project_dict['HotWaterSource']['hw cylinder']:
-        project_dict['HotWaterSource']['hw cylinder']['primary_pipework'] = {}
-        # primary pipework dictionary
+        project_dict['HotWaterSource']['hw cylinder']['primary_pipework'] = []
+
+        # Primary pipework dictionary
         primary_pipework_dict = {
-                "internal_diameter_mm": internal_diameter_mm_min,
-                "external_diameter_mm": external_diameter_mm_min,
-                "length": length_max,
-                "insulation_thermal_conductivity": insulation_thermal_conductivity,
-                "insulation_thickness_mm": insulation_thickness_mm_min,
-                "surface_reflectivity": surface_reflectivity,
-                "pipe_contents": pipe_contents
-            }
+            "location": "internal",
+            "internal_diameter_mm": internal_diameter_mm_min,
+            "external_diameter_mm": external_diameter_mm_min,
+            "length": length_max,
+            "insulation_thermal_conductivity": insulation_thermal_conductivity,
+            "insulation_thickness_mm": insulation_thickness_mm_min,
+            "surface_reflectivity": surface_reflectivity,
+            "pipe_contents": pipe_contents
+        }
+        project_dict['HotWaterSource']['hw cylinder']['primary_pipework'].append(primary_pipework_dict)
 
     # Update primary pipework object when primary pipework present
     else:
-        primary_pipework_dict = project_dict['HotWaterSource']['hw cylinder']['primary_pipework']
-        length = primary_pipework_dict['length']
-        internal_diameter_mm = max(primary_pipework_dict['internal_diameter_mm'], internal_diameter_mm_min)
-        external_diameter_mm = max(primary_pipework_dict['external_diameter_mm'], external_diameter_mm_min)
-        # update insulation thickness based on internal diameter
-        if internal_diameter_mm > 25:
-            insulation_thickness_mm_min = 35
+        primary_pipework_list = project_dict['HotWaterSource']['hw cylinder']['primary_pipework']
 
-        # primary pipework should not be greater than maximum length
-        length = min(length, length_max)
+        for primary_pipework_dict in primary_pipework_list:
+            length = primary_pipework_dict['length']
+            internal_diameter_mm = max(primary_pipework_dict['internal_diameter_mm'], internal_diameter_mm_min)
+            external_diameter_mm = max(primary_pipework_dict['external_diameter_mm'], external_diameter_mm_min)
 
-        # primary pipework dictionary
-        primary_pipework_dict = {
+            # Update insulation thickness based on internal diameter
+            if internal_diameter_mm > 25:
+                adjusted_insulation_thickness_mm_min = 35
+            else:
+                adjusted_insulation_thickness_mm_min = insulation_thickness_mm_min
+
+            # Primary pipework should not be greater than maximum length
+            length = min(length, length_max)
+
+            # Update primary pipework dictionary
+            primary_pipework_dict.update({
+                "location": "internal",
                 "internal_diameter_mm": internal_diameter_mm,
                 "external_diameter_mm": external_diameter_mm,
                 "length": length,
                 "insulation_thermal_conductivity": insulation_thermal_conductivity,
-                "insulation_thickness_mm": insulation_thickness_mm_min,
+                "insulation_thickness_mm": adjusted_insulation_thickness_mm_min,
                 "surface_reflectivity": surface_reflectivity,
                 "pipe_contents": pipe_contents
-            }
-    return primary_pipework_dict
+            })
 
-def edit_hot_water_distribution_inner(project_dict, TFA):
+    return project_dict['HotWaterSource']['hw cylinder']['primary_pipework']
+
+def edit_hot_water_distribution(project_dict, TFA):
     # hot water dictionary
-    hot_water_distribution_inner_dict = project_dict['HotWaterDemand']['Distribution']['internal']
+    hot_water_distribution_inner_list = []
+    for item in project_dict['HotWaterDemand']['Distribution']:
+        # only include internal pipework in notional buildings
+        if item["location"] == "internal":
+            hot_water_distribution_inner_list.append(item)
+    
+    # Create an empty list to store updated dictionaries
+    updated_hot_water_distribution_inner_list = []
 
     # Defaults
     internal_diameter_mm_min = 13
@@ -945,43 +962,49 @@ def edit_hot_water_distribution_inner(project_dict, TFA):
     else:
         sys.exit('Unrecognised building type')
 
-    # hot water distribution (inner) length should not be greater than maximum length
-    length_actual = hot_water_distribution_inner_dict['length']
-    length =  min(length_actual, length_max)
+    # Iterate over hot_water_distribution_inner_list
+    for hot_water_distribution_inner_dict in hot_water_distribution_inner_list:
+        # hot water distribution (inner) length should not be greater than maximum length
+        length_actual = hot_water_distribution_inner_dict['length']
+        length = min(length_actual, length_max)
 
-    # Update internal diameter to minimum if not present and should not be lower than the minimum
-    if 'internal_diameter_mm' not in hot_water_distribution_inner_dict:
-        internal_diameter_mm = internal_diameter_mm_min
-    else:
-        internal_diameter_mm = hot_water_distribution_inner_dict['internal_diameter_mm']
+        # Update internal diameter to minimum if not present and should not be lower than the minimum
+        if 'internal_diameter_mm' not in hot_water_distribution_inner_dict:
+            internal_diameter_mm = internal_diameter_mm_min
+        else:
+            internal_diameter_mm = hot_water_distribution_inner_dict['internal_diameter_mm']
+        internal_diameter_mm = max(internal_diameter_mm, internal_diameter_mm_min)
 
-    internal_diameter_mm = max(internal_diameter_mm, internal_diameter_mm_min)
+        # Update external diameter to minimum if not present and should not be lower than the minimum
+        if 'external_diameter_mm' not in hot_water_distribution_inner_dict:
+            external_diameter_mm = external_diameter_mm_min
+        else:
+            external_diameter_mm = hot_water_distribution_inner_dict['external_diameter_mm']
+        external_diameter_mm = max(external_diameter_mm, external_diameter_mm_min)
 
-    # Update external diameter to minimum if not present and should not be lower than the minimum
-    if 'external_diameter_mm' not in hot_water_distribution_inner_dict:
-        external_diameter_mm = external_diameter_mm_min
-    else:
-        external_diameter_mm = hot_water_distribution_inner_dict['external_diameter_mm']
+        # Update insulation thickness based on internal diameter
+        if internal_diameter_mm > 25:
+            adjusted_insulation_thickness_mm = 24
+        else: 
+            adjusted_insulation_thickness_mm = insulation_thickness_mm
 
-    external_diameter_mm = max(external_diameter_mm, external_diameter_mm_min)
-
-    # update insulation thickness based on internal diameter
-    if internal_diameter_mm > 25:
-         insulation_thickness_mm = 24
-
-    hot_water_distribution_inner_dict = {
-        "external_diameter_mm": external_diameter_mm,
-        "insulation_thermal_conductivity": 0.035,
-        "insulation_thickness_mm": insulation_thickness_mm,
-        "internal_diameter_mm": internal_diameter_mm,
-        "length": length,
-        "pipe_contents": "water",
-        "surface_reflectivity": False
+        # Update the dictionary
+        updated_dict = {
+            "location": "internal",
+            "external_diameter_mm": external_diameter_mm,
+            "insulation_thermal_conductivity": 0.035,
+            "insulation_thickness_mm": adjusted_insulation_thickness_mm,
+            "internal_diameter_mm": internal_diameter_mm,
+            "length": length,
+            "pipe_contents": "water",
+            "surface_reflectivity": False
         }
 
-def remove_hot_water_distribution_external(project_dict):
-    # setting the length to 0 to effectively remove external pipework
-    project_dict['HotWaterDemand']['Distribution']['external']['length'] = 0.0
+        # Append the updated dictionary to the list
+        updated_hot_water_distribution_inner_list.append(updated_dict)
+
+    # Update the original project_dict with the updated hot water distribution inner list
+    project_dict['HotWaterDemand']['Distribution'] = updated_hot_water_distribution_inner_list
 
 def remove_pv_diverter_if_present(project_dict):
     for energy_supply_name, energy_supply in project_dict['EnergySupply'].items():
@@ -1151,12 +1174,15 @@ def add_solar_PV(project_dict, is_notA, is_FEE, TFA):
                 "EnergySupply": energysupplyname_electricity,
                 "orientation360": 180,
                 "peak_power": peak_kW,
+                "inverter_peak_power": peak_kW,
+                "is_inside": False,
                 "pitch": 45,
                 "type": "PhotovoltaicSystem",
                 "ventilation_strategy": "moderately_ventilated",
                 "base_height": base_height_pv,
                 "height":PV_height,
                 "width":PV_width,
+                "shading": [],
                 }
             }
 

@@ -34,6 +34,7 @@ class TestHeatPumpFreeFunctions(unittest.TestCase):
                 "temp_outlet": 55,
                 "temp_source": 20,
                 "temp_test": -7,
+                "eahp_mixed_ext_air_ratio": 0.25
             },
             {
                 "air_flow_rate": 200.0,
@@ -45,6 +46,7 @@ class TestHeatPumpFreeFunctions(unittest.TestCase):
                 "temp_outlet": 55,
                 "temp_source": 20,
                 "temp_test": -7,
+                "eahp_mixed_ext_air_ratio": 0.75
             },
             {
                 "air_flow_rate":100.0,
@@ -56,6 +58,7 @@ class TestHeatPumpFreeFunctions(unittest.TestCase):
                 "temp_outlet": 34,
                 "temp_source": 20,
                 "temp_test": 2,
+                "eahp_mixed_ext_air_ratio": 0.25
             },
             {
                 "air_flow_rate": 200.0,
@@ -67,6 +70,7 @@ class TestHeatPumpFreeFunctions(unittest.TestCase):
                 "temp_outlet": 34,
                 "temp_source": 20,
                 "temp_test": 2,
+                "eahp_mixed_ext_air_ratio": 0.75
             },
         ]
         data_eahp_interpolated = [
@@ -79,6 +83,7 @@ class TestHeatPumpFreeFunctions(unittest.TestCase):
                 "temp_outlet": 55,
                 "temp_source": 20,
                 "temp_test": -7,
+                "ext_air_ratio": 0.45
             },
             {
                 "test_letter": "B",
@@ -89,11 +94,12 @@ class TestHeatPumpFreeFunctions(unittest.TestCase):
                 "temp_outlet": 34,
                 "temp_source": 20,
                 "temp_test": 2,
+                "ext_air_ratio": 0.45
             },
         ]
-
+        source_type = SourceType.from_string('ExhaustAirMixed')
         lowest_air_flow_rate_in_test_data, data_eahp_func_result \
-            = interpolate_exhaust_air_heat_pump_test_data(140.0, data_eahp)
+            = interpolate_exhaust_air_heat_pump_test_data(140.0, data_eahp, source_type)
 
         self.assertEqual(
             lowest_air_flow_rate_in_test_data,

@@ -27,6 +27,7 @@ class TestBuildingElementOpaque(unittest.TestCase):
         ec = ExternalConditions(self.simtime,
                                 [0.0, 5.0, 10.0, 15.0],
                                 None,
+                                None,
                                 [0.0] * 4, # Diffuse horizontal radiation
                                 [0.0] * 4, # Direct beam radiation
                                 None,
@@ -214,6 +215,7 @@ class TestBuildingElementAdjacentZTC(unittest.TestCase):
         self.simtime = SimulationTime(0, 4, 1)
         ec = ExternalConditions(self.simtime,
                                 [0.0, 5.0, 10.0, 15.0],
+                                None,
                                 None,
                                 [0.0] * 4, # Diffuse horizontal radiation
                                 [0.0] * 4, # Direct beam radiation
@@ -418,6 +420,7 @@ class TestBuildingElementGround(unittest.TestCase):
         ec = ExternalConditions(self.simtime,
                                 airtemp,
                                 [2] * 8760,
+                                [180] * 8760,
                                 [0.0] * 8760, # Diffuse horizontal radiation
                                 [0.0] * 8760, # Direct beam radiation
                                 None,
@@ -726,6 +729,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
         self.simtime = SimulationTime(0, 4, 1)
         ec = ExternalConditions(self.simtime,
                                 [0.0, 5.0, 10.0, 15.0],
+                                None,
                                 None,
                                 [0.0] * 4, # Diffuse horizontal radiation
                                 [0.0] * 4, # Direct beam radiation
