@@ -102,6 +102,9 @@ class Pipework(Pipework_Simple):
         reflective            -- whether the surface is reflective or not (boolean input)
         contents              -- whether the pipe is carrying air or water
         """
+        if external_diameter <= internal_diameter:
+            sys.exit("Pipework: external diameter must be greater than internal diameter")
+
         super().__init__(location, internal_diameter, length, contents)
 
         """ Set the heat transfer coefficient inside the pipe, in W / m^2 K """
