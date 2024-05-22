@@ -377,56 +377,59 @@ def create_json(run, packages_folder_path, filepath, debug_JSONs):
                     merge_dicts(project_dict, dict)
     
     #edit wrapper related inputs and assumptions
-    #first, collect the wrapper flag
-    if 'wrapper_flags' in run.keys():
-        wrapper = run['wrapper_flags']
-    else:
-        sys.exit('If you wish to edit wrapper package inputs or assumptions, ' + \
-                 'you must procide at least one wrapper flag. ' + \
+
+    #Overwrite any wrapper inputs with wrapper_preproc packages
+    if 'wrapper_preproc' in run.keys():
+        if not 'wrapper_flags' in run.keys():
+            #when using wrapper_preproc packages, a wrapper flag must be provided
+            sys.exit('If you wish to edit wrapper package inputs or assumptions, ' + \
+                 'you must provide at least one wrapper flag. ' + \
                  'Optionas are: future-homes-standard, future-homes-standard-FEE, '+\
                  'future-homes-standard-notA, future-homes-standard-notB, '+\
                  'future-homes-standard-FEE-notA, future-homes-standard-FEE-notB')
-    #second, overwrite any wrapper inputs with wrapper_preproc packages
-    if 'wrapper_preproc' in run.keys():
         w_packages_folder_path = os.path.join(packages_folder_path,'wrapper_preproc')
         for package in run['wrapper_preproc'].keys():
             path = batch_package_folder(w_packages_folder_path,package)
             dict = json_package(path + '/',run['wrapper_preproc'][package])
             if dict is not None:
                 merge_dicts(project_dict, dict)
+
+    #collect the wrapper flag
+    if 'wrapper_flags' in run.keys():
+        wrapper = run['wrapper_flags']
+        
+        #create and overwrite any assumptions with given wrapper
+        #TODO instead call the run_project function instead of copy pasting things from that function
+        options = [
+            "future-homes-standard",
+            "future-homes-standard-FEE",
+            "future-homes-standard-notA",
+            "future-homes-standard-notB",
+            "future-homes-standard-FEE-notA",
+            "future-homes-standard-FEE-notB",
+            ]
+        fhs_assumptions          = "future-homes-standard" == wrapper
+        fhs_FEE_assumptions      = "future-homes-standard-FEE" == wrapper
+        fhs_notA_assumptions     = "future-homes-standard-notA" == wrapper
+        fhs_notB_assumptions     = "future-homes-standard-notB" == wrapper
+        fhs_FEE_notA_assumptions = "future-homes-standard-FEE-notA" == wrapper
+        fhs_FEE_notB_assumptions = "future-homes-standard-FEE-notB" == wrapper
+        if wrapper not in options:
+            sys.exit(f'The wrapper {wrapper} is not an option.')
+        
+        if fhs_notA_assumptions or fhs_notB_assumptions \
+        or fhs_FEE_notA_assumptions or fhs_FEE_notB_assumptions:
+            project_dict = apply_fhs_not_preprocessing(project_dict, 
+                                                       fhs_notA_assumptions, 
+                                                       fhs_notB_assumptions,
+                                                       fhs_FEE_notA_assumptions,
+                                                       fhs_FEE_notB_assumptions)
+        if fhs_assumptions or fhs_notA_assumptions or fhs_notB_assumptions:
+            project_dict = apply_fhs_preprocessing(project_dict)
+        elif fhs_FEE_assumptions or fhs_FEE_notA_assumptions or fhs_FEE_notB_assumptions:
+            project_dict = apply_fhs_FEE_preprocessing(project_dict)
     
-    #third, create and overwrite any assumptions with given wrapper
-    #TODO instead call the run_project function instead of copy pasting things from that function
-    options = [
-        "future-homes-standard",
-        "future-homes-standard-FEE",
-        "future-homes-standard-notA",
-        "future-homes-standard-notB",
-        "future-homes-standard-FEE-notA",
-        "future-homes-standard-FEE-notB",
-        ]
-    fhs_assumptions          = "future-homes-standard" == wrapper
-    fhs_FEE_assumptions      = "future-homes-standard-FEE" == wrapper
-    fhs_notA_assumptions     = "future-homes-standard-notA" == wrapper
-    fhs_notB_assumptions     = "future-homes-standard-notB" == wrapper
-    fhs_FEE_notA_assumptions = "future-homes-standard-FEE-notA" == wrapper
-    fhs_FEE_notB_assumptions = "future-homes-standard-FEE-notB" == wrapper
-    if wrapper not in options:
-        sys.exit(f'The wrapper {wrapper} is not an option.')
-    
-    if fhs_notA_assumptions or fhs_notB_assumptions \
-    or fhs_FEE_notA_assumptions or fhs_FEE_notB_assumptions:
-        project_dict = apply_fhs_not_preprocessing(project_dict, 
-                                                   fhs_notA_assumptions, 
-                                                   fhs_notB_assumptions,
-                                                   fhs_FEE_notA_assumptions,
-                                                   fhs_FEE_notB_assumptions)
-    if fhs_assumptions or fhs_notA_assumptions or fhs_notB_assumptions:
-        project_dict = apply_fhs_preprocessing(project_dict)
-    elif fhs_FEE_assumptions or fhs_FEE_notA_assumptions or fhs_FEE_notB_assumptions:
-        project_dict = apply_fhs_FEE_preprocessing(project_dict)
-    
-    #finally, overwite wrapper assumptions with wrapper_postproc packages
+    #Overwite wrapper assumptions with wrapper_postproc packages
     if 'wrapper_postproc' in run.keys():
         w_packages_folder_path = os.path.join(packages_folder_path,'wrapper_postproc')
         for package in run['wrapper_postproc'].keys():
@@ -437,6 +440,7 @@ def create_json(run, packages_folder_path, filepath, debug_JSONs):
     
     #if debug-JSONs flag is True, reduce the number of timesteps to 10.
     if debug_JSONs:
+        project_dict['SimulationTime']['start'] = 0
         project_dict['SimulationTime']['end'] = 10
         #remove hot water events as schedule crashes if start of hot water event
         #is greater then simulation time end.
@@ -561,7 +565,7 @@ if __name__ == '__main__':
         '--debug-JSONs',
         action='store_true',
         default=False,
-        help='This flag allows to run the JSON configurations for 10 timesteps, to help debugging faulty packages.',
+        help='This flag allows to run the JSON configurations for the first 10 hours of the year, to help debugging faulty packages.',
         )
     #TODO allow user to specify an output path
     #TODO for compatibility with git add __results to results filepath
