@@ -253,13 +253,16 @@
     },
     "EnergySupply": {
         "mains elec": {
-            "fuel": "electricity"
+            "fuel": "electricity",
+            "ElectricBattery": {
+                "capacity": 2,
+                "charge_discharge_efficiency": 0.8
+            },
+            "is_export_capable": true
         },
         "mains gas": {
-            "fuel": "mains_gas"
-        },
-        "bulk LPG": {
-            "fuel": "LPG_bulk"
+            "fuel": "mains_gas",
+            "is_export_capable": true
         }
     },
     "Control": {
@@ -717,33 +720,64 @@
             "ControlCharger": "esh_charge_control"
         }
     },
-    "Ventilation": {
-        "type": "WHEV",
-        "req_ach": 0.42,
-        "SFP": 2,
-        "efficiency": 0,
-        "EnergySupply": "mains elec"
-    },
-    "Infiltration": {
-        "storey": 2,
-        "shelter": "normal",
-        "build_type": "house",
-        "test_result": 5,
-        "test_type": "50Pa",
-        "env_area": 236.09,
-        "volume": 214.4,
-        "sheltered_sides": 0,
-        "open_chimneys": 0,
-        "open_flues": 0,
-        "closed_fire": 0,
-        "flues_d": 0,
-        "flues_e": 0,
-        "blocked_chimneys": 0,
-        "extract_fans": 4,
-        "passive_vents": 0,
-        "gas_fires": 0,
-        "storeys_in_building": 2,
-        "storey_of_dwelling": 2
+    "InfiltrationVentilation": {
+        "cross_vent_factor": true,
+        "shield_class": "Normal",
+        "terrain_class": "Country",
+        "altitude": 30,
+        "noise_nuisance" : true,
+        "Vents": {
+            "vent1": {
+                "mid_height_air_flow_path": 1.5,
+                "area_cm2": 100,
+                "pressure_difference_ref": 20,
+                "orientation360": 180,
+                "pitch": 60
+            },
+            "vent2": {
+                "mid_height_air_flow_path": 1.5,
+                "area_cm2": 100,
+                "pressure_difference_ref": 20,
+                "orientation360": 0,
+                "pitch": 60
+            }
+        },
+        "Leaks" : {
+            "ventilation_zone_height" : 6,
+            "mid_height_air_flow_path": 1,
+            "test_pressure": 50,
+            "test_result": 1.2,
+            "orientation360": 180,
+            "pitch": 60,
+            "area_roof": 100,
+            "area_facades":50,
+            "env_area":220
+        },
+        "MechanicalVentilation": {
+            "mechvent1":{
+                "sup_air_flw_ctrl": "ODA",
+                "sup_air_temp_ctrl": "CONST",
+                "design_zone_cooling_covered_by_mech_vent": 3.4,
+                "design_zone_heating_covered_by_mech_vent": 1,
+                "vent_type": "Centralised continuous MEV",
+                "measured_fan_power": 12.26,
+                "measured_air_flow_rate":37,
+                "EnergySupply": "mains elec",
+                "design_outdoor_air_flow_rate": 0.5
+            }
+        },
+        "PDUs": {
+        },
+        "Cowls": {
+        },
+        "CombustionAppliances":{
+            "Fireplace":{
+                "supply_situation":"room_air",
+                "exhaust_situation": "into_separate_duct",
+                "fuel_type": "wood",
+                "appliance_type": "open_fireplace"
+            }
+        }
     },
     "NumberOfWetRooms": 2,
     "NumberOfBedrooms": 2,
@@ -895,6 +929,15 @@
                             "depth": 0.2,
                             "distance": 0.08
                         }
+                    ],
+                    "free_area_height": 1.6,
+                    "mid_height": 1.5,
+                    "max_window_open_area": 3,
+                    "security_risk" : true,
+                    "window_part_list": [
+                        {
+                        "mid_height_air_flow_path":1.5
+                        }
                     ]
                 },
                 "window1": {
@@ -923,6 +966,15 @@
                             "depth": 0.2,
                             "distance": 0.08
                         }
+                    ],
+                    "free_area_height": 1.6,
+                    "mid_height": 1.5,
+                    "max_window_open_area": 3,
+                    "security_risk" : true,
+                    "window_part_list": [
+                        {
+                        "mid_height_air_flow_path":1.5
+                        }
                     ]
                 },
                 "window2": {
@@ -950,6 +1002,15 @@
                             "type": "sidefinright",
                             "depth": 0.2,
                             "distance": 0.08
+                        }
+                    ],
+                    "free_area_height": 1.6,
+                    "mid_height": 1.5,
+                    "max_window_open_area": 3,
+                    "security_risk" : true,
+                    "window_part_list": [
+                        {
+                        "mid_height_air_flow_path":1.5
                         }
                     ]
                 }
@@ -1407,6 +1468,15 @@
                             "depth": 0.2,
                             "distance": 0.08
                         }
+                    ],
+                    "free_area_height": 1.6,
+                    "mid_height": 1.5,
+                    "max_window_open_area": 3,
+                    "security_risk" : true,
+                    "window_part_list": [
+                        {
+                        "mid_height_air_flow_path":1.5
+                        }
                     ]
                 },
                 "window1": {
@@ -1434,6 +1504,15 @@
                             "type": "sidefinright",
                             "depth": 0.2,
                             "distance": 0.08
+                        }
+                    ],
+                    "free_area_height": 1.6,
+                    "mid_height": 1.5,
+                    "max_window_open_area": 3,
+                    "security_risk" : true,
+                    "window_part_list": [
+                        {
+                        "mid_height_air_flow_path":1.5
                         }
                     ]
                 },
@@ -1463,6 +1542,15 @@
                             "depth": 0.2,
                             "distance": 0.08
                         }
+                    ],
+                    "free_area_height": 1.6,
+                    "mid_height": 1.5,
+                    "max_window_open_area": 3,
+                    "security_risk" : true,
+                    "window_part_list": [
+                        {
+                        "mid_height_air_flow_path":1.5
+                        }
                     ]
                 },
                 "window3": {
@@ -1491,6 +1579,15 @@
                             "depth": 0.2,
                             "distance": 0.08
                         }
+                    ],
+                    "free_area_height": 1.6,
+                    "mid_height": 1.5,
+                    "max_window_open_area": 3,
+                    "security_risk" : true,
+                    "window_part_list": [
+                        {
+                        "mid_height_air_flow_path":1.5
+                        }
                     ]
                 },
                 "window4": {
@@ -1518,6 +1615,15 @@
                             "type": "sidefinright",
                             "depth": 0.2,
                             "distance": 0.08
+                        }
+                    ],
+                    "free_area_height": 1.6,
+                    "mid_height": 1.5,
+                    "max_window_open_area": 3,
+                    "security_risk" : true,
+                    "window_part_list": [
+                        {
+                        "mid_height_air_flow_path":1.5
                         }
                     ]
                 }

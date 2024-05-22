@@ -1,7 +1,8 @@
 {
     "HotWaterDemand":{
-        "Distribution": {
-            "internal": {
+        "Distribution": [
+            {
+                "location": "internal",
                 "internal_diameter_mm": 13,
                 "external_diameter_mm": 15,
                 "length": 10,
@@ -10,7 +11,8 @@
                 "surface_reflectivity": false,
                 "pipe_contents": "water"
             },
-            "external": {
+            {
+                "location": "external",
                 "internal_diameter_mm": 13,
                 "external_diameter_mm": 15,
                 "length": 10,
@@ -19,6 +21,6 @@
                 "surface_reflectivity": false,
                 "pipe_contents": "water"
             }
-        }
+            ]
     }
 }

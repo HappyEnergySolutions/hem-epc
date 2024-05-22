@@ -11,7 +11,8 @@
                 "width":3.0,
                 "base_height": 5.564,
                 "shading": [],
-                "inverter_peak_power": 2
+                "inverter_peak_power": 2,
+                "is_inside": false
             },
             "PV 2": {
                 "EnergySupply": "mains elec",
@@ -24,7 +25,8 @@
                 "width":3.0,
                 "base_height": 5.564,
                 "shading": [],
-                "inverter_peak_power": 2
+                "inverter_peak_power": 2,
+                "is_inside": false
             }
         }
     }
