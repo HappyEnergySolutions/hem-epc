@@ -285,7 +285,7 @@ def delete_r_c_u_value(bd_element_data_dict):
     if 'u_value' in bd_element_data_dict.keys():
         del bd_element_data_dict['u_value']
 
-def create_json(run, packages_folder_path, filepath, debug_JSONs):
+def create_json(run, packages_folder_path, filepath, external_conditions_dict, debug_JSONs):
     '''
     Create JSON input file for a single run
     
@@ -375,6 +375,15 @@ def create_json(run, packages_folder_path, filepath, debug_JSONs):
                     project_dict.update(dict)
                 else:
                     merge_dicts(project_dict, dict)
+    
+    #apply weather data (required before wrapper is applied)
+    if external_conditions_dict is not None:
+        # Note: Shading segments are an assessor input regardless, so save them
+        # before overwriting the ExternalConditions and re-insert after
+        shading_segments = project_dict["ExternalConditions"]["shading_segments"]
+        project_dict["ExternalConditions"] = external_conditions_dict
+        project_dict["ExternalConditions"]["shading_segments"] = shading_segments
+    
     
     #edit wrapper related inputs and assumptions
 
@@ -492,7 +501,7 @@ def process_config(config_filepath,
             summary[f_name] = collect_summary(packages_folder_path, run)
             
             filepath = os.path.join(results_path, f"{f_name}.json")
-            create_json(run, packages_folder_path, filepath, debug_JSONs)
+            create_json(run, packages_folder_path, filepath, external_conditions_dict, debug_JSONs)
             config_count += 1
             
             #wrappers are be specified in flags,
@@ -501,7 +510,7 @@ def process_config(config_filepath,
             if not variations_only:
                 hem.run_project(
                     filepath,
-                    external_conditions_dict,
+                    None,
                     preproc_only = False,
                     fhs_assumptions = False,
                     fhs_FEE_assumptions = False,
