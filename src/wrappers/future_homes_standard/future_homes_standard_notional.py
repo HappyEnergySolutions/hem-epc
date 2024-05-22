@@ -67,7 +67,6 @@ def apply_fhs_not_preprocessing(project_dict,
     TFA = calc_TFA(project_dict)
 
     edit_lighting_efficacy(project_dict)
-    edit_infiltration(project_dict,is_notA,total_volume)
     edit_opaque_ajdZTU_elements(project_dict)
     edit_transparent_element(project_dict, TFA)
     edit_glazing_for_glazing_limit(project_dict, TFA)
@@ -91,8 +90,10 @@ def apply_fhs_not_preprocessing(project_dict,
     remove_electric_battery_if_present(project_dict)
 
     # modify ventilation
-    minimum_ach = minimum_air_change_rate(project_dict, TFA,total_volume,bedroom_number) 
-    edit_ventilation(project_dict, is_notA, minimum_ach)
+    minimum_ach = minimum_air_change_rate(project_dict, TFA,total_volume,bedroom_number)
+    #convert to m3/h
+    minimum_air_flow_rate = minimum_ach * total_volume
+    edit_infiltration_ventilation(project_dict, is_notA, minimum_air_flow_rate)
 
     # Edit space heating system
     edit_space_heating_system(
@@ -136,7 +137,7 @@ def edit_lighting_efficacy(project_dict):
             sys.exit("missing lighting in zone "+ zone)
         project_dict["Zone"][zone]["Lighting"]["efficacy"] = lighting_efficacy
 
-def edit_infiltration(project_dict,is_notA, total_volume):
+def edit_infiltration_ventilation(project_dict, is_notA, minimum_air_flow_rate):
     '''
     Apply Notional infiltration specifications
     
@@ -153,24 +154,28 @@ def edit_infiltration(project_dict,is_notA, total_volume):
     else:
         test_result = 5
 
-    #convert from air permeability to ach
-    test_result_ach \
-        = test_result \
-        * project_dict['Infiltration']['env_area'] \
-        / total_volume
-    
-    project_dict['Infiltration']['test_type'] = '50Pa'
-    project_dict['Infiltration']['test_result'] = test_result_ach
-    
+    project_dict['InfiltrationVentilation']['test_pressure'] = 50
+    project_dict['InfiltrationVentilation']['test_result'] = test_result
+
     #all openings set to 0
-    openings = ['open_chimneys','open_flues','closed_fire','flues_d',
-                'flues_e','blocked_chimneys','passive_vents','gas_fires']
-    for opening in openings:
-        project_dict['Infiltration'][opening] = 0
+    #delete all combustion appliances Cowls and PDUs.
+    project_dict['InfiltrationVentilation']['PDUs'] = {}
+    project_dict['InfiltrationVentilation']['Cowls'] = {}
+    project_dict['InfiltrationVentilation']['CombustionAppliances'] = {}
 
     if is_notA:
         # Notional option A uses continuous extract, so no intermittent extract fans
-        project_dict['Infiltration']['extract_fans'] = 0
+        # Continous decentralised mechanical extract ventilation
+        project_dict['InfiltrationVentilation']['MechanicalVentilation'] = {
+            "Decentralised_Continuous_MEV_for_notional":{
+                "sup_air_flw_ctrl": "ODA",
+                "sup_air_temp_ctrl": "CONST",
+                "vent_type": "Decentralised continuous MEV",
+                "SFP":0.15,
+                "EnergySupply": "mains elec",
+                "design_outdoor_air_flow_rate": minimum_air_flow_rate
+            }
+        }
     else:
         #extract_fans follow the same as the actual dwelling
         #but there must be a minimum of one extract fan
@@ -181,8 +186,18 @@ def edit_infiltration(project_dict,is_notA, total_volume):
             wet_rooms_count = project_dict["NumberOfWetRooms"]
         if wet_rooms_count <= 1:
             sys.exit('invalid/missing NumberOfWetRooms')
-        if project_dict['Infiltration']['extract_fans'] < wet_rooms_count:
-            project_dict['Infiltration']['extract_fans'] = wet_rooms_count
+        mech_vent = {}
+        for i in range (wet_rooms_count):
+            mech_vent[i] = {
+                "sup_air_flw_ctrl": "ODA",
+                "sup_air_temp_ctrl": "CONST",
+                "vent_type": "Intermittent MEV",
+                "SFP":0.15,
+                "EnergySupply": "mains elec",
+                "design_outdoor_air_flow_rate": 80
+            }
+        project_dict['InfiltrationVentilation']['MechanicalVentilation'] = mech_vent
+
 
 def edit_opaque_ajdZTU_elements(project_dict):
     """ Apply notional u-value (W/m2K) to: 
@@ -1016,23 +1031,6 @@ def minimum_air_change_rate(project_dict, TFA,total_volume, bedroom_number):
                     * units.seconds_per_hour / units.litres_per_cubic_metre
 
     return minimum_ach
-
-def edit_ventilation(project_dict, isnotA, minimum_ach):
-    '''Edit air change rate and SFP'''
-    if  isnotA:
-        # Continous decentralised mechanical extract ventilation
-        project_dict['Ventilation'] = {
-            'type': 'WHEV',
-            'req_ach': minimum_ach,
-            'SFP': 0.15,
-            "EnergySupply": energysupplyname_electricity
-            }
-    else:
-        # Natural ventilation
-        project_dict['Ventilation'] = {
-            'type': 'NatVent',
-            'req_ach': minimum_ach,
-            }
 
 def edit_space_heating_system(project_dict,
                               cold_water_source,
