@@ -920,7 +920,7 @@ class Project:
                     energy_supply_HN,
                     self.__detailed_output_heating_cooling,
                     boiler,
-                    cost_schedule_hybrid_hp
+                    cost_schedule_hybrid_hp,
                     proj_obj,
                     )
                 self.__timestep_end_calcs.append(heat_source)
