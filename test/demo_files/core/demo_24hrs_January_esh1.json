@@ -164,16 +164,28 @@
 				"ColdWaterSource": "mains water"
 			}
 		},
-		"Distribution": {
-			"internal": {
-				"internal_diameter_mm": 25,
-				"length": 8.0
+		"Distribution": [
+			{
+				"location": "internal",
+				"internal_diameter_mm": 21,
+				"length": 12.0
 			},
-			"external": {
-				"internal_diameter_mm": 25,
-				"length": 8.0
+			{
+				"location": "internal",
+				"internal_diameter_mm": 26,
+				"length": 3.0
+			},
+			{
+				"location": "external",
+				"internal_diameter_mm": 19,
+				"length": 7.0
+			},
+			{
+				"location": "external",
+				"internal_diameter_mm": 32,
+				"length": 9.0
 			}
-		}
+		]
 	},
 	"Events": {
 		"Shower": {

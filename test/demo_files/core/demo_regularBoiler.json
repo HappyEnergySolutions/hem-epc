@@ -102,15 +102,28 @@
 					"temp_return": 60
 				}
 			},
-			"primary_pipework": {
-				"internal_diameter_mm": 25,
-				"external_diameter_mm": 27,
-				"length": 2.0,
-				"insulation_thermal_conductivity": 0.035,
-				"insulation_thickness_mm": 38,
-				"surface_reflectivity": false,
-				"pipe_contents": "water"
-			}
+			"primary_pipework": [
+				{
+					"location": "internal",
+					"internal_diameter_mm": 25,
+					"external_diameter_mm": 27,
+					"length": 2.0,
+					"insulation_thermal_conductivity": 0.035,
+					"insulation_thickness_mm": 38,
+					"surface_reflectivity": false,
+					"pipe_contents": "water"
+				},
+				{
+					"location": "external",
+					"internal_diameter_mm": 25,
+					"external_diameter_mm": 27,
+					"length": 2.0,
+					"insulation_thermal_conductivity": 0.035,
+					"insulation_thickness_mm": 38,
+					"surface_reflectivity": false,
+					"pipe_contents": "water"
+				}
+			]
 		}
 	},
 	"HotWaterDemand": {
@@ -129,16 +142,28 @@
 		},
 		"Bath": {},
 		"Other": {},
-		"Distribution": {
-			"internal": {
+		"Distribution": [
+			{
+				"location": "internal",
 				"internal_diameter_mm": 25,
 				"length": 8.0
 			},
-			"external": {
+			{
+				"location": "internal",
+				"internal_diameter_mm": 25,
+				"length": 8.0
+			},
+			{
+				"location": "external",
+				"internal_diameter_mm": 25,
+				"length": 8.0
+			},
+			{
+				"location": "external",
 				"internal_diameter_mm": 25,
 				"length": 8.0
 			}
-		}
+		]
 	},
 	"Events": {
 		"Shower": {

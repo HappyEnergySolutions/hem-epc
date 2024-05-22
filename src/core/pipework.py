@@ -7,6 +7,7 @@ This module provides object(s) to represent pipework
 # Standard library imports
 from math import pi, log
 import sys
+from enum import Enum, auto
 
 # Local imports
 import core.units as units
@@ -21,18 +22,33 @@ INTERNAL_HTC_WATER = 1500.0 # CIBSE Guide C, Table 3.32 #Note, consider changing
 EXTERNAL_REFLECTIVE_HTC = 5.7 # low emissivity reflective surface, CIBSE Guide C, Table 3.25
 EXTERNAL_NONREFLECTIVE_HTC = 10.0 # high emissivity non-reflective surface, CIBSE Guide C, Table 3.25
 
+class Location(Enum):
+    EXTERNAL = auto()
+    INTERNAL = auto()
+
+    #there's a newer way of doing this
+    @classmethod
+    def from_string(cls, strval):
+        if strval == 'external':
+            return cls.EXTERNAL
+        elif strval == 'internal':
+            return cls.INTERNAL
+        else:
+            sys.exit('Location (' + str(strval) + ') not valid.')
 
 class Pipework_Simple:
     """ An object to represent heat loss from pipework after flow has stopped """
 
-    def __init__(self, internal_diameter: float, length: float, contents: str):
+    def __init__(self, location: Enum, internal_diameter: float, length: float, contents: str):
         """Construct a Pipework_Simple object
 
         Arguments:
+        location              -- location of the pipework
         internal_diameter     -- internal diameter of the pipe, in m
         length                -- length of pipe, in m
         contents              -- whether the pipe is carrying air or water
         """
+        self.__location: Enum = location
         self.__length: float = length
         self.__internal_diameter: float = internal_diameter
         self.__volume_litres: float \
@@ -44,6 +60,9 @@ class Pipework_Simple:
                 = material_properties.WATER
         else:
             sys.exit("No properties available for specified pipe content (" + str(contents) + ")")
+
+    def get_location(self):
+        return self.__location
 
     def volume_litres(self):
         return self.__volume_litres
@@ -70,10 +89,11 @@ class Pipework(Pipework_Simple):
     """ An object to represent steady state heat transfer in a hollow cyclinder (pipe)
     with radial heat flow. Method taken from 2021 ASHRAE Handbook, Section 4.4.2 """
 
-    def __init__(self, internal_diameter, external_diameter, length, k_insulation, thickness_insulation, reflective, contents):
+    def __init__(self, location, internal_diameter, external_diameter, length, k_insulation, thickness_insulation, reflective, contents):
         """Construct a Pipework object
 
         Arguments:
+        location              -- location of the pipework
         internal_diameter     -- internal diameter of the pipe, in m
         external_diameter     -- external diameter of the pipe, in m
         length                -- length of pipe, in m
@@ -82,7 +102,7 @@ class Pipework(Pipework_Simple):
         reflective            -- whether the surface is reflective or not (boolean input)
         contents              -- whether the pipe is carrying air or water
         """
-        super().__init__(internal_diameter, length, contents)
+        super().__init__(location, internal_diameter, length, contents)
 
         """ Set the heat transfer coefficient inside the pipe, in W / m^2 K """
         if contents == 'air':

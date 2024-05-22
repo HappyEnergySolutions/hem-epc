@@ -133,15 +133,18 @@
 					"thermostat_position": 0.33
 				}
 			},
-			"primary_pipework": {
-				"internal_diameter_mm": 25,
-				"external_diameter_mm": 27,
-				"length": 2.0,
-				"insulation_thermal_conductivity": 0.035,
-				"insulation_thickness_mm": 38,
-				"surface_reflectivity": false,
-				"pipe_contents": "water"
-			}
+			"primary_pipework": [
+				{
+					"location": "external",
+					"internal_diameter_mm": 26,
+					"external_diameter_mm": 28,
+					"length": 3.0,
+					"insulation_thermal_conductivity": 0.037,
+					"insulation_thickness_mm": 25,
+					"surface_reflectivity": false,
+					"pipe_contents": "water"
+				}
+			]
 		}
 	},
 	"HotWaterDemand": {
@@ -160,26 +163,18 @@
 		},
 		"Bath": {},
 		"Other": {},
-		"Distribution": {
-			"internal": {
+		"Distribution":[
+			{
+				"location": "internal",
 				"internal_diameter_mm": 25,
 				"external_diameter_mm": 27,
 				"length": 8.0,
 				"insulation_thermal_conductivity": 0.035,
-				"insulation_thickness_mm": 38,
-				"surface_reflectivity": false,
-				"pipe_contents": "water"
-			},
-			"external": {
-				"internal_diameter_mm": 25,
-				"external_diameter_mm": 27,
-				"length": 8.0,
-				"insulation_thermal_conductivity": 0.035,
-				"insulation_thickness_mm": 38,
+				"insulation_thickness_mm": 25,
 				"surface_reflectivity": false,
 				"pipe_contents": "water"
 			}
-		}
+		]
 	},
 	"Events": {
 		"Shower": {
@@ -492,6 +487,7 @@
 				},
 				"ground":{
 					"type": "BuildingElementGround",
+					"total_area": 15.0,
 					"area": 15.0,
 					"pitch": 180.0,
 					"u_value": 1.4,
@@ -615,6 +611,7 @@
 				},
 				"ground":{
 					"type": "BuildingElementGround",
+					"total_area": 15.0,
 					"area": 15.0,
 					"pitch": 180.0,
 					"u_value": 1.4,
