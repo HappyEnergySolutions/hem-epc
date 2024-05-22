@@ -895,16 +895,21 @@ class StorageTank:
                 # Primary losses for the timestep calculated from temperature difference
                 primary_pipework_losses_W \
                     = pipework_data.heat_loss(self.__temp_set_on, self.temp_surrounding_primary_pipework(pipework_data))
-                primary_gains_W += primary_pipework_losses_W
+                # Check if pipework location is internal
+                location = pipework_data.get_location()
+                if location == Location.INTERNAL:
+                    primary_gains_W += primary_pipework_losses_W
                 primary_pipework_losses_kWh \
                     += primary_pipework_losses_W * self.__simulation_time.timestep() / units.W_per_kW
 
         # End of heating event
         if input_energy_adj == 0.0 and self.__input_energy_adj_prev_timestep > 0.0:
             for pipework_data in self.__primary_pipework_lst:
-                primary_gains_W \
-                    += pipework_data.cool_down_loss(self.__temp_set_on, self.temp_surrounding_primary_pipework(pipework_data)) \
-                        * units.W_per_kW / self.__simulation_time.timestep()
+                location = pipework_data.get_location()
+                if location == Location.INTERNAL:
+                    primary_gains_W \
+                        += pipework_data.cool_down_loss(self.__temp_set_on, self.temp_surrounding_primary_pipework(pipework_data)) \
+                            * units.W_per_kW / self.__simulation_time.timestep()
 
         #keeping primary_pipework_losses_kWh for reporting as part of investigation of issue #31225: FDEV A082
         self.__primary_pipework_losses_kWh = deepcopy(primary_pipework_losses_kWh)
