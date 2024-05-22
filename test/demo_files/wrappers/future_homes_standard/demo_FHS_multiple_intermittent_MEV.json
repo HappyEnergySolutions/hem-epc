@@ -93,13 +93,15 @@
 	"EnergySupply": {
 		"mains elec": {
 			"fuel": "electricity",
+			"is_export_capable": true,
 			"ElectricBattery": {
 				"capacity": 2,
 				"charge_discharge_efficiency": 0.8
 			}
 		},
 		"mains gas": {
-			"fuel": "mains_gas"
+			"fuel": "mains_gas",
+			"is_export_capable": true
 		}
 	},
 	"OnSiteGeneration": {
@@ -113,7 +115,9 @@
 			"height":1,
 			"width":1,
 			"EnergySupply": "mains elec",
-			"shading": []
+			"shading": [],
+			"inverter_peak_power":3.5,
+			"inverter_is_inside": false
 		}
 	},
 	"Control": {
@@ -184,16 +188,28 @@
 				"ColdWaterSource": "header tank"
 			}
 		},
-		"Distribution": {
-			"internal": {
+		"Distribution": [
+			{
+				"location": "internal",
 				"internal_diameter_mm": 25,
 				"length": 8.0
 			},
-			"external": {
+			{
+				"location": "internal",
+				"internal_diameter_mm": 25,
+				"length": 8.0
+			},
+			{
+				"location": "external",
+				"internal_diameter_mm": 25,
+				"length": 8.0
+			},
+			{
+				"location": "external",
 				"internal_diameter_mm": 25,
 				"length": 8.0
 			}
-		}
+		]
 	},
 	"Events": {
 		"Shower": {
@@ -459,6 +475,7 @@
 				},
 				"ground":{
 					"type": "BuildingElementGround",
+					"total_area": 15.0,
 					"area": 15.0,
 					"pitch": 180.0,
 					"u_value": 1.4,

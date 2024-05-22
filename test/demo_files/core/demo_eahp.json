@@ -85,7 +85,7 @@
 				{
 					"location": "internal",
 					"internal_diameter_mm": 30,
-					"external_diameter_mm": 20,
+					"external_diameter_mm": 40,
 					"length": 10.0,
 					"insulation_thermal_conductivity": 0.035,
 					"insulation_thickness_mm": 35,
