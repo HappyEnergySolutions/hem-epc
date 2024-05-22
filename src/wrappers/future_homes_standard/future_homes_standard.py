@@ -579,7 +579,13 @@ def create_heating_pattern(project_dict):
 def create_water_heating_pattern(project_dict):
     '''
     water heating pattern - if system is not instantaneous, hold at setpoint
-    00:00-07:00 and then reheat as necessary 24/7
+    00:00-02:00 and then reheat as necessary 24/7
+    Note: Holding at setpoint for two hours has been chosen because
+    typical setting is for sterilisation cycle to last one hour, but the
+    model can only set a maximum and minimum setpoint temperaure, not
+    guarantee that the temperature is actually reached. Therefore, setting
+    the minimum to the maximum for two hours allows time for the tank
+    to heat up to the required temperature before being held there
     '''
     project_dict['Control'][hw_timer_main_name] = {
         "type": "OnOffTimeControl",
@@ -597,8 +603,8 @@ def create_water_heating_pattern(project_dict):
         "schedule": {
             "main": [{"value": "day", "repeat": 365}],
             "day": [
-                {"value": True, "repeat": 14},
-                {"value": False, "repeat": 34}
+                {"value": True, "repeat": 4},
+                {"value": False, "repeat": 44}
             ]
         }
     }
