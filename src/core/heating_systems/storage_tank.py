@@ -135,11 +135,11 @@ class StorageTank:
             for pipework_data in primary_pipework_lst:
                 new_pipework = Pipework(
                     Location.from_string(pipework_data["location"]),
-                    pipework_data["internal_diameter_mm"],
-                    pipework_data["external_diameter_mm"],
+                    pipework_data["internal_diameter"],
+                    pipework_data["external_diameter"],
                     pipework_data["length"],
                     pipework_data["insulation_thermal_conductivity"],
-                    pipework_data["insulation_thickness_mm"],
+                    pipework_data["insulation_thickness"],
                     pipework_data["surface_reflectivity"],
                     pipework_data["pipe_contents"]
                 )
