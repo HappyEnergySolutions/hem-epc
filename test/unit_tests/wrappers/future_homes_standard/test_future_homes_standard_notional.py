@@ -478,7 +478,7 @@ class NotionalBuildingHeatPump(unittest.TestCase):
 					'orientation360': 180, 
 					'peak_power': 4.444444444444445,
 					'inverter_peak_power': 4.444444444444445,
-					'is_inside': False,
+					'inverter_is_inside': False,
 					'pitch': 45,
 					'type': 'PhotovoltaicSystem', 
 					'ventilation_strategy': 'moderately_ventilated',
