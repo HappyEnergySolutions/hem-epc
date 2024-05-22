@@ -51,7 +51,7 @@ total_steps = simtime.total_steps()
 # Central point for hot water temperature (temp_hot_water) across the code
 HW_temperature = 52.0
 
-def apply_fhs_preprocessing(project_dict):
+def apply_fhs_preprocessing(project_dict, is_FEE=False):
     """ Apply assumptions and pre-processing steps for the Future Homes Standard """
     appliance_propensities_file = os.path.join(this_directory, 'appliance_propensities.csv')
     with open(appliance_propensities_file,'r') as appfile:
@@ -114,7 +114,8 @@ def apply_fhs_preprocessing(project_dict):
     create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed_temps)
     create_cooling(project_dict)
     create_window_opening_schedule(project_dict)
-    calc_SFP_mech_vent(project_dict)
+    if not is_FEE:
+        calc_SFP_mech_vent(project_dict)
     if project_dict['InfiltrationVentilation'].get('MechanicalVentilation') is not None:
         create_MEV_pattern(project_dict)
 
