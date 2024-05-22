@@ -118,10 +118,12 @@
 			"ElectricBattery": {
 				"capacity": 2,
 				"charge_discharge_efficiency": 0.8
-			}
+			},
+			"is_export_capable": true
 		},
 		"mains gas": {
-			"fuel": "mains_gas"
+			"fuel": "mains_gas",
+			"is_export_capable": true
 		}
 	},
 	"OnSiteGeneration": {
@@ -192,16 +194,28 @@
 				"ColdWaterSource": "header tank"
 			}
 		},
-		"Distribution": {
-			"internal": {
+		"Distribution": [
+			{
+				"location": "internal",
 				"internal_diameter_mm": 25,
 				"length": 8.0
 			},
-			"external": {
+			{
+				"location": "internal",
+				"internal_diameter_mm": 25,
+				"length": 8.0
+			},
+			{
+				"location": "external",
+				"internal_diameter_mm": 25,
+				"length": 8.0
+			},
+			{
+				"location": "external",
 				"internal_diameter_mm": 25,
 				"length": 8.0
 			}
-		}
+		]
 	},
 	"Events": {
 		"Shower": {

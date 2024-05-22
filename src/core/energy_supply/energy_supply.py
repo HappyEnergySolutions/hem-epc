@@ -79,7 +79,7 @@ class EnergySupply:
     #      account for generators? Or do we just handle it in this object and
     #      have an empty list of generators when not electricity?
 
-    def __init__(self, fuel_type, simulation_time, elec_battery = None, priority = None):
+    def __init__(self, fuel_type, simulation_time, elec_battery = None, priority = None, is_export_capable = True):
         """ Construct an EnergySupply object
 
         Arguments:
@@ -87,6 +87,7 @@ class EnergySupply:
                               TODO Consider replacing with fuel_type object
         simulation_time    -- reference to SimulationTime object
         elec_battery       -- reference to an ElectricBattery object
+        is_export_capable  -- denotes that this Energy Supply can export its surplus supply
 
         Other variables:
         demand_total       -- list to hold total demand on this energy supply at each timestep
@@ -96,8 +97,9 @@ class EnergySupply:
         self.__fuel_type          = Fuel_code.from_string(fuel_type)
         self.__simulation_time    = simulation_time
         self.__elec_battery       = elec_battery
-        self.__diverter = None
-        self.__priority = priority
+        self.__diverter           = None
+        self.__priority           = priority
+        self.__is_export_capable  = is_export_capable
 
         self.__demand_total       = self.__init_demand_list()
         self.__demand_by_end_user = {}
@@ -263,7 +265,7 @@ class EnergySupply:
         # If the priority order of energy surplus is specified,calculate the same according to the order
         if self.__priority is not None:
             for item in self.__priority:
-                if item == 'ElectricBattery' and self.__elec_battery is not None:
+                if item == 'ElectricBattery' and self.__elec_battery:
                     energy_out_of_battery = self.__elec_battery.charge_discharge_battery(supply_surplus)
                     supply_surplus -= energy_out_of_battery
                     self.__energy_into_battery[t_idx] = - energy_out_of_battery
@@ -274,7 +276,7 @@ class EnergySupply:
                     self.__energy_diverted[t_idx] = self.__diverter.divert_surplus(supply_surplus)
                     supply_surplus += self.__energy_diverted[t_idx]
                     
-        self.__supply_surplus[t_idx] += supply_surplus
+        if self.__is_export_capable: self.__supply_surplus[t_idx] += supply_surplus
         self.__demand_not_met[t_idx] += demand_not_met
         # Report energy generated and consumed as positive number, so subtract negative number
         self.__energy_generated_consumed[t_idx] -= supply_consumed                        

@@ -14,7 +14,7 @@ from datetime import datetime
 # Local imports
 from core.material_properties import WATER
 from core.water_heat_demand.misc import frac_hot_water, water_demand_to_kWh
-from core.pipework import Pipework
+from core.pipework import Pipework, Location
 import core.units as units
 import sys
 
@@ -58,8 +58,10 @@ class StorageTank:
             cold_feed,
             simulation_time,
             heat_source_dict,
+            project,
+            external_conditions,
             nb_vol=4,
-            primary_pipework=None,
+            primary_pipework_lst=None,
             energy_supply_conn_unmet_demand=None,
             ctrl_hold_at_setpnt=None,
             contents=WATER
@@ -101,6 +103,8 @@ class StorageTank:
         self.__control_hold_at_setpnt = ctrl_hold_at_setpnt
         self.__simulation_time = simulation_time
         self.__NB_VOL         = nb_vol
+        self.__project = project
+        self.__external_conditions = external_conditions
 
         #total volume in litres
         self.__V_total = volume
@@ -125,16 +129,21 @@ class StorageTank:
         
         # Set initial values
         self.__input_energy_adj_prev_timestep = 0
-        
-        if primary_pipework is not None:
-            self.__primary_pipework = Pipework(
-                    primary_pipework["internal_diameter"],
-                    primary_pipework["external_diameter"],
-                    primary_pipework["length"],
-                    primary_pipework["insulation_thermal_conductivity"],
-                    primary_pipework["insulation_thickness"],
-                    primary_pipework["surface_reflectivity"],
-                    primary_pipework["pipe_contents"])
+
+        self.__primary_pipework_lst = []
+        if primary_pipework_lst:
+            for pipework_data in primary_pipework_lst:
+                new_pipework = Pipework(
+                    Location.from_string(pipework_data["location"]),
+                    pipework_data["internal_diameter"],
+                    pipework_data["external_diameter"],
+                    pipework_data["length"],
+                    pipework_data["insulation_thermal_conductivity"],
+                    pipework_data["insulation_thickness"],
+                    pipework_data["surface_reflectivity"],
+                    pipework_data["pipe_contents"]
+                )
+                self.__primary_pipework_lst.append(new_pipework)
 
         # sort heat source data in order from the bottom of the tank based on heater position
         self.__heat_source_data = sorted(heat_source_dict.items(), key=lambda x:x[1])
@@ -143,6 +152,16 @@ class StorageTank:
         for heat_source_data in self.__heat_source_data:
             # heating on or off
             self.__heating_active[heat_source_data[0]] = False
+
+    def temp_surrounding_primary_pipework(self, pipework_data):
+        location = pipework_data.get_location()
+        if location == Location.EXTERNAL:
+            return self.__external_conditions.air_temp()
+        elif location == Location.INTERNAL:
+            return self.__project.temp_internal_air()
+        else: 
+            #if the location is neither external nor internal, raise an AssertionError
+            assert False, f"Unexpected location value: {location}"
 
     def get_cold_water_source(self):
         return self.__cold_feed
@@ -866,22 +885,26 @@ class StorageTank:
 
         # Start of heating event
         if input_energy_adj > 0.0 and self.__input_energy_adj_prev_timestep == 0.0:
-            primary_pipework_losses_kWh += self.__primary_pipework.cool_down_loss(self.__temp_set_on, self.__temp_amb)
+            for pipework_data in self.__primary_pipework_lst:
+                primary_pipework_losses_kWh \
+                    += pipework_data.cool_down_loss(self.__temp_set_on, self.temp_surrounding_primary_pipework(pipework_data))
 
         # During heating event
         if input_energy_adj > 0.0:
-            # primary losses for the timestep calculated from  temperature difference
-            primary_pipework_losses_W \
-                = self.__primary_pipework.heat_loss(self.__temp_set_on, self.__temp_amb)
-            primary_gains_W += primary_pipework_losses_W
-            primary_pipework_losses_kWh \
-                += primary_pipework_losses_W * self.__simulation_time.timestep() / units.W_per_kW
+            for pipework_data in self.__primary_pipework_lst:
+                # Primary losses for the timestep calculated from temperature difference
+                primary_pipework_losses_W \
+                    = pipework_data.heat_loss(self.__temp_set_on, self.temp_surrounding_primary_pipework(pipework_data))
+                primary_gains_W += primary_pipework_losses_W
+                primary_pipework_losses_kWh \
+                    += primary_pipework_losses_W * self.__simulation_time.timestep() / units.W_per_kW
 
         # End of heating event
         if input_energy_adj == 0.0 and self.__input_energy_adj_prev_timestep > 0.0:
-            primary_gains_W \
-                += self.__primary_pipework.cool_down_loss(self.__temp_set_on, self.__temp_amb) \
-                 * units.W_per_kW / self.__simulation_time.timestep()
+            for pipework_data in self.__primary_pipework_lst:
+                primary_gains_W \
+                    += pipework_data.cool_down_loss(self.__temp_set_on, self.temp_surrounding_primary_pipework(pipework_data)) \
+                        * units.W_per_kW / self.__simulation_time.timestep()
 
         #keeping primary_pipework_losses_kWh for reporting as part of investigation of issue #31225: FDEV A082
         self.__primary_pipework_losses_kWh = deepcopy(primary_pipework_losses_kWh)

@@ -18,6 +18,14 @@ from core.heating_systems.storage_tank import StorageTank, ImmersionHeater
 from core.water_heat_demand.cold_water_source import ColdWaterSource
 from core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
 from core.controls.time_control import OnOffTimeControl
+from core.external_conditions import ExternalConditions
+from core import project
+
+class DummyProject:
+  def __init__(self, temp_internal_air):
+    self.__temp_internal_air = temp_internal_air
+  def temp_internal_air(self):
+      return self.__temp_internal_air
 
 class Test_StorageTank(unittest.TestCase):
     """ Unit tests for StorageTank class """
@@ -37,13 +45,60 @@ class Test_StorageTank(unittest.TestCase):
         energysupplyconn = self.energysupply.connection("immersion")
         imheater         = ImmersionHeater(50.0, energysupplyconn, self.simtime, control)
         heat_source_dict = {imheater: (0.1, 0.33)}
-        self.storagetank = StorageTank(150.0, 1.68, 52.0, 55.0, coldfeed, self.simtime, heat_source_dict)
+        self.windspeed = [3.7, 3.8, 3.9, 4.0, 4.1, 4.2, 4.3, 4.4]
+        wind_direction = [0.0] * 8
+        energy_supply_conn_name_auxiliary = 'Boiler_auxiliary'
+        self.airtemp = [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0]
+        self.diffuse_horizontal_radiation = [333, 610, 572, 420, 0, 10, 90, 275]
+        self.direct_beam_radiation = [420, 750, 425, 500, 0, 40, 0, 388]
+        self.solar_reflectivity_of_ground = [0.2] * 8760
+        self.latitude = 51.42
+        self.longitude = -0.75
+        self.timezone = 0
+        self.start_day = 0
+        self.end_day = 0
+        self.time_series_step = 1
+        self.january_first = 1
+        self.daylight_savings = "not applicable"
+        self.leap_day_included = False
+        self.direct_beam_conversion_needed = False
+        self.shading_segments = [
+            {"number": 1, "start": 180, "end": 135},
+            {"number": 2, "start": 135, "end": 90},
+            {"number": 3, "start": 90, "end": 45},
+            {"number": 4, "start": 45, "end": 0},
+            {"number": 5, "start": 0, "end": -45},
+            {"number": 6, "start": -45, "end": -90},
+            {"number": 7, "start": -90, "end": -135},
+            {"number": 8, "start": -135, "end": -180}
+        ]
+        extcond = ExternalConditions(
+            self.simtime,
+            self.airtemp,
+            self.windspeed,
+            wind_direction,
+            self.diffuse_horizontal_radiation,
+            self.direct_beam_radiation,
+            self.solar_reflectivity_of_ground,
+            self.latitude,
+            self.longitude,
+            self.timezone,
+            self.start_day,
+            self.end_day,
+            self.time_series_step,
+            self.january_first,
+            self.daylight_savings,
+            self.leap_day_included,
+            self.direct_beam_conversion_needed,
+            self.shading_segments
+            )
+        self.storagetank = StorageTank(150.0, 1.68, 52.0, 55.0, coldfeed, self.simtime, heat_source_dict, DummyProject(20), extcond)
 
         # Also test case where heater does not heat all layers, to ensure this is handled correctly
         energysupplyconn2 = self.energysupply.connection("immersion2")
         imheater2         = ImmersionHeater(5.0, energysupplyconn2, self.simtime, control)
         heat_source_dict2 = {imheater2: (0.6, 0.6)}
-        self.storagetank2 = StorageTank(210.0, 1.61, 52.0, 60.0, coldfeed, self.simtime, heat_source_dict2)
+        self.storagetank2 = StorageTank(210.0, 1.61, 52.0, 60.0, coldfeed, self.simtime, heat_source_dict2, DummyProject(20), extcond)
 
     def test_demand_hot_water(self):
 

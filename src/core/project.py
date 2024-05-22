@@ -51,6 +51,12 @@ import core.heating_systems.wwhrs as wwhrs
 from core.heating_systems.point_of_use import PointOfUse
 from core.units import Kelvin2Celcius, seconds_per_hour
 
+# Constants
+# Set heating setpoint to absolute zero to ensure no heating demand
+temp_setpnt_heat_none = Kelvin2Celcius(0.0)
+# Set cooling setpoint to Planck temperature to ensure no cooling demand
+temp_setpnt_cool_none = Kelvin2Celcius(1.4e32)
+
 class Project:
     """ An object to represent the overall model to be simulated """
 
@@ -153,29 +159,20 @@ class Project:
         self.__energy_supplies['_unmet_demand'] = energy_supply_unmet_demand
         diverters = {}
         for name, data in proj_dict['EnergySupply'].items():
-            if 'ElectricBattery' in data :
-                # Check if priority list is specified and pass as argument
-                if 'priority' in data.keys():
-                    self.__energy_supplies[name] = EnergySupply(
-                        data['fuel'],
-                        self.__simtime,
-                        ElectricBattery(
-                            data['ElectricBattery']['capacity'],
-                            data['ElectricBattery']['charge_discharge_efficiency'],
-                            ),
-                        data['priority']
-                        )
-                else:
-                    self.__energy_supplies[name] = EnergySupply(
-                        data['fuel'],
-                        self.__simtime,
-                        ElectricBattery(
-                            data['ElectricBattery']['capacity'],
-                            data['ElectricBattery']['charge_discharge_efficiency'],
-                            )
-                        )
+            if 'ElectricBattery' in data:
+                electric_battery = ElectricBattery(
+                    data['ElectricBattery']['capacity'],
+                    data['ElectricBattery']['charge_discharge_efficiency'],
+                )
             else:
-                self.__energy_supplies[name] = EnergySupply(data['fuel'], self.__simtime)
+                electric_battery = None
+            self.__energy_supplies[name] = EnergySupply(
+                data['fuel'],
+                self.__simtime,
+                electric_battery,
+                data.get('priority'),
+                data['is_export_capable']
+                )
             # TODO Consider replacing fuel type string with fuel type object
 
             if 'diverter' in data:
@@ -862,18 +859,22 @@ class Project:
             if heat_source_type == 'HeatPump':
                 if SourceType.is_exhaust_air(data['source_type']):
                     # Check that ventilation system exists and  is compatible with exhaust air HP
-                    if self.__mech_vents_dict.get(data['MechanicalVentilation']) is not None:
-                        if self.__mech_vents_dict.get(data['MechanicalVentilation']).vent_type == 'Intermittent MEV':
-                            sys.exit('Exhaust air heat pump requires ventilation to be MVHR or WHEV.')
-                        else:
-                            throughput_exhaust_air = \
-                                self.__mech_vents_dict.get(data['MechanicalVentilation']).design_outdoor_air_flow_rate_m3_h
-                            # Record heat source as potentially requiring overventilation
-                            self.__heat_source_wet_names_requiring_overvent.append(name)
+                    if self.__mech_vents_dict is not None:
+                        for mech_vent in self.__mech_vents_dict.values():
+                            if mech_vent.vent_type == 'Intermittent MEV' or mech_vent.vent_type == 'Decentralised continuous MEV':
+                                sys.exit('Exhaust air heat pump does not work with Intermittent MEV or Decentralised continuous MEV.')
+                            else:
+                                throughput_exhaust_air = \
+                                    mech_vent.design_outdoor_air_flow_rate_m3_h
+                                # Record heat source as potentially requiring overventilation
+                                self.__heat_source_wet_names_requiring_overvent.append(name)
+                                # Only pass in proj_obj into HeatPump class for exhaust air hps
+                                proj_obj = self
                     else:
-                        sys.exit('Ventilation object does not exist')                
+                        sys.exit('Ventilation object does not exist')
                 else:
                     throughput_exhaust_air = None
+                    proj_obj = None
 
                 if SourceType.from_string(data['source_type']) == SourceType.HEAT_NETWORK:
                     energy_supply_HN = self.__energy_supplies[data['EnergySupply_heat_network']]
@@ -882,6 +883,28 @@ class Project:
                 else:
                     energy_supply_HN = None
 
+
+                if 'boiler' in data:
+                    energy_supply_boiler = self.__energy_supplies[data['boiler']['EnergySupply']]
+                    energy_supply_aux_boiler = self.__energy_supplies[data['boiler']['EnergySupply_aux']]
+                    energy_supply_conn_aux_boiler = energy_supply_aux_boiler.connection('Boiler_auxiliary: ' + name)
+                    boiler = Boiler(
+                        data['boiler'],
+                        energy_supply_boiler,
+                        energy_supply_conn_aux_boiler,
+                        self.__simtime,
+                        self.__external_conditions,
+                        )
+
+                    if 'cost_schedule_hybrid'in data['boiler']:
+                        cost_schedule_hybrid_hp = data['boiler']['cost_schedule_hybrid']
+                    else:
+                        cost_schedule_hybrid_hp = None
+
+                    self.__timestep_end_calcs.append(boiler)
+                else:
+                    cost_schedule_hybrid_hp = None
+                    boiler = None
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 energy_supply_conn_name_auxiliary = 'HeatPump_auxiliary: ' + name
                 heat_source = HeatPump(
@@ -892,7 +915,10 @@ class Project:
                     self.__external_conditions,
                     throughput_exhaust_air,
                     energy_supply_HN,
-                    self.__detailed_output_heating_cooling
+                    self.__detailed_output_heating_cooling,
+                    boiler,
+                    cost_schedule_hybrid_hp,
+                    proj_obj,
                     )
                 self.__timestep_end_calcs.append(heat_source)
             elif heat_source_type == 'Boiler':
@@ -1025,7 +1051,6 @@ class Project:
                         )
                 elif isinstance(heat_source_wet, Boiler):
                     heat_source = heat_source_wet.create_service_hot_water_regular(
-                        data,
                         energy_supply_conn_name,
                         temp_setpoint,
                         cold_water_source,
@@ -1087,15 +1112,16 @@ class Project:
                             cold_water_source = self.__wwhrs[wwhrs_name]
 
                 if 'primary_pipework' in data:
-                    primary_pipework = data['primary_pipework']
-                    primary_pipework['internal_diameter'] \
-                        = primary_pipework['internal_diameter_mm'] / units.mm_per_m
-                    primary_pipework['external_diameter'] \
-                        = primary_pipework['external_diameter_mm'] / units.mm_per_m
-                    primary_pipework['insulation_thickness'] \
-                        = primary_pipework['insulation_thickness_mm'] / units.mm_per_m
+                    primary_pipework_lst = data['primary_pipework']
+                    for pipework_data in primary_pipework_lst:
+                        pipework_data['internal_diameter'] \
+                            = pipework_data['internal_diameter_mm'] / units.mm_per_m
+                        pipework_data['external_diameter'] \
+                            = pipework_data['external_diameter_mm'] / units.mm_per_m
+                        pipework_data['insulation_thickness'] \
+                            = pipework_data['insulation_thickness_mm'] / units.mm_per_m
                 else:
-                    primary_pipework = None
+                    primary_pipework_lst = []
 
                 heat_source_dict= {}
                 heat_source_names_dict = {}
@@ -1124,8 +1150,10 @@ class Project:
                     cold_water_source,
                     self.__simtime,
                     heat_source_dict,
+                    self,
+                    self.__external_conditions,
                     24,
-                    primary_pipework,
+                    primary_pipework_lst,
                     energy_supply_unmet_demand.connection(name),
                     ctrl_hold_at_setpnt
                     )
@@ -1704,8 +1732,7 @@ class Project:
                 frac_convective_heat[h_name] = 1.0
                 temp_setpnt_heat[h_name] = None
             if temp_setpnt_heat[h_name] is None:
-                # Set heating setpoint to absolute zero to ensure no heating demand
-                temp_setpnt_heat[h_name] = Kelvin2Celcius(0.0)
+                temp_setpnt_heat[h_name] = temp_setpnt_heat_none
 
         for c_name in c_name_list:
             if c_name is not None:
@@ -1715,8 +1742,7 @@ class Project:
                 frac_convective_cool[c_name] = 1.0
                 temp_setpnt_cool[c_name] = None
             if temp_setpnt_cool[c_name] is None:
-                # Set cooling setpoint to Planck temperature to ensure no cooling demand
-                temp_setpnt_cool[c_name] = Kelvin2Celcius(1.4e32)
+                temp_setpnt_cool[c_name] = temp_setpnt_cool_none
 
         return temp_setpnt_heat, temp_setpnt_cool, frac_convective_heat, frac_convective_cool
 
@@ -2293,15 +2319,32 @@ class Project:
                 # period, but a lower-priority system is, calculate demand
                 # based on the highest-priority system that is in required
                 # heating period
+
+                # Handle case where no heating/cooling system is in required
+                # period. In this case, there will be no heat output anyway so
+                # the convective fraction doesn't matter
+                if h_name_highest_req is None:
+                    frac_convective_heat = 1.0
+                    temp_setpnt_heat = temp_setpnt_heat_none
+                else:
+                    frac_convective_heat = frac_convective_heat_system[h_name_highest_req]
+                    temp_setpnt_heat = temp_setpnt_heat_system[h_name_highest_req]
+                if c_name_highest_req is None:
+                    frac_convective_cool = 1.0
+                    temp_setpnt_cool = temp_setpnt_cool_none
+                else:
+                    frac_convective_cool = frac_convective_cool_system[c_name_highest_req]
+                    temp_setpnt_cool = temp_setpnt_cool_system[c_name_highest_req]
+
                 space_heat_demand_req, space_cool_demand_req, _, _ = zone.space_heat_cool_demand(
                     delta_t_h, 
                     temp_ext_air, 
                     gains_internal, 
                     gains_solar, 
-                    frac_convective_heat_system[h_name_highest_req], 
-                    frac_convective_cool_system[c_name_highest_req], 
-                    temp_setpnt_heat_system[h_name_highest_req], 
-                    temp_setpnt_cool_system[c_name_highest_req],
+                    frac_convective_heat, 
+                    frac_convective_cool, 
+                    temp_setpnt_heat, 
+                    temp_setpnt_cool,
                     avg_air_supply_temp = avg_air_supply_temp,
                     ach_windows_open = ach_max,
                     ach_target = ach_target,

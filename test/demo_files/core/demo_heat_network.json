@@ -41,10 +41,12 @@
 	},
 	"EnergySupply": {
 		"mains elec": {
-			"fuel": "electricity"
+			"fuel": "electricity",
+			"is_export_capable": true
 		},
 		"mains gas": {
-			"fuel": "mains_gas"
+			"fuel": "mains_gas",
+			"is_export_capable": true
 		},
 		"heat network": {
 			"fuel": "custom",
@@ -52,7 +54,8 @@
 				"Emissions Factor kgCO2e/kWh": 0.041,
 				"Emissions Factor kgCO2e/kWh including out-of-scope emissions": 0.041,
 				"Primary Energy Factor kWh/kWh delivered": 0.850
-			}
+			},
+			"is_export_capable": true
 		}
 	},
 	"Control": {
@@ -106,16 +109,28 @@
 		},
 		"Bath": {},
 		"Other": {},
-		"Distribution": {
-			"internal": {
+		"Distribution": [
+			{
+				"location": "internal",
 				"internal_diameter_mm": 25,
 				"length": 8.0
 			},
-			"external": {
+			{
+				"location": "internal",
+				"internal_diameter_mm": 25,
+				"length": 8.0
+			},
+			{
+				"location": "external",
+				"internal_diameter_mm": 25,
+				"length": 8.0
+			},
+			{
+				"location": "external",
 				"internal_diameter_mm": 25,
 				"length": 8.0
 			}
-		}
+		]
 	},
 	"Events": {
 		"Shower": {
