@@ -40,10 +40,12 @@
 	},
 	"EnergySupply": {
 		"mains elec": {
-			"fuel": "electricity"
+			"fuel": "electricity",
+			"is_export_capable": true
 		},
 		"mains gas": {
-			"fuel": "mains_gas"
+			"fuel": "mains_gas",
+			"is_export_capable": true
 		}
 	},
 	"Control": {
@@ -103,7 +105,7 @@
 				{
 					"location": "internal",
 					"internal_diameter_mm": 30,
-					"external_diameter_mm": 20,
+					"external_diameter_mm": 40,
 					"length": 10.0,
 					"insulation_thermal_conductivity": 0.035,
 					"insulation_thickness_mm": 35,
