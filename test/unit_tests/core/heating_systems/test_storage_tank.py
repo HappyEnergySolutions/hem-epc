@@ -46,6 +46,7 @@ class Test_StorageTank(unittest.TestCase):
         imheater         = ImmersionHeater(50.0, energysupplyconn, self.simtime, control)
         heat_source_dict = {imheater: (0.1, 0.33)}
         self.windspeed = [3.7, 3.8, 3.9, 4.0, 4.1, 4.2, 4.3, 4.4]
+        wind_direction = [0.0] * 8
         energy_supply_conn_name_auxiliary = 'Boiler_auxiliary'
         self.airtemp = [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0]
         self.diffuse_horizontal_radiation = [333, 610, 572, 420, 0, 10, 90, 275]
@@ -75,6 +76,7 @@ class Test_StorageTank(unittest.TestCase):
             self.simtime,
             self.airtemp,
             self.windspeed,
+            wind_direction,
             self.diffuse_horizontal_radiation,
             self.direct_beam_radiation,
             self.solar_reflectivity_of_ground,
