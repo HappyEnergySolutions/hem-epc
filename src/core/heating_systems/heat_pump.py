@@ -1185,7 +1185,7 @@ class HeatPump:
             heat_network=None,
             output_detailed_results=False,
             boiler=None,
-            cost_schedule_hybrid_hp=None
+            cost_schedule_hybrid_hp=None,
             project=None,
             ):
         """ Construct a HeatPump object
