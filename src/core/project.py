@@ -891,6 +891,7 @@ class Project:
                     energy_supply_conn_name_auxiliary,
                     self.__simtime,
                     self.__external_conditions,
+                    len(proj_dict['Zone'].items()),
                     throughput_exhaust_air,
                     energy_supply_HN,
                     self.__detailed_output_heating_cooling
@@ -1663,9 +1664,10 @@ class Project:
             zone: Zone,
             gains_internal_dhw: float,
             internal_gains_ductwork_per_m3: float,
+            gains_internal_buffer_tank: float,
             ):
         # Initialise to dhw internal gains split proportionally to zone floor area
-        gains_internal_zone = gains_internal_dhw * zone.area() / self.__total_floor_area
+        gains_internal_zone = (gains_internal_buffer_tank + gains_internal_dhw) * zone.area() / self.__total_floor_area
         for internal_gains_name, internal_gains_object in self.__internal_gains.items():
             gains_internal_zone \
                 += internal_gains_object.total_internal_gain(zone.area())
@@ -1776,7 +1778,7 @@ class Project:
         air_changes_per_hour = incoming_air_flow / self.__total_volume
         return air_changes_per_hour
 
-    def __calc_space_heating(self, delta_t_h: float, gains_internal_dhw: float):
+    def __calc_space_heating(self, delta_t_h: float, gains_internal_dhw: float, gains_internal_buffer_tank: float):
         """ Calculate space heating demand, heating system output and temperatures
 
         Arguments:
@@ -1849,6 +1851,7 @@ class Project:
                 zone,
                 gains_internal_dhw,
                 internal_gains_ductwork_per_m3,
+                gains_internal_buffer_tank,
                 )
             gains_solar_zone[z_name] = zone.gains_solar()
 
@@ -2125,7 +2128,9 @@ class Project:
                 if (space_heat_demand_zone_system[h_name] <= 0.0 \
                 and space_cool_demand_zone_system[c_name] >= 0.0) :
                     break
-
+            
+            self.__gains_internal_buffer_tank_next = self.__space_heat_systems[h_name].buffer_int_gains()
+            
             # Call any remaining heating and cooling systems with zero demand
             for h_name in h_name_list_sorted_zone[z_name][h_idx:]:
                 if h_name is not None:
@@ -2397,6 +2402,7 @@ class Project:
         self.__initial_loop = True
         self.__internal_pressure_window = {}
 
+        self.__gains_internal_buffer_tank_next = 0.0
         # Loop over each timestep
         for t_idx, t_current, delta_t_h in self.__simtime:
             timestep_array.append(t_current)
@@ -2473,6 +2479,8 @@ class Project:
             else:
                 primary_pw_losses = 0.0
                 storage_losses = 0.0
+            
+            gains_internal_buffer_tank = self.__gains_internal_buffer_tank_next
 
             gains_internal_zone, gains_solar_zone, \
                 operative_temp, internal_air_temp, \
@@ -2480,7 +2488,7 @@ class Project:
                 space_heat_demand_system, space_cool_demand_system, \
                 space_heat_provided, space_cool_provided, \
                 ductwork_gains, heat_balance_dict \
-                = self.__calc_space_heating(delta_t_h, gains_internal_dhw)
+                = self.__calc_space_heating(delta_t_h, gains_internal_dhw, gains_internal_buffer_tank)
 
             # Perform calculations that can only be done after all heating
             # services have been calculated.

@@ -203,6 +203,8 @@
 			"power_off": 0.015,
 			"power_max_backup": 3.0,
 			"BufferTank": {
+				"daily_losses": 1.68,
+				"volume": 50,
 				"pump_fixed_flow_rate": 15,
 				"pump_power_at_flow_rate": 0.040
 			},

@@ -313,22 +313,38 @@ class Emitters:
         energy_req_from_buffer_tank = energy_req_from_heat_source
         
         # === Limit energy to account for maximum emitter temperature ===
-
+        emitters_data_for_buffer_tank = None
+        
         if self.__temp_emitter_prev > temp_emitter_max:
             # If emitters are already above max. temp for this timestep,
             # then heat source should provide no energy until emitter temp
             # falls to maximum
             energy_provided_by_heat_source_max_min = 0.0
-            energy_req_from_buffer_tank = 0.0
         else:
             # If emitters are below max. temp for this timestep, then max energy
             # required from heat source will depend on maximum warm-up rate,
             # which depends on the maximum energy output from the heat source
-            energy_provided_by_heat_source_max_min = self.__heat_source.energy_output_max(
-                temp_emitter_max,
-                temp_return
-                )
-
+            # Catering for the possibility of a BufferTank in the emitters' loop
+            if self.__with_buffer_tank:
+                # Call to HeatSourceServiceSpace with buffer_tank relevant data
+                emitters_data_for_buffer_tank = {
+                    'temp_emitter_req':temp_emitter_req,
+                    'power_req_from_buffer_tank':energy_req_from_buffer_tank / timestep,
+                    'design_flow_temp':self.__design_flow_temp,
+                    'temp_rm_prev':temp_rm_prev,
+                    }
+                
+                energy_provided_by_heat_source_max_min, emitters_data_for_buffer_tank = self.__heat_source.energy_output_max(
+                    temp_emitter_max,
+                    temp_return,
+                    emitters_data_for_buffer_tank
+                    )
+            else:
+                energy_provided_by_heat_source_max_min = self.__heat_source.energy_output_max(
+                    temp_emitter_max,
+                    temp_return
+                    )
+            
         # Calculate time to reach max. emitter temp at max heat source output
         power_output_max_min  = energy_provided_by_heat_source_max_min / timestep
         temp_emitter, time_temp_emitter_max_reached = self.temp_emitter(
@@ -372,8 +388,14 @@ class Emitters:
         # - energy output when emitters reach maximum temperature
         return \
             min(energy_req_from_heat_source, energy_req_from_heat_source_max), \
-            temp_emitter_max_is_final_temp, temp_emitter_req, energy_req_from_buffer_tank
-
+            temp_emitter_max_is_final_temp, emitters_data_for_buffer_tank
+            
+    def buffer_int_gains(self):
+        if self.__with_buffer_tank:
+            return self.__heat_source.buffer_int_gains()
+        else:
+            return 0.0
+        
     def demand_energy(self, energy_demand):
         """ Demand energy from emitters and calculate how much energy can be provided
 
@@ -387,8 +409,7 @@ class Emitters:
         temp_flow_target, temp_return_target = self.temp_flow_return()
         temp_emitter_max = (temp_flow_target + temp_return_target) / 2.0
 
-        temp_emitter_req = None
-        energy_req_from_buffer_tank = 0.0
+        emitters_data_for_buffer_tank = None
 
         if energy_demand <= 0:
             # Emitters cooling down or at steady-state with heating off
@@ -397,7 +418,7 @@ class Emitters:
         else:
             # Emitters warming up or cooling down to a target temperature
             energy_req_from_heat_source, temp_emitter_max_is_final_temp, \
-            temp_emitter_req, energy_req_from_buffer_tank \
+            emitters_data_for_buffer_tank \
                 = self.__energy_required_from_heat_source(
                     energy_demand,
                     timestep,
@@ -412,10 +433,6 @@ class Emitters:
         
         # Catering for the possibility of a BufferTank in the emitters' loop
         if self.__with_buffer_tank:
-            emitters_data_for_buffer_tank = {
-                'temp_emitter_req':temp_emitter_req,
-                'power_req_from_buffer_tank':energy_req_from_buffer_tank / timestep,
-                }
             # Call to HeatSourceServiceSpace with buffer_tank relevant data
             energy_provided_by_heat_source = self.__heat_source.demand_energy(
                 energy_req_from_heat_source,

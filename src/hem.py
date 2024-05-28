@@ -281,7 +281,7 @@ def write_heat_balance_output_file(
                 headings.append(z_name+': '+heat_loss_gain_name)
                 units_row.append('[W]')
             nbr_of_zones += 1
-
+        print(nbr_of_zones)
         for z_name, heat_loss_gain_dict in heat_balance_dict.items():
             annual_totals = [0]*(len(heat_loss_gain_dict.keys())*nbr_of_zones)
             annual_totals.insert(0,'')

@@ -169,7 +169,7 @@ class StorageTank:
         a 24h period. Formula (B.2) allows the calculation of _sto_stbl_ls_tot based on a reference
         value of the daily thermal energy losses.
 
-        H_sto_ls is the stand-by losses, in kW/K
+        H_sto_ls is the stand-by losses, in W/K 
 
         TODO there are alternative methods listed in App B (B.2.8) which are not included here."""
         #BS EN 12897:2016 appendix B B.2.2
@@ -303,7 +303,7 @@ class StorageTank:
 
     def thermal_losses(self, temp_s7_n, Q_x_in_n, Q_h_sto_s7, heater_layer, Q_ls_n_prev_heat_source):
         """Thermal losses are calculated with respect to the impact of the temperature set point"""
-        #standby losses coefficient - kW/K
+        #standby losses coefficient - W/K
         H_sto_ls = self.stand_by_losses_coefficient()
 
         #standby losses correction factor - dimensionless
@@ -809,7 +809,6 @@ class StorageTank:
         Q_sto_h_rbl_env = Q_ls * self.__f_sto_m
         #total recoverable heat losses  for heating - kWh
         self.__Q_sto_h_ls_rbl = Q_sto_h_rbl_env + Q_sto_h_rbl_aux
-
         #set temperatures calculated to be initial temperatures of volumes for the next timestep
         self.__temp_n = deepcopy(temp_s8_n)
 
