@@ -29,7 +29,7 @@ class TestHeatBatteryService(unittest.TestCase):
     def setUp(self):
         self.mock_heat_battery = MagicMock()
         self.service_name = "TestService"
-        self.simtime = SimulationTime(0, 2, 1)
+        self.simtime = SimulationTime(0, 1, 1)
 
     def test_service_is_on_with_control(self):
         # Test when control is provided and returns True
@@ -146,7 +146,7 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
 
 class TestHeatBatteryServiceSpace(unittest.TestCase):
     def setUp(self):
-        self.simtime    = SimulationTime(0, 8, 1)
+        self.simtime    = SimulationTime(0, 1, 1)
         self.sched      = expand_schedule(bool, {"main": [{"value": True, "repeat": 21},
                                                       {"value": True, "repeat": 21}]},
                                              "main", True)
@@ -236,7 +236,7 @@ class TestHeatBattery(unittest.TestCase):
                           'max_rated_losses': 0.22, 
                           'number_of_units': 1, 
                           'ControlCharge': 'hb_charge_control'}
-        self.simtime            = SimulationTime(0, 8, 1)
+        self.simtime            = SimulationTime(0, 1, 1)
         self.sched              = expand_schedule(bool,
                                                   {'main':[{'repeat': 1, 'value': False}]}, 
                                                   "main", False)
