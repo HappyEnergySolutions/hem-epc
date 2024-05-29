@@ -15,10 +15,12 @@
 			"kWh_per_100cycle" : 92.0
 		},
 		"Clothes_washing":{
-			"kWh_per_100cycle" : 79.0
+			"kWh_per_100cycle" : 79.0,
+            "kg_load" : 7.0
 		},
 		"Clothes_drying":{
 			"kWh_per_100cycle" : 213.0
+            "kg_load" : 7.0
 		},
 		"Fridge":{
 			"kWh_per_annum" : 223.0
