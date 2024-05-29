@@ -71,7 +71,7 @@ def apply_fhs_preprocessing(project_dict):
     project_dict['SimulationTime']["end"] = simtime_end
     project_dict['SimulationTime']["step"] = simtime_step
 
-    project_dict['ApplianceGains']={}
+    
     project_dict['InternalGains']={}
     
     TFA = calc_TFA(project_dict)
@@ -1045,8 +1045,81 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
         
     }
     
+    cookingenergysupplies = []
+    for item in list(project_dict["ApplianceGains"]):
+        if project_dict["ApplianceGains"][item]["type"]=="cooking":
+            cookingenergysupplies.append(project_dict["ApplianceGains"][item]["EnergySupply"])
+            project_dict["ApplianceGains"].pop(item)
+    #From the cooking energy supplies, need to find the associated fuel they use
+    cookingfuels=[]
+    for energysupply in project_dict["EnergySupply"].keys():
+        fuel_type = project_dict["EnergySupply"][energysupply]["fuel"]
+        cookingfuels.append(fuel_type)
     
-    defaults  = { 
+    #also check gas/elec cooker/oven  together - better to have energysupply as a dict entry?    
+    if "electricity" in cookingfuels and "mains_gas" in cookingfuels:
+        cookingdefaults = {
+            "Electric_Oven":{
+                "kWh_per_cycle": 1.1
+            },
+            "Kettle":{
+                "kWh_per_cycle": 0.075
+            },
+            "Microwave":{
+                "kWh_per_cycle": 0.045
+            },
+            "Gas_Cooker":{
+                "kWh_per_cycle": 1.
+            }
+        }
+    elif "mains_gas" in cookingfuels:
+        cookingdefaults = {
+            "Gas_Oven":{
+                "kWh_per_cycle": 1.1
+            },
+            "Kettle":{
+                "kWh_per_cycle": 0.075
+            },
+            "Microwave":{
+                "kWh_per_cycle": 0.045
+            },
+            "Gas_Cooker":{
+                "kWh_per_cycle": 1.
+            }
+        }
+    elif "electricity" in cookingfuels:
+        cookingdefaults = {
+            "Electric_Oven":{
+                "kWh_per_cycle": 1.1
+            },
+            "Kettle":{
+                "kWh_per_cycle": 0.075
+            },
+            "Microwave":{
+                "kWh_per_cycle": 0.045
+            },
+            "Electric_Cooker":{
+                "kWh_per_cycle": 1.
+            }
+        }
+    else:
+        cookingdefaults = {
+            "Electric_Oven":{
+                "kWh_per_cycle": 1.1
+            },
+            "Kettle":{
+                "kWh_per_cycle": 0.075
+            },
+            "Microwave":{
+                "kWh_per_cycle": 0.045
+            },
+            "Electric_Cooker":{
+                "kWh_per_cycle": 1.
+            }
+        }
+    
+    generic_cooking_names = ["Oven", "Kettle", "Microwave", "Cooker"]
+    appliancedefaults  = { 
         "Otherdevices": {
             "kWh_per_annum": 100 + 200 * N_occupants
         },
@@ -1061,27 +1134,23 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
         },
         "Fridge":{
             "kWh_per_annum" : 223.0
-        },
-        "Gas_Oven":{
-            "kWh_per_cycle": 1.1
-        },
-        "Kettle":{
-            "kWh_per_cycle": 0.075
-        },
-        "Microwave":{
-            "kWh_per_cycle": 0.045
-        },
-        "Gas_Cooker":{
-            "kWh_per_cycle": 1.
         }
     }
     
+    project_dict['ApplianceGains']={}
     if "Appliances" not in project_dict.keys():
-        project_dict.update({"Appliances": defaults})
+        project_dict.update({"Appliances": appliancedefaults})
+        project_dict["Appliances"].update(cookingdefaults)
     else:
-        for appliancename in defaults:
+        for appliancename in appliancedefaults:
             if appliancename not in project_dict["Appliances"].keys():
-                project_dict["Appliances"].update({appliancename:defaults[appliancename]})
+                project_dict["Appliances"].update({appliancename:appliancedefaults[appliancename]})
+        for generic_cookingname in generic_cooking_names:
+            #cooking default names without gas or electricity prefix, to prevent requiring an
+            #electric appliance when a gas one is already installed, or vice versa
+            if not any(generic_cookingname in key for key in project_dict["Appliances"].keys()):
+                cookingname = next((key for key in cookingdefaults.keys() if generic_cookingname in key), None)
+                project_dict["Appliances"].update({cookingname:cookingdefaults[cookingname]})
     
     #add any missing required appliances to the assessment
     demand_scheds = {}
