@@ -6,7 +6,7 @@ This module contains unit tests for the Instant Electric Heater module
 
 # Standard library imports
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock,patch
 
 # Set path to include modules to be tested (must be before local imports)
 from unit_tests.common import test_setup
@@ -184,20 +184,19 @@ class TestEmitters(unittest.TestCase):
         self.assertAlmostEqual(flow_temp, 55.0, 3)
         self.assertAlmostEqual(return_temp, 47.1428, 3)
         
-        #Test with invalid control class
-        # self.ecodesign_controller = {
-        #         "ecodesign_control_class": 11,
-        #         "min_outdoor_temp": -4,
-        #         "max_outdoor_temp": 20,
-        #         "min_flow_temp": 30}
-        #
-        # self.emitters = Emitters(0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, self.zone, 
-        #                          self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
+
+    def test_temp_flow_return_invalid_value(self):
+        # Use an invalid ecodesign_control_class value (e.g., 11)
+        self.ecodesign_controller = {
+                "ecodesign_control_class": 11,
+                "min_outdoor_temp": -4,
+                "max_outdoor_temp": 20,
+                "min_flow_temp": 30}
+        with self.assertRaises(SystemExit):
+            self.emitters = Emitters(0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, self.zone, 
+                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
         
-        # with self.assertRaises(SystemExit) :
-        #     self.emitters.temp_flow_return()
-            
-    
+
     def test_power_output_emitter(self):
         self.ecodesign_controller = {
                 "ecodesign_control_class": 2,
