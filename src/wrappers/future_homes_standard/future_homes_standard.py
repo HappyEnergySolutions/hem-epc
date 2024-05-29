@@ -972,6 +972,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "util_unit":N_occupants, 
             "use": 174,         #HES 2012 final report table 22
             "standard_use": 220, #EU standard
+            "standard_load_kg": 5,
             "standby": 0.75,
             "gains_frac": 0.7,
             "prof": flat_annual_propensities['Cleaning Washing machine Prop'],
@@ -982,6 +983,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "util_unit":N_occupants,
             "use": 145,         #HES 2012 final report table 22
             "standard_use": 160,  #EU standard
+            "standard_load_kg": 5,
             "standby": 0.50,
             "gains_frac": 0.7,
             "prof": flat_annual_propensities['Cleaning Tumble dryer'],
@@ -1056,19 +1058,11 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
         if isinstance(appliancemap[appliancename]["use"], int):
             #value on energy label is defined differently between appliance types
             #todo - translation of efficiencies should be its own function
-            if "kWh_per_cycle" in project_dict["Appliances"][appliancename]:
-                kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_cycle"]
-            elif "kWh_per_100cycle" in project_dict["Appliances"][appliancename]:
-                kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_100cycle"] /100
-            elif "kWh_per_annum" in project_dict["Appliances"][appliancename]:
-                #standard use is the number of cycles per annum dictated by EU standard for energy label
-                kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_annum"]\
-                            /project_dict["Appliances"][appliancename]["standard_use"]
-            else:
-                continue
+            kWhcycle, loadingfactor = appliance_kWhcycle_loadingfactor(project_dict, appliancename, appliancemap)
+            
             
             app = FHS_appliance(appliancemap[appliancename]["util_unit"], 
-                                        appliancemap[appliancename]["use"],
+                                        appliancemap[appliancename]["use"] * loadingfactor,
                                         kWhcycle,
                                         appliancemap[appliancename]["dur"],
                                         appliancemap[appliancename]["standby"],
@@ -1240,6 +1234,31 @@ def appliance_cooking_defaults(project_dict, N_occupants):
                 cookingname = next((key for key in cookingdefaults.keys() if generic_cookingname in key), None)
                 project_dict["Appliances"].update({cookingname:cookingdefaults[cookingname]})
     return appliancedefaults, cookingdefaults
+
+def appliance_kWhcycle_loadingfactor(project_dict, appliancename, appliancemap):
+    #value on energy label is defined differently between appliance types,
+    #convert any different input types to simple kWh per cycle
+    
+    if "kWh_per_cycle" in project_dict["Appliances"][appliancename]:
+        kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_cycle"]
+    elif "kWh_per_100cycle" in project_dict["Appliances"][appliancename]:
+        kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_100cycle"] /100
+    elif "kWh_per_annum" in project_dict["Appliances"][appliancename]:
+        #standard use is the number of cycles per annum dictated by EU standard for energy label
+        kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_annum"]\
+                    /project_dict["Appliances"][appliancename]["standard_use"]
+    else:
+        kWhcycle = None
+    
+    #additionally, laundry appliances have variable load size,
+    #which affects the required number of uses to do all the occupants' laundry for the year
+    if "Clothes" in appliancename:
+        loadingfactor = appliancemap[appliancename]["standard_load_kg"] / project_dict["Appliances"][appliancename]["kg_load"]
+    else:
+        loadingfactor = 1.0
+    
+    return kWhcycle, loadingfactor
+
 
 # check whether the shower flowrate is not less than the minimum allowed    
 def check_shower_flowrate(project_dict):
