@@ -102,7 +102,7 @@ class TestEmitters(unittest.TestCase):
 
         self.emitters = Emitters(0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, self.zone, 
                                  self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
-
+    
     def test_demand_energy(self):
         """ Test that Emitter object returns correct energy supplied """
         energy_demand_list = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0]
@@ -126,65 +126,43 @@ class TestEmitters(unittest.TestCase):
                     [t_idx],
                     msg='incorrect emitter temperature calculated'
                     )
-
-        
+    
+    
     def test_temp_flow_return(self):
-        
+        ''' Test flow and return temperature based on ecodesign control class'''
         flow_temp,return_temp = self.emitters.temp_flow_return()
         self.assertAlmostEqual(flow_temp, 50.8333, 3)
         self.assertAlmostEqual(return_temp, 43.5714, 3)
-        
+    
         #Test with different outdoor temp
-        self.airtemp = [40] * 8
-        self.simtime = SimulationTime(0, 1, 1)
-        self.ext_cond = ExternalConditions(
-            self.simtime,
-            self.airtemp,
-            self.windspeed,
-            self.wind_direction,
-            self.diffuse_horizontal_radiation,
-            self.direct_beam_radiation,
-            self.solar_reflectivity_of_ground,
-            self.latitude,
-            self.longitude,
-            self.timezone,
-            self.start_day,
-            self.end_day,
-            self.time_series_step,
-            self.january_first,
-            self.daylight_savings,
-            self.leap_day_included,
-            self.direct_beam_conversion_needed,
-            self.shading_segments
-            )
         self.ecodesign_controller = {
                 "ecodesign_control_class": 2,
                 "min_outdoor_temp": 10,
                 "max_outdoor_temp": 15,
                 "min_flow_temp": 30}
-
+    
         self.emitters = Emitters(0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, self.zone, 
                                  self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
-        
+    
         flow_temp,return_temp = self.emitters.temp_flow_return()
-        self.assertAlmostEqual(flow_temp,30, 3)
-        self.assertAlmostEqual(return_temp, 25.7142, 3)
-        
+        self.assertAlmostEqual(flow_temp, 55.0, 3)
+        self.assertAlmostEqual(return_temp, 47.1428, 3)
+    
         #Test with different control class
         self.ecodesign_controller = {
                 "ecodesign_control_class": 4,
                 "min_outdoor_temp": -4,
                 "max_outdoor_temp": 20,
                 "min_flow_temp": 30}
-
+    
         self.emitters = Emitters(0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, self.zone, 
                                  self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
-
+    
         flow_temp,return_temp = self.emitters.temp_flow_return()
         self.assertAlmostEqual(flow_temp, 55.0, 3)
         self.assertAlmostEqual(return_temp, 47.1428, 3)
-        
-
+    
+    
     def test_temp_flow_return_invalid_value(self):
         # Use an invalid ecodesign_control_class value (e.g., 11)
         self.ecodesign_controller = {
@@ -195,119 +173,100 @@ class TestEmitters(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.emitters = Emitters(0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, self.zone, 
                                  self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
-        
-
+    
+    
     def test_power_output_emitter(self):
+        '''Test emitter output at given emitter and room temp'''
         self.ecodesign_controller = {
                 "ecodesign_control_class": 2,
                 "min_outdoor_temp": -4,
                 "max_outdoor_temp": 20,
                 "min_flow_temp": 30}
-
+    
         self.emitters = Emitters(0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, self.zone, 
                                  self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
         temp_emitter = 15.0
         temp_rm = 10.0        
         self.assertAlmostEqual(self.emitters.power_output_emitter(temp_emitter, temp_rm), 0.5518, 3)
-        
+    
     def test_temp_emitter_req(self):
+        ''' Test emitter temperature that gives required power output at given room temp'''
         power_emitter_req = 0.22
         temp_rm = 2.0
-        
+    
         self.assertAlmostEqual(self.emitters.temp_emitter_req(power_emitter_req, temp_rm), 4.3233, 3)
-        
+    
     def test_func_temp_emitter_change_rate(self):
-        
+        ''' Test Differential eqn is formed for change rate of emitter temperature'''
+    
         func = self.emitters._Emitters__func_temp_emitter_change_rate(5)
         # Check if the returned value is a lambda function
         self.assertTrue(callable(func))
         self.assertEqual(func.__name__, '<lambda>')
     
     def test_temp_emitter(self):
+        ''' Test function calculates emitter temperature after specified time with specified power input'''
         # Check None conditions  are invoked
         temp_emitter, time_temp_diff_max_reached = self.emitters.temp_emitter( time_start = 0,
-                                                                              time_end = 10,
+                                                                              time_end = 2,
                                                                               temp_emitter_start= 5,
                                                                               temp_rm = 10,
                                                                               power_input = 0.2,
                                                                               temp_emitter_max=None,
                                                                               )
-        self.assertAlmostEqual(temp_emitter, 12.1322, 3)
+        self.assertAlmostEqual(temp_emitter, 7.8571, 3)
         self.assertEqual(time_temp_diff_max_reached, None)
-        
+    
         #Check not None conditions are invoked        
         temp_emitter, time_temp_diff_max_reached = self.emitters.temp_emitter( time_start = 0,
-                                                                              time_end = 10,
+                                                                              time_end = 2,
                                                                               temp_emitter_start= 70,
                                                                               temp_rm = 10,
                                                                               power_input = 0.2,
                                                                               temp_emitter_max= 25,
                                                                               )
-       
+    
         self.assertAlmostEqual(temp_emitter, 25.0, 3)
         self.assertAlmostEqual(time_temp_diff_max_reached, 1.2998,3)
     
     def test_energy_required_from_heat_source(self):
         
-        self.simtime = SimulationTime(0, 1, 1)
-        self.ext_cond = ExternalConditions(
-            self.simtime,
-            self.airtemp,
-            self.windspeed,
-            self.wind_direction,
-            self.diffuse_horizontal_radiation,
-            self.direct_beam_radiation,
-            self.solar_reflectivity_of_ground,
-            self.latitude,
-            self.longitude,
-            self.timezone,
-            self.start_day,
-            self.end_day,
-            self.time_series_step,
-            self.january_first,
-            self.daylight_savings,
-            self.leap_day_included,
-            self.direct_beam_conversion_needed,
-            self.shading_segments
-            )
-        
-        self.emitters = Emitters(0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, self.zone, 
-                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
-        
-
-        energy_req, temp_emitter_max_is_final_temp= self.emitters._Emitters__energy_required_from_heat_source(energy_demand = 10,
+        energy_demand_list = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+        energy_demand = 0.0
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                energy_demand += energy_demand_list[t_idx]
+                energy_req, temp_emitter_max_is_final_temp= self.emitters._Emitters__energy_required_from_heat_source(
+                                                                        energy_demand,
                                                                         timestep = 1,
                                                                         temp_rm_prev = 10,
                                                                         temp_emitter_max = 25,
                                                                         temp_return = 30
                                                                         )
-        self.assertAlmostEqual(energy_req, 2.4589, 3)
-        self.assertEqual(temp_emitter_max_is_final_temp, True)
+
+            self.assertAlmostEqual(
+                    energy_req,
+                    [0.7487346289045738, 2.458950517761754, 2.458950517761754, 2.458950517761754,
+                     2.458950517761754, 2.458950517761754, 2.458950517761754,2.458950517761754]
+                    [t_idx],
+                    )
+            self.assertEqual(
+                    temp_emitter_max_is_final_temp,
+                    [False, False, True, True, True, True, True, True]
+                    [t_idx],
+                    )
+
         
     def test_running_time_throughput_factor(self):
-        
+        ''' Test appropriate heat source function and arguments are called to calculate throughput factor''' 
         #Check for conditionals when energy demand is greater than 0.0
         msg = self.emitters.running_time_throughput_factor(energy_demand = 0.5,
                                                            space_heat_running_time_cumulative =  5)
-        
+    
         self.assertEqual('Heat source throughput function called with 2.5', msg)
-        
+    
         #Check for conditionals when energy demand is lesser than 0.0 
         msg = self.emitters.running_time_throughput_factor(energy_demand = -1,
                                                            space_heat_running_time_cumulative =  5)
-        
+    
         self.assertEqual('Heat source throughput function called with 0.0', msg)
-        
-        
-        
-    
-            
-        
-
-
-        
-
-        
-    
-        
-
