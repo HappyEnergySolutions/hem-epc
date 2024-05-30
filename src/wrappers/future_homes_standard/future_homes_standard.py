@@ -992,7 +992,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
         },
         "Electric_Oven": {
             "util_unit":N_occupants,
-            "use": 300,
+            "use": 111,         #analysis of HES - see folder
             "standby": 0.50,
             "gains_frac": 0.7,
             "prof": flat_annual_propensities['Cooking Electric Oven'],
@@ -1001,7 +1001,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
         },
         "Gas_Oven": {
             "util_unit":N_occupants,
-            "use": 300,
+            "use": 111,         #analysis of HES - see folder
             "standby": 0.50,
             "gains_frac": 0.7,
             "prof": flat_annual_propensities['Cooking Electric Oven'],
@@ -1010,7 +1010,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
         },
         "Electric_Cooker": {
             "util_unit":N_occupants,
-            "use": 300,
+            "use": 234,         #analysis of HES - see folder
             "standby": 0.50,
             "gains_frac": 0.7,
             "prof": flat_annual_propensities['Cooking Gas Cooker'],
@@ -1019,7 +1019,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
         },
         "Gas_Cooker": {
             "util_unit":N_occupants,
-            "use": 300,
+            "use": 234,         #analysis of HES - see folder
             "standby": 0.50,
             "gains_frac": 0.7,
             "prof": flat_annual_propensities['Cooking Gas Cooker'],
