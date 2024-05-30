@@ -948,14 +948,14 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "util_unit": 1,
             "use": None,
             "standby": 0,
-            "gains_frac": 0.7,
+            "gains_frac": 1.0,
             "prof": flatEFUSprofile
         },
         "Otherdevices": {
             "util_unit": 1,
             "use": None,
             "standby": 0,
-            "gains_frac": 0.7,
+            "gains_frac": 1.0,
             "prof": flat_annual_propensities['Consumer Electronics']
         },
         "Dishwasher": {
@@ -963,7 +963,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
              "use": 132,         #HES 2012 final report table 22
              "standard_use": 280, #EU standard
              "standby": 0.75,
-             "gains_frac": 0.7,
+             "gains_frac": 0.3,
              "prof": flat_annual_propensities['Cleaning Dishwasher'],
              "dur": 1.5,
              "dur_devation": 0,
@@ -974,7 +974,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "standard_use": 220, #EU standard
             "standard_load_kg": 5,
             "standby": 0.75,
-            "gains_frac": 0.7,
+            "gains_frac": 0.3,
             "prof": flat_annual_propensities['Cleaning Washing machine Prop'],
             "dur": 2.5,
             "dur_devation": 0,
@@ -994,7 +994,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "util_unit":N_occupants,
             "use": 111,         #analysis of HES - see folder
             "standby": 0.50,
-            "gains_frac": 0.7,
+            "gains_frac": 0.5,
             "prof": flat_annual_propensities['Cooking Electric Oven'],
             "dur": 0.5,
             "dur_devation": 0.7,
@@ -1003,7 +1003,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "util_unit":N_occupants,
             "use": 111,         #analysis of HES - see folder
             "standby": 0.50,
-            "gains_frac": 0.7,
+            "gains_frac": 0.5,
             "prof": flat_annual_propensities['Cooking Electric Oven'],
             "dur": 0.5,
             "dur_devation": 0.7,
@@ -1021,7 +1021,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "util_unit":N_occupants,
             "use": 234,         #analysis of HES - see folder
             "standby": 0.50,
-            "gains_frac": 0.7,
+            "gains_frac": 0.5,
             "prof": flat_annual_propensities['Cooking Gas Cooker'],
             "dur": 0.1,
             "dur_devation": 0.7,
@@ -1030,7 +1030,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "util_unit":N_occupants,
             "use": 700,
             "standby": 0.50,
-            "gains_frac": 0.7,
+            "gains_frac": 1.,
             "prof": flat_annual_propensities['Cooking Microwave'],
             "dur": 0.05,
             "dur_devation": 0.3,
@@ -1039,7 +1039,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "util_unit":N_occupants,
             "use": 700,
             "standby": 0.50,
-            "gains_frac": 0.7,
+            "gains_frac": 1.,
             "prof": flat_annual_propensities['Cooking Kettle'],
             "dur": 0.05,
             "dur_devation": 0.3,
