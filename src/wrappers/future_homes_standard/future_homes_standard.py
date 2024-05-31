@@ -900,7 +900,7 @@ def create_lighting_gains(project_dict, TFA, N_occupants):
         a factor of 0.85 is also applied to get the internal gains from lighting.
         '''
         lighting_gains_W.append((annual_halfhr_profile[frac] * kWhperday * factor[frac]) * 2 * 1000)
-    
+    project_dict['ApplianceGains']={}
     project_dict['ApplianceGains']['lighting'] = {
         "type": "lighting",
         "start_day": 0,
@@ -1219,7 +1219,6 @@ def appliance_cooking_defaults(project_dict, N_occupants):
         }
     }
     
-    project_dict['ApplianceGains']={}
     if "Appliances" not in project_dict.keys():
         project_dict.update({"Appliances": appliancedefaults})
         project_dict["Appliances"].update(cookingdefaults)
