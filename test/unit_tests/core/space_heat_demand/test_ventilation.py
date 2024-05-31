@@ -221,12 +221,12 @@ class TestWindow(unittest.TestCase):
         self.__window = Window(
             extcond,
             h_w_fa=1.6,
-            h_w_path=1,
+            h_w_path=1.5,
             A_w_max=3,
             window_part_list=window_part_list,
             orientation=0,
             pitch=90,
-            altitude=30,
+            altitude=0,
             on_off_ctrl_obj = True 
         )
 
@@ -268,14 +268,12 @@ class TestWindow(unittest.TestCase):
         mock_ctrl = MagicMock()
         mock_ctrl.is_on.return_value = True
         self.__window._Window__on_off_ctrl_obj = mock_ctrl
-    
+
         qm_in, qm_out = self.__window.calculate_flow_from_internal_p(u_site, T_z, p_z_ref, f_cross, shield_class, R_w_arg)
-        # print("qm_in" , qm_in)
-        # print("qm_out" , qm_out)
-    
-        ''' qm_in returns 0.0 and qm_out returns -20648.643650'''
-        #self.assertAlmostEqual(qm_in, 10 * (p_a_alt / T_e))
-        #self.assertAlmostEqual(qm_out, 10 * (p_a_alt / T_z))
+
+        ''' qm_in returns 0.0 and qm_out returns -20707.309683335046'''
+        self.assertAlmostEqual(qm_in, 0)
+        self.assertAlmostEqual(qm_out, -20707.309683335)
 
 
 class TestWindowPart(unittest.TestCase):
@@ -284,40 +282,40 @@ class TestWindowPart(unittest.TestCase):
         self.window_part = WindowPart(
             h_w_path=1,
             h_w_fa=1.6,
-            N_w_div = 1,
+            N_w_div = 0,
             window_part_number=1
         )
 
     def test_calculate_ventilation_through_windows_using_internal_p(self):
-        ''' Function call returns 680.64343'''
-        u_10 = 1 #TODO Find from input file at each timestep from weather file!!!!!!!! Currently defaulted to 7 m/s
+        ''' Function call returns -13235.33116157'''
+        u_10 = 5
         C_rgh_site = 1
-        u_site = wind_speed_at_zone_level(C_rgh_site, u_10)
-        T_e = 294.95 #TODO Find from input file at each timestep from weather file!!!!!!!! Currently defaulted to 12deg
-        T_z = 299.15 #TODO Find from input file at each timestep from previous timestep!!!!
-        C_w_path = 1398.915788
-        C_p_path = 0.45
-        p_z_ref = 2.5
-        expected_output = -530.0071878
-        # self.assertAlmostEqual(
-        #     self.window_part.calculate_ventilation_through_windows_using_internal_p(
-        #         u_site,
-        #         T_e,
-        #         T_z,
-        #         C_w_path,
-        #         C_p_path,
-        #         p_z_ref,
-        #         ),
-        #     expected_output
-        # )
+        u_site = 3.7
+        T_e = 273.15
+        T_z = 293.15
+        C_w_path = 4663.05
+        C_p_path = -0.7
+        p_z_ref = 1
+        expected_output = -13235.33116157
+        self.assertAlmostEqual(
+            self.window_part.calculate_ventilation_through_windows_using_internal_p(
+                u_site,
+                T_e,
+                T_z,
+                C_w_path,
+                p_z_ref,
+                C_p_path,
+                ),
+            expected_output
+        )
 
     def test_calculate_height_for_delta_p_w_div_path(self):
-        '''Function returns 0.6'''
+        '''Function returns 1'''
         window_part_number = 1
-        expected_output = 0.4
-        # self.assertAlmostEqual(
-        #     self.window_part.calculate_height_for_delta_p_w_div_path(window_part_number), expected_output
-        # )
+        expected_output = 1
+        self.assertAlmostEqual(
+            self.window_part.calculate_height_for_delta_p_w_div_path(window_part_number), expected_output
+        )
         
 
 class TestVent(unittest.TestCase):
@@ -372,52 +370,52 @@ class TestVent(unittest.TestCase):
         )
         self.__vent = Vent(
             extcond,
-            h_path = 1.5,
+            h_path = 1,
             A_vent = 100.0,
             delta_p_vent_ref = 20.0,
-            orientation = 180.0,
-            pitch = 60.0,
-            altitude = 30.0
-            ) 
+            orientation = 0,
+            pitch = 90.0,
+            altitude = 0
+            )
 
     def test_calculate_flow_coeff_for_vent(self):
-        ''' Returns output 27.839120'''
-        expected_output = 0.5
-        # self.assertAlmostEqual(
-        #     self.__vent.calculate_flow_coeff_for_vent(), expected_output
-        # )
+        ''' Returns output 27.8391201602292'''
+        expected_output = 27.8391201602292
+        self.assertAlmostEqual(
+            self.__vent.calculate_flow_coeff_for_vent(), expected_output
+        )
 
     def test_calculate_ventilation_through_vents_using_internal_p(self):
-        ''' Returns  -0.3456790 '''
+        ''' Returns  -79.01694696980 '''
         
-        u_10 = 1 #TODO Find from input file at each timestep from weather file!!!!!!!! Currently defaulted to 7 m/s
+        u_10 = 5
         C_rgh_site = 1
-        u_site = wind_speed_at_zone_level(C_rgh_site, u_10)
-        T_e = 294.95 #TODO Find from input file at each timestep from weather file!!!!!!!! Currently defaulted to 12deg
-        T_z = 299.15 #TODO Find from input file at each timestep from previous timestep!!!!
-        C_vent_path = 0.5
-        C_p_path = 0.45        
-        p_z_ref = 0.5
-        expected_output = 0.5
-        
-        # self.assertAlmostEqual(
-        #     self.__vent.calculate_ventilation_through_vents_using_internal_p(u_site,
-        #                                                                    T_e,
-        #                                                                    T_z,
-        #                                                                    C_vent_path,
-        #                                                                    C_p_path,
-        #                                                                    p_z_ref
-        #                                                                    ),
-        #     expected_output
-        # )
-    
+        u_site = 3.7
+        T_e = 273.15
+        T_z = 293.15
+        C_vent_path = 27.8391201602292
+        C_p_path = -0.7
+        p_z_ref = 1
+        expected_output = -79.01694696980
+
+        self.assertAlmostEqual(
+            self.__vent.calculate_ventilation_through_vents_using_internal_p(u_site,
+                                                                           T_e,
+                                                                           T_z,
+                                                                           C_vent_path,
+                                                                           C_p_path,
+                                                                           p_z_ref
+                                                                           ),
+            expected_output
+        )
+
     def test_calculate_flow_from_internal_p(self):
         
-        u_10 = 1 #TODO Find from input file at each timestep from weather file!!!!!!!! Currently defaulted to 7 m/s
+        u_10 = 5
         C_rgh_site = 1
-        u_site = wind_speed_at_zone_level(C_rgh_site, u_10) 
-        T_z = 299.15 #TODO Find from input file at each timestep from previous timestep!!!!
-        p_z_ref = 0.5
+        u_site = 3.7
+        T_z = 293.15
+        p_z_ref = 1
         f_cross = True
         shield_class = "Open"
         
@@ -426,14 +424,11 @@ class TestVent(unittest.TestCase):
                                                      p_z_ref, 
                                                      f_cross, 
                                                      shield_class)
-            
-        # print("qm_in_through_vent" , qm_in_through_vent)
-        # print("qm_out_through_vent" , qm_out_through_vent)
-    
-        ''' qm_in_through_vent returns 0.0 and qm_out_through_vent returns  -44.30171775211255'''
-        #self.assertAlmostEqual()
-        #self.assertAlmostEqual()
-        
+
+        ''' qm_in_through_vent returns 0.0 and qm_out_through_vent returns  -95.136404151646'''
+        self.assertAlmostEqual(qm_in_through_vent, 0.0)
+        self.assertAlmostEqual(qm_out_through_vent, -95.136404151646)
+
 class TestLeaks(unittest.TestCase):
     def setUp(self):
         self.simtime = SimulationTime(0, 2, 1)
@@ -483,67 +478,63 @@ class TestLeaks(unittest.TestCase):
             self.direct_beam_conversion_needed,
             self.shading_segments
         )
-         
+
         self.__leaks = Leaks(
             extcond,
-            h_path = 1.5,
-            delta_p_leak_ref = 20.0,
-            qv_delta_p_leak_ref = 10.0,
-            facade_direction = 'Windward',
-            A_roof = 25.0,
-            A_facades = 85.0,
+            h_path = 1,
+            delta_p_leak_ref = 50.0,
+            qv_delta_p_leak_ref = 1.2,
+            facade_direction = 'Leeward',
+            A_roof = 100.0,
+            A_facades = 120.0,
             A_leak = 220.0,
-            altitude = 30.0
+            altitude = 0
             )
-    
+
     def test_calculate_flow_coeff_for_leak(self):
-        ''' function returns value 57.6238037'''
-        expected_result = 0.5
-        # self.assertAlmostEqual(
-        #     self.__leaks.calculate_flow_coeff_for_leak(),
-        #     expected_result
-        #     )
-    
+        ''' function returns value 2.6490460494125543'''
+        expected_result = 2.6490460494125543
+        self.assertAlmostEqual(
+            self.__leaks.calculate_flow_coeff_for_leak(),
+            expected_result
+            )
+
     def test_calculate_ventilation_through_leaks_using_internal_p(self):
-        ''' Returns  -35.218090'''
-        
-        u_10 = 1 #TODO Find from input file at each timestep from weather file!!!!!!!! Currently defaulted to 7 m/s
+        ''' Returns  -10.6531458050959'''
+        u_10 = 5
         C_rgh_site = 1
-        u_site = wind_speed_at_zone_level(C_rgh_site, u_10)
-        T_e = 294.95 #TODO Find from input file at each timestep from weather file!!!!!!!! Currently defaulted to 12deg
-        T_z = 299.15 #TODO Find from input file at each timestep from previous timestep!!!!
-        C_p_path = 0.45        
-        p_z_ref = 0.5
-        expected_output = 0.5
-        
-        # self.assertAlmostEqual(
-        #     self.__leaks.calculate_ventilation_through_leaks_using_internal_p(u_site,
-        #                                                                    T_e,
-        #                                                                    T_z,
-        #                                                                    C_p_path,
-        #                                                                    p_z_ref
-        #                                                                    ),
-        #     expected_output)
-        
-    
+        u_site = 3.7
+        T_e = 273.15
+        T_z = 293.15
+        C_p_path = -0.7
+        p_z_ref = 1
+        expected_output = -10.6531458050959
+
+        self.assertAlmostEqual(
+            self.__leaks.calculate_ventilation_through_leaks_using_internal_p(u_site,
+                                                                           T_e,
+                                                                           T_z,
+                                                                           C_p_path,
+                                                                           p_z_ref
+                                                                           ),
+            expected_output)
+
     def test_calculate_flow_from_internal_p(self):
-        ''' Returns 0.0 for in and -101.43263482288418 for out'''
-        
-        u_10 = 1 #TODO Find from input file at each timestep from weather file!!!!!!!! Currently defaulted to 7 m/s
+        ''' Returns 0.0 for in and -12.826387549335472 for out'''
+
+        u_10 = 5
         C_rgh_site = 1
-        u_site = wind_speed_at_zone_level(C_rgh_site, u_10) 
-        T_z = 299.15 #TODO Find from input file at each timestep from previous timestep!!!!
-        p_z_ref = 0.5
+        u_site = 3.7
+        T_z = 293.15
+        p_z_ref = 1
         f_cross = True
         shield_class = "Open"
-        
+
         qm_in_through_leaks, qm_out_through_leaks = self.__leaks.calculate_flow_from_internal_p(u_site, T_z, p_z_ref, f_cross, shield_class)
-            
-        # print("qm_in_through_leaks" , qm_in_through_leaks)
-        # print("qm_out_through_leaks" , qm_out_through_leaks)
-        
-        #self.assertAlmostEqual(qm_in_through_leaks,)
-        #self.assertAlmostEqual(qm_out_through_leaks,)
+
+        self.assertAlmostEqual(qm_in_through_leaks, 0)
+        self.assertAlmostEqual(qm_out_through_leaks, -12.826387549335472)
+
 class TestCombustionApplicances(unittest.TestCase):
     def setUp(self):
         self.__combustion_appliances = CombustionAppliances(
@@ -558,13 +549,10 @@ class TestCombustionApplicances(unittest.TestCase):
         f_op_comp = 1
         P_h_fi = 1
         q_in_comb, q_out_comb = self.__combustion_appliances.calculate_air_flow_req_for_comb_appliance(f_op_comp, P_h_fi)
-        
-        # print("q_in_comb" , q_in_comb)
-        # print("q_out_comb" , q_out_comb)        
 
-        #self.assertAlmostEqual(q_in_comb)
-        #self.assertAlmostEqual(q_out_comb)
-        
+        self.assertAlmostEqual(q_in_comb, 0)
+        self.assertAlmostEqual(q_out_comb, -10.08)
+
 class TestMechanicalVentilation(unittest.TestCase):
     def setUp(self):
         self.simtime = SimulationTime(0, 2, 1)
@@ -624,39 +612,35 @@ class TestMechanicalVentilation(unittest.TestCase):
                                 specific_fan_power = 1.5,
                                 design_outdoor_air_flow_rate = 0.5,
                                 simulation_time = self.simtime,
-                                # energy_supply_conn = EnergySupplyConnection(EnergySupply('electricity',self.simtime) ,
-                                #                                            'mech_vent_fans'),
-                                energy_supply_conn = True,
+                                energy_supply_conn = EnergySupplyConnection(
+                                    EnergySupply('electricity',self.simtime),
+                                    'mech_vent_fans'),
                                 total_volume = 250.0,
-                                altitude = 30.0,
+                                altitude = 0,
                                 ctrl_intermittent_MEV = None,
                                 mvhr_eff = 0.0,
                                 )
 
-        
-    def test_calculate_required_outdoor_air_flow_rate(self):   
-        ''' Returns 0.03819444'''
-        expected_result =  0.5
-        # self.assertAlmostEqual(self.__mechvent.calculate_required_outdoor_air_flow_rate(),
-        #                        expected_result)  
-        
+    def test_calculate_required_outdoor_air_flow_rate(self):
+        ''' Returns 0.55'''
+        expected_result =  0.55
+        self.assertAlmostEqual(self.__mechvent.calculate_required_outdoor_air_flow_rate(),
+                               expected_result)
+
     def test_calc_req_ODA_flow_rates_at_ATDs(self):
         
-        ''' Retruns .0.03819444444444445 -0.03819444444444445 for SUP and ETA''' 
+        ''' Retruns 0.55 -0.55 for SUP and ETA''' 
         qv_SUP_req, qv_ETA_req = self.__mechvent.calc_req_ODA_flow_rates_at_ATDs()
-        #print(qv_SUP_req, qv_ETA_req)
-        #self.assertAlmostEqual(qv_SUP_req,)
-        #self.assertAlmostEqual(qv_ETA_req,)
+        self.assertAlmostEqual(qv_SUP_req,0.55)
+        self.assertAlmostEqual(qv_ETA_req,-0.55)
     
     def test_calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(self):
-        '''0.04921338399154866 -0.0449361050887231 0.0'''
+        '''0.7106861797547136 -0.6622 0.0'''
         qm_SUP_dis_req, qm_ETA_dis_req, qm_in_effective_heat_recovery_saving = \
-                        self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(T_z = 299.15)
-    
-        #print(qm_SUP_dis_req, qm_ETA_dis_req, qm_in_effective_heat_recovery_saving)
-        #self.assertAlmostEqual(qm_SUP_dis_req)
-        #self.assertAlmostEqual(qm_ETA_dis_req)
-        #self.assertAlmostEqual(qm_in_effective_heat_recovery_saving)
+                        self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(T_z = 293.15)
+        self.assertAlmostEqual(qm_SUP_dis_req, 0.7106861797547136)
+        self.assertAlmostEqual(qm_ETA_dis_req, -0.6622)
+        self.assertAlmostEqual(qm_in_effective_heat_recovery_saving, 0)
     
     #def test_fans(self):  
      
@@ -739,8 +723,8 @@ class TestInfiltrationVentilation(unittest.TestCase):
             h_path = 1.5,
             A_vent = 100.0,
             delta_p_vent_ref = 20.0,
-            orientation = 180.0,
-            pitch = 60.0,
+            orientation = 0.0,
+            pitch = 90.0,
             altitude = 30.0
             )
         self.vent_dict = {'vent 1' : self.vent}
@@ -764,11 +748,11 @@ class TestInfiltrationVentilation(unittest.TestCase):
                                 specific_fan_power = 1.5,
                                 design_outdoor_air_flow_rate = 0.5,
                                 simulation_time = self.simtime,
-                                # energy_supply_conn = EnergySupplyConnection(EnergySupply('electricity',self.simtime) ,
-                                #                                            'mech_vent_fans'),
-                                energy_supply_conn = True,
+                                energy_supply_conn = EnergySupplyConnection(
+                                    EnergySupply('electricity',self.simtime),
+                                    'mech_vent_fans'),
                                 total_volume = 250.0,
-                                altitude = 30.0,
+                                altitude = 0,
                                 ctrl_intermittent_MEV = None,
                                 mvhr_eff = 0.0,
                                 )
@@ -786,7 +770,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
         self.infil_vent = InfiltrationVentilation(extcond,
                                                   self.simtime,
                                                   f_cross = True,
-                                                  shield_class = 'Normal',
+                                                  shield_class = 'Open',
                                                   terrain_class = 'Country',
                                                   average_roof_pitch = 20.0,
                                                   windows = self.window_dict,
@@ -796,7 +780,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                                                   ATDs = {},
                                                   mech_vents = self.mechvent_dict,
                                                   detailed_output_heating_cooling = False,
-                                                  altitude = 30.0,
+                                                  altitude = 0,
                                                   total_volume =250.0
                                                   ) 
         
@@ -842,44 +826,47 @@ class TestInfiltrationVentilation(unittest.TestCase):
         p_z_ref = 0.5
         qv_pdu = 1
         h_z = 100
+        #Currently not being used
         # self.assertEqual(self.infil_vent.implicit_formula_for_qv_pdu(qv_pdu, p_z_ref, T_z, h_z),
         #                  1)
     
     def test_calculate_internal_reference_pressure(self):
-        '''Returns -4.87931'''   
-        intial_p_z_ref_guess = 0                                 
-        temp_int_air  = 20                                  
-        R_w_arg = 1                                    
-        
-        # self.assertAlmostEqual(self.infil_vent.calculate_internal_reference_pressure(intial_p_z_ref_guess,
-        #                                                       temp_int_air,
-        #                                                       R_w_arg ),
-        #                      -4.87931,2)
-        
+        '''Returns -6.312225965701547'''
+        intial_p_z_ref_guess = 0
+        temp_int_air  = 20
+        R_w_arg = 0.5
+
+        self.assertAlmostEqual(self.infil_vent.calculate_internal_reference_pressure(intial_p_z_ref_guess,
+                                                              temp_int_air,
+                                                              R_w_arg ),
+                                -6.312225965701547,6)
+
     def test_implicit_mass_balance_for_internal_reference_pressure(self):
-        ''' returns -24823.07414'''
-        p_z_ref = 0.5                            
-        temp_int_air  = 5                                  
+        ''' returns -30430.689049309116'''
+        p_z_ref = 1
+        temp_int_air  = 20
         R_w_arg_min_max = 1
-        # self.assertAlmostEqual( 
-        #             self.infil_vent.implicit_mass_balance_for_internal_reference_pressure(
-        #             p_z_ref,
-        #             temp_int_air,
-        #             R_w_arg_min_max), -24823.074 ,3)
+        self.assertAlmostEqual(
+                    self.infil_vent.implicit_mass_balance_for_internal_reference_pressure(
+                    p_z_ref,
+                    temp_int_air,
+                    R_w_arg_min_max), -30430.689049309116)
     
     def test_incoming_air_flow(self):
-        ''' Returns 32.3371'''
-        p_z_ref = 0.5                            
-        temp_int_air  = 5                                  
+        ''' Returns 4.973297477194108'''
+        p_z_ref = 1
+        temp_int_air  = 20
         R_w_arg_min_max = 1
-        
-        # print(self.infil_vent.incoming_air_flow(p_z_ref,
-        #                         temp_int_air,
-        #                         R_w_arg_min_max,
-        #                         reporting_flag = False,
-        #                         report_effective_flow_rate = False,
-        #     ))
-        
+
+        self.assertAlmostEqual(self.infil_vent.incoming_air_flow(
+                                p_z_ref,
+                                temp_int_air,
+                                R_w_arg_min_max,
+                                reporting_flag = False,
+                                report_effective_flow_rate = False,
+                                ),
+            4.973297477194108)
+
  
 if __name__ == '__main__':
     unittest.main()
