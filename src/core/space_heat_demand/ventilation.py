@@ -936,7 +936,7 @@ class MechanicalVentilation:
             Q_C_des -- deisgn zone cooling need to be covered by the mechanical ventilation system
             vent_type -- ventilation system type
             specific_fan_power -- in W / (litre / second), inclusive of any in use factors
-            design_outdoor_air_flow_rate -- design outdoor air flow rate
+            design_outdoor_air_flow_rate -- design outdoor air flow rate in m3/h
             simulation_time -- reference to Simulation time object
             energy_supply_conn -- Energy supply connection
             total_volume  -- Total zone volume (m3)
@@ -978,10 +978,8 @@ class MechanicalVentilation:
     def calculate_required_outdoor_air_flow_rate(self):
         """Calculate required outdoor ventilation air flow rates.
         Equation 9 from BS EN 16798-7."""
-        # Required design air flow rate to be supplied converted to l/s from m3/h
-        qv_ODA_req_design = air_change_rate_to_flow_rate(self.design_outdoor_air_flow_rate_m3_h, self.total_volume)
-        # Required outdoor air flow rate in l/s
-        qv_ODA_req = ((self.__f_ctrl * self.__f_sys) / self.__E_v) * qv_ODA_req_design 
+        # Required outdoor air flow rate in m3/h
+        qv_ODA_req = ((self.__f_ctrl * self.__f_sys) / self.__E_v) * self.design_outdoor_air_flow_rate_m3_h
         return qv_ODA_req
 
     def calc_req_ODA_flow_rates_at_ATDs(self):
@@ -991,7 +989,7 @@ class MechanicalVentilation:
         """
         if self.__vent_type== "MVHR":
             qv_SUP_req = self.__qv_ODA_req_design
-            qv_ETA_req = -self.__qv_ODA_req_design 
+            qv_ETA_req = -self.__qv_ODA_req_design
             # NOTE: Calculation of effective flow rate of external air (in func
             # calc_mech_vent_air_flw_rates_req_to_supply_vent_zone) assumes that
             # supply and extract are perfectly balanced (as defined above), so
