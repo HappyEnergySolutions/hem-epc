@@ -20,8 +20,6 @@ class ElectricBattery:
         minimum_charge_rate         -- the minimum charge rate one way trip the battery allows (kW)
         maximum_charge_rate         -- the maximum charge rate one way trip the battery allows (kW)
         maximum_discharge_rate      -- the maximum discharge rate one way trip the battery allows (kW)
-        charge_rate_soc             -- The charge rates associated to the State of Charge of the battery
-        discharge_rate_soc          -- The discharge rates associated to the State of Charge of the battery
         battery_location            -- Location of battery (outside or inside)
         simulation_time             -- reference to SimulationTime object
         external_conditions         -- reference to ExternalConditions object
