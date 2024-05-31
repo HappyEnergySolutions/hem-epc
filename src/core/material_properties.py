@@ -70,4 +70,7 @@ class MaterialProperties:
 # Define materials
 WATER = MaterialProperties(density=1.0, specific_heat_capacity=4184)
 # TODO Check the figures above. Use more precise ones?
+# density of a fluid mixture between 25% glycol (volume) and 75% water (volume) at 20C and 
+# specific heat capacity in J / (kg * K)
+GLYCOL = MaterialProperties(density=1.0, specific_heat_capacity=3757)
 AIR = MaterialProperties(density=0.001204, specific_heat_capacity=1006.0)

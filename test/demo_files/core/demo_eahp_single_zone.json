@@ -90,7 +90,7 @@
 					"insulation_thermal_conductivity": 0.035,
 					"insulation_thickness_mm": 35,
 					"surface_reflectivity": false,
-					"pipe_contents": "water"
+					"pipe_contents": "glycol"
 				},
 				{
 					"location": "external",
@@ -100,7 +100,7 @@
 					"insulation_thermal_conductivity": 0.035,
 					"insulation_thickness_mm": 38,
 					"surface_reflectivity": false,
-					"pipe_contents": "water"
+					"pipe_contents": "glycol"
 				}
 			]
 		}
