@@ -948,40 +948,42 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "util_unit": 1,
             "use": None,
             "standby": 0,
-            "gains_frac": 0.7,
+            "gains_frac": 1.0,
             "prof": flatEFUSprofile
         },
         "Otherdevices": {
             "util_unit": 1,
             "use": None,
             "standby": 0,
-            "gains_frac": 0.7,
+            "gains_frac": 1.0,
             "prof": flat_annual_propensities['Consumer Electronics']
         },
         "Dishwasher": {
             "util_unit":N_occupants,
-             "use": 132, 
+             "use": 132,         #HES 2012 final report table 22
              "standard_use": 280, #EU standard
              "standby": 0.75,
-             "gains_frac": 0.7,
+             "gains_frac": 0.3,
              "prof": flat_annual_propensities['Cleaning Dishwasher'],
              "dur": 1.5,
              "dur_devation": 0,
         },
         "Clothes_washing": {
             "util_unit":N_occupants, 
-            "use": 174,
+            "use": 174,         #HES 2012 final report table 22
             "standard_use": 220, #EU standard
+            "standard_load_kg": 5,
             "standby": 0.75,
-            "gains_frac": 0.7,
+            "gains_frac": 0.3,
             "prof": flat_annual_propensities['Cleaning Washing machine Prop'],
             "dur": 2.5,
             "dur_devation": 0,
         },
         "Clothes_drying": {
             "util_unit":N_occupants,
-            "use": 145,
+            "use": 145,         #HES 2012 final report table 22
             "standard_use": 160,  #EU standard
+            "standard_load_kg": 5,
             "standby": 0.50,
             "gains_frac": 0.7,
             "prof": flat_annual_propensities['Cleaning Tumble dryer'],
@@ -990,25 +992,25 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
         },
         "Electric_Oven": {
             "util_unit":N_occupants,
-            "use": 300,
+            "use": 111,         #analysis of HES - see folder
             "standby": 0.50,
-            "gains_frac": 0.7,
+            "gains_frac": 0.5,
             "prof": flat_annual_propensities['Cooking Electric Oven'],
             "dur": 0.5,
             "dur_devation": 0.7,
         },
         "Gas_Oven": {
             "util_unit":N_occupants,
-            "use": 300,
+            "use": 111,         #analysis of HES - see folder
             "standby": 0.50,
-            "gains_frac": 0.7,
+            "gains_frac": 0.5,
             "prof": flat_annual_propensities['Cooking Electric Oven'],
             "dur": 0.5,
             "dur_devation": 0.7,
         },
         "Electric_Cooker": {
             "util_unit":N_occupants,
-            "use": 300,
+            "use": 234,         #analysis of HES - see folder
             "standby": 0.50,
             "gains_frac": 0.7,
             "prof": flat_annual_propensities['Cooking Gas Cooker'],
@@ -1017,9 +1019,9 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
         },
         "Gas_Cooker": {
             "util_unit":N_occupants,
-            "use": 300,
+            "use": 234,         #analysis of HES - see folder
             "standby": 0.50,
-            "gains_frac": 0.7,
+            "gains_frac": 0.5,
             "prof": flat_annual_propensities['Cooking Gas Cooker'],
             "dur": 0.1,
             "dur_devation": 0.7,
@@ -1028,7 +1030,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "util_unit":N_occupants,
             "use": 700,
             "standby": 0.50,
-            "gains_frac": 0.7,
+            "gains_frac": 1.,
             "prof": flat_annual_propensities['Cooking Microwave'],
             "dur": 0.05,
             "dur_devation": 0.3,
@@ -1037,7 +1039,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "util_unit":N_occupants,
             "use": 700,
             "standby": 0.50,
-            "gains_frac": 0.7,
+            "gains_frac": 1.,
             "prof": flat_annual_propensities['Cooking Kettle'],
             "dur": 0.05,
             "dur_devation": 0.3,
@@ -1045,11 +1047,89 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
         
     }
     
-    cookingenergysupplies = []
-    for item in list(project_dict["ApplianceGains"]):
-        if project_dict["ApplianceGains"][item]["type"]=="cooking":
-            cookingenergysupplies.append(project_dict["ApplianceGains"][item]["EnergySupply"])
-            project_dict["ApplianceGains"].pop(item)
+    
+    #add any missing required appliances to the assessment
+    appliance_cooking_defaults(project_dict, N_occupants)
+    
+    demand_scheds = {}
+    #loop through appliances in the assessment.
+    for appliancename in project_dict["Appliances"]:
+        #if it needs to be modelled per use
+        if isinstance(appliancemap[appliancename]["use"], int):
+            #value on energy label is defined differently between appliance types
+            #todo - translation of efficiencies should be its own function
+            kWhcycle, loadingfactor = appliance_kWhcycle_loadingfactor(project_dict, appliancename, appliancemap)
+            
+            
+            app = FHS_appliance(appliancemap[appliancename]["util_unit"], 
+                                        appliancemap[appliancename]["use"] * loadingfactor,
+                                        kWhcycle,
+                                        appliancemap[appliancename]["dur"],
+                                        appliancemap[appliancename]["standby"],
+                                        appliancemap[appliancename]["gains_frac"],
+                                        appliancemap[appliancename]['prof'],
+                                        duration_std_dev = appliancemap[appliancename]['dur_devation'])
+            
+            project_dict['ApplianceGains'][appliancename] = {
+                "type": appliancename,
+                "EnergySupply": energysupplyname_gas if "Gas" in appliancename else energysupplyname_electricity,
+                "start_day": 0,
+                #TODO - variable timestep
+                "time_series_step": 1,
+                "gains_fraction": app.gains_frac,
+                "Events": app.eventlist,
+                "Standby": app.standby_W
+            }
+            #if the appliance specifies load shifting, add it to the dict
+            if "loadshifting" in project_dict["Appliances"][appliancename].keys():
+                project_dict['ApplianceGains'][appliancename].update({"loadshifting":project_dict["Appliances"][appliancename]["loadshifting"]})
+                #create year long cost profile
+                #loadshifting is also intended to respond to CO2, primary energy factors instead of cost, for example
+                #so the weight timeseries is generic.
+                weight_timeseries = schedule.expand_schedule(float, project_dict["Tariff"]["schedule"], "main", False)
+                project_dict['ApplianceGains'][appliancename]["loadshifting"].update({
+                        "weight_timeseries": weight_timeseries
+                    }
+                )
+            else:
+                #only add demand from appliances that DO NOT have loadshifting to the demands
+                demand_scheds.update({appliancename:app.flatschedule})
+        else:
+            #model as yearlong time series schedule of demand in W
+            if "kWh_per_annum" in project_dict["Appliances"][appliancename]:
+                annualkWh = project_dict["Appliances"][appliancename]["kWh_per_annum"] *\
+                            appliancemap[appliancename]["util_unit"]
+            else:
+                continue
+            #todo - check normalisation of flat profile here
+            flatschedule = [W_per_kW /days_per_year * frac * annualkWh for frac in flatEFUSprofile]
+            demand_scheds.update({appliancename:flatschedule})
+            project_dict['ApplianceGains'][appliancename] = {
+                "type": appliancename,
+                "EnergySupply": energysupplyname_gas if "Gas" in appliancename else energysupplyname_electricity,
+                "start_day": 0,
+                "time_series_step": 1,
+                "gains_fraction": appliancemap[appliancename]["gains_frac"],
+                "schedule": {
+                    #watts
+                    "main": flatschedule
+                }
+            }
+    
+    #sum schedules for use with loadshifting
+    #will this work with variable timestep?
+    #todo - better approach would keep them separate and appliances sum all
+    #other (non shiftable) loads for themselves?
+    sched_len = len(list(demand_scheds.values())[0])
+    main_sched = [0 for x in range(sched_len)]
+    for sched in demand_scheds.keys():
+        main_sched = [main_sched[i] + demand_scheds[sched][i] for i in range(sched_len)]
+    
+    for appliancename in project_dict['ApplianceGains'].keys():
+        if "loadshifting" in project_dict["ApplianceGains"][appliancename].keys():
+            project_dict["Appliances"][appliancename]["loadshifting"]["demand_timeseries"] = main_sched
+
+def appliance_cooking_defaults(project_dict, N_occupants):
     #From the cooking energy supplies, need to find the associated fuel they use
     cookingfuels=[]
     for energysupply in project_dict["EnergySupply"].keys():
@@ -1127,10 +1207,12 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "kWh_per_100cycle" : 92.0
         },
         "Clothes_washing":{
-            "kWh_per_100cycle" : 79.0
+            "kWh_per_100cycle" : 79.0,
+            "kg_load": 7.0
         },
         "Clothes_drying":{
-            "kWh_per_100cycle" : 213.0
+            "kWh_per_100cycle" : 213.0,
+            "kg_load": 7.0
         },
         "Fridge":{
             "kWh_per_annum" : 223.0
@@ -1151,93 +1233,31 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             if not any(generic_cookingname in key for key in project_dict["Appliances"].keys()):
                 cookingname = next((key for key in cookingdefaults.keys() if generic_cookingname in key), None)
                 project_dict["Appliances"].update({cookingname:cookingdefaults[cookingname]})
+    return appliancedefaults, cookingdefaults
+
+def appliance_kWhcycle_loadingfactor(project_dict, appliancename, appliancemap):
+    #value on energy label is defined differently between appliance types,
+    #convert any different input types to simple kWh per cycle
     
-    #add any missing required appliances to the assessment
-    demand_scheds = {}
-    #loop through appliances in the assessment.
-    for appliancename in project_dict["Appliances"]:
-        #if it needs to be modelled per use
-        if isinstance(appliancemap[appliancename]["use"], int):
-            #value on energy label is defined differently between appliance types
-            #todo - translation of efficiencies should be its own function
-            if "kWh_per_cycle" in project_dict["Appliances"][appliancename]:
-                kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_cycle"]
-            elif "kWh_per_100cycle" in project_dict["Appliances"][appliancename]:
-                kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_100cycle"] /100
-            elif "kWh_per_annum" in project_dict["Appliances"][appliancename]:
-                #standard use is the number of cycles per annum dictated by EU standard for energy label
-                kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_annum"]\
-                            /project_dict["Appliances"][appliancename]["standard_use"]
-            else:
-                continue
-            
-            app = FHS_appliance(appliancemap[appliancename]["util_unit"], 
-                                        appliancemap[appliancename]["use"],
-                                        kWhcycle,
-                                        appliancemap[appliancename]["dur"],
-                                        appliancemap[appliancename]["standby"],
-                                        appliancemap[appliancename]["gains_frac"],
-                                        appliancemap[appliancename]['prof'],
-                                        duration_std_dev = appliancemap[appliancename]['dur_devation'])
-            
-            project_dict['ApplianceGains'][appliancename] = {
-                "type": appliancename,
-                "EnergySupply": energysupplyname_gas if "Gas" in appliancename else energysupplyname_electricity,
-                "start_day": 0,
-                #TODO - variable timestep
-                "time_series_step": 1,
-                "gains_fraction": app.gains_frac,
-                "Events": app.eventlist,
-                "Standby": app.standby_W
-            }
-            #if the appliance specifies load shifting, add it to the dict
-            if "loadshifting" in project_dict["Appliances"][appliancename].keys():
-                project_dict['ApplianceGains'][appliancename].update({"loadshifting":project_dict["Appliances"][appliancename]["loadshifting"]})
-                #create year long cost profile
-                #loadshifting is also intended to respond to CO2, primary energy factors instead of cost, for example
-                #so the weight timeseries is generic.
-                weight_timeseries = schedule.expand_schedule(float, project_dict["Tariff"]["schedule"], "main", False)
-                project_dict['ApplianceGains'][appliancename]["loadshifting"].update({
-                        "weight_timeseries": weight_timeseries
-                    }
-                )
-            else:
-                #only add demand from appliances that DO NOT have loadshifting to the demands
-                demand_scheds.update({appliancename:app.flatschedule})
-        else:
-            #model as yearlong time series schedule of demand in W
-            if "kWh_per_annum" in project_dict["Appliances"][appliancename]:
-                annualkWh = project_dict["Appliances"][appliancename]["kWh_per_annum"] *\
-                            appliancemap[appliancename]["util_unit"]
-            else:
-                continue
-            #todo - check normalisation of flat profile here
-            flatschedule = [W_per_kW /days_per_year * frac * annualkWh for frac in flatEFUSprofile]
-            demand_scheds.update({appliancename:flatschedule})
-            project_dict['ApplianceGains'][appliancename] = {
-                "type": appliancename,
-                "EnergySupply": energysupplyname_gas if "Gas" in appliancename else energysupplyname_electricity,
-                "start_day": 0,
-                "time_series_step": 1,
-                "gains_fraction": appliancemap[appliancename]["gains_frac"],
-                "schedule": {
-                    #watts
-                    "main": flatschedule
-                }
-            }
+    if "kWh_per_cycle" in project_dict["Appliances"][appliancename]:
+        kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_cycle"]
+    elif "kWh_per_100cycle" in project_dict["Appliances"][appliancename]:
+        kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_100cycle"] /100
+    elif "kWh_per_annum" in project_dict["Appliances"][appliancename]:
+        #standard use is the number of cycles per annum dictated by EU standard for energy label
+        kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_annum"]\
+                    /project_dict["Appliances"][appliancename]["standard_use"]
+    else:
+        kWhcycle = None
     
-    #sum schedules for use with loadshifting
-    #will this work with variable timestep?
-    #todo - better approach would keep them separate and appliances sum all
-    #other (non shiftable) loads for themselves?
-    sched_len = len(list(demand_scheds.values())[0])
-    main_sched = [0 for x in range(sched_len)]
-    for sched in demand_scheds.keys():
-        main_sched = [main_sched[i] + demand_scheds[sched][i] for i in range(sched_len)]
+    #additionally, laundry appliances have variable load size,
+    #which affects the required number of uses to do all the occupants' laundry for the year
+    if "Clothes" in appliancename:
+        loadingfactor = appliancemap[appliancename]["standard_load_kg"] / project_dict["Appliances"][appliancename]["kg_load"]
+    else:
+        loadingfactor = 1.0
     
-    for appliancename in project_dict['ApplianceGains'].keys():
-        if "loadshifting" in project_dict["ApplianceGains"][appliancename].keys():
-            project_dict["Appliances"][appliancename]["loadshifting"]["demand_timeseries"] = main_sched
+    return kWhcycle, loadingfactor
 
 
 # check whether the shower flowrate is not less than the minimum allowed    
