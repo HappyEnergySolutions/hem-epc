@@ -1,0 +1,30 @@
+{"variables": {
+  "annual_vars": [
+    "Space heat demand Total",
+    "Hot water energy demand",
+    "Ventilation system",
+    "Lighting Energy Use",
+    "Pumps and Fans Energy Use",
+    "PV Generation"
+  ],
+  "month_vars": [
+    "Internal air temp Average"
+  ],
+  "week_vars": [
+    "Operative temp Average",
+    "Internal air temp Average",
+    "Space Heat Output",
+    "Space Cooling Output"
+  ],
+  "zone_vars": [
+    "Operative temp ",
+    "Internal air temp "
+  ]
+},
+  "settings": {
+    "weeks": [
+    "Winter_Week",
+    "Spring_Week",
+    "Summer_Week"
+  ]}
+}
