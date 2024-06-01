@@ -23,17 +23,17 @@ def create_QA_output_format_dataframe():
     columns = ['Run_id','Mean Internal Temperature','Opaque Fabric Element Losses',
                     'Transparent Fabric Element Losses','Ground Fabric Element Losses',
                     'Thermally Controlled Element Losses','Non-Thermally Controlled Element Losses',
-                    'Thermal Bridge Losses','Infiltration Losses','Ventilation Losses','Solar Gains',
+                    'Thermal Bridge Losses','Infiltration and Ventilation Losses','','Solar Gains',
                     'Internal Gains','Space Heating Demand','Space Heating Energy Use','Unmet Demand',
                     '','Distribution Losses','Primary Pipework Losses', 'Heat Source Output','DHW Demand',
                     'Total DHW Energy Use','','Window Hours Open','Space Cooling Demand','Space Cooling Use',
-                    '','Ventilation System','Space/DHW Pumping Energy','Appliances','Cooking','Lighting','',
+                    '','Ventilation Systems','Space/DHW Pumping Energy','Appliances','Cooking','Lighting','',
                     'Ductwork','','','PV Generation','','','','']
 
     monthly_headers = ['Mean Internal Temperature','Opaque Fabric Element Losses',
                 'Transparent Fabric Element Losses','Ground Fabric Element Losses',
                 'Thermally Controlled Element Losses','Non-Thermally Controlled Element Losses',
-                'Thermal Bridge Losses','Infiltration Losses','Ventilation Losses','Solar Gains',
+                'Thermal Bridge Losses','Infiltration and Ventilation Losses','','Solar Gains',
                 'Internal Gains','Space Heating Demand','Space Heating Energy Use']
     
     monthly_columns = []
@@ -86,8 +86,7 @@ def postproc_QA_output_format(folderpath):
         new_row['Space Heating Energy Use'] = results_df['Space Heating Energy Use'].sum()
         new_row['Total DHW Energy Use'] = results_df['DHW Energy Use'].sum()
         new_row['Space/DHW Pumping Energy'] = results_df['Pumps and Fans Energy Use'].sum()
-        vent_energy_supply = project_dict['Ventilation']['EnergySupply']
-        new_row['Ventilation System'] = results_df[f'{vent_energy_supply}: Ventilation system'].sum()
+        new_row['Ventilation Systems'] = results_df['Ventilation Systems'].sum()
         new_row['Cooking'] = results_df['Cooking Energy Use'].sum()
         new_row['Appliances'] = results_df['Appliances Energy Use'].sum()
         new_row['Lighting'] = results_df['Lighting Energy Use'].sum()
@@ -106,8 +105,7 @@ def postproc_QA_output_format(folderpath):
         new_row['Thermally Controlled Element Losses'] = heat_balance_df['Total ZTC_fabric_ext'].sum()
         new_row['Non-Thermally Controlled Element Losses'] = heat_balance_df['Total ZTU_fabric_ext'].sum()
         new_row['Thermal Bridge Losses'] = heat_balance_df['Total thermal_bridges'].sum()
-        new_row['Infiltration Losses'] = heat_balance_df['Total infiltration'].sum()
-        new_row['Ventilation Losses'] = heat_balance_df['Total ventilation'].sum()
+        new_row['Infiltration and Ventilation Losses'] = heat_balance_df['Total infiltration_ventilation'].sum()
         new_row['Solar Gains'] = heat_balance_df['Total solar gains'].sum()
         new_row['Internal Gains'] = heat_balance_df['Total internal gains'].sum()
         
@@ -121,8 +119,7 @@ def postproc_QA_output_format(folderpath):
             new_row[f'Month: {month} Solar Gains'] = current_month_heat_balance_df['Total solar gains'].sum()
             new_row[f'Month: {month} Internal Gains'] = current_month_heat_balance_df['Total internal gains'].sum()
             new_row[f'Month: {month} Thermal Bridge Losses'] = current_month_heat_balance_df['Total thermal_bridges'].sum()
-            new_row[f'Month: {month} Ventilation Losses'] = current_month_heat_balance_df['Total ventilation'].sum()
-            new_row[f'Month: {month} Infiltration Losses'] = current_month_heat_balance_df['Total infiltration'].sum()
+            new_row[f'Month: {month} Infiltration and Ventilation Losses'] = current_month_heat_balance_df['Total infiltration_ventilation'].sum()
             new_row[f'Month: {month} Opaque Fabric Element Losses'] = current_month_heat_balance_df['Total opaque_fabric_ext'].sum()
             new_row[f'Month: {month} Transparent Fabric Element Losses'] = current_month_heat_balance_df['Total transparent_fabric_ext'].sum()
             new_row[f'Month: {month} Ground Fabric Element Losses'] = current_month_heat_balance_df['Total ground_fabric_ext'].sum()

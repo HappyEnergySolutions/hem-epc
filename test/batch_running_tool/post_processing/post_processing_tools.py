@@ -68,6 +68,7 @@ def get_kwh_headings(project_dict, results_df):
     headings_dict['Cooking Energy Use'] = []
     headings_dict['Appliances Energy Use'] = []
     headings_dict['Lighting Energy Use'] = []
+    headings_dict['Ventilation Systems'] = []
     
     for app_name, app_dict in project_dict['ApplianceGains'].items():
         energy_supply = app_dict['EnergySupply']
@@ -125,6 +126,11 @@ def get_kwh_headings(project_dict, results_df):
         
         if '_auxiliary:' in col:
             headings_dict['Pumps and Fans Energy Use'].append(col)
+    
+    #Ventilation systems
+    for sys_name, sys_dict in project_dict['InfiltrationVentilation']['MechanicalVentilation'].items():
+        energy_supply = sys_dict['EnergySupply']
+        headings_dict['Ventilation Systems'].append(f'{energy_supply}: {sys_name}')
     
     return headings_dict
 
