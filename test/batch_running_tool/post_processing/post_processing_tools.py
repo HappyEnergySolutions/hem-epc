@@ -102,14 +102,26 @@ def get_kwh_headings(project_dict, results_df):
                 if sys_name in col and energy_supply in col:
                     headings_dict['Space Cooling Energy Use'].append(col)
         
+        #Hot water sources that heat a cylinder
         if '_water_heating' in col:
             #handles HeatSourceWet systems heating hot water
             headings_dict['DHW Energy Use'].append(col)
-        else:
+        elif 'HeatSource' in project_dict['HotWaterSource']['hw cylinder']:
             #handles other heat sources
             for hw_source, source_dict in project_dict['HotWaterSource']['hw cylinder']['HeatSource'].items():
                 if hw_source in col:
                     headings_dict['DHW Energy Use'].append(col)
+        
+        #Hot water sources that don't heat a cylinder
+        if project_dict['HotWaterSource']['hw cylinder']['type'] == 'PointOfUse':
+            #handles point of use heater
+            energy_supply = project_dict['HotWaterSource']['hw cylinder']['EnergySupply']
+            headings_dict['DHW Energy Use'].append(f'{energy_supply}: hw cylinder')
+        for shower_name, shower_dict in project_dict['HotWaterDemand']['Shower'].items():
+            #handles instant elec showers
+            if shower_dict['type'] == 'InstantElecShower':
+                energy_supply = shower_dict['EnergySupply']
+                headings_dict['DHW Energy Use'].append(f'{energy_supply}: shower_name')
         
         if '_auxiliary:' in col:
             headings_dict['Pumps and Fans Energy Use'].append(col)
@@ -161,7 +173,6 @@ def get_temperature_headings(project_dict):
     for z_name in project_dict['Zone'].keys():
         volume = project_dict['Zone'][z_name]['volume']
         for heading in headings:
-            headings_dict[f'{heading} {z_name}'] = [{'column':f'{z_name}: {heading}', 'volume':volume}]
             if f'{heading} Average' in headings_dict.keys():
                 headings_dict[f'{heading} Average'].append({'column':f'{z_name}: {heading}', 'volume':volume})
             else:
