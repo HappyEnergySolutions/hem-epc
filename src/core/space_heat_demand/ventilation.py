@@ -1000,9 +1000,9 @@ class MechanicalVentilation:
         elif self.__vent_type == "Intermittent MEV" or self.__vent_type == 'Centralised continuous MEV' or self.__vent_type == 'Decentralised continuous MEV':
             qv_SUP_req = 0
             qv_ETA_req = -self.__qv_ODA_req_design
-        # TODO add positive input ventilation in which case the code is:
-        #     qv_SUP_req = self.__qv_ODA_req
-        #     qv_ETA_req = 0
+        elif self.__vent_type == "PIV":
+            qv_SUP_req = self.__qv_ODA_req_design
+            qv_ETA_req = 0
         else:
             sys.exit('Unrecognised ventilation system type')
 
