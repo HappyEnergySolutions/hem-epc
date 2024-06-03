@@ -1008,6 +1008,21 @@ class MechanicalVentilation:
 
         return qv_SUP_req, qv_ETA_req
 
+    def __f_op_v(self):
+        """ Returns the fraction of the timestep for which the ventilation is running """
+        if self.__vent_type == "Intermittent MEV":
+            f_op_V = self.__ctrl_intermittent_MEV.setpnt()
+            if not 0 <= f_op_V <= 1:
+                sys.exit('Error f_op_V is not between 0 and 1.')
+        elif self.__vent_type == "Decentralised continuous MEV" or "Centralised continuous MEV":
+            f_op_V = 1
+        elif self.__vent_type == "MVHR":
+            # Assumed to operate continously
+            f_op_V = 1
+        else:
+            sys.exit('Unknown mechanical ventlation system type')
+        return f_op_V
+        
     def calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
             self,
             T_z,
@@ -1021,17 +1036,7 @@ class MechanicalVentilation:
 
         # Amount of air flow depends on controls
         if self.__sup_air_flw_ctrl == "ODA":
-            if self.__vent_type == "Intermittent MEV":
-                f_op_V = self.__ctrl_intermittent_MEV.setpnt()
-                if not 0 <= f_op_V <= 1:
-                    sys.exit('Error f_op_V is not between 0 and 1.')
-            elif self.__vent_type == "Decentralised continuous MEV" or "Centralised continuous MEV":
-                f_op_V = 1
-            elif self.__vent_type == "MVHR":
-                # Assumed to operate continously
-                f_op_V = 1
-            else:
-                sys.exit('Unknown mechanical ventlation system type')
+            f_op_V = self.__f_op_v()
 
             # Based on Equation 18 and 19
             qv_SUP_dis_req = f_op_V * qv_SUP_req
@@ -1090,15 +1095,32 @@ class MechanicalVentilation:
     def fans(self, zone_volume, throughput_factor=1.0):
         """ Calculate gains and energy use due to fans
         zone_volume -- volume of the zone (m3)
+        vent_type -- one of "Intermittent MEV", "Centralised continuous MEV",
+            "Decentralised continuous MEV", "MVHR" or "PIV".
         """
         # Calculate energy use by fans (only fans on intake/supply side
         # contribute to internal gains - assume that this is half of the fan
         # power)
-        fan_power_W = self.__sfp * (self.__qv_ODA_req_design * litres_per_cubic_metre)
-        fan_energy_use_kWh = (fan_power_W  / W_per_kW) * self.__simtime.timestep()
+        fan_power_W = self.__sfp * (self.__qv_ODA_req_design / seconds_per_hour) * litres_per_cubic_metre
+        fan_energy_use_kWh = (fan_power_W / W_per_kW) * self.__simtime.timestep() * self.__f_op_v()
+        if self.__vent_type in ("Intermittent MEV", "Centralised continuous MEV", "Decentralised continuous MEV"):
+            #Fan energy use = 0
+            supply_fan_energy_use_kWh = 0.0
+            extract_fan_energy_use_in_kWh = fan_energy_use_kWh
+        elif self.__vent_type == 'MVHR':
+            #Balanced, therefore split power between extract and supply fans
+            supply_fan_energy_use_kWh = fan_energy_use_kWh / 2
+            extract_fan_energy_use_in_kWh = fan_energy_use_kWh / 2
+        elif self.__vent_type == 'PIV':
+            #Positive input, supply fans only
+            supply_fan_energy_use_kWh = fan_energy_use_kWh
+            extract_fan_energy_use_in_kWh = 0
+        else:
+            sys.exit("Invalid ventilation type input.")
+        self.__energy_supply_conn.demand_energy(supply_fan_energy_use_kWh)
+        self.__energy_supply_conn.demand_energy(extract_fan_energy_use_in_kWh)
 
-        self.__energy_supply_conn.demand_energy(fan_energy_use_kWh)
-        return fan_energy_use_kWh / 2.0
+        return fan_energy_use_kWh / (W_per_kW * self.__simtime.timestep())
 
 class InfiltrationVentilation:
     """ A class to represent Infiltration and Ventilation object """
