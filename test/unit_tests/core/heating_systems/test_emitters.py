@@ -6,7 +6,6 @@ This module contains unit tests for the Instant Electric Heater module
 
 # Standard library imports
 import unittest
-from unittest.mock import MagicMock,patch
 
 # Set path to include modules to be tested (must be before local imports)
 from unit_tests.common import test_setup
