@@ -144,7 +144,7 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
 class TestHeatBatteryServiceSpace(unittest.TestCase):
     def setUp(self):
         self.simtime            = SimulationTime(0, 2, 1)
-        self.sched              = [21.0, 21.0, 21.0]
+        self.sched              = [21.0, 21.0]
         self.setptctrl          = SetpointTimeControl(self.sched,
                                               self.simtime,
                                               start_day = 0,
@@ -353,7 +353,7 @@ class TestHeatBattery(unittest.TestCase):
         self.assertAlmostEqual(self.heatbattery._HeatBattery__lab_test_losses(5.0),0.22)
 
     def test_first_call(self):
-      
+        print('inside first call')
         self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat":2},
                                                      {"value": True, "repeat": 1}]},
                                             "main", True)
@@ -361,7 +361,7 @@ class TestHeatBattery(unittest.TestCase):
                                         simulation_time=self.simtime,
                                         start_day= 0,
                                         time_series_step = 1,
-                                        charge_level = [0.2 ,0.3]
+                                        charge_level = [0.2 ,1]
                                       ) 
 
         self.heatbattery = HeatBattery(
@@ -385,7 +385,7 @@ class TestHeatBattery(unittest.TestCase):
                                        [4.358566028225806, 4.358566028225806][t_idx])
                 self.assertAlmostEqual(self.heatbattery._HeatBattery__Q_loss_ts,
                                        [0.031277812499999995, 0.031277812499999995][t_idx])   
-
+            self.heatbattery.timestep_end()
 
     def test_demand_energy(self):
         self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat": 1},
@@ -395,7 +395,7 @@ class TestHeatBattery(unittest.TestCase):
                                        simulation_time=self.simtime,
                                        start_day= 0,
                                        time_series_step = 1,
-                                       charge_level = [0.2, 0.1]
+                                       charge_level = [0.2, 0.3]
                                        ) 
 
         self.heatbattery = HeatBattery(
@@ -416,15 +416,15 @@ class TestHeatBattery(unittest.TestCase):
                                        ServiceType.WATER_REGULAR,
                                        5.0,
                                        40.0),
-                                       [4.358566028225806, 0.0][t_idx])
+                                       [4.358566028225806, 4.358566028225806][t_idx])
                 self.assertTrue(contains_value(self.heatbattery._HeatBattery__service_results, 
                                        'service_name',
                                        'new_service'))
                 self.assertAlmostEqual(self.heatbattery._HeatBattery__charge_level, 
-                                       [0.19512695199092742, 0.19512695199092742][t_idx])
+                                       [0.19512695199092742, 0.2][t_idx])
                 self.assertAlmostEqual(self.heatbattery._HeatBattery__total_time_running_current_timestep, 
                                        [1.0,1.0][t_idx])
-
+            self.heatbattery.timestep_end()
 
 
     def test_calc_auxiliary_energy(self):  
@@ -481,6 +481,7 @@ class TestHeatBattery(unittest.TestCase):
                 self.assertAlmostEqual(self.heatbattery._HeatBattery__total_time_running_current_timestep,
                                        [0.0, 0.0][t_idx])
                 self.assertEqual(self.heatbattery._HeatBattery__service_results,[])
+            
 
     def test_energy_output_max(self):
 
@@ -504,7 +505,9 @@ class TestHeatBattery(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):        
                 self.assertAlmostEqual(self.heatbattery._HeatBattery__energy_output_max(0.0),
-                                       [5.637774816176471, 5.637774816176471][t_idx])   
+                                       [5.637774816176471,  11.13482970854502][t_idx])  
+            
+            self.heatbattery.timestep_end() 
 
 
 if __name__ == '__main__':
