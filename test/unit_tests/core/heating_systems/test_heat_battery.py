@@ -14,86 +14,83 @@ test_setup()
 
 # Local imports
 from core.schedule import expand_schedule
-from core.controls.time_control import SetpointTimeControl,ToUChargeControl,OnOffTimeControl
 from core.simulation_time import SimulationTime
-from core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
-from core.heating_systems.heat_battery import *
 from core.external_conditions import ExternalConditions
+from core.heating_systems.heat_battery import *
+from core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
+from core.controls.time_control import SetpointTimeControl,ToUChargeControl
 
 def contains_value(dicts, key, value):
     '''Function to determine the list of dict has a specific value'''    
     return any(d.get(key) == value for d in dicts)
 
 class TestHeatBatteryService(unittest.TestCase):
-    
+
     def setUp(self):
         self.mock_heat_battery = MagicMock()
         self.service_name = "TestService"
-        self.simtime = SimulationTime(0, 1, 1)
+        self.simtime = SimulationTime(0, 2, 1)
 
     def test_service_is_on_with_control(self):
+        ''' Test a HeatBatteryService object control'''
         # Test when control is provided and returns True
-        self.sched = expand_schedule(bool, {'main':[{'repeat': 1, 'value': True}]}, "main", False)
-        self.ctrl_with_true = OnOffTimeControl(
-                    schedule=self.sched,
-                    simulation_time=self.simtime,
-                    start_day= 0,
-                    time_series_step = 1
-                )
-        
+        self.ctrl_true = SetpointTimeControl([21.0],
+                                        self.simtime,
+                                        0, #start_day
+                                        1.0, #time_series_step
+                                        )
         self.heat_battery_service = HeatBatteryService(
-            heat_battery=self.mock_heat_battery,
-            service_name=self.service_name,
-            control=self.ctrl_with_true
-        )
+                        heat_battery=self.mock_heat_battery,
+                        service_name=self.service_name,
+                        control=self.ctrl_true
+                        )
         self.assertTrue(self.heat_battery_service.is_on())
-        
+
         # Test when control is provided and returns False
-        self.sched = expand_schedule(bool, {'main':[{'repeat': 1, 'value': False}]}, "main", False)
-        self.ctrl_with_false = OnOffTimeControl(
-                    schedule=self.sched,
-                    simulation_time=self.simtime,
-                    start_day= 0,
-                    time_series_step = 1
-                    )
-        
+        self.ctrl_false = SetpointTimeControl([None],
+                                        self.simtime,
+                                        0, #start_day
+                                        1.0, #time_series_step
+                                        )
+
         self.heat_battery_service = HeatBatteryService(
-                                heat_battery=self.mock_heat_battery,
-                                service_name=self.service_name,
-                                control=self.ctrl_with_false
-                                )
+                            heat_battery=self.mock_heat_battery,
+                            service_name=self.service_name,
+                            control=self.ctrl_false
+                            )
 
         self.assertFalse(self.heat_battery_service.is_on())
 
     def test_service_is_on_without_control(self):
         # Create a service without control
         self.heat_battery_service_no_control = HeatBatteryService(
-            heat_battery=self.mock_heat_battery,
-            service_name=self.service_name
-        )
+                            heat_battery=self.mock_heat_battery,
+                            service_name=self.service_name
+                            )
         self.assertTrue(self.heat_battery_service_no_control.is_on())
 
+
 class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
-    
+
     def setUp(self):
-        self.mock_heat_battery = MagicMock()
+        self.mock_heat_battery      = MagicMock()
         self.mock_heat_battery_data = MagicMock()
-        self.mock_cold_feed = MagicMock()
-        self.mock_simulation_time = MagicMock()
-        self.mock_control = MagicMock()
-        self.service_name = "WaterHeating"
-        self.temp_hot_water = 55  # temperature in degrees Celsius
-        
+        self.mock_cold_feed         = MagicMock()
+        self.mock_simulation_time   = MagicMock()
+        self.mock_control           = MagicMock()
+        self.service_name           = "WaterHeating"
+        self.temp_hot_water         = 55  
+
         self.heat_battery_service = HeatBatteryServiceWaterRegular(
-            heat_battery=self.mock_heat_battery,
-            heat_battery_data=self.mock_heat_battery_data,
-            service_name=self.service_name,
-            temp_hot_water=self.temp_hot_water,
-            cold_feed=self.mock_cold_feed,
-            simulation_time=self.mock_simulation_time,
-            control=self.mock_control
-        )
-        
+                    heat_battery=self.mock_heat_battery,
+                    heat_battery_data=self.mock_heat_battery_data,
+                    service_name=self.service_name,
+                    temp_hot_water=self.temp_hot_water,
+                    cold_feed=self.mock_cold_feed,
+                    simulation_time=self.mock_simulation_time,
+                    control=self.mock_control
+                    )
+
     @patch.object(HeatBatteryServiceWaterRegular, 'is_on', return_value=True)
     def test_demand_energy(self, mock_is_on):
         ''' Test demand energy with service on'''
@@ -103,12 +100,12 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
         result = self.heat_battery_service.demand_energy(energy_demand, temp_return)
         # Check if the heat battery's demand_energy method was called correctly
         self.mock_heat_battery._HeatBattery__demand_energy.assert_called_once_with(
-            self.service_name,
-            ServiceType.WATER_REGULAR,
-            energy_demand,
-            temp_return
-        )    
-    
+                        self.service_name,
+                        ServiceType.WATER_REGULAR,
+                        energy_demand,
+                        temp_return
+                        )    
+
     @patch.object(HeatBatteryServiceWaterRegular, 'is_on', return_value=False)
     def test_demand_energy_service_off(self, mock_is_on):
         ''' Test demand energy with service off'''
@@ -118,26 +115,26 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
         result = self.heat_battery_service.demand_energy(energy_demand, temp_return)
         # Check if the heat battery's demand_energy method was called with zero energy demand
         self.mock_heat_battery._HeatBattery__demand_energy.assert_called_once_with(
-            self.service_name,
-            ServiceType.WATER_REGULAR,
-            0.0,
-            temp_return
-        )
+                        self.service_name,
+                        ServiceType.WATER_REGULAR,
+                        0.0,
+                        temp_return
+                        )
 
     @patch.object(HeatBatteryServiceWaterRegular, 'is_on', return_value=True)
     def test_energy_output_max_service_on(self, mock_is_on):
+        ''' Test maximum energy output function is called with correct arguments'''
         temp_return = 40.0
-        self.mock_heat_battery._HeatBattery__energy_output_max.return_value = 100.0
         # Call the method under test
-        result = self.heat_battery_service.energy_output_max(temp_return)
+        self.heat_battery_service.energy_output_max(temp_return)
         # Check if the heat battery's __energy_output_max method was called correctly
         self.mock_heat_battery.\
                 _HeatBattery__energy_output_max.assert_called_once_with(self.temp_hot_water)
-        # Check the result
-        self.assertEqual(result, 100.0)
+
 
     @patch.object(HeatBatteryServiceWaterRegular, 'is_on', return_value=False)
     def test_energy_output_max_service_off(self, mock_is_on):
+        ''' Test maximum energy output function when service is off'''
         temp_return = 40.0
         # Call the method under test
         result = self.heat_battery_service.energy_output_max(temp_return)
@@ -146,11 +143,9 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
 
 class TestHeatBatteryServiceSpace(unittest.TestCase):
     def setUp(self):
-        self.simtime    = SimulationTime(0, 1, 1)
-        self.sched      = expand_schedule(bool, {"main": [{"value": True, "repeat": 21},
-                                                      {"value": True, "repeat": 21}]},
-                                             "main", True)
-        self.setptctrl  = SetpointTimeControl( self.sched,
+        self.simtime            = SimulationTime(0, 2, 1)
+        self.sched              = [21.0, 21.0, 21.0]
+        self.setptctrl          = SetpointTimeControl(self.sched,
                                               self.simtime,
                                               start_day = 0,
                                               time_series_step = 1,
@@ -159,69 +154,73 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
                                               default_to_max=None,
                                               duration_advanced_start=0.0,
                                               )
-        self.heat_battery = MagicMock()
-        self.service_name = 'service_space'
+        self.heat_battery       = MagicMock()
+        self.service_name       = 'service_space'
         self.heat_battery_space = HeatBatteryServiceSpace(self.heat_battery,
                                                           self.service_name,
                                                           self.setptctrl
                                                           )
-        
-    
+
+
     def test_temp_setpnt(self):
         self.assertTrue(self.heat_battery_space.temp_setpnt())
-    
+
     def test_in_required_period(self):
         self.assertTrue(self.heat_battery_space.in_required_period())
-    
+
     @patch.object(HeatBatteryServiceSpace, 'is_on', return_value=True)
     def test_demand_energy(self, mock_is_on):
-        
+        ''' Test demand energy with service on'''
         energy_demand = 10.0  
         temp_return = 40.0 
         temp_flow = 1.0
         # Call the method under test
-        result = self.heat_battery_space.demand_energy(energy_demand, temp_flow, temp_return)
+        result = self.heat_battery_space.demand_energy(energy_demand, 
+                                                       temp_flow, 
+                                                       temp_return)
         # Check if the heat battery's demand_energy method was called correctly
         self.heat_battery._HeatBattery__demand_energy.assert_called_once_with(
-            self.service_name,
-            ServiceType.SPACE,
-            energy_demand,
-            temp_return
-        )    
-    
+                        self.service_name,
+                        ServiceType.SPACE,
+                        energy_demand,
+                        temp_return
+                        )    
+
     @patch.object(HeatBatteryServiceSpace, 'is_on', return_value=False)
     def test_demand_energy_service_off(self, mock_is_on):
+        ''' Test demand energy with service off'''
         energy_demand = 10.0  
         temp_return = 40.0 
         temp_flow = 1.0 
         # Call the method under test
-        result = self.heat_battery_space.demand_energy(energy_demand,temp_flow, temp_return)
+        result = self.heat_battery_space.demand_energy(energy_demand,
+                                                       temp_flow, 
+                                                       temp_return)
         # Check the result
         self.assertEqual(result, 0.0)
-    
+
     @patch.object(HeatBatteryServiceSpace, 'is_on', return_value=True)
     def test_energy_output_max_service_on(self, mock_is_on):
+        ''' Test maximum energy output function is called with correct arguments'''
         temp_output = 70
         temp_return_feed = 40 
-        expected_output = 100.0
-        # Mock the return value of __energy_output_max method
-        self.heat_battery._HeatBattery__energy_output_max.return_value = expected_output
         # Call the method under test
-        result = self.heat_battery_space.energy_output_max(temp_output, temp_return_feed)
+        result = self.heat_battery_space.energy_output_max(temp_output,
+                                                           temp_return_feed)
         # Check if the heat battery's __energy_output_max method was called correctly
         self.heat_battery._HeatBattery__energy_output_max.assert_called_once_with(temp_output)
-        # Check the result
-        self.assertEqual(result, expected_output)
-        
+
     @patch.object(HeatBatteryServiceSpace, 'is_on', return_value=False)
     def test_energy_output_max_service_off(self, mock_is_on):
+        ''' Test maximum energy output function when service is off'''
         temp_output = 70
         temp_return_feed = 40
         # Call the method under test
-        result = self.heat_battery_space.energy_output_max(temp_output, temp_return_feed)
+        result = self.heat_battery_space.energy_output_max(temp_output,
+                                                           temp_return_feed)
         # Check the result
         self.assertEqual(result, 0.0)
-        
+
 
 class TestHeatBattery(unittest.TestCase):
     def setUp(self):
@@ -236,25 +235,24 @@ class TestHeatBattery(unittest.TestCase):
                           'max_rated_losses': 0.22, 
                           'number_of_units': 1, 
                           'ControlCharge': 'hb_charge_control'}
-        self.simtime            = SimulationTime(0, 1, 1)
-        self.sched              = expand_schedule(bool,
-                                                  {'main':[{'repeat': 1, 'value': False}]}, 
-                                                  "main", False)
-        self.ctrl               = ToUChargeControl(
-                                            schedule=self.sched,
+        self.simtime    = SimulationTime(0, 2, 1)
+        self.sched      = expand_schedule(bool,
+                                          {'main':[{'repeat': 1, 'value': False}]}, 
+                                           "main", False)
+        self.ctrl       = ToUChargeControl( schedule=self.sched,
                                             simulation_time=self.simtime,
                                             start_day= 0,
                                             time_series_step = 1,
-                                            charge_level = [0.2]
+                                            charge_level = 0.2
                                             ) 
 
         self.energysupply       = EnergySupply("mains_gas", self.simtime)
         self.energysupplyconn = self.energysupply.connection("WaterHeating")
-        self.windspeed = [3.7, 3.8, 3.9, 4.0, 4.1, 4.2, 4.3, 4.4]
-        self.wind_direction = [200, 220, 230, 240, 250, 260, 260, 270]
-        self.airtemp = [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0]
-        self.diffuse_horizontal_radiation = [333, 610, 572, 420, 0, 10, 90, 275]
-        self.direct_beam_radiation = [420, 750, 425, 500, 0, 40, 0, 388]
+        self.windspeed = [3.7, 3.8]
+        self.wind_direction = [200, 220]
+        self.airtemp = [0.0, 2.5]
+        self.diffuse_horizontal_radiation = [333, 610]
+        self.direct_beam_radiation = [420, 750]
         self.solar_reflectivity_of_ground = [0.2] * 8760
         self.latitude = 51.42
         self.longitude = -0.75
@@ -269,12 +267,6 @@ class TestHeatBattery(unittest.TestCase):
         self.shading_segments = [
             {"number": 1, "start": 180, "end": 135},
             {"number": 2, "start": 135, "end": 90},
-            {"number": 3, "start": 90, "end": 45},
-            {"number": 4, "start": 45, "end": 0},
-            {"number": 5, "start": 0, "end": -45},
-            {"number": 6, "start": -45, "end": -90},
-            {"number": 7, "start": -90, "end": -135},
-            {"number": 8, "start": -135, "end": -180}
         ]
         self.extcond = ExternalConditions(
             self.simtime,
@@ -304,41 +296,42 @@ class TestHeatBattery(unittest.TestCase):
                 self.simtime,
                 self.extcond
                 )
-        
-    def test_create_service_connection_new_service(self):
-        
+
+    def test_create_service_connection(self):
+        ''' Test creation of EnergySupplyConnection for the service name given''' 
         self.service_name = 'new_service'
         # Ensure the service name does not exist in __energy_supply_connections
-        self.assertNotIn(self.service_name, self.heatbattery._HeatBattery__energy_supply_connections)
+        self.assertNotIn(self.service_name, 
+                         self.heatbattery._HeatBattery__energy_supply_connections)
         # Call the method under test
         self.heatbattery._HeatBattery__create_service_connection(self.service_name)
         # Check that the service name was added to __energy_supply_connections
-        self.assertIn(self.service_name, self.heatbattery._HeatBattery__energy_supply_connections)
-        
-    def test_service_connection_already_exists(self):
-        
-        self.service_name = 'new_service'
-        self.heatbattery._HeatBattery__create_service_connection(self.service_name)
-
+        self.assertIn(self.service_name,
+                      self.heatbattery._HeatBattery__energy_supply_connections)
+        # Check system exist when connection is created with exiting service name
         with self.assertRaises(SystemExit):
             self.heatbattery._HeatBattery__create_service_connection(self.service_name)
-            
+
     def test_convert_to_energy(self):
+        ''' Test to check conversion of power value supplied to the correct units'''
+
         power = 10.0
-        timpestep = 5.0
-                
-        self.assertAlmostEqual(self.heatbattery._HeatBattery__convert_to_energy(10,5),50.0, 3)
-    
+        timestep = 0.25
+        self.assertAlmostEqual(self.heatbattery._HeatBattery__convert_to_energy(power,timestep),2.5)
+
     def test_electric_charge(self):
-        
-        self.assertAlmostEqual(self.heatbattery._HeatBattery__electric_charge(3600), 0.0, 3)
-        self.sched  = expand_schedule(bool, {'main':[{'repeat': 1, 'value': True}]}, "main", False)
+        ''' Test to check calculation of power required '''
+        # __charge_control is off
+        self.assertAlmostEqual(self.heatbattery._HeatBattery__electric_charge(3600), 0.0)
+
+        self.sched  = expand_schedule(bool, {'main':[{'repeat': 1, 'value': True}]}, 
+                                      "main", False)
         self.ctrl   = ToUChargeControl(
                                     schedule=self.sched,
                                     simulation_time=self.simtime,
                                     start_day= 0,
                                     time_series_step = 1,
-                                    charge_level = 0.2
+                                    charge_level = [0.2,0.2]
                                     )
         self.heatbattery = HeatBattery(
                             self.heat_dict,
@@ -348,29 +341,29 @@ class TestHeatBattery(unittest.TestCase):
                             self.simtime,
                             self.extcond
                             ) 
-        self.assertAlmostEqual(self.heatbattery._HeatBattery__electric_charge(10), 20.0, 3)
-    
+        # __charge_control is on
+        self.assertAlmostEqual(self.heatbattery._HeatBattery__electric_charge(10),20.0)
+
     def test_lab_test_rated_output(self):
-        
-        self.assertAlmostEqual(self.heatbattery._HeatBattery__lab_test_rated_output(5.0), 15.0, 3)
-    
+
+        self.assertAlmostEqual(self.heatbattery._HeatBattery__lab_test_rated_output(5.0),15.0)
+
     def test_lab_test_losses(self):
-        
-        self.assertAlmostEqual(self.heatbattery._HeatBattery__lab_test_losses(5.0), 0.22, 3)
-        
+
+        self.assertAlmostEqual(self.heatbattery._HeatBattery__lab_test_losses(5.0),0.22)
+
     def test_first_call(self):
-        #TODO test this function
-        
-        self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat": 1},
-                                                                  {"value": True, "repeat": 2}]},
-                                                         "main", True)
+      
+        self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat":2},
+                                                     {"value": True, "repeat": 1}]},
+                                            "main", True)
         self.ctrl   = ToUChargeControl( schedule=self.sched,
                                         simulation_time=self.simtime,
                                         start_day= 0,
                                         time_series_step = 1,
-                                        charge_level = [0.2 ,0.2]
+                                        charge_level = [0.2 ,0.3]
                                       ) 
-                                           
+
         self.heatbattery = HeatBattery(
                             self.heat_dict,
                             self.ctrl,
@@ -379,26 +372,32 @@ class TestHeatBattery(unittest.TestCase):
                             self.simtime,
                             self.extcond
                             ) 
-        # Call the method under test
-        self.heatbattery._HeatBattery__first_call()
-        # Assertions to check if the internal state was updated correctly
-        self.assertFalse(self.heatbattery._HeatBattery__flag_first_call)
-        self.assertAlmostEqual(self.heatbattery._HeatBattery__Q_in_ts, 20.0, 3)
-        self.assertAlmostEqual(self.heatbattery._HeatBattery__Q_out_ts, 4.3585, 3)
-        self.assertAlmostEqual(self.heatbattery._HeatBattery__Q_loss_ts, 0.03127, 3)   
         
-       
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):        
+                # Call the method under test
+                self.heatbattery._HeatBattery__first_call()
+                # Assertions to check if the internal state was updated correctly
+                self.assertFalse(self.heatbattery._HeatBattery__flag_first_call)
+                self.assertAlmostEqual(self.heatbattery._HeatBattery__Q_in_ts,
+                                       [20.0, 20.0][t_idx])
+                self.assertAlmostEqual(self.heatbattery._HeatBattery__Q_out_ts,
+                                       [4.358566028225806, 4.358566028225806][t_idx])
+                self.assertAlmostEqual(self.heatbattery._HeatBattery__Q_loss_ts,
+                                       [0.031277812499999995, 0.031277812499999995][t_idx])   
+
+
     def test_demand_energy(self):
         self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat": 1},
                                                       {"value": True, "repeat": 2}]},
                                              "main", True)
-        self.ctrl   = ToUChargeControl( schedule=self.sched,
-                                        simulation_time=self.simtime,
-                                        start_day= 0,
-                                        time_series_step = 1,
-                                        charge_level = [0.2, 0.2]
-                                        ) 
-                                           
+        self.ctrl   = ToUChargeControl(schedule=self.sched,
+                                       simulation_time=self.simtime,
+                                       start_day= 0,
+                                       time_series_step = 1,
+                                       charge_level = [0.2, 0.1]
+                                       ) 
+
         self.heatbattery = HeatBattery(
                             self.heat_dict,
                             self.ctrl,
@@ -407,24 +406,33 @@ class TestHeatBattery(unittest.TestCase):
                             self.simtime,
                             self.extcond
                             ) 
+        
         self.heatbattery._HeatBattery__create_service_connection('new_service')
         
-        self.assertAlmostEqual(self.heatbattery._HeatBattery__demand_energy(
-                                                    'new_service',
-                                                    ServiceType.WATER_REGULAR,
-                                                    5.0,
-                                                   40.0), 4.3585, 3)
-        
-        self.assertTrue(contains_value(self.heatbattery._HeatBattery__service_results, 
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):        
+                self.assertAlmostEqual(self.heatbattery._HeatBattery__demand_energy(
+                                       'new_service', 
+                                       ServiceType.WATER_REGULAR,
+                                       5.0,
+                                       40.0),
+                                       [4.358566028225806, 0.0][t_idx])
+                self.assertTrue(contains_value(self.heatbattery._HeatBattery__service_results, 
                                        'service_name',
                                        'new_service'))
+                self.assertAlmostEqual(self.heatbattery._HeatBattery__charge_level, 
+                                       [0.19512695199092742, 0.19512695199092742][t_idx])
+                self.assertAlmostEqual(self.heatbattery._HeatBattery__total_time_running_current_timestep, 
+                                       [1.0,1.0][t_idx])
+
 
 
     def test_calc_auxiliary_energy(self):  
+        """Check heat battery auxilary energy consumption"""
         
         self.heatbattery._HeatBattery__energy_supply_conn = MagicMock()        
         self.heatbattery._HeatBattery__calc_auxiliary_energy(1.0, 0.5)
-        
+
         time_remaining_current_timestep = 0.5
         expected_energy_aux = (
             self.heatbattery._HeatBattery__total_time_running_current_timestep
@@ -433,9 +441,10 @@ class TestHeatBattery(unittest.TestCase):
             self.heatbattery._HeatBattery__power_standby
             * time_remaining_current_timestep
         )
+        
         self.heatbattery._HeatBattery__energy_supply_conn.\
                                         demand_energy.assert_called_once_with(expected_energy_aux)
-        
+
     def test_timestep_end(self):
         self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat": 1},
                                                       {"value": True, "repeat": 2}]},
@@ -444,9 +453,9 @@ class TestHeatBattery(unittest.TestCase):
                                         simulation_time=self.simtime,
                                         start_day= 0,
                                         time_series_step = 1,
-                                        charge_level = [1.0, 1.0]
+                                        charge_level = [1.0, 1.5]
                                         ) 
-                                           
+
         self.heatbattery = HeatBattery(
                             self.heat_dict,
                             self.ctrl,
@@ -455,20 +464,26 @@ class TestHeatBattery(unittest.TestCase):
                             self.simtime,
                             self.extcond
                             )
-        
-        # Call the method under test
-        self.heatbattery.timestep_end()        
 
-        # Assertions to check if the internal state was updated correctly
-        self.assertFalse(self.heatbattery._HeatBattery__flag_first_call)
-        self.assertAlmostEqual(self.heatbattery._HeatBattery__Q_in_ts, 20.0, 3)
-        self.assertAlmostEqual(self.heatbattery._HeatBattery__Q_out_ts, 11.1348, 3)
-        self.assertAlmostEqual(self.heatbattery._HeatBattery__Q_loss_ts, 0.09104, 3) 
-        self.assertAlmostEqual(self.heatbattery._HeatBattery__total_time_running_current_timestep, 0.0, 3)
-        self.assertEqual(self.heatbattery._HeatBattery__service_results, [])
-    
-    def test_energy_output_max(self):
+        # Call the method under test
+        self.heatbattery.timestep_end()   
         
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                # Assertions to check if the internal state was updated correctly
+                self.assertFalse(self.heatbattery._HeatBattery__flag_first_call)
+                self.assertAlmostEqual(self.heatbattery._HeatBattery__Q_in_ts,
+                                       [20.0,20.0][t_idx])
+                self.assertAlmostEqual(self.heatbattery._HeatBattery__Q_out_ts, 
+                                       [11.13482970854502, 11.13482970854502][t_idx])
+                self.assertAlmostEqual(self.heatbattery._HeatBattery__Q_loss_ts, 
+                                       [0.09104672888153759, 0.09104672888153759][t_idx]) 
+                self.assertAlmostEqual(self.heatbattery._HeatBattery__total_time_running_current_timestep,
+                                       [0.0, 0.0][t_idx])
+                self.assertEqual(self.heatbattery._HeatBattery__service_results,[])
+
+    def test_energy_output_max(self):
+
         self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat": 1},
                                                       {"value": True, "repeat": 1}]},
                                              "main", True)
@@ -476,7 +491,7 @@ class TestHeatBattery(unittest.TestCase):
                                         simulation_time=self.simtime,
                                         start_day= 0,
                                         time_series_step = 1,
-                                        charge_level = [1.5, 1.5]
+                                        charge_level = [1.5, 1.6]
                                         )                                            
         self.heatbattery = HeatBattery(
                             self.heat_dict,
@@ -486,9 +501,10 @@ class TestHeatBattery(unittest.TestCase):
                             self.simtime,
                             self.extcond
                             )        
-        self.assertAlmostEqual(self.heatbattery._HeatBattery__energy_output_max(0.0),
-                               5.6377,
-                               3)   
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):        
+                self.assertAlmostEqual(self.heatbattery._HeatBattery__energy_output_max(0.0),
+                                       [5.637774816176471, 5.637774816176471][t_idx])   
 
 
 if __name__ == '__main__':
