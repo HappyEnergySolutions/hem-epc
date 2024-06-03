@@ -159,8 +159,8 @@ class TestEmitters(unittest.TestCase):
                                  self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
     
         flow_temp,return_temp = self.emitters.temp_flow_return()
-        self.assertAlmostEqual(flow_temp, 55.0, 3)
-        self.assertAlmostEqual(return_temp, 47.1428, 3)
+        self.assertAlmostEqual(flow_temp, 55.0)
+        self.assertAlmostEqual(return_temp, 47.14285714)
     
     
     def test_temp_flow_return_invalid_value(self):
@@ -187,14 +187,14 @@ class TestEmitters(unittest.TestCase):
                                  self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
         temp_emitter = 15.0
         temp_rm = 10.0        
-        self.assertAlmostEqual(self.emitters.power_output_emitter(temp_emitter, temp_rm), 0.5518, 3)
+        self.assertAlmostEqual(self.emitters.power_output_emitter(temp_emitter, temp_rm), 0.55189186)
     
     def test_temp_emitter_req(self):
         ''' Test emitter temperature that gives required power output at given room temp'''
         power_emitter_req = 0.22
         temp_rm = 2.0
     
-        self.assertAlmostEqual(self.emitters.temp_emitter_req(power_emitter_req, temp_rm), 4.3233, 3)
+        self.assertAlmostEqual(self.emitters.temp_emitter_req(power_emitter_req, temp_rm), 4.32332827)
     
     def test_func_temp_emitter_change_rate(self):
         ''' Test Differential eqn is formed for change rate of emitter temperature'''
@@ -214,7 +214,7 @@ class TestEmitters(unittest.TestCase):
                                                                               power_input = 0.2,
                                                                               temp_emitter_max=None,
                                                                               )
-        self.assertAlmostEqual(temp_emitter, 7.8571, 3)
+        self.assertAlmostEqual(temp_emitter, 7.85714285)
         self.assertEqual(time_temp_diff_max_reached, None)
     
         #Check not None conditions are invoked        
@@ -226,8 +226,8 @@ class TestEmitters(unittest.TestCase):
                                                                               temp_emitter_max= 25,
                                                                               )
     
-        self.assertAlmostEqual(temp_emitter, 25.0, 3)
-        self.assertAlmostEqual(time_temp_diff_max_reached, 1.2998,3)
+        self.assertAlmostEqual(temp_emitter, 25.0)
+        self.assertAlmostEqual(time_temp_diff_max_reached, 1.29981138)
     
     def test_energy_required_from_heat_source(self):
         
