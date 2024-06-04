@@ -1096,9 +1096,7 @@ class MechanicalVentilation:
         vent_type -- one of "Intermittent MEV", "Centralised continuous MEV",
             "Decentralised continuous MEV", "MVHR" or "PIV".
         """
-        # Calculate energy use by fans (only fans on intake/supply side
-        # contribute to internal gains - assume that this is half of the fan
-        # power)
+        # Calculate energy use by fans
         fan_power_W = self.__sfp * (self.__qv_ODA_req_design / seconds_per_hour) * litres_per_cubic_metre
         fan_energy_use_kWh = (fan_power_W / W_per_kW) * self.__simtime.timestep() * self.__f_op_v()
         if self.__vent_type in ("Intermittent MEV", "Centralised continuous MEV", "Decentralised continuous MEV"):
