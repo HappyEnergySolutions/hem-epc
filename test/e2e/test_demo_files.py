@@ -1,4 +1,4 @@
-import os
+import os, subprocess
 
 import pytest
 
@@ -7,30 +7,36 @@ weather_file = os.path.join("..", "GBR_ENG_Leeds.Wea.Ctr.033470_TMYx 2.epw")
 hem_py = os.path.join("src", "hem.py")
 
 
+def _run_command(cmd: str):
+    print(f"executing cmd: {cmd}")
+    ret = os.system(cmd)
+    assert ret == 0, f"{cmd}"
 
 
 def _test_demo_file(root: str, file: str):
     # Run HEM on a demo file and check its results against the expected results
-    demo_dir = os.path.normpath(root).split(os.path.sep)[2]
-    assert demo_dir in ["core", "wrappers"]
+    dirs = os.path.normpath(root).split(os.path.sep)
+    assert dirs[2] in ["core", "wrappers"]
+    if dirs[2] == "core" and len(dirs) != 3:
+        return
+    if dirs[2] == "wrappers" and len(dirs) != 4:
+        return
+    demo_dir = dirs[2:]
     demo_base = file[:-5]  # Remove the trailing .json
     demo_file = os.path.join(root, f"{file}")
     hem_flags = ["--future-homes-standard"] if "future_homes_standard" in root else []
     cmd = f"{python_exe} {hem_py} -w \"{weather_file}\" {' '.join(hem_flags)} {demo_file}"
-    print(f"executing cmd: {cmd}")
-    ret = os.system(cmd)
-    assert ret == 0
-    # Results will be output in test/demo_files/{demo_dir}/{demo_base}__results/{demo_file}__{demo_dir}__results.csv
-    results_file = os.path.join(root, f"{demo_base}__results", f"{demo_base}__{demo_dir}__results.csv")
-    # Expected results are in test/e2e/expected_results/{demo_dir}/{demo_base}__results/{demo_file}__{demo_dir}__results.csv
+    _run_command(cmd)
+    demo_type = "FHS" if dirs[2] == "wrappers" else dirs[2]
+    # Results will be output in test/demo_files/{*demo_dir}/{demo_base}__results/{demo_file}__{demo_type}__results.csv
+    results_file = os.path.join(root, f"{demo_base}__results", f"{demo_base}__{demo_type}__results.csv")
+    # Expected results are in test/e2e/expected_results/{*demo_dir}/{demo_base}__results/{demo_file}__{demo_type}__results.csv
     expected_results_file = os.path.join(
-        "test", "e2e", "expected_results", demo_dir, f"{demo_base}__results", f"{demo_base}__{demo_dir}__results.csv"
+        "test", "e2e", "expected_results", *demo_dir, f"{demo_base}__results", f"{demo_base}__{demo_type}__results.csv"
     )
     # Compare the 2 files
-    cmd = f"diff {results_file} {expected_results_file}"
-    print(f"executing cmd: {cmd}")
-    ret = os.system(cmd)
-    assert ret == 0
+    cmd = f"cmp {results_file} {expected_results_file}"
+    _run_command(cmd)
 
 
 def test_all_demo_files():
