@@ -1014,15 +1014,13 @@ class MechanicalVentilation:
             f_op_V = self.__ctrl_intermittent_MEV.setpnt()
             if not 0 <= f_op_V <= 1:
                 sys.exit('Error f_op_V is not between 0 and 1.')
-        elif self.__vent_type == "Decentralised continuous MEV" or "Centralised continuous MEV":
-            f_op_V = 1
-        elif self.__vent_type == "MVHR":
-            # Assumed to operate continously
+        elif self.__vent_type in ("Decentralised continuous MEV", "Centralised continuous MEV", "MVHR"):
+            #Assumed to operate continuously
             f_op_V = 1
         else:
             sys.exit('Unknown mechanical ventlation system type')
         return f_op_V
-        
+
     def calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
             self,
             T_z,
@@ -1120,7 +1118,7 @@ class MechanicalVentilation:
         self.__energy_supply_conn.demand_energy(supply_fan_energy_use_kWh)
         self.__energy_supply_conn.demand_energy(extract_fan_energy_use_in_kWh)
 
-        return fan_energy_use_kWh / (W_per_kW * self.__simtime.timestep())
+        return supply_fan_energy_use_kWh / (W_per_kW * self.__simtime.timestep())
 
 class InfiltrationVentilation:
     """ A class to represent Infiltration and Ventilation object """
