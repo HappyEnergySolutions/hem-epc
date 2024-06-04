@@ -1012,7 +1012,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "util_unit":N_occupants,
             "use": 234,         #analysis of HES - see folder
             "standby": 0.50,
-            "gains_frac": 0.7,
+            "gains_frac": 0.5,
             "prof": flat_annual_propensities['Cooking Gas Cooker'],
             "dur": 0.1,
             "dur_devation": 0.3,
