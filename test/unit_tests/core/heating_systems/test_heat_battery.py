@@ -163,7 +163,7 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
 
 
     def test_temp_setpnt(self):
-        self.assertTrue(self.heat_battery_space.temp_setpnt())
+        self.assertAlmostEqual(self.heat_battery_space.temp_setpnt(), 21.0)
 
     def test_in_required_period(self):
         self.assertTrue(self.heat_battery_space.in_required_period())
@@ -308,7 +308,7 @@ class TestHeatBattery(unittest.TestCase):
         # Check that the service name was added to __energy_supply_connections
         self.assertIn(self.service_name,
                       self.heatbattery._HeatBattery__energy_supply_connections)
-        # Check system exist when connection is created with exiting service name
+        # Check system exit when connection is created with exiting service name
         with self.assertRaises(SystemExit):
             self.heatbattery._HeatBattery__create_service_connection(self.service_name)
 
@@ -353,7 +353,6 @@ class TestHeatBattery(unittest.TestCase):
         self.assertAlmostEqual(self.heatbattery._HeatBattery__lab_test_losses(5.0),0.22)
 
     def test_first_call(self):
-        print('inside first call')
         self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat":2},
                                                      {"value": True, "repeat": 1}]},
                                             "main", True)
@@ -464,23 +463,36 @@ class TestHeatBattery(unittest.TestCase):
                             self.simtime,
                             self.extcond
                             )
-
+        
+        self.heatbattery._HeatBattery__create_service_connection('new_timestep_end_service')
+        
+        # Change the state of HeatBattery object parameters
+        self.heatbattery._HeatBattery__demand_energy('new_timestep_end_service', 
+                                       ServiceType.WATER_REGULAR,
+                                       5.0,
+                                       40.0)
+        
+        # Assertions to check the internal state 
+        self.assertAlmostEqual(self.heatbattery._HeatBattery__Q_in_ts,20.0)
+        self.assertAlmostEqual(self.heatbattery._HeatBattery__Q_out_ts,5.637774816176471)
+        self.assertAlmostEqual(self.heatbattery._HeatBattery__Q_loss_ts,0.03929547794117647) 
+        self.assertAlmostEqual(self.heatbattery._HeatBattery__total_time_running_current_timestep,
+                               0.8868747268254661)
+        self.assertTrue(contains_value(self.heatbattery._HeatBattery__service_results, 
+                                       'service_name',
+                                       'new_timestep_end_service'))
+        
         # Call the method under test
         self.heatbattery.timestep_end()   
-        
-        for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                # Assertions to check if the internal state was updated correctly
-                self.assertFalse(self.heatbattery._HeatBattery__flag_first_call)
-                self.assertAlmostEqual(self.heatbattery._HeatBattery__Q_in_ts,
-                                       [20.0,20.0][t_idx])
-                self.assertAlmostEqual(self.heatbattery._HeatBattery__Q_out_ts, 
-                                       [11.13482970854502, 11.13482970854502][t_idx])
-                self.assertAlmostEqual(self.heatbattery._HeatBattery__Q_loss_ts, 
-                                       [0.09104672888153759, 0.09104672888153759][t_idx]) 
-                self.assertAlmostEqual(self.heatbattery._HeatBattery__total_time_running_current_timestep,
-                                       [0.0, 0.0][t_idx])
-                self.assertEqual(self.heatbattery._HeatBattery__service_results,[])
+
+        # Assertions to check if the internal state was updated correctly
+        self.assertFalse(self.heatbattery._HeatBattery__flag_first_call)
+        self.assertAlmostEqual(self.heatbattery._HeatBattery__Q_in_ts,20.0)
+        self.assertAlmostEqual(self.heatbattery._HeatBattery__Q_out_ts,10.001923317091928)
+        self.assertAlmostEqual(self.heatbattery._HeatBattery__Q_loss_ts,0.07624000227068732) 
+        self.assertAlmostEqual(self.heatbattery._HeatBattery__total_time_running_current_timestep,
+                                0.0)
+        self.assertEqual(self.heatbattery._HeatBattery__service_results,[])
             
 
     def test_energy_output_max(self):
