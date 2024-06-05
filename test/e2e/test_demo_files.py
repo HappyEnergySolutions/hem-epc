@@ -3,9 +3,12 @@ import os, subprocess
 import pytest
 
 python_exe = "python"
-weather_file = os.path.join("..", "GBR_ENG_Leeds.Wea.Ctr.033470_TMYx 2.epw")
+weather_file = os.getenv('HEM_WEATHER_FILE') # os.path.join("..", "GBR_ENG_Leeds.Wea.Ctr.033470_TMYx 2.epw")
 hem_py = os.path.join("src", "hem.py")
 
+if not weather_file:
+    print('No weather file defined. Please set the filename using the env var HEM_WEATHER_FILE')
+    exit(1)
 
 def _run_command(cmd: str):
     print(f"executing cmd: {cmd}")
@@ -35,7 +38,7 @@ def _test_demo_file(root: str, file: str):
         "test", "e2e", "expected_results", *demo_dir, f"{demo_base}__results", f"{demo_base}__{demo_type}__results.csv"
     )
     # Compare the 2 files
-    cmd = f"cmp {results_file} {expected_results_file}"
+    cmd = f"diff {results_file} {expected_results_file}"
     _run_command(cmd)
 
 
