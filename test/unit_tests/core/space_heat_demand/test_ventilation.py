@@ -783,59 +783,56 @@ class TestInfiltrationVentilation(unittest.TestCase):
                                                   altitude = 0,
                                                   total_volume =250.0
                                                   ) 
-        
-    
+
     def test_temp_supply(self):
         ''' Returns 0.0'''
         air_temp = self.infil_vent.temp_supply()
-        #print(air_temp)
-        #self.assertAlmostEqual(air_temp)
-    
+        self.assertAlmostEqual(air_temp, 0.0)
+
     def test_calculate_total_volume_air_flow_rate_in(self):
         
         qm_in = 0.5
         external_air_density = 1
         self.assertAlmostEqual(self.infil_vent.calculate_total_volume_air_flow_rate_in(qm_in, external_air_density),
                                0.5)
-        
-    def test_calculate_total_volume_air_flow_rate_out(self):
 
+    def test_calculate_total_volume_air_flow_rate_out(self):
         qm_out = 0.5
         zone_air_density = 1
         self.assertAlmostEqual(self.infil_vent.calculate_total_volume_air_flow_rate_out(qm_out, zone_air_density),
                                0.5)
-            
+
     def test_make_leak_objects(self):
         ''' returns leak object'''
         leaklist = self.infil_vent.make_leak_objects(self.leaks_dict,average_roof_pitch = 40.0)
         for leak in leaklist:
             self.assertEqual(isinstance(leak, Leaks), True)
-    
-    def test_calculate_qv_pdu(self):
-        ''' Returns 1.0'''
-        T_z = 299.15 #TODO Find from input file at each timestep from previous timestep!!!!
-        p_z_ref = 0.5
-        qv_pdu = 1
-        h_z = 100
-        self.assertAlmostEqual(self.infil_vent.calculate_qv_pdu(qv_pdu, p_z_ref, T_z, h_z),
-                               1)
-        
+
+    #Currently not implemented
+    # def test_calculate_qv_pdu(self):
+    #     ''' Returns 1.0'''
+    #     T_z = 299.15
+    #     p_z_ref = 0.5
+    #     qv_pdu = 1
+    #     h_z = 100
+    #     self.assertAlmostEqual(self.infil_vent.calculate_qv_pdu(qv_pdu, p_z_ref, T_z, h_z),
+    #                            1)
+
     def test_implicit_formula_for_qv_pdu(self):
         ''' Returns  -112.556370'''
-        T_z = 299.15 #TODO Find from input file at each timestep from previous timestep!!!!
+        T_z = 299.15
         p_z_ref = 0.5
         qv_pdu = 1
         h_z = 100
         #Currently not being used
         # self.assertEqual(self.infil_vent.implicit_formula_for_qv_pdu(qv_pdu, p_z_ref, T_z, h_z),
         #                  1)
-    
+
     def test_calculate_internal_reference_pressure(self):
         '''Returns -6.312225965701547'''
         intial_p_z_ref_guess = 0
         temp_int_air  = 20
         R_w_arg = 0.5
-
         self.assertAlmostEqual(self.infil_vent.calculate_internal_reference_pressure(intial_p_z_ref_guess,
                                                               temp_int_air,
                                                               R_w_arg ),
@@ -851,7 +848,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                     p_z_ref,
                     temp_int_air,
                     R_w_arg_min_max), -30430.689049309116)
-    
+
     def test_incoming_air_flow(self):
         ''' Returns 4.973297477194108'''
         p_z_ref = 1
@@ -867,6 +864,5 @@ class TestInfiltrationVentilation(unittest.TestCase):
                                 ),
             4.973297477194108)
 
- 
 if __name__ == '__main__':
     unittest.main()
