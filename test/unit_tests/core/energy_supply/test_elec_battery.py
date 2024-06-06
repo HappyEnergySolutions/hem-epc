@@ -25,6 +25,7 @@ class TestElectricBattery(unittest.TestCase):
             "ExternalConditions": {
                 "air_temperatures": [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0],
                 "wind_speeds": [3.9, 3.8, 3.9, 4.1, 3.8, 4.2, 4.3, 4.1],
+                "wind_directions": [0, 20, 40, 60, 0, 20, 40, 60],
                 "diffuse_horizontal_radiation": [11, 25, 42, 52, 60, 44, 28, 15],
                 "direct_beam_radiation": [11, 25, 42, 52, 60, 44, 28, 15],
                 "solar_reflectivity_of_ground": [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2],
@@ -65,6 +66,7 @@ class TestElectricBattery(unittest.TestCase):
             self.simtime,
             proj_dict['ExternalConditions']['air_temperatures'],
             proj_dict['ExternalConditions']['wind_speeds'],
+            proj_dict['ExternalConditions']['wind_directions'],         
             proj_dict['ExternalConditions']['diffuse_horizontal_radiation'],
             proj_dict['ExternalConditions']['direct_beam_radiation'],
             proj_dict['ExternalConditions']['solar_reflectivity_of_ground'],

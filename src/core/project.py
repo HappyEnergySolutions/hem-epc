@@ -140,7 +140,6 @@ class Project:
         for zones, zone_data in proj_dict['Zone'].items():
             total_volume += zone_data['volume']
 
-
         self.__infiltration = VentilationElementInfiltration(
             proj_dict['General']['storeys_in_building'],
             proj_dict['Infiltration']['shelter'],
