@@ -46,8 +46,7 @@ class TestPointOfUse(unittest.TestCase):
                             }
                     }
         self.assertAlmostEqual(self.point_of_use.demand_hot_water(volume_demanded_target),
-                               2.7893,
-                               3)
+                               2.7893333333333334)
     
         # Test when temp_hot_water is not set
         volume_demanded_target = {}
@@ -58,8 +57,7 @@ class TestPointOfUse(unittest.TestCase):
         ''' Test demand energy for the heater'''
         energy_demand = 2.0
         self.assertAlmostEqual(self.point_of_use.demand_energy(energy_demand),
-                               2.0,
-                               3)
+                               2.0)
         
     
         
