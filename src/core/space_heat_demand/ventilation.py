@@ -1088,14 +1088,16 @@ class MechanicalVentilation:
 
         return qm_SUP_dis_req, qm_ETA_dis_req, qm_in_effective_heat_recovery_saving
 
-    def fans(self, zone_volume, throughput_factor=1.0):
+    def fans(self, zone_volume, total_volume, throughput_factor=1.0):
         """ Calculate gains and energy use due to fans
         zone_volume -- volume of the zone (m3)
+        total_volume -- volume of the dwelling (m3)
         vent_type -- one of "Intermittent MEV", "Centralised continuous MEV",
             "Decentralised continuous MEV", "MVHR" or "PIV".
         """
         # Calculate energy use by fans
-        fan_power_W = self.__sfp * (self.__qv_ODA_req_design / seconds_per_hour) * litres_per_cubic_metre
+        fan_power_W = (self.__sfp * (self.__qv_ODA_req_design / seconds_per_hour) * litres_per_cubic_metre)\
+                      * (zone_volume / total_volume)
         fan_energy_use_kWh = (fan_power_W / W_per_kW) * self.__simtime.timestep() * self.__f_op_v()
         if self.__vent_type in ("Intermittent MEV", "Centralised continuous MEV", "Decentralised continuous MEV"):
             #Fan energy use = 0
