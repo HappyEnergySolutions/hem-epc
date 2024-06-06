@@ -408,8 +408,8 @@ def create_metabolic_gains(N_occupants,
                            schedule_occupancy_weekday, 
                            schedule_occupancy_weekend):
     # Calculate total body surface area of occupants
-    a = 1.50610354
-    b = 0.823703334
+    a = 1.9998
+    b = 0.8493
     total_body_surface_area_occupants = a * N_occupants ** b
 
     # Read metabolic gains profile from CSV
