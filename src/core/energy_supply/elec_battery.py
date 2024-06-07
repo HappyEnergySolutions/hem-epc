@@ -56,10 +56,14 @@ class ElectricBattery:
         return -2/300 * x ** 2 + 19/30 * x + 85
 
     # Equation for battery capacity as function of external air temperature (only used if battery is outside)
+    # Based on chat GPT response suggesting 100% at 15°C and 50% at 0°C, and assuming linear change between and below 0°.
+    # No scientific papers clearly stated this however, so this is a weak area in terms of research found - seek to improve in future.
     def __capacity_temp_equ(self, x): 
         return 1/30 * x + 0.5
 
     # Equation for battery state of health as function of battery age
+    # Based on manufacturer guarantee of 60% remaining capacity after 10 years - i.e. 4% drop per year. 
+    # Guaranteed performance is probably quite conservative. Seek to refine this in future. 
     def __state_of_health_equ(self, x):
         return -0.04 * x + 1
     
