@@ -613,7 +613,8 @@
 				{"type": "sidefinright", "depth":0.25, "distance":0.1}
 			],
 			"inverter_peak_power": 2,
-			"inverter_is_inside": false
+			"inverter_is_inside": false,
+			"inverter_type": "optimised_inverter"
 		}
 	}
 }
