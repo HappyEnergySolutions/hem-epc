@@ -202,9 +202,7 @@
 		"EnergySupply": "mains elec",
 		"ductwork": {
 			"cross_section_shape": "rectangular",
-			"duct_perimeter": 2400.0,
-			"internal_diameter_mm": 200,
-			"external_diameter_mm": 300,
+			"duct_perimeter_mm": 2400.0,
 			"length_in": 10.0,
 			"length_out": 10.0,
 			"insulation_thermal_conductivity": 0.023,

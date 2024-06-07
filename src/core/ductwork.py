@@ -17,8 +17,8 @@ EXTERNAL_NONREFLECTIVE_HTC = 10.0 # high emissivity non-reflective surface, CIBS
 
 class Ductwork:
     """ An object to represent ductwork for mechanical ventilation with heat recovery 
-    (MVHR), assuming steady state heat transfer in a hollow cyclinder (duct)
-    with radial heat flow. ISO 12241:2022 """
+    (MVHR), assuming steady state heat transfer in, 1. A hollow cyclinder (duct)
+    with radial heat flow and 2. A rectangular cross-section. ISO 12241:2022 """
 
     def __init__(self,
                  cross_section_shape,
@@ -34,6 +34,8 @@ class Ductwork:
                  ):
         """Construct a ductwork object
         Arguments:
+        cross_section_shape  -- whether cross-section of duct is circular or rectangular(sqaure)
+        duct_perimeter       -- if ductwork is rectangular(sqaure) enter perimeter, in m
         internal_diameter    -- internal diameter of the duct, in m
         external_diameter    -- external diameter of the duct, in m
         length_in            -- length of intake duct, in m
@@ -43,7 +45,6 @@ class Ductwork:
         reflective           -- whether the outer surface of the duct is reflective (true) or not (false) (boolean input)
         MVHR_location        -- location of the MVHR unit (inside or outside the thermal envelope) 
         """
-        self.__cross_section_shape = cross_section_shape
         self.__length_in = length_in
         self.__length_out = length_out
         self.__MVHR_location = MVHR_location 
@@ -54,7 +55,7 @@ class Ductwork:
         else:
             external_htc = EXTERNAL_NONREFLECTIVE_HTC
 
-        if self.__cross_section_shape == "circular":
+        if cross_section_shape == "circular":
             """ Calculate the diameter of the duct including the insulation (D_ins), in m"""
             self.__D_ins = external_diameter + (2.0 * thickness_insulation)
     
@@ -67,8 +68,9 @@ class Ductwork:
             """ Calculate the exterior linear surface resistance, in K m / W  """
             self.__external_surface_resistance = 1.0 / (external_htc * pi * self.__D_ins)
 
-        elif self.__cross_section_shape == "rectangular":
+        elif cross_section_shape == "rectangular":
             """ Calculate the perimeter of the duct including the insulation, in m"""
+            # the value 8 is specified in the standard ISO 12241:2022 and not assigned a description
             duct_perimeter_external = duct_perimeter + (8 * thickness_insulation)
     
             """ Calculate the interior linear surface resistance, in K m / W  """

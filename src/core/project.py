@@ -564,7 +564,7 @@ class Project:
 
                 if data['ductwork']['cross_section_shape'] == 'circular':
                     cross_section_shape = data['ductwork']['cross_section_shape']
-                    duct_perimeter = None
+                    duct_perimeter_mm = None
                     internal_diameter_mm = data['ductwork']['internal_diameter_mm'] / units.mm_per_m
                     external_diameter_mm = data['ductwork']['external_diameter_mm'] / units.mm_per_m
                     length_in = data['ductwork']['length_in']
@@ -575,7 +575,7 @@ class Project:
                     MVHR_location = data['ductwork']['MVHR_location']
                 elif data['ductwork']['cross_section_shape'] == 'rectangular':
                     cross_section_shape = data['ductwork']['cross_section_shape']
-                    duct_perimeter = data['ductwork']['duct_perimeter'] / units.mm_per_m
+                    duct_perimeter_mm = data['ductwork']['duct_perimeter_mm'] / units.mm_per_m
                     internal_diameter_mm = None
                     external_diameter_mm = None
                     length_in = data['ductwork']['length_in']
@@ -589,7 +589,7 @@ class Project:
 
                 ductwork = Ductwork(
                     cross_section_shape,
-                    duct_perimeter,
+                    duct_perimeter_mm,
                     internal_diameter_mm,
                     external_diameter_mm,
                     length_in,
