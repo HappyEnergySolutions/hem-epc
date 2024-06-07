@@ -88,6 +88,7 @@ def apply_fhs_preprocessing(project_dict):
         create_occupancy(N_occupants, 
                          appliance_propensities['Occupied prop ( Chance the house is occupied)'])
     create_metabolic_gains(
+        N_occupants,
         project_dict,
         schedule_occupancy_weekday, 
         schedule_occupancy_weekend)
@@ -402,40 +403,45 @@ def create_occupancy(N_occupants, occupancy_FHS):
     
     return schedule_occupancy_weekday, schedule_occupancy_weekend
 
-def create_metabolic_gains(project_dict, 
+def create_metabolic_gains(N_occupants,
+                           project_dict, 
                            schedule_occupancy_weekday, 
                            schedule_occupancy_weekend):
-    #Profile below is in Watts/m^2 body surface area, average adult has 1.8m^2 surface area
-    # Nighttime metabolic rate based on figure for sleeping from CIBSE Guide A
-    # Daytime metabolic rate based on figures for "seated quiet" from CIBSE Guide A
-    body_area_average = 1.8
-    night = 41.0
-    daytm = 58.0
-    metabolic_gains_fhs = [night] * 7 + [daytm] * 17
-    schedule_metabolic_gains_weekday = [
-        occupancy * body_area_average * gains for occupancy, gains
-        in zip(schedule_occupancy_weekday, metabolic_gains_fhs)
-    ]
-    schedule_metabolic_gains_weekend = [
-        occupancy * body_area_average * gains for occupancy, gains
-        in zip(schedule_occupancy_weekend, metabolic_gains_fhs)
-    ]
+    # Calculate total body surface area of occupants
+    a = 2.0001
+    b = 0.8492
+    total_body_surface_area_occupants = a * N_occupants ** b
+
+    # Read metabolic gains profile from CSV
+    metabolic_gains_weekday = []
+    metabolic_gains_weekend = [] 
     
+    met_gain_csv_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dry_metabolic_gains_profile_Wperm2.csv')
+     
+    with open(met_gain_csv_path, 'r') as file:
+        reader = csv.DictReader(file)
+        for row in reader:
+            metabolic_gains_weekday.append(float(row['Weekday']))
+            metabolic_gains_weekend.append(float(row['Weekend']))
+
+    # Multiply metabolic gains by total body surface area for each half hour
+    metabolic_gains_weekday_absolute = [gains * total_body_surface_area_occupants for gains in metabolic_gains_weekday]
+    metabolic_gains_weekend_absolute = [gains * total_body_surface_area_occupants for gains in metabolic_gains_weekend]
+
     project_dict['InternalGains']['metabolic gains'] = {
         "start_day": 0,
-        "time_series_step": 1,
+        "time_series_step": 0.5,
         "schedule": {
             #watts
             "main": [{"repeat": 53, "value": "week"}],
             "week": [{"repeat": 5, "value": "weekday"},
                      {"repeat": 2, "value": "weekend"}],
-            "weekday": schedule_metabolic_gains_weekday,
-            "weekend": schedule_metabolic_gains_weekend
-
+            "weekday": metabolic_gains_weekday_absolute,
+            "weekend": metabolic_gains_weekend_absolute
         }
     }
 
-    return schedule_metabolic_gains_weekday, schedule_metabolic_gains_weekend
+    return project_dict
 
 def create_heating_pattern(project_dict):
     '''
