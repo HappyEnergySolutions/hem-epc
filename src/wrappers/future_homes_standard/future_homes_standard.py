@@ -674,7 +674,7 @@ def create_evaporative_losses(project_dict, TFA, N_occupants, evap_profile_data)
         Modifies the project_dict in-place by setting a detailed schedule for evaporative losses.
     """
     # Base evaporative loss calculation
-    evaporative_losses_fhs = -25 * N_occupants / TFA
+    evaporative_losses_fhs = -25 * N_occupants
     
     # Prepare to populate a full-year schedule of gains adjusted by the profile
     evaporative_losses_schedule = []
@@ -746,7 +746,7 @@ def create_cold_water_losses(project_dict, TFA, N_occupants, cold_water_loss_pro
         Modifies the project_dict in-place by setting a detailed schedule for cold water losses.
     """
     # Base cold water loss calculation
-    cold_water_losses_fhs = -20 * N_occupants / TFA
+    cold_water_losses_fhs = -20 * N_occupants
     
     # Prepare to populate a full-year schedule of gains adjusted by the profile
     cold_water_losses_schedule = []
