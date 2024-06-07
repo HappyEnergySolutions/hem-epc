@@ -101,7 +101,8 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                 self.simtime,
                 [],
                 2.5,
-                inverter_is_inside=False,
+                False,
+                "optimised_inverter",
                 )
         
         energysupplyconn = self.energysupply.connection("pv generation with shading")
@@ -120,7 +121,8 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                  {"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
                  {"type": "sidefinright", "depth":0.25, "distance":0.1}],
                  2.5,
-                inverter_is_inside=True,
+                True,
+                "optimised_inverter",
                 )
 
     def test_is_inside(self):
@@ -186,3 +188,4 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                     places=6,
                     msg=f"incorrect electricity lost from pv returned for timestep {t_idx}"
                 )
+                
