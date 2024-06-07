@@ -8,6 +8,7 @@ This module contains objects that represent photovoltaic systems.
 from numpy import math
 
 # Local imports
+import sys
 import core.units as units
 from core.space_heat_demand.building_element import projected_height
 
@@ -40,9 +41,18 @@ class PhotovoltaicSystem:
         'rear_surface_free': 0.87,
     }
 
+    # 'An annual performance increase of 5.8% was measured following installation of the module-level electronics'
+    # according to C. Deline et al, Shading Assessment of Photovoltaic Installations via Module-Level Monitoring
+    # Accessed at https://www.nrel.gov/docs/fy15osti/63765.pdf 
+    # A future improvement might be to calculate the correction for each time-step.
+    __inverter_efficiency_lookup = {
+        'string_inverter': 1 - 0.058,
+        'optimised_inverter': 1
+    }
+
     def __init__(self, peak_power, ventilation_strategy, pitch, orientation,
                  base_height, height, width,
-                 ext_cond, energy_supply_conn, simulation_time, shading, inverter_peak_power, inverter_is_inside):
+                 ext_cond, energy_supply_conn, simulation_time, shading, inverter_peak_power, inverter_is_inside, inverter_type):
         """ Construct a PhotovoltaicSystem object
 
         Arguments:
@@ -74,6 +84,7 @@ class PhotovoltaicSystem:
         inverter_peak_power -- Peak power in kW; represents the peak electrical power input to the inverter
         inverter_is_inside -- tells us that the inverter is considered inside the building
         overshading      -- TODO could add at a later date. Feed into solar module
+        inverter_type    -- type of inverter to help with calulation of efficiency of inverter when overshading
         """
         self.__peak_power = peak_power
         self.__f_perf = self.__f_perf_lookup[ventilation_strategy]
@@ -88,6 +99,7 @@ class PhotovoltaicSystem:
         self.__shading = shading
         self.__inverter_peak_power = inverter_peak_power
         self.__inverter_is_inside = inverter_is_inside
+        self.__inverter_type = inverter_type
 
     def inverter_is_inside(self):
         """ Return whether this unit is considered inside the building or not """
@@ -104,6 +116,17 @@ class PhotovoltaicSystem:
             )
         #shading factors
         f_sh_dir, f_sh_dif = self.shading_factors_direct_diffuse()
+
+        # If there is any shading of the PVs we apply an inefficiency constant
+        # to the final energy produced calculation
+        if f_sh_dir != 1 or f_sh_dif != 1:
+            inv_shad_inefficiency = self.__inverter_efficiency_lookup.get(self.__inverter_type)
+            if inv_shad_inefficiency is None:
+                sys.exit('Inverter type not recognised')
+        else:
+            inv_shad_inefficiency = 1
+            
+
         #solar_irradiation in kWh/m2
         solar_irradiation = (i_sol_dir * f_sh_dir + i_sol_dif * f_sh_dif) \
                             * self.__simulation_time.timestep() / units.W_per_kW
@@ -117,7 +140,7 @@ class PhotovoltaicSystem:
         #                    / reference_solar_irradiance
         # energy input in kWh; now need to calculate total energy produce taking into account inverter efficiency
         energy_input \
-            = solar_irradiation * self.__peak_power * self.__f_perf / 0.92 / ref_solar_irradiance 
+            = solar_irradiation * self.__peak_power * self.__f_perf * inv_shad_inefficiency / 0.92 / ref_solar_irradiance 
             # f_perf is divided by 0.92 to avoid double-applying the inverter efficiency, 
             # which is applied separately below via 'inverter_dc_ac_efficiency', since 
             # inverter efficiency was inherently included in the factors taken from
@@ -145,10 +168,11 @@ class PhotovoltaicSystem:
         
         # Add energy produced to the applicable energy supply connection (this will reduce demand)
         self.__energy_supply_conn.supply_energy(energy_produced)
-
+        
         energy_lost = energy_input - energy_produced
 
         return energy_produced, energy_lost  # kWh
+
 
     def shading_factors_direct_diffuse(self):
         """ return calculated shading factor """
