@@ -50,7 +50,6 @@ import core.water_heat_demand.misc as misc
 import core.heating_systems.wwhrs as wwhrs
 from core.heating_systems.point_of_use import PointOfUse
 from core.units import Kelvin2Celcius, seconds_per_hour
-from pickle import TRUE
 
 class Project:
     """ An object to represent the overall model to be simulated """
@@ -1280,7 +1279,6 @@ class Project:
                         data['temp_diff_emit_dsgn'],
                         ctrl,
                         volume_heated,
-                        with_buffer_tank,
                         )
                     if heat_source.source_is_exhaust_air():
                         # Record heating system as potentially requiring overventilation
@@ -1637,6 +1635,14 @@ class Project:
             external_air_temperature,
             )
 
+    def __calc_internal_gains_buffer_tank(self):
+        """ Calculate the losses in the buffer tank """
+        internal_gains_buffer_tanks = 0.0
+        for h_name in self.__heat_sources_wet_with_buffer_tank:
+            internal_gains_buffer_tanks += self.__heat_sources_wet[h_name].buffer_int_gains()
+            
+        return internal_gains_buffer_tanks
+
     def __calc_internal_gains_ductwork(self):
         """ Calculate the losses/gains in the MVHR ductwork """
         if self.__space_heating_ductwork_dict is None:
@@ -1778,7 +1784,7 @@ class Project:
         air_changes_per_hour = incoming_air_flow / self.__total_volume
         return air_changes_per_hour
 
-    def __calc_space_heating(self, delta_t_h: float, gains_internal_dhw: float, gains_internal_buffer_tank: float):
+    def __calc_space_heating(self, delta_t_h: float, gains_internal_dhw: float):
         """ Calculate space heating demand, heating system output and temperatures
 
         Arguments:
@@ -1792,6 +1798,8 @@ class Project:
 
         internal_gains_ductwork = self.__calc_internal_gains_ductwork()
         internal_gains_ductwork_per_m3 = internal_gains_ductwork / self.__total_volume
+
+        internal_gains_buffer_tank = self.__calc_internal_gains_buffer_tank()
 
         # Windows shut
         ach_windows_shut = self.__calc_air_changes_per_hour(
@@ -1851,7 +1859,7 @@ class Project:
                 zone,
                 gains_internal_dhw,
                 internal_gains_ductwork_per_m3,
-                gains_internal_buffer_tank,
+                internal_gains_buffer_tank,
                 )
             gains_solar_zone[z_name] = zone.gains_solar()
 
@@ -2129,8 +2137,6 @@ class Project:
                 and space_cool_demand_zone_system[c_name] >= 0.0) :
                     break
             
-            self.__gains_internal_buffer_tank_next = self.__space_heat_systems[h_name].buffer_int_gains()
-            
             # Call any remaining heating and cooling systems with zero demand
             for h_name in h_name_list_sorted_zone[z_name][h_idx:]:
                 if h_name is not None:
@@ -2402,7 +2408,6 @@ class Project:
         self.__initial_loop = True
         self.__internal_pressure_window = {}
 
-        self.__gains_internal_buffer_tank_next = 0.0
         # Loop over each timestep
         for t_idx, t_current, delta_t_h in self.__simtime:
             timestep_array.append(t_current)
@@ -2480,15 +2485,13 @@ class Project:
                 primary_pw_losses = 0.0
                 storage_losses = 0.0
             
-            gains_internal_buffer_tank = self.__gains_internal_buffer_tank_next
-
             gains_internal_zone, gains_solar_zone, \
                 operative_temp, internal_air_temp, \
                 space_heat_demand_zone, space_cool_demand_zone, \
                 space_heat_demand_system, space_cool_demand_system, \
                 space_heat_provided, space_cool_provided, \
                 ductwork_gains, heat_balance_dict \
-                = self.__calc_space_heating(delta_t_h, gains_internal_dhw, gains_internal_buffer_tank)
+                = self.__calc_space_heating(delta_t_h, gains_internal_dhw)
 
             # Perform calculations that can only be done after all heating
             # services have been calculated.

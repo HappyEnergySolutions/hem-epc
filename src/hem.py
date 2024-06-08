@@ -68,7 +68,9 @@ def run_project(
 
     with open(inp_filename) as json_file:
         project_dict = json.load(json_file)
-
+        
+    print(inp_filename,)    
+        
     if external_conditions_dict is not None:
         # Note: Shading segments are an assessor input regardless, so save them
         # before overwriting the ExternalConditions and re-insert after
@@ -281,7 +283,7 @@ def write_heat_balance_output_file(
                 headings.append(z_name+': '+heat_loss_gain_name)
                 units_row.append('[W]')
             nbr_of_zones += 1
-        print(nbr_of_zones)
+
         for z_name, heat_loss_gain_dict in heat_balance_dict.items():
             annual_totals = [0]*(len(heat_loss_gain_dict.keys())*nbr_of_zones)
             annual_totals.insert(0,'')

@@ -15,6 +15,18 @@ import sys
 from enum import Enum,auto
 from numpy import interp
 
+def convert_flow_to_return_temp(flow_temp_celsius):
+    """
+    Convert flow temperature to return temperature using the 6/7th rule.
+
+    Parameters:
+    flow_temp_celsius (float): Flow temperature in degrees Celsius.
+
+    Returns:
+    float: Return temperature in degrees Celsius.
+    """
+    return (6.0 / 7.0) * flow_temp_celsius
+
 class Emitters:
 
     def __init__(
@@ -143,7 +155,7 @@ class Emitters:
         else:
             sys.exit('Ecodesign control class ('+ str(self.__ecodesign_control_class) + ') not valid')
 
-        return_temp = flow_temp * 6.0 / 7.0
+        return_temp = convert_flow_to_return_temp(flow_temp)
         if flow_temp >= 70.0:
             return_temp = 60.0
         
@@ -324,13 +336,13 @@ class Emitters:
             # If emitters are below max. temp for this timestep, then max energy
             # required from heat source will depend on maximum warm-up rate,
             # which depends on the maximum energy output from the heat source
-            # Catering for the possibility of a BufferTank in the emitters' loop
             if self.__with_buffer_tank:
                 # Call to HeatSourceServiceSpace with buffer_tank relevant data
                 emitters_data_for_buffer_tank = {
                     'temp_emitter_req':temp_emitter_req,
                     'power_req_from_buffer_tank':energy_req_from_buffer_tank / timestep,
                     'design_flow_temp':self.__design_flow_temp,
+                    'target_flow_temp':self.__target_flow_temp,
                     'temp_rm_prev':temp_rm_prev,
                     }
                 
@@ -389,12 +401,6 @@ class Emitters:
         return \
             min(energy_req_from_heat_source, energy_req_from_heat_source_max), \
             temp_emitter_max_is_final_temp, emitters_data_for_buffer_tank
-            
-    def buffer_int_gains(self):
-        if self.__with_buffer_tank:
-            return self.__heat_source.buffer_int_gains()
-        else:
-            return 0.0
         
     def demand_energy(self, energy_demand):
         """ Demand energy from emitters and calculate how much energy can be provided
@@ -409,6 +415,8 @@ class Emitters:
         temp_flow_target, temp_return_target = self.temp_flow_return()
         temp_emitter_max = (temp_flow_target + temp_return_target) / 2.0
 
+        self.__target_flow_temp = temp_flow_target
+        
         emitters_data_for_buffer_tank = None
 
         if energy_demand <= 0:
@@ -418,7 +426,7 @@ class Emitters:
         else:
             # Emitters warming up or cooling down to a target temperature
             energy_req_from_heat_source, temp_emitter_max_is_final_temp, \
-            emitters_data_for_buffer_tank \
+                emitters_data_for_buffer_tank \
                 = self.__energy_required_from_heat_source(
                     energy_demand,
                     timestep,

@@ -35,7 +35,8 @@ class StorageTank:
     #factors for energy recovery Table B.3
     #part of the auxiliary energy transmitted to the medium
     __f_rvd_aux = 0.25
-    #part of the thermal losses transmitted to the room
+    #part of the thermal losses transmitted to the room. Note same approach in BufferTank if this is
+    #modified in future
     __f_sto_m = 0.75
     #standby losses adaptation
     __f_sto_bac_acc = 1
