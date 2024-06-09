@@ -699,8 +699,9 @@ class HeatPumpTestData:
         flow_temp = Kelvin2Celcius(temp_output)
         return np.interp(flow_temp, self.__dsgn_flow_temps, cop_op_cond)
 
-    def capacity_op_cond_if_not_air_source(self, temp_output, temp_source, mod_ctrl):
-        """ Calculate thermal capacity at operating conditions when heat pump is not air-source
+    def capacity_op_cond_var_flow_or_source_temp(self, temp_output, temp_source, mod_ctrl):
+        """ Calculate thermal capacity at operating conditions when flow temp
+        during test was variable or source temp was variable
         
         Arguments:
         temp_source -- source temperature, in Kelvin
@@ -1597,7 +1598,7 @@ class HeatPump:
             thermal_capacity_op_cond = self.__test_data.average_capacity(temp_output)
         else:
             thermal_capacity_op_cond \
-                = self.__test_data.capacity_op_cond_if_not_air_source(
+                = self.__test_data.capacity_op_cond_var_flow_or_source_temp(
                     temp_output,
                     temp_source,
                     self.__modulating_ctrl,
