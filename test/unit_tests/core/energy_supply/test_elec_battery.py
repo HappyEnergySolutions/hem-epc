@@ -93,27 +93,27 @@ class TestElectricBattery(unittest.TestCase):
         #Supply to battery exceeds limit
         self.assertAlmostEqual(
             self.elec_battery.charge_discharge_battery(-1000),
-            -0.66,
+            -0.9239999999999999,
             msg = "Test failed: Supply to battery exceeds limit",
             )
 
         #Demand on battery exceeds limit
         self.assertAlmostEqual(
             self.elec_battery.charge_discharge_battery(1000),
-            0.528,
+            0.7392,
             msg = "Test failed: Demand on battery exceeds limit",
             )
 
         #Normal charge
         self.assertAlmostEqual(
             self.elec_battery.charge_discharge_battery(-0.2),
-            -0.088,
+            -0.1232,
             msg = "Test failed: Normal charge",
             )
 
         #Normal discharge
         self.assertAlmostEqual(
             self.elec_battery.charge_discharge_battery(0.1),
-            0.044,
+            0.061599999999999995,
             msg = "Test failed: Normal discharge",
             )

@@ -68,11 +68,12 @@ class ElectricBattery:
         return 1
 
     # Equation for battery capacity as function of external air temperature (only used if battery is outside)
-    # Based on online references suggesting 100% at 15°C and 50% at 0°C, and assuming linear change between and below 0°.
+    # Based on online references suggesting 100% at 20°C+ and 70% at 0°C, and assuming linear change between and below 0°.
     # No scientific papers clearly stated this however, so this is a weak area in terms of research found - seek to improve in future.
     # TODO Revisit available research to improve capacity temperature dependency 
+    #      Consider validity of current evidence from https://www.recurrentauto.com/research/winter-ev-range-loss
     def __capacity_temp_equ(self, x): 
-        return 1/30 * x + 0.5
+        return 1 - (20 - x) * 0.015
 
     # Equation for battery state of health as function of battery age
     # Based on manufacturer guarantee of 60% remaining capacity after 10 years - i.e. 4% drop per year. 
