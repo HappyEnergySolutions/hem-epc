@@ -47,7 +47,7 @@ class ElectricBattery:
         # Calculate max capacity based on battery original capacity * state of health
         self.__max_capacity = self.__capacity * self.__state_of_health
     
-    # Equation for discharge ratio as function of state of charge (used for calculating the maximum discharge rate)
+    # Equation for charge rate as function of state of charge (used for calculating the maximum charge rate)
     # We included this as a function in anticipation to the dependency between the charge/discharge rate with the
     # state of charge. Having considered the evidence available, we don't think we have solid enough basis to 
     # propose an equation to model this dependency yet.
@@ -57,7 +57,7 @@ class ElectricBattery:
     def __charge_rate_soc_equ(self, x): 
         return 1
 
-    # Equation for discharge ratio as function of state of charge (used for calculating the maximum discharge rate)
+    # Equation for discharge rate as function of state of charge (used for calculating the maximum discharge rate)
     # We included this as a function in anticipation to the dependency between the charge/discharge rate with the
     # state of charge. Having considered the evidence available, we don't think we have solid enough basis to 
     # propose an equation to model this dependency yet.
