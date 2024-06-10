@@ -55,7 +55,7 @@ class ElectricBattery:
     #      Consider paper "Joint State of Charge (SOC) and State of Health (SOH) Estimation for Lithium-Ion Batteries
     #      Packs of Electric Vehicles. Principal Author: Panpan Hu  
     def __charge_rate_soc_equ(self, x): 
-        return 100
+        return 1
 
     # Equation for discharge ratio as function of state of charge (used for calculating the maximum discharge rate)
     # We included this as a function in anticipation to the dependency between the charge/discharge rate with the
@@ -65,7 +65,7 @@ class ElectricBattery:
     #      Consider paper "Joint State of Charge (SOC) and State of Health (SOH) Estimation for Lithium-Ion Batteries
     #      Packs of Electric Vehicles. Principal Author: Panpan Hu  
     def __discharge_rate_soc_equ(self, x): 
-        return 100
+        return 1
 
     # Equation for battery capacity as function of external air temperature (only used if battery is outside)
     # Based on online references suggesting 100% at 15°C and 50% at 0°C, and assuming linear change between and below 0°.
@@ -101,10 +101,10 @@ class ElectricBattery:
         air_temp_capacity_factor = self.__limit_capacity_due_to_temp()
 
         # Calculate State of Charge (SoC)
-        state_of_charge = self.__current_energy_stored / self.__max_capacity * 100
+        state_of_charge = self.__current_energy_stored / self.__max_capacity
         
         # Ensure state_of_charge is between 0 and 100%
-        state_of_charge = min(state_of_charge, 100)
+        state_of_charge = min(state_of_charge, 1)
         state_of_charge = max(state_of_charge, 0)
         
         # Convert elec_demand (in kWh) to a power (in kW) by dividing energy by timestep (in hours)
@@ -159,13 +159,10 @@ class ElectricBattery:
         state_of_charge -- the current state of charge (0 - 100) of the battery
         """
         # If state_of_charge is below 70, the charge rate efficiency is 100%
-        if state_of_charge <= 70:
-            charge_factor_for_soc = 100
+        if state_of_charge <= 0.7:
+            charge_factor_for_soc = 1
         else:
             charge_factor_for_soc = self.__charge_rate_soc_equ(state_of_charge)
-
-        # Converting from percentage to decimal
-        charge_factor_for_soc = charge_factor_for_soc / 100
 
         max_charge = self.__maximum_charge_rate * charge_factor_for_soc * self.__simulation_time.timestep()
 
@@ -178,13 +175,10 @@ class ElectricBattery:
         """
 
         # If state_of_charge is above 50, the discharge rate efficiency is 100%
-        if state_of_charge >= 50:
-            discharge_factor_for_soc = 100
+        if state_of_charge >= 0.5:
+            discharge_factor_for_soc = 1
         else:
             discharge_factor_for_soc = self.__discharge_rate_soc_equ(state_of_charge)
-
-        # Converting from percentage to decimal
-        discharge_factor_for_soc = discharge_factor_for_soc / 100
 
         max_discharge = \
             (self.__maximum_discharge_rate * discharge_factor_for_soc * self.__simulation_time.timestep()) * -1
