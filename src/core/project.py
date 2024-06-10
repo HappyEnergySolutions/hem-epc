@@ -563,41 +563,27 @@ class Project:
                     )
 
                 if data['ductwork']['cross_section_shape'] == 'circular':
-                    cross_section_shape = data['ductwork']['cross_section_shape']
-                    duct_perimeter_mm = None
-                    internal_diameter_mm = data['ductwork']['internal_diameter_mm'] / units.mm_per_m
-                    external_diameter_mm = data['ductwork']['external_diameter_mm'] / units.mm_per_m
-                    length_in = data['ductwork']['length_in']
-                    length_out = data['ductwork']['length_out']
-                    insulation_thermal_conductivity = data['ductwork']['insulation_thermal_conductivity']
-                    insulation_thickness_mm = data['ductwork']['insulation_thickness_mm'] / units.mm_per_m
-                    reflective = data['ductwork']['reflective']
-                    MVHR_location = data['ductwork']['MVHR_location']
+                    duct_perimeter = None
+                    internal_diameter = data['ductwork']['internal_diameter_mm'] / units.mm_per_m
+                    external_diameter = data['ductwork']['external_diameter_mm'] / units.mm_per_m
                 elif data['ductwork']['cross_section_shape'] == 'rectangular':
-                    cross_section_shape = data['ductwork']['cross_section_shape']
-                    duct_perimeter_mm = data['ductwork']['duct_perimeter_mm'] / units.mm_per_m
-                    internal_diameter_mm = None
-                    external_diameter_mm = None
-                    length_in = data['ductwork']['length_in']
-                    length_out = data['ductwork']['length_out']
-                    insulation_thermal_conductivity = data['ductwork']['insulation_thermal_conductivity']
-                    insulation_thickness_mm = data['ductwork']['insulation_thickness_mm'] / units.mm_per_m
-                    reflective = data['ductwork']['reflective']
-                    MVHR_location = data['ductwork']['MVHR_location']
+                    duct_perimeter = data['ductwork']['duct_perimeter_mm'] / units.mm_per_m
+                    internal_diameter = None
+                    external_diameter = None
                 else:
                     sys.exit("Duct shape not valid")
 
                 ductwork = Ductwork(
-                    cross_section_shape,
-                    duct_perimeter_mm,
-                    internal_diameter_mm,
-                    external_diameter_mm,
-                    length_in,
-                    length_out,
-                    insulation_thermal_conductivity,
-                    insulation_thickness_mm,
-                    reflective,
-                    MVHR_location
+                    data['ductwork']['cross_section_shape'],
+                    duct_perimeter,
+                    internal_diameter,
+                    external_diameter,
+                    data['ductwork']['length_in'],
+                    data['ductwork']['length_out'],
+                    data['ductwork']['insulation_thermal_conductivity'],
+                    data['ductwork']['insulation_thickness_mm'] / units.mm_per_m,
+                    data['ductwork']['reflective'],
+                    data['ductwork']['MVHR_location']
                     )
             elif ventilation_element_type == 'NatVent':
                 ventilation_element = NaturalVentilation(
