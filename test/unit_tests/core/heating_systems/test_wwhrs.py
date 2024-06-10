@@ -40,16 +40,13 @@ class TestWWHRS_InstantaneousSystemB(unittest.TestCase):
         self.assertAlmostEqual(self.wwhrsb.return_temperature(temp_target = 35.0,
                                                               flowrate_waste_water = 8.0, 
                                                               flowrate_cold_water = 8.0),
-                                21.6557,
-                                3
-                                )
+                                21.6557)
         
     def test_get_efficiency_from_flowrate(self):
         ''' Check the interpolated efficiency from the flowrate of waste water'''
         
         self.assertAlmostEqual(self.wwhrsb.get_efficiency_from_flowrate(flowrate = 5.0),
-                               44.8,
-                               3)
+                               44.8)
 
 class TestWWHRS_InstantaneousSystemC(unittest.TestCase):
 
@@ -75,16 +72,13 @@ class TestWWHRS_InstantaneousSystemC(unittest.TestCase):
         self.assertAlmostEqual(self.wwhrsc.return_temperature(temp_target = 35.0,
                                                               flowrate_waste_water = 8.0, 
                                                               flowrate_cold_water = 8.0),
-                                21.7298,
-                                3
-                                )
+                                21.729835)
         
     def test_get_efficiency_from_flowrate(self):
         ''' Check the interpolated efficiency from the flowrate of waste water'''
         
         self.assertAlmostEqual(self.wwhrsc.get_efficiency_from_flowrate(flowrate = 7.0),
-                               39.1,
-                               3)
+                               39.1)
         
 
 class TestWWHRS_InstantaneousSystemA(unittest.TestCase):
@@ -111,13 +105,10 @@ class TestWWHRS_InstantaneousSystemA(unittest.TestCase):
         self.assertAlmostEqual(self.wwhrsa.return_temperature(temp_target = 35.0,
                                                               flowrate_waste_water = 8.0, 
                                                               flowrate_cold_water = 8.0),
-                                21.7298,
-                                3
-                                )
+                               21.729835)
         
     def test_get_efficiency_from_flowrate(self):
         ''' Check the interpolated efficiency from the flowrate of waste water'''
         
         self.assertAlmostEqual(self.wwhrsa.get_efficiency_from_flowrate(flowrate = 7.0),
-                               39.1,
-                               3)
+                               39.1)
