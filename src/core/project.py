@@ -363,7 +363,7 @@ class Project:
 
             if building_element_type == 'BuildingElementOpaque':
 
-                if data['pitch'] < BuildingElement._BuildingElement__PITCH_LIMIT_HORIZ_CEILING:
+                if data['pitch'] < BuildingElementOpaque._PITCH_LIMIT_HORIZ_CEILING:
                     is_unheated_pitched_roof = data['is_unheated_pitched_roof']
                 else:
                     is_unheated_pitched_roof = False
