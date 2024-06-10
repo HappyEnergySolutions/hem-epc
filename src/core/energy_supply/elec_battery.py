@@ -158,11 +158,7 @@ class ElectricBattery:
         Arguments:
         state_of_charge -- the current state of charge (0 - 100) of the battery
         """
-        # If state_of_charge is below 70, the charge rate efficiency is 100%
-        if state_of_charge <= 0.7:
-            charge_factor_for_soc = 1
-        else:
-            charge_factor_for_soc = self.__charge_rate_soc_equ(state_of_charge)
+        charge_factor_for_soc = self.__charge_rate_soc_equ(state_of_charge)
 
         max_charge = self.__maximum_charge_rate * charge_factor_for_soc * self.__simulation_time.timestep()
 
@@ -174,11 +170,7 @@ class ElectricBattery:
         state_of_charge -- the current state of charge (0 - 100) of the battery
         """
 
-        # If state_of_charge is above 50, the discharge rate efficiency is 100%
-        if state_of_charge >= 0.5:
-            discharge_factor_for_soc = 1
-        else:
-            discharge_factor_for_soc = self.__discharge_rate_soc_equ(state_of_charge)
+        discharge_factor_for_soc = self.__discharge_rate_soc_equ(state_of_charge)
 
         max_discharge = \
             (self.__maximum_discharge_rate * discharge_factor_for_soc * self.__simulation_time.timestep()) * -1
