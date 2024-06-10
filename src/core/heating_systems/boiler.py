@@ -240,28 +240,34 @@ class BoilerServiceWaterRegular(BoilerService):
     def __init__(self,
                  boiler,
                  service_name,
-                 temp_hot_water,
                  cold_feed,
                  simulation_time,
-                 control=None,
+                 controlmin=None,
+                 controlmax=None,
                 ):
         """ Construct a BoilerServiceWaterRegular object
 
         Arguments:
         boiler       -- reference to the Boiler object providing the service
         service_name -- name of the service demanding energy from the boiler_data
-        temp_hot_water -- temperature of the hot water to be provided, in deg C
         cold_feed -- reference to ColdWaterSource object
         simulation_time -- reference to SimulationTime object
-        control -- reference to a control object which must implement is_on() func
+        controlmin            -- reference to a control object which must select current
+                                the minimum timestep temperature
+        controlmax            -- reference to a control object which must select current
+                                the maximum timestep temperature
         """
-        super().__init__(boiler, service_name, control)
+        super().__init__(boiler, service_name, controlmin)
         
-        self.__temp_hot_water = temp_hot_water
         self.__cold_feed = cold_feed
         self.__service_name = service_name
         self.__simulation_time = simulation_time
+        self.__controlmin = controlmin
+        self.__controlmax = controlmax
+        self.__temp_hot_water = self.__controlmax.setpnt()
 
+    def temp_setpnt(self):
+        return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
     def demand_energy(
             self,
@@ -471,28 +477,30 @@ class Boiler:
     def create_service_hot_water_regular(
             self,
             service_name,
-            temp_hot_water,
             cold_feed,
-            control=None,
+            controlmin=None,
+            controlmax=None,
             ):
             """ Return a BoilerServiceWaterRegular object and create an EnergySupplyConnection for it
 
             Arguments:
             service_name -- name of the service demanding energy from the boiler
-            temp_hot_water -- temperature of the hot water to be provided, in deg C
             temp_limit_upper -- upper operating limit for temperature, in deg C
             cold_feed -- reference to ColdWaterSource object
-            control -- reference to a control object which must implement is_on() func
+            controlmin      -- reference to a control object which must select current
+                            the minimum timestep temperature
+            controlmax      -- reference to a control object which must select current
+                            the maximum timestep temperature
             """
             
             self.__create_service_connection(service_name)
-            return BoilerServiceWaterRegular(
+            return  (
                 self,
                 service_name,
-                temp_hot_water,
                 cold_feed,
                 self.__simulation_time,
-                control,
+                controlmin,
+                controlmax,
                 )
 
     def create_service_space_heating(

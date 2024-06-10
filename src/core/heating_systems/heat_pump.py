@@ -872,10 +872,10 @@ class HeatPumpServiceWater(HeatPumpService):
             self,
             heat_pump,
             service_name,
-            temp_hot_water,
             temp_limit_upper,
             cold_feed,
-            control=None,
+            controlmin=None,
+            controlmax=None,
             boiler_service_water_regular=None,
             ):
         """ Construct a BoilerServiceWater object
@@ -883,20 +883,25 @@ class HeatPumpServiceWater(HeatPumpService):
         Arguments:
         heat_pump -- reference to the HeatPump object providing the service
         service_name -- name of the service demanding energy from the heat pump
-        temp_hot_water -- temperature of the hot water to be provided, in deg C
         temp_limit_upper -- upper operating limit for temperature, in deg C
         cold_feed -- reference to ColdWaterSource object
-        control -- reference to a control object which must implement is_on() func
+        controlmin            -- reference to a control object which must select current
+                                the minimum timestep temperature
+        controlmax            -- reference to a control object which must select current
+                                the maximum timestep temperature
         boiler_service_water_regular -- reference to the BoilerServiceWaterRegular
             object that is backing up or supplementing the heat pump service
         """
-        super().__init__(heat_pump, service_name, control)
+        super().__init__(heat_pump, service_name, controlmin)
 
-        self.__temp_hot_water = Celcius2Kelvin(temp_hot_water)
-        # TODO Should temp_return_feed be calculated per timestep?
+        self.__controlmin = controlmin
+        self.__controlmax = controlmax
         self.__temp_limit_upper = Celcius2Kelvin(temp_limit_upper)
         self.__cold_feed = cold_feed
         self.__hybrid_boiler_service = boiler_service_water_regular
+
+    def temp_setpnt(self):
+        return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
     def energy_output_max(self, temp_return):
         """ Calculate the maximum energy output of the HP, accounting for time
@@ -906,8 +911,10 @@ class HeatPumpServiceWater(HeatPumpService):
         if not self.is_on():
             return 0.0
 
+        temp_hot_water = Celcius2Kelvin(self.__controlmax.setpnt())
+
         return self._HeatPumpService__hp._HeatPump__energy_output_max(
-            self.__temp_hot_water,
+            temp_hot_water,
             temp_return_K,
             self.__hybrid_boiler_service,
             )
@@ -921,11 +928,13 @@ class HeatPumpServiceWater(HeatPumpService):
         if not service_on:
             energy_demand = 0.0
 
+        temp_hot_water = Celcius2Kelvin(self.__controlmax.setpnt())
+
         return self._HeatPumpService__hp._HeatPump__demand_energy(
             self._HeatPumpService__service_name,
             ServiceType.WATER,
             energy_demand,
-            self.__temp_hot_water,
+            temp_hot_water,
             temp_return_K,
             self.__temp_limit_upper,
             self.__TIME_CONSTANT_WATER,
@@ -1425,28 +1434,30 @@ class HeatPump:
     def create_service_hot_water(
             self,
             service_name,
-            temp_hot_water,
             temp_limit_upper,
             cold_feed,
-            control=None,
+            controlmin=None,
+            controlmax=None
             ):
         """ Return a HeatPumpServiceWater object and create an EnergySupplyConnection for it
 
         Arguments:
         service_name -- name of the service demanding energy from the boiler
-        temp_hot_water -- temperature of the hot water to be provided, in deg C
         temp_limit_upper -- upper operating limit for temperature, in deg C
         cold_feed -- reference to ColdWaterSource object
-        control -- reference to a control object which must implement is_on() func
+        controlmin            -- reference to a control object which must select current
+                                the minimum timestep temperature
+        controlmax            -- reference to a control object which must select current
+                                the maximum timestep temperature
         """
         self.__create_service_connection(service_name)
 
         if self.__boiler is not None:
             boiler_service = self.__boiler.create_service_hot_water_regular(
                 service_name,
-                temp_hot_water,
                 cold_feed,
-                control
+                controlmin,
+                controlmax
                 )
         else:
             boiler_service = None
@@ -1454,10 +1465,10 @@ class HeatPump:
         return HeatPumpServiceWater(
             self,
             service_name,
-            temp_hot_water,
             temp_limit_upper,
             cold_feed,
-            control,
+            controlmin,
+            controlmax,
             boiler_service,
             )
 
@@ -2563,7 +2574,8 @@ class HeatPump_HWOnly:
             vol_daily_average,
             energy_supply_conn,
             simulation_time,
-            control=None,
+            controlmin=None,
+            controlmax=None,
             ):
         """ Construct a HeatPump_HWOnly object
 
@@ -2585,13 +2597,17 @@ class HeatPump_HWOnly:
         vol_daily_average -- annual average hot water use for the dwelling, in litres / day
         energy_supply_conn -- reference to EnergySupplyConnection object
         simulation_time -- reference to SimulationTime object
-        control -- reference to a control object which must implement is_on() func
+        controlmin            -- reference to a control object which must select current
+                                the minimum timestep temperature
+        controlmax            -- reference to a control object which must select current
+                                the maximum timestep temperature
         """
 
         self.__pwr = power_max
         self.__energy_supply_conn = energy_supply_conn
         self.__simulation_time = simulation_time
-        self.__control = control
+        self.__controlmin = controlmin
+        self.__controlmax = controlmax
 
         def init_efficiency_tapping_profile(
                 cop_dhw,
@@ -2648,6 +2664,9 @@ class HeatPump_HWOnly:
             return eff
 
         self.__efficiency = init_efficiency()
+
+    def temp_setpnt(self):
+        return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
     def demand_energy(self, energy_demand, temp_return):
         """ Demand energy (in kWh) from the heat pump """

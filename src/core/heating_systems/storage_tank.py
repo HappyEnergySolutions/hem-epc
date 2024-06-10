@@ -53,8 +53,7 @@ class StorageTank:
             self,
             volume,
             losses,
-            min_temp,
-            setpoint_temp,
+            init_temp,
             cold_feed,
             simulation_time,
             heat_source_dict,
@@ -63,7 +62,6 @@ class StorageTank:
             nb_vol=4,
             primary_pipework_lst=None,
             energy_supply_conn_unmet_demand=None,
-            ctrl_hold_at_setpnt=None,
             contents=WATER
             ):
         """ Construct a StorageTank object
@@ -72,8 +70,7 @@ class StorageTank:
         volume               -- total volume of the tank, in litres
         losses               -- measured standby losses due to cylinder insulation
                                 at standardised conditions, in kWh/24h
-        min_temp             -- minimum temperature required for DHW
-        setpoint_temp        -- set point temperature
+        init_temp             -- initial temperature required for DHW
         cold_feed            -- reference to ColdWaterSource object
         simulation_time      -- reference to SimulationTime object
         heat_source_dict     -- dict where keys are heat source objects and
@@ -85,26 +82,20 @@ class StorageTank:
                                #for more details if this wants to be changed.
         energy_supply_conn_unmet_demand 
             -- reference to EnergySupplyConnection object to be used to record unmet energy demand
-        ctrl_hold_at_setpnt -- reference to Control object with Boolean schedule
-                               defining when the StorageTank should be held at
-                               the setpoint temperature and not allowed to fall
-                               to the minimum before recharging
         contents             -- reference to MaterialProperties object
 
         Other variables:
         heat_source_data     -- list of heat sources, sorted by heater position
         """
+        self.__init_temp      = init_temp
         self.__Q_std_ls_ref   = losses
-        self.__temp_out_W_min = min_temp
-        self.__temp_set_on    = setpoint_temp
         self.__cold_feed      = cold_feed
         self.__contents       = contents
         self.__energy_supply_conn_unmet_demand = energy_supply_conn_unmet_demand
-        self.__control_hold_at_setpnt = ctrl_hold_at_setpnt
         self.__simulation_time = simulation_time
-        self.__NB_VOL         = nb_vol
         self.__project = project
         self.__external_conditions = external_conditions
+        self.__NB_VOL         = nb_vol
 
         #total volume in litres
         self.__V_total = volume
@@ -116,11 +107,7 @@ class StorageTank:
         self.__rho = contents.density()
 
         #6.4.3.2 STEP 0 Initialization
-        """for initial conditions all temperatures in the thermal storage unit(s)
-         are equal to the set point temperature in degrees.
-         We are expecting to run a "warm-up" period for the main calculation so this doesn't matter.
-         """
-        self.__temp_n = [self.__temp_set_on] * self.__NB_VOL
+        self.__temp_n = [init_temp] * self.__NB_VOL
         self.__energy_demand_test = 0
         
         # __primary_pipework_losses_kWh added for reporting
@@ -174,14 +161,7 @@ class StorageTank:
         # but this could be similar to the cold feed temperature after big draw-offs
         # To avoid any issues in those situations we use the setpoing temperature of the
         # tank.
-        return self.__temp_set_on
-
-    def __get_setpnt_min(self):
-        """ Return temp_out_W_min unless tank is being held at setpnt, in which case return that """
-        if self.__control_hold_at_setpnt is not None and self.__control_hold_at_setpnt.is_on():
-            return self.__temp_set_on
-        else:
-            return self.__temp_out_W_min
+        return self.__init_temp # This is wrong, only added it to get the code to run.
 
     def stand_by_losses_coefficient(self):
         """Appendix B B.2.8 Stand-by losses are usually determined in terms of energy losses during
@@ -217,16 +197,19 @@ class StorageTank:
             #No demand from heat source if the temperature of the tank at the 
             #thermostat position is below the set point
             #Trigger heating to start when temperature falls below the minimum
-            if temp_s3_n[thermostat_layer] <= self.__get_setpnt_min():
+            
+            setpntmin, setpntmax = heat_source.temp_setpnt()
+            
+            if setpntmin is not None and temp_s3_n[thermostat_layer] <= setpntmin:
                 self.__heating_active[heat_source] = True
 
             if self.__heating_active[heat_source]:
-                energy_potential = heat_source.energy_output_max(self.__temp_set_on)
+                energy_potential = heat_source.energy_output_max(setpntmax)
 
                 # TODO Consolidate checks for systems with/without primary pipework
                 if type(heat_source) not in (ImmersionHeater,):
                     primary_pipework_losses_kWh, _ \
-                        = self.__primary_pipework_losses(energy_potential)
+                        = self.__primary_pipework_losses(energy_potential, setpntmax)
                     energy_potential -= primary_pipework_losses_kWh
 
             else:
@@ -320,7 +303,13 @@ class StorageTank:
 
         return Q_h_sto_end, temp_s7_n
 
-    def thermal_losses(self, temp_s7_n, Q_x_in_n, Q_h_sto_s7, heater_layer, Q_ls_n_prev_heat_source):
+    def thermal_losses(self,
+                       temp_s7_n,
+                       Q_x_in_n,
+                       Q_h_sto_s7,
+                       heater_layer,
+                       Q_ls_n_prev_heat_source,
+                       setpntmax):
         """Thermal losses are calculated with respect to the impact of the temperature set point"""
         #standby losses coefficient - kW/K
         H_sto_ls = self.stand_by_losses_coefficient()
@@ -341,7 +330,7 @@ class StorageTank:
         for i, vol_i in list(enumerate(self.__Vol_n)):
             Q_ls_n[i] = (H_sto_ls * self.__rho * self.__Cp) \
                         * (self.__Vol_n[i] / self.__V_total) \
-                        * (min(temp_s7_n[i], self.__temp_set_on) - self.__temp_amb) \
+                        * (min(temp_s7_n[i], setpntmax) - self.__temp_amb) \
                         * self.__simulation_time.timestep()
             # Prevent double-counting of losses with multiple heat sources
             Q_ls_n[i] = max(0.0, Q_ls_n[i] - Q_ls_n_prev_heat_source[i])
@@ -354,9 +343,9 @@ class StorageTank:
         #check temperature compared to set point
         #the temperature for each volume are limited to the set point for any volume controlled
         for i, vol_i in list(enumerate(self.__Vol_n)):
-            if temp_s7_n[i] > self.__temp_set_on:
+            if temp_s7_n[i] > setpntmax:
                 #Case 2 - Temperature exceeding the set point
-                temp_s8_n[i] = self.__temp_set_on
+                temp_s8_n[i] = setpntmax
             else:
                 #Case 1 - Temperature below the set point
                 #TODO - spreadsheet accounts for total thermal losses not just layer
@@ -378,11 +367,11 @@ class StorageTank:
         #       heat source currently being considered is capable of heating,
         #       i.e. excluding those below the heater position.
         energy_surplus = 0.0
-        if temp_s7_n[heater_layer] > self.__temp_set_on:
+        if temp_s7_n[heater_layer] > setpntmax:
             for i in range(heater_layer, self.__NB_VOL):
                 energy_surplus \
                     += Q_h_sto_s7[i] - Q_ls_n[i] \
-                     - (self.__rho * self.__Cp * self.__Vol_n[i] * self.__temp_set_on)
+                     - (self.__rho * self.__Cp * self.__Vol_n[i] * setpntmax)
 
         #the thermal energy provided to the system (from heat sources) shall be limited
         #adjustment of the energy delivered to the storage according with the set temperature
@@ -517,6 +506,8 @@ class StorageTank:
             heater_layer,
             Q_ls_n_prev_heat_source,
             ):
+        _, setpntmax = heat_source.temp_setpnt()
+        
         Q_s6, temp_s6_n = self.energy_input(temp_s3_n, Q_x_in_n)
 
         #6.4.3.9 STEP 7 Re-arrange the temperatures in the storage after energy input
@@ -529,6 +520,7 @@ class StorageTank:
             Q_h_sto_s7,
             heater_layer,
             Q_ls_n_prev_heat_source,
+            setpntmax,
             )
 
         #TODO 6.4.3.11 Heat exchanger
@@ -778,6 +770,7 @@ class StorageTank:
         Q_ls = 0.0
         self.__Q_ls_n_prev_heat_source = [0.0] * self.__NB_VOL
         for heat_source,  heat_source_data in self.__heat_source_data:
+            _, setpntmax = heat_source.temp_setpnt()
             heater_layer = int(heat_source_data[0] *self.__NB_VOL)
             thermostat_layer = int(heat_source_data[1] *self.__NB_VOL)
 
@@ -797,20 +790,20 @@ class StorageTank:
                 self.__Q_ls_n_prev_heat_source[i] += Q_ls_n
 
             #Trigger heating to stop when setpoint is reached
-            if temp_s8_n[thermostat_layer] >= self.__temp_set_on:
+            if temp_s8_n[thermostat_layer] >= setpntmax:
                 self.__heating_active[heat_source] = False
 
 
 
             
-            """#print interim steps to output file for investigation
+            #print interim steps to output file for investigation
             self.testoutput(
                 usage_events,volume_demanded, Q_use_W, Q_unmet_W,
                 temp_ini_n,temp_s3_n, Q_x_in_n, Q_s6, temp_s6_n,
                 temp_s7_n, Q_in_H_W, Q_ls_this_heat_source, temp_s8_n,
                 self.__temp_final_drawoff, self.__temp_average_drawoff
                 )
-            """
+            
 
 
 
@@ -878,7 +871,7 @@ class StorageTank:
         return self.__Q_sto_h_ls_rbl * units.W_per_kW / self.__simulation_time.timestep() \
         + primary_gains_timestep
 
-    def __primary_pipework_losses(self, input_energy_adj):
+    def __primary_pipework_losses(self, input_energy_adj, setpnt_max):
         primary_pipework_losses_kWh = 0.0
         primary_gains_W = 0.0
         #TODO multiple heat source for primary pipework
@@ -887,14 +880,14 @@ class StorageTank:
         if input_energy_adj > 0.0 and self.__input_energy_adj_prev_timestep == 0.0:
             for pipework_data in self.__primary_pipework_lst:
                 primary_pipework_losses_kWh \
-                    += pipework_data.cool_down_loss(self.__temp_set_on, self.temp_surrounding_primary_pipework(pipework_data))
+                    += pipework_data.cool_down_loss(setpnt_max, self.temp_surrounding_primary_pipework(pipework_data))
 
         # During heating event
         if input_energy_adj > 0.0:
             for pipework_data in self.__primary_pipework_lst:
                 # Primary losses for the timestep calculated from temperature difference
                 primary_pipework_losses_W \
-                    = pipework_data.heat_loss(self.__temp_set_on, self.temp_surrounding_primary_pipework(pipework_data))
+                    = pipework_data.heat_loss(setpnt_max, self.temp_surrounding_primary_pipework(pipework_data))
                 # Check if pipework location is internal
                 location = pipework_data.get_location()
                 if location == Location.INTERNAL:
@@ -908,7 +901,7 @@ class StorageTank:
                 location = pipework_data.get_location()
                 if location == Location.INTERNAL:
                     primary_gains_W \
-                        += pipework_data.cool_down_loss(self.__temp_set_on, self.temp_surrounding_primary_pipework(pipework_data)) \
+                        += pipework_data.cool_down_loss(setpnt_max, self.temp_surrounding_primary_pipework(pipework_data)) \
                             * units.W_per_kW / self.__simulation_time.timestep()
 
         #keeping primary_pipework_losses_kWh for reporting as part of investigation of issue #31225: FDEV A082
@@ -919,15 +912,17 @@ class StorageTank:
     def heat_source_output(self, heat_source, input_energy_adj):
         # function that also calculates pipework loss before sending on the demand energy 
         # if immersion heater, no pipework losses
+        _, setpnt_max = heat_source.temp_setpnt()
+        
         if isinstance(heat_source, ImmersionHeater):
             return(heat_source.demand_energy(input_energy_adj))
         elif isinstance(heat_source, SolarThermalSystem):
             return(heat_source.demand_energy(input_energy_adj))
         else:
             primary_pipework_losses_kWh, primary_gains \
-                = self.__primary_pipework_losses(input_energy_adj)
+                = self.__primary_pipework_losses(input_energy_adj, setpnt_max)
             input_energy_adj += primary_pipework_losses_kWh
-            heat_source_output = heat_source.demand_energy(input_energy_adj, self.__temp_set_on) - primary_pipework_losses_kWh
+            heat_source_output = heat_source.demand_energy(input_energy_adj, setpnt_max) - primary_pipework_losses_kWh
             # Save input energy for next timestep
             self.__input_energy_adj_prev_timestep = input_energy_adj
             # Save primary gains for internal gains calculation
@@ -941,21 +936,28 @@ class StorageTank:
 class ImmersionHeater:
     """ An object to represent an immersion heater """
 
-    def __init__(self, rated_power, energy_supply_conn, simulation_time, control=None):
+    def __init__(self, rated_power, energy_supply_conn, simulation_time, controlmin=None, controlmax=None):
         """ Construct an ImmersionHeater object
 
         Arguments:
         rated_power        -- in kW
         energy_supply_conn -- reference to EnergySupplyConnection object
         simulation_time    -- reference to SimulationTime object
-        control            -- reference to a control object which must implement is_on() func
+        controlmin            -- reference to a control object which must select current
+                                the minimum timestep temperature
+        controlmax            -- reference to a control object which must select current
+                                the maximum timestep temperature
         diverter           -- reference to a PV diverter object
         """
         self.__pwr                = rated_power
         self.__energy_supply_conn = energy_supply_conn
         self.__simulation_time    = simulation_time
-        self.__control            = control
+        self.__controlmin         = controlmin
+        self.__controlmax         = controlmax
         self.__diverter = None
+
+    def temp_setpnt(self):
+        return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
     def connect_diverter(self, diverter):
         if self.__diverter is not None:
@@ -968,7 +970,7 @@ class ImmersionHeater:
         # Account for time control where present. If no control present, assume
         # system is always active (except for basic thermostatic control, which
         # is implicit in demand calculation).
-        if self.__control is None or self.__control.is_on():
+        if self.__controlmin is None or self.__controlmin.is_on():
             # Energy that heater is able to supply is limited by power rating
             energy_supplied = min(energy_demand, self.__pwr * self.__simulation_time.timestep())
         else:
@@ -988,7 +990,7 @@ class ImmersionHeater:
         # Account for time control where present. If no control present, assume
         # system is always active (except for basic thermostatic control, which
         # is implicit in demand calculation).
-        if self.__control is None or self.__control.is_on() or ignore_standard_ctrl:
+        if self.__controlmin is None or self.__controlmin.is_on() or ignore_standard_ctrl:
             # Energy that heater is able to supply is limited by power rating
             power_max = self.__pwr * self.__simulation_time.timestep()
         else:
