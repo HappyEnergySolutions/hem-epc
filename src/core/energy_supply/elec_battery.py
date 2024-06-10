@@ -47,23 +47,37 @@ class ElectricBattery:
         # Calculate max capacity based on battery original capacity * state of health
         self.__max_capacity = self.__capacity * self.__state_of_health
     
-    # Equation for charge ratio as function of state of charge (used for calculating the maximum charge rate)
+    # Equation for discharge ratio as function of state of charge (used for calculating the maximum discharge rate)
+    # We included this as a function in anticipation to the dependency between the charge/discharge rate with the
+    # state of charge. Having considered the evidence available, we don't think we have solid enough basis to 
+    # propose an equation to model this dependency yet.
+    # TODO Revisit available research to improve charge/discharge rate dependency with state of charge
+    #      Consider paper "Joint State of Charge (SOC) and State of Health (SOH) Estimation for Lithium-Ion Batteries
+    #      Packs of Electric Vehicles. Principal Author: Panpan Hu  
     def __charge_rate_soc_equ(self, x): 
-        return -1/90 * x**2 + 25/18 * x + 515/9
+        return 100
 
     # Equation for discharge ratio as function of state of charge (used for calculating the maximum discharge rate)
+    # We included this as a function in anticipation to the dependency between the charge/discharge rate with the
+    # state of charge. Having considered the evidence available, we don't think we have solid enough basis to 
+    # propose an equation to model this dependency yet.
+    # TODO Revisit available research to improve charge/discharge rate dependency with state of charge
+    #      Consider paper "Joint State of Charge (SOC) and State of Health (SOH) Estimation for Lithium-Ion Batteries
+    #      Packs of Electric Vehicles. Principal Author: Panpan Hu  
     def __discharge_rate_soc_equ(self, x): 
-        return -2/300 * x ** 2 + 19/30 * x + 85
+        return 100
 
     # Equation for battery capacity as function of external air temperature (only used if battery is outside)
-    # Based on chat GPT response suggesting 100% at 15°C and 50% at 0°C, and assuming linear change between and below 0°.
+    # Based on online references suggesting 100% at 15°C and 50% at 0°C, and assuming linear change between and below 0°.
     # No scientific papers clearly stated this however, so this is a weak area in terms of research found - seek to improve in future.
+    # TODO Revisit available research to improve capacity temperature dependency 
     def __capacity_temp_equ(self, x): 
         return 1/30 * x + 0.5
 
     # Equation for battery state of health as function of battery age
     # Based on manufacturer guarantee of 60% remaining capacity after 10 years - i.e. 4% drop per year. 
     # Guaranteed performance is probably quite conservative. Seek to refine this in future. 
+    # TODO Seek less conservative source
     def __state_of_health_equ(self, x):
         return -0.04 * x + 1
     
