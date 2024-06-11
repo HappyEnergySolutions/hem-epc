@@ -117,10 +117,10 @@
 					"type": "HeatPump_HWOnly",
 					"power_max": 5.0,
 					"vol_hw_daily_average": 100.0,
-					"tank_vol_db": 100.0,
-					"heat_exchanger_surface_area_db": 1.5,
-					"standing_heat_loss_db": 1.05,
-					"in_use_factor": 0.6,
+					"tank_volume_declared": 100.0,
+					"heat_exchanger_surface_area_declared": 1.5,
+					"daily_losses_declared": 1.05,
+					"in_use_factor_mismatch": 0.6,
 					"test_data": {
 						"M": {
 							"cop_dhw": 2.5,

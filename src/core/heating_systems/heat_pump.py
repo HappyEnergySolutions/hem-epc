@@ -2562,13 +2562,13 @@ class HeatPump_HWOnly:
             power_max,
             test_data,
             vol_daily_average,
-            volume,
+            tank_volume,
             daily_losses,
             heat_exchanger_surface_area,
-            in_use_factor,
-            tank_vol_db,
-            heat_exchanger_surface_area_db,
-            standing_heat_loss_db,
+            in_use_factor_mismatch,
+            tank_volume_declared,
+            heat_exchanger_surface_area_declared,
+            daily_losses_declared,
             energy_supply_conn,
             simulation_time,
             control=None,
@@ -2591,14 +2591,14 @@ class HeatPump_HWOnly:
                          EN 12897 or any equivalent standard. Vessel must be same
                          as that used during EN 16147 test
         vol_daily_average -- annual average hot water use for the dwelling, in litres / day
-        volume -- volume of tank in litres
+        tank_volume -- volume of tank in litres
         daily_losses --daily losses in kWh/day
         heat_exchanger_surface_area -- surface area of heat exchanger in m2 
-        in_use_factor -- in use factor to be applied to heat pump efficiency
-        tank_vol_db -- tank volume stored in the database in litres
-        heat_exchanger_surface_area_db 
+        in_use_factor_mismatch -- in use factor to be applied to heat pump efficiency
+        tank_volume_declared -- tank volume stored in the database in litres
+        heat_exchanger_surface_area_declared 
             -- surface area of heat exchanger stored in the database in m2
-        standing_heat_loss_db -- standing heat loss in kWh/day
+        daily_losses_declared -- standing heat loss in kWh/day
         energy_supply_conn -- reference to EnergySupplyConnection object
         simulation_time -- reference to SimulationTime object
         control -- reference to a control object which must implement is_on() func
@@ -2608,13 +2608,13 @@ class HeatPump_HWOnly:
         self.__energy_supply_conn = energy_supply_conn
         self.__simulation_time = simulation_time
         self.__control = control
-        self.__volume = volume
+        self.__tank_volume = tank_volume
         self.__daily_losses = daily_losses
         self.__heat_exchanger_surface_area = heat_exchanger_surface_area
-        self.__in_use_factor = in_use_factor
-        self.__tank_vol_db = tank_vol_db
-        self.__heat_exchanger_surface_area_db = heat_exchanger_surface_area_db
-        self.__standing_heat_loss_db = standing_heat_loss_db
+        self.__in_use_factor_mismatch = in_use_factor_mismatch
+        self.__tank_volume_declared = tank_volume_declared
+        self.__heat_exchanger_surface_area_declared = heat_exchanger_surface_area_declared
+        self.__daily_losses_declared = daily_losses_declared
 
         def init_efficiency_tapping_profile(
                 cop_dhw,
@@ -2670,23 +2670,23 @@ class HeatPump_HWOnly:
                 sys.exit('Unrecognised combination of tapping profiles in test data')
             return eff
 
-        def apply_in_use_factor():
+        def calc_in_use_factor():
             """
             Apply in use factor if entered tank characteristics
             do not meet criteria of data in database.
             """
-            if  self.__volume < self.__tank_vol_db or \
-                self.__heat_exchanger_surface_area < self.__heat_exchanger_surface_area_db or \
-                self.__daily_losses > self.__standing_heat_loss_db:
+            if  self.__tank_volume < self.__tank_volume_declared or \
+                self.__heat_exchanger_surface_area < self.__heat_exchanger_surface_area_declared or \
+                self.__daily_losses > self.__daily_losses_declared:
                 # heat pump does not meet criteria then in use factor applied
-                in_use_factor = self.__in_use_factor
+                in_use_factor_mismatch = self.__in_use_factor_mismatch
             else:
                 # no in use factor is applied
-                in_use_factor = 1.0
-            return in_use_factor
+                in_use_factor_mismatch = 1.0
+            return in_use_factor_mismatch
 
-        in_use_factor = apply_in_use_factor()
-        self.__efficiency = init_efficiency() * in_use_factor
+        in_use_factor_mismatch = calc_in_use_factor()
+        self.__efficiency = init_efficiency() * in_use_factor_mismatch
 
     def demand_energy(self, energy_demand, temp_return):
         """ Demand energy (in kWh) from the heat pump """
