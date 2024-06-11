@@ -56,6 +56,7 @@ class HeatFlowDirection(Enum):
     DOWNWARDS = auto()
 
 """
+
 The different variations for each of these are:
 - Heat transfer with internal environment:
     - Common
@@ -73,6 +74,23 @@ The different variations for each of these are:
     - Transmitted
     - Not exposed
     
+The different building element types are composed of the following combinations:
+- BuildingElementOpaque: Common, 5 nodes, Outside, Absorbed
+- BuildingElementTransparent: Common, 2 nodes, Outside, Transmitted
+- BuildingElementAdjacentZTC: Common, 5 nodes, Conditioned space, Not exposed
+- BuildingElementAdjacentZTU_Simple: Common, 5 nodes, Unconditioned space, Not exposed
+- BuildingElementGround: Common, 3+2 nodes, Ground, Not exposed
+
+BuildingElementTransparent also has the functions projected_height, mid_height and orientation, which I think are now 
+unused. If this is confirmed to be the case, then these can be deleted.
+
+BuildingElementGround has several alternative sets of inputs, depending on the floor_type input. The current class
+requires all of these inputs and ignores the ones that are not relevant. This class could arguably be split into 5
+different classes (one for each floor_type option) to avoid this. The alternative sets of inputs are for calculating
+self.__h_pi and self.__h_pe, which are ultimately used in the temp_ext function. Therefore, one way to handle this would
+be to have 5 different classes, calculate h_pi and h_pe, then feed these into the constructor of the "Ground" object
+under the category "Heat transfer with environment on other side of element".
+
 The relevant functions for each set of characteristics are:
 - Heat transfer with internal environment:
     - heat_flow_direction
@@ -95,48 +113,30 @@ The relevant functions for each set of characteristics are:
     - solar_gains
     - shading_factors_direct_diffuse
 
-The different building element types are composed of the following combinations:
-- BuildingElementOpaque: Common, 5 nodes, Outside, Absorbed
-- BuildingElementTransparent: Common, 2 nodes, Outside, Transmitted
-- BuildingElementAdjacentZTC: Common, 5 nodes, Conditioned space, Not exposed
-- BuildingElementAdjacentZTU_Simple: Common, 5 nodes, Unconditioned space, Not exposed
-- BuildingElementGround: Common, 3+2 nodes, Ground, Not exposed
-
-BuildingElementTransparent also has the functions projected_height, mid_height and orientation, which I think are now 
-unused. If this is confirmed to be the case, then these can be deleted.
-
-BuildingElementGround has several alternative sets of inputs, depending on the floor_type input. The current class
-requires all of these inputs and ignores the ones that are not relevant. This class could arguably be split into 5
-different classes (one for each floor_type option) to avoid this. The alternative sets of inputs are for calculating
-self.__h_pi and self.__h_pe, which are ultimately used in the temp_ext function. Therefore, one way to handle this would
-be to have 5 different classes, calculate h_pi and h_pe, then feed these into the constructor of the "Ground" object
-under the category "Heat transfer with environment on other side of element".
 """
 
-class HeatTransfer:
-    _H_CE = 20.0
-    _H_RI = 5.13
-    _H_RE = 4.14
-    _R_SE = 1.0 / (_H_CE + _H_RE)
-
+class HeatTransferInternal:
+    __H_CE = 20.0
+    __H_RI = 5.13
+    __H_RE = 4.14
+    __R_SE = 1.0 / (__H_CE + __H_RE)
+    
     # Values from BS EN ISO 13789:2017, Table 8: Conventional surface heat
     # transfer coefficients
-    _H_CI_UPWARDS = 5.0
-    _H_CI_HORIZONTAL = 2.5
-    _H_CI_DOWNWARDS = 0.7
+    __H_CI_UPWARDS = 5.0
+    __H_CI_HORIZONTAL = 2.5
+    __H_CI_DOWNWARDS = 0.7
 
     # Surface resistances of building elements, in m2 K / W
-    _R_SI_HORIZONTAL = 1.0 / (_H_RI + _H_CI_HORIZONTAL)
-    _R_SI_UPWARDS = 1.0 / (_H_RI + _H_CI_UPWARDS)
-    _R_SI_DOWNWARDS = 1.0 / (_H_RI + _H_CI_DOWNWARDS)
+    __R_SI_HORIZONTAL = 1.0 / (__H_RI + __H_CI_HORIZONTAL)
+    __R_SI_UPWARDS = 1.0 / (__H_RI + __H_CI_UPWARDS)
+    __R_SI_DOWNWARDS = 1.0 / (__H_RI + __H_CI_DOWNWARDS)
 
     # From BR 443: The values under "horizontal" apply to heat flow
     # directions +/- 30 degrees from horizontal plane.
     _PITCH_LIMIT_HORIZ_CEILING = 60.0
     _PITCH_LIMIT_HORIZ_FLOOR = 120.0
 
-
-class HeatTransferInternal(HeatTransfer):
     def heat_flow_direction(self, temp_int_air, temp_int_surface):
         """ Determine direction of heat flow for a surface """
         if self._pitch >= self._PITCH_LIMIT_HORIZ_CEILING \
@@ -161,11 +161,11 @@ class HeatTransferInternal(HeatTransfer):
         # TODO use is floor and is ceiling functions so determine R SI values
         if pitch >= cls._PITCH_LIMIT_HORIZ_CEILING \
         and pitch <= cls._PITCH_LIMIT_HORIZ_FLOOR:
-            return cls._R_SI_HORIZONTAL
+            return cls.__R_SI_HORIZONTAL
         elif pitch < cls._PITCH_LIMIT_HORIZ_CEILING:
-            return cls._R_SI_UPWARDS
+            return cls.__R_SI_UPWARDS
         elif pitch > cls._PITCH_LIMIT_HORIZ_FLOOR:
-            return cls._R_SI_DOWNWARDS
+            return cls.__R_SI_DOWNWARDS
         else:
             sys.exit('Pitch class not recognised')
 
@@ -176,22 +176,22 @@ class HeatTransferInternal(HeatTransfer):
     def h_ci(self, temp_int_air, temp_int_surface):
         """ Return internal convective heat transfer coefficient, in W / (m2.K) """
         if self.heat_flow_direction(temp_int_air, temp_int_surface) == HeatFlowDirection.HORIZONTAL:
-            return self._H_CI_HORIZONTAL
+            return self.__H_CI_HORIZONTAL
         elif self.heat_flow_direction(temp_int_air, temp_int_surface) == HeatFlowDirection.UPWARDS:
-            return self._H_CI_UPWARDS
+            return self.__H_CI_UPWARDS
         else:
-            return self._H_CI_DOWNWARDS
+            return self.__H_CI_DOWNWARDS
 
     def h_ri(self):
         """ Return internal radiative heat transfer coefficient, in W / (m2.K) """
-        return self._H_RI
+        return self.__H_RI
 
     @classmethod
     def convert_uvalue_to_resistance(cls, u_value, pitch):
         """ Convert U-value from input data to thermal resistance of construction only
         (not incl. surface resistances)
         """
-        return (1.0 / u_value) - cls.__r_si(pitch) - cls._R_SE
+        return (1.0 / u_value) - cls.__r_si(pitch) - cls.__R_SE
 
     @classmethod
     def pitch_class(cls, pitch):
@@ -213,7 +213,7 @@ class HeatTransferInternalCommon(HeatTransferInternal):
 class HeatTransferInternal2Nodes(HeatTransferInternal):
     pass
 
-class HeatTransferThrough(HeatTransfer):
+class HeatTransferThrough:
     def __init__(self,r_c,k_m):
         self._r_c = r_c
         self._k_m = k_m
@@ -310,21 +310,26 @@ class HeatTransferThrough3Plus2Nodes(HeatTransferThrough):
             sys.exit("Mass distribution class (" + str(mass_distribution_class) + ") not valid")
             # TODO Exit just the current case instead of whole program entirely?
 
-class HeatTransferOtherSide(HeatTransfer):
+class HeatTransferOtherSide:
+    __H_CE = 20.0
+    __H_RI = 5.13
+    __H_RE = 4.14
+    __R_SE = 1.0 / (__H_CE + __H_RE)
+
     @classmethod
     def r_se(self):
         """ Return external surface resistance, in m2 K / W """
-        return self._R_SE
+        return self.__R_SE
 
     @classmethod
     def h_ce(self):
         """ Return external convective heat transfer coefficient, in W / (m2.K) """
-        return self._H_CE
+        return self.__H_CE
 
     @classmethod
     def h_re(self):
         """ Return external radiative heat transfer coefficient, in W / (m2.K) """
-        return self._H_RE
+        return self.__H_RE
 
     def temp_ext(self):
         """ Return the temperature of the air on the other side of the building element """
@@ -339,15 +344,15 @@ class HeatTransferOtherSideGround(HeatTransferOtherSide):
         # Must be set before initialisation of base class, as these are referenced there
         # BS EN ISO 52016-1:2017 Table 14 validity interval h_ce 0 to 50
         self.__h_ce = 1.0 / r_vi  # in W/(m2.K)
-        self.__h_re = 0.0
 
     def h_ce(self):
         """ Return external convective heat transfer coefficient, in W / (m2.K) """
         return self.__h_ce
 
+    @classmethod
     def h_re(self):
         """ Return external radiative heat transfer coefficient, in W / (m2.K) """
-        return self.__h_re
+        return 0.0
 
 
 class HeatTransferOtherSideConditionedSpace(HeatTransferOtherSide):
@@ -492,10 +497,10 @@ class BuildingElement:
 
         self.therm_rad_to_sky = f_sky * self.h_re() * temp_diff_sky # TODO: h_re is only valid for HeatTransferOtherSide
 
-    @classmethod
-    def h_re(self):
-        # Breaks the OO inheritance model!
-        return HeatTransferOtherSide.h_re()
+    #@classmethod
+    #def h_re(self):
+    #    # Breaks the OO inheritance model!
+    #    return HeatTransferOtherSide.h_re()
 
     @classmethod
     def convert_uvalue_to_resistance(cls, u_value, pitch):
