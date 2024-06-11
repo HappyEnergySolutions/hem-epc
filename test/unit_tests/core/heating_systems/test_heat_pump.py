@@ -11,7 +11,6 @@ from unittest.mock import patch,MagicMock
 
 # Set path to include modules to be tested (must be before local imports)
 from unit_tests.common import test_setup
-from ctypes.wintypes import SERVICE_STATUS_HANDLE
 test_setup()
 
 # Local imports
@@ -1208,7 +1207,7 @@ class TestHeatPump(unittest.TestCase):
         # Check that the service name was added to __energy_supply_connections
         self.assertIn(self.service_name,
                       self.heat_pump._HeatPump__energy_supply_connections)
-        # Check system exist when connection is created with exiting service name
+        # Check system exit when connection is created with exiting service name
         with self.assertRaises(SystemExit):
             self.heat_pump._HeatPump__create_service_connection(self.service_name)
         
@@ -1405,6 +1404,7 @@ class TestHeatPump(unittest.TestCase):
         self.control  = None
         self.volume_heated = 250.0
         self.frac_convective = 0.9
+        # Check the system exit is raised when Sink type is not air
         with self.assertRaises(SystemExit): 
             self.heat_pump.create_service_space_heating_warm_air(
                                                         self.service_name,
@@ -1442,7 +1442,7 @@ class TestHeatPump(unittest.TestCase):
         self.energy_supply_conn_name_auxiliary = 'HeatPump_auxiliary: exhaust_source'
         throughput_exhaust_air = 101
         project = MagicMock()
-        project.temp_internal_air.return_value = 250                 
+        project.temp_internal_air.return_value = 20               
         self.heat_pump_exhaust = HeatPump(self.heat_dict_exhaust,
                                  self.energysupply,
                                  self.energy_supply_conn_name_auxiliary,
@@ -1450,7 +1450,7 @@ class TestHeatPump(unittest.TestCase):
                                  self.extcond,
                                  throughput_exhaust_air = throughput_exhaust_air,
                                  project = project)
-        self.assertAlmostEqual(self.heat_pump_exhaust._HeatPump__get_temp_source(), 368.15)
+        self.assertAlmostEqual(self.heat_pump_exhaust._HeatPump__get_temp_source(),  280.75)
         # Check with heat_network
         self.energy_supply_conn_name_auxiliary = 'HeatPump_auxiliary: heat_nw'
         self.heat_network = EnergySupply(simulation_time = self.simtime ,
@@ -1466,8 +1466,8 @@ class TestHeatPump(unittest.TestCase):
         
     def test_thermal_capacity_op_cond(self):
         # Check with source_type OutsideAir
-        self.assertAlmostEqual(self.heat_pump._HeatPump__thermal_capacity_op_cond(200.0,100.0),
-                                1.4929224315831857)
+        self.assertAlmostEqual(self.heat_pump._HeatPump__thermal_capacity_op_cond(290.0,260.0),
+                                8.607029286155587)
         
         # Check with ExhaustAirMixed
         self.energy_supply_conn_name_auxiliary = 'HeatPump_auxiliary: exhaust_source_capacity'
@@ -1480,14 +1480,14 @@ class TestHeatPump(unittest.TestCase):
                                  self.extcond,
                                  throughput_exhaust_air = throughput_exhaust_air,
                                  project = project)
-        self.assertAlmostEqual(self.heat_pump_exhaust._HeatPump__thermal_capacity_op_cond(50.0,30.0),
-                                2.579769961775747)
+        self.assertAlmostEqual(self.heat_pump_exhaust._HeatPump__thermal_capacity_op_cond(300.0,270.0),
+                                8.70672362099314)
         
         
     def test_backup_energy_output_max(self):
         # With TopUp backup control
-        temp_output = 100.0
-        temp_return_feed = 50.0 
+        temp_output =  300.0
+        temp_return_feed = 290.0 
         time_available = 1.0
         
         self.assertAlmostEqual(self.heat_pump._HeatPump__backup_energy_output_max(temp_output,
@@ -1537,8 +1537,8 @@ class TestHeatPump(unittest.TestCase):
         
     def test_energy_output_max(self):
         ''' Check the maximum energy output'''
-        temp_output = 100.0
-        temp_return_feed = 5.0         
+        temp_output = 300.0
+        temp_return_feed = 295.0         
         hybrid_boiler_service = BoilerServiceSpace(self,                                       
                                         service_name = 'boiler_service_space',
                                         control = MagicMock()
@@ -1550,7 +1550,7 @@ class TestHeatPump(unittest.TestCase):
                 self.assertAlmostEqual(self.heat_pump._HeatPump__energy_output_max(temp_output,
                                                                            temp_return_feed,
                                                                            hybrid_boiler_service),
-                [243.40575651735,250.15041108746397][t_idx])
+                [9.015028019161107,9.26483004027644][t_idx])
         
         
             
@@ -1571,7 +1571,7 @@ class TestHeatPump(unittest.TestCase):
                 self.assertAlmostEqual(self.heat_pump_exhaust._HeatPump__energy_output_max(temp_output,
                                                                             temp_return_feed,
                                                                             hybrid_boiler_service),
-                    [275.17121428604673, 279.69248907897673][t_idx])
+                    [10.191526455038767, 10.358981076999134][t_idx])
 
                 
     def test_cop_deg_coeff_op_cond(self):
@@ -1798,7 +1798,7 @@ class TestHeatPump(unittest.TestCase):
                                                     "eahp_mixed_ext_air_ratio": 0.62}                                                ]
                                    }
         project = MagicMock()
-        project.temp_internal_air.return_value = 250  
+        project.temp_internal_air.return_value = 20  
         self.energy_supply_conn_name_auxiliary = 'aux_outside_operating_limit'
         self.heat_pump_exhaust = HeatPump(self.heat_dict_exhaust,
                                 self.energysupply,
@@ -1813,7 +1813,7 @@ class TestHeatPump(unittest.TestCase):
     def test_inadequate_capacity(self):  
     
         energy_output_required = 5.0
-        thermal_capacity_op_cond = 320.0
+        thermal_capacity_op_cond = 5.0
         temp_output = 310.0
         time_available = 1.0
         temp_return_feed = 315.0
@@ -1828,7 +1828,7 @@ class TestHeatPump(unittest.TestCase):
            
 
     @patch.object(HeatPump, '_HeatPump__backup_heater_delay_time_elapsed', return_value=True)
-    @patch.object(HeatPump, '_HeatPump__backup_energy_output_max', return_value=1000)
+    @patch.object(HeatPump, '_HeatPump__backup_energy_output_max', return_value=5.0)
     def test_inadequate_capacity_topup(self, mock_backup_energy_output_max, 
                                        mock_backup_heater_delay_time_elapsed):
         ''' Function __inadequate_capacity can be tested with Mock as its function call  
@@ -1837,45 +1837,45 @@ class TestHeatPump(unittest.TestCase):
         
         self.heat_pump.__backup_ctrl = BackupCtrlType.TOPUP
         result = self.heat_pump._HeatPump__inadequate_capacity(
-            energy_output_required=200,
-            thermal_capacity_op_cond=150,
-            temp_output=70,
+            energy_output_required= 5.0,
+            thermal_capacity_op_cond= 1.0,
+            temp_output=343,
             time_available=2,
-            temp_return_feed=40,
+            temp_return_feed=313,
             hybrid_boiler_service=None
         )
         self.assertTrue(result)
         mock_backup_heater_delay_time_elapsed.assert_called_once()
-        mock_backup_energy_output_max.assert_called_once_with(70, 2, 40, None)
+        mock_backup_energy_output_max.assert_called_once_with(343, 2, 313, None)
 
     @patch.object(HeatPump, '_HeatPump__backup_heater_delay_time_elapsed', return_value=True)
-    @patch.object(HeatPump, '_HeatPump__backup_energy_output_max', return_value=1000)
+    @patch.object(HeatPump, '_HeatPump__backup_energy_output_max', return_value=5.0)
     def test_inadequate_capacity_substitute(self, mock_backup_energy_output_max,
                                              mock_backup_heater_delay_time_elapsed):
         self.heat_pump.__backup_ctrl = BackupCtrlType.SUBSTITUTE
         result = self.heat_pump._HeatPump__inadequate_capacity(
-            energy_output_required=200,
-            thermal_capacity_op_cond=100,
-            temp_output=70,
+            energy_output_required=5.0,
+            thermal_capacity_op_cond=1,
+            temp_output=343,
             time_available=2,
-            temp_return_feed=40,
+            temp_return_feed=313,
             hybrid_boiler_service=None
         )
         self.assertTrue(result)
         mock_backup_heater_delay_time_elapsed.assert_called_once()
-        mock_backup_energy_output_max.assert_called_once_with(70, 2, 40, None)
+        mock_backup_energy_output_max.assert_called_once_with(343, 2, 313, None)
 
     @patch.object(HeatPump, '_HeatPump__backup_heater_delay_time_elapsed', return_value=False)
-    @patch.object(HeatPump, '_HeatPump__backup_energy_output_max', return_value=1000)
+    @patch.object(HeatPump, '_HeatPump__backup_energy_output_max', return_value=5.0)
     def test_inadequate_capacity_no_delay_elapsed(self, mock_backup_energy_output_max,
                                                    mock_backup_heater_delay_time_elapsed):
         self.heat_pump.__backup_ctrl = BackupCtrlType.TOPUP
         result = self.heat_pump._HeatPump__inadequate_capacity(
-            energy_output_required=200,
-            thermal_capacity_op_cond=150,
-            temp_output=70,
+            energy_output_required=5.0,
+            thermal_capacity_op_cond=5.0,
+            temp_output=343,
             time_available=2,
-            temp_return_feed=40,
+            temp_return_feed=313,
             hybrid_boiler_service=None
         )
         self.assertFalse(result)
@@ -1883,21 +1883,21 @@ class TestHeatPump(unittest.TestCase):
         mock_backup_energy_output_max.assert_called_once()
 
     @patch.object(HeatPump, '_HeatPump__backup_heater_delay_time_elapsed', return_value=True)
-    @patch.object(HeatPump, '_HeatPump__backup_energy_output_max', return_value=50)
+    @patch.object(HeatPump, '_HeatPump__backup_energy_output_max', return_value=5.0)
     def test_inadequate_capacity_insufficient_backup(self, mock_backup_energy_output_max,
                                                       mock_backup_heater_delay_time_elapsed):
         self.heat_pump.__backup_ctrl = BackupCtrlType.SUBSTITUTE
         result = self.heat_pump._HeatPump__inadequate_capacity(
-            energy_output_required=200,
-            thermal_capacity_op_cond=100,
-            temp_output=70,
+            energy_output_required=5.0,
+            thermal_capacity_op_cond=5.0,
+            temp_output=343,
             time_available=2,
-            temp_return_feed=40,
+            temp_return_feed=313,
             hybrid_boiler_service=None
         )
-        self.assertTrue(result)
+        self.assertFalse(result)
         mock_backup_heater_delay_time_elapsed.assert_called_once()
-        mock_backup_energy_output_max.assert_called_once_with(70, 2, 40, None)
+        mock_backup_energy_output_max.assert_called_once_with(343, 2, 313, None)
         
     def test_is_heat_pump_cost_effective_equal_cost(self):
 
@@ -2576,7 +2576,7 @@ class TestHeatPump(unittest.TestCase):
                                                           temp_return_feed =330.0, # Kelvin
                                                           temp_limit_upper= 340.0, # Kelvin
                                                           time_constant_for_service = 1560,
-                                                          service_on = True, # bool - is service allowed to run?
+                                                          service_on = True, 
                                                           temp_spread_correction=1.0,
                                                           temp_used_for_scaling = None,
                                                           hybrid_boiler_service = None,
@@ -2588,7 +2588,39 @@ class TestHeatPump(unittest.TestCase):
         
         self.assertEqual(test_service_results, actual_service_results)
         
+        # Check demand_energy function is called
+        self.heat_pump._HeatPump__service_results = [
+            {'service_name': 'service1', 'energy_delivered_HP': 100, 'energy_input_HP': 30},
+            ]
+        self.heat_pump._HeatPump__energy_supply_HN_connections = {
+            'service1': MagicMock(),
+            }
+        self.heat_pump._HeatPump__extract_energy_from_source()
+        self.heat_pump._HeatPump__energy_supply_HN_connections['service1'].\
+            demand_energy.assert_called_once_with(100-30)
+        
     def test_timestep_end(self):
+        
+        # Call demand_energy function to record the state of variables
+        self.heat_pump._HeatPump__run_demand_energy_calc(service_name = 'service_demand_energy',
+                                                          service_type = 'ServiceType.WATER',
+                                                          energy_output_required = 1.0,
+                                                          temp_output = 330.0, # Kelvin
+                                                          temp_return_feed =330.0, # Kelvin
+                                                          temp_limit_upper= 340.0, # Kelvin
+                                                          time_constant_for_service = 1560,
+                                                          service_on = True, # bool - is service allowed to run?
+                                                          temp_spread_correction=1.0,
+                                                          temp_used_for_scaling = None,
+                                                          hybrid_boiler_service = None,
+                                                          boiler_eff = None,
+                                                          additional_time_unavailable=0.0,
+                                                          )
+        # self.assertAlmostEqual(self.heat_pump._HeatPump__time_running_continuous,
+        #                         2.0)
+        # self.assertAlmostEqual(self.heat_pump._HeatPump__total_time_running_current_timestep,
+        #                         1.0)
+        print(self.heat_pump._HeatPump__service_results)
         
         # Call the method under test
         self.heat_pump.timestep_end()
