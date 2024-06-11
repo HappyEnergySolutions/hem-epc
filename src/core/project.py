@@ -8,7 +8,6 @@ initialises the relevant objects in the core model.
 # Standard library imports
 import sys
 from math import ceil, floor
-import numpy as np
 
 # Local imports
 import core.units as units
@@ -671,20 +670,32 @@ class Project:
                     if mech_vents_name not in self.__space_heating_ductwork_dict:
                         self.__space_heating_ductwork_dict[mech_vents_name] = []
                     for ductwork_data in mech_vents_data["ductwork"]:
-                        self.__space_heating_ductwork_dict[mech_vents_name].append(
-                            Ductwork(
-                                ductwork_data['internal_diameter_mm'] / units.mm_per_m,
-                                ductwork_data['external_diameter_mm'] / units.mm_per_m,
-                                ductwork_data['length'],
-                                ductwork_data['insulation_thermal_conductivity'],
-                                ductwork_data['insulation_thickness_mm'] / units.mm_per_m,
-                                ductwork_data['reflective'],
-                                ductwork_data['duct_type'],
-                                mech_vents_data['mvhr_location'],
-                                mech_vents_data['mvhr_eff'],
-                                )
+                        if ductwork_data['cross_section_shape'] == 'circular':
+                            duct_perimeter = None
+                            internal_diameter = ductwork_data['internal_diameter_mm'] / units.mm_per_m
+                            external_diameter = ductwork_data['external_diameter_mm'] / units.mm_per_m
+                        elif ductwork_data['cross_section_shape'] == 'rectangular':
+                            duct_perimeter = ductwork_data['duct_perimeter_mm'] / units.mm_per_m
+                            internal_diameter = None
+                            external_diameter = None
+                        else:
+                            sys.exit("Duct shape not valid")
+
+                        ductwork = Ductwork(
+                            ductwork_data['cross_section_shape'],
+                            duct_perimeter,
+                            internal_diameter,
+                            external_diameter,
+                            ductwork_data['length'],
+                            ductwork_data['insulation_thermal_conductivity'],
+                            ductwork_data['insulation_thickness_mm'] / units.mm_per_m,
+                            ductwork_data['reflective'],
+                            ductwork_data['duct_type'],
+                            mech_vents_data['mvhr_location'],
+                            mech_vents_data['mvhr_eff'],
                             )
-                
+                        self.__space_heating_ductwork_dict[mech_vents_name].append(ductwork)
+
         combustion_appliances_dict = {}
         for combustion_appliances_name, combustion_appliances_data in proj_dict['InfiltrationVentilation']['CombustionAppliances'].items():
             combustion_appliances_dict[combustion_appliances_name] = CombustionAppliances(

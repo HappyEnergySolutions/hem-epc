@@ -207,10 +207,9 @@
 			"Control": "main__hw timer__converted_from_OnOffTimeControl"
 		}
 	},
-	
-		"General": {
-	    "storeys_in_building": 1,
-	    "build_type": "house"
+	"General": {
+		"storeys_in_building": 1,
+		"build_type": "house"
 	},
 	
 	"InfiltrationVentilation": {
@@ -249,6 +248,7 @@
 				"mvhr_location": "outside",
 				"ductwork": [
 					{
+						"cross_section_shape": "circular",
 						"internal_diameter_mm": 200,
 						"external_diameter_mm": 300,
 						"length": 10.0,
@@ -258,6 +258,7 @@
 						"duct_type": "supply"
 					},
 					{
+						"cross_section_shape": "circular",
 						"internal_diameter_mm": 200,
 						"external_diameter_mm": 300,
 						"length": 10.0,
@@ -267,6 +268,7 @@
 						"duct_type": "extract"
 					},
 					{
+						"cross_section_shape": "circular",
 						"internal_diameter_mm": 200,
 						"external_diameter_mm": 300,
 						"length": 10.0,
@@ -276,6 +278,7 @@
 						"duct_type": "intake"
 					},
 					{
+						"cross_section_shape": "circular",
 						"internal_diameter_mm": 200,
 						"external_diameter_mm": 300,
 						"length": 10.0,
