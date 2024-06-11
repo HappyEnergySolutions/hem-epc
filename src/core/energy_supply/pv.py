@@ -41,13 +41,12 @@ class PhotovoltaicSystem:
         'rear_surface_free': 0.87,
     }
 
-    # 'An annual performance increase of 5.8% was measured following installation of the module-level electronics'
-    # according to C. Deline et al, Shading Assessment of Photovoltaic Installations via Module-Level Monitoring
-    # Accessed at https://www.nrel.gov/docs/fy15osti/63765.pdf 
-    # A future improvement might be to calculate the correction for each time-step.
+    # Inverter efficiency as function of percentage shaded taken from
+    # Partial Shade Evaluation of Distributed Power Electronics for Photovoltaic Systems, Chris Deline et al.
+    # Figure 7, access at: https://www.nrel.gov/docs/fy12osti/54039.pdf    
     __inverter_efficiency_lookup = {
-        'string_inverter': 1 - 0.058,
-        'optimised_inverter': 1
+        'string_inverter': 1 - 0.058, # max( 0.37, 0.99-1.36 * direct_shaing_percent)
+        'optimised_inverter': 1 # max( 0.37, 1 - 0.67 * direct_shaing_percent)
     }
 
     def __init__(self, peak_power, ventilation_strategy, pitch, orientation,
