@@ -702,8 +702,8 @@ class TestHeatPumpTestData(unittest.TestCase):
                     msg="incorrect CoP at operating conditions (not air source) returned",
                     )
 
-    def test_capacity_op_cond_if_not_air_source(self):
-        """ Test that correct capacity at operating conditions (not air source) is returned """
+    def test_capacity_op_cond_var_flow_or_source_temp(self):
+        """ Test that correct capacity at operating conditions is returned """
         results = [
             9.26595980986965,
             8.18090909090909,
@@ -723,13 +723,13 @@ class TestHeatPumpTestData(unittest.TestCase):
             i += 1
             with self.subTest(i=i):
                 self.assertAlmostEqual(
-                    self.hp_testdata.capacity_op_cond_if_not_air_source(
+                    self.hp_testdata.capacity_op_cond_var_flow_or_source_temp(
                         temp_output,
                         temp_source,
                         mod_ctrl,
                         ),
                     results[i],
-                    msg="incorrect capacity at operating conditions (not air source) returned",
+                    msg="incorrect capacity at operating conditions returned",
                     )
 
     def test_temp_spread_correction(self):
