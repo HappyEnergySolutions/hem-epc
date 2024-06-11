@@ -362,6 +362,11 @@ class BufferTank:
             theoretical_hp_flow_temp = theoretical_hp_return_temp + deltaT_hp_to_buffer
         
             flow_temp_increase_due_to_buffer = max(0,theoretical_hp_flow_temp - buffer_flow_temp)
+            # TODO Consider circumstances where the flow rate on the hp-buffer loop exceed the flow rate in the 
+            #      buffer-emitter loop. We think in this circumstances the flow temperature would match rather than
+            #      the return temperature, changing the logic of the methodology.
+            #      This would happen in situation of very cold weather which exceed the design conditions for the 
+            #      buffer-emitters loop sizing/flow rate
 
             # If detailed results are to be output, save the results from the current timestep
             self.__service_results.append({
