@@ -26,6 +26,7 @@ class Test_BufferTank(unittest.TestCase):
 
     def test_buffer_loss(self):
         """ Test the buffer loss over the simulation time """
+        # emitters data needed to run buffer tank calculations
         emitters_data_for_buffer_tank = [
             {'temp_emitter_req': 42.13174056962889, 'power_req_from_buffer_tank': 5.946508651743687, 'design_flow_temp': 55, 'target_flow_temp': 48.54166666666667, 'temp_rm_prev': 22.503414923272768},
             {'temp_emitter_req': 39.15850036184071, 'power_req_from_buffer_tank': 4.999433319363087, 'design_flow_temp': 55, 'target_flow_temp': 48.54166666666667, 'temp_rm_prev': 22.629952417028925},
@@ -36,27 +37,7 @@ class Test_BufferTank(unittest.TestCase):
             {'temp_emitter_req': 38.05323632350841, 'power_req_from_buffer_tank': 1.7418693249553114, 'design_flow_temp': 55, 'target_flow_temp': 48.4375, 'temp_rm_prev': 22.434635318905773},
             {'temp_emitter_req': 34.94802876725388, 'power_req_from_buffer_tank': 0.8743255165644376, 'design_flow_temp': 55, 'target_flow_temp': 48.4375, 'temp_rm_prev': 22.736995736582873}
         ]
-
-        heat_loss_buffer_kWh = [
-                            0.015266475502721427, 
-                            0.012855537290409166, 
-                            0.022788416612854655, 
-                            0.02262927719017028, 
-                            0.02138713707392651, 
-                            0.014375377522710748, 
-                            0.012147800781357604, 
-                            0.00949747013496634 
-                            ]
-        flow_temp_increase_due_to_buffer = [
-                            1.24952509848778,
-                            2.1549508464615883,
-                            0.36688770601200815,
-                            0.5537338778480887,
-                            0.9602291718839311,
-                            4.374647002112532,
-                            5.254375816076603,
-                            6.083767602301137
-                            ]       
+        # temperatures required to calculate buffer tank thermal losses
         temp_ave_buffer = [
                             42.13174056962889,
                             39.15850036184071,
@@ -80,6 +61,27 @@ class Test_BufferTank(unittest.TestCase):
                             22.736995736582873,
                             22.603763288379653,
                             22.89241467168529
+                            ]       
+        # Expected results
+        heat_loss_buffer_kWh = [
+                            0.015266475502721427, 
+                            0.012855537290409166, 
+                            0.022788416612854655, 
+                            0.02262927719017028, 
+                            0.02138713707392651, 
+                            0.014375377522710748, 
+                            0.012147800781357604, 
+                            0.00949747013496634 
+                            ]
+        flow_temp_increase_due_to_buffer = [
+                            1.24952509848778,
+                            2.1549508464615883,
+                            0.36688770601200815,
+                            0.5537338778480887,
+                            0.9602291718839311,
+                            4.374647002112532,
+                            5.254375816076603,
+                            6.083767602301137
                             ]       
         expected_thermal_losses = [
                             0.015266475502721427,
