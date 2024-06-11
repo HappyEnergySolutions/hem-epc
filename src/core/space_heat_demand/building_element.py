@@ -495,25 +495,17 @@ class BuildingElement:
         self._pitch = pitch
         self.a_sol = a_sol
 
-        self.therm_rad_to_sky = f_sky * self.h_re() * temp_diff_sky # TODO: h_re is only valid for HeatTransferOtherSide
-
-    #@classmethod
-    #def h_re(self):
-    #    # Breaks the OO inheritance model!
-    #    return HeatTransferOtherSide.h_re()
+        self.therm_rad_to_sky = f_sky * self.h_re() * temp_diff_sky
 
     @classmethod
     def convert_uvalue_to_resistance(cls, u_value, pitch):
         # Breaks the OO inheritance model!
         return HeatTransferInternal.convert_uvalue_to_resistance(u_value, pitch)
 
-
-
     @classmethod
     def pitch_class(cls, pitch):
         # Breaks the OO inheritance model!
         return HeatTransferInternal.pitch_class(pitch)
-
 
 
 class BuildingElementOpaque(BuildingElement,HeatTransferInternalCommon,HeatTransferThrough5Nodes,HeatTransferOtherSideOutside,SolarRadiationInteractionAbsorbed): # Common, 5 nodes, Outside, Absorbed
