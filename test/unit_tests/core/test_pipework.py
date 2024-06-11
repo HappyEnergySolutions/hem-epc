@@ -21,7 +21,7 @@ class TestPipework(unittest.TestCase):
     def setUp(self):
         """ Create Pipework object to be tested """
         self.simtime = SimulationTime(0, 8, 1)
-        self.pipework = Pipework(0.025, 0.027, 1.0, 0.035, 0.038, False, 'water')
+        self.pipework = Pipework("internal", 0.025, 0.027, 1.0, 0.035, 0.038, False, 'water')
 
     def test_interior_surface_resistance(self):
         """ Test that correct interior surface resistance is returned when queried """

@@ -24,6 +24,7 @@ class ExternalConditions:
             simulation_time,
             air_temps,
             wind_speeds,
+            wind_directions,
             diffuse_horizontal_radiation,
             direct_beam_radiation,
             solar_reflectivity_of_ground,
@@ -45,6 +46,10 @@ class ExternalConditions:
         simulation_time -- reference to SimulationTime object
         air_temps       -- list of external air temperatures, in deg C (one entry per hour)
         wind_speeds     -- list of wind speeds, in m/s (one entry per hour)
+        wind_directions -- list of wind directions in degrees where North=0, East=90, 
+                            South=180, West=270. Values range: 0 to 360.
+                            Wind direction is reported by the direction from which it originates.
+                            E.g, a southernly (180 degree) wind blows from the south to the north.
         diffuse_horizontal_radiation    -- list of diffuse horizontal radiation values, in W/m2 (one entry per hour)
         direct_beam_radiation           -- list of direct beam radiation values, in W/m2 (one entry per hour)
         solar_reflectivity_of_ground    -- list of ground reflectivity values, 0 to 1 (one entry per hour)
@@ -70,6 +75,7 @@ class ExternalConditions:
         self.__simulation_time  = simulation_time
         self.__air_temps        = air_temps
         self.__wind_speeds      = wind_speeds
+        self.__wind_directions  = wind_directions
         self.__solar_reflectivity_of_ground = solar_reflectivity_of_ground
         self.__latitude = latitude # practical  range -90 to +90
         self.__longitude = longitude # practical range -180 to +180
@@ -323,6 +329,10 @@ class ExternalConditions:
         assert len(self.__wind_speeds) \
             == units.hours_per_day * units.days_per_year / self.__time_series_step
         return sum(self.__wind_speeds) / len(self.__wind_speeds)
+
+    def wind_direction(self):
+        """ Return the wind direction for the current timestep """
+        return self.__wind_directions[self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)]
 
     def diffuse_horizontal_radiation(self):
         """ Return the diffuse_horizontal_radiation for the current timestep """

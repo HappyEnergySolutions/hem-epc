@@ -13,13 +13,17 @@ import csv
 from fractions import Fraction
 from core import project, schedule, units
 from core.water_heat_demand.misc import frac_hot_water
+from core.simulation_time import SimulationTime
+from core.external_conditions import ExternalConditions
 from cmath import log
 import numpy as np
 from wrappers.future_homes_standard.FHS_HW_events import HW_event_adjust_allocate, HW_events_generator
+from copy import deepcopy
 from wrappers.future_homes_standard.FHS_appliance import FHS_appliance
 from core.units import W_per_kW, days_per_year
+
 this_directory = os.path.dirname(os.path.relpath(__file__))
-FHSEMISFACTORS =  os.path.join(this_directory, "FHS_emisPEfactors_07-06-2023.csv")
+FHSEMISFACTORS =  os.path.join(this_directory, "FHS_emisPEfactors_15-05-2024.csv")
 emis_factor_name = 'Emissions Factor kgCO2e/kWh'
 emis_oos_factor_name = 'Emissions Factor kgCO2e/kWh including out-of-scope emissions'
 PE_factor_name = 'Primary Energy Factor kWh/kWh delivered'
@@ -40,10 +44,14 @@ restofdwelling_setpoint_fhs = 20.0
 simtime_start = 0
 simtime_end = 8760
 simtime_step = 0.5
+simtime = SimulationTime(simtime_start, simtime_end, simtime_step)
 
+total_steps = simtime.total_steps()
 
+# Central point for hot water temperature (temp_hot_water) across the code
+HW_temperature = 52.0
 
-def apply_fhs_preprocessing(project_dict):
+def apply_fhs_preprocessing(project_dict, is_FEE=False):
     """ Apply assumptions and pre-processing steps for the Future Homes Standard """
     appliance_propensities_file = os.path.join(this_directory, 'appliance_propensities.csv')
     with open(appliance_propensities_file,'r') as appfile:
@@ -52,7 +60,13 @@ def apply_fhs_preprocessing(project_dict):
         for row in appfilereader:
             for key in row.keys():
                 appliance_propensities[key].append(float(row[key]))
+        #normalise appliance propensities, but not occupancy
+        for key in list(appliance_propensities.keys())[2:]:
+            sumcol = sum(appliance_propensities[key])
+            appliance_propensities[key] = [ x / sumcol for x in appliance_propensities[key]]
     
+    evap_profile_data = load_evaporative_profile('evap_loss_profile.csv')
+    cold_water_loss_profile_data = load_evaporative_profile('cold_water_loss_profile.csv')       
     project_dict['SimulationTime']["start"] = simtime_start
     project_dict['SimulationTime']["end"] = simtime_end
     project_dict['SimulationTime']["step"] = simtime_step
@@ -80,19 +94,30 @@ def apply_fhs_preprocessing(project_dict):
 
     create_water_heating_pattern(project_dict)
     create_heating_pattern(project_dict)
-    create_evaporative_losses(project_dict, N_occupants)
+    create_evaporative_losses(project_dict, TFA, N_occupants, evap_profile_data)
+    create_cold_water_losses(project_dict, TFA, N_occupants, cold_water_loss_profile_data)
     create_lighting_gains(project_dict, TFA, N_occupants)
     create_appliance_gains(project_dict, TFA, N_occupants, appliance_propensities)
     
     for hwsource in project_dict["HotWaterSource"]:
         if project_dict["HotWaterSource"][hwsource]["type"] == "StorageTank":
-            project_dict["HotWaterSource"][hwsource]["min_temp"] = 52.0
+            project_dict["HotWaterSource"][hwsource]["min_temp"] = HW_temperature
             project_dict["HotWaterSource"][hwsource]["setpoint_temp"] = 60.0
+        elif project_dict["HotWaterSource"][hwsource]["type"] == "PointOfUse":
+            project_dict["HotWaterSource"][hwsource]["setpoint_temp"] = HW_temperature
+        elif project_dict["HotWaterSource"][hwsource]["type"] == "CombiBoiler":
+            project_dict["HotWaterSource"][hwsource]["setpoint_temp"] = HW_temperature
+        elif project_dict["HotWaterSource"][hwsource]["type"] == "HIU":
+            project_dict["HotWaterSource"][hwsource]["setpoint_temp"] = HW_temperature
         
     cold_water_feed_temps = create_cold_water_feed_temps(project_dict)
     create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed_temps)
     create_cooling(project_dict)
     create_window_opening_schedule(project_dict)
+    if not is_FEE:
+        calc_SFP_mech_vent(project_dict)
+    if project_dict['InfiltrationVentilation'].get('MechanicalVentilation') is not None:
+        create_MEV_pattern(project_dict)
 
     return project_dict
 
@@ -565,7 +590,13 @@ def create_heating_pattern(project_dict):
 def create_water_heating_pattern(project_dict):
     '''
     water heating pattern - if system is not instantaneous, hold at setpoint
-    00:00-07:00 and then reheat as necessary 24/7
+    00:00-02:00 and then reheat as necessary 24/7
+    Note: Holding at setpoint for two hours has been chosen because
+    typical setting is for sterilisation cycle to last one hour, but the
+    model can only set a maximum and minimum setpoint temperaure, not
+    guarantee that the temperature is actually reached. Therefore, setting
+    the minimum to the maximum for two hours allows time for the tank
+    to heat up to the required temperature before being held there
     '''
     project_dict['Control'][hw_timer_main_name] = {
         "type": "OnOffTimeControl",
@@ -583,8 +614,8 @@ def create_water_heating_pattern(project_dict):
         "schedule": {
             "main": [{"value": "day", "repeat": 365}],
             "day": [
-                {"value": True, "repeat": 14},
-                {"value": False, "repeat": 34}
+                {"value": True, "repeat": 4},
+                {"value": False, "repeat": 44}
             ]
         }
     }
@@ -605,17 +636,149 @@ def create_water_heating_pattern(project_dict):
             sys.exit("Standard water heating schedule not defined for HotWaterSource type"
                       + hw_source_type)
 
-def create_evaporative_losses(project_dict, N_occupants):
-    evaporative_losses_fhs = -40 * N_occupants
+def load_evaporative_profile(filename):
+    """
+    Load the daily evaporative profile from a CSV file.
     
+    This function reads a CSV file containing time-of-day factors for evaporative losses
+    for each day of the week. It constructs a dictionary mapping days of the week to
+    lists of evaporative loss factors.
+
+    Args:
+        filename (str): The name of the CSV file containing the evaporative profile data.
+
+    Returns:
+        dict: A dictionary with days of the week as keys and lists of float factors as values.
+    """
+    # Determine the path of the CSV file relative to the current file
+    this_directory = os.path.dirname(os.path.abspath(__file__))
+    file_path = os.path.join(this_directory, filename)
+
+    # Open the file and read the data
+    with open(file_path, mode='r') as infile:
+        reader = csv.DictReader(infile)
+        evap_profile_data = {day: [] for day in reader.fieldnames[1:]}  # Exclude 'Half_hour' field
+        for row in reader:
+            for day in evap_profile_data:
+                evap_profile_data[day].append(float(row[day]))
+    return evap_profile_data
+
+def create_evaporative_losses(project_dict, TFA, N_occupants, evap_profile_data):
+    """
+    Apply the evaporative loss profile to modify the base evaporative loss across a full year.
+    
+    This function takes the base evaporative loss and modifies it according to the provided
+    daily profile for each day of the week. It extends this profile throughout the year,
+    adjusting for any discrepancies in the week cycle (e.g., leap years).
+
+    Args:
+        project_dict (dict): The main project dictionary where results are stored.
+        TFA (float): Total floor area used in the base loss calculation.
+        N_occupants (int): Number of occupants used in the base loss calculation.
+        evap_profile_data (dict): Daily evaporative loss profiles loaded from a CSV file.
+
+    Effects:
+        Modifies the project_dict in-place by setting a detailed schedule for evaporative losses.
+    """
+    # Base evaporative loss calculation
+    evaporative_losses_fhs = -25 * N_occupants / TFA
+    
+    # Prepare to populate a full-year schedule of gains adjusted by the profile
+    evaporative_losses_schedule = []
+    days_of_week = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+    
+    # Repeat for each week in a standard year
+    for week in range(52):
+        for day in days_of_week:
+            for factor in evap_profile_data[day]:
+                adjusted_loss = evaporative_losses_fhs * factor
+                evaporative_losses_schedule.append(adjusted_loss)
+    
+    # Handle the extra days in the year not covered by the full weeks
+    last_week_days = days_of_week[:1]  # Adjust based on the year (e.g., extra Monday for leap years)
+    for day in last_week_days:
+        for factor in evap_profile_data[day]:
+            adjusted_loss = evaporative_losses_fhs * factor
+            evaporative_losses_schedule.append(adjusted_loss)
+
+    # Assign the calculated schedule to the project dictionary under the appropriate key
     project_dict['InternalGains']['EvaporativeLosses'] = {
         "start_day": 0,
-        "time_series_step": 1,
-        "schedule": {
-            #in W
-            "main": [{"value": evaporative_losses_fhs, "repeat": 8760 }]
-        }
-    } #repeats for length of simulation which in FHS should be whole year.
+        "time_series_step": 0.5,  # Each time step corresponds to half an hour
+        "schedule": {"main": evaporative_losses_schedule}
+    }
+    
+def load_cold_water_loss_profile(filename):
+    """
+    Load the daily cold water loss profile from a CSV file.
+    
+    This function reads a CSV file that contains time-of-day factors for cold water losses
+    for each day of the week. It creates a dictionary with days of the week as keys and lists
+    of float factors as values, representing the cold water loss factors for different times of the day.
+
+    Args:
+        filename (str): The name of the CSV file containing the cold water loss profile data.
+
+    Returns:
+        dict: A dictionary with days of the week as keys and lists of float factors as values.
+    """
+    # Determine the path of the CSV file relative to the current file
+    this_directory = os.path.dirname(os.path.abspath(__file__))
+    file_path = os.path.join(this_directory, filename)
+
+    # Open and read the CSV file
+    with open(file_path, mode='r') as infile:
+        reader = csv.DictReader(infile)
+        cold_water_loss_profile_data = {day: [] for day in reader.fieldnames[1:]}  # Exclude the 'Half_hour' field
+        for row in reader:
+            for day in cold_water_loss_profile_data:
+                cold_water_loss_profile_data[day].append(float(row[day]))
+    return cold_water_loss_profile_data
+
+def create_cold_water_losses(project_dict, TFA, N_occupants, cold_water_loss_profile_data):
+    """
+    Apply the cold water loss profile to modify the base cold water loss across a full year.
+    
+    This function takes the base cold water loss and modifies it according to the provided
+    daily profile for each day of the week. It extends this profile throughout the year,
+    adjusting for any discrepancies in the weekly cycle (e.g., leap years).
+
+    Args:
+        project_dict (dict): The main project dictionary where results are stored.
+        TFA (float): Total floor area used in the base loss calculation.
+        N_occupants (int): Number of occupants used in the base loss calculation.
+        cold_water_loss_profile_data (dict): Daily cold water loss profiles loaded from a CSV file.
+
+    Effects:
+        Modifies the project_dict in-place by setting a detailed schedule for cold water losses.
+    """
+    # Base cold water loss calculation
+    cold_water_losses_fhs = -20 * N_occupants / TFA
+    
+    # Prepare to populate a full-year schedule of gains adjusted by the profile
+    cold_water_losses_schedule = []
+    days_of_week = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+    
+    # Repeat for each week in a standard year
+    for week in range(52):
+        for day in days_of_week:
+            for factor in cold_water_loss_profile_data[day]:
+                adjusted_loss = cold_water_losses_fhs * factor
+                cold_water_losses_schedule.append(adjusted_loss)
+    
+    # Handle the extra days in the year not covered by the full weeks
+    last_week_days = days_of_week[:1]  # Example: Just handle an extra Monday
+    for day in last_week_days:
+        for factor in cold_water_loss_profile_data[day]:
+            adjusted_loss = cold_water_losses_fhs * factor
+            cold_water_losses_schedule.append(adjusted_loss)
+
+    # Assign the calculated schedule to the project dictionary under the appropriate key
+    project_dict['InternalGains']['ColdWaterLosses'] = {
+        "start_day": 0,
+        "time_series_step": 0.5,  # Each time step corresponds to half an hour
+        "schedule": {"main": cold_water_losses_schedule}
+    }
 
 def create_lighting_gains(project_dict, TFA, N_occupants):
     '''
@@ -623,6 +786,7 @@ def create_lighting_gains(project_dict, TFA, N_occupants):
     Divide this by 365 to get the average daily energy use.
     Multiply the daily energy consumption figure by the following profiles to
     create a daily profile for each month of the year (to be applied to all days in that month).
+    Multiply by the daylighting at each half hourly timestep to correct for incidence of daylight.
     '''
 
     '''
@@ -717,17 +881,24 @@ def create_lighting_gains(project_dict, TFA, N_occupants):
          0.049851633, 0.063453382, 0.072579104, 0.076921792, 0.079601317, 0.079548711, 0.078653413, 0.076225647,
          0.073936893, 0.073585752, 0.071911165, 0.069220452, 0.065925982, 0.059952377, 0.0510938, 0.041481111]]
 
-    #from analysis of EFUS 2017 data
-    lumens = 1418 * (TFA * N_occupants) ** 0.41
+    #from analysis of EFUS 2017 data (updated to derive from harmonic mean)
+    lumens = 1139 * (TFA * N_occupants) ** 0.39
 
     #dropped 1/3 - 2/3 split based on SAP2012 assumptions about portable lighting
     kWhperyear = lumens/lighting_efficacy
     kWhperday = kWhperyear / 365
+    factor = daylight_factor(project_dict,TFA) 
 
     lighting_gains_W = []
-        
-    for monthly_profile in avg_monthly_halfhr_profiles:
-
+    
+    #Need to expand the monthly profiles to get an annual profile 
+    annual_halfhr_profile = []
+    for month in range(len(units.days_in_month)):
+        for day in range(units.days_in_month[month]):
+            annual_halfhr_profile.extend(avg_monthly_halfhr_profiles[month])
+    
+    #for each half hour time step in annual_halfhr_profiles:
+    for frac in range(len(annual_halfhr_profile)):
         '''
         To obtain the lighting gains,
         the above should be converted to Watts by multiplying the individual half-hourly figure by (2 x 1000).
@@ -735,7 +906,7 @@ def create_lighting_gains(project_dict, TFA, N_occupants):
         (e.g. outdoor security lights or lights in unheated spaces like garages and sheds)
         a factor of 0.85 is also applied to get the internal gains from lighting.
         '''
-        lighting_gains_W.append([(frac * kWhperday) * 2 * 1000 for frac in monthly_profile])
+        lighting_gains_W.append((annual_halfhr_profile[frac] * kWhperday * factor[frac]) * 2 * 1000)
     
     project_dict['ApplianceGains']['lighting'] = {
         "type": "lighting",
@@ -744,32 +915,8 @@ def create_lighting_gains(project_dict, TFA, N_occupants):
         "gains_fraction": 0.85,
         "EnergySupply": energysupplyname_electricity,
         "schedule": {
-            "main": [{"value": "jan", "repeat": 31},
-                    {"value": "feb", "repeat": 28},
-                    {"value": "mar", "repeat": 31},
-                    {"value": "apr", "repeat": 30},
-                    {"value": "may", "repeat": 31},
-                    {"value": "jun", "repeat": 30},
-                    {"value": "jul", "repeat": 31},
-                    {"value": "aug", "repeat": 31},
-                    {"value": "sep", "repeat": 30},
-                    {"value": "oct", "repeat": 31},
-                    {"value": "nov", "repeat": 30},
-                    {"value": "dec", "repeat": 31}
-                     ],
-            "jan":lighting_gains_W[0],
-            "feb":lighting_gains_W[1],
-            "mar":lighting_gains_W[2],
-            "apr":lighting_gains_W[3],
-            "may":lighting_gains_W[4],
-            "jun":lighting_gains_W[5],
-            "jul":lighting_gains_W[6],
-            "aug":lighting_gains_W[7],
-            "sep":lighting_gains_W[8],
-            "oct":lighting_gains_W[9],
-            "nov":lighting_gains_W[10],
-            "dec":lighting_gains_W[11]
-        }
+            "main": lighting_gains_W
+            }
     }
 
 def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities):
@@ -802,6 +949,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
                 flat_annual_propensities[key].extend(appliance_propensities[key]) 
     
     #todo - change to enum
+    #todo - check appliances are named correctly and what to do if not?
     appliancemap = { 
         "Fridge": {
             "util_unit": 1,
@@ -904,6 +1052,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
         
     }
     
+    
     defaults  = { 
         "Otherdevices": {
             "kWh_per_annum": 100 + 200 * N_occupants
@@ -941,20 +1090,21 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             if appliancename not in project_dict["Appliances"].keys():
                 project_dict["Appliances"].update({appliancename:defaults[appliancename]})
     
-        #add any missing required appliances to the assessment
-    gains_scheds = {}
+    #add any missing required appliances to the assessment
+    demand_scheds = {}
     #loop through appliances in the assessment.
     for appliancename in project_dict["Appliances"]:
         #if it needs to be modelled per use
         if isinstance(appliancemap[appliancename]["use"], int):
             #value on energy label is defined differently between appliance types
+            #todo - translation of efficiencies should be its own function
             if "kWh_per_cycle" in project_dict["Appliances"][appliancename]:
                 kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_cycle"]
             elif "kWh_per_100cycle" in project_dict["Appliances"][appliancename]:
                 kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_100cycle"] /100
             elif "kWh_per_annum" in project_dict["Appliances"][appliancename]:
                 #standard use is the number of cycles per annum dictated by EU standard for energy label
-                kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_100cycle"]\
+                kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_annum"]\
                             /project_dict["Appliances"][appliancename]["standard_use"]
             else:
                 continue
@@ -972,41 +1122,61 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
                 "type": appliancename,
                 "EnergySupply": energysupplyname_gas if "Gas" in appliancename else energysupplyname_electricity,
                 "start_day": 0,
+                #TODO - variable timestep
                 "time_series_step": 1,
-                #engine applies gains fraction, dont preapply it
                 "gains_fraction": app.gains_frac,
-                #TODO - Schedule and Events are both specifying the same thing - the engine does not
-                #accept gains as an event schedule
-                "schedule": {
-                    #watts
-                    "main": app.flatschedule
-                },
                 "Events": app.eventlist,
                 "Standby": app.standby_W
             }
-            gains_scheds.update({appliancename:app.flatschedule})
+            #if the appliance specifies load shifting, add it to the dict
+            if "loadshifting" in project_dict["Appliances"][appliancename].keys():
+                project_dict['ApplianceGains'][appliancename].update({"loadshifting":project_dict["Appliances"][appliancename]["loadshifting"]})
+                #create year long cost profile
+                #loadshifting is also intended to respond to CO2, primary energy factors instead of cost, for example
+                #so the weight timeseries is generic.
+                weight_timeseries = schedule.expand_schedule(float, project_dict["Tariff"]["schedule"], "main", False)
+                project_dict['ApplianceGains'][appliancename]["loadshifting"].update({
+                        "weight_timeseries": weight_timeseries
+                    }
+                )
+            else:
+                #only add demand from appliances that DO NOT have loadshifting to the demands
+                demand_scheds.update({appliancename:app.flatschedule})
         else:
             #model as yearlong time series schedule of demand in W
             if "kWh_per_annum" in project_dict["Appliances"][appliancename]:
-                annualkWh = project_dict["Appliances"][appliancename]["kWh_per_annum"]
+                annualkWh = project_dict["Appliances"][appliancename]["kWh_per_annum"] *\
+                            appliancemap[appliancename]["util_unit"]
             else:
                 continue
-
+            #todo - check normalisation of flat profile here
             flatschedule = [W_per_kW /days_per_year * frac * annualkWh for frac in flatEFUSprofile]
-            gains_scheds.update({appliancename:flatschedule})
+            demand_scheds.update({appliancename:flatschedule})
             project_dict['ApplianceGains'][appliancename] = {
                 "type": appliancename,
                 "EnergySupply": energysupplyname_gas if "Gas" in appliancename else energysupplyname_electricity,
                 "start_day": 0,
                 "time_series_step": 1,
-                #engine applies gains fraction, dont preapply it
                 "gains_fraction": appliancemap[appliancename]["gains_frac"],
-                #TODO - dont need both of these, input should be as events for load shifting
                 "schedule": {
                     #watts
                     "main": flatschedule
                 }
             }
+    
+    #sum schedules for use with loadshifting
+    #will this work with variable timestep?
+    #todo - better approach would keep them separate and appliances sum all
+    #other (non shiftable) loads for themselves?
+    sched_len = len(list(demand_scheds.values())[0])
+    main_sched = [0 for x in range(sched_len)]
+    for sched in demand_scheds.keys():
+        main_sched = [main_sched[i] + demand_scheds[sched][i] for i in range(sched_len)]
+    
+    for appliancename in project_dict['ApplianceGains'].keys():
+        if "loadshifting" in project_dict["ApplianceGains"][appliancename].keys():
+            project_dict["Appliances"][appliancename]["loadshifting"]["demand_timeseries"] = main_sched
+
 
 # check whether the shower flowrate is not less than the minimum allowed    
 def check_shower_flowrate(project_dict):
@@ -1029,8 +1199,10 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
         sys.exit("Exited: invalid flow rate")    
     
     #temperature of mixed hot water for event
-    event_temperature = 41.0
-    HW_temperature = 52.0
+    event_temperature_showers = 41.0
+    event_temperature_bath = 41.0
+    event_temperature_others = 41.0
+    
     mean_feedtemp = sum(cold_water_feed_temps) / len(cold_water_feed_temps)
     mean_delta_T = HW_temperature - mean_feedtemp
     
@@ -1042,8 +1214,8 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
     #vol_daily_average = (25 * N_occupants) + 36
     
     #new relation based on Boiler Manufacturer data and EST surveys
-    #reduced by 15% to account for pipework losses present in the source data
-    vol_HW_daily_average =  0.85 * 60.3 * N_occupants ** 0.71
+    #reduced by 30% to account for pipework losses present in the source data
+    vol_HW_daily_average =  0.70 * 60.3 * N_occupants ** 0.71
     
     HWeventgen = HW_events_generator(vol_HW_daily_average)
     ref_eventlist = HWeventgen.build_annual_HW_events(startmod)
@@ -1081,7 +1253,7 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
     
     HW_event_aa = HW_event_adjust_allocate(project_dict,
                      FHW,
-                     event_temperature, 
+                     event_temperature_others, 
                      HW_temperature, 
                      cold_water_feed_temps,
                      partGbonus
@@ -1113,58 +1285,165 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
                                                            "eventstart": eventstart,
                                                            "eventend": eventstart + duration / 60.0})
                 
-            project_dict["Events"][eventtype][name].append(
-                {"start": eventstart,
-                "duration": duration, 
-                "temperature": event_temperature}
-                )
+            if event["type"].find("shower")!=-1:
+                project_dict["Events"][eventtype][name].append(
+                    {"start": eventstart,
+                    "duration": duration, 
+                    "temperature": event_temperature_showers}
+                    )
+            elif event["type"].find("bath")!=-1:
+                project_dict["Events"][eventtype][name].append(
+                    {"start": eventstart,
+                    "duration": duration, 
+                    "temperature": event_temperature_bath}
+                    )
+            else:
+                project_dict["Events"][eventtype][name].append(
+                    {"start": eventstart,
+                    "duration": duration, 
+                    "temperature": event_temperature_others}
+                    )
 
 def create_window_opening_schedule(project_dict):
 
-    if "Window_Opening_For_Cooling" not in project_dict.keys():
-        print("Warning: No window opening for cooling has been specified. The "
-              "calculation will assume that there are no openable windows.")
-        return
-
     window_opening_setpoint = 22.0
 
-    # 09:00-22:00
-    project_dict['Control']['WindowOpening_LivingRoom'] = {
+    project_dict['Control']["_window_opening_adjust"] = {
         "type": "SetpointTimeControl",
-        "start_day" : 0,
-        "time_series_step": 0.5,
+        "start_day": 0,
+        "time_series_step": 1.0,
+        "schedule": {
+            "main": [{"repeat": simtime_end, "value": window_opening_setpoint}]
+            }
+        }
+    project_dict['InfiltrationVentilation']['Control_WindowAdjust'] = "_window_opening_adjust"
+ 
+    project_dict['Control']["_window_opening_openablealways"] = {
+        "type": "OnOffTimeControl",
+        "start_day": 0,
+        "time_series_step": 1.0,
+        "schedule": {
+            "main": [{"repeat": simtime_end, "value": True}]
+            }
+        }
+ 
+    project_dict['Control']["_window_opening_closedsleeping"] = {
+        "type": "OnOffTimeControl",
+        "start_day": 0,
+        "time_series_step": 1.0,
         "schedule": {
             "main": [{"repeat": 365, "value": "day"}],
             "day": [
-                {"repeat": 18, "value": None},
-                {"repeat": 26, "value": window_opening_setpoint},
-                {"repeat": 4, "value": None},
-            ],
+                    {"repeat": 7, "value": False},
+                    {"repeat": 15, "value": True},
+                    {"repeat": 2, "value": False}
+                    ]
+            }
         }
-    }
+    
+    noise_nuisance = project_dict['InfiltrationVentilation']["noise_nuisance"]
 
-    # 08:00-23:00
-    project_dict['Control']['WindowOpening_RestOfDwelling'] = {
-        "type": "SetpointTimeControl",
-        "start_day" : 0,
-        "time_series_step": 0.5,
-        "schedule": {
-            "main": [{"repeat": 365, "value": "day"}],
-            "day": [
-                {"repeat": 16, "value": None},
-                {"repeat": 30, "value": window_opening_setpoint},
-                {"repeat": 2, "value": None},
-            ],
+    for z_name in project_dict['Zone'].values():
+        if z_name["BuildingElement"] is not None:
+            for build_components,build_elements in z_name["BuildingElement"].items():                 
+                if build_elements['type'] == 'BuildingElementTransparent':
+                    if noise_nuisance is True or build_elements['security_risk'] is True:
+                        build_elements['Control_WindowOpenable'] = "_window_opening_closedsleeping"
+                    else:
+                        build_elements['Control_WindowOpenable'] = "_window_opening_openablealways"                                       
+
+
+def create_MEV_pattern(proj_dict):
+    #intermittent extract fans are assumed to turn on whenever cooking, bath or shower events occur
+    
+    intermittent_mev = {}
+    for vent in proj_dict['InfiltrationVentilation']['MechanicalVentilation'].keys():
+        if proj_dict['InfiltrationVentilation']['MechanicalVentilation'][vent]['vent_type'] == "Intermittent MEV":
+            intermittent_mev[vent] = [0 for x in range(math.ceil((simtime_end - simtime_start) / simtime_step))]
+    
+    mevnames = list(intermittent_mev.keys())
+    if mevnames == []:
+        return
+    
+    class _cycle_mev:
+        #if there are multiple extract fans they are cycled sequentially
+        #in order that they all be used an approximately equal amount,
+        #so a different extract fan could be activated by the same shower,
+        #and likewise the same extract fan could be activated by cooking as by a shower
+        def __init__(self, mevnames):
+            self.mevnames = mevnames
+            self.cycle_count = 0
+        def getmev(self):
+            res = self.mevnames[self.cycle_count]
+            self.cycle_count  = (self.cycle_count  + 1) % len(self.mevnames)
+            return res
+    
+    cycle_mev = _cycle_mev(mevnames)
+    
+    for HW_enduse in ["Shower", "Bath"]:
+        for eventtype in proj_dict["Events"][HW_enduse]:
+            for event in proj_dict["Events"][HW_enduse][eventtype]:
+                mevname = cycle_mev.getmev()
+                idx = math.floor(event["start"] / simtime_step)
+                tsfrac = event["duration"] / (units.minutes_per_hour * simtime_step)
+                #add fraction of the timestep for which appliance is turned on
+                #to the fraction of the timestep for which the fan is turned on,
+                #and cap that fraction at 1.
+                integralx = 0.0
+                startoffset = event["start"] / simtime_step - idx
+                while integralx < tsfrac:
+                    segment = min(math.ceil(startoffset) - startoffset, tsfrac - integralx)
+                    _idx = (idx + math.floor(startoffset + integralx)) % len(intermittent_mev[mevname])
+                    intermittent_mev[mevname][_idx] = min(intermittent_mev[mevname][_idx] + segment, 1)
+                    integralx += segment
+    
+    #these names are the same as those already defined in create_appliance_gains
+    #TODO - define them at top level of wrapper
+    #kettles and microwaves are assumed not to activate the extract fan
+    for cook_enduse in ["Gas_Cooker","Gas_Oven", "Electric_Cooker", "Electric_Oven"]:
+        if cook_enduse in proj_dict["ApplianceGains"].keys():
+            for event in proj_dict["ApplianceGains"][cook_enduse]["Events"]:
+                mevname = cycle_mev.getmev()
+                idx = math.floor(event["start"] / simtime_step)
+                #appliance/cooking event durations are in hours, not minutes
+                tsfrac = event["duration"] / simtime_step
+                #add fraction of the timestep for which appliance is turned on
+                #to the fraction of the timestep for which the fan is turned on,
+                #and cap that fraction at 1.
+                integralx = 0.0
+                startoffset = event["start"] / simtime_step - idx
+                while integralx < tsfrac:
+                    segment = min(math.ceil(startoffset) - startoffset, tsfrac - integralx)
+                    _idx = (idx + math.floor(startoffset + integralx)) % len(intermittent_mev[mevname])
+                    intermittent_mev[mevname][_idx] = min(intermittent_mev[mevname][_idx] + segment, 1)
+                    integralx += segment
+    
+    for vent in intermittent_mev.keys():
+        control = proj_dict['InfiltrationVentilation']['MechanicalVentilation'][vent]['Control']
+        proj_dict['Control'][control] = {
+            "type": "SetpointTimeControl",
+            "start_day": 0,
+            "time_series_step": simtime_step,
+            "schedule": {
+                "main": intermittent_mev[vent]
+            }
         }
-    }
 
-    for z_name in project_dict['Zone'].keys():
-        if project_dict['Zone'][z_name]["SpaceHeatControl"] == "livingroom":
-            project_dict['Zone'][z_name]['Control_WindowOpening'] = 'WindowOpening_LivingRoom'
-        elif project_dict['Zone'][z_name]["SpaceHeatControl"] == "restofdwelling":
-            project_dict['Zone'][z_name]['Control_WindowOpening'] = 'WindowOpening_RestOfDwelling'
-        else:
-            sys.exit('SpaceHeatControl value for zone "' + z_name + '" not valid.')
+
+
+def calc_SFP_mech_vent(project_dict):
+    if project_dict['InfiltrationVentilation'].get('MechanicalVentilation') is not None:
+        for mech_vents_name, mech_vents_data in project_dict['InfiltrationVentilation']['MechanicalVentilation'].items():
+            if mech_vents_data['vent_type'] in ('Centralised continuous MEV', 'MVHR'):
+                measured_fan_power = mech_vents_data['measured_fan_power'] # in W
+                measured_air_flow_rate = mech_vents_data['measured_air_flow_rate'] # in l/s
+                # Specific fan power is total measured electrical power in Watts divided by air flow rate  
+                measured_sfp = measured_fan_power / measured_air_flow_rate # in W/l/s
+                mech_vents_data['SFP'] = measured_sfp
+            elif mech_vents_data['vent_type'] in ('Decentralised continuous MEV', 'Intermittent MEV'):
+                pass
+            else:
+                sys.exit("Mechanical ventilation type not recognised")
 
 def create_cooling(project_dict):
     cooling_setpoint = 24.0
@@ -1289,3 +1568,91 @@ def create_cold_water_feed_temps(project_dict):
         "temperatures": outputfeedtemp
     }
     return outputfeedtemp
+
+def daylight_factor(project_dict,TFA):
+    
+    total_area = [0] * total_steps
+    data=[]
+    df = []
+    
+    for zone in project_dict['Zone']:
+        for element in project_dict["Zone"][zone]["BuildingElement"]:
+            if project_dict["Zone"][zone]["BuildingElement"][element]["type"] =="BuildingElementTransparent":
+                #retrieve window properties of each window
+                ff = project_dict["Zone"][zone]["BuildingElement"][element]["frame_area_fraction"]
+                g_val = project_dict["Zone"][zone]["BuildingElement"][element]["g_value"]
+                width = project_dict["Zone"][zone]["BuildingElement"][element]["width"]
+                height = project_dict["Zone"][zone]["BuildingElement"][element]["height"]
+                base_height = project_dict["Zone"][zone]["BuildingElement"][element]["base_height"]
+                orientation = project_dict["Zone"][zone]["BuildingElement"][element]["orientation360"]
+                shading = project_dict["Zone"][zone]["BuildingElement"][element]["shading"]
+                w_area = float(width) * float(height)
+                #retrieve half hourly shading factor
+                direct = shading_factor(project_dict,base_height, height, width, orientation, shading)
+                area = (0.9 * w_area * (1 - float(ff)) * float(g_val))
+                w_tot = [factor * area for factor in direct]
+                
+                data.append(w_tot)
+    
+    
+    for idx in data:
+        for t,gl in enumerate(idx):
+            total_area[t] += gl
+            
+    #calculate Gl for each half hourly timestep 
+    for i in range(len(total_area)):
+        Gl = total_area[i] / TFA
+    
+        if Gl > 0.095:
+            df.append(0.96)
+        else:
+            factor = 52.2 * Gl**2 - 9.94 * Gl + 1.433
+            df.append(factor)
+    return df
+    
+def shading_factor(project_dict,base_height, height, width, orientation, shading):
+    def __init_orientation(orientation360):
+        """ Convert orientation from 0-360 (clockwise) to -180 to +180 (anticlockwise) """
+        return 180 - orientation360
+    def convert_shading(shading_segments):
+        """ Function to convert orientation from -180 to +180 (anticlockwise) to 0-360 (clockwise) """
+        for element in shading_segments:
+            element["start"] = __init_orientation(element["start360"])
+            element["end"] = __init_orientation(element["end360"])
+        return shading_segments
+    
+    time = deepcopy(simtime)
+    dir_shade = []
+    
+    if project_dict['ExternalConditions']['direct_beam_conversion_needed']:
+            dir_beam_conversion = project_dict['ExternalConditions']['direct_beam_conversion_needed']
+    else:
+            dir_beam_conversion = False
+            
+    conditions = ExternalConditions(
+            time,
+            project_dict['ExternalConditions']['air_temperatures'],
+            project_dict['ExternalConditions']['wind_speeds'],
+            project_dict['ExternalConditions']['wind_directions'],
+            project_dict['ExternalConditions']['diffuse_horizontal_radiation'],
+            project_dict['ExternalConditions']['direct_beam_radiation'],
+            project_dict['ExternalConditions']['solar_reflectivity_of_ground'],
+            project_dict['ExternalConditions']['latitude'],
+            project_dict['ExternalConditions']['longitude'],
+            0,
+            0,
+            365,
+            1,
+            None,
+            None,
+            None,
+            dir_beam_conversion,
+            convert_shading(project_dict['ExternalConditions']['shading_segments']),
+            )
+            
+    #for each half hourly timestep get the shading factor
+    for t_idx, _, _ in time: 
+        direct = conditions.direct_shading_reduction_factor(base_height, height, width, orientation, shading)
+        dir_shade.append(direct)
+    
+    return dir_shade
