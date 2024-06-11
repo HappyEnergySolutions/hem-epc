@@ -68,13 +68,15 @@ class ElectricBattery:
         return 1
 
     # Equation for battery capacity as function of external air temperature (only used if battery is outside)
-    # Based on online references suggesting 100% at 20°C+ and 70% at 0°C, and assuming linear change between and below 0°.
-    # No scientific papers clearly stated this however, so this is a weak area in terms of research found - seek to improve in future.
+    # Based on manufacturer data (graph): https://www.bonnenbatteries.com/the-effect-of-low-temperature-on-lithium-batteries/
     # TODO Revisit available research to improve capacity temperature dependency 
-    #      Consider validity of current evidence from https://www.recurrentauto.com/research/winter-ev-range-loss
     def __capacity_temp_equ(self, x): 
-        return 1 - (20 - x) * 0.015
-
+        if x > 20:
+            y = 1
+        else:
+            y = 0.8496 + 0.01208 * x - 0.000228 * x ** 2
+        return y
+    
     # Equation for battery state of health as function of battery age
     # Based on manufacturer guarantee of 60% remaining capacity after 10 years - i.e. 4% drop per year. 
     # Guaranteed performance is probably quite conservative. Seek to refine this in future. 
@@ -141,17 +143,15 @@ class ElectricBattery:
 
     def __limit_capacity_due_to_temp(self):
         if self.__battery_location == "outside":
-            air_temp = self.__external_conditions.air_temp()
-            
-        elif self.__battery_location == "inside": # battery is inside, so temp assumed to be >15°C, above which efficiency factor is 1
-            air_temp = 18 #Fixed for now, but if we add zone location of battery (if inside) as an input, we could look this up in future
+            air_temp = self.__external_conditions.air_temp()          
+        elif self.__battery_location == "inside": 
+            air_temp = 20 # Fixed for now, but if we add zone location of battery (if inside) as an input, we could look this up in future.
         else:
             sys.exit('Invalid battery location.')
             
         capacity_reduction_due_to_temp = max(0, min(1, self.__capacity_temp_equ(air_temp) ) )        
 
         return capacity_reduction_due_to_temp
-
     
 
     def __calculate_max_charge(self, state_of_charge):
