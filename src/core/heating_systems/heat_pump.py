@@ -271,10 +271,10 @@ class BufferTank:
         """ Construct a BufferTank object
 
         Arguments:
-        daily_losses -- 
-        volume       -- 
-        pump_fixed_flow_rate    -- ...
-        pump_power_at_flow_rate       -- ...
+        daily_losses -- standing loss from the buffer tank under standard test condition in kWh/day
+        volume       -- volume of the buffer tank in litres
+        pump_fixed_flow_rate    -- flow rate of the buffer tank - emitters loop in l/min
+        pump_power_at_flow_rate       -- pump power of the buffer tank - emitters loop in W
         number_of_zones    -- number of zones in the project
         simulation_time -- reference to SimulationTime object
         contents        -- reference to MaterialProperties object
@@ -361,7 +361,7 @@ class BufferTank:
             theoretical_hp_return_temp = buffer_return_temp
             theoretical_hp_flow_temp = theoretical_hp_return_temp + deltaT_hp_to_buffer
         
-            flow_temp_increase_due_to_buffer = abs(theoretical_hp_flow_temp - buffer_flow_temp)
+            flow_temp_increase_due_to_buffer = max(0,theoretical_hp_flow_temp - buffer_flow_temp)
 
             # If detailed results are to be output, save the results from the current timestep
             self.__service_results.append({
