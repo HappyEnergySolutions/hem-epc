@@ -161,7 +161,14 @@ class Project:
             if 'ElectricBattery' in data:
                 electric_battery = ElectricBattery(
                     data['ElectricBattery']['capacity'],
-                    data['ElectricBattery']['charge_discharge_efficiency'],
+                    data['ElectricBattery']['charge_discharge_efficiency_round_trip'],
+                    data['ElectricBattery']['battery_age'],
+                    data['ElectricBattery']['minimum_charge_rate_one_way_trip'],
+                    data['ElectricBattery']['maximum_charge_rate_one_way_trip'],
+                    data['ElectricBattery']['maximum_discharge_rate_one_way_trip'],
+                    data['ElectricBattery']['battery_location'],
+                    self.__simtime,
+                    self.__external_conditions
                 )
             else:
                 electric_battery = None
