@@ -931,6 +931,7 @@ class Project:
                     energy_supply_conn_name_auxiliary,
                     self.__simtime,
                     self.__external_conditions,
+                    len(proj_dict['Zone'].items()),
                     throughput_exhaust_air,
                     energy_supply_HN,
                     self.__detailed_output_heating_cooling,
@@ -939,6 +940,8 @@ class Project:
                     proj_obj,
                     )
                 self.__timestep_end_calcs.append(heat_source)
+                if 'BufferTank' in data :
+                    self.__heat_sources_wet_with_buffer_tank.append(name)
             elif heat_source_type == 'Boiler':
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 energy_supply_aux = self.__energy_supplies[data['EnergySupply_aux']]
@@ -1002,6 +1005,7 @@ class Project:
 
         # If one or more wet distribution heat sources have been provided, add them to the project
         self.__heat_sources_wet = {}
+        self.__heat_sources_wet_with_buffer_tank = []
         self.__heat_source_wet_names_requiring_overvent = []
         # If no wet distribution heat sources have been provided, then skip.
         if 'HeatSourceWet' in proj_dict:
@@ -1245,6 +1249,11 @@ class Project:
 
         def dict_to_space_heat_system(name, data):
             space_heater_type = data['type']
+
+            # Setting flag on the existence of a buffer tank in the emitter's loop
+            # This is currently only considered in the case of HP as heat source.
+            with_buffer_tank = False
+            
             # ElecStorageHeater needs extra controllers
             if space_heater_type == 'ElecStorageHeater' and 'ControlCharger' in data.keys():
                 charge_control = self.__controls[data['ControlCharger']]
@@ -1303,6 +1312,12 @@ class Project:
                 heat_source = self.__heat_sources_wet[data['HeatSource']['name']]
                 if isinstance(heat_source, HeatPump):
                     # TODO If EAHP, feed zone volume into function below
+                    
+                    # For HPs, checking if there's a buffer tank to inform both the service space heating
+                    # and the emitters of its presence.
+                    if data['HeatSource']['name'] in self.__heat_sources_wet_with_buffer_tank:
+                        with_buffer_tank = True
+                    
                     volume_heated = self.__total_volume_heated_by_system(name)
                     heat_source_service = heat_source.create_service_space_heating(
                         energy_supply_conn_name,
@@ -1346,7 +1361,8 @@ class Project:
                     data['ecodesign_controller'],
                     data['design_flow_temp'],
                     self.__simtime,
-                    self.__detailed_output_heating_cooling
+                    self.__detailed_output_heating_cooling,
+                    with_buffer_tank
                     )
             elif space_heater_type == 'WarmAir':
                 energy_supply_conn_name = data['HeatSource']['name'] + '_space_heating: ' + name
@@ -1665,6 +1681,14 @@ class Project:
             external_air_temperature,
             )
 
+    def __calc_internal_gains_buffer_tank(self):
+        """ Calculate the losses in the buffer tank """
+        internal_gains_buffer_tanks = 0.0
+        for h_name in self.__heat_sources_wet_with_buffer_tank:
+            internal_gains_buffer_tanks += self.__heat_sources_wet[h_name].buffer_int_gains()
+            
+        return internal_gains_buffer_tanks
+
     def __calc_internal_gains_ductwork(self):
         """ Calculate the losses/gains in the MVHR ductwork """
         if self.__space_heating_ductwork_dict is None:
@@ -1692,9 +1716,10 @@ class Project:
             zone: Zone,
             gains_internal_dhw: float,
             internal_gains_ductwork_per_m3: float,
+            gains_internal_buffer_tank: float,
             ):
         # Initialise to dhw internal gains split proportionally to zone floor area
-        gains_internal_zone = gains_internal_dhw * zone.area() / self.__total_floor_area
+        gains_internal_zone = (gains_internal_buffer_tank + gains_internal_dhw) * zone.area() / self.__total_floor_area
         for internal_gains_name, internal_gains_object in self.__internal_gains.items():
             gains_internal_zone \
                 += internal_gains_object.total_internal_gain(zone.area())
@@ -1818,6 +1843,8 @@ class Project:
         internal_gains_ductwork = self.__calc_internal_gains_ductwork()
         internal_gains_ductwork_per_m3 = internal_gains_ductwork / self.__total_volume
 
+        internal_gains_buffer_tank = self.__calc_internal_gains_buffer_tank()
+
         # Windows shut
         ach_windows_shut = self.__calc_air_changes_per_hour(
             temp_int_air,
@@ -1876,6 +1903,7 @@ class Project:
                 zone,
                 gains_internal_dhw,
                 internal_gains_ductwork_per_m3,
+                internal_gains_buffer_tank,
                 )
             gains_solar_zone[z_name] = zone.gains_solar()
 
@@ -2152,7 +2180,7 @@ class Project:
                 if (space_heat_demand_zone_system[h_name] <= 0.0 \
                 and space_cool_demand_zone_system[c_name] >= 0.0) :
                     break
-
+            
             # Call any remaining heating and cooling systems with zero demand
             for h_name in h_name_list_sorted_zone[z_name][h_idx:]:
                 if h_name is not None:
@@ -2517,7 +2545,7 @@ class Project:
             else:
                 primary_pw_losses = 0.0
                 storage_losses = 0.0
-
+            
             gains_internal_zone, gains_solar_zone, \
                 operative_temp, internal_air_temp, \
                 space_heat_demand_zone, space_cool_demand_zone, \

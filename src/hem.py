@@ -68,7 +68,7 @@ def run_project(
 
     with open(inp_filename) as json_file:
         project_dict = json.load(json_file)
-
+        
     if external_conditions_dict is not None:
         # Note: Shading segments are an assessor input regardless, so save them
         # before overwriting the ExternalConditions and re-insert after
