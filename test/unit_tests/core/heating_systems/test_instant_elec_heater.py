@@ -25,7 +25,7 @@ class TestInstantElecHeater(unittest.TestCase):
         self.simtime            = SimulationTime(0, 4, 1)
         energysupply            = EnergySupply("electricity", self.simtime)
         energysupplyconn        = energysupply.connection("shower")
-        control                 = SetpointTimeControl([21.0, 21.0, 21.0, 21.0],self.simtime,0, 1.0)
+        control                 = SetpointTimeControl([21.0, 21.0, None, 21.0],self.simtime,0, 1.0)
         self.inselecheater      = InstantElecHeater(50, 0.4, energysupplyconn, self.simtime, control)
 
     def test_demand_energy(self):
@@ -34,15 +34,21 @@ class TestInstantElecHeater(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertEqual(
                     self.inselecheater.demand_energy([40.0, 100.0, 30.0, 20.0][t_idx]),
-                    [40.0, 50.0, 30.0, 20.0][t_idx],
+                    [40.0, 50.0, 0.0, 20.0][t_idx],
                     "incorrect energy supplied returned",
                     )
 
     def test_temp_setpnt(self):
-        self.assertEqual(self.inselecheater.temp_setpnt(),21.0)
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.inselecheater.temp_setpnt(),
+                                 [21.0,21.0,None,21.0][t_idx])
 
     def test_in_required_period(self):
-        self.assertTrue(self.inselecheater.in_required_period())
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.inselecheater.in_required_period(),
+                                 [True,True,False,True][t_idx])
 
     def test_frac_convective(self):
         self.assertEqual(self.inselecheater.frac_convective(),0.4)
