@@ -36,6 +36,9 @@ class TestMixerShower(unittest.TestCase):
                     [24.7, 24.54081632653061, 24.375][t_idx],
                     "incorrect volume of hot water returned"
                     )
+    
+    def test_get_cold_water_source(self):
+        self.assertTrue(isinstance(self.mixershower.get_cold_water_source(),ColdWaterSource))
 
 class TestInstantElecShower(unittest.TestCase):
     """ Unit tests for InstantElecShower class """
@@ -66,3 +69,6 @@ class TestInstantElecShower(unittest.TestCase):
                     [86.04206500956023, 175.59605103991885, 268.8814531548757][t_idx],
                     "correct hot water demand not returned"
                     )
+    
+    def test_get_cold_water_source(self):
+        self.assertTrue(isinstance(self.instantelecshower.get_cold_water_source(),ColdWaterSource))

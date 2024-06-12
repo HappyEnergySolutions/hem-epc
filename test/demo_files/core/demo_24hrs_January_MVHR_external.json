@@ -84,7 +84,8 @@
 	},
 	"EnergySupply": {
 		"mains elec": {
-			"fuel": "electricity"
+			"fuel": "electricity",
+			"is_export_capable": true
 		}
 	},
 	"Control": {
@@ -152,16 +153,28 @@
 				"ColdWaterSource": "mains water"
 			}
 		},
-		"Distribution": {
-			"internal": {
+		"Distribution": [
+			{
+				"location": "internal",
 				"internal_diameter_mm": 25,
 				"length": 8.0
 			},
-			"external": {
+			{
+				"location": "internal",
+				"internal_diameter_mm": 25,
+				"length": 8.0
+			},
+			{
+				"location": "external",
+				"internal_diameter_mm": 25,
+				"length": 8.0
+			},
+			{
+				"location": "external",
 				"internal_diameter_mm": 25,
 				"length": 8.0
 			}
-		}
+		]
 	},
 	"Events": {
 		"Shower": {
@@ -194,10 +207,9 @@
 			"Control": "main__hw timer__converted_from_OnOffTimeControl"
 		}
 	},
-	
 	"General": {
-	    "storeys_in_building": 1,
-	    "build_type": "house"
+		"storeys_in_building": 1,
+		"build_type": "house"
 	},
 	
 	"InfiltrationVentilation": {
@@ -236,8 +248,8 @@
 				"mvhr_location": "outside",
 				"ductwork": [
 					{
-						"internal_diameter_mm": 200,
-						"external_diameter_mm": 300,
+						"cross_section_shape": "rectangular",
+						"duct_perimeter_mm": 2400.0,
 						"length": 10.0,
 						"insulation_thermal_conductivity": 0.023,
 						"insulation_thickness_mm": 100,
@@ -245,8 +257,8 @@
 						"duct_type": "supply"
 					},
 					{
-						"internal_diameter_mm": 200,
-						"external_diameter_mm": 300,
+						"cross_section_shape": "rectangular",
+						"duct_perimeter_mm": 2400.0,
 						"length": 10.0,
 						"insulation_thermal_conductivity": 0.023,
 						"insulation_thickness_mm": 100,
@@ -254,6 +266,7 @@
 						"duct_type": "extract"
 					},
 					{
+						"cross_section_shape": "circular",
 						"internal_diameter_mm": 200,
 						"external_diameter_mm": 300,
 						"length": 10.0,
@@ -263,6 +276,7 @@
 						"duct_type": "intake"
 					},
 					{
+						"cross_section_shape": "circular",
 						"internal_diameter_mm": 200,
 						"external_diameter_mm": 300,
 						"length": 10.0,
@@ -424,7 +438,7 @@
 			"EnergySupply": "mains elec",
 			"shading": [],
 			"inverter_peak_power": 2,
-			"is_inside": false
+			"inverter_is_inside": false
 		}
 	}
 }

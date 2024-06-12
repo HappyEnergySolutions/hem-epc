@@ -129,4 +129,26 @@ class TestEnergySupply(unittest.TestCase):
                     demandnotmet[t_idx],
                     "incorrect energy import returned",
                     )
-    
+
+
+class TestEnergySupplyWithExport(unittest.TestCase):
+    """ Unit tests for EnergySupply class """
+
+    def setUp(self):
+        """ Create EnergySupply object to be tested """
+        self.simtime = SimulationTime(0, 8, 1)
+        self.energysupply = EnergySupply("mains_gas", self.simtime, is_export_capable=False)
+        """ Set up two different energy supply connections """
+        self.energysupplyconn_1 = self.energysupply.connection("shower")
+        self.energysupplyconn_2 = self.energysupply.connection("bath")
+
+    def test_without_export(self):
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.energysupplyconn_1.demand_energy((t_idx+1.0)*50.0)
+                self.energysupplyconn_2.demand_energy((t_idx)*20.0)
+                self.assertEqual(
+                    self.energysupply.get_energy_export()[t_idx],
+                    0,
+                    "incorrect energy export returned",
+                    )

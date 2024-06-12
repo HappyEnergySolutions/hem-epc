@@ -96,10 +96,12 @@
 			"ElectricBattery": {
 				"capacity": 2,
 				"charge_discharge_efficiency": 0.8
-			}
+			},
+			"is_export_capable": true
 		},
 		"mains gas": {
-			"fuel": "mains_gas"
+			"fuel": "mains_gas",
+			"is_export_capable": true
 		}
 	},
 	"OnSiteGeneration": {
@@ -115,7 +117,7 @@
 			"EnergySupply": "mains elec",
 			"shading": [],
 			"inverter_peak_power":3.5,
-			"is_inside": false
+			"inverter_is_inside": false
 		}
 	},
 	"Control": {
@@ -170,16 +172,28 @@
 				"ColdWaterSource": "header tank"
 			}
 		},
-		"Distribution": {
-			"internal": {
+		"Distribution": [
+			{
+				"location": "internal",
 				"internal_diameter_mm": 25,
 				"length": 8.0
 			},
-			"external": {
+			{
+				"location": "internal",
+				"internal_diameter_mm": 25,
+				"length": 8.0
+			},
+			{
+				"location": "external",
+				"internal_diameter_mm": 25,
+				"length": 8.0
+			},
+			{
+				"location": "external",
 				"internal_diameter_mm": 25,
 				"length": 8.0
 			}
-		}
+		]
 	},
 	"Events": {
 		"Shower": {
@@ -523,8 +537,6 @@
 						"mid_height_air_flow_path":1.5
 						}
 					],
-					"orientation360":90,
-					"pitch": 30,
 					"shading": [
 						{"type": "overhang", "depth": 0.5, "distance": 0.5},
 						{"type": "sidefinleft", "depth": 0.25, "distance": 0.1},

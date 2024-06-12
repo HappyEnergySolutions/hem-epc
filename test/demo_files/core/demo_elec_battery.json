@@ -88,8 +88,14 @@
 			"fuel": "electricity",
 			"ElectricBattery": {
 				"capacity": 2,
-				"charge_discharge_efficiency": 0.8
-			}
+				"charge_discharge_efficiency_round_trip": 0.8,
+				"battery_age": 3,
+				"minimum_charge_rate_one_way_trip": 0.001,
+				"maximum_charge_rate_one_way_trip": 1.5,
+				"maximum_discharge_rate_one_way_trip": 1.25,
+				"battery_location": "inside"
+			},
+			"is_export_capable": true
 		}
 	},
 	"Control": {
@@ -165,16 +171,28 @@
 				"ColdWaterSource": "mains water"
 			}
 		},
-		"Distribution": {
-			"internal": {
+		"Distribution": [
+			{
+				"location": "internal",
 				"internal_diameter_mm": 25,
 				"length": 8.0
 			},
-			"external": {
+			{
+				"location": "internal",
+				"internal_diameter_mm": 25,
+				"length": 8.0
+			},
+			{
+				"location": "external",
+				"internal_diameter_mm": 25,
+				"length": 8.0
+			},
+			{
+				"location": "external",
 				"internal_diameter_mm": 25,
 				"length": 8.0
 			}
-		}
+		]
 	},
 	"Events": {
 		"Shower": {
@@ -422,7 +440,7 @@
 			"EnergySupply": "mains elec",
 			"shading": [],
 			"inverter_peak_power": 2,
-			"is_inside": false
+			"inverter_is_inside": false
 		}
 	}
 }

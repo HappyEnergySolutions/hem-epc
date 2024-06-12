@@ -40,10 +40,12 @@
 	},
 	"EnergySupply": {
 		"mains elec": {
-			"fuel": "electricity"
+			"fuel": "electricity",
+			"is_export_capable": true
 		},
 		"bulk LPG": {
-			"fuel": "LPG_bulk"
+			"fuel": "LPG_bulk",
+			"is_export_capable": true
 		}
 	},
 	"Control": {
@@ -103,16 +105,28 @@
 			}
 		},
 		"Other": {},
-		"Distribution": {
-			"internal": {
+		"Distribution": [
+			{
+				"location": "internal",
 				"internal_diameter_mm": 25,
 				"length": 8.0
 			},
-			"external": {
+			{
+				"location": "internal",
+				"internal_diameter_mm": 25,
+				"length": 8.0
+			},
+			{
+				"location": "external",
+				"internal_diameter_mm": 25,
+				"length": 8.0
+			},
+			{
+				"location": "external",
 				"internal_diameter_mm": 25,
 				"length": 8.0
 			}
-		}
+		]
 	},
 	"Events": {
 		"Shower": {
@@ -134,7 +148,7 @@
 			"rated_power": 24.0,
 			"efficiency_full_load": 0.891,
 			"efficiency_part_load": 0.991,
-			"boiler_location": "internal",
+			"boiler_location": "external",
 			"modulation_load": 0.3,
 			"electricity_circ_pump": 0.0600,
 			"electricity_part_load" : 0.0131,

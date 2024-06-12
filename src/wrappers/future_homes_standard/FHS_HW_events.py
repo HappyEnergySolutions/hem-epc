@@ -150,12 +150,15 @@ class HW_events_generator:
                     self.decile = int(row["decile"]) - 1
                     self.banding_correction = daily_DHW_vol / float(row["calibration_daily_dhw_vol"])
             if self.decile == -1:
+                #the HW usage is either below the minimum of the lowest band 
+                #or above the maximum of the highest band,
+                #assign it to the lowest or highest band accordingly
                 if daily_DHW_vol < float(bandsfiledata[0]["min_daily_dhw_vol"]):
                     self.decile = 0
-                    self.banding_correction = daily_DHW_vol / float(row["calibration_daily_dhw_vol"])
+                    self.banding_correction = daily_DHW_vol / float(bandsfiledata[0]["calibration_daily_dhw_vol"])
                 elif daily_DHW_vol > float(bandsfiledata[9]["min_daily_dhw_vol"]):
                     self.decile = 9
-                    self.banding_correction = daily_DHW_vol / float(row["calibration_daily_dhw_vol"])
+                    self.banding_correction = daily_DHW_vol / float(bandsfiledata[9]["calibration_daily_dhw_vol"])
             if self.decile == -1:
                 print("HW decile error, exiting")
                 sys.exit()
