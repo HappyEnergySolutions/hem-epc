@@ -37,7 +37,7 @@
 		},
 		"Kettle": "Default",
 		"Microwave": "Default",
-		"Cooker":{
+		"Hobs":{
 			"Energysupply" : "mains gas",
 			"kWh_per_cycle": 0.8
 		}
