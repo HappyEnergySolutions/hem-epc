@@ -1454,6 +1454,8 @@ class HeatPump:
                 self.__power_max_backup = hp_dict['power_max_backup']
             else:
                 self.__power_max_backup = 0
+        else:
+            self.__power_max_backup = 0
         self.__modulating_ctrl = bool(hp_dict['modulating_control'])
         self.__time_constant_onoff_operation = float(hp_dict['time_constant_onoff_operation'])
         if self.__sink_type != SinkType.AIR:
