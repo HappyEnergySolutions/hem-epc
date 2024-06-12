@@ -2419,6 +2419,7 @@ class HeatPump:
                 temp_spread_correction,
                 temp_used_for_scaling,
                 hybrid_boiler_service,
+                None, 
                 0.0,
                 emitters_data_for_buffer_tank
                 )

@@ -1666,6 +1666,7 @@ class TestHeatPump(unittest.TestCase):
                                                 temp_spread_correction=1.0,
                                                 temp_used_for_scaling = None,
                                                 hybrid_boiler_service = None,
+                                                emitters_data_for_buffer_tank=None
                                                 )
                 
                 self.assertEqual(self.heat_pump._HeatPump__backup_heater_delay_time_elapsed(),
