@@ -17,7 +17,7 @@ from core.material_properties import WATER, MaterialProperties
 from core.heating_systems.storage_tank import StorageTank, ImmersionHeater
 from core.water_heat_demand.cold_water_source import ColdWaterSource
 from core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
-from core.controls.time_control import OnOffTimeControl
+from core.controls.time_control import SetpointTimeControl
 from core.external_conditions import ExternalConditions
 from core import project
 
@@ -35,15 +35,27 @@ class Test_StorageTank(unittest.TestCase):
         coldwatertemps = [10.0, 10.1, 10.2, 10.5, 10.6, 11.0, 11.5, 12.1]
         self.simtime     = SimulationTime(0, 8, 1)
         coldfeed         = ColdWaterSource(coldwatertemps, self.simtime, 0, 1)
-        control          = OnOffTimeControl(
-                               [True, False, False, False, True, True, True, True],
+        controlmin = SetpointTimeControl(
+                               [52.0, None, None, None, 52.0, 52.0, 52.0, 52.0],
+                               self.simtime,
+                               0,
+                               1
+                               )
+        controlmax = SetpointTimeControl(
+                               [55.0, 55.0, 55.0, 55.0, 55.0, 55.0, 55.0, 55.0],
+                               self.simtime,
+                               0,
+                               1
+                               )
+        controlmax2 = SetpointTimeControl(
+                               [60.0, 60.0, 60.0, 60.0, 60.0, 60.0, 60.0, 60.0],
                                self.simtime,
                                0,
                                1
                                )
         self.energysupply = EnergySupply("electricity", self.simtime)
         energysupplyconn = self.energysupply.connection("immersion")
-        imheater         = ImmersionHeater(50.0, energysupplyconn, self.simtime, control)
+        imheater         = ImmersionHeater(50.0, energysupplyconn, self.simtime, controlmin, controlmax)
         heat_source_dict = {imheater: (0.1, 0.33)}
         self.windspeed = [3.7, 3.8, 3.9, 4.0, 4.1, 4.2, 4.3, 4.4]
         wind_direction = [0.0] * 8
@@ -92,13 +104,13 @@ class Test_StorageTank(unittest.TestCase):
             self.direct_beam_conversion_needed,
             self.shading_segments
             )
-        self.storagetank = StorageTank(150.0, 1.68, 52.0, 55.0, coldfeed, self.simtime, heat_source_dict, DummyProject(20), extcond)
+        self.storagetank = StorageTank(150.0, 1.68, 55.0, coldfeed, self.simtime, heat_source_dict, DummyProject(20), extcond)
 
         # Also test case where heater does not heat all layers, to ensure this is handled correctly
         energysupplyconn2 = self.energysupply.connection("immersion2")
-        imheater2         = ImmersionHeater(5.0, energysupplyconn2, self.simtime, control)
+        imheater2         = ImmersionHeater(5.0, energysupplyconn2, self.simtime, controlmin, controlmax2)
         heat_source_dict2 = {imheater2: (0.6, 0.6)}
-        self.storagetank2 = StorageTank(210.0, 1.61, 52.0, 60.0, coldfeed, self.simtime, heat_source_dict2, DummyProject(20), extcond)
+        self.storagetank2 = StorageTank(210.0, 1.61, 60.0, coldfeed, self.simtime, heat_source_dict2, DummyProject(20), extcond)
 
     def test_demand_hot_water(self):
 
@@ -208,8 +220,9 @@ class Test_ImmersionHeater(unittest.TestCase):
         self.simtime          = SimulationTime(0, 4, 1)
         energysupply          = EnergySupply("mains_gas", self.simtime)
         energysupplyconn      = energysupply.connection("shower")
-        control               = OnOffTimeControl([True, True, False, True], self.simtime, 0, 1)
-        self.immersionheater  = ImmersionHeater(50, energysupplyconn, self.simtime, control)
+        controlmin               = SetpointTimeControl([52, 52, None, 52], self.simtime, 0, 1)
+        controlmax               = SetpointTimeControl([60, 60, 60, 60], self.simtime, 0, 1)
+        self.immersionheater  = ImmersionHeater(50, energysupplyconn, self.simtime, controlmin, controlmax)
 
     def test_demand_energy(self):
         for t_idx, _, _ in self.simtime:

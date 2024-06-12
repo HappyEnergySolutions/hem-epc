@@ -161,7 +161,7 @@ class StorageTank:
         # but this could be similar to the cold feed temperature after big draw-offs
         # To avoid any issues in those situations we use the setpoing temperature of the
         # tank.
-        return self.__init_temp # This is wrong, only added it to get the code to run.
+        return self.__init_temp # Use intial temperature of tank as reference value.
 
     def stand_by_losses_coefficient(self):
         """Appendix B B.2.8 Stand-by losses are usually determined in terms of energy losses during
@@ -796,14 +796,14 @@ class StorageTank:
 
 
             
-            #print interim steps to output file for investigation
+            """#print interim steps to output file for investigation
             self.testoutput(
                 usage_events,volume_demanded, Q_use_W, Q_unmet_W,
                 temp_ini_n,temp_s3_n, Q_x_in_n, Q_s6, temp_s6_n,
                 temp_s7_n, Q_in_H_W, Q_ls_this_heat_source, temp_s8_n,
                 self.__temp_final_drawoff, self.__temp_average_drawoff
                 )
-            
+            """
 
 
 
@@ -1076,6 +1076,7 @@ class SolarThermalSystem:
                  ext_cond, 
                  simulation_time,
                  project,
+                 controlmax,
                  contents=WATER,
                  ):
         """ Construct a SolarThermalSystem object
@@ -1115,6 +1116,8 @@ class SolarThermalSystem:
         contents        -- reference to MaterialProperties object
 
         overshading     -- TODO could add at a later date. Feed into solar module
+        controlmax      -- reference to a control object which must select current
+                        the maximum timestep temperature
         """
         self.__sol_loc = sol_loc
         self.__area = area_module * modules
@@ -1134,10 +1137,14 @@ class SolarThermalSystem:
         self.__heat_output_collector_loop = 0
         self.__energy_supplied = 0
         self.__project = project
+        self.__controlmax = controlmax
 
         # Water specific heat in J/kg.K
         # (defined under eqn 51 on page 40 of BS EN ISO 15316-4-3:2017)
         self.__Cp = contents.specific_heat_capacity()
+
+    def temp_setpnt(self):
+        return units.Kelvin2Celcius(0.0), self.__controlmax.setpnt()
 
     def energy_output_max(self, storage_tank, temp_storage_tank_s3_n):
         """ Calculate collector loop heat output

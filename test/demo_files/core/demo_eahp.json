@@ -53,6 +53,22 @@
 				"main": [true, true, false, {"value": true, "repeat": 5}]
 			}
 		},
+		"min_temp":{
+			"type": "SetpointTimeControl",
+			"start_day": 0,
+			"time_series_step": 1,
+			"schedule":{
+				"main": [{"value": 52.0, "repeat": 8}]
+			}
+		},
+		"setpoint_temp_max":{
+			"type": "SetpointTimeControl",
+			"start_day": 0,
+			"time_series_step": 1,
+			"schedule":{
+				"main": [{"value": 55.0, "repeat": 8}]
+			}
+		},
 		"space heat timer": {
 			"type": "SetpointTimeControl",
 			"start_day": 0,
@@ -67,8 +83,7 @@
 			"type": "StorageTank",
 			"volume": 80.0,
 			"daily_losses": 1.68,
-			"min_temp": 52.0,
-			"setpoint_temp": 55.0,
+			"init_temp": 55.0,
 			"ColdWaterSource": "mains water",
 			"HeatSource": {
 				"hp": {
@@ -76,7 +91,8 @@
 					"name": "hp",
 					"temp_flow_limit_upper": 65,
 					"EnergySupply": "mains elec",
-					"Control": "hw timer",
+					"Controlmin": "min_temp",
+					"Controlmax": "setpoint_temp_max",
 					"heater_position": 0.1,
 					"thermostat_position": 0.33
 				}

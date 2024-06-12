@@ -167,6 +167,9 @@ class TestHeatNetworkServiceWaterStorage(unittest.TestCase):
         energy_supply_conn_name_building_level_distribution_losses \
                     = 'HeatNetwork_building_level_distribution_losses'
 
+        controlmin = SetpointTimeControl([52, 52], self.simtime, 0, 1)
+        controlmax = SetpointTimeControl([60, 60], self.simtime, 0, 1)
+
         # Set up HeatNetwork
         self.heat_network = HeatNetwork(
             7.0, # power_max
@@ -186,7 +189,8 @@ class TestHeatNetworkServiceWaterStorage(unittest.TestCase):
         self.heat_network_service_water_storage= HeatNetworkServiceWaterStorage(
             self.heat_network,
             "heat_network_test",
-            60, # temp_hot_water
+            controlmin,
+            controlmax,
             )
 
     def test_heat_network_service_water_storage(self):

@@ -992,11 +992,14 @@ class Project:
 
         def dict_to_heat_source(name, data, cold_water_source):
             """ Parse dictionary of heat source data and return approprate heat source object """
-            ctrlmin = self.__controls[data['Controlmin']]
-            ctrlmax = self.__controls[data['Controlmax']]
-            # TODO Need to handle error if Control name is invalid.
-            
             heat_source_type = data['type']
+            if heat_source_type == 'SolarThermalSystem':
+                ctrlmax = self.__controls[data['Controlmax']]
+            else:
+                ctrlmin = self.__controls[data['Controlmin']]
+                ctrlmax = self.__controls[data['Controlmax']]
+                # TODO Need to handle error if Control name is invalid.
+            
             if heat_source_type == 'ImmersionHeater':
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
@@ -1034,6 +1037,7 @@ class Project:
                     self.__external_conditions,
                     self.__simtime,
                     self,
+                    ctrlmax,
                     )
                 
             elif heat_source_type == 'HeatSourceWet':

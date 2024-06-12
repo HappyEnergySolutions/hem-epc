@@ -494,7 +494,7 @@ class Boiler:
             """
             
             self.__create_service_connection(service_name)
-            return  (
+            return BoilerServiceWaterRegular(
                 self,
                 service_name,
                 cold_feed,

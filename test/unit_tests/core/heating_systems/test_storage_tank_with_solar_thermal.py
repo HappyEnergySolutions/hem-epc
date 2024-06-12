@@ -113,7 +113,7 @@ class Test_StorageTankWithSolarThermal(unittest.TestCase):
                                               )
         heat_source_dict = {self.solthermal: (0.1, 0.33)}
 
-        self.storagetank = StorageTank(150.0, 1.68, 52.0, 55.0, coldfeed, self.simtime, heat_source_dict, DummyProject(20), self.__external_conditions)
+        self.storagetank = StorageTank(150.0, 1.68, 55.0, coldfeed, self.simtime, heat_source_dict, DummyProject(20), self.__external_conditions)
 
     def test_demand_hot_water(self):
         test_data_pairs = [

@@ -2673,7 +2673,7 @@ class HeatPump_HWOnly:
         # Account for time control where present. If no control present, assume
         # system is always active (except for basic thermostatic control, which
         # is implicit in demand calculation).
-        if self.__control is None or self.__control.is_on():
+        if self.__controlmin is None or self.__controlmin.is_on():
             # Energy that heater is able to supply is limited by power rating
             energy_supplied = min(energy_demand, self.__pwr * self.__simulation_time.timestep())
         else:
@@ -2689,7 +2689,7 @@ class HeatPump_HWOnly:
         # Account for time control where present. If no control present, assume
         # system is always active (except for basic thermostatic control, which
         # is implicit in demand calculation).
-        if self.__control is None or self.__control.is_on():
+        if self.__controlmin is None or self.__controlmin.is_on():
             # Energy that heater is able to supply is limited by power rating
             energy_max = self.__pwr * self.__simulation_time.timestep()
         else:
