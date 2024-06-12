@@ -41,14 +41,18 @@ class PhotovoltaicSystem:
         'rear_surface_free': 0.87,
     }
 
-    # Inverter efficiency as function of percentage shaded taken from
-    # Partial Shade Evaluation of Distributed Power Electronics for Photovoltaic Systems, Chris Deline et al.
+    # Inverter efficiency reduction as function of percentage shaded taken from
+    # 'Partial Shade Evaluation of Distributed Power Electronics for Photovoltaic Systems', Chris Deline et al,
     # Figure 7, access at: https://www.nrel.gov/docs/fy12osti/54039.pdf    
-    __inverter_efficiency_lookup = {
-        'string_inverter': 1 - 0.058, # max( 0.37, 0.99-1.36 * direct_shaing_percent)
-        'optimised_inverter': 1 # max( 0.37, 1 - 0.67 * direct_shaing_percent)
-    }
-
+    def __inverter_efficiency_lookup(self, inverter_type, f_sh_dir):
+        """ Calculate inverter efficiency based on direct shading factor and inverter type """
+        if inverter_type == 'string_inverter':
+            return max(0.37, 0.99 - 1.36 * (1-f_sh_dir))
+        elif inverter_type == 'optimised_inverter':
+            return max(0.37, 1 - 0.67 * (1-f_sh_dir))
+        else:
+            return None  
+    
     def __init__(self, peak_power, ventilation_strategy, pitch, orientation,
                  base_height, height, width,
                  ext_cond, energy_supply_conn, simulation_time, shading, inverter_peak_power, inverter_is_inside, inverter_type):
@@ -82,8 +86,8 @@ class PhotovoltaicSystem:
         simulation_time  -- reference to SimulationTime object
         inverter_peak_power -- Peak power in kW; represents the peak electrical power input to the inverter
         inverter_is_inside -- tells us that the inverter is considered inside the building
-        overshading      -- TODO could add at a later date. Feed into solar module
-        inverter_type    -- type of inverter to help with calulation of efficiency of inverter when overshading
+        shading          -- TODO could add at a later date. 
+        inverter_type    -- type of inverter to help with calculation of efficiency of inverter when overshading
         """
         self.__peak_power = peak_power
         self.__f_perf = self.__f_perf_lookup[ventilation_strategy]
@@ -116,16 +120,17 @@ class PhotovoltaicSystem:
         #shading factors
         f_sh_dir, f_sh_dif = self.shading_factors_direct_diffuse()
 
-        # If there is any shading of the PVs we apply an inefficiency constant
-        # to the final energy produced calculation
-        if f_sh_dir != 1 or f_sh_dif != 1:
-            inv_shad_inefficiency = self.__inverter_efficiency_lookup.get(self.__inverter_type)
+        # Calculate the impact of direct shading on the panel/inverters ability to output energy,
+        # i.e. where the shadow of an obstacle falls on the PV panel.  
+        # There is a lower impact if module level electronics ('optimised inverter') selected.
+        # This factor is then applied in the energy_produced calculation later.
+        if f_sh_dir < 1:
+            inv_shad_inefficiency = self.__inverter_efficiency_lookup(self.__inverter_type, f_sh_dir)
             if inv_shad_inefficiency is None:
                 sys.exit('Inverter type not recognised')
         else:
             inv_shad_inefficiency = 1
             
-
         #solar_irradiation in kWh/m2
         solar_irradiation = (i_sol_dir * f_sh_dir + i_sol_dif * f_sh_dif) \
                             * self.__simulation_time.timestep() / units.W_per_kW
@@ -171,7 +176,6 @@ class PhotovoltaicSystem:
         energy_lost = energy_input - energy_produced
 
         return energy_produced, energy_lost  # kWh
-
 
     def shading_factors_direct_diffuse(self):
         """ return calculated shading factor """
