@@ -18,7 +18,7 @@ from core.heating_systems.heat_pump import \
     HeatPumpTestData, SourceType, SinkType, ServiceType,\
     interpolate_exhaust_air_heat_pump_test_data, \
     HeatPump, HeatPumpServiceWater, HeatPumpServiceSpace, \
-    HeatPumpServiceSpaceWarmAir, BackupCtrlType
+    HeatPumpServiceSpaceWarmAir, BackupCtrlType, HeatPump_HWOnly
 from core.units import Celcius2Kelvin
 from core.water_heat_demand.cold_water_source import ColdWaterSource
 from core.simulation_time import SimulationTime
@@ -2575,5 +2575,45 @@ class TestHeatPump(unittest.TestCase):
         self.assertAlmostEqual(self.heat_pump._HeatPump__total_time_running_current_timestep,
                                 0.0)
         self.assertEqual(self.heat_pump._HeatPump__service_results,[])      
-        
-      
+
+class TestHeatPump_HWOnly(unittest.TestCase):
+    def setUp(self):
+        self.heat_dict = {
+            'M': {
+                'cop_dhw': 2.7,
+                'hw_tapping_prof_daily_total': 5.845,
+                'energy_input_measured': 2.15,
+                'power_standby': 0.02,
+                'hw_vessel_loss_daily': 1.18
+            },
+            'L': {
+                'cop_dhw': 2.5,
+                'hw_tapping_prof_daily_total': 11.655,
+                'energy_input_measured': 4.6,
+                'power_standby': 0.03,
+                'hw_vessel_loss_daily': 1.6
+            }
+        }
+        self.simtime        = SimulationTime(0, 2, 1)
+        self.energysupply   = EnergySupply("mains_gas", self.simtime)
+        self.energy_supply_conn_name = 'HeatPump: hp'
+
+        self.power_max = 3.0
+        self.vol_daily_average = 150.0
+        self.tank_volume = 200.0
+        self.daily_losses = 1.5
+        self.heat_exchanger_surface_area = 1.2
+        self.in_use_factor_mismatch = 0.6
+        self.tank_volume_declared = 180.0
+        self.heat_exchanger_surface_area_declared = 1.0
+        self.daily_losses_declared = 1.2
+
+    def test_calc_efficiency(self):
+        heat_pump = HeatPump_HWOnly(self.power_max, self.heat_dict, self.vol_daily_average,
+                                    self.tank_volume, self.daily_losses, self.heat_exchanger_surface_area,
+                                    self.in_use_factor_mismatch, self.tank_volume_declared,
+                                    self.heat_exchanger_surface_area_declared, self.daily_losses_declared,
+                                    self.energy_supply_conn_name, self.simtime)
+
+        self.assertAlmostEqual(heat_pump.calc_efficiency(), 1.738556406)
+
