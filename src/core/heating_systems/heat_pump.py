@@ -1814,13 +1814,13 @@ class HeatPump:
         if hybrid_boiler_service is not None:
             if isinstance(hybrid_boiler_service, BoilerServiceWaterRegular):
                 energy_output_max = hybrid_boiler_service.energy_output_max(
-                    temp_return_feed,
+                    Kelvin2Celcius(temp_return_feed),
                     time_elapsed_hp,
                     )
             elif isinstance(hybrid_boiler_service, BoilerServiceSpace):
                 energy_output_max = hybrid_boiler_service.energy_output_max(
-                    temp_output,
-                    temp_return_feed,
+                    Kelvin2Celcius(temp_output),
+                    Kelvin2Celcius(temp_return_feed),
                     time_elapsed_hp,
                     )
 
@@ -2235,7 +2235,7 @@ class HeatPump:
         if hybrid_boiler_service is not None:
             boiler_eff = self.__boiler.calc_boiler_eff(
                 service_type,
-                temp_return_feed,
+                Kelvin2Celcius(temp_return_feed),
                 energy_output_required,
                 timestep
                 )
@@ -2442,7 +2442,7 @@ class HeatPump:
                 service_results['energy_output_delivered_boiler'], time_running_boiler = \
                     hybrid_boiler_service.demand_energy(
                         service_results['energy_output_required_boiler'],
-                        temp_return_feed,
+                        Kelvin2Celcius(temp_return_feed),
                         hybrid_service_bool,
                         time_elapsed_hp,
                     )
@@ -2450,8 +2450,8 @@ class HeatPump:
                 service_results['energy_output_delivered_boiler'], time_running_boiler = \
                     hybrid_boiler_service.demand_energy(
                         service_results['energy_output_required_boiler'],
-                        temp_output,
-                        temp_return_feed,
+                        Kelvin2Celcius(temp_output),
+                        Kelvin2Celcius(temp_return_feed),
                         hybrid_service_bool,
                         time_elapsed_hp,
                         )
