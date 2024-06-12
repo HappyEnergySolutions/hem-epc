@@ -2416,11 +2416,10 @@ class HeatPump:
                 temp_limit_upper,
                 time_constant_for_service,
                 service_on,
-                temp_spread_correction,
-                temp_used_for_scaling,
-                hybrid_boiler_service,
-                0.0,
-                emitters_data_for_buffer_tank
+                temp_spread_correction = temp_spread_correction,
+                temp_used_for_scaling = temp_used_for_scaling,
+                hybrid_boiler_service = hybrid_boiler_service,
+                emitters_data_for_buffer_tank = emitters_data_for_buffer_tank
                 )
 
 
