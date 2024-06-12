@@ -95,7 +95,7 @@
 			"fuel": "electricity",
 			"ElectricBattery": {
 				"capacity": 2,
-				"charge_discharge_efficiency": 0.8
+				"charge_discharge_efficiency_round_trip": 0.8
 			},
 			"is_export_capable": true
 		},
