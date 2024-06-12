@@ -115,23 +115,21 @@ The relevant functions for each set of characteristics are:
 
 """
 
+# Values from BS EN ISO 13789:2017, Table 8: Conventional surface heat transfer coefficients
+H_CI_UPWARDS = 5.0
+H_CI_HORIZONTAL = 2.5
+H_CI_DOWNWARDS = 0.7
+H_CE = 20.0
+H_RI = 5.13
+H_RE = 4.14
+
+# Surface resistances of building elements, in m2 K / W
+R_SI_HORIZONTAL = 1.0 / (H_RI + H_CI_HORIZONTAL)
+R_SI_UPWARDS = 1.0 / (H_RI + H_CI_UPWARDS)
+R_SI_DOWNWARDS = 1.0 / (H_RI + H_CI_DOWNWARDS)
+R_SE = 1.0 / (H_CE + H_RE)
+
 class HeatTransferInternal:
-    __H_CE = 20.0
-    __H_RI = 5.13
-    __H_RE = 4.14
-    __R_SE = 1.0 / (__H_CE + __H_RE)
-    
-    # Values from BS EN ISO 13789:2017, Table 8: Conventional surface heat
-    # transfer coefficients
-    __H_CI_UPWARDS = 5.0
-    __H_CI_HORIZONTAL = 2.5
-    __H_CI_DOWNWARDS = 0.7
-
-    # Surface resistances of building elements, in m2 K / W
-    __R_SI_HORIZONTAL = 1.0 / (__H_RI + __H_CI_HORIZONTAL)
-    __R_SI_UPWARDS = 1.0 / (__H_RI + __H_CI_UPWARDS)
-    __R_SI_DOWNWARDS = 1.0 / (__H_RI + __H_CI_DOWNWARDS)
-
     # From BR 443: The values under "horizontal" apply to heat flow
     # directions +/- 30 degrees from horizontal plane.
     _PITCH_LIMIT_HORIZ_CEILING = 60.0
@@ -161,11 +159,11 @@ class HeatTransferInternal:
         # TODO use is floor and is ceiling functions so determine R SI values
         if pitch >= cls._PITCH_LIMIT_HORIZ_CEILING \
         and pitch <= cls._PITCH_LIMIT_HORIZ_FLOOR:
-            return cls.__R_SI_HORIZONTAL
+            return R_SI_HORIZONTAL
         elif pitch < cls._PITCH_LIMIT_HORIZ_CEILING:
-            return cls.__R_SI_UPWARDS
+            return R_SI_UPWARDS
         elif pitch > cls._PITCH_LIMIT_HORIZ_FLOOR:
-            return cls.__R_SI_DOWNWARDS
+            return R_SI_DOWNWARDS
         else:
             sys.exit('Pitch class not recognised')
 
@@ -176,22 +174,22 @@ class HeatTransferInternal:
     def h_ci(self, temp_int_air, temp_int_surface):
         """ Return internal convective heat transfer coefficient, in W / (m2.K) """
         if self.heat_flow_direction(temp_int_air, temp_int_surface) == HeatFlowDirection.HORIZONTAL:
-            return self.__H_CI_HORIZONTAL
+            return H_CI_HORIZONTAL
         elif self.heat_flow_direction(temp_int_air, temp_int_surface) == HeatFlowDirection.UPWARDS:
-            return self.__H_CI_UPWARDS
+            return H_CI_UPWARDS
         else:
-            return self.__H_CI_DOWNWARDS
+            return H_CI_DOWNWARDS
 
     def h_ri(self):
         """ Return internal radiative heat transfer coefficient, in W / (m2.K) """
-        return self.__H_RI
+        return H_RI
 
     @classmethod
     def convert_uvalue_to_resistance(cls, u_value, pitch):
         """ Convert U-value from input data to thermal resistance of construction only
         (not incl. surface resistances)
         """
-        return (1.0 / u_value) - cls.__r_si(pitch) - cls.__R_SE
+        return (1.0 / u_value) - cls.__r_si(pitch) - R_SE
 
     @classmethod
     def pitch_class(cls, pitch):
@@ -208,9 +206,6 @@ class HeatTransferInternal:
             sys.exit('Pitch class not recognised')
 
 class HeatTransferInternalCommon(HeatTransferInternal):
-    pass
-
-class HeatTransferInternal2Nodes(HeatTransferInternal):
     pass
 
 class HeatTransferThrough:
@@ -298,7 +293,7 @@ class HeatTransferThrough3Plus2Nodes(HeatTransferThrough):
         elif mass_distribution_class == 'E':
             self.k_pli = [0.0, k_gr, k_m, 0.0, 0.0]
         elif mass_distribution_class == 'IE':
-            k_ie = self._k_m / 2.0
+            k_ie = k_m / 2.0
             self.k_pli = [0.0, k_gr, k_ie, 0.0, k_ie]
         elif mass_distribution_class == 'D':
             k_inner = k_m / 2.0
@@ -311,25 +306,27 @@ class HeatTransferThrough3Plus2Nodes(HeatTransferThrough):
             # TODO Exit just the current case instead of whole program entirely?
 
 class HeatTransferOtherSide:
-    __H_CE = 20.0
-    __H_RI = 5.13
-    __H_RE = 4.14
-    __R_SE = 1.0 / (__H_CE + __H_RE)
+    def __init__(self,f_sky):
+        """
+        f_sky -- view factor to the sky (see BS EN ISO 52016-1:2017, section 6.5.13.3)
+        """
+        self.f_sky = f_sky
+        self.therm_rad_to_sky = f_sky * self.h_re() * temp_diff_sky
 
     @classmethod
     def r_se(self):
         """ Return external surface resistance, in m2 K / W """
-        return self.__R_SE
+        return R_SE
 
     @classmethod
     def h_ce(self):
         """ Return external convective heat transfer coefficient, in W / (m2.K) """
-        return self.__H_CE
+        return H_CE
 
     @classmethod
     def h_re(self):
         """ Return external radiative heat transfer coefficient, in W / (m2.K) """
-        return self.__H_RE
+        return H_RE
 
     def temp_ext(self):
         """ Return the temperature of the air on the other side of the building element """
@@ -337,13 +334,329 @@ class HeatTransferOtherSide:
         # TODO For now, this only handles building elements to the outdoor
         #      environment, not e.g. elements to adjacent zones.
 
+    def fabric_heat_loss(self):
+        assert False
+
+    def heat_capacity(self):
+        assert False
 
 class HeatTransferOtherSideGround(HeatTransferOtherSide):
-    def __init__(self,r_vi):
+    # Assume values for temp_int_annual and temp_int_monthly
+    # These are based on SAP 10 notional building runs for 5 archetypes used
+    # for inter-model comparison/validation. The average of the monthly mean
+    # internal temperatures from each run was taken.
+    __TEMP_INT_MONTHLY \
+        = [19.46399546, 19.66940204, 19.90785898, 20.19719837, 20.37461865, 20.45679018,
+           20.46767703, 20.46860812, 20.43505593, 20.22266322, 19.82726777, 19.45430847,
+           ]
+
+    def __init__(self,f_sky,r_vi,d_we,thermal_conductivity,r_si,r_f,floor_type,periodic_penetration_depth,total_area,perimeter,u_value,psi_wall_floor_junc,h_upper,z_b,h_w,u_w,u_f_s,area_per_perimeter_vent,r_f_ins,shield_fact_location,edge_insulation,r_w_b):
+        super().__init__(f_sky)
+
+        self.__temp_int_annual = average_monthly_to_annual(self.__TEMP_INT_MONTHLY)
+
+        def total_equiv_thickness():
+            equi_thick_ground \
+                = d_we \
+                  + thermal_conductivity * (r_si + r_f + self.r_se())
+            return equi_thick_ground
+
+        def init_periodic_heat_transfer():
+            """
+            Return the periodic heat transfer coefficient for the building element
+            h_pi     -- Internal periodic heat transfer coefficient, in W / K
+                        BS EN ISO 13370:2017 Annex H
+            h_pe     -- external periodic heat transfer coefficient, in W / K
+                        BS EN ISO 13370:2017 Annex H
+            """
+            if floor_type == 'Slab_no_edge_insulation':
+                h_pi, h_pe = init_slab_on_ground_floor_uninsulated_or_all_insulation()
+                return h_pi, h_pe
+
+            elif floor_type == 'Slab_edge_insulation':
+                h_pi, h_pe = init_slab_on_ground_floor_edge_insulated()
+                return h_pi, h_pe
+
+            elif floor_type == 'Suspended_floor':
+                h_pi, h_pe = init_suspended_floor()
+                return h_pi, h_pe
+
+            elif floor_type == 'Heated_basement':
+                h_pi, h_pe = init_heated_basement()
+                return h_pi, h_pe
+
+            elif floor_type == 'Unheated_basement':
+                h_pi, h_pe = init_unheated_basement()
+                return h_pi, h_pe
+
+            else:
+                sys.exit("Type of Floor (" + str(floor_type) + ") is not valid")
+
+        def internal_temp_variation():
+            # H.4.1., H.5.1. Internal temperature variation
+            h_pi \
+                = total_area \
+                  * (thermal_conductivity / self.__d_eq) \
+                  * (2 / ((1 + periodic_penetration_depth / self.__d_eq) ** 2 + 1)) ** 0.5
+            return h_pi
+
+        def init_slab_on_ground_floor_uninsulated_or_all_insulation():
+            """
+            Slab-on-ground floor uninsulated or with all-over insulated
+            """
+
+            # H.4.1. Internal temperature variation
+            h_pi = internal_temp_variation()
+
+            # H.4.2. External temperature variation
+            # 0.37 is constant in the standard but not labelled
+            h_pe \
+                = 0.37 * perimeter \
+                  * thermal_conductivity \
+                  * log(periodic_penetration_depth / self.__d_eq + 1)
+            return h_pi, h_pe
+
+        def init_slab_on_ground_floor_edge_insulated():
+            """ Slab-on-ground-with-edge-insulation """
+
+            # H.5.1. Internal temperature variation
+            h_pi = internal_temp_variation()
+
+            # edge insulation (vertically or horizontally)
+            h_pe = edge_type()
+
+            return h_pi, h_pe
+
+        def h_pe_h(D_h, r_n):
+            # horizontal edge insulation
+            # 0.37 is constant in the standard but not labelled
+            eq_thick_additional = add_eq_thickness(D_h, r_n)
+            h_pe \
+                = 0.37 * perimeter \
+                  * thermal_conductivity \
+                  * ((1 - exp((- D_h / periodic_penetration_depth))) \
+                     * log(periodic_penetration_depth / (self.__d_eq + eq_thick_additional) + 1) \
+                     + exp(- D_h / periodic_penetration_depth) \
+                     * log(periodic_penetration_depth / self.__d_eq + 1) \
+                     )
+            return h_pe
+
+        def h_pe_v(D_v, r_n):
+            # vertical edge insulation
+            # 0.37 is constant in the standard but not labelled
+            eq_thick_additional = add_eq_thickness(D_v, r_n)
+            h_pe \
+                = 0.37 * perimeter \
+                  * thermal_conductivity \
+                  * ((1 - exp((- 2 * D_v / periodic_penetration_depth))) \
+                     * log(periodic_penetration_depth / (self.__d_eq + eq_thick_additional) + 1) \
+                     + exp(- 2 * D_v / periodic_penetration_depth) \
+                     * log(periodic_penetration_depth / self.__d_eq + 1) \
+                     )
+            return h_pe
+
+        def add_eq_thickness(d_n, r_n):
+            """  Additional equivalent thickness """
+            #  m2·K/W, thermal resistance
+            r_add_eq = r_n - d_n / thermal_conductivity
+            # m, thickness_edge-insulation or foundation
+            d_add_eq = r_add_eq * thermal_conductivity
+            return d_add_eq
+
+        def edge_type():
+            """ edge insulation vertically or horizontally """
+            # Initialise edge width and depth
+            h_pe_list = []
+            for edge in edge_insulation:
+                if edge["type"] == "horizontal":
+                    h_pe_list.append(h_pe_h(edge["width"], edge["edge_thermal_resistance"]))
+                elif edge["type"] == "vertical":
+                    h_pe_list.append(h_pe_v(edge["depth"], edge["edge_thermal_resistance"]))
+                else:
+                    sys.exit("Type edge_insulation (" + str(edge_insulation) + ") is not valid")
+            h_pe = min(h_pe_list)
+            return h_pe
+
+        def init_suspended_floor():
+            """ Suspended floor periodic coefficients """
+
+            # H.6.1.
+            # thermal transmittance of suspended part of floor, in W/(m2·K)
+            u_f = thermal_transmittance_sus_floor()
+
+            # equivalent thermal transmittance, in W/(m2·K)
+            u_x = equiv_therma_trans()
+
+            # equivalent thickness, in m
+            d_g = total_equiv_thickness_sus()
+
+            # H.6.2. Internal temperature variation
+            h_pi \
+                = total_area \
+                  * (1 / u_f \
+                     + 1 / (thermal_conductivity / periodic_penetration_depth + u_x) \
+                     )
+
+            # H.6.3. External temperature variation
+            # 0.37 is constant in the standard but not labelled
+            h_pe \
+                = u_f \
+                  * ((0.37 * perimeter * thermal_conductivity \
+                      * log(periodic_penetration_depth / d_g + 1) \
+                      + u_x * total_area \
+                      ) \
+                     / (thermal_conductivity \
+                        / (periodic_penetration_depth + u_x + u_f) \
+                        ) \
+                     )
+            return h_pi, h_pe
+
+        def thermal_transmittance_sus_floor():
+            """ thermal transmittance of suspended part of floor """
+            return 1 / (r_f + 2 * r_si)
+
+        def equiv_therma_trans():
+            """ equivalent thermal transmittance between the underfloor space and the outside """
+
+            # Characteristic dimension of floor
+            char_dimen = charac_dimen_floor()
+
+            # 1450 is constant in the standard but not labelled
+            eq_therm_tran \
+                = 2 * (self.__h_upper * self.__u_w / char_dimen) \
+                  + 1450 * (self.__area_per_perimeter_vent * wind_speed()
+                            * wind_shield_fact()
+                            ) \
+                  / char_dimen
+            return eq_therm_tran
+
+        def total_equiv_thickness_sus():
+            """ Equivalent thickness for the ground """
+            equi_thick_ground \
+                = d_we \
+                  + thermal_conductivity * (r_si + self.__r_f_ins + self.r_se())
+            return equi_thick_ground
+
+        def charac_dimen_floor():
+            """ Characteristic dimension of floor """
+            return total_area / (0.5 * perimeter)  # in m
+
+        def wind_speed():
+            """ average wind speed at 10 m height """
+            return self._external_conditions.wind_speed_annual()  # in  m/s
+
+        def wind_shield_fact():
+            """  wind shielding factor """
+            # Values from BS EN ISO 13370:2017 Table 8
+            if self.__shield_fact_location == 'Sheltered':
+                wind_s_factor = 0.02
+
+            elif self.__shield_fact_location == 'Average':
+                wind_s_factor = 0.05
+
+            elif self.__shield_fact_location == 'Exposed':
+                wind_s_factor = 0.10
+
+            else:
+                sys.exit("Type of wind shield location (" + str(self.__shield_fact_location) + ") is not valid")
+            return wind_s_factor
+
+        def init_heated_basement():
+            """ Heated basement periodic coefficients """
+
+            # total equivalent thickness
+            d_w_b = equiv_thick_base_wall()
+
+            # H.7.1. Internal temperature variation
+            h_pi \
+                = total_area \
+                  * ((thermal_conductivity / self.__d_eq) \
+                     * (2 / (1 + periodic_penetration_depth / self.__d_eq) ** 2 + 1) \
+                     ** 0.5 \
+                     ) \
+                  + self.__z_b * perimeter \
+                  * (thermal_conductivity / d_w_b) \
+                  * (2 / ((1 + periodic_penetration_depth / d_w_b) ** 2 + 1)) \
+                  ** 0.5
+
+            # H.7.2. External temperature variation
+            # 0.37 is constant in the standard but not labelled
+            h_pe \
+                = 0.37 * perimeter \
+                  * thermal_conductivity \
+                  * (exp(- self.__z_b / periodic_penetration_depth) \
+                     * log(periodic_penetration_depth / self.__d_eq + 1) \
+                     + 2 * (1 - exp(- self.__z_b / periodic_penetration_depth)) \
+                     * log(periodic_penetration_depth / d_w_b + 1) \
+                     )
+            return h_pi, h_pe
+
+        def equiv_thick_base_wall():
+            """ Equivalent thickness for the basement walls """
+
+            # r_w_b is the thermal resistance of the walls
+            equiv_base_wall \
+                = thermal_conductivity \
+                  * (r_si + r_w_b + self.r_se())
+            return equiv_base_wall
+
+        def init_unheated_basement():
+            """ Unheated basement """
+
+            thermal_capacity_air = 0.33  # Wh/(m3·K)
+            air_vol_base = total_area * (h_w + self.__z_b)
+
+            # air changes per hour
+            # From BS EN ISO 13370:2017 section 7.4
+            vent_rate_base = 0.3
+
+            # H.8.1. Internal temperature variation
+            h_pi \
+                = (1 / (total_area * self.__u_f_s)
+                   + 1 / ((total_area + self.__z_b * perimeter)
+                          * thermal_conductivity / periodic_penetration_depth
+                          + h_w * perimeter * self.__u_w
+                          + thermal_capacity_air * vent_rate_base * air_vol_base
+                          )
+                   ) \
+                  ** -1
+
+            # H.8.2. External temperature variation
+            # 0.37 is constant in the standard but not labelled
+            h_pe \
+                = total_area * self.__u_f_s \
+                  * (0.37 * perimeter * thermal_conductivity \
+                     * (2 - exp(- self.__z_b / periodic_penetration_depth)) \
+                     * log(periodic_penetration_depth / self.__d_eq + 1) \
+                     + h_w * perimeter * self.__u_w \
+                     + thermal_capacity_air * vent_rate_base * air_vol_base \
+                     ) \
+                  / ((total_area + self.__z_b * perimeter) \
+                     * thermal_conductivity / periodic_penetration_depth \
+                     + h_w * perimeter * self.__u_w \
+                     + thermal_capacity_air * vent_rate_base * air_vol_base \
+                     + total_area * self.__u_f_s \
+                     )
+            return h_pi, h_pe
+
+        self.__total_area = total_area
+        self.__perimeter = perimeter
+        self.__u_value = u_value
+        self.__psi_wall_floor_junc = psi_wall_floor_junc
+        self.__h_upper = h_upper
+        self.__z_b = z_b
+        self.__u_w = u_w
+        self.__u_f_s = u_f_s
+        self.__area_per_perimeter_vent = area_per_perimeter_vent
+        self.__r_f_ins = r_f_ins
+        self.__shield_fact_location = shield_fact_location
+
         # Set external surface heat transfer coeffs as per BS EN ISO 52016-1:2017 eqn 49
         # Must be set before initialisation of base class, as these are referenced there
         # BS EN ISO 52016-1:2017 Table 14 validity interval h_ce 0 to 50
         self.__h_ce = 1.0 / r_vi  # in W/(m2.K)
+        self.__d_eq = total_equiv_thickness()
+        self.__h_pi, self.__h_pe = init_periodic_heat_transfer()
 
     def h_ce(self):
         """ Return external convective heat transfer coefficient, in W / (m2.K) """
@@ -353,6 +666,33 @@ class HeatTransferOtherSideGround(HeatTransferOtherSide):
     def h_re(self):
         """ Return external radiative heat transfer coefficient, in W / (m2.K) """
         return 0.0
+
+    def temp_ext(self):
+        """ Return the temperature on the other side of the building element """
+        temp_ext_annual = self._external_conditions.air_temp_annual()
+        temp_ext_month = self._external_conditions.air_temp_monthly()
+
+        current_month = self._simulation_time.current_month()
+        temp_int_month = self.__TEMP_INT_MONTHLY[current_month]
+
+        # BS EN ISO 13370:2017 Eqn C.4
+        heat_flow_month \
+            = self.__u_value * self.__total_area * (self.__temp_int_annual - temp_ext_annual) \
+            + self.__perimeter * self.__psi_wall_floor_junc * (temp_int_month - temp_ext_month) \
+            - self.__h_pi * (self.__temp_int_annual - temp_int_month) \
+            + self.__h_pe * (temp_ext_annual - temp_ext_month)
+
+        # BS EN ISO 13370:2017 Eqn F.2
+        temp_ground_virtual \
+            = temp_int_month \
+            - ( heat_flow_month
+              - ( self.__perimeter * self.__psi_wall_floor_junc
+                * (self.__temp_int_annual - temp_ext_annual)
+                )
+              ) \
+            / (self.__total_area * self.__u_value)
+
+        return temp_ground_virtual
 
 
 class HeatTransferOtherSideConditionedSpace(HeatTransferOtherSide):
@@ -374,7 +714,8 @@ class HeatTransferOtherSideConditionedSpace(HeatTransferOtherSide):
 
 
 class HeatTransferOtherSideUnconditionedSpace(HeatTransferOtherSide):
-    def __init__(self,r_u):
+    def __init__(self,f_sky,r_u):
+        super().__init__(f_sky)
         self.__r_u = r_u
 
     def h_ce(self):
@@ -405,13 +746,18 @@ class HeatTransferOtherSideOutside(HeatTransferOtherSide):
     pass
 
 class SolarRadiationInteraction:
-    def __init__(self, pitch, orientation, shading, base_height, projected_height, width):
+    def __init__(self, pitch, orientation, shading, base_height, projected_height, width, a_sol):
+        """
+        a_sol -- solar absorption coefficient at the external surface (dimensionless)
+                 according to BS EN ISO 52016-1:2017, section 6.5.7.3
+        """
         self._external_pitch = pitch
         self._orientation = orientation
         self._shading = shading
         self._base_height = base_height
         self._projected_height = projected_height
         self._width = width
+        self.a_sol = a_sol
 
     @classmethod
     def i_sol_dir_dif(self):
@@ -437,15 +783,47 @@ class SolarRadiationInteractionAbsorbed(SolarRadiationInteraction):
 
     def shading_factors_direct_diffuse(self):
         """ return calculated shading factor """
-        return self._external_conditions.shading_reduction_factor_direct_diffuse( \
-                self._base_height, self._projected_height, self._width, \
+        return self._external_conditions.shading_reduction_factor_direct_diffuse(
+                self._base_height, self._projected_height, self._width,
                 self._external_pitch, self._orientation, False)
 
-class SolarRadiationInteractionTramsmitted(SolarRadiationInteraction):
+class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
+    def convert_g_value(self):
+        """return g_value corrected for angle of solar radiation"""
+
+        #TODO for windows with scattering glazing or solar shading provisions
+        #there is a different, more complex method for conversion that depends on
+        #timestep (via solar altitude).
+        #suggest this is implemented at the same time as window shading (devices
+        #rather than fixed features) as will also need to link to shading schedule.
+        #see ISO 52016 App E. Page 177
+        #How do we know whether a window has "scattering glazing"?
+
+        # g_value = agl * g_alt + (1 - agl) * g_dif
+
+        Fw = 0.90
+        #default from ISO 52016 App B Table B.22
+        g_value = Fw * self._g_value
+
+        return g_value
+
+    def solar_gains(self): # TODO: Can't be added to a super class as it handles to much
+        """ Return calculated solar gains using pitch and orientation of element """
+
+        i_sol_dir, i_sol_dif, _ \
+            = self._external_conditions.calculated_direct_diffuse_total_irradiance(self._pitch, self._orientation)
+        g_value = self.convert_g_value()
+
+        f_sh_dir, f_sh_dif = self.shading_factors_direct_diffuse()
+        solar_gains = g_value * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir) \
+                    * self.area * (1 - self._frame_area_fraction)
+
+        return solar_gains
+
     def shading_factors_direct_diffuse(self):
         """ return calculated shading factor """
-        return self._external_conditions.shading_reduction_factor_direct_diffuse( \
-                self._base_height, self._projected_height, self._width, \
+        return self._external_conditions.shading_reduction_factor_direct_diffuse(
+                self._base_height, self._projected_height, self._width,
                 self._pitch, self._orientation, self._shading)
 
 class SolarRadiationInteractionNotExposed(SolarRadiationInteraction):
@@ -469,7 +847,7 @@ class BuildingElement:
                        environment, in deg C
     """
     
-    def __init__(self, ext_cond, area, pitch, a_sol, f_sky):
+    def __init__(self, ext_cond, area, pitch):
         """ Initialisation common to all building element types
 
         Arguments (names based on those in BS EN ISO 52016-1:2017):
@@ -478,8 +856,6 @@ class BuildingElement:
         pitch -- tilt angle of the surface from horizontal, in degrees between 0 and 180,
                  where 0 means the external surface is facing up, 90 means the external
                  surface is vertical and 180 means the external surface is facing down
-        a_sol -- solar absorption coefficient at the external surface (dimensionless)
-        f_sky -- view factor to the sky (see BS EN ISO 52016-1:2017, section 6.5.13.3)
 
         Other variables:
         i_sol_dif -- diffuse part (EXCLUDING circumsolar, as specified in ISO 52010) 
@@ -493,9 +869,7 @@ class BuildingElement:
         self._external_conditions = ext_cond
         self.area  = area
         self._pitch = pitch
-        self.a_sol = a_sol
 
-        self.therm_rad_to_sky = f_sky * self.h_re() * temp_diff_sky
 
     @classmethod
     def convert_uvalue_to_resistance(cls, u_value, pitch):
@@ -566,9 +940,11 @@ class BuildingElementOpaque(BuildingElement,HeatTransferInternalCommon,HeatTrans
         f_sky = sky_view_factor(pitch)
 
         # Initialise the base BuildingElement class
-        super().__init__(ext_cond, self.__area, internal_pitch, a_sol, f_sky)
+        super().__init__(ext_cond, self.__area, internal_pitch)
         HeatTransferThrough5Nodes.__init__(self,r_c,mass_distribution_class,k_m)
-        SolarRadiationInteractionAbsorbed.__init__(self,pitch,orientation,None,base_height,projected_height(pitch, height),width)
+        HeatTransferOtherSideOutside.__init__(self,f_sky=f_sky)
+        # shading is None because the model ignores nearby shading on opaque elements
+        SolarRadiationInteractionAbsorbed.__init__(self,pitch=pitch,orientation=orientation,shading=None,base_height=base_height,projected_height=projected_height(pitch, height),width=width,a_sol=a_sol)
 
     def fabric_heat_loss(self):
         """ Return the fabric heat loss for the building element """
@@ -619,16 +995,12 @@ class BuildingElementAdjacentZTC(BuildingElement,HeatTransferInternalCommon,Heat
         """
         self.__area = area
 
-        # Element is adjacent to another building / thermally conditioned zone therefore
-        # according to BS EN ISO 52016-1:2017, section 6.5.6.3.6:
-        # View factor to the sky is zero
-        f_sky = 0
-        # Solar absorption coefficient at the external surface is zero
-        a_sol = 0
-
         # Initialise the base BuildingElement class
-        super().__init__(ext_cond, self.__area, pitch, a_sol, f_sky)
+        super().__init__(ext_cond, self.__area, pitch)
         HeatTransferThrough5Nodes.__init__(self,r_c,mass_distribution_class,k_m)
+        HeatTransferOtherSideConditionedSpace.__init__(self, f_sky=0)
+        # Solar absorption coefficient at the external surface is zero
+        SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, shading=None, base_height=0, projected_height=0, width=0, a_sol=0)
 
     def fabric_heat_loss(self):
         """ Return the fabric heat loss for the building element """
@@ -688,17 +1060,12 @@ class BuildingElementAdjacentZTU_Simple(BuildingElement,HeatTransferInternalComm
         """
         self.__area = area
 
-        # Element is adjacent to another building / thermally conditioned zone therefore
-        # according to BS EN ISO 52016-1:2017, section 6.5.6.3.6:
-        # View factor to the sky is zero
-        f_sky = 0
-        # Solar absorption coefficient at the external surface is zero
-        a_sol = 0
-
         # Initialise the base BuildingElement class
-        super().__init__(ext_cond, area, pitch, a_sol, f_sky)
+        super().__init__(ext_cond, area, pitch)
         HeatTransferThrough5Nodes.__init__(self,r_c,mass_distribution_class,k_m)
-        HeatTransferOtherSideUnconditionedSpace.__init__(self,r_u)
+        HeatTransferOtherSideUnconditionedSpace.__init__(self,f_sky=0,r_u=r_u)
+        # Solar absorption coefficient at the external surface is zero
+        SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, shading=None, base_height=0, projected_height=0, width=0, a_sol=0)
 
     def fabric_heat_loss(self):
         """ Return the fabric heat loss for the building element """
@@ -714,16 +1081,6 @@ class BuildingElementAdjacentZTU_Simple(BuildingElement,HeatTransferInternalComm
 
 class BuildingElementGround(BuildingElement,HeatTransferInternalCommon,HeatTransferThrough3Plus2Nodes,HeatTransferOtherSideGround,SolarRadiationInteractionNotExposed): # Common, 3+2 nodes, Ground, Not exposed
     """ A class to represent ground building elements """
-
-    # Assume values for temp_int_annual and temp_int_monthly
-    # These are based on SAP 10 notional building runs for 5 archetypes used
-    # for inter-model comparison/validation. The average of the monthly mean
-    # internal temperatures from each run was taken.
-    __TEMP_INT_MONTHLY \
-        = [19.46399546, 19.66940204, 19.90785898, 20.19719837, 20.37461865, 20.45679018,
-           20.46767703, 20.46860812, 20.43505593, 20.22266322, 19.82726777, 19.45430847,
-          ]
-
 
     def __init__(self,
             total_area,
@@ -806,6 +1163,7 @@ class BuildingElementGround(BuildingElement,HeatTransferInternalCommon,HeatTrans
         h_w - height of the basement walls above ground level, in m
 
         Other variables:
+        f_sky -- view factor to the sky (see BS EN ISO 52016-1:2017, section 6.5.6.3.6)
         h_ce     -- external convective heat transfer coefficient, in W / (m2.K)
         h_re     -- external radiative heat transfer coefficient, in W / (m2.K)
         r_c      -- thermal resistance of the ground floor element including the
@@ -814,31 +1172,8 @@ class BuildingElementGround(BuildingElement,HeatTransferInternalCommon,HeatTrans
         k_gr     -- areal heat capacity of the fixed ground layer, in J / (m2.K)
         """
         self.__u_value = u_value
-        self.__perimeter = perimeter
-        self.__floor_type = floor_type
-        self.__edge_insulation = edge_insulation
-        self.__h_upper = h_upper
-        self.__u_f_s = u_f_s
-        self.__u_w = u_w
-        self.__area_vent = area_per_perimeter_vent
-        self.__shield_fact_location = shield_fact_location
-        self.__d_we = d_we
-        self.__r_f_ins = r_f_ins
-        self.__z_b = z_b
-        self.__r_w_b = r_w_b
-        self.__h_w = h_w
-        self.__psi_wall_flr_junc = psi_wall_floor_junc
-        self.__simulation_time = simulation_time
-        self.__temp_int_annual = average_monthly_to_annual(self.__TEMP_INT_MONTHLY)
-        self.__total_area = total_area
+        self._simulation_time = simulation_time
         self.__area = area
-
-        # Solar absorption coefficient at the external surface of the ground element is zero
-        # according to BS EN ISO 52016-1:2017, section 6.5.7.3
-        a_sol = 0.0
-
-        # View factor to the sky is zero because element is in contact with the ground
-        f_sky = 0.0
 
         # Thermal properties of ground from BS EN ISO 13370:2017 Table 7
         # Use values for clay or silt (same as BR 443 and SAP 10)
@@ -848,7 +1183,6 @@ class BuildingElementGround(BuildingElement,HeatTransferInternalCommon,HeatTrans
         # Periodic penetration depth of ground from BS EN ISO 13370:2017 Table H.1
         # Use values for clay or silt (same as BR 443 and SAP 10)
         periodic_penetration_depth = 2.2 # in m
-
 
         # Calculate thermal resistance and heat capacity of fixed ground layer
         # using BS EN ISO 13370:2017
@@ -866,325 +1200,11 @@ class BuildingElementGround(BuildingElement,HeatTransferInternalCommon,HeatTrans
         assert r_vi > 0, "r_vi should be greater than zero. check u-value and r_f inputs for floors"
 
         # Initialise the base BuildingElement class
-        super().__init__(ext_cond, self.__area, pitch, a_sol, f_sky)
+        super().__init__(ext_cond, self.__area, pitch)
         HeatTransferThrough3Plus2Nodes.__init__(self,r_f,r_gr,mass_distribution_class,k_gr,k_m)
-        HeatTransferOtherSideGround.__init__(self,r_vi)
+        HeatTransferOtherSideGround.__init__(self,f_sky=0,r_vi=r_vi,d_we=d_we,thermal_conductivity=thermal_conductivity,r_si=r_si,r_f=r_f,floor_type=floor_type,periodic_penetration_depth=periodic_penetration_depth,total_area=total_area,perimeter=perimeter,u_value=u_value,psi_wall_floor_junc=psi_wall_floor_junc,h_upper=h_upper,z_b=z_b,h_w=h_w,u_w=u_w,u_f_s=u_f_s,area_per_perimeter_vent=area_per_perimeter_vent,r_f_ins=r_f_ins,shield_fact_location=shield_fact_location,edge_insulation=edge_insulation,r_w_b=r_w_b)
+        SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, shading=None, base_height=0, projected_height=0, width=0,a_sol=0)
 
-        def total_equiv_thickness():
-            equi_thick_ground \
-                = self.__d_we \
-                + thermal_conductivity * (r_si + r_f + self.r_se())
-            return equi_thick_ground
-
-        d_eq = total_equiv_thickness()
-
-
-        def init_periodic_heat_transfer():
-            """
-            Return the periodic heat transfer coefficient for the building element
-            h_pi     -- Internal periodic heat transfer coefficient, in W / K
-                        BS EN ISO 13370:2017 Annex H
-            h_pe     -- external periodic heat transfer coefficient, in W / K
-                        BS EN ISO 13370:2017 Annex H
-            """
-            if self.__floor_type == 'Slab_no_edge_insulation':
-                h_pi, h_pe = init_slab_on_ground_floor_uninsulated_or_all_insulation()
-                return h_pi, h_pe
-
-            elif self.__floor_type == 'Slab_edge_insulation':
-                h_pi, h_pe = init_slab_on_ground_floor_edge_insulated()
-                return h_pi, h_pe
-
-            elif self.__floor_type == 'Suspended_floor':
-                h_pi, h_pe = init_suspended_floor()
-                return h_pi, h_pe
-
-            elif self.__floor_type == 'Heated_basement':
-                h_pi, h_pe = init_heated_basement()
-                return h_pi, h_pe
-
-            elif self.__floor_type == 'Unheated_basement':
-                h_pi, h_pe = init_unheated_basement()
-                return h_pi, h_pe
-
-            else:
-                sys.exit("Type of Floor ("+str(floor_type)+") is not valid")
-
-        def internal_temp_variation():
-            # H.4.1., H.5.1. Internal temperature variation
-            h_pi \
-                = self.__total_area \
-                * (thermal_conductivity / d_eq) \
-                * (2 / (( 1 + periodic_penetration_depth / d_eq) ** 2 + 1)) ** 0.5
-            return h_pi
-
-        def init_slab_on_ground_floor_uninsulated_or_all_insulation():
-            """
-            Slab-on-ground floor uninsulated or with all-over insulated
-            """
-
-            # H.4.1. Internal temperature variation
-            h_pi = internal_temp_variation()
-
-            # H.4.2. External temperature variation
-            # 0.37 is constant in the standard but not labelled
-            h_pe \
-                = 0.37 * self.__perimeter \
-                * thermal_conductivity \
-                * log(periodic_penetration_depth / d_eq + 1)
-            return h_pi, h_pe
-
-        def init_slab_on_ground_floor_edge_insulated():
-            """ Slab-on-ground-with-edge-insulation """
-
-            # H.5.1. Internal temperature variation
-            h_pi = internal_temp_variation()
-
-            # edge insulation (vertically or horizontally)
-            h_pe = edge_type()
-
-            return h_pi, h_pe
-
-        def h_pe_h(D_h, r_n):
-            # horizontal edge insulation
-            # 0.37 is constant in the standard but not labelled
-            eq_thick_additional = add_eq_thickness(D_h, r_n)
-            h_pe \
-                = 0.37 * self.__perimeter \
-                * thermal_conductivity \
-                * ((1 - exp((- D_h / periodic_penetration_depth))) \
-                  * log(periodic_penetration_depth / (d_eq + eq_thick_additional) + 1) \
-                  + exp(- D_h / periodic_penetration_depth) \
-                  * log(periodic_penetration_depth / d_eq + 1) \
-                  )
-            return h_pe
-
-        def h_pe_v(D_v, r_n):
-            # vertical edge insulation
-            # 0.37 is constant in the standard but not labelled
-            eq_thick_additional = add_eq_thickness(D_v, r_n)
-            h_pe \
-                = 0.37 * self.__perimeter \
-                * thermal_conductivity \
-                * ((1 - exp((- 2 * D_v / periodic_penetration_depth))) \
-                  * log(periodic_penetration_depth / (d_eq + eq_thick_additional) + 1) \
-                  + exp(- 2 * D_v / periodic_penetration_depth) \
-                  * log(periodic_penetration_depth / d_eq + 1) \
-                  )
-            return h_pe
-
-        def add_eq_thickness(d_n, r_n):
-            """  Additional equivalent thickness """
-            #  m2·K/W, thermal resistance
-            r_add_eq = r_n - d_n / thermal_conductivity
-            # m, thickness_edge-insulation or foundation
-            d_add_eq = r_add_eq * thermal_conductivity
-            return d_add_eq
-
-        def edge_type():
-            """ edge insulation vertically or horizontally """
-            # Initialise edge width and depth
-            h_pe_list = []
-            for edge in self.__edge_insulation:
-                if edge["type"] == "horizontal":
-                    h_pe_list.append(h_pe_h(edge["width"], edge["edge_thermal_resistance"]))
-                elif edge["type"] == "vertical":
-                    h_pe_list.append(h_pe_v(edge["depth"], edge["edge_thermal_resistance"]))
-                else:
-                    sys.exit("Type edge_insulation ("+str(edge_insulation)+") is not valid")
-            h_pe = min(h_pe_list)
-            return h_pe
-
-        def init_suspended_floor():
-            """ Suspended floor periodic coefficients """
-
-            # H.6.1.
-            # thermal transmittance of suspended part of floor, in W/(m2·K)
-            u_f = thermal_transmittance_sus_floor()
-
-            # equivalent thermal transmittance, in W/(m2·K)
-            u_x = equiv_therma_trans()
-
-            # equivalent thickness, in m
-            d_g = total_equiv_thickness_sus()
-
-            # H.6.2. Internal temperature variation
-            h_pi \
-                = self.__total_area \
-                * (1 / u_f \
-                  + 1 / (thermal_conductivity / periodic_penetration_depth + u_x) \
-                  )
-
-            # H.6.3. External temperature variation
-            # 0.37 is constant in the standard but not labelled
-            h_pe \
-                = u_f \
-                * ((0.37 * self.__perimeter * thermal_conductivity \
-                   * log(periodic_penetration_depth / d_g + 1) \
-                   + u_x * self.__total_area \
-                   ) \
-                  / (thermal_conductivity \
-                    / (periodic_penetration_depth + u_x + u_f) \
-                    ) \
-                  )
-            return h_pi, h_pe
-
-        def thermal_transmittance_sus_floor():
-            """ thermal transmittance of suspended part of floor """
-            return 1 / (r_f + 2 * r_si)
-
-        def equiv_therma_trans():
-            """ equivalent thermal transmittance between the underfloor space and the outside """
-
-            # Characteristic dimension of floor
-            char_dimen = charac_dimen_floor()
-
-            # 1450 is constant in the standard but not labelled
-            eq_therm_tran \
-                = 2 * (self.__h_upper * self.__u_w / char_dimen) \
-                + 1450 * (self.__area_vent * wind_speed() \
-                         * wind_shield_fact() \
-                         ) \
-                / char_dimen
-            return eq_therm_tran
-
-        def total_equiv_thickness_sus():
-            """ Equivalent thickness for the ground """
-            equi_thick_ground \
-                = self.__d_we \
-                + thermal_conductivity * (r_si + self.__r_f_ins + self.r_se())
-            return equi_thick_ground
-
-        def charac_dimen_floor():
-            """ Characteristic dimension of floor """
-            return self.__total_area / (0.5 * self.__perimeter) # in m
-
-        def wind_speed():
-            """ average wind speed at 10 m height """
-            return self._external_conditions.wind_speed_annual() # in  m/s
-
-        def wind_shield_fact():
-            """  wind shielding factor """
-            # Values from BS EN ISO 13370:2017 Table 8
-            if self.__shield_fact_location == 'Sheltered':
-                wind_s_factor = 0.02
-
-            elif self.__shield_fact_location == 'Average':
-                wind_s_factor = 0.05
-
-            elif self.__shield_fact_location == 'Exposed':
-                wind_s_factor = 0.10
-
-            else:
-                sys.exit("Type of wind shield location ("+str(self.__shield_fact_location)+") is not valid")
-            return wind_s_factor
-
-        def init_heated_basement():
-            """ Heated basement periodic coefficients """
-
-            # total equivalent thickness
-            d_w_b = equiv_thick_base_wall()
-
-            # H.7.1. Internal temperature variation
-            h_pi \
-                = self.__total_area \
-                * ((thermal_conductivity/d_eq)\
-                  * (2 / (1 + periodic_penetration_depth / d_eq) ** 2 + 1) \
-                  ** 0.5 \
-                  ) \
-                + self.__z_b * self.__perimeter \
-                * (thermal_conductivity / d_w_b) \
-                * (2 / ((1 + periodic_penetration_depth / d_w_b) ** 2 + 1)) \
-                ** 0.5
-
-            # H.7.2. External temperature variation
-            # 0.37 is constant in the standard but not labelled
-            h_pe \
-                = 0.37 * self.__perimeter \
-                * thermal_conductivity \
-                * (exp(- self.__z_b / periodic_penetration_depth) \
-                  * log(periodic_penetration_depth / d_eq + 1) \
-                  + 2 * (1 - exp(- self.__z_b / periodic_penetration_depth)) \
-                  * log(periodic_penetration_depth / d_w_b + 1) \
-                  )
-            return h_pi, h_pe
-
-        def equiv_thick_base_wall():
-            """ Equivalent thickness for the basement walls """
-
-            # r_w_b is the thermal resistance of the walls
-            equiv_base_wall \
-                = thermal_conductivity \
-                * (r_si + self.__r_w_b + self.r_se())
-            return equiv_base_wall
-
-        def init_unheated_basement():
-            """ Unheated basement """
-
-            thermal_capacity_air = 0.33 # Wh/(m3·K)
-            air_vol_base = self.__total_area * (self.__h_w + self.__z_b)
-
-            # air changes per hour
-            # From BS EN ISO 13370:2017 section 7.4
-            vent_rate_base = 0.3
-
-            # H.8.1. Internal temperature variation
-            h_pi \
-                = (1 / (self.__total_area * self.__u_f_s)
-                  + 1 / ((self.__total_area + self.__z_b * self.__perimeter) \
-                        * thermal_conductivity / periodic_penetration_depth \
-                        + self.__h_w * self.__perimeter * self.__u_w \
-                        + thermal_capacity_air * vent_rate_base * air_vol_base \
-                        )
-                  ) \
-                ** -1
-
-            # H.8.2. External temperature variation
-            # 0.37 is constant in the standard but not labelled
-            h_pe \
-                = self.__total_area * self.__u_f_s \
-                * (0.37 * self.__perimeter *  thermal_conductivity \
-                  * (2 - exp(- self.__z_b / periodic_penetration_depth)) \
-                  * log(periodic_penetration_depth / d_eq + 1) \
-                  + self.__h_w * self.__perimeter * self.__u_w \
-                  + thermal_capacity_air * vent_rate_base * air_vol_base \
-                  ) \
-                / ((self.__total_area + self.__z_b * self.__perimeter) \
-                  * thermal_conductivity / periodic_penetration_depth \
-                  + self.__h_w * self.__perimeter * self.__u_w \
-                  + thermal_capacity_air * vent_rate_base * air_vol_base \
-                  + self.__total_area * self.__u_f_s \
-                  )
-            return h_pi, h_pe
-
-        self.__h_pi, self.__h_pe = init_periodic_heat_transfer()
-
-    def temp_ext(self): # TODO: This has too many dependencies to move to a super class!
-        """ Return the temperature on the other side of the building element """
-        temp_ext_annual = self._external_conditions.air_temp_annual()
-        temp_ext_month = self._external_conditions.air_temp_monthly()
-
-        current_month = self.__simulation_time.current_month()
-        temp_int_month = self.__TEMP_INT_MONTHLY[current_month]
-
-        # BS EN ISO 13370:2017 Eqn C.4
-        heat_flow_month \
-            = self.__u_value * self.__total_area * (self.__temp_int_annual - temp_ext_annual) \
-            + self.__perimeter * self.__psi_wall_flr_junc * (temp_int_month - temp_ext_month) \
-            - self.__h_pi * (self.__temp_int_annual - temp_int_month) \
-            + self.__h_pe * (temp_ext_annual - temp_ext_month)
-
-        # BS EN ISO 13370:2017 Eqn F.2
-        temp_ground_virtual \
-            = temp_int_month \
-            - ( heat_flow_month
-              - ( self.__perimeter * self.__psi_wall_flr_junc 
-                * (self.__temp_int_annual - temp_ext_annual)
-                )
-              ) \
-            / (self.__total_area * self.__u_value)
-
-        return temp_ground_virtual
 
     def fabric_heat_loss(self):
         """ Return the fabric heat loss for the building element """
@@ -1197,7 +1217,7 @@ class BuildingElementGround(BuildingElement,HeatTransferInternalCommon,HeatTrans
         return heat_capacity
 
 
-class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,HeatTransferThrough2Nodes,HeatTransferOtherSideOutside,SolarRadiationInteractionTramsmitted): # Common, 2 nodes, Outside, Transmitted
+class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,HeatTransferThrough2Nodes,HeatTransferOtherSideOutside,SolarRadiationInteractionTransmitted): # Common, 2 nodes, Outside, Transmitted
     """ A class to represent transparent building elements (windows etc.) """
 
     def __init__(self,
@@ -1235,58 +1255,24 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
         f_sky -- view factor to the sky (see BS EN ISO 52016-1:2017, section 6.5.13.3)
         """
         self.__mid_height = base_height + height / 2.0
-        self.__g_value = g_value
+        self._g_value = g_value
         #TODO ISO 52016 offers an input option; either the frame factor directly,
         #or the glazed area of the window and then the frame factor is calculated.
         #assuming for now that frame factor is provided (default 0.25 from App B)
         #need to implement ISO 52016 E.2.1 here if other option given.
-        self.__frame_area_fraction = frame_area_fraction
+        self._frame_area_fraction = frame_area_fraction
 
         # calculate area from height & width for transparent elements
         self.__area = calculate_area(height, width)
-
-        # Solar absorption coefficient is zero because element is transparent
-        a_sol = 0.0
 
         # This is the f_sky value for an unshaded surface
         f_sky = sky_view_factor(pitch)
 
         # Initialise the base BuildingElement class
-        super().__init__(ext_cond, self.__area, pitch, a_sol, f_sky)
+        super().__init__(ext_cond, self.__area, pitch)
         HeatTransferThrough2Nodes.__init__(self, r_c)
-        SolarRadiationInteractionTramsmitted.__init__(self,pitch,orientation,shading,base_height,projected_height(pitch, height),width)
-
-    def convert_g_value(self):
-        """return g_value corrected for angle of solar radiation"""
-
-        #TODO for windows with scattering glazing or solar shading provisions
-        #there is a different, more complex method for conversion that depends on
-        #timestep (via solar altitude).
-        #suggest this is implemented at the same time as window shading (devices
-        #rather than fixed features) as will also need to link to shading schedule.
-        #see ISO 52016 App E. Page 177
-        #How do we know whether a window has "scattering glazing"?
-
-        # g_value = agl * g_alt + (1 - agl) * g_dif
-
-        Fw = 0.90 
-        #default from ISO 52016 App B Table B.22
-        g_value = Fw * self.__g_value
-
-        return g_value
-
-    def solar_gains(self): # TODO: Can't be added to a super class as it handles to much
-        """ Return calculated solar gains using pitch and orientation of element """
-
-        i_sol_dir, i_sol_dif, _ \
-            = self._external_conditions.calculated_direct_diffuse_total_irradiance(self._pitch, self._orientation)
-        g_value = self.convert_g_value()
-
-        f_sh_dir, f_sh_dif = self.shading_factors_direct_diffuse()
-        solar_gains = g_value * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir) \
-                    * self.area * (1 - self.__frame_area_fraction)
-
-        return solar_gains
+        HeatTransferOtherSideOutside.__init__(self, f_sky=f_sky)
+        SolarRadiationInteractionTransmitted.__init__(self,pitch,orientation,shading,base_height,projected_height(pitch, height),width,a_sol=0)
 
     def fabric_heat_loss(self):
         """ Return the fabric heat loss for the building element """
