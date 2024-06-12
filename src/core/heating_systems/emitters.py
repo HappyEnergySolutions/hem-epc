@@ -514,7 +514,7 @@ class Emitters:
             energy_req_from_heat_source = 0.0
         else:
             # Emitters warming up or cooling down to a target temperature
-            energy_req_from_heat_source, _ \
+            energy_req_from_heat_source, _, _ \
                 = self.__energy_required_from_heat_source(
                     energy_demand,
                     timestep,
