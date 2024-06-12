@@ -2615,6 +2615,7 @@ class HeatPump_HWOnly:
         self.__tank_volume_declared = tank_volume_declared
         self.__heat_exchanger_surface_area_declared = heat_exchanger_surface_area_declared
         self.__daily_losses_declared = daily_losses_declared
+        self.__vol_daily_average = vol_daily_average
 
         def init_efficiency_tapping_profile(
                 cop_dhw,
@@ -2651,12 +2652,12 @@ class HeatPump_HWOnly:
                 # If efficiency for tapping profile M only has been provided, use it
                 eff = efficiencies['M']
             elif len(efficiencies) == 2 \
-            and 'M' in self.__efficiencies.keys() \
-            and 'L' in self.__efficiencies.keys():
+            and 'M' in efficiencies.keys() \
+            and 'L' in efficiencies.keys():
                 # If efficiencies for tapping profiles M and L have been provided, interpolate
                 vol_daily_limit_lower = 100.2
                 vol_daily_limit_upper = 199.8
-                if vol_daily_average <= vol_daily_limit_lower :
+                if self.__vol_daily_average <= vol_daily_limit_lower :
                     eff = efficiencies['M']
                 elif self.__vol_daily_average >= vol_daily_limit_upper :
                     eff = efficiencies['L']
