@@ -61,6 +61,7 @@ class Zone:
             vent_obj : object,
             temp_ext_air_init: cython.double,
             temp_setpnt_init: cython.double,
+            temp_setpnt_basis,
             control_obj : object = None,
             print_heat_balance: cython.bint=False,
             use_fast_solver: cython.bint=False,
@@ -148,6 +149,8 @@ class Zone:
 
         self.__print_heat_balance = print_heat_balance
         self.__use_fast_solver = use_fast_solver
+
+        self.__temp_setpnt_basis = temp_setpnt_basis
 
         self.__init_node_temps(temp_ext_air_init, temp_setpnt_init)
 
@@ -941,22 +944,49 @@ class Zone:
             heat_cool_load_upper,
             temp_operative_free,
             temp_operative_upper,
+            temp_int_air_free,
+            temp_int_air_upper
             ):
-        if (temp_operative_upper - temp_operative_free) == 0.0:
-            sys.exit(
-                "ERROR: Divide-by-zero in calculation of heating/cooling demand. "
-                "This may be caused by the specification of very low overall "
-                "areal heat capacity of BuildingElements and/or very high thermal "
-                "mass of WetDistribution."
-                )
 
-        heat_cool_load_unrestricted \
-            = heat_cool_load_upper \
-            * (temp_setpnt - temp_operative_free) \
-            / (temp_operative_upper - temp_operative_free)
+        if self.__temp_setpnt_basis == "operative":
+            if (temp_operative_upper - temp_operative_free) == 0.0:
+                sys.exit(
+                    "ERROR: Divide-by-zero in calculation of heating/cooling demand. "
+                    "This may be caused by the specification of very low overall "
+                    "areal heat capacity of BuildingElements and/or very high thermal "
+                    "mass of WetDistribution."
+                    )
+            
+            heat_cool_load_unrestricted \
+                = heat_cool_load_upper \
+                * (temp_setpnt - temp_operative_free) \
+                / (temp_operative_upper - temp_operative_free)
+                
+        elif self.__temp_setpnt_basis == "air":
+            if (temp_int_air_upper - temp_int_air_free) == 0.0:
+                sys.exit(
+                    "ERROR: Divide-by-zero in calculation of heating/cooling demand. "
+                    "This may be caused by the specification of very low overall "
+                    "areal heat capacity of BuildingElements and/or very high thermal "
+                    "mass of WetDistribution."
+                    )
+            
+            heat_cool_load_unrestricted \
+                = heat_cool_load_upper \
+                * (temp_setpnt - temp_int_air_free) \
+                / (temp_int_air_upper - temp_int_air_free)
+                
+        else:
+            sys.exit(
+                "ERROR: Invalid temperature control basis has been used for zone. "
+                "Valid definitions are 'air' for dry bulb temperature "
+                "and 'operative' for operative temperature."
+                )
+                
         # Convert from W to kWh
         heat_cool_demand: cython.double \
             = heat_cool_load_unrestricted / units.W_per_kW * delta_t_h
+            
         return heat_cool_demand
 
     def space_heat_cool_demand(
@@ -1109,6 +1139,8 @@ class Zone:
             heat_cool_load_upper,
             temp_operative_free,
             temp_operative_upper,
+            temp_int_air_free,
+            temp_vector_upper_heat_cool[self.__zone_idx]
             )
 
         space_heat_demand: cython.double = 0.0 # in kWh
