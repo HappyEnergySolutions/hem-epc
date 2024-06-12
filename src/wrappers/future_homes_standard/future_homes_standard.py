@@ -1012,7 +1012,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "dur": 0.5,
             "dur_devation": 0.7,
         },
-        "Cooker": {
+        "Hobs": {
             "util_unit":N_occupants,
             "use": 235,         #analysis of HES - see folder
             "standby": 0.50,
@@ -1068,7 +1068,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             project_dict['ApplianceGains'][appliancename] = {
                 "type": appliancename,
                 "EnergySupply": project_dict["Appliances"][appliancename]["Energysupply"]\
-                    if appliancename in ["Cooker", "Oven"] else energysupplyname_electricity,
+                    if appliancename in ["Hobs", "Oven"] else energysupplyname_electricity,
                 "start_day": 0,
                 #TODO - variable timestep
                 "time_series_step": 1,
@@ -1114,8 +1114,6 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
     
     #sum schedules for use with loadshifting
     #will this work with variable timestep?
-    #todo - better approach would keep them separate and appliances sum all
-    #other (non shiftable) loads for themselves?
     sched_len = len(list(demand_scheds.values())[0])
     main_sched = [0 for x in range(sched_len)]
     for sched in demand_scheds.keys():
@@ -1139,7 +1137,7 @@ def appliance_cooking_defaults(project_dict, N_occupants, TFA):
                 "Energysupply": "mains elec",
                 "kWh_per_cycle": 0.8
             },
-            "Cooker":{
+            "Hobs":{
                 "Energysupply": "mains gas",
                 "kWh_per_cycle": 0.8
             }
@@ -1150,7 +1148,7 @@ def appliance_cooking_defaults(project_dict, N_occupants, TFA):
                 "Energysupply": "mains gas",
                 "kWh_per_cycle": 0.8
             },
-            "Cooker":{
+            "Hobs":{
                 "Energysupply": "mains gas",
                 "kWh_per_cycle": 0.8
             }
@@ -1161,7 +1159,7 @@ def appliance_cooking_defaults(project_dict, N_occupants, TFA):
                 "Energysupply": "mains elec",
                 "kWh_per_cycle": 0.8
             },
-            "Cooker":{
+            "Hobs":{
                 "Energysupply": "mains elec",
                 "kWh_per_cycle": 0.8
             }
@@ -1172,7 +1170,7 @@ def appliance_cooking_defaults(project_dict, N_occupants, TFA):
                 "Energysupply": "mains elec",
                 "kWh_per_cycle": 0.8
             },
-            "Cooker":{
+            "Hobs":{
                 "Energysupply": "mains elec",
                 "kWh_per_cycle": 0.8
             }
@@ -1223,7 +1221,7 @@ def appliance_cooking_defaults(project_dict, N_occupants, TFA):
         if not any(cookdefault in project_dict["Appliances"]\
             for cookdefault in cookingdefaults):
             #neither cooker or oven specified, add cooker as minimum requirement
-            project_dict["Appliances"].update(cookingdefaults["Cooker"])
+            project_dict["Appliances"].update(cookingdefaults["Hobs"])
         cookingdefaults.update(additional_cookingdefaults)
         for cookingname in cookingdefaults:
             if cookingname not in project_dict["Appliances"].keys()\
