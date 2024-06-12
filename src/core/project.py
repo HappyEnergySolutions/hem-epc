@@ -802,6 +802,10 @@ class Project:
             # Read in thermal bridging data
             thermal_bridging = dict_to_thermal_bridging(data['ThermalBridging'])
 
+            # Default setpoint basis to 'operative' if not provided in input
+            if not 'temp_setpnt_basis' in data:
+                data['temp_setpnt_basis'] = "operative"
+
             return Zone(
                 data['area'],
                 data['volume'],
@@ -810,6 +814,7 @@ class Project:
                 self.__ventilation,
                 self.__external_conditions.air_temp(),
                 data['temp_setpnt_init'],
+                data['temp_setpnt_basis'],
                 self.__control_WindowAdjust,
                 print_heat_balance = print_heat_balance,
                 use_fast_solver = use_fast_solver,
