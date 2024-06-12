@@ -29,6 +29,17 @@
 		},
 		"Fridge":{
 			"kWh_per_annum" : 223.0
+		},
+		"Freezer": "Not Installed",
+		"Oven":{
+			"Energysupply" : "mains elec",
+			"kWh_per_cycle": 0.8
+		},
+		"Kettle": "Default",
+		"Microwave": "Default",
+		"Cooker":{
+			"Energysupply" : "mains gas",
+			"kWh_per_cycle": 0.8
 		}
 	},
 	"Tariff":{
