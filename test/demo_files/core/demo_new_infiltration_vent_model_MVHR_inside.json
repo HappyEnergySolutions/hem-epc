@@ -81,7 +81,8 @@
 	},
 	"EnergySupply": {
 		"mains elec": {
-			"fuel": "electricity"
+			"fuel": "electricity",
+			"is_export_capable": true
 		}
 	},
 	"Control": {
@@ -165,16 +166,28 @@
 				"ColdWaterSource": "mains water"
 			}
 		},
-		"Distribution": {
-			"internal": {
+		"Distribution": [
+			{
+				"location": "internal",
 				"internal_diameter_mm": 25,
 				"length": 8.0
 			},
-			"external": {
+			{
+				"location": "internal",
+				"internal_diameter_mm": 25,
+				"length": 8.0
+			},
+			{
+				"location": "external",
+				"internal_diameter_mm": 25,
+				"length": 8.0
+			},
+			{
+				"location": "external",
 				"internal_diameter_mm": 25,
 				"length": 8.0
 			}
-		}
+		]
 	},
 	"Events": {
 		"Shower": {
@@ -245,6 +258,7 @@
 				"mvhr_location": "inside",
 				"ductwork": [
 					{
+						"cross_section_shape": "circular",
 						"internal_diameter_mm": 200,
 						"external_diameter_mm": 300,
 						"length": 10.0,
@@ -254,6 +268,7 @@
 						"duct_type": "supply"
 					},
 					{
+						"cross_section_shape": "circular",
 						"internal_diameter_mm": 200,
 						"external_diameter_mm": 300,
 						"length": 10.0,
@@ -263,6 +278,7 @@
 						"duct_type": "extract"
 					},
 					{
+						"cross_section_shape": "circular",
 						"internal_diameter_mm": 200,
 						"external_diameter_mm": 300,
 						"length": 10.0,
@@ -272,6 +288,7 @@
 						"duct_type": "intake"
 					},
 					{
+						"cross_section_shape": "circular",
 						"internal_diameter_mm": 200,
 						"external_diameter_mm": 300,
 						"length": 10.0,

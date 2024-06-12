@@ -23,7 +23,7 @@ from wrappers.future_homes_standard.FHS_appliance import FHS_appliance
 from core.units import W_per_kW, days_per_year
 
 this_directory = os.path.dirname(os.path.relpath(__file__))
-FHSEMISFACTORS =  os.path.join(this_directory, "FHS_emisPEfactors_07-06-2023.csv")
+FHSEMISFACTORS =  os.path.join(this_directory, "FHS_emisPEfactors_15-05-2024.csv")
 emis_factor_name = 'Emissions Factor kgCO2e/kWh'
 emis_oos_factor_name = 'Emissions Factor kgCO2e/kWh including out-of-scope emissions'
 PE_factor_name = 'Primary Energy Factor kWh/kWh delivered'
@@ -51,7 +51,7 @@ total_steps = simtime.total_steps()
 # Central point for hot water temperature (temp_hot_water) across the code
 HW_temperature = 52.0
 
-def apply_fhs_preprocessing(project_dict):
+def apply_fhs_preprocessing(project_dict, is_FEE=False):
     """ Apply assumptions and pre-processing steps for the Future Homes Standard """
     appliance_propensities_file = os.path.join(this_directory, 'appliance_propensities.csv')
     with open(appliance_propensities_file,'r') as appfile:
@@ -114,7 +114,8 @@ def apply_fhs_preprocessing(project_dict):
     create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed_temps)
     create_cooling(project_dict)
     create_window_opening_schedule(project_dict)
-    calc_SFP_mech_vent(project_dict)
+    if not is_FEE:
+        calc_SFP_mech_vent(project_dict)
     if project_dict['InfiltrationVentilation'].get('MechanicalVentilation') is not None:
         create_MEV_pattern(project_dict)
 
@@ -589,7 +590,13 @@ def create_heating_pattern(project_dict):
 def create_water_heating_pattern(project_dict):
     '''
     water heating pattern - if system is not instantaneous, hold at setpoint
-    00:00-07:00 and then reheat as necessary 24/7
+    00:00-02:00 and then reheat as necessary 24/7
+    Note: Holding at setpoint for two hours has been chosen because
+    typical setting is for sterilisation cycle to last one hour, but the
+    model can only set a maximum and minimum setpoint temperaure, not
+    guarantee that the temperature is actually reached. Therefore, setting
+    the minimum to the maximum for two hours allows time for the tank
+    to heat up to the required temperature before being held there
     '''
     project_dict['Control'][hw_timer_main_name] = {
         "type": "OnOffTimeControl",
@@ -607,8 +614,8 @@ def create_water_heating_pattern(project_dict):
         "schedule": {
             "main": [{"value": "day", "repeat": 365}],
             "day": [
-                {"value": True, "repeat": 14},
-                {"value": False, "repeat": 34}
+                {"value": True, "repeat": 4},
+                {"value": False, "repeat": 44}
             ]
         }
     }
@@ -1424,18 +1431,84 @@ def create_window_opening_schedule(project_dict):
                     else:
                         build_elements['Control_WindowOpenable'] = "_window_opening_openablealways"                                       
 
+
 def create_MEV_pattern(proj_dict):
-    proj_dict['Control']['Intermittent_MEV'] = {
-        "type": "SetpointTimeControl",
-        "start_day": 0,
-        "time_series_step": 0.5,
-        "schedule": {
-            "main": [{"value": 0.125, "repeat": 17520}]
+    #intermittent extract fans are assumed to turn on whenever cooking, bath or shower events occur
+    
+    intermittent_mev = {}
+    for vent in proj_dict['InfiltrationVentilation']['MechanicalVentilation'].keys():
+        if proj_dict['InfiltrationVentilation']['MechanicalVentilation'][vent]['vent_type'] == "Intermittent MEV":
+            intermittent_mev[vent] = [0 for x in range(math.ceil((simtime_end - simtime_start) / simtime_step))]
+    
+    mevnames = list(intermittent_mev.keys())
+    if mevnames == []:
+        return
+    
+    class _cycle_mev:
+        #if there are multiple extract fans they are cycled sequentially
+        #in order that they all be used an approximately equal amount,
+        #so a different extract fan could be activated by the same shower,
+        #and likewise the same extract fan could be activated by cooking as by a shower
+        def __init__(self, mevnames):
+            self.mevnames = mevnames
+            self.cycle_count = 0
+        def getmev(self):
+            res = self.mevnames[self.cycle_count]
+            self.cycle_count  = (self.cycle_count  + 1) % len(self.mevnames)
+            return res
+    
+    cycle_mev = _cycle_mev(mevnames)
+    
+    for HW_enduse in ["Shower", "Bath"]:
+        for eventtype in proj_dict["Events"][HW_enduse]:
+            for event in proj_dict["Events"][HW_enduse][eventtype]:
+                mevname = cycle_mev.getmev()
+                idx = math.floor(event["start"] / simtime_step)
+                tsfrac = event["duration"] / (units.minutes_per_hour * simtime_step)
+                #add fraction of the timestep for which appliance is turned on
+                #to the fraction of the timestep for which the fan is turned on,
+                #and cap that fraction at 1.
+                integralx = 0.0
+                startoffset = event["start"] / simtime_step - idx
+                while integralx < tsfrac:
+                    segment = min(math.ceil(startoffset) - startoffset, tsfrac - integralx)
+                    _idx = (idx + math.floor(startoffset + integralx)) % len(intermittent_mev[mevname])
+                    intermittent_mev[mevname][_idx] = min(intermittent_mev[mevname][_idx] + segment, 1)
+                    integralx += segment
+    
+    #these names are the same as those already defined in create_appliance_gains
+    #TODO - define them at top level of wrapper
+    #kettles and microwaves are assumed not to activate the extract fan
+    for cook_enduse in ["Gas_Cooker","Gas_Oven", "Electric_Cooker", "Electric_Oven"]:
+        if cook_enduse in proj_dict["ApplianceGains"].keys():
+            for event in proj_dict["ApplianceGains"][cook_enduse]["Events"]:
+                mevname = cycle_mev.getmev()
+                idx = math.floor(event["start"] / simtime_step)
+                #appliance/cooking event durations are in hours, not minutes
+                tsfrac = event["duration"] / simtime_step
+                #add fraction of the timestep for which appliance is turned on
+                #to the fraction of the timestep for which the fan is turned on,
+                #and cap that fraction at 1.
+                integralx = 0.0
+                startoffset = event["start"] / simtime_step - idx
+                while integralx < tsfrac:
+                    segment = min(math.ceil(startoffset) - startoffset, tsfrac - integralx)
+                    _idx = (idx + math.floor(startoffset + integralx)) % len(intermittent_mev[mevname])
+                    intermittent_mev[mevname][_idx] = min(intermittent_mev[mevname][_idx] + segment, 1)
+                    integralx += segment
+    
+    for vent in intermittent_mev.keys():
+        control = proj_dict['InfiltrationVentilation']['MechanicalVentilation'][vent]['Control']
+        proj_dict['Control'][control] = {
+            "type": "SetpointTimeControl",
+            "start_day": 0,
+            "time_series_step": simtime_step,
+            "schedule": {
+                "main": intermittent_mev[vent]
+            }
         }
-    }
-    for mech_vents_name, mech_vents_data in proj_dict['InfiltrationVentilation']['MechanicalVentilation'].items():
-        if mech_vents_data["vent_type"] == 'Intermittent MEV':
-            mech_vents_data['Control'] = 'Intermittent_MEV'
+
+
 
 def calc_SFP_mech_vent(project_dict):
     if project_dict['InfiltrationVentilation'].get('MechanicalVentilation') is not None:

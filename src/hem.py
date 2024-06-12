@@ -532,7 +532,7 @@ def write_core_output_file(
                         hc_system = 'None' + ': ' + hc_name
                     headings.append(hc_system)
                     units_row.append('[kWh]')   
-           
+
         for totals_key in results_totals.keys():
             totals_header = str(totals_key)
             totals_header = totals_header + ': total'

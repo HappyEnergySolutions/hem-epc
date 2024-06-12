@@ -38,23 +38,26 @@ class DuctType(Enum):
 
 class Ductwork:
     """ An object to represent ductwork for mechanical ventilation with heat recovery 
-    (MVHR), assuming steady state heat transfer in a hollow cyclinder (duct)
-    with radial heat flow. ISO 12241:2022 """
+    (MVHR), assuming steady state heat transfer in, 1. A hollow cyclinder (duct)
+    with radial heat flow and 2. A rectangular cross-section. ISO 12241:2022 """
 
-    def __init__(
-            self,
-            internal_diameter,
-            external_diameter,
-            length,
-            k_insulation,
-            thickness_insulation,
-            reflective,
-            duct_type,
-            MVHR_location,
-            mvhr_eff,
-            ):
+    def __init__(self,
+                 cross_section_shape,
+                 duct_perimeter,
+                 internal_diameter,
+                 external_diameter,
+                 length,
+                 k_insulation,
+                 thickness_insulation,
+                 reflective,
+                 duct_type,
+                 MVHR_location,
+                 mvhr_eff,
+                 ):
         """Construct a ductwork object
         Arguments:
+        cross_section_shape  -- whether cross-section of duct is circular or rectangular(sqaure)
+        duct_perimeter       -- if ductwork is rectangular(sqaure) enter perimeter, in m
         internal_diameter    -- internal diameter of the duct, in m
         external_diameter    -- external diameter of the duct, in m
         length               -- length of duct, in m
@@ -76,17 +79,35 @@ class Ductwork:
         else:
             external_htc = EXTERNAL_NONREFLECTIVE_HTC
 
-        """ Calculate the diameter of the duct including the insulation (D_ins), in m"""
-        self.__D_ins = external_diameter + (2.0 * thickness_insulation)
+        if cross_section_shape == "circular":
+            """ Calculate the diameter of the duct including the insulation (D_ins), in m"""
+            self.__D_ins = external_diameter + (2.0 * thickness_insulation)
+    
+            """ Calculate the interior linear surface resistance, in K m / W  """
+            self.__internal_surface_resistance = 1.0 / (INTERNAL_HTC * pi * internal_diameter)
+    
+            """ Calculate the insulation linear thermal resistance, in K m / W  """
+            self.__insulation_resistance = log(self.__D_ins / internal_diameter) / (2.0 * pi * k_insulation)
 
-        """ Calculate the interior linear surface resistance, in K m / W  """
-        self.__internal_surface_resistance = 1.0 / (INTERNAL_HTC * pi * internal_diameter)
+            """ Calculate the exterior linear surface resistance, in K m / W  """
+            self.__external_surface_resistance = 1.0 / (external_htc * pi * self.__D_ins)
 
-        """ Calculate the insulation linear thermal resistance, in K m / W  """
-        self.__insulation_resistance = log(self.__D_ins / internal_diameter) / (2.0 * pi * k_insulation)
-
-        """ Calculate the exterior linear surface resistance, in K m / W  """
-        self.__external_surface_resistance = 1.0 / (external_htc * pi * self.__D_ins)
+        elif cross_section_shape == "rectangular":
+            """ Calculate the perimeter of the duct including the insulation, in m"""
+            # the value 8 is specified in the standard ISO 12241:2022 and not assigned a description
+            duct_perimeter_external = duct_perimeter + (8 * thickness_insulation)
+    
+            """ Calculate the interior linear surface resistance, in K m / W  """
+            self.__internal_surface_resistance = 1.0 / (INTERNAL_HTC * duct_perimeter)
+    
+            """ Calculate the insulation linear thermal resistance, in K m / W  """
+            self.__insulation_resistance = (2.0 * thickness_insulation) \
+                                           / (k_insulation * (duct_perimeter + duct_perimeter_external))
+    
+            """ Calculate the exterior linear surface resistance, in K m / W  """
+            self.__external_surface_resistance = 1.0 / (external_htc * duct_perimeter_external)
+        else:
+            sys.exit("Duct shape not valid")
 
     def get_duct_type(self):
         return self.__duct_type

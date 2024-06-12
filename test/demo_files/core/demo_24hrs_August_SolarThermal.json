@@ -85,7 +85,8 @@
 	},
 	"EnergySupply": {
 		"mains elec": {
-			"fuel": "electricity"
+			"fuel": "electricity",
+			"is_export_capable": true
 		}
 	},
 	"Control": {
@@ -172,16 +173,28 @@
 				"ColdWaterSource": "mains water"
 			}
 		},
-		"Distribution": {
-			"internal": {
+		"Distribution": [
+			{
+				"location": "internal",
+				"internal_diameter_mm": 30,
+				"length": 10.0
+			},
+			{
+				"location": "internal",
+				"internal_diameter_mm": 28,
+				"length": 8.0
+			},
+			{
+				"location": "external",
 				"internal_diameter_mm": 25,
 				"length": 8.0
 			},
-			"external": {
+			{
+				"location": "external",
 				"internal_diameter_mm": 25,
 				"length": 8.0
 			}
-		}
+		]
 	},
 	"Events": {
 		"Shower": {
@@ -416,7 +429,7 @@
 			"EnergySupply": "mains elec",
 			"shading": [],
 			"inverter_peak_power": 2,
-			"is_inside": false
+			"inverter_is_inside": false
 		}
 	}
 }

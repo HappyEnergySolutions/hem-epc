@@ -18,6 +18,8 @@ from numpy.polynomial.polynomial import polyfit
 
 # Local imports
 from core.units import Celcius2Kelvin, Kelvin2Celcius, hours_per_day
+from core.heating_systems.boiler import BoilerServiceSpace, BoilerServiceWaterRegular
+from core.schedule import expand_schedule
 
 # Constants
 N_EXER = 3.0
@@ -152,7 +154,11 @@ def carnot_cop(temp_source, temp_outlet, temp_diff_limit_low=None):
         temp_diff = max (temp_diff, temp_diff_limit_low)
     return temp_outlet / temp_diff
 
-def interpolate_exhaust_air_heat_pump_test_data(throughput_exhaust_air, hp_dict_test_data):
+def interpolate_exhaust_air_heat_pump_test_data(
+        throughput_exhaust_air,
+        hp_dict_test_data,
+        source_type,
+        ):
     """ Interpolate between test data records for different air flow rates
     
     Arguments:
@@ -213,6 +219,7 @@ def interpolate_exhaust_air_heat_pump_test_data(throughput_exhaust_air, hp_dict_
         capacity_list = []
         cop_list = []
         degradation_coeff_list = []
+        ext_air_ratio_list = []
         for air_flow_rate in air_flow_rates_ordered:
             for test_record in test_data_by_air_flow_rate[air_flow_rate]:
                 if test_record['design_flow_temp'] == design_flow_temp \
@@ -220,12 +227,19 @@ def interpolate_exhaust_air_heat_pump_test_data(throughput_exhaust_air, hp_dict_
                     capacity_list.append(test_record['capacity'])
                     cop_list.append(test_record['cop'])
                     degradation_coeff_list.append(test_record['degradation_coeff'])
+                    if source_type == SourceType.EXHAUST_AIR_MIXED:
+                        ext_air_ratio_list.append(test_record['eahp_mixed_ext_air_ratio'])
 
         # Interpolate test data by air flow rate
         capacity = np.interp(throughput_exhaust_air, air_flow_rates_ordered, capacity_list)
         cop      = np.interp(throughput_exhaust_air, air_flow_rates_ordered, cop_list)
         degradation_coeff \
                  = np.interp(throughput_exhaust_air, air_flow_rates_ordered, degradation_coeff_list)
+        if source_type == SourceType.EXHAUST_AIR_MIXED:
+            ext_air_ratio \
+                     = np.interp(throughput_exhaust_air, air_flow_rates_ordered, ext_air_ratio_list)
+        else:
+            ext_air_ratio = None
 
         # Construct interpolated test data record 
         hp_dict_test_data_interp_by_air_flow_rate.append({
@@ -237,6 +251,7 @@ def interpolate_exhaust_air_heat_pump_test_data(throughput_exhaust_air, hp_dict_
             "temp_outlet": temp_outlet,
             "temp_source": temp_source,
             "temp_test": temp_test,
+            "ext_air_ratio": ext_air_ratio,
             })
 
     # Find lowest air flow rate in test data
@@ -684,8 +699,9 @@ class HeatPumpTestData:
         flow_temp = Kelvin2Celcius(temp_output)
         return np.interp(flow_temp, self.__dsgn_flow_temps, cop_op_cond)
 
-    def capacity_op_cond_if_not_air_source(self, temp_output, temp_source, mod_ctrl):
-        """ Calculate thermal capacity at operating conditions when heat pump is not air-source
+    def capacity_op_cond_var_flow_or_source_temp(self, temp_output, temp_source, mod_ctrl):
+        """ Calculate thermal capacity at operating conditions when flow temp
+        during test was variable or source temp was variable
         
         Arguments:
         temp_source -- source temperature, in Kelvin
@@ -861,6 +877,7 @@ class HeatPumpServiceWater(HeatPumpService):
             temp_limit_upper,
             cold_feed,
             control=None,
+            boiler_service_water_regular=None,
             ):
         """ Construct a BoilerServiceWater object
 
@@ -871,6 +888,8 @@ class HeatPumpServiceWater(HeatPumpService):
         temp_limit_upper -- upper operating limit for temperature, in deg C
         cold_feed -- reference to ColdWaterSource object
         control -- reference to a control object which must implement is_on() func
+        boiler_service_water_regular -- reference to the BoilerServiceWaterRegular
+            object that is backing up or supplementing the heat pump service
         """
         super().__init__(heat_pump, service_name, control)
 
@@ -878,6 +897,7 @@ class HeatPumpServiceWater(HeatPumpService):
         # TODO Should temp_return_feed be calculated per timestep?
         self.__temp_limit_upper = Celcius2Kelvin(temp_limit_upper)
         self.__cold_feed = cold_feed
+        self.__hybrid_boiler_service = boiler_service_water_regular
 
     def energy_output_max(self, temp_return):
         """ Calculate the maximum energy output of the HP, accounting for time
@@ -890,6 +910,7 @@ class HeatPumpServiceWater(HeatPumpService):
         return self._HeatPumpService__hp._HeatPump__energy_output_max(
             self.__temp_hot_water,
             temp_return_K,
+            self.__hybrid_boiler_service,
             )
 
     def demand_energy(self, energy_demand, temp_return):
@@ -911,6 +932,7 @@ class HeatPumpServiceWater(HeatPumpService):
             self.__TIME_CONSTANT_WATER,
             service_on,
             temp_used_for_scaling = temp_cold_water,
+            hybrid_boiler_service = self.__hybrid_boiler_service,
             )
 
 
@@ -934,6 +956,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             temp_diff_emit_dsgn,
             control,
             volume_heated,
+            boiler_service_space=None,
             ):
         """ Construct a BoilerServiceSpace object
 
@@ -943,12 +966,15 @@ class HeatPumpServiceSpace(HeatPumpService):
         temp_limit_upper -- upper operating limit for temperature, in deg C
         temp_diff_emit_dsgn -- design temperature difference across the emitters, in deg C or K
         control -- reference to a control object which must implement is_on() and setpnt() funcs
+        boiler_service_space -- reference to the BoilerServiceWaterSpace
+            object that is backing up or supplementing the heat pump service
         volume_heated -- volume of zones heated (required for exhaust air HPs only), in m3
         """
         super().__init__(heat_pump, service_name, control)
 
         self.__temp_limit_upper = Celcius2Kelvin(temp_limit_upper)
         self.__temp_diff_emit_dsgn = temp_diff_emit_dsgn
+        self.__hybrid_boiler_service = boiler_service_space
         self.__volume_heated = volume_heated
 
     def temp_setpnt(self):
@@ -968,6 +994,7 @@ class HeatPumpServiceSpace(HeatPumpService):
         return self._HeatPumpService__hp._HeatPump__energy_output_max(
             temp_output,
             temp_return_feed,
+            self.__hybrid_boiler_service,
             )
 
     def demand_energy(self, energy_demand, temp_flow, temp_return):
@@ -992,6 +1019,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             self.__TIME_CONSTANT_SPACE[self._HeatPumpService__hp._HeatPump__sink_type],
             service_on,
             temp_spread_correction = self.temp_spread_correction,
+            hybrid_boiler_service = self.__hybrid_boiler_service,
             )
 
     def running_time_throughput_factor(
@@ -1157,6 +1185,9 @@ class HeatPump:
             throughput_exhaust_air=None,
             heat_network=None,
             output_detailed_results=False,
+            boiler=None,
+            cost_schedule_hybrid_hp=None,
+            project=None,
             ):
         """ Construct a HeatPump object
 
@@ -1223,6 +1254,9 @@ class HeatPump:
                         (for HPs that use heat network as heat source)
         output_detailed_results -- if true, save detailed results from each timestep
                                    for later reporting
+        boiler -- reference to Boiler object representing boiler
+                  (for hybrid heat pumps)
+        cost_schedule_hybrid_hp -- dict of cost schedule for heat pump and boiler
 
         Other variables:
         energy_supply_connections
@@ -1250,6 +1284,10 @@ class HeatPump:
         self.__backup_ctrl = BackupCtrlType.from_string(hp_dict['backup_ctrl_type'])
         if self.__backup_ctrl != BackupCtrlType.NONE:
             self.__time_delay_backup = float(hp_dict['time_delay_backup'])
+            if boiler is None:
+                self.__power_max_backup = hp_dict['power_max_backup']
+            else:
+                self.__power_max_backup = 0
         self.__modulating_ctrl = bool(hp_dict['modulating_control'])
         self.__time_constant_onoff_operation = float(hp_dict['time_constant_onoff_operation'])
         if self.__sink_type != SinkType.AIR:
@@ -1265,7 +1303,14 @@ class HeatPump:
         self.__power_standby = hp_dict['power_standby']
         self.__power_crankcase_heater_mode = hp_dict['power_crankcase_heater']
         self.__power_off_mode = hp_dict['power_off']
-        self.__power_max_backup = hp_dict['power_max_backup']
+        self.__boiler = boiler
+        self.__cost_schedule_hybrid_hp = cost_schedule_hybrid_hp
+        if cost_schedule_hybrid_hp is not None:
+            self.__cost_schedule_hp = expand_schedule(float, cost_schedule_hybrid_hp["cost_schedule_hp"], "main", False) 
+            self.__cost_schedule_boiler = expand_schedule(float, cost_schedule_hybrid_hp["cost_schedule_boiler"], "main", False)
+            self.__cost_schedule_start_day = cost_schedule_hybrid_hp["cost_schedule_start_day"]
+            self.__cost_schedule_time_series_step = cost_schedule_hybrid_hp["cost_schedule_time_series_step"]
+        self.__project = project
 
         # HPs that use heat network as heat source require different/additional
         # initialisation, which is implemented here
@@ -1282,6 +1327,7 @@ class HeatPump:
                 = interpolate_exhaust_air_heat_pump_test_data(
                     throughput_exhaust_air,
                     hp_dict['test_data'],
+                    self.__source_type,
                     )
             self.__overvent_ratio = max(
                 1.0,
@@ -1307,6 +1353,16 @@ class HeatPump:
 
         # Parse and initialise heat pump test data
         self.__test_data = HeatPumpTestData(hp_dict['test_data'])
+
+        # Mixed exhaust air heat pumps
+        if self.__source_type == SourceType.EXHAUST_AIR_MIXED:
+            self.__eahp_mixed_max_temp = hp_dict['eahp_mixed_max_temp']
+            self.__eahp_mixed_min_temp = hp_dict['eahp_mixed_min_temp']
+            ext_air_ratio_list = [test_data['ext_air_ratio'] for test_data in hp_dict['test_data']]
+            same_ext_air_ratio = len(set(ext_air_ratio_list))
+            if same_ext_air_ratio > 1:
+                sys.exit('Error: More than one unique external air ratio entered.')
+            self.__ext_air_ratio = sum(ext_air_ratio_list) / len(ext_air_ratio_list)
 
         if self.__modulating_ctrl:
             if self.__sink_type == SinkType.AIR:
@@ -1347,6 +1403,26 @@ class HeatPump:
             self.__energy_supply_HN_connections[service_name] \
                 = self.__energy_supply_HN.connection(service_name)
 
+    def create_service_hot_water_combi(
+            self,
+            boiler_data,
+            service_name,
+            temp_hot_water,
+            cold_feed,
+            ):
+
+        if self.__boiler == None:
+            sys.exit('Error: Missing Boiler object for hybrid heat pump. '
+                     'Non-hybrid heat pumps cannot be used as an '
+                     'instantaneous hot water system')
+
+        return self.__boiler.create_service_hot_water_combi(
+                boiler_data,
+                service_name,
+                temp_hot_water,
+                cold_feed,
+                )
+
     def create_service_hot_water(
             self,
             service_name,
@@ -1365,6 +1441,17 @@ class HeatPump:
         control -- reference to a control object which must implement is_on() func
         """
         self.__create_service_connection(service_name)
+
+        if self.__boiler is not None:
+            boiler_service = self.__boiler.create_service_hot_water_regular(
+                service_name,
+                temp_hot_water,
+                cold_feed,
+                control
+                )
+        else:
+            boiler_service = None
+
         return HeatPumpServiceWater(
             self,
             service_name,
@@ -1372,6 +1459,7 @@ class HeatPump:
             temp_limit_upper,
             cold_feed,
             control,
+            boiler_service,
             )
 
     def create_service_space_heating(
@@ -1391,6 +1479,10 @@ class HeatPump:
         control -- reference to a control object which must implement is_on() func
         volume_heated -- volume of zones heated (required for exhaust air HPs only), in m3
         """
+        if self.__boiler is not None:
+            boiler_service = self.__boiler.create_service_space_heating(service_name, control)
+        else:
+            boiler_service = None
         if self.source_is_exhaust_air():
             self.__volume_heated_all_services += volume_heated
         self.__create_service_connection(service_name)
@@ -1401,6 +1493,7 @@ class HeatPump:
             temp_diff_emit_dsgn,
             control,
             volume_heated,
+            boiler_service,
             )
 
     def create_service_space_heating_warm_air(
@@ -1421,6 +1514,9 @@ class HeatPump:
         if self.__sink_type != SinkType.AIR:
             sys.exit('Warm air space heating service requires heat pump with sink type Air')
 
+        if self.__boiler is not None:
+            # TODO More evidence is required before warm air space heating systems can work with hybrid heat pumps
+            sys.exit('Missing Boiler object')
         if self.source_is_exhaust_air():
             self.__volume_heated_all_services += volume_heated
 
@@ -1454,13 +1550,23 @@ class HeatPump:
         elif self.__source_type == SourceType.OUTSIDE_AIR:
             temp_source = self.__external_conditions.air_temp()
         elif self.__source_type == SourceType.EXHAUST_AIR_MEV:
-            # TODO Get from internal air temp of zone?
-            temp_source = 20.0
+            temp_source = self.__project.temp_internal_air()
         elif self.__source_type == SourceType.EXHAUST_AIR_MVHR:
-            # TODO Get from internal air temp of zone?
-            temp_source = 20.0
-        # elif self.__source_type == SourceType.EXHAUST_AIR_MIXED:
-        #     # TODO
+            temp_source = self.__project.temp_internal_air()
+        elif self.__source_type == SourceType.EXHAUST_AIR_MIXED:
+            # Mixed exhaust air heat pumps use proportion of airflow from outside
+            # combined with the internal air. However, when the external temperature
+            # is above a maximum temperature threshold only the internal air is used
+            # and when the mixed air temperature is below a minimum temperature threshold. 
+            temp_ext = self.__external_conditions.air_temp()
+            temp_int = self.__project.temp_internal_air()
+            temp_mixed = self.__ext_air_ratio * temp_ext + (1 - self.__ext_air_ratio) * temp_int
+            if  temp_ext > self.__eahp_mixed_max_temp \
+                or temp_mixed < self.__eahp_mixed_min_temp:
+                temp_source =  temp_int
+            else:
+                temp_source = temp_mixed
+
         elif self.__source_type == SourceType.WATER_GROUND:
             # Where water is extracted from the ground and re-injected into the
             # ground or discharged at the surface, the surface temperature is assumed
@@ -1492,7 +1598,7 @@ class HeatPump:
             thermal_capacity_op_cond = self.__test_data.average_capacity(temp_output)
         else:
             thermal_capacity_op_cond \
-                = self.__test_data.capacity_op_cond_if_not_air_source(
+                = self.__test_data.capacity_op_cond_var_flow_or_source_temp(
                     temp_output,
                     temp_source,
                     self.__modulating_ctrl,
@@ -1500,7 +1606,43 @@ class HeatPump:
 
         return thermal_capacity_op_cond
 
-    def __energy_output_max(self, temp_output, temp_return_feed):
+    def __backup_energy_output_max(
+            self,
+            temp_output,
+            temp_return_feed,
+            time_available,
+            hybrid_boiler_service=None,
+            ):
+
+        if self.__backup_ctrl == BackupCtrlType.TOPUP:
+            # For top up mode, the time passed to the functions
+            # should be set to None, as the time available is independant.
+            time_elapsed_hp = None
+        elif self.__backup_ctrl == BackupCtrlType.SUBSTITUTE \
+            or self.__backup_ctrl == BackupCtrlType.NONE: \
+            time_elapsed_hp = self.__total_time_running_current_timestep
+        else:
+            sys.exit('Invalid BackupCtrlType')
+
+        if hybrid_boiler_service is not None:
+            if isinstance(hybrid_boiler_service, BoilerServiceWaterRegular):
+                energy_output_max = hybrid_boiler_service.energy_output_max(
+                    temp_return_feed,
+                    time_elapsed_hp,
+                    )
+            elif isinstance(hybrid_boiler_service, BoilerServiceSpace):
+                energy_output_max = hybrid_boiler_service.energy_output_max(
+                    temp_output,
+                    temp_return_feed,
+                    time_elapsed_hp,
+                    )
+
+        else:
+            energy_output_max = self.__power_max_backup * time_available
+
+        return energy_output_max
+
+    def __energy_output_max(self, temp_output, temp_return_feed, hybrid_boiler_service): 
         """ Calculate the maximum energy output of the HP, accounting for time
             spent on higher-priority services
 
@@ -1517,13 +1659,25 @@ class HeatPump:
 
         if self.__backup_ctrl == BackupCtrlType.NONE \
         or not self.__backup_heater_delay_time_elapsed():
-            power_max = power_max_HP
+            energy_max = power_max_HP * time_available
         elif self.__backup_ctrl == BackupCtrlType.TOPUP:
-            power_max = power_max_HP + self.__power_max_backup
+            energy_max_backup = self.__backup_energy_output_max(
+                temp_output,
+                temp_return_feed,
+                time_available,
+                hybrid_boiler_service,
+                )
+            energy_max = (power_max_HP * time_available) + energy_max_backup
         elif self.__backup_ctrl == BackupCtrlType.SUBSTITUTE:
-            power_max = max(power_max_HP, self.__power_max_backup)
+            energy_max_backup = self.__backup_energy_output_max(
+                temp_output,
+                temp_return_feed,
+                time_available,
+                hybrid_boiler_service,
+                )
+            energy_max = max(power_max_HP * time_available, energy_max_backup)
 
-        return power_max * time_available
+        return energy_max
 
     def __cop_deg_coeff_op_cond(
             self,
@@ -1545,7 +1699,7 @@ class HeatPump:
                 = temp_spread_correction_factor \
                 * self.__test_data.cop_op_cond_if_not_air_source(
                     self.__temp_diff_limit_low,
-                    self.__external_conditions.temperature(),
+                    self.__external_conditions.air_temp(),
                     temp_source,
                     temp_output,
                     )
@@ -1648,7 +1802,15 @@ class HeatPump:
 
         return below_min_ext_temp or above_temp_return_feed_max
 
-    def __inadequate_capacity(self, energy_output_required, thermal_capacity_op_cond):
+    def __inadequate_capacity(
+            self,
+            energy_output_required,
+            thermal_capacity_op_cond,
+            temp_output,
+            time_available,
+            temp_return_feed,
+            hybrid_boiler_service,
+            ):
         """ Check if heat pump has adequate capacity to meet demand """
         timestep = self.__simulation_time.timestep()
 
@@ -1657,12 +1819,19 @@ class HeatPump:
         # backup heater can provide more energy than heat pump. This assumption
         # is required to make the maximum energy output of the system
         # predictable before the demand is known.
+        energy_max_backup = self.__backup_energy_output_max(
+                temp_output,
+                time_available,
+                temp_return_feed,
+                hybrid_boiler_service,
+                )
+
         if (   self.__backup_ctrl == BackupCtrlType.TOPUP 
            and self.__backup_heater_delay_time_elapsed()
            ) \
         or (   self.__backup_ctrl == BackupCtrlType.SUBSTITUTE
            and self.__backup_heater_delay_time_elapsed()
-           and self.__power_max_backup > thermal_capacity_op_cond
+           and energy_max_backup > thermal_capacity_op_cond * time_available
            ):
             inadequate_capacity = energy_output_required > thermal_capacity_op_cond * timestep
         else:
@@ -1670,22 +1839,55 @@ class HeatPump:
 
         return inadequate_capacity
 
+    def __is_heat_pump_cost_effective(
+            self,
+            cop_op_cond,
+            boiler_eff,
+            ):
+
+        cost_hp = self.__cost_schedule_hp[self.__simulation_time.time_series_idx(self.__cost_schedule_start_day, self.__cost_schedule_time_series_step)]
+        cost_boiler = self.__cost_schedule_boiler[self.__simulation_time.time_series_idx(self.__cost_schedule_start_day, self.__cost_schedule_time_series_step)]
+
+        if cost_hp / cop_op_cond  <= cost_boiler / boiler_eff:
+            hp_cost_effective  = True
+        else:
+            hp_cost_effective = False
+        return hp_cost_effective
+
     def __use_backup_heater_only(
             self,
+            cop_op_cond,
             energy_output_required,
-            temp_return_feed,
             thermal_capacity_op_cond,
+            temp_output,
+            time_available,
+            temp_return_feed,
+            hybrid_boiler_service=None,
+            boiler_eff=None,
             ):
         """ Evaluate boolean conditions that may trigger backup heater """
         outside_operating_limits = self.__outside_operating_limits(temp_return_feed)
         inadequate_capacity \
-            = self.__inadequate_capacity(energy_output_required, thermal_capacity_op_cond)
+            = self.__inadequate_capacity(
+                energy_output_required,
+                thermal_capacity_op_cond,
+                temp_output,
+                time_available,
+                temp_return_feed,
+                hybrid_boiler_service,
+                )
 
-        # TODO For hybrid HPs: Replace inadequate_capacity in use_backup_heater_only
-        #      condition with (inadequate_capacity or HP not cost effective)
+        hp_not_cost_effective = False
+        if self.__cost_schedule_hybrid_hp is not None:
+            hp_not_cost_effective = not self.__is_heat_pump_cost_effective(
+                cop_op_cond,
+                boiler_eff,
+                )
+
         return  self.__backup_ctrl != BackupCtrlType.NONE \
             and (  outside_operating_limits \
                 or (inadequate_capacity and self.__backup_ctrl == BackupCtrlType.SUBSTITUTE) \
+                or hp_not_cost_effective
                 )
 
     def __run_demand_energy_calc(
@@ -1700,6 +1902,8 @@ class HeatPump:
             service_on, # bool - is service allowed to run?
             temp_spread_correction=1.0,
             temp_used_for_scaling=None,
+            hybrid_boiler_service=None,
+            boiler_eff = None,
             additional_time_unavailable=0.0,
             ):
         """ Calculate energy required by heat pump to satisfy demand for the service indicated.
@@ -1799,11 +2003,23 @@ class HeatPump:
 
         # TODO Consider moving some of these checks earlier or to HeatPumpService
         #      classes. May be able to skip a lot of the calculation.
+        if hybrid_boiler_service is not None:
+            boiler_eff = self.__boiler.calc_boiler_eff(
+                service_type,
+                temp_return_feed,
+                energy_output_required,
+                timestep
+                )
 
         use_backup_heater_only = self.__use_backup_heater_only(
+            cop_op_cond,
             energy_output_required,
-            temp_return_feed,
             thermal_capacity_op_cond,
+            temp_output,
+            time_available,
+            temp_return_feed,
+            hybrid_boiler_service,
+            boiler_eff,
             )
 
         # Calculate energy delivered by HP and energy input
@@ -1811,6 +2027,9 @@ class HeatPump:
             energy_delivered_HP = 0.0
             energy_input_HP = 0.0
             energy_input_HP_divisor = None
+            # If using back heater only then heat pump does not run
+            # therefore set time running to zero.
+            time_running_current_service = 0.0
         else:
             # Backup heater not providing entire energy requirement
             energy_delivered_HP = thermal_capacity_op_cond * time_running_current_service
@@ -1854,9 +2073,15 @@ class HeatPump:
             energy_delivered_backup = 0.0
         elif self.__backup_ctrl == BackupCtrlType.TOPUP \
         or self.__backup_ctrl == BackupCtrlType.SUBSTITUTE:
+            energy_max_backup = self.__backup_energy_output_max(
+                        temp_output,
+                        temp_return_feed,
+                        time_available,
+                        hybrid_boiler_service,
+                        )
             energy_delivered_backup = max(
                 min(
-                    self.__power_max_backup * time_available,
+                    energy_max_backup,
                     energy_output_required - energy_delivered_HP,
                 ),
                 0.0,
@@ -1868,6 +2093,13 @@ class HeatPump:
         # TODO Account for backup heater efficiency, or call another heating
         #      system object. For now, assume 100% efficiency
         energy_input_backup = energy_delivered_backup
+
+        if hybrid_boiler_service is not None:
+            energy_output_required_boiler = energy_delivered_backup
+            energy_delivered_backup = 0.0
+            energy_input_backup = 0.0
+        else:
+            energy_output_required_boiler = 0.0
 
         # Energy used by pumps
         energy_source_circ_pump \
@@ -1915,6 +2147,7 @@ class HeatPump:
             'energy_delivered_total': energy_delivered_total,
             'energy_heating_circ_pump': energy_heating_circ_pump,
             'energy_source_circ_pump': energy_source_circ_pump,
+            'energy_output_required_boiler':energy_output_required_boiler,
             'energy_heating_warm_air_fan' : energy_heating_warm_air_fan,
             }
 
@@ -1930,6 +2163,7 @@ class HeatPump:
             service_on, # bool - is service allowed to run?
             temp_spread_correction=1.0,
             temp_used_for_scaling=None,
+            hybrid_boiler_service = None,
             ):
         """ Calculate energy required by heat pump to satisfy demand for the service indicated.
 
@@ -1946,7 +2180,46 @@ class HeatPump:
                 service_on,
                 temp_spread_correction,
                 temp_used_for_scaling,
+                hybrid_boiler_service,
                 )
+
+
+        if hybrid_boiler_service is not None:
+            # Call demand function for boiler and 
+            # return the boiler running time so that it can be added to the total running time
+            hybrid_service_bool = True
+            
+            if self.__backup_ctrl == BackupCtrlType.TOPUP:
+                # For top up mode, the time passed to the functions
+                # should be set to None, as the time available is independant.
+                time_elapsed_hp = None
+            elif self.__backup_ctrl == BackupCtrlType.SUBSTITUTE \
+                or self.__backup_ctrl == BackupCtrlType.NONE: \
+                time_elapsed_hp = self.__total_time_running_current_timestep
+            else:
+                sys.exit('Invalid BackupCtrlType')
+
+            if isinstance(hybrid_boiler_service, BoilerServiceWaterRegular):
+                service_results['energy_output_delivered_boiler'], time_running_boiler = \
+                    hybrid_boiler_service.demand_energy(
+                        service_results['energy_output_required_boiler'],
+                        temp_return_feed,
+                        hybrid_service_bool,
+                        time_elapsed_hp,
+                    )
+            elif isinstance(hybrid_boiler_service, BoilerServiceSpace):
+                service_results['energy_output_delivered_boiler'], time_running_boiler = \
+                    hybrid_boiler_service.demand_energy(
+                        service_results['energy_output_required_boiler'],
+                        temp_output,
+                        temp_return_feed,
+                        hybrid_service_bool,
+                        time_elapsed_hp,
+                        )
+            if self.__backup_ctrl == BackupCtrlType.SUBSTITUTE:
+                self.__total_time_running_current_timestep += time_running_boiler
+        else:
+            service_results['energy_output_delivered_boiler'] = 0.0
 
         # Save results that are needed later (in the timestep_end function)
         self.__service_results.append(service_results)
@@ -1957,7 +2230,7 @@ class HeatPump:
         self.__energy_supply_connections[service_name].demand_energy(
             service_results['energy_input_total']
             )
-        return service_results['energy_delivered_total']
+        return service_results['energy_delivered_total'] + service_results['energy_output_delivered_boiler']
 
     def __running_time_throughput_factor(
             self,
@@ -2168,6 +2441,7 @@ class HeatPump:
             ('energy_source_circ_pump', 'kWh', True),
             ('energy_heating_warm_air_fan', 'kWh', True),
             ('energy_input_total', 'kWh', True),
+            ('energy_output_delivered_boiler','kWh', True)
             ]
         aux_parameters = [
             ('energy_standby', 'kWh', True),
