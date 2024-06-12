@@ -2028,8 +2028,8 @@ class HeatPump:
         # predictable before the demand is known.
         energy_max_backup = self.__backup_energy_output_max(
                 temp_output,
-                time_available,
                 temp_return_feed,
+                time_available,
                 hybrid_boiler_service,
                 )
 
