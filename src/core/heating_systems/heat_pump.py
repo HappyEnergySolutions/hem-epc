@@ -2647,7 +2647,7 @@ class HeatPump_HWOnly:
                 )
 
         def init_efficiency():
-            """ Calculate overall efficiency based on SAP 10.2 section N3.7 b) and c) """
+            """ Calculate initial efficiency based on SAP 10.2 section N3.7 b) and c) """
             if len(efficiencies) == 1 and 'M' in efficiencies.keys():
                 # If efficiency for tapping profile M only has been provided, use it
                 eff = efficiencies['M']
@@ -2671,23 +2671,23 @@ class HeatPump_HWOnly:
                 sys.exit('Unrecognised combination of tapping profiles in test data')
             return eff
 
-        def calc_in_use_factor():
-            """
-            Apply in use factor if entered tank characteristics
-            do not meet criteria of data in database.
-            """
-            if  self.__tank_volume < self.__tank_volume_declared or \
-                self.__heat_exchanger_surface_area < self.__heat_exchanger_surface_area_declared or \
-                self.__daily_losses > self.__daily_losses_declared:
-                # heat pump does not meet criteria then in use factor applied
-                in_use_factor_mismatch = self.__in_use_factor_mismatch
-            else:
-                # no in use factor is applied
-                in_use_factor_mismatch = 1.0
-            return in_use_factor_mismatch
+        self.__initial_efficiency = init_efficiency()
 
-        in_use_factor_mismatch = calc_in_use_factor()
-        self.__efficiency = init_efficiency() * in_use_factor_mismatch
+    def calc_efficiency(self):
+        """
+        Calculate efficiency after applying in use factor if entered tank characteristics
+        do not meet criteria of data in database.
+        """
+        if  self.__tank_volume < self.__tank_volume_declared or \
+            self.__heat_exchanger_surface_area < self.__heat_exchanger_surface_area_declared or \
+            self.__daily_losses > self.__daily_losses_declared:
+            # heat pump does not meet criteria then in use factor applied
+            in_use_factor_mismatch = self.__in_use_factor_mismatch
+        else:
+            # no in use factor is applied
+            in_use_factor_mismatch = 1.0
+
+        return self.__initial_efficiency * in_use_factor_mismatch
 
     def demand_energy(self, energy_demand, temp_return):
         """ Demand energy (in kWh) from the heat pump """
@@ -2700,7 +2700,7 @@ class HeatPump_HWOnly:
         else:
             energy_supplied = 0.0
 
-        energy_required = energy_supplied / self.__efficiency
+        energy_required = energy_supplied / self.calc_efficiency()
         self.__energy_supply_conn.demand_energy(energy_required)
         return energy_supplied
 
