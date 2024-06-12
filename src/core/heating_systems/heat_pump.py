@@ -2785,10 +2785,26 @@ class HeatPump:
             + results_totals[('energy_heating_warm_air_fan', 'kWh')]
 
         cop_h4_note = 'Note: For water heating services, only valid when HP is only heat source'
-        results_totals[('CoP (H1)', None)] = cop_h1_numerator / cop_h1_denominator
-        results_totals[('CoP (H2)', None)] = cop_h2_numerator / cop_h2_denominator
-        results_totals[('CoP (H3)', None)] = cop_h3_numerator / cop_h3_denominator
-        results_totals[('CoP (H4)', cop_h4_note)] = cop_h4_numerator / cop_h4_denominator
+
+        if cop_h1_denominator == 0.0:
+            results_totals[('CoP (H1)', None)] = 0.0
+        else:
+            results_totals[('CoP (H1)', None)] = cop_h1_numerator / cop_h1_denominator
+
+        if cop_h2_denominator == 0.0:
+            results_totals[('CoP (H2)', None)] = 0.0
+        else:
+            results_totals[('CoP (H2)', None)] = cop_h2_numerator / cop_h2_denominator
+
+        if cop_h3_denominator == 0.0:
+            results_totals[('CoP (H3)', None)] = 0.0
+        else:
+            results_totals[('CoP (H3)', None)] = cop_h3_numerator / cop_h3_denominator
+
+        if cop_h4_denominator == 0.0:
+            results_totals[('CoP (H4)', None)] = 0.0
+        else:
+            results_totals[('CoP (H4)', cop_h4_note)] = cop_h4_numerator / cop_h4_denominator
 
         return results_totals
 
