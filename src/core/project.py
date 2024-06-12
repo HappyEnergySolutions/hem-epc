@@ -1012,7 +1012,15 @@ class Project:
             for name, data in proj_dict['HeatSourceWet'].items():
                 self.__heat_sources_wet[name] = dict_to_heat_source_wet(name, data)
 
-        def dict_to_heat_source(name, data, cold_water_source, temp_setpoint):
+        def dict_to_heat_source(
+                name,
+                data,
+                cold_water_source,
+                temp_setpoint,
+                volume,
+                daily_losses,
+                heat_exchanger_surface_area=None,
+                ):
             """ Parse dictionary of heat source data and return approprate heat source object """
             if 'Control' in data.keys():
                 ctrl = self.__controls[data['Control']]
@@ -1106,6 +1114,13 @@ class Project:
                     data['power_max'],
                     data['test_data'],
                     data['vol_hw_daily_average'],
+                    volume,
+                    daily_losses,
+                    heat_exchanger_surface_area,
+                    data['in_use_factor_mismatch'],
+                    data['tank_volume_declared'],
+                    data['heat_exchanger_surface_area_declared'],
+                    data['daily_losses_declared'],
                     energy_supply_conn,
                     self.__simtime,
                     ctrl,
@@ -1145,6 +1160,12 @@ class Project:
                 else:
                     primary_pipework_lst = []
 
+                # heat exchanger area
+                if 'HeatPump_HWOnly' in data:
+                    heat_exchanger_surface_area = data['heat_exchanger_surface_area']
+                else:
+                    heat_exchanger_surface_area = None
+
                 heat_source_dict= {}
                 heat_source_names_dict = {}
                 for heat_source_name, heat_source_data in data['HeatSource'].items():
@@ -1153,6 +1174,9 @@ class Project:
                         heat_source_data,
                         cold_water_source,
                         data['setpoint_temp'],
+                        data['volume'],
+                        data['daily_losses'],
+                        heat_exchanger_surface_area,
                         )
                     heat_source_dict[heat_source] = heat_source_data['heater_position'], \
                                                     heat_source_data['thermostat_position']
