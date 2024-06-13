@@ -49,6 +49,7 @@ class SimulationTime:
         self.__step    = step
         self.__end     = endtime
         self.__current = starttime
+        self.__starttime = starttime
 
         self.__total   = math.ceil((endtime - starttime) / step)
         self.__idx     = 0
@@ -75,6 +76,11 @@ class SimulationTime:
             raise StopIteration
 
         return self.__idx, self.__current, self.timestep()
+    def reset(self):
+        """ Reset the simulation time to the start time """
+        self.__current = self.__starttime
+        self.__idx = 0
+        self.__first = True
 
     def current(self):
         """ Return current simulation time """
