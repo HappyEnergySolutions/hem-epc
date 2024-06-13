@@ -1030,6 +1030,7 @@ class HeatPumpServiceWater(HeatPumpService):
     """
 
     __TIME_CONSTANT_WATER = 1560
+    __SERVICE_TYPE = ServiceType.WATER
 
     def __init__(
             self,
@@ -1073,6 +1074,7 @@ class HeatPumpServiceWater(HeatPumpService):
             self.__temp_hot_water,
             temp_return_K,
             self.__hybrid_boiler_service,
+            self.__SERVICE_TYPE,
             )
 
     def demand_energy(self, energy_demand, temp_return):
@@ -1086,7 +1088,7 @@ class HeatPumpServiceWater(HeatPumpService):
 
         return self._HeatPumpService__hp._HeatPump__demand_energy(
             self._HeatPumpService__service_name,
-            ServiceType.WATER,
+            self.__SERVICE_TYPE,
             energy_demand,
             self.__temp_hot_water,
             temp_return_K,
@@ -1109,6 +1111,7 @@ class HeatPumpServiceSpace(HeatPumpService):
         SinkType.WATER: 1370,
         SinkType.AIR: 120,
         }
+    __SERVICE_TYPE = ServiceType.SPACE
 
     def __init__(
             self,
@@ -1156,6 +1159,8 @@ class HeatPumpServiceSpace(HeatPumpService):
             temp_output,
             temp_return_feed,
             self.__hybrid_boiler_service,
+            self.__SERVICE_TYPE,
+            temp_spread_correction = self.temp_spread_correction,
             emitters_data_for_buffer_tank = emitters_data_for_buffer_tank,
             service_name = self._HeatPumpService__service_name
             )
@@ -1174,7 +1179,7 @@ class HeatPumpServiceSpace(HeatPumpService):
 
         return self._HeatPumpService__hp._HeatPump__demand_energy(
             self._HeatPumpService__service_name,
-            ServiceType.SPACE,
+            self.__SERVICE_TYPE,
             energy_demand,
             Celcius2Kelvin(temp_flow),
             Celcius2Kelvin(temp_return),
@@ -1831,7 +1836,16 @@ class HeatPump:
 
         return energy_output_max
 
-    def __energy_output_max(self, temp_output, temp_return_feed, hybrid_boiler_service, emitters_data_for_buffer_tank=None, service_name=None): 
+    def __energy_output_max(
+            self,
+            temp_output,
+            temp_return_feed,
+            hybrid_boiler_service,
+            service_type=None,
+            temp_spread_correction=1.0,
+            emitters_data_for_buffer_tank=None,
+            service_name=None,
+            ): 
         """ Calculate the maximum energy output of the HP, accounting for time
             spent on higher-priority services
 
@@ -1858,30 +1872,61 @@ class HeatPump:
                 
             emitters_data_for_buffer_tank['results'] = buffer_tank_results[-1]
 
-        if self.__outside_operating_limits(temp_return_feed):
-            power_max_HP = 0.0
+        if self.__cost_schedule_hybrid_hp is not None:
+            cop_op_cond, _ = self.__cop_deg_coeff_op_cond(
+                service_type,
+                temp_output,
+                temp_source,
+                temp_spread_correction,
+                )
+            energy_output_max_boiler = self.__backup_energy_output_max(
+                temp_output,
+                temp_return_feed,
+                time_available,
+                hybrid_boiler_service,
+                )
+            boiler_eff = self.__boiler.calc_boiler_eff(
+                service_type,
+                Kelvin2Celcius(temp_return_feed),
+                energy_output_max_boiler,
+                timestep
+                )
+            hp_cost_effective = self.__is_heat_pump_cost_effective(cop_op_cond, boiler_eff)
         else:
-            power_max_HP = self.__thermal_capacity_op_cond(temp_output, temp_source)
+            hp_cost_effective = True
 
-        if self.__backup_ctrl == BackupCtrlType.NONE \
-        or not self.__backup_heater_delay_time_elapsed():
-            energy_max = power_max_HP * time_available
-        elif self.__backup_ctrl == BackupCtrlType.TOPUP:
-            energy_max_backup = self.__backup_energy_output_max(
+        if not hp_cost_effective:
+            energy_max = self.__backup_energy_output_max(
                 temp_output,
                 temp_return_feed,
                 time_available,
                 hybrid_boiler_service,
                 )
-            energy_max = (power_max_HP * time_available) + energy_max_backup
-        elif self.__backup_ctrl == BackupCtrlType.SUBSTITUTE:
-            energy_max_backup = self.__backup_energy_output_max(
-                temp_output,
-                temp_return_feed,
-                time_available,
-                hybrid_boiler_service,
-                )
-            energy_max = max(power_max_HP * time_available, energy_max_backup)
+        else:
+            if self.__outside_operating_limits(temp_return_feed):
+                power_max_HP = 0.0
+            else:
+                power_max_HP = self.__thermal_capacity_op_cond(temp_output, temp_source)
+
+            if self.__backup_ctrl == BackupCtrlType.NONE \
+            or not self.__backup_heater_delay_time_elapsed():
+                energy_max = power_max_HP * time_available
+            elif self.__backup_ctrl == BackupCtrlType.TOPUP:
+                energy_max_backup = self.__backup_energy_output_max(
+                    temp_output,
+                    temp_return_feed,
+                    time_available,
+                    hybrid_boiler_service,
+                    )
+                energy_max = (power_max_HP * time_available) + energy_max_backup
+            elif self.__backup_ctrl == BackupCtrlType.SUBSTITUTE:
+                energy_max_backup = self.__backup_energy_output_max(
+                    temp_output,
+                    temp_return_feed,
+                    time_available,
+                    hybrid_boiler_service,
+                    )
+                energy_max = max(power_max_HP * time_available, energy_max_backup)
 
         if self.__buffer_tank is not None and emitters_data_for_buffer_tank is not None:
             return energy_max - heat_loss_buffer_kWh, emitters_data_for_buffer_tank
@@ -2299,7 +2344,7 @@ class HeatPump:
 
         # Calculate energy delivered by backup heater
         if self.__backup_ctrl == BackupCtrlType.NONE \
-        or not self.__backup_heater_delay_time_elapsed() \
+        or not self.__backup_heater_delay_time_elapsed() and not use_backup_heater_only \
         or not service_on:
             energy_delivered_backup = 0.0
         elif self.__backup_ctrl == BackupCtrlType.TOPUP \
