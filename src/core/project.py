@@ -1752,9 +1752,8 @@ class Project:
         # TODO Remove the branch on the type of ventilation (find a better way)
         if self.__mech_vents_dict is not None:
             for mech_vent in self.__mech_vents_dict.values():
-                gains_internal_zone += mech_vent.fans(zone.volume())
+                gains_internal_zone += mech_vent.fans(zone.volume(), self.__total_volume)
                 gains_internal_zone += internal_gains_ductwork_per_m3 * zone.volume()
-
         return gains_internal_zone
 
     def __get_heat_cool_systems_for_zone(self, z_name):
