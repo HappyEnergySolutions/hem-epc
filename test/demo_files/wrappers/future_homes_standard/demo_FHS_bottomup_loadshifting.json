@@ -20,13 +20,26 @@
 			}
 		},
 		"Clothes_washing":{
-			"kWh_per_100cycle" : 79.0
+			"kWh_per_100cycle" : 79.0,
+            "kg_load" : 7.0
 		},
 		"Clothes_drying":{
-			"kWh_per_100cycle" : 213.0
+			"kWh_per_100cycle" : 213.0,
+            "kg_load" : 7.0
 		},
 		"Fridge":{
 			"kWh_per_annum" : 223.0
+		},
+		"Freezer": "Not Installed",
+		"Oven":{
+			"Energysupply" : "mains elec",
+			"kWh_per_cycle": 0.8
+		},
+		"Kettle": "Default",
+		"Microwave": "Default",
+		"Hobs":{
+			"Energysupply" : "mains gas",
+			"kWh_per_cycle": 0.8
 		}
 	},
 	"Tariff":{
