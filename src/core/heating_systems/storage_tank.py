@@ -1144,7 +1144,7 @@ class SolarThermalSystem:
         self.__Cp = contents.specific_heat_capacity()
 
     def temp_setpnt(self):
-        return units.Kelvin2Celcius(0.0), self.__controlmax.setpnt()
+        return self.__controlmax.setpnt(), self.__controlmax.setpnt()
 
     def energy_output_max(self, storage_tank, temp_storage_tank_s3_n):
         """ Calculate collector loop heat output
