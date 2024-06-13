@@ -1415,7 +1415,7 @@ class HeatPump:
         simulation_time -- reference to SimulationTime object
         external_conditions -- reference to ExternalConditions object
         number_of_zones  -- number of zones in the project
-        throughput_exhaust_air -- throughput (litres / second) of exhaust air
+        throughput_exhaust_air -- throughput (m3/h) of exhaust air
         heat_network -- reference to EnergySupply object representing heat network
                         (for HPs that use heat network as heat source)
         output_detailed_results -- if true, save detailed results from each timestep
