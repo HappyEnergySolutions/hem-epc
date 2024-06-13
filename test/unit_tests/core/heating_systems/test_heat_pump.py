@@ -1804,7 +1804,7 @@ class TestHeatPump(unittest.TestCase):
         )
         self.assertTrue(result)
         mock_backup_heater_delay_time_elapsed.assert_called_once()
-        mock_backup_energy_output_max.assert_called_once_with(343, 2, 313, None)
+        mock_backup_energy_output_max.assert_called_once_with(343, 313, 2, None)
 
     @patch.object(HeatPump, '_HeatPump__backup_heater_delay_time_elapsed', return_value=True)
     @patch.object(HeatPump, '_HeatPump__backup_energy_output_max', return_value=5.0)
@@ -1815,13 +1815,13 @@ class TestHeatPump(unittest.TestCase):
             energy_output_required=5.0,
             thermal_capacity_op_cond=1,
             temp_output=343,
-            time_available=2,
             temp_return_feed=313,
+            time_available=2,
             hybrid_boiler_service=None
         )
         self.assertTrue(result)
         mock_backup_heater_delay_time_elapsed.assert_called_once()
-        mock_backup_energy_output_max.assert_called_once_with(343, 2, 313, None)
+        mock_backup_energy_output_max.assert_called_once_with(343, 313, 2, None)
 
     @patch.object(HeatPump, '_HeatPump__backup_heater_delay_time_elapsed', return_value=False)
     @patch.object(HeatPump, '_HeatPump__backup_energy_output_max', return_value=5.0)
@@ -1832,8 +1832,8 @@ class TestHeatPump(unittest.TestCase):
             energy_output_required=5.0,
             thermal_capacity_op_cond=5.0,
             temp_output=343,
-            time_available=2,
             temp_return_feed=313,
+            time_available=2,
             hybrid_boiler_service=None
         )
         self.assertFalse(result)
@@ -1849,13 +1849,13 @@ class TestHeatPump(unittest.TestCase):
             energy_output_required=5.0,
             thermal_capacity_op_cond=5.0,
             temp_output=343,
-            time_available=2,
             temp_return_feed=313,
+            time_available=2,
             hybrid_boiler_service=None
         )
         self.assertFalse(result)
         mock_backup_heater_delay_time_elapsed.assert_called_once()
-        mock_backup_energy_output_max.assert_called_once_with(343, 2, 313, None)
+        mock_backup_energy_output_max.assert_called_once_with(343, 313, 2, None)
         
     def test_is_heat_pump_cost_effective_equal_cost(self):
 
