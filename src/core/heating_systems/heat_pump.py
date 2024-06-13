@@ -1816,13 +1816,13 @@ class HeatPump:
         if hybrid_boiler_service is not None:
             if isinstance(hybrid_boiler_service, BoilerServiceWaterRegular):
                 energy_output_max = hybrid_boiler_service.energy_output_max(
-                    temp_return_feed,
+                    Kelvin2Celcius(temp_return_feed),
                     time_elapsed_hp,
                     )
             elif isinstance(hybrid_boiler_service, BoilerServiceSpace):
                 energy_output_max = hybrid_boiler_service.energy_output_max(
-                    temp_output,
-                    temp_return_feed,
+                    Kelvin2Celcius(temp_output),
+                    Kelvin2Celcius(temp_return_feed),
                     time_elapsed_hp,
                     )
 
@@ -2030,8 +2030,8 @@ class HeatPump:
         # predictable before the demand is known.
         energy_max_backup = self.__backup_energy_output_max(
                 temp_output,
-                time_available,
                 temp_return_feed,
+                time_available,
                 hybrid_boiler_service,
                 )
 
@@ -2237,7 +2237,7 @@ class HeatPump:
         if hybrid_boiler_service is not None:
             boiler_eff = self.__boiler.calc_boiler_eff(
                 service_type,
-                temp_return_feed,
+                Kelvin2Celcius(temp_return_feed),
                 energy_output_required,
                 timestep
                 )
@@ -2444,7 +2444,7 @@ class HeatPump:
                 service_results['energy_output_delivered_boiler'], time_running_boiler = \
                     hybrid_boiler_service.demand_energy(
                         service_results['energy_output_required_boiler'],
-                        temp_return_feed,
+                        Kelvin2Celcius(temp_return_feed),
                         hybrid_service_bool,
                         time_elapsed_hp,
                     )
@@ -2452,8 +2452,8 @@ class HeatPump:
                 service_results['energy_output_delivered_boiler'], time_running_boiler = \
                     hybrid_boiler_service.demand_energy(
                         service_results['energy_output_required_boiler'],
-                        temp_output,
-                        temp_return_feed,
+                        Kelvin2Celcius(temp_output),
+                        Kelvin2Celcius(temp_return_feed),
                         hybrid_service_bool,
                         time_elapsed_hp,
                         )
@@ -2787,10 +2787,26 @@ class HeatPump:
             + results_totals[('energy_heating_warm_air_fan', 'kWh')]
 
         cop_h4_note = 'Note: For water heating services, only valid when HP is only heat source'
-        results_totals[('CoP (H1)', None)] = cop_h1_numerator / cop_h1_denominator
-        results_totals[('CoP (H2)', None)] = cop_h2_numerator / cop_h2_denominator
-        results_totals[('CoP (H3)', None)] = cop_h3_numerator / cop_h3_denominator
-        results_totals[('CoP (H4)', cop_h4_note)] = cop_h4_numerator / cop_h4_denominator
+
+        if cop_h1_denominator == 0.0:
+            results_totals[('CoP (H1)', None)] = 0.0
+        else:
+            results_totals[('CoP (H1)', None)] = cop_h1_numerator / cop_h1_denominator
+
+        if cop_h2_denominator == 0.0:
+            results_totals[('CoP (H2)', None)] = 0.0
+        else:
+            results_totals[('CoP (H2)', None)] = cop_h2_numerator / cop_h2_denominator
+
+        if cop_h3_denominator == 0.0:
+            results_totals[('CoP (H3)', None)] = 0.0
+        else:
+            results_totals[('CoP (H3)', None)] = cop_h3_numerator / cop_h3_denominator
+
+        if cop_h4_denominator == 0.0:
+            results_totals[('CoP (H4)', None)] = 0.0
+        else:
+            results_totals[('CoP (H4)', cop_h4_note)] = cop_h4_numerator / cop_h4_denominator
 
         return results_totals
 
