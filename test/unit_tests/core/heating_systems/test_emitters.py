@@ -235,7 +235,7 @@ class TestEmitters(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 energy_demand += energy_demand_list[t_idx]
-                energy_req, temp_emitter_max_is_final_temp= self.emitters._Emitters__energy_required_from_heat_source(
+                energy_req, temp_emitter_max_is_final_temp, __ = self.emitters._Emitters__energy_required_from_heat_source(
                                                                         energy_demand,
                                                                         timestep = 1,
                                                                         temp_rm_prev = 10,
