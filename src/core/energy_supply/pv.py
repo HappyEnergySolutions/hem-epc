@@ -49,7 +49,7 @@ class PhotovoltaicSystem:
     def __inverter_efficiency_lookup(self, inverter_type, f_sh_dir):
         """ Calculate inverter efficiency based on direct shading factor and inverter type """
         
-        x=f_sh_dir
+        x=1-f_sh_dir
         
         if inverter_type == 'string_inverter':
             thresh=0.3
@@ -156,7 +156,7 @@ class PhotovoltaicSystem:
                 sys.exit('Inverter type not recognised')
         else:
             inv_shad_inefficiency = 1
-            
+         
         #solar_irradiation in kWh/m2
         solar_irradiation = (i_sol_dir * f_sh_dir + i_sol_dif * f_sh_dif) \
                             * self.__simulation_time.timestep() / units.W_per_kW
