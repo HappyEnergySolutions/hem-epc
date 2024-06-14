@@ -148,11 +148,6 @@ class Project:
         for zones, zone_data in proj_dict['Zone'].items():
             total_volume += zone_data['volume']
 
-        self.__cold_water_sources = {}
-        for name, data in proj_dict['ColdWaterSource'].items():
-            self.__cold_water_sources[name] \
-                = ColdWaterSource(data['temperatures'], self.__simtime, data['start_day'], data['time_series_step'])
-
         self.__energy_supplies = {}
         energy_supply_unmet_demand = EnergySupply('unmet_demand', self.__simtime)
         self.__energy_supplies['_unmet_demand'] = energy_supply_unmet_demand
@@ -183,6 +178,20 @@ class Project:
 
             if 'diverter' in data:
                 diverters[name] = data['diverter']
+
+        self.__cold_water_sources = {}
+        
+        for name, data in proj_dict['ColdWaterSource'].items():
+            if data['type'] == "ColdWater":
+                self.__cold_water_sources[name] \
+                    = ColdWaterSource(data['temperatures'], self.__simtime, data['start_day'], data['time_series_step'])
+            elif data['type'] == "StorageTank":
+                cold_water_source = self.__cold_water_sources[data['ColdWaterSource']]
+                
+                # get the data from the json file and leave it ready for when the code can create a Storage Tank
+            else:
+                sys.exit("Wrong type of ColdWaterSource")
+
 
         def dict_to_ctrl(name, data):
             """ Parse dictionary of control data and return appropriate control object """

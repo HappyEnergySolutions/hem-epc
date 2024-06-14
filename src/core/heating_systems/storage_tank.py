@@ -70,6 +70,7 @@ class StorageTank:
         """ Construct a StorageTank object
 
         Arguments:
+        type                 -- StorageTank for compatibility with ColdWaterSource
         volume               -- total volume of the tank, in litres
         losses               -- measured standby losses due to cylinder insulation
                                 at standardised conditions, in kWh/24h
@@ -95,6 +96,7 @@ class StorageTank:
         Other variables:
         heat_source_data     -- list of heat sources, sorted by heater position
         """
+        self.__type = "StorageTank"
         self.__Q_std_ls_ref   = losses
         self.__temp_out_W_min = min_temp
         self.__temp_set_on    = setpoint_temp
@@ -936,6 +938,9 @@ class StorageTank:
             # TODO - how are these gains reflected in the calculations? allocation by zone?
             return(heat_source_output)
 
+    def temperature(self):
+        """ Return the cold water temperature for the current timestep """
+        return 25.8
 
 
 class ImmersionHeater:

@@ -11,11 +11,15 @@ class ColdWaterSource:
         """ Construct a ColdWaterSource object
 
         Arguments:
+        type             -- ColdWater for compatibility with StorageTank
+                            ColdWater: Standard cold water
+                            StorageTank: Warm water from a tank
         cold_water_temps -- list of cold water temperatures, in deg C (one entry per hour)
         simulation_time  -- reference to SimulationTime object
         start_day        -- first day of the time series, day of the year, 0 to 365 (single value)
         time_series_step -- timestep of the time series data, in hours
         """
+        self.__type = "ColdWater"
         self.__cold_water_temps = cold_water_temps
         self.__simulation_time  = simulation_time
         self.__start_day = start_day
