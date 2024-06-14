@@ -154,8 +154,8 @@ def edit_infiltration_ventilation(project_dict, is_notA, minimum_air_flow_rate):
     else:
         test_result = 5
 
-    project_dict['InfiltrationVentilation']['test_pressure'] = 50
-    project_dict['InfiltrationVentilation']['test_result'] = test_result
+    project_dict['InfiltrationVentilation']['Leaks']['test_pressure'] = 50
+    project_dict['InfiltrationVentilation']['Leaks']['test_result'] = test_result
 
     #all openings set to 0
     #delete all combustion appliances Cowls and PDUs.
