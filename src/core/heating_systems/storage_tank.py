@@ -632,8 +632,7 @@ class StorageTank:
                 # Calculation with layer water parameters
                 self.__rho * self.__Cp * required_vol * (layer_temp - self.__cold_feed.temperature())
             )
-
-
+            
         # When the event has not been fully met or has been exactly met with the last of the hot water
         # in the tank, there's only cold water from the feed left to fill the pipework after the event.    
         if not pipework_considered:
@@ -696,7 +695,7 @@ class StorageTank:
             # If not enough water is available from the lower layers, use the cold supply
             if needed_volume > 0:
                 total_volume += needed_volume
-                volume_weighted_temperature += needed_volume * self.__cold_feed.temperature()
+                volume_weighted_temperature += needed_volume * self.__cold_feed.temperature(needed_volume)
     
             # Calculate the new temperature for the current layer
             # Round to 2 decimals to match instrumentation limits and significant figures,
@@ -936,9 +935,15 @@ class StorageTank:
             # TODO - how are these gains reflected in the calculations? allocation by zone?
             return(heat_source_output)
 
-    def temperature(self):
+    def temperature(self, volume_needed = 0.0):
         """ Return the cold water temperature for the current timestep """
-        return self.__cold_feed.temperature()
+        if volume_needed == 0.0:
+            print(self.__cold_feed.temperature())
+            return self.__cold_feed.temperature()
+        else:
+            print(volume_needed)
+            return self.__cold_feed.temperature() + 5.5
+            
 
 
 class ImmersionHeater:

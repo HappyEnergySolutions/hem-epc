@@ -149,14 +149,18 @@ class Project:
             total_volume += zone_data['volume']
 
         self.__cold_water_sources = {}
-        self.__cold_water_sources_storage_tanks = {}
+        self.__cold_water_sources_pre_heated = {}
         
+        if 'PreHeatedWaterSource' in proj_dict:
+            for name, data in proj_dict['PreHeatedWaterSource'].items():
+                a = 1
+            
         for name, data in proj_dict['ColdWaterSource'].items():
             if data['type'] == "ColdWater":
                 self.__cold_water_sources[name] \
                     = ColdWaterSource(data['temperatures'], self.__simtime, data['start_day'], data['time_series_step'])
             elif data['type'] == "StorageTank":
-                self.__cold_water_sources_storage_tanks[name] \
+                self.__cold_water_sources_pre_heated[name] \
                     = data
             else:
                 sys.exit("Wrong type of ColdWaterSource")
@@ -1141,7 +1145,7 @@ class Project:
         # List of diverter objects (for end-of-timestep calculations
         self.__diverters = []
 
-        def dict_to_warm_water_source(name, data):
+        def dict_to_pre_heated_water_source(name, data):
             """ Parse dictionary of Warm W source data and return approprate ColdWater source object """
             energy_supply_conn_names = []
 
@@ -1225,13 +1229,15 @@ class Project:
                             )
                         energy_supply.connect_diverter(pv_diverter)
                         self.__diverters.append(pv_diverter)
+            else: 
+                sys.exit("Wrong pre-heated water type")
 
             #return hw_source, energy_supply_conn_names
             return hw_source
         
-        for name, data in self.__cold_water_sources_storage_tanks.items():
+        for name, data in self.__cold_water_sources_pre_heated.items():
             self.__cold_water_sources[name] \
-                = dict_to_warm_water_source(name, data)
+                = dict_to_pre_heated_water_source(name, data)
 
         def dict_to_hot_water_source(name, data):
             """ Parse dictionary of HW source data and return approprate HW source object """
