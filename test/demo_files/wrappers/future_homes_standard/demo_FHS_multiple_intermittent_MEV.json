@@ -563,8 +563,6 @@
 						"mid_height_air_flow_path":1.5
 						}
 					],
-					"orientation360":90,
-					"pitch": 30,
 					"shading": [
 						{"type": "overhang", "depth": 0.5, "distance": 0.5},
 						{"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
