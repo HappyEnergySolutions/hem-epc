@@ -539,7 +539,7 @@ def write_core_output_file(
             headings.append(totals_header)
             units_row.append('[kWh]')
             for end_user_key in results_end_user[totals_key].keys():
-                headings.append(str(totals_key)+ ': '+ end_user_key)
+                headings.append(str(totals_key)+ ': '+ str(end_user_key))
                 units_row.append('[kWh]')
             headings.append(str(totals_key) + ': import')
             units_row.append('[kWh]')
