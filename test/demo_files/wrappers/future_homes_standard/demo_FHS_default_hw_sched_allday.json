@@ -252,13 +252,8 @@
         },
         "Leaks" : {
 			"ventilation_zone_height" : 6,
-			"mid_height_air_flow_path": 1,
 			"test_pressure": 50,
 			"test_result": 1.2,
-			"orientation360": 180,
-			"pitch": 60,
-			"area_roof": 100,
-			"area_facades":50,
 			"env_area":220
         },
         "MechanicalVentilation": {
