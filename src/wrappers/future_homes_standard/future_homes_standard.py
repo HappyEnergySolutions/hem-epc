@@ -1504,8 +1504,9 @@ def create_MEV_pattern(proj_dict):
                     integralx += segment
     
     for vent in intermittent_mev.keys():
-        control = proj_dict['InfiltrationVentilation']['MechanicalVentilation'][vent]['Control']
-        proj_dict['Control'][control] = {
+        controlname = "_intermittent_MEV_control: " + str(vent)
+        proj_dict['InfiltrationVentilation']['MechanicalVentilation'][vent]['Control'] = controlname
+        proj_dict['Control'][controlname] = {
             "type": "SetpointTimeControl",
             "start_day": 0,
             "time_series_step": simtime_step,
