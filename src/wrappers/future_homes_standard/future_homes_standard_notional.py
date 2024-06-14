@@ -24,7 +24,8 @@ from wrappers.future_homes_standard.future_homes_standard import \
     livingroom_setpoint_fhs, restofdwelling_setpoint_fhs, \
     simtime_start, simtime_end, simtime_step, HW_temperature, \
     energysupplyname_electricity, \
-    create_hot_water_use_pattern, create_cold_water_feed_temps
+    create_hot_water_use_pattern, create_cold_water_feed_temps, \
+    create_window_opening_schedule
 from core.schedule import expand_events
 
 # Default names
@@ -1094,10 +1095,10 @@ def calc_design_capacity(project_dict):
     project_dict_copy.pop('WWHRS', None)
     for shower in project_dict_copy['HotWaterDemand']['Shower'].values():
         shower.pop('WWHRS', None)
-    # Remove window opening for cooling. It is not needed in this part of the
-    # calculation and initialisation relies on existing of corresponding control
-    # schedule, which has not been set yet.
-    project_dict_copy.pop('Window_Opening_For_Cooling', None)
+
+    # Set window opening schedule (required for initialisation of Project, but does not affect
+    # HTC/HLP calculation
+    create_window_opening_schedule(project_dict_copy)
 
     # Set initial temperature set point for all zones
     initialise_temperature_setpoints(project_dict_copy)
