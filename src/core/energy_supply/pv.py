@@ -41,15 +41,41 @@ class PhotovoltaicSystem:
         'rear_surface_free': 0.87,
     }
 
-    # Inverter efficiency reduction as function of percentage shaded taken from
+    # Inverter efficiency reduction as function of percentage shaded based on data from
     # 'Partial Shade Evaluation of Distributed Power Electronics for Photovoltaic Systems', Chris Deline et al,
     # Figure 7, access at: https://www.nrel.gov/docs/fy12osti/54039.pdf    
+    # Equations adjusted to remove portion of reduced output due to direct reduction in radiation 
+    # taking account of 37% transmission rate of shading material in study
     def __inverter_efficiency_lookup(self, inverter_type, f_sh_dir):
         """ Calculate inverter efficiency based on direct shading factor and inverter type """
+        
+        x=f_sh_dir
+        
         if inverter_type == 'string_inverter':
-            return max(0.37, 0.99 - 1.36 * (1-f_sh_dir))
+            thresh=0.3
+            a = -1.84
+            b = -1.1017
+            c = 0.99
+            d = 2.7666
+            e = -1.1935
+            f = 0.6469
+            if x < thresh:
+                return min(1 , a * x ** 2 + b * x + c)
+            else:
+                return min(1, d * x ** 2 + e * x + f)
+                
         elif inverter_type == 'optimised_inverter':
-            return max(0.37, 1 - 0.67 * (1-f_sh_dir))
+            thresh=0.6
+            a = -0.1839
+            b = -0.0365
+            c = 1
+            d = 2.7666
+            e = -1.1935
+            f = 0.6469
+            if x < thresh:
+                return min(1 , a * x ** 2 + b * x + c)
+            else:
+                return min(1, d * x ** 2 + e * x + f)
         else:
             return None  
     
@@ -149,7 +175,7 @@ class PhotovoltaicSystem:
             # which is applied separately below via 'inverter_dc_ac_efficiency', since 
             # inverter efficiency was inherently included in the factors taken from
             # from BS EN 15316-4-3:2017.
-        
+
         # power output from PV panel in kW used to calculate ratio for efficiency loss of inverters from DC to AC
         power_input_inverter = energy_input / self.__simulation_time.timestep()
 
