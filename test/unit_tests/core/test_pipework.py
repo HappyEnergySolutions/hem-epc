@@ -83,9 +83,6 @@ class TestPipework(unittest.TestCase):
                                  msg="incorrect cool down loss returned")
                 
                 
-                
-                
-                
 class TestPipework_Simple(unittest.TestCase):
     """ Unit tests for Pipework_Simple class """
     
@@ -113,15 +110,5 @@ class TestPipework_Simple(unittest.TestCase):
         
         self.assertAlmostEqual(self.internal_pipe.cool_down_loss(20.0,10.0), 0.014262612481141163)
         self.assertAlmostEqual(self.internal_pipe.cool_down_loss(25.0,30.0), -0.007131306240570581)
-    
-
-        
-        
-        
-        
-        
-        
-        
-        
                          
 
