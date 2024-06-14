@@ -148,6 +148,19 @@ class Project:
         for zones, zone_data in proj_dict['Zone'].items():
             total_volume += zone_data['volume']
 
+        self.__cold_water_sources = {}
+        self.__cold_water_sources_storage_tanks = {}
+        
+        for name, data in proj_dict['ColdWaterSource'].items():
+            if data['type'] == "ColdWater":
+                self.__cold_water_sources[name] \
+                    = ColdWaterSource(data['temperatures'], self.__simtime, data['start_day'], data['time_series_step'])
+            elif data['type'] == "StorageTank":
+                self.__cold_water_sources_storage_tanks[name] \
+                    = data
+            else:
+                sys.exit("Wrong type of ColdWaterSource")
+
         self.__energy_supplies = {}
         energy_supply_unmet_demand = EnergySupply('unmet_demand', self.__simtime)
         self.__energy_supplies['_unmet_demand'] = energy_supply_unmet_demand
@@ -178,20 +191,6 @@ class Project:
 
             if 'diverter' in data:
                 diverters[name] = data['diverter']
-
-        self.__cold_water_sources = {}
-        
-        for name, data in proj_dict['ColdWaterSource'].items():
-            if data['type'] == "ColdWater":
-                self.__cold_water_sources[name] \
-                    = ColdWaterSource(data['temperatures'], self.__simtime, data['start_day'], data['time_series_step'])
-            elif data['type'] == "StorageTank":
-                cold_water_source = self.__cold_water_sources[data['ColdWaterSource']]
-                
-                # get the data from the json file and leave it ready for when the code can create a Storage Tank
-            else:
-                sys.exit("Wrong type of ColdWaterSource")
-
 
         def dict_to_ctrl(name, data):
             """ Parse dictionary of control data and return appropriate control object """
@@ -1141,6 +1140,98 @@ class Project:
 
         # List of diverter objects (for end-of-timestep calculations
         self.__diverters = []
+
+        def dict_to_warm_water_source(name, data):
+            """ Parse dictionary of Warm W source data and return approprate ColdWater source object """
+            energy_supply_conn_names = []
+
+            hw_source_type = data['type']
+            if hw_source_type == 'StorageTank':
+                cold_water_source = self.__cold_water_sources[data['ColdWaterSource']]
+                # TODO Need to handle error if ColdWaterSource name is invalid.
+                # TODO assuming here there is only one WWHRS
+                if self.__wwhrs is not None:
+                    for wwhrs_name in self.__wwhrs:
+                        if isinstance(self.__wwhrs[wwhrs_name], wwhrs.WWHRS_InstantaneousSystemC) \
+                        or isinstance(self.__wwhrs[wwhrs_name], wwhrs.WWHRS_InstantaneousSystemA):
+                            cold_water_source = self.__wwhrs[wwhrs_name]
+
+                if 'primary_pipework' in data:
+                    primary_pipework_lst = data['primary_pipework']
+                    for pipework_data in primary_pipework_lst:
+                        pipework_data['internal_diameter'] \
+                            = pipework_data['internal_diameter_mm'] / units.mm_per_m
+                        pipework_data['external_diameter'] \
+                            = pipework_data['external_diameter_mm'] / units.mm_per_m
+                        pipework_data['insulation_thickness'] \
+                            = pipework_data['insulation_thickness_mm'] / units.mm_per_m
+                else:
+                    primary_pipework_lst = []
+
+                # heat exchanger area
+                if 'HeatPump_HWOnly' in data:
+                    heat_exchanger_surface_area = data['heat_exchanger_surface_area']
+                else:
+                    heat_exchanger_surface_area = None
+
+                heat_source_dict= {}
+                heat_source_names_dict = {}
+                for heat_source_name, heat_source_data in data['HeatSource'].items():
+                    heat_source, conn_name = dict_to_heat_source(
+                        heat_source_name,
+                        heat_source_data,
+                        cold_water_source,
+                        data['setpoint_temp'],
+                        data['volume'],
+                        data['daily_losses'],
+                        heat_exchanger_surface_area,
+                        )
+                    heat_source_dict[heat_source] = heat_source_data['heater_position'], \
+                                                    heat_source_data['thermostat_position']
+                    energy_supply_conn_names.append(conn_name)
+                    heat_source_names_dict[heat_source_name] = heat_source
+
+                if 'Control_hold_at_setpnt' in data:
+                    ctrl_hold_at_setpnt = self.__controls[data['Control_hold_at_setpnt']]
+                else:
+                    ctrl_hold_at_setpnt = None
+
+                hw_source = StorageTank(
+                    data['volume'],
+                    data['daily_losses'],
+                    data['min_temp'],
+                    data['setpoint_temp'],
+                    cold_water_source,
+                    self.__simtime,
+                    heat_source_dict,
+                    self,
+                    self.__external_conditions,
+                    24,
+                    primary_pipework_lst,
+                    energy_supply_unmet_demand.connection(name),
+                    ctrl_hold_at_setpnt
+                    )
+                energy_supply_conn_names.append(name)
+
+                for heat_source_name, heat_source_data in data['HeatSource'].items():
+                    energy_supply_name = heat_source_data['EnergySupply']
+                    if energy_supply_name in diverters \
+                    and diverters[energy_supply_name]['StorageTank'] == name \
+                    and diverters[energy_supply_name]['HeatSource'] == heat_source_name:
+                        energy_supply = self.__energy_supplies[heat_source_data['EnergySupply']]
+                        pv_diverter = PVDiverter(
+                            hw_source,
+                            heat_source_names_dict[heat_source_name],
+                            )
+                        energy_supply.connect_diverter(pv_diverter)
+                        self.__diverters.append(pv_diverter)
+
+            #return hw_source, energy_supply_conn_names
+            return hw_source
+        
+        for name, data in self.__cold_water_sources_storage_tanks.items():
+            self.__cold_water_sources[name] \
+                = dict_to_warm_water_source(name, data)
 
         def dict_to_hot_water_source(name, data):
             """ Parse dictionary of HW source data and return approprate HW source object """
