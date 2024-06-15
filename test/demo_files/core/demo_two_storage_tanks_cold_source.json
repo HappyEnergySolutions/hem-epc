@@ -197,6 +197,8 @@
 				{"start": 6, "duration": 6, "temperature": 41.0}
 			],
 			"mixer": [
+				{"start": 4.1, "duration": 6, "temperature": 41.0},
+				{"start": 4.5, "duration": 6, "temperature": 41.0},
 				{"start": 7, "duration": 6, "temperature": 41.0}
 			]
 		}

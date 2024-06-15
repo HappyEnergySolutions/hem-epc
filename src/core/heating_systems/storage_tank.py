@@ -432,7 +432,7 @@ class StorageTank:
         
         #write headers first
         # Generate a timestamp in the desired format
-        label = "_" # to distinguish between file runs, set as needed. 
+        label = "_2" # to distinguish between file runs, set as needed. 
         filename = f"../test_storage_tank_{label}.csv"
         with open(filename, "a") as o:
             if self.__simulation_time.index() == 0:
@@ -674,6 +674,8 @@ class StorageTank:
         self.__temp_average_drawoff_volweighted = 0.0
         self.__total_volume_drawoff = 0.0
         self.__temp_average_drawoff = self.__cold_feed.temperature()
+        self.__temp_final_drawoff = self.__cold_feed.temperature()       
+        temp_ini_n = deepcopy(self.__temp_n)
         temp_s3_n = deepcopy(self.__temp_n)
     
         # Loop through storage layers (starting from the top)
@@ -719,11 +721,19 @@ class StorageTank:
         else: 
             self.__temp_average_drawoff = temp_s3_n[-1]
         
-    
         # Determine the new temperature distribution after displacement
         new_temp_distribution = self.calculate_new_temperatures(remaining_vols)
     
         self.__temp_n = deepcopy(new_temp_distribution)
+    
+        #"""#print interim steps to output file for investigation
+        self.testoutput(
+            None,volume, 0, 0,
+            temp_ini_n,temp_s3_n, 0, 0, self.__temp_n,
+            temp_s3_n, 0, 0, temp_s3_n,
+            self.__temp_final_drawoff, self.__temp_average_drawoff
+            )
+        #"""
     
         # Return the remaining storage volumes, volume used, new temperature distribution, and the met/unmet targets
         return self.__temp_average_drawoff
@@ -1011,7 +1021,6 @@ class StorageTank:
     def temperature(self, volume_needed = 0.0):
         """ Return the cold water temperature for the current timestep """
         if volume_needed == 0.0:
-            print(self.__cold_feed.temperature())
             return self.__cold_feed.temperature()
         else:
             average_temperature_draw_off = self.draw_off_hot_water(volume_needed)
