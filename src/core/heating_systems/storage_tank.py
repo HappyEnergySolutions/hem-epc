@@ -726,7 +726,7 @@ class StorageTank:
     
         self.__temp_n = deepcopy(new_temp_distribution)
     
-        #"""#print interim steps to output file for investigation
+        """#print interim steps to output file for investigation
         self.testoutput(
             None,volume, 0, 0,
             temp_ini_n,temp_s3_n, 0, 0, self.__temp_n,
@@ -1024,7 +1024,6 @@ class StorageTank:
             return self.__cold_feed.temperature()
         else:
             average_temperature_draw_off = self.draw_off_hot_water(volume_needed)
-            print(volume_needed, "  ", average_temperature_draw_off)
             return average_temperature_draw_off
             
 

@@ -1269,14 +1269,18 @@ class Project:
                 # TODO Exit just the current case instead of whole program entirely?
             return hw_source, energy_supply_conn_names
 
-        self.__pre_heated_water_sources = {}
-        self.__energy_supply_conn_names_for_pre_heated_water_source = {}
-        
         if 'PreHeatedWaterSource' in proj_dict:
+            self.__pre_heated_water_sources = {}
+            self.__energy_supply_conn_names_for_pre_heated_water_source = {}
+            
             for name, data in proj_dict['PreHeatedWaterSource'].items():
                 self.__pre_heated_water_sources[name], \
                     self.__energy_supply_conn_names_for_pre_heated_water_source[name] \
                         = dict_to_hot_water_source(name, data)
+        else:
+            self.__pre_heated_water_sources = None
+            self.__energy_supply_conn_names_for_pre_heated_water_source = None
+        
                 
         self.__hot_water_sources = {}
         self.__energy_supply_conn_names_for_hot_water_source = {}
