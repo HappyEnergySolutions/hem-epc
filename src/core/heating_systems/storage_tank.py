@@ -654,6 +654,79 @@ class StorageTank:
     
         # Return the remaining storage volumes, volume used, new temperature distribution, and the met/unmet targets
         return volume_used, new_temp_distribution, energy_withdrawn, energy_unmet
+
+    def draw_off_hot_water(self, volume):
+        #"""
+        #draw off hot water layers until required volume is provided.
+        #
+        #Arguments:
+        #volume    -- volume of water required
+        #"""
+        # Make a copy of the volume list to keep track of remaining volumes
+
+        # Remaining volume of water in storage tank layers
+        remaining_vols = deepcopy(self.__Vol_n)
+
+        remaining_demanded_volume = volume
+        
+        # Initialize the unmet and met energies
+        energy_withdrawn = 0.0
+        self.__temp_average_drawoff_volweighted = 0.0
+        self.__total_volume_drawoff = 0.0
+        self.__temp_average_drawoff = self.__cold_feed.temperature()
+        temp_s3_n = deepcopy(self.__temp_n)
+    
+        # Loop through storage layers (starting from the top)
+        for layer_index in reversed(range(len(self.__temp_n))):
+            layer_temp = self.__temp_n[layer_index]
+            layer_vol = remaining_vols[layer_index]
+    
+            # Skip this layer if its remaining volume is already zero
+            if remaining_vols[layer_index] <= 0.0:
+                continue
+    
+            # Volume of water required at this layer
+            if layer_vol <= remaining_demanded_volume:
+                # This is the case where layer cannot meet all remaining demanded volume
+                required_vol = layer_vol
+                remaining_vols[layer_index] -= layer_vol
+                remaining_demanded_volume -= layer_vol
+            else:
+                # This is the case where layer can meet all remaining demanded volume
+                required_vol = remaining_demanded_volume
+                # Deduct the required volume from the remaining demand and update the layer's volume
+                remaining_vols[layer_index] -= required_vol
+                remaining_demanded_volume = 0.0
+            
+            self.__temp_average_drawoff_volweighted += required_vol * layer_temp
+            self.__total_volume_drawoff += required_vol
+            
+            # Record the met volume demand for the current temperature target
+            # warm_vol_removed is the volume of warm water that has been satisfied from hot water in this layer
+            energy_withdrawn += (
+                # Calculation with event water parameters
+                #self.__rho * self.__Cp * warm_vol_removed * (warm_temp - self.__cold_feed.temperature())
+                # Calculation with layer water parameters
+                self.__rho * self.__Cp * required_vol * (layer_temp - self.__cold_feed.temperature())
+            )
+    
+        if remaining_demanded_volume > 0:
+            self.__temp_average_drawoff_volweighted += remaining_demanded_volume * self.__cold_feed.temperature()
+            self.__total_volume_drawoff += remaining_demanded_volume
+            
+        if self.__total_volume_drawoff != 0.0:
+            self.__temp_average_drawoff = self.__temp_average_drawoff_volweighted / self.__total_volume_drawoff
+        else: 
+            self.__temp_average_drawoff = temp_s3_n[-1]
+        
+    
+        # Determine the new temperature distribution after displacement
+        new_temp_distribution = self.calculate_new_temperatures(remaining_vols)
+    
+        self.__temp_n = deepcopy(new_temp_distribution)
+    
+        # Return the remaining storage volumes, volume used, new temperature distribution, and the met/unmet targets
+        return self.__temp_average_drawoff
     
     def calculate_new_temperatures(self, remaining_vols):
         """Calculate the new temperature distribution after displacement.
@@ -941,8 +1014,9 @@ class StorageTank:
             print(self.__cold_feed.temperature())
             return self.__cold_feed.temperature()
         else:
-            print(volume_needed)
-            return self.__cold_feed.temperature() + 5.5
+            average_temperature_draw_off = self.draw_off_hot_water(volume_needed)
+            print(volume_needed, "  ", average_temperature_draw_off)
+            return average_temperature_draw_off
             
 
 
