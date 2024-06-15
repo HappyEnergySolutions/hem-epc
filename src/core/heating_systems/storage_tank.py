@@ -146,13 +146,16 @@ class StorageTank:
                 )
                 self.__primary_pipework_lst.append(new_pipework)
 
-        # sort heat source data in order from the bottom of the tank based on heater position
-        self.__heat_source_data = sorted(heat_source_dict.items(), key=lambda x:x[1])
-
-        self.__heating_active = {}
-        for heat_source_data in self.__heat_source_data:
-            # heating on or off
-            self.__heating_active[heat_source_data[0]] = False
+        if heat_source_dict is not None:
+            # sort heat source data in order from the bottom of the tank based on heater position
+            self.__heat_source_data = sorted(heat_source_dict.items(), key=lambda x:x[1])
+    
+            self.__heating_active = {}
+            for heat_source_data in self.__heat_source_data:
+                # heating on or off
+                self.__heating_active[heat_source_data[0]] = False
+        else:
+            self.__heat_source_data = None
 
     def temp_surrounding_primary_pipework(self, pipework_data):
         location = pipework_data.get_location()
@@ -726,7 +729,7 @@ class StorageTank:
     
         self.__temp_n = deepcopy(new_temp_distribution)
     
-        """#print interim steps to output file for investigation
+        """ print interim steps to output file for investigation
         self.testoutput(
             None,volume, 0, 0,
             temp_ini_n,temp_s3_n, 0, 0, self.__temp_n,
@@ -860,6 +863,13 @@ class StorageTank:
         temp_after_prev_heat_source = temp_s3_n
         Q_ls = 0.0
         self.__Q_ls_n_prev_heat_source = [0.0] * self.__NB_VOL
+        Q_x_in_n = [0.0] * self.__NB_VOL
+        Q_s6 = 0
+        Q_in_H_W = 0
+        temp_s6_n = temp_s3_n
+        temp_s7_n = temp_s3_n
+        temp_s8_n = temp_s3_n
+        Q_ls_this_heat_source = 0
         for heat_source,  heat_source_data in self.__heat_source_data:
             heater_layer = int(heat_source_data[0] *self.__NB_VOL)
             thermostat_layer = int(heat_source_data[1] *self.__NB_VOL)
@@ -886,14 +896,14 @@ class StorageTank:
 
 
             
-            """#print interim steps to output file for investigation
-            self.testoutput(
-                usage_events,volume_demanded, Q_use_W, Q_unmet_W,
-                temp_ini_n,temp_s3_n, Q_x_in_n, Q_s6, temp_s6_n,
-                temp_s7_n, Q_in_H_W, Q_ls_this_heat_source, temp_s8_n,
-                self.__temp_final_drawoff, self.__temp_average_drawoff
-                )
-            """
+        """ print interim steps to output file for investigation
+        self.testoutput(
+            usage_events,volume_demanded, Q_use_W, Q_unmet_W,
+            temp_ini_n,temp_s3_n, Q_x_in_n, Q_s6, temp_s6_n,
+            temp_s7_n, Q_in_H_W, Q_ls_this_heat_source, temp_s8_n,
+            self.__temp_final_drawoff, self.__temp_average_drawoff
+            )
+        #"""
 
 
 

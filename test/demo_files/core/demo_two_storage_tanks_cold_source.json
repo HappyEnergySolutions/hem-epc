@@ -42,18 +42,29 @@
 	"PreHeatedWaterSource": {
 		"pre-heat tank": {
 			"type": "StorageTank",
-			"volume": 80.0,
-			"daily_losses": 1.68,
+			"volume": 24.0,
+			"daily_losses": 1.55,
 			"min_temp": 52.0,
 			"setpoint_temp": 55.0,
-			"ColdWaterSource": "mains water",
+			"ColdWaterSource": "Example_Inst_WWHRS",
 			"HeatSource": {
-				"immersion1": {
-					"type": "ImmersionHeater",
-					"power": 3.0,
+				"SolarThermalSystem": {
+					"type": "SolarThermalSystem",
+					"sol_loc": "OUT",
+					"area_module": 300,
+					"modules": 1,
+					"peak_collector_efficiency": 0.8,
+					"incidence_angle_modifier": 0.9,
+					"first_order_hlc": 3.5,
+					"second_order_hlc": 0,
+	  				"collector_mass_flow_rate": 1,
+	  				"power_pump": 100,
+	  				"power_pump_control": 10,
 					"EnergySupply": "mains elec",
-					"Control": "hw timer",
-					"heater_position": 0.3,
+					"tilt": 30,
+					"orientation360": 180,
+  					"solar_loop_piping_hlc": 0.5,
+					"heater_position": 0.08,
 					"thermostat_position": 0.33
 				}
 			}
@@ -150,12 +161,22 @@
 			]
 		}
 	},
+	"WWHRS": {
+		"Example_Inst_WWHRS": {
+			"type": "WWHRS_InstantaneousSystemA",
+			"ColdWaterSource": "mains water",
+			"flow_rates": [5,7,9,11,13],
+			"efficiencies": [44.8,39.1,34.8,31.4,28.6],
+			"utilisation_factor": 0.7
+		}
+	},
 	"HotWaterDemand": {
 		"Shower": {
 			"mixer": {
 				"type": "MixerShower",
 				"flowrate": 8.0,
-				"ColdWaterSource": "mains water"
+				"ColdWaterSource": "mains water",
+				"WWHRS": "Example_Inst_WWHRS"
 			},
 			"IES": {
 				"type": "InstantElecShower",
@@ -197,7 +218,7 @@
 				{"start": 6, "duration": 6, "temperature": 41.0}
 			],
 			"mixer": [
-				{"start": 4.1, "duration": 6, "temperature": 41.0},
+				{"start": 3.1, "duration": 1, "temperature": 41.0},
 				{"start": 4.5, "duration": 6, "temperature": 41.0},
 				{"start": 7, "duration": 6, "temperature": 41.0}
 			]

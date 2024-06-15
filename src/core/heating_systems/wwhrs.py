@@ -63,7 +63,7 @@ class WWHRS_InstantaneousSystemC:
     def set_temperature_for_return(self, water_temperature):
         self.__stored_temperature = water_temperature
 
-    def temperature(self):
+    def temperature(self, volumen_needed = 0.0):
         return (self.__stored_temperature)
 
     def return_temperature(self, temp_target, flowrate_waste_water=None, flowrate_cold_water=None):
@@ -114,7 +114,7 @@ class WWHRS_InstantaneousSystemA:
     def set_temperature_for_return(self, water_temperature):
         self.__stored_temperature = water_temperature
 
-    def temperature(self):
+    def temperature(self, volumen_needed = 0.0):
         return (self.__stored_temperature)
 
     def return_temperature(self, temp_target, flowrate_waste_water=None, flowrate_cold_water=None):
