@@ -86,7 +86,7 @@
 	"PreHeatedWaterSource": {
 		"pre-heat tank": {
 			"type": "StorageTank",
-			"volume": 24.0,
+			"volume": 81.0,
 			"daily_losses": 1.55,
 			"min_temp": 52.0,
 			"setpoint_temp": 55.0,

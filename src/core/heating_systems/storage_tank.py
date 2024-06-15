@@ -294,7 +294,7 @@ class StorageTank:
         #loop through layers from bottom to top, without including top layer.
         #this is because the top layer has no upper layer to compare too
         for i, vol_i in list(enumerate(self.__Vol_n[:-1])):
-            if temp_s7_n[i] > temp_s7_n[i+1]:
+            if temp_s7_n[i] >= temp_s7_n[i+1]:
                 #set layers to mix
                 mix_layer_n[i] = 1
                 mix_layer_n[i+1] = 1
@@ -653,10 +653,10 @@ class StorageTank:
         volume_used = self.__V_total - remaining_total_volume
     
         # Determine the new temperature distribution after displacement
-        new_temp_distribution = self.calculate_new_temperatures(remaining_vols)
+        new_temp_distribution, flag_rearrange_layers = self.calculate_new_temperatures(remaining_vols)
     
-        # Return the remaining storage volumes, volume used, new temperature distribution, and the met/unmet targets
-        return volume_used, new_temp_distribution, energy_withdrawn, energy_unmet
+        # Return the remaining storage volumes, volume used, new temperature distribution, the met/unmet targets, and flag to rearrange layers
+        return volume_used, new_temp_distribution, energy_withdrawn, energy_unmet, flag_rearrange_layers
 
     def draw_off_hot_water(self, volume):
         #"""
@@ -725,7 +725,7 @@ class StorageTank:
             self.__temp_average_drawoff = temp_s3_n[-1]
         
         # Determine the new temperature distribution after displacement
-        new_temp_distribution = self.calculate_new_temperatures(remaining_vols)
+        new_temp_distribution, _ = self.calculate_new_temperatures(remaining_vols)
     
         self.__temp_n = deepcopy(new_temp_distribution)
     
@@ -749,6 +749,7 @@ class StorageTank:
         temp_cold     -- Temperature of the cold water being added
         """
         new_temps = deepcopy(self.__temp_n)
+        flag_rearrange_layers = False
         # Iterate from the top layer downwards
         for i in reversed(range(len(self.__Vol_n))):
             # Determine how much volume needs to be added to this layer
@@ -760,7 +761,8 @@ class StorageTank:
             # Initialize the variables for mixing temperatures
             total_volume = remaining_vols[i]
             volume_weighted_temperature = remaining_vols[i] * self.__temp_n[i]
-    
+
+            temp_layer_min = self.__temp_n[i]    
             # Add water from the layers below to this layer
             for j in range(i - 1, -1, -1):
                 available_volume = remaining_vols[j]
@@ -772,7 +774,9 @@ class StorageTank:
                     # Adjust the temperature by mixing in the moved volume
                     total_volume += move_volume
                     volume_weighted_temperature += move_volume * self.__temp_n[j]
-    
+                    if self.__temp_n[j] < temp_layer_min:
+                        temp_layer_min = self.__temp_n[j]
+                        
                     # Decrease the amount of volume needed for the current layer
                     needed_volume -= move_volume
                     if needed_volume <= 0:
@@ -781,7 +785,10 @@ class StorageTank:
             # If not enough water is available from the lower layers, use the cold supply
             if needed_volume > 0:
                 total_volume += needed_volume
-                volume_weighted_temperature += needed_volume * self.__cold_feed.temperature(needed_volume)
+                temp_cold_feed = self.__cold_feed.temperature(needed_volume)
+                volume_weighted_temperature += needed_volume * temp_cold_feed
+                if temp_cold_feed > temp_layer_min:
+                    flag_rearrange_layers = True
     
             # Calculate the new temperature for the current layer
             # Round to 2 decimals to match instrumentation limits and significant figures,
@@ -789,7 +796,7 @@ class StorageTank:
             new_temps[i] = round(volume_weighted_temperature / total_volume,2)
             remaining_vols[i] = total_volume
     
-        return new_temps
+        return new_temps, flag_rearrange_layers
 
     def demand_hot_water(self, usage_events):
         """ Draw off hot water from the tank
@@ -837,7 +844,12 @@ class StorageTank:
                 # 0.0 can be modified for additional minutes when pipework could be considered still warm/hot
                 #self.__time_end_previous_event = deepcopy(time_start_current_event + (event['duration'] + 0.0) / 60.0)
                 
-                volume_used, temp_s3_n, energy_withdrawn, energy_unmet = self.allocate_hot_water(event)
+                volume_used, temp_s3_n, energy_withdrawn, energy_unmet, rearrange = self.allocate_hot_water(event)
+
+                if rearrange:
+                    #Re-arrange the temperatures in the storage after energy input from pre-heated tank
+                    _ , temp_s3_n = self.rearrange_temperatures(temp_s3_n)
+                
                 self.__temp_n = deepcopy(temp_s3_n)
                 
                 volume_demanded += volume_used

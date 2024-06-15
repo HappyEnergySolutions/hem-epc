@@ -1266,13 +1266,14 @@ class Project:
                 # TODO Exit just the current case instead of whole program entirely?
             return hw_source, energy_supply_conn_names
 
+        self.__energy_supply_conn_names_for_hot_water_source = {}
         if 'PreHeatedWaterSource' in proj_dict:
             self.__pre_heated_water_sources = {}
             self.__energy_supply_conn_names_for_pre_heated_water_source = {}
-            # TODO treatement of __energy_supply_conn_names_for_pre_heated_water_source
+            # TODO treatement of __energy_supply_conn_names_for_pre_heated_water_source if current approach using the one for hot_water sources is not valid.
             for name, data in proj_dict['PreHeatedWaterSource'].items():
                 self.__pre_heated_water_sources[name], \
-                    self.__energy_supply_conn_names_for_pre_heated_water_source[name] \
+                    self.__energy_supply_conn_names_for_hot_water_source[name] \
                         = dict_to_hot_water_source(name, data)
         else:
             self.__pre_heated_water_sources = None
@@ -1280,7 +1281,7 @@ class Project:
         
                 
         self.__hot_water_sources = {}
-        self.__energy_supply_conn_names_for_hot_water_source = {}
+        #self.__energy_supply_conn_names_for_hot_water_source = {}  # Moved up to serve pre-heated sources. Check if this is valid.
         for name, data in proj_dict['HotWaterSource'].items():
             self.__hot_water_sources[name], \
                 self.__energy_supply_conn_names_for_hot_water_source[name] \
