@@ -90,7 +90,7 @@
 			"start_day": 0,
 			"time_series_step": 1,
 			"schedule":{
-				"main": [{"value": 60.0, "repeat": 8}]
+				"main": [{"value": 55.0, "repeat": 8}]
 			}
 		}
 	},

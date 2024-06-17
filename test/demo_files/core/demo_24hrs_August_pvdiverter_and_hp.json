@@ -136,7 +136,7 @@
 			"start_day": 212,
 			"time_series_step": 1,
 			"schedule":{
-				"main": [{"value": 60.0, "repeat": 24}]
+				"main": [{"value": 55.0, "repeat": 24}]
 			}
 		}
 	},

@@ -8822,20 +8822,12 @@
 		}
 	},
 	"Control": {
-		"hw timer": {
-			"type": "OnOffTimeControl",
-			"start_day": 0,
-			"time_series_step": 1,
-			"schedule": {
-				"main": [{"value": false, "repeat": 8760}]
-			}
-		},
 		"min_temp":{
 			"type": "SetpointTimeControl",
 			"start_day": 0,
 			"time_series_step": 1,
 			"schedule":{
-				"main": [{"value": 52.0, "repeat": 8760}]
+				"main": [{"value": null, "repeat": 8760}]
 			}
 		},
 		"setpoint_temp_max":{

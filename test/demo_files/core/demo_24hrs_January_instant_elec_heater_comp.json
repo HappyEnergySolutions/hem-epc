@@ -90,21 +90,16 @@
 		}
 	},
 	"Control": {
-		"hw timer": {
-			"type": "OnOffTimeControl",
-			"start_day": 0,
-			"time_series_step": 1,
-			"schedule": {
-				"main": [false, false, false, false, false, false, false, false, true, true, true, true, 
-				         true, true, true, true, true, true, true, true, false, false, false, false]
-			}
-		},
 		"min_temp":{
 			"type": "SetpointTimeControl",
 			"start_day": 0,
 			"time_series_step": 1,
 			"schedule":{
-				"main": [{"value": 52.0, "repeat": 24}]
+				"main": [
+					{"value": null, "repeat": 8},
+					{"value": 52.0, "repeat": 12},
+					{"value": null, "repeat": 4}
+				]
 			}
 		},
 		"setpoint_temp_max":{
