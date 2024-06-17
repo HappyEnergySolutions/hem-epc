@@ -816,7 +816,7 @@ class HeatPumpTestData:
     def cop_op_cond_if_not_air_source(
             self,
             temp_diff_limit_low,
-            temp_ext,
+            temp_ext_C,
             temp_source,
             temp_output,
             ):
@@ -824,13 +824,10 @@ class HeatPumpTestData:
 
         Arguments:
         temp_diff_limit_low -- minimum temperature difference between source and sink
-        temp_ext           -- external temperature, in Kelvin
+        temp_ext_C           -- external temperature, in Celsius
         temp_source        -- source temperature, in Kelvin
         temp_output        -- output temperature, in Kelvin
         """
-        # Need to use Celsius here because regression coeffs were calculated
-        # using temperature in Celsius
-        temp_ext = Kelvin2Celcius(temp_ext)
 
         # For each design flow temperature, calculate CoP at operating conditions
         # Note: Loop over sorted list of design flow temps and then index into
@@ -846,8 +843,8 @@ class HeatPumpTestData:
 
             cop_operating_conditions \
                 = ( self.__regression_coeffs[dsgn_flow_temp][0] \
-                  + self.__regression_coeffs[dsgn_flow_temp][1] * temp_ext \
-                  + self.__regression_coeffs[dsgn_flow_temp][2] * temp_ext ** 2 \
+                  + self.__regression_coeffs[dsgn_flow_temp][1] * temp_ext_C \
+                  + self.__regression_coeffs[dsgn_flow_temp][2] * temp_ext_C ** 2 \
                   ) \
                 * temp_output * (temp_outlet_cld - temp_source_cld) \
                 / ( temp_outlet_cld * max( (temp_output - temp_source), temp_diff_limit_low))
