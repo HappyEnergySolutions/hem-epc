@@ -1172,6 +1172,8 @@ class Project:
 
                 heat_source_dict= {}
                 heat_source_names_dict = {}
+                # With pre-heated tanks we allow now tanks not to have a heat source as the 'cold' feed
+                # coudl be a pre-heated source or wwhr that might be enough
                 if 'HeatSource' in data:
                     for heat_source_name, heat_source_data in data['HeatSource'].items():
                         heat_source, conn_name = dict_to_heat_source(
@@ -1210,6 +1212,8 @@ class Project:
                     )
                 energy_supply_conn_names.append(name)
 
+                # With pre-heated tanks we allow now tanks not to have a heat source as the 'cold' feed
+                # coudl be a pre-heated source or wwhr that might be enough
                 if 'HeatSource' in data:
                     for heat_source_name, heat_source_data in data['HeatSource'].items():
                         energy_supply_name = heat_source_data['EnergySupply']
@@ -1266,10 +1270,11 @@ class Project:
                 # TODO Exit just the current case instead of whole program entirely?
             return hw_source, energy_supply_conn_names
 
+        # Connection for pre-heated and hot water sources
         self.__energy_supply_conn_names_for_hot_water_source = {}
+        # Processing Pre-heated sources.
         if 'PreHeatedWaterSource' in proj_dict:
             self.__pre_heated_water_sources = {}
-            self.__energy_supply_conn_names_for_pre_heated_water_source = {}
             # TODO treatement of __energy_supply_conn_names_for_pre_heated_water_source if current approach using the one for hot_water sources is not valid.
             for name, data in proj_dict['PreHeatedWaterSource'].items():
                 self.__pre_heated_water_sources[name], \
@@ -1277,7 +1282,6 @@ class Project:
                         = dict_to_hot_water_source(name, data)
         else:
             self.__pre_heated_water_sources = None
-            self.__energy_supply_conn_names_for_pre_heated_water_source = None
         
                 
         self.__hot_water_sources = {}
@@ -2522,7 +2526,7 @@ class Project:
                 hw_energy_demand, usage_events, vol_hot_water_equiv_elec_shower \
                 = self.__dhw_demand.hot_water_demand(t_idx, temp_hot_water)
 
-            # Running heat sources of pre-heated tanks
+            # Running heat sources of pre-heated tanks and updating thermal losses, etc. 
             if self.__pre_heated_water_sources is not None:
                 for name, storage_tank in self.__pre_heated_water_sources.items():
                     hw_energy_output, unmet_energy, temp_final_drawoff, temp_average_drawoff, \
