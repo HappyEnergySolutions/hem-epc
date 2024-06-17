@@ -149,7 +149,6 @@ class Project:
             total_volume += zone_data['volume']
 
         self.__cold_water_sources = {}
-            
         for name, data in proj_dict['ColdWaterSource'].items():
             self.__cold_water_sources[name] \
                 = ColdWaterSource(data['temperatures'], self.__simtime, data['start_day'], data['time_series_step'])
@@ -1133,7 +1132,7 @@ class Project:
 
         # List of diverter objects (for end-of-timestep calculations
         self.__diverters = []
-        
+
         def dict_to_hot_water_source(name, data):
             """ Parse dictionary of HW source data and return approprate HW source object """
             energy_supply_conn_names = []
@@ -1150,7 +1149,6 @@ class Project:
                 # Check if a valid cold water source was found
                 if cold_water_source is None:
                     sys.exit("Invalid cold water source for Storage Tank.")
-               
 
                 if 'primary_pipework' in data:
                     primary_pipework_lst = data['primary_pipework']
@@ -1275,14 +1273,12 @@ class Project:
         # Processing Pre-heated sources.
         if 'PreHeatedWaterSource' in proj_dict:
             self.__pre_heated_water_sources = {}
-            # TODO treatement of __energy_supply_conn_names_for_pre_heated_water_source if current approach using the one for hot_water sources is not valid.
             for name, data in proj_dict['PreHeatedWaterSource'].items():
                 self.__pre_heated_water_sources[name], \
                     self.__energy_supply_conn_names_for_hot_water_source[name] \
                         = dict_to_hot_water_source(name, data)
         else:
             self.__pre_heated_water_sources = None
-        
                 
         self.__hot_water_sources = {}
         #self.__energy_supply_conn_names_for_hot_water_source = {}  # Moved up to serve pre-heated sources. Check if this is valid.

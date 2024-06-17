@@ -336,7 +336,7 @@ class StorageTank:
 
         #standby losses correction factor - dimensionless
         #do not think these are applicable so used: f_sto_dis_ls = 1, f_sto_bac_acc = 1
-        
+
         #initialise list of thermal losses in kWh
         Q_ls_n = [0] * self.__NB_VOL
         #initialise list of final temperature of layers after thermal losses in degrees
@@ -640,7 +640,8 @@ class StorageTank:
                 # Calculation with layer water parameters
                 self.__rho * self.__Cp * required_vol * (layer_temp - self.__cold_feed.temperature())
             )
-            
+
+
         # When the event has not been fully met or has been exactly met with the last of the hot water
         # in the tank, there's only cold water from the feed left to fill the pipework after the event.    
         if not pipework_considered:
