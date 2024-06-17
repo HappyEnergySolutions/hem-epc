@@ -146,6 +146,8 @@ class StorageTank:
                 )
                 self.__primary_pipework_lst.append(new_pipework)
 
+        # With pre-heatd storage tanks, there could be the situation of tanks without heat sources
+        # They could just get warmed up with WWHRS water. 
         if heat_source_dict is not None:
             # sort heat source data in order from the bottom of the tank based on heater position
             self.__heat_source_data = sorted(heat_source_dict.items(), key=lambda x:x[1])
@@ -295,6 +297,9 @@ class StorageTank:
         #this is because the top layer has no upper layer to compare too
         for i, vol_i in list(enumerate(self.__Vol_n[:-1])):
             if temp_s7_n[i] >= temp_s7_n[i+1]:
+                # '>=' With the potential of a few layers being replaced at the bottom with pre-heated water,
+                # there are more than one layer that would need to be mixed up.
+                # Previous implementation worked with '>' as aonly one layer would receive the heat source input. 
                 #set layers to mix
                 mix_layer_n[i] = 1
                 mix_layer_n[i+1] = 1
@@ -653,6 +658,10 @@ class StorageTank:
         volume_used = self.__V_total - remaining_total_volume
     
         # Determine the new temperature distribution after displacement
+        # Now that pre-heated sources can be the 'cold' feed, rearrangement of temperaturs, that used to
+        # only happen before after the input from heat sources, could be required after the displacement
+        # of water bringing new water from the 'cold' feed that could be warmer than the existing one. 
+        # flag is calculated for that purpose. 
         new_temp_distribution, flag_rearrange_layers = self.calculate_new_temperatures(remaining_vols)
     
         # Return the remaining storage volumes, volume used, new temperature distribution, the met/unmet targets, and flag to rearrange layers
@@ -749,6 +758,8 @@ class StorageTank:
         temp_cold     -- Temperature of the cold water being added
         """
         new_temps = deepcopy(self.__temp_n)
+        # If the 'cold' feed water is hotter than the existing water in the tank, rearrange will be needed.
+        # as if it was a heat source coming from the cold feed. 
         flag_rearrange_layers = False
         # Iterate from the top layer downwards
         for i in reversed(range(len(self.__Vol_n))):
@@ -762,6 +773,8 @@ class StorageTank:
             total_volume = remaining_vols[i]
             volume_weighted_temperature = remaining_vols[i] * self.__temp_n[i]
 
+            # Initialisation of min temperature of tank layers to compare eventually against
+            # the 'cold' feed temperature to check if rearrangement is needed.                 
             temp_layer_min = self.__temp_n[i]    
             # Add water from the layers below to this layer
             for j in range(i - 1, -1, -1):
@@ -774,6 +787,7 @@ class StorageTank:
                     # Adjust the temperature by mixing in the moved volume
                     total_volume += move_volume
                     volume_weighted_temperature += move_volume * self.__temp_n[j]
+                    # Update min temperature of the tank so far. 
                     if self.__temp_n[j] < temp_layer_min:
                         temp_layer_min = self.__temp_n[j]
                         
@@ -785,6 +799,12 @@ class StorageTank:
             # If not enough water is available from the lower layers, use the cold supply
             if needed_volume > 0:
                 total_volume += needed_volume
+                # This is when the tank gets refilled with 'cold' water from the 'cold' feed.
+                # Amount/Volume wasn't important before as it was assume an infinite amount at
+                # the cold feed was available.
+                # The pre-heated tank is limited in the amount of water that can be provided at
+                # a given temperature, eventually resourting to its own cold feed. So cold feed
+                # temperature for the tank depends on the volume required.
                 temp_cold_feed = self.__cold_feed.temperature(needed_volume)
                 volume_weighted_temperature += needed_volume * temp_cold_feed
                 if temp_cold_feed > temp_layer_min:
@@ -875,6 +895,8 @@ class StorageTank:
         temp_after_prev_heat_source = temp_s3_n
         Q_ls = 0.0
         self.__Q_ls_n_prev_heat_source = [0.0] * self.__NB_VOL
+        # With the possibility of not having heat sources now, some parameters might not be defined now 
+        # in the for loop before and wouldn't be available for the testoutput unless initialised here. 
         Q_x_in_n = [0.0] * self.__NB_VOL
         Q_s6 = 0
         Q_in_H_W = 0
@@ -1041,7 +1063,11 @@ class StorageTank:
             return(heat_source_output)
 
     def temperature(self, volume_needed = 0.0):
-        """ Return the cold water temperature for the current timestep """
+        """ Return the pre-heated water temperature for the current timestep """
+        # This is only relevant when the storage tank is working as a pre-heated source.
+        # If the volume required is 0.0 or not provided, the calculation assumes the requirement is
+        # for the actual cold feed temperature of the pre-heated tank (eventually the real cold-feed)
+        # Otherwise, it calculates the average water the tank can provided for the required volume.
         if volume_needed == 0.0:
             return self.__cold_feed.temperature()
         else:

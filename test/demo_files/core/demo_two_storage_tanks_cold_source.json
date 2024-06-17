@@ -46,28 +46,7 @@
 			"daily_losses": 1.55,
 			"min_temp": 52.0,
 			"setpoint_temp": 55.0,
-			"ColdWaterSource": "Example_Inst_WWHRS",
-			"HeatSource": {
-				"SolarThermalSystem": {
-					"type": "SolarThermalSystem",
-					"sol_loc": "OUT",
-					"area_module": 300,
-					"modules": 1,
-					"peak_collector_efficiency": 0.8,
-					"incidence_angle_modifier": 0.9,
-					"first_order_hlc": 3.5,
-					"second_order_hlc": 0,
-	  				"collector_mass_flow_rate": 1,
-	  				"power_pump": 100,
-	  				"power_pump_control": 10,
-					"EnergySupply": "mains elec",
-					"tilt": 30,
-					"orientation360": 180,
-  					"solar_loop_piping_hlc": 0.5,
-					"heater_position": 0.08,
-					"thermostat_position": 0.33
-				}
-			}
+			"ColdWaterSource": "Example_Inst_WWHRS"
 		}
 	},
 	"EnergySupply": {
