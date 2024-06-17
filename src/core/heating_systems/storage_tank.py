@@ -336,7 +336,7 @@ class StorageTank:
 
         #standby losses correction factor - dimensionless
         #do not think these are applicable so used: f_sto_dis_ls = 1, f_sto_bac_acc = 1
-
+        
         #initialise list of thermal losses in kWh
         Q_ls_n = [0] * self.__NB_VOL
         #initialise list of final temperature of layers after thermal losses in degrees
@@ -440,7 +440,7 @@ class StorageTank:
         
         #write headers first
         # Generate a timestamp in the desired format
-        label = "_2i" # to distinguish between file runs, set as needed. 
+        label = "_ST" # to distinguish between file runs, set as needed. 
         filename = f"../test_storage_tank_{label}.csv"
         with open(filename, "a") as o:
             if self.__simulation_time.index() == 0:
@@ -656,7 +656,7 @@ class StorageTank:
     
         # Calculate the total volume used
         volume_used = self.__V_total - remaining_total_volume
-    
+        
         # Determine the new temperature distribution after displacement
         # Now that pre-heated sources can be the 'cold' feed, rearrangement of temperaturs, that used to
         # only happen before after the input from heat sources, could be required after the displacement
@@ -939,7 +939,7 @@ class StorageTank:
 
 
             
-        #""" print interim steps to output file for investigation
+        """ print interim steps to output file for investigation
         self.testoutput(
             usage_events,volume_demanded, Q_use_W, Q_unmet_W,
             temp_ini_n,temp_s3_n, Q_x_in_n, Q_s6, temp_s6_n,
