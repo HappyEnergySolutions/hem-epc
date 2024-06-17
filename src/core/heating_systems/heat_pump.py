@@ -824,7 +824,9 @@ class HeatPumpTestData:
 
         Arguments:
         temp_diff_limit_low -- minimum temperature difference between source and sink
-        temp_ext_C           -- external temperature, in Celsius
+        temp_ext_C           -- external temperature, in Celsius. 
+            Need to use Celsius for temp_ext_C because regression coeffs were calculated
+            using temperature in Celsius.
         temp_source        -- source temperature, in Kelvin
         temp_output        -- output temperature, in Kelvin
         """
