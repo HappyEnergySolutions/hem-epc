@@ -695,9 +695,10 @@ class StorageTank:
             layer_temp = self.__temp_n[layer_index]
             layer_vol = remaining_vols[layer_index]
     
+            # This cannot happen in the preheated tank. Check!
             # Skip this layer if its remaining volume is already zero
-            if remaining_vols[layer_index] <= 0.0:
-                continue
+            #if remaining_vols[layer_index] <= 0.0:
+            #    continue
     
             # Volume of water required at this layer
             if layer_vol <= remaining_demanded_volume:
@@ -723,9 +724,13 @@ class StorageTank:
                 # Calculation with layer water parameters
                 self.__rho * self.__Cp * required_vol * (layer_temp - self.__cold_feed.temperature())
             )
+            
+            if remaining_demanded_volume <= 0:
+                break
+    
     
         if remaining_demanded_volume > 0:
-            self.__temp_average_drawoff_volweighted += remaining_demanded_volume * self.__cold_feed.temperature()
+            self.__temp_average_drawoff_volweighted += remaining_demanded_volume * self.__cold_feed.temperature(remaining_demanded_volume)
             self.__total_volume_drawoff += remaining_demanded_volume
             
         if self.__total_volume_drawoff != 0.0:
@@ -734,9 +739,13 @@ class StorageTank:
             self.__temp_average_drawoff = temp_s3_n[-1]
         
         # Determine the new temperature distribution after displacement
-        new_temp_distribution, _ = self.calculate_new_temperatures(remaining_vols)
+        new_temp_distribution, flag_rearrange_layers = self.calculate_new_temperatures(remaining_vols)
+        
+        if flag_rearrange_layers:
+            #Re-arrange the temperatures in the storage after energy input from pre-heated tank
+            _ , temp_s3_n = self.rearrange_temperatures(new_temp_distribution)
     
-        self.__temp_n = deepcopy(new_temp_distribution)
+        self.__temp_n = deepcopy(temp_s3_n)
     
         """ print interim steps to output file for investigation
         self.testoutput(
