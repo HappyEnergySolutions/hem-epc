@@ -440,7 +440,7 @@ class StorageTank:
         
         #write headers first
         # Generate a timestamp in the desired format
-        label = "_2" # to distinguish between file runs, set as needed. 
+        label = "_2i" # to distinguish between file runs, set as needed. 
         filename = f"../test_storage_tank_{label}.csv"
         with open(filename, "a") as o:
             if self.__simulation_time.index() == 0:
@@ -743,9 +743,9 @@ class StorageTank:
         
         if flag_rearrange_layers:
             #Re-arrange the temperatures in the storage after energy input from pre-heated tank
-            _ , temp_s3_n = self.rearrange_temperatures(new_temp_distribution)
+            _ , new_temp_distribution = self.rearrange_temperatures(new_temp_distribution)
     
-        self.__temp_n = deepcopy(temp_s3_n)
+        self.__temp_n = deepcopy(new_temp_distribution)
     
         """ print interim steps to output file for investigation
         self.testoutput(
