@@ -1160,15 +1160,17 @@ class Project:
                 else:
                     primary_pipework_lst = []
 
-                # heat exchanger area
-                if 'HeatPump_HWOnly' in data:
-                    heat_exchanger_surface_area = data['heat_exchanger_surface_area']
-                else:
-                    heat_exchanger_surface_area = None
 
                 heat_source_dict= {}
                 heat_source_names_dict = {}
                 for heat_source_name, heat_source_data in data['HeatSource'].items():
+
+                    # heat exchanger area
+                    if 'HeatPump_HWOnly' in heat_source_data['type']:
+                        heat_exchanger_surface_area = data['heat_exchanger_surface_area']
+                    else:
+                        heat_exchanger_surface_area = None
+
                     heat_source, conn_name = dict_to_heat_source(
                         heat_source_name,
                         heat_source_data,
