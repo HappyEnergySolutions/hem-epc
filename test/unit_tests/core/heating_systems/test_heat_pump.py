@@ -705,7 +705,7 @@ class TestHeatPumpTestData(unittest.TestCase):
                 self.assertAlmostEqual(
                     self.hp_testdata.cop_op_cond_if_not_air_source(
                         temp_diff_limit_low,
-                        Celcius2Kelvin(temp_ext),
+                        temp_ext,
                         temp_source,
                         temp_output,
                         ),
