@@ -939,7 +939,7 @@ class StorageTank:
 
 
             
-        """ print interim steps to output file for investigation
+        #""" print interim steps to output file for investigation
         self.testoutput(
             usage_events,volume_demanded, Q_use_W, Q_unmet_W,
             temp_ini_n,temp_s3_n, Q_x_in_n, Q_s6, temp_s6_n,

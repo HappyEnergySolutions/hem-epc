@@ -45,7 +45,7 @@
 			"volume": 24.0,
 			"daily_losses": 1.55,
 			"min_temp": 52.0,
-			"setpoint_temp": 55.0,
+			"setpoint_temp": 18.0,
 			"ColdWaterSource": "Example_Inst_WWHRS"
 		}
 	},
