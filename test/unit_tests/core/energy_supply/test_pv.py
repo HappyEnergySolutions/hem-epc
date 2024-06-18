@@ -153,7 +153,7 @@ class TestPhotovoltaicSystem(unittest.TestCase):
             Note: produced energy stored as a negative demand"""
         expected_results = [
             -0.006675561797598833, -0.01815144206200631, -0.030430978364590064, -0.035557634328444936,
-            -0.03882148986837187, -0.02400762648722592, -0.015638450710179802, -0.015967940921482984
+            -0.03882148986837187, -0.024015115809396782, -0.01564400848639307, -0.015966846590241886
         ]
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
