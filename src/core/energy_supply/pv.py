@@ -41,37 +41,70 @@ class PhotovoltaicSystem:
         'rear_surface_free': 0.87,
     }
 
-    # Inverter efficiency reduction as function of percentage shaded based on data from
-    # 'Partial Shade Evaluation of Distributed Power Electronics for Photovoltaic Systems', Chris Deline et al,
-    # Figure 7, access at: https://www.nrel.gov/docs/fy12osti/54039.pdf    
-    # Equations adjusted to remove portion of reduced output due to direct reduction in radiation 
-    # taking account of 37% transmission rate of shading material in study
-    def __inverter_efficiency_lookup(self, inverter_type, f_sh_dir):
-        """ Calculate inverter efficiency based on direct shading factor and inverter type """
+    """
+    Inverter efficiency reduction as a function of shaded proportion and type of inverter is based on data from
+    'Partial Shade Evaluation of Distributed Power Electronics for Photovoltaic Systems', Chris Deline et al,
+    figure 7, accessed at: https://www.nrel.gov/docs/fy12osti/54039.pdf.    
+    
+    The equations given in figure 7 were used to calculate the normalised power output for a range of different
+    levels of panel covering, from 0 to 100% for the two inverter types represented (string and micro [aka optimised]). 
+    
+    The measured 37% transmission rate of the covering material was applied to determine the reduction in incident
+    radiation at each level of coverage:
+        % reduction in radiation reaching panel = percent of panel covered * (1 - 0.37)
+    (where 1 = all radiation blocked, 0 = no reduction)      
+    
+    The level of shading was converted to a shading factor of the form used in HEM 
+    (where 1 = no shading, 0 = complete shading):
+        f_sh_dir = (1 - % reduction in radiation reaching panel)
         
-        x=1-f_sh_dir
+    It was assumed that efficiency reduction being calculated is only related to the shading of *direct* radiation
+    (not diffuse) on the basis that the impact is caused by part of the panel being shaded, while the rest is not. 
+    Diffuse shading would affect the whole panel approximately equally, so should not affect inverter efficiency 
+    in the same way. (Note that the reduction in output associated with the overall level of radiation - including 
+    direct and diffuse shading - is separately accounted for).
+    
+    To set a reference point, it was assumed that, in the absence of a reduction due inverter efficiency, output would 
+    be proportional to the incident solar radiation and therefore that the normalised output would be equal to the 
+    shading factor - e.g. if 75% of the radiation was transmitted we would get 75% of the power output.
+    
+    The difference between this reference output and the output predicted by the equations representing the actual data
+    was assumed to be due to the efficiency reduction of the inverter induced by overshading. The ratio of the 'expected'
+    output and the 'actual' output was calculated. This step disaggregates the reduction due to inverter efficiency from 
+    the reduction simply due to lower incident radiation, to avoid this being double counted. This is tehrefore the 
+    correction factor needed in HEM to take into consideration the reduced efficiency of inverters when PV panels are 
+    partially overshaded. 
+    
+    2nd order polynomial curves were fitted through the resulting inverter efficiency factors (as a function of the direct
+    factor f_sh_dir, resulting in the equations used below). A two stage polynomial is needed for each inverter type
+    because of the step change in behaviour when the 'lower limit' referred to in the source is reached.       
+    """
+    
+    def __inverter_efficiency_lookup(self, inverter_type, f_sh_dir):
+        # Calculate inverter efficiency based on direct shading factor and inverter type        
+        x = f_sh_dir
         
         if inverter_type == 'string_inverter':
-            thresh=0.3
-            a = -1.84
-            b = -1.1017
-            c = 0.99
-            d = 2.7666
-            e = -1.1935
-            f = 0.6469
+            thresh=0.7
+            a = 2.7666
+            b = -4.3397
+            c = 2.2201
+            d = -1.9012
+            e = 4.8821
+            f = -1.9926
             if x < thresh:
                 return min(1 , a * x ** 2 + b * x + c)
             else:
                 return min(1, d * x ** 2 + e * x + f)
                 
-        elif inverter_type == 'optimised_inverter':
-            thresh=0.6
-            a = -0.1839
-            b = -0.0365
-            c = 1
-            d = 2.7666
-            e = -1.1935
-            f = 0.6469
+        elif inverter_type == 'optimised_inverter': # aka micro inverter
+            thresh=0.42
+            a = 2.7666
+            b = -4.3397
+            c = 2.2201
+            d = -0.2024
+            e = 0.4284
+            f = 0.7721
             if x < thresh:
                 return min(1 , a * x ** 2 + b * x + c)
             else:
@@ -156,7 +189,7 @@ class PhotovoltaicSystem:
                 sys.exit('Inverter type not recognised')
         else:
             inv_shad_inefficiency = 1
-         
+
         #solar_irradiation in kWh/m2
         solar_irradiation = (i_sol_dir * f_sh_dir + i_sol_dif * f_sh_dif) \
                             * self.__simulation_time.timestep() / units.W_per_kW
