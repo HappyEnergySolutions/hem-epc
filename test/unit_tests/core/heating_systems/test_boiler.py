@@ -652,6 +652,32 @@ class TestBoiler(unittest.TestCase):
                                                 temp_boiler_loc = 2.5),
                               31.530735570835994)
         
+        self.boiler_dict_external = {"type": "Boiler",
+                       "rated_power": 24.0,
+                       "EnergySupply": "mains_gas",
+                       "efficiency_full_load": 0.88,
+                       "efficiency_part_load": 0.986,
+                       "boiler_location": "external",
+                       "modulation_load" : 0.2,
+                       "electricity_circ_pump": 0.0600,
+                       "electricity_part_load" : 0.0131,
+                       "electricity_full_load" : 0.0388,
+                       "electricity_standby" : 0.0244
+                      }
+        self.boiler_external = Boiler(
+            self.boiler_dict_external,
+            self.energysupply,
+            self.energy_supply_conn_auxiliary,
+            self.simtime,
+            self.extcond
+            )
+        
+        self.assertAlmostEqual(self.boiler_external.location_adjustment(
+                                                temp_return_feed = 30,
+                                                standing_loss = 5,
+                                                temp_boiler_loc = 2.5),
+                              31.530735570835994)
+        
     def test_calc_current_boiler_power(self):
 
         self.assertAlmostEqual(self.boiler._Boiler__calc_current_boiler_power(energy_output_provided = 10 ,
