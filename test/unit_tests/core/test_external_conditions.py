@@ -128,7 +128,11 @@ class TestExternalConditions(unittest.TestCase):
             {"number": 1, "start": 180, "end": 135},
             {"number": 2, "start": 135, "end": 90},
             {"number": 3, "start": 90, "end": 45},
-            {"number": 4, "start": 45, "end": 0},
+            {"number": 4, "start": 45, "end": 0,
+            "shading": [
+                    {"type": "obstacle", "height": 10.5, "distance": 12}
+                ]
+            },
             {"number": 5, "start": 0, "end": -45},
             {"number": 6, "start": -45, "end": -90},
             {"number": 7, "start": -90, "end": -135},
@@ -290,3 +294,1058 @@ class TestExternalConditions(unittest.TestCase):
 
                 # Assert that shading factors are equal
                 self.assertAlmostEqual(shading_factor_reveal, shading_factor_overhang_fin, places=5)
+    
+    def test_init_direct_beam_radiation(self):
+        # Check with direct_beam_conversion_needed =False
+        self.assertEqual(
+                    self.extcond._ExternalConditions__init_direct_beam_radiation(
+                        raw_value = 100,
+                        solar_altitude = 5.0),
+                    100.0
+                    )
+        
+        # Check with direct_beam_conversion_needed = True
+        self.direct_beam_conversion_needed = True
+        
+        self.extcond_direct_beam = ExternalConditions(self.simtime,
+                                          self.airtemp,
+                                          self.windspeed,
+                                          self.wind_direction,
+                                          self.diffuse_horizontal_radiation,
+                                          self.direct_beam_radiation,
+                                          self.solar_reflectivity_of_ground,
+                                          self.latitude,
+                                          self.longitude,
+                                          self.timezone,
+                                          self.start_day,
+                                          self.end_day,
+                                          self.time_series_step,
+                                          self.january_first,
+                                          self.daylight_savings,
+                                          self.leap_day_included,
+                                          self.direct_beam_conversion_needed,
+                                          self.shading_segments
+                                        )
+        
+        self.assertEqual(
+                    self.extcond_direct_beam._ExternalConditions__init_direct_beam_radiation(
+                        raw_value = 100,
+                        solar_altitude = 5.0),
+                    1147.3713245669855
+                    )
+        
+        # Check with solar_altitude = 0 
+        self.assertEqual(
+                    self.extcond_direct_beam._ExternalConditions__init_direct_beam_radiation(
+                        raw_value = 10,
+                        solar_altitude = 0.0),
+                    10
+                    )
+    def test_init_earth_orbit_deviation(self):
+        #Check for non - leap year
+        self.assertEqual(
+                    self.extcond._ExternalConditions__init_earth_orbit_deviation(
+                                current_day = 365),
+                    360.986301369863 
+                    )
+        
+        #Check for leap year
+        self.assertEqual(
+                    self.extcond._ExternalConditions__init_earth_orbit_deviation(
+                                current_day = 366),
+                    361.972602739726 
+                    )
+    
+    def test_init_solar_declination(self):
+
+        self.assertEqual(
+                    self.extcond._ExternalConditions__init_solar_declination(
+                                earth_orbit_deviation = 100),
+                    8.239299094353976 
+                    )
+        
+    def test_init_equation_of_time(self):
+        
+        self.assertEqual(
+                    self.extcond._ExternalConditions__init_equation_of_time(
+                                current_day = 1),
+                    3.48 
+                    )
+        self.assertEqual(
+                    self.extcond._ExternalConditions__init_equation_of_time(
+                                current_day = 22),
+                    12.001736328751521 
+                    )
+        self.assertEqual(
+                    self.extcond._ExternalConditions__init_equation_of_time(
+                                current_day = 137),
+                    -3.5547083185334247  
+                    )
+        self.assertEqual(
+                    self.extcond._ExternalConditions__init_equation_of_time(
+                                current_day = 242),
+                    0.12076422612546622 
+                    )
+        self.assertEqual(
+                    self.extcond._ExternalConditions__init_equation_of_time(
+                                current_day = 365),
+                    3.15 
+                    )
+        with self.assertRaises(SystemExit):
+            self.extcond._ExternalConditions__init_equation_of_time(current_day = 366)
+    
+    def test_init_time_shift(self):
+        
+        self.assertEqual(self.extcond._ExternalConditions__init_time_shift(),0.05)
+        
+        #Check for whether station in US
+        self.longitude = -73
+        self.timezone = -5
+        self.extcond_us = ExternalConditions(self.simtime,
+                                          self.airtemp,
+                                          self.windspeed,
+                                          self.wind_direction,
+                                          self.diffuse_horizontal_radiation,
+                                          self.direct_beam_radiation,
+                                          self.solar_reflectivity_of_ground,
+                                          self.latitude,
+                                          self.longitude,
+                                          self.timezone,
+                                          self.start_day,
+                                          self.end_day,
+                                          self.time_series_step,
+                                          self.january_first,
+                                          self.daylight_savings,
+                                          self.leap_day_included,
+                                          self.direct_beam_conversion_needed,
+                                          self.shading_segments
+                                        )
+        self.assertAlmostEqual(self.extcond_us._ExternalConditions__init_time_shift(),
+                          -0.13333333333333375)
+        
+    def test_init_solar_time(self):
+        
+        #Mid day without timeshift
+        self.assertEqual(
+                    self.extcond._ExternalConditions__init_solar_time(
+                                hour_of_day = 12,
+                                equation_of_time = 5,
+                                time_shift = 0),
+                    12.916666666666666 
+                    )
+            #Mid day with timeshift
+        self.assertEqual(
+                    self.extcond._ExternalConditions__init_solar_time(
+                                hour_of_day = 12,
+                                equation_of_time = 5,
+                                time_shift = 1),
+                    11.916666666666666  
+                    )
+        
+        #End of day with -ve equation and +ve timeshift
+        self.assertEqual(
+                    self.extcond._ExternalConditions__init_solar_time(
+                                hour_of_day = 23,
+                                equation_of_time = -2.5,
+                                time_shift = 1),
+                    23.041666666666668 
+                    )
+        
+    def test_init_solar_hour_angle(self):
+        
+        self.assertEqual(
+                    self.extcond._ExternalConditions__init_solar_hour_angle(
+                                solar_time = 23),
+                    -157.5 
+                    )
+        self.assertEqual(
+                    self.extcond._ExternalConditions__init_solar_hour_angle(
+                                solar_time = 1),
+                    172.5 
+                    )
+        
+    def test_init_solar_altitude(self):
+        
+        self.assertEqual(
+                    self.extcond._ExternalConditions__init_solar_altitude(
+                                solar_declination = 10, 
+                                solar_hour_angle = 50),
+                    32.03953794285834
+                    )
+        
+        self.assertEqual(
+                    self.extcond._ExternalConditions__init_solar_altitude(
+                                solar_declination = -23, 
+                                solar_hour_angle = 60),
+                    0.0
+                    )
+        
+    def test_init_solar_azimuth_angle(self):
+        
+        self.assertEqual(
+                    self.extcond._ExternalConditions__init_solar_azimuth_angle(
+                                solar_declination = 23, 
+                                solar_hour_angle = 0,
+                                solar_altitude = 45),
+                    9.134285141104091e-15 
+                    )
+        
+        #Check for East
+        self.assertEqual(
+                    self.extcond._ExternalConditions__init_solar_azimuth_angle(
+                                solar_declination = 23, 
+                                solar_hour_angle = -15,
+                                solar_altitude = 45),
+                    -19.49201220785029
+                    )
+                
+        #Check for West
+        self.assertEqual(
+                    self.extcond._ExternalConditions__init_solar_azimuth_angle(
+                                solar_declination = 23, 
+                                solar_hour_angle = 15,
+                                solar_altitude = 45),
+                    19.49201220785031 
+                    )
+        
+        # Negative declination        
+        self.assertEqual(
+                    self.extcond._ExternalConditions__init_solar_azimuth_angle(
+                                solar_declination = -23, 
+                                solar_hour_angle = 15,
+                                solar_altitude = 45),
+                    19.49201220785031
+                    )
+        
+    def test_init_air_mass(self):
+        
+        self.assertEqual(self.extcond._ExternalConditions__init_air_mass(
+                                solar_altitude = 5),
+                    10.323080326274896
+                    )
+        self.assertEqual(self.extcond._ExternalConditions__init_air_mass(
+                                solar_altitude = 15),
+                    3.8637033051562737 
+                    )
+    
+    def test_solar_angle_of_incidence(self):
+        
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(self.extcond.solar_angle_of_incidence(
+                                tilt = 10,
+                                orientation = 10),
+                    [160.2592606906075,153.16233008692583,143.15382996447167,132.17371731338977,
+                     120.9619142748161,109.88931519285825,99.23386036753473,89.28367858027447][t_idx]
+                )
+        
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(self.extcond.solar_angle_of_incidence(
+                                tilt = 0,
+                                orientation = 10),
+                   [151.27142677002416,147.34841465405347,140.4007887223285,131.86982980110773,
+                    122.66644197386645,113.33737723472953,104.2656764234079,95.78366411883604][t_idx]
+                )
+                
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(self.extcond.solar_angle_of_incidence(
+                                tilt = 90,
+                                orientation = -180),
+                    [61.902448142958775,64.71160248461473,70.26848137901032,77.97182417401872,
+                     87.23041038238837,97.56768427889175,108.62605637658785,120.13031074122472][t_idx]
+                )
+                
+    def test_sun_surface_azimuth(self):        
+        
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):    
+                    self.assertEqual(self.extcond.sun_surface_azimuth(
+                                orientation = 180),
+                        [-5.989999999999981,-20.98999999999998,-35.98999999999998,-50.98999999999998,
+                         -65.99000000000001,-80.99000000000001,-95.99000000000001,-110.99000000000001][t_idx]
+                    )
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx): 
+                self.assertEqual(self.extcond.sun_surface_azimuth(
+                                orientation = 0),
+                    [174.01000000000002,159.01000000000002,144.01000000000002,129.01000000000002,
+                     114.00999999999999,99.00999999999999,84.00999999999999,69.00999999999999][t_idx]
+                    )
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx): 
+                self.assertEqual(self.extcond.sun_surface_azimuth(
+                                orientation = -180),
+                    [-5.990000000000009,-20.99000000000001,-35.99000000000001,-50.99000000000001,
+                     -65.99000000000001,-80.99000000000001,-95.99000000000001,-110.99000000000001][t_idx]
+                    )
+    
+    
+    def test_sun_surface_tilt(self):        
+        
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):    
+                    self.assertEqual(self.extcond.sun_surface_tilt(
+                                tilt = 0),
+                        [-90,-90,-90,-90,-90,-90,-90,-90][t_idx]
+                    )
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx): 
+                self.assertEqual(self.extcond.sun_surface_tilt(
+                                tilt = 90),
+                    [0,0,0,0,0,0,0,0][t_idx]
+                    )
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx): 
+                self.assertEqual(self.extcond.sun_surface_tilt(
+                                tilt = 180),
+                    [90,90,90,90,90,90,90,90][t_idx]
+                     )
+    
+    
+    def test_direct_irradiance(self):
+        
+        self.assertEqual(self.extcond.direct_irradiance(
+                                tilt = 0,
+                                orientation = 180),
+                    0.0
+                    )
+        self.assertEqual(self.extcond.direct_irradiance(
+                                tilt = 65,
+                                orientation = 180),
+                    23.625355048511725
+                    )
+        self.assertEqual(self.extcond.direct_irradiance(
+                                tilt = 65,
+                                orientation = -180),
+                    23.625355048511725
+                    )
+        self.assertEqual(self.extcond.direct_irradiance(
+                                tilt = 65,
+                                orientation = 0),
+                    0.0
+                    )
+    def test_init_extra_terrestrial_radiation(self):
+        
+        
+        self.assertEqual(self.extcond._ExternalConditions__init_extra_terrestrial_radiation(
+                                earth_orbit_deviation = 0),
+                    1412.1109999999999
+                    )
+        
+        self.assertEqual(self.extcond._ExternalConditions__init_extra_terrestrial_radiation(
+                                earth_orbit_deviation = 90),
+                    1367.0
+                    )
+        
+        self.assertEqual(self.extcond._ExternalConditions__init_extra_terrestrial_radiation(
+                                earth_orbit_deviation = 180),
+                    1321.889
+                    )
+    
+    def test_brightness_coefficient(self):
+        
+        self.assertEqual(self.extcond.brightness_coefficient(E = 1, Fij = 'f11'),-0.008)
+        self.assertEqual(self.extcond.brightness_coefficient(E = 1.23, Fij = 'f12'),0.487)
+        self.assertEqual(self.extcond.brightness_coefficient(E = 1.6, Fij = 'f13'), -0.295)
+        self.assertEqual(self.extcond.brightness_coefficient(E = 2, Fij = 'f21'),0.226)
+        self.assertEqual(self.extcond.brightness_coefficient(E = 2.9, Fij = 'f12'), -1.237)
+        self.assertEqual(self.extcond.brightness_coefficient(E = 4.5, Fij = 'f22'), -1.127)
+        self.assertEqual(self.extcond.brightness_coefficient(E = 7, Fij = 'f23'), 0.251)
+        
+    def test_init_F1(self):
+        
+        self.assertEqual(self.extcond._ExternalConditions__init_F1(E = 1.23,
+                                                                   delta = 1,
+                                                                   solar_zenith_angle = 30),
+                        0.7012846705927759)
+        self.assertEqual(self.extcond._ExternalConditions__init_F1(E = 3,
+                                                                   delta = 1,
+                                                                   solar_zenith_angle = 30),
+                        0.0)
+    
+    def test_init_F2(self):
+        
+        self.assertEqual(self.extcond._ExternalConditions__init_F2(E = 1.23,
+                                                                   delta = 1,
+                                                                   solar_zenith_angle = 180),
+                        -0.09068140899333463)
+        self.assertEqual(self.extcond._ExternalConditions__init_F2(E = 3,
+                                                                   delta = 0,
+                                                                   solar_zenith_angle = 30),
+                        0.3173215314335047)
+        
+    def test_init_dimensionless_clearness_parameter(self):
+    
+        self.assertEqual(self.extcond._ExternalConditions__init_dimensionless_clearness_parameter(Gsol_d = 0,
+                                                                                       Gsol_b = 5,
+                                                                                       asol = 15),
+                        999) 
+        
+        self.assertEqual(self.extcond._ExternalConditions__init_dimensionless_clearness_parameter(Gsol_d = 1,
+                                                                                       Gsol_b = 5,
+                                                                                       asol = 15),
+                        5.910652372233723) 
+        
+    def test_init_dimensionless_sky_brightness_parameter(self):
+        
+        self.assertEqual(self.extcond._ExternalConditions__init_dimensionless_sky_brightness_parameter(air_mass = 36.0,
+                                                                                                  diffuse_horizontal_radiation = 50,
+                                                                                                  extra_terrestrial_radiation = 1412),
+                        1.274787535410765) 
+    
+    def test_a_over_b(self):
+        
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond.a_over_b(tilt = 0, orientation = 0),
+                                  [0.0,0,0,0,0,0,0,0][t_idx])
+                
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(self.extcond.a_over_b(
+                                tilt = 90,
+                                orientation = 180),
+                   [5.403822792256404,4.901280891359318,3.873676056102987, 
+                    2.3910378578128504,0.5544056395269038,0.0,0.0,0.0][t_idx]
+                )
+        
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(self.extcond.a_over_b(
+                                tilt = 180,
+                                orientation = -180),
+                   [10.061374511978173,9.660487712628177,8.84074867660528,7.658021264531635 ,
+                    6.1929063949906,4.5452492251246,2.8273348681777803,1.156236348588363 ][t_idx]
+                )
+                
+    def test_diffuse_irradiance(self):
+        
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond.diffuse_irradiance(tilt = 0, orientation = 0),
+                                  [(333.0, 333.0, 0.0, -0.0),
+                                   (610.0, 610.0, 0.0, -0.0),
+                                   (-1069.7527603804758, -1069.7527603804758, 0.0, -0.0),
+                                   (420.0, 420.0, 0.0, -0.0),
+                                   (0.0, 0.0, 0.0, 0.0),
+                                   (9.176000442058411, 9.176000442058411,0.0,0.0), 
+                                   (-23.658389683715388, -23.658389683715388, 0.0, 0.0),
+                                   (275.0, 275.0, 0.0, -0.0)][t_idx])
+                
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond.diffuse_irradiance(
+                                tilt = 90,
+                                orientation = 180),
+                                [(-1082.3024679421133, 166.5, 0.0, -1248.8024679421133),
+                                 (-4000.964762906041, 305.0, 0.0, -4305.964762906041),
+                                 (4588.678068828068, -534.8763801902379, 6359.618357926834, -1236.063908908528),
+                                 (-1801.5412334131418, 210.0, 0.0, -2011.5412334131418),
+                                 (0.0, 0.0, 0.0, 0.0),
+                                 (6.371855586798924, 4.588000221029206, 0.0, 1.783855365769719),
+                                 (-5.260583831699642, -11.829194841857694, 0.0, 6.568611010158052),
+                                 (-703.2685026382418, 137.5, 0.0, -840.7685026382418)][t_idx]
+                                )
+        
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond.diffuse_irradiance(
+                                tilt = 180,
+                                orientation = -180),
+                    [(-1.5293419451326241e-13, 0.0, 0.0, -1.5293419451326241e-13),
+                     (-5.273285964134175e-13, 0.0, 0.0, -5.273285964134175e-13),
+                     (14514.323543646757, -0.0, 14514.323543646757, -1.5137417095863943e-13),
+                     (-2.463427532852323e-13, 0.0, 0.0, -2.463427532852323e-13),
+                     (0.0, 0.0, 0.0, 0.0),
+                     (3.7452833522370215, 0.0, 3.7452833522370215, 2.1845927638317174e-16),
+                     (321.35032821370623, -0.0, 321.35032821370623, 8.04422844843412e-16),
+                     (-1.0296444555798358e-13, 0.0, 0.0, -1.0296444555798358e-13)][t_idx]
+                    )
+                
+    def test_ground_reflection_irradiance(self):
+        
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond.ground_reflection_irradiance(tilt = 0),
+                                  [0.0,0,0,0,0,0,0,0][t_idx])
+                
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond.ground_reflection_irradiance(
+                                tilt = 90),
+                    [33.3,60.99999999999999,57.199999999999996,41.99999999999999,0.0,
+                     0.9999999999999999,8.999999999999998,27.499999999999996][t_idx]
+                )
+        
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond.ground_reflection_irradiance(
+                                tilt = 180),
+                    [66.60000000000001,122.0,114.4,84.0,0.0,2.0,18.0,55.0][t_idx]
+                )
+    
+    def test_circumsolar_irradiance(self):
+        
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(self.extcond.circumsolar_irradiance(
+                                tilt = 0, 
+                                orientation = 0),
+                                    [0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0][t_idx]
+                                    )
+                
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(self.extcond.circumsolar_irradiance(
+                                tilt = 90,
+                                orientation = 180),
+                                [0.0,0.0,6359.618357926834,0.0,0.0,0.0,0.0,0.0][t_idx]
+                                )
+        
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(self.extcond.circumsolar_irradiance(
+                                tilt = 180,
+                                orientation = -180),
+                                [0.0,0.0,14514.323543646757,0.0,0.0,
+                                 3.7452833522370215,321.35032821370623,0.0][t_idx]
+                                )
+    
+    def test_calculated_direct_irradiance(self):
+        
+        self.assertEqual(self.extcond.calculated_direct_irradiance(
+                                tilt = 0, 
+                                orientation = 0),
+                    0.0
+                    )
+        
+        self.assertEqual(self.extcond.calculated_direct_irradiance(
+                                tilt = 90,
+                                orientation = 180),
+                    197.80915943704898
+                    )
+        
+        self.assertEqual(self.extcond.calculated_direct_irradiance(
+                                tilt = 180,
+                                orientation = -180),
+                    368.30075883460194
+                    )
+    
+    def test_calculated_diffuse_irradiance(self):
+        
+        self.assertEqual(self.extcond.calculated_diffuse_irradiance(
+                                tilt = 0, 
+                                orientation = 0),
+                    333.0
+                    )
+        
+        self.assertEqual(self.extcond.calculated_diffuse_irradiance(
+                                tilt = 90,
+                                orientation = 180),
+                    -1049.0024679421133
+                    )
+        
+        self.assertEqual(self.extcond.calculated_diffuse_irradiance(
+                                tilt = 180,
+                                orientation = -180),
+                     66.59999999999985
+                    )
+    def test_calculated_total_solar_irradiance(self):
+                
+        self.assertEqual(self.extcond.calculated_total_solar_irradiance(
+                                tilt = 0, 
+                                orientation = 0),
+                    333.0
+                    )
+        
+        self.assertEqual(self.extcond.calculated_total_solar_irradiance(
+                                tilt = 90,
+                                orientation = 180),
+                    -851.1933085050644
+                    )
+        
+        self.assertEqual(self.extcond.calculated_total_solar_irradiance(
+                                tilt = 180,
+                                orientation = -180),
+                     434.9007588346018
+                    )
+        
+    def test_calculated_direct_diffuse_total_irradiance(self):
+        
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond.calculated_direct_diffuse_total_irradiance(
+                                tilt = 0, 
+                                orientation = 0,
+                                diffuse_breakdown= True),
+                    [(0.0, 333.0, 333.0, {'sky': 333.0, 'circumsolar': 0.0, 'horiz': -0.0, 'ground_refl': 0.0}),
+                    (0.0, 610.0, 610.0, {'sky': 610.0, 'circumsolar': 0.0, 'horiz': -0.0, 'ground_refl': 0.0}),
+                    (0.0, -1069.7527603804758, -1069.7527603804758, {'sky': -1069.7527603804758, 'circumsolar': 0.0, 'horiz': -0.0, 'ground_refl': 0.0}),
+                    (0.0, 420.0, 420.0, {'sky': 420.0, 'circumsolar': 0.0, 'horiz': -0.0, 'ground_refl': 0.0}),
+                    (0.0, 0.0, 0.0, {'sky': 0.0, 'circumsolar': 0.0, 'horiz': 0.0, 'ground_refl': 0.0}),
+                    (0.0, 9.176000442058411, 9.176000442058411, {'sky': 9.176000442058411, 'circumsolar': 0.0, 'horiz': 0.0, 'ground_refl': 0.0}),
+                    (0.0, -23.658389683715388, -23.658389683715388, {'sky': -23.658389683715388, 'circumsolar': 0.0, 'horiz': 0.0, 'ground_refl': 0.0}),
+                    (0.0, 275.0, 275.0, {'sky': 275.0, 'circumsolar': 0.0, 'horiz': -0.0, 'ground_refl': 0.0})][t_idx]
+                    )
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond.calculated_direct_diffuse_total_irradiance(
+                                tilt = 90,
+                                orientation = 180,
+                                diffuse_breakdown= True),
+                    [(197.80915943704898, -1049.0024679421133, -851.1933085050644,
+                            {'sky': 166.5, 'circumsolar': 0.0, 'horiz': -1248.8024679421133, 'ground_refl': 33.3}),
+                     (320.38108237599397, -3939.964762906041, -3619.583680530047,
+                            {'sky': 305.0, 'circumsolar': 0.0, 'horiz': -4305.964762906041, 'ground_refl': 60.99999999999999}),
+                      (6503.10393130606, -1713.7402890987657, 4789.363642207294,
+                            {'sky': -534.8763801902379, 'circumsolar': 6359.618357926834, 'horiz': -1236.063908908528, 'ground_refl': 57.199999999999996}),
+                      (104.1963402177242, -1759.5412334131418, -1655.3448931954176, 
+                            {'sky': 210.0, 'circumsolar': 0.0, 'horiz': -2011.5412334131418, 'ground_refl': 41.99999999999999}),
+                      (0.0, 0.0, 0.0, {'sky': 0.0, 'circumsolar': 0.0, 'horiz': 0.0, 'ground_refl': 0.0}),
+                      (0.0, 7.371855586798924, 7.371855586798924, 
+                            {'sky': 4.588000221029206, 'circumsolar': 0.0, 'horiz': 1.783855365769719, 'ground_refl': 0.9999999999999999}),
+                      (0.0, 3.739416168300356, 3.739416168300356,
+                             {'sky': -11.829194841857694, 'circumsolar': 0.0, 'horiz': 6.568611010158052, 'ground_refl': 8.999999999999998}),
+                      (0.0, -675.7685026382418, -675.7685026382418,
+                             {'sky': 137.5, 'circumsolar': 0.0, 'horiz': -840.7685026382418, 'ground_refl': 27.499999999999996})][t_idx]
+                    )
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond.calculated_direct_diffuse_total_irradiance(
+                                tilt = 180,
+                                orientation = -180,
+                                diffuse_breakdown= True),
+                     [(368.30075883460194, 66.59999999999985, 434.9007588346018,
+                             {'sky': 0.0, 'circumsolar': 0.0, 'horiz': -1.5293419451326241e-13, 'ground_refl': 66.60000000000001}),
+                      (631.4752364240503, 121.99999999999947, 753.4752364240497, 
+                            {'sky': 0.0, 'circumsolar': 0.0, 'horiz': -5.273285964134175e-13, 'ground_refl': 122.0}),
+                      (14841.795401022593, 114.4, 14956.195401022593, 
+                            {'sky': -0.0, 'circumsolar': 14514.323543646757, 'horiz': -1.5137417095863943e-13, 'ground_refl': 114.4}),
+                      (333.7202656438074, 83.99999999999976, 417.7202656438072, 
+                            {'sky': 0.0, 'circumsolar': 0.0, 'horiz': -2.463427532852323e-13, 'ground_refl': 84.0}),
+                      (0.0, 0.0, 0.0, {'sky': 0.0, 'circumsolar': 0.0, 'horiz': 0.0, 'ground_refl': 0.0}),
+                      (19.591066239795108, 2.0, 21.591066239795108, 
+                            {'sky': 0.0, 'circumsolar': 3.7452833522370215, 'horiz': 2.1845927638317174e-16, 'ground_refl': 2.0}),
+                      (321.35032821370623, 18.0, 339.35032821370623, 
+                            {'sky': -0.0, 'circumsolar': 321.35032821370623, 'horiz': 8.04422844843412e-16, 'ground_refl': 18.0}),
+                      (39.09978344818688, 54.9999999999999, 94.09978344818677, 
+                            {'sky': 0.0, 'circumsolar': 0.0, 'horiz': -1.0296444555798358e-13, 'ground_refl': 55.0})][t_idx]
+                    )
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond.calculated_direct_diffuse_total_irradiance(
+                                tilt = 0, 
+                                orientation = 0,
+                                diffuse_breakdown= False),
+                    [(0.0, 333.0, 333.0),(0.0, 610.0, 610.0),(0.0, -1069.7527603804758, -1069.7527603804758),
+                     (0.0, 420.0, 420.0),(0.0, 0.0, 0.0),(0.0, 9.176000442058411, 9.176000442058411),
+                     (0.0, -23.658389683715388, -23.658389683715388),(0.0, 275.0, 275.0)][t_idx]
+                    )
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond.calculated_direct_diffuse_total_irradiance(
+                                tilt = 90,
+                                orientation = 180,
+                                diffuse_breakdown= False),
+                    [(197.80915943704898, -1049.0024679421133, -851.1933085050644),
+                     (320.38108237599397, -3939.964762906041, -3619.583680530047),
+                     (6503.10393130606, -1713.7402890987657, 4789.363642207294),
+                     (104.1963402177242, -1759.5412334131418, -1655.3448931954176),
+                     (0.0, 0.0, 0.0),
+                     (0.0, 7.371855586798924, 7.371855586798924),
+                     (0.0, 3.739416168300356, 3.739416168300356),
+                     (0.0, -675.7685026382418, -675.7685026382418)][t_idx]
+                    )
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond.calculated_direct_diffuse_total_irradiance(
+                                tilt = 180,
+                                orientation = -180,
+                                diffuse_breakdown= False),
+                     [(368.30075883460194, 66.59999999999985, 434.9007588346018),
+                      (631.4752364240503, 121.99999999999947, 753.4752364240497),
+                      (14841.795401022593, 114.4, 14956.195401022593),
+                      (333.7202656438074, 83.99999999999976, 417.7202656438072),
+                      (0.0, 0.0, 0.0),
+                      (19.591066239795108, 2.0, 21.591066239795108),
+                      (321.35032821370623, 18.0, 339.35032821370623),
+                      (39.09978344818688, 54.9999999999999, 94.09978344818677)][t_idx]
+                    )
+
+    def test_outside_solar_beam(self):
+        
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond.outside_solar_beam(
+                                tilt = 0, 
+                                orientation = 0),
+                            [1,1,1,1,1,0,0,0][t_idx]
+                            )
+                
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond.outside_solar_beam(
+                                tilt = 90,
+                                orientation = 180),
+                            [0,0,0,0,0,1,1,1][t_idx]
+                            )
+        
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond.outside_solar_beam(
+                                tilt = 180,
+                                orientation = -180),
+                                [1,1,1,1,1,1,1,1][t_idx]
+                    )
+                
+    def test_get_segment(self):
+        
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond.get_segment(),
+                      [{'number': 1, 'start': 180, 'end': 135},
+                       {'number': 1, 'start': 180, 'end': 135},
+                       {'number': 1, 'start': 180, 'end': 135},
+                       {'number': 2, 'start': 135, 'end': 90},
+                       {'number': 2, 'start': 135, 'end': 90},
+                       {'number': 3, 'start': 90, 'end': 45},
+                       {'number': 3, 'start': 90, 'end': 45},
+                       {'number': 3, 'start': 90, 'end': 45}][t_idx]
+                      )
+        # For the gap in second shading segment 
+        self.shading_segments_gap= [
+            {"number": 1, "start": 180, "end": 135},
+            {"number": 2, "start": 50, "end": 90},
+            {"number": 3, "start": 90, "end": 45},
+        ]
+
+        self.extcond_shading_gap = ExternalConditions(self.simtime,
+                                          self.airtemp,
+                                          self.windspeed,
+                                          self.wind_direction,
+                                          self.diffuse_horizontal_radiation,
+                                          self.direct_beam_radiation,
+                                          self.solar_reflectivity_of_ground,
+                                          self.latitude,
+                                          self.longitude,
+                                          self.timezone,
+                                          self.start_day,
+                                          self.end_day,
+                                          self.time_series_step,
+                                          self.january_first,
+                                          self.daylight_savings,
+                                          self.leap_day_included,
+                                          self.direct_beam_conversion_needed,
+                                          self.shading_segments_gap
+                                        )
+        
+        with self.assertRaises(SystemExit):
+            self.extcond_shading_gap.get_segment()
+            
+        # For the value of end > start  in second shading segment 
+        self.shading_segments_value= [
+            {"number": 1, "start": 180, "end": 135},
+            {"number": 2, "start": 135, "end": 140},
+            {"number": 3, "start": 90, "end": 45},
+        ]
+
+        self.extcond_shading_value = ExternalConditions(self.simtime,
+                                          self.airtemp,
+                                          self.windspeed,
+                                          self.wind_direction,
+                                          self.diffuse_horizontal_radiation,
+                                          self.direct_beam_radiation,
+                                          self.solar_reflectivity_of_ground,
+                                          self.latitude,
+                                          self.longitude,
+                                          self.timezone,
+                                          self.start_day,
+                                          self.end_day,
+                                          self.time_series_step,
+                                          self.january_first,
+                                          self.daylight_savings,
+                                          self.leap_day_included,
+                                          self.direct_beam_conversion_needed,
+                                          self.shading_segments_value
+                                        )
+        
+        with self.assertRaises(SystemExit):
+            self.extcond_shading_value.get_segment()
+            
+        
+        # Empty shading segment 
+        self.shading_segments_empty= []
+
+        self.extcond_shading_empty = ExternalConditions(self.simtime,
+                                          self.airtemp,
+                                          self.windspeed,
+                                          self.wind_direction,
+                                          self.diffuse_horizontal_radiation,
+                                          self.direct_beam_radiation,
+                                          self.solar_reflectivity_of_ground,
+                                          self.latitude,
+                                          self.longitude,
+                                          self.timezone,
+                                          self.start_day,
+                                          self.end_day,
+                                          self.time_series_step,
+                                          self.january_first,
+                                          self.daylight_savings,
+                                          self.leap_day_included,
+                                          self.direct_beam_conversion_needed,
+                                          self.shading_segments_empty
+                                        )
+        
+        with self.assertRaises(SystemExit):
+            self.extcond_shading_empty.get_segment()
+
+    def test_obstacle_shading_height(self):
+        
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond.obstacle_shading_height(Hkbase = 3,
+                                                           Hobst = 5,
+                                                           Lkobst = 1),
+                [2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0][t_idx])
+                
+                
+    def test_overhang_shading_height(self):
+        
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond.overhang_shading_height(Hk = 5, Hkbase = 1, Hovh = 3, Lkovh =2),
+                                 [3.0,3.0,3.0,3.0,3.0,3.0,3.0,3.0][t_idx])
+        
+         
+    def test_direct_shading_reduction_factor(self):
+        
+        # obstacle shading defined in segment and empty window shading 
+        base_height = 1
+        height =   1.25
+        width = 4
+        orientation =  90
+        window_shading =  []
+        
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                    self.assertEqual(self.extcond.direct_shading_reduction_factor(base_height, 
+                                                           height, 
+                                                           width, 
+                                                           orientation, 
+                                                           window_shading),
+                        [1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0][t_idx]
+                    )
+        
+        # With window shading
+        window_shading_val =  [{'type': 'overhang', 'depth': 0.5, 'distance': 0.5}, 
+                          {'type': 'sidefinleft', 'depth': 0.25, 'distance': 0.1}, 
+                          {'type': 'sidefinright', 'depth': 0.25, 'distance': 0.1}
+                          ]
+
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(self.extcond.direct_shading_reduction_factor(base_height, 
+                                                           height, 
+                                                           width, 
+                                                           orientation, 
+                                                           window_shading_val),
+                [0.3770427284642345,0.8459511394805453,0.9277529703796713,0.9638719003159654,
+                 0.9847006906032882,1.0,1.0,1.0][t_idx]
+                )
+          
+        #Test with no orientation and with window shading
+        self.simtime.reset()
+        orientation =  0
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(self.extcond.direct_shading_reduction_factor(base_height, 
+                                                           height, 
+                                                           width, 
+                                                           orientation, 
+                                                           window_shading_val),
+                [1.0,1.0,1.0,1.0,1.0,0.8889556103402059,0.8832329083939637,0.9201388647583034][t_idx]
+                )
+                
+        #Test with negative orientation and with window shading
+        self.simtime.reset()
+        orientation =  -180
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(self.extcond.direct_shading_reduction_factor(base_height, 
+                                                           height, 
+                                                           width, 
+                                                           orientation, 
+                                                           window_shading_val),
+                [1.0,1.0,1.0,1.0,1.0,0.8889556103402059,0.8832329083939637,0.9201388647583034][t_idx]
+                )
+    
+    def test_diffuse_shading_reduction_factor(self):
+        
+        #With window shading
+        diffuse_breakdown = {'sky': 12.0, 'circumsolar': 0.0, 'horiz': -2.0164780331874668, 'ground_refl': 2.4}
+        tilt = 90
+        height = 1.25
+        width = 4 
+        window_shading = [{'type': 'overhang', 'depth': 0.5, 'distance': 0.5},
+                          {'type': 'sidefinleft', 'depth': 0.25, 'distance': 0.1}, 
+                          {'type': 'sidefinright', 'depth': 0.25, 'distance': 0.1}]
+        
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                    self.assertEqual(self.extcond.diffuse_shading_reduction_factor(diffuse_breakdown,
+                                                                                   tilt,
+                                                                                   height,
+                                                                                   width,
+                                                                                   window_shading),
+                        [0.5905238865770632,0.5905238865770632, 0.5905238865770632, 0.5905238865770632,
+                         0.5905238865770632,0.5905238865770632,0.5905238865770632,0.5905238865770632][t_idx]
+                    )
+        #With no window shading
+        self.simtime.reset()
+        window_shading=[]
+        
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond.diffuse_shading_reduction_factor(diffuse_breakdown,
+                                                                                   tilt,
+                                                                                   height,
+                                                                                   width,
+                                                                                   window_shading),
+                        [1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0][t_idx]
+                    )
+    def test_shading_reduction_factor_direct_diffuse(self):
+    
+        # Test without window shading
+        base_height = 1
+        height =   1.25
+        width = 4
+        tilt = 0
+        orientation =  90
+        window_shading =  []
+    
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                    self.assertEqual(self.extcond.shading_reduction_factor_direct_diffuse(base_height, 
+                                                           height, 
+                                                           width, 
+                                                           tilt,
+                                                           orientation, 
+                                                           window_shading),
+                        [(1.0, 1.0),(1.0, 1.0),(1.0, 1.0),(1.0, 1.0),
+                         (0.0, 0.0),(1.0, 1.0),(1.0, 1.0),(1.0, 1.0)][t_idx]
+                    )
+        # Test window shading
+        window_shading_val =  [{'type': 'overhang', 'depth': 0.5, 'distance': 0.5}, 
+                          {'type': 'sidefinleft', 'depth': 0.25, 'distance': 0.1}, 
+                          {'type': 'sidefinright', 'depth': 0.25, 'distance': 0.1}
+                          ]
+        
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond.shading_reduction_factor_direct_diffuse(base_height, 
+                                                           height, 
+                                                           width, 
+                                                           tilt,
+                                                           orientation, 
+                                                           window_shading_val),
+                [(0.3770427284642345, 0.5905238865770632),(0.8459511394805453, 0.5905238865770632),
+                 (0.9277529703796713, 0.5905238865770632),(0.9638719003159654, 0.5905238865770632),
+                 (0.0, 0.0),(1.0, 0.5905238865770632),(1.0, 0.5905238865770632),(1.0, 0.5905238865770632)][t_idx]
+             )
+                
+        # Test with different combination of tilt , orientation with and without shading
+    
+        base_height = 1
+        height =   1.25
+        width = 4
+        tilt = 90
+        orientation = 180
+        window_shading =  []
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                    self.assertEqual(self.extcond.shading_reduction_factor_direct_diffuse(base_height, 
+                                                           height, 
+                                                           width, 
+                                                           tilt,
+                                                           orientation, 
+                                                           window_shading),
+                        [(1.0, 1.0),(1.0, 1.0),(1.0, 1.0),(1.0, 1.0),
+                         (0.0, 0.0),(1.0, 1.0),(1.0, 1.0000000000000004),(1.0, 1.0)][t_idx]
+                    )
+        
+        window_shading_val =  [{'type': 'overhang', 'depth': 0.5, 'distance': 0.5}, 
+                          {'type': 'sidefinleft', 'depth': 0.25, 'distance': 0.1}, 
+                          {'type': 'sidefinright', 'depth': 0.25, 'distance': 0.1}
+                          ]
+        
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond.shading_reduction_factor_direct_diffuse(base_height, 
+                                                           height, 
+                                                           width, 
+                                                           tilt,
+                                                           orientation, 
+                                                           window_shading_val),
+                        [(1.0, 0.5905238865770632),(1.0, 0.5905238865770631),(1.0, 0.5905238865770633),
+                         (1.0, 0.5905238865770632),(0.0, 0.0),(1.0, 0.5905238865770633),
+                         (1.0, 0.5905238865770636),(1.0, 0.5905238865770632)][t_idx]            
+                     )
+                
+        base_height = 1
+        height =   1.25
+        width = 4
+        tilt = 180
+        orientation = -180
+        window_shading =  []
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                    self.assertEqual(self.extcond.shading_reduction_factor_direct_diffuse(base_height, 
+                                                           height, 
+                                                           width, 
+                                                           tilt,
+                                                           orientation, 
+                                                           window_shading),
+                        [(1.0, 1.0),(1.0, 1.0),(1.0, 1.0),(1.0, 1.0),
+                         (0.0, 0.0),(1.0, 1.0),(1.0, 1.0),(1.0, 1.0)][t_idx]
+                    )
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond.shading_reduction_factor_direct_diffuse(base_height, 
+                                                           height, 
+                                                           width, 
+                                                           tilt,
+                                                           orientation, 
+                                                           window_shading_val),
+                        [(1.0, 0.5905238865770622),(1.0, 0.5905238865770616),(1.0, 0.5905238865770626),
+                         (1.0, 0.5905238865770619),(0.0, 0.0),(1.0, 0.5905238865770633),(1.0, 0.5905238865770632),
+                         (1.0, 0.5905238865770626)][t_idx]            
+                     )
