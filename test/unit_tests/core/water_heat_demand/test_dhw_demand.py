@@ -27,9 +27,8 @@ class TestDHWDemand(unittest.TestCase):
         self.simtime                = SimulationTime(0, 24, 1)
         coldwatertemps              = [2.0, 3.0 ,4.0,2.0, 3.0 ,4.0,2.0, 3.0 ,4.0,2.0, 3.0 ,4.0,2.0, 3.0 ,4.0,2.0, 3.0 ,4.0,2.0, 3.0 ,4.0,2.0, 3.0 ,4.0]
         self.coldwatersource        = ColdWaterSource(coldwatertemps, self.simtime, 0, 1)
-        self.mixershower            = MixerShower(6.5, self.coldwatersource)
         self.shower_dict            = {
-                                        'mixer':  {'type': 'MixerShower', 'flowrate': 8.0, 'ColdWaterSource': 'mains water'}, 
+                                        'mixer':  {'type': 'MixerShower', 'flowrate': 8.0, 'ColdWaterSource': 'mains water',  'WWHRS': 'Example_Inst_WWHRS'}, 
                                         'IES': {'type': 'InstantElecShower', 'rated_power': 9.0, 'ColdWaterSource': 'mains water', 'EnergySupply': 'mains elec'}
                                         }
         self.baths_dict             = {
@@ -52,7 +51,7 @@ class TestDHWDemand(unittest.TestCase):
         self.utilisation_factor     = 0.7        
         self.wwhrsb                 = WWHRS_InstantaneousSystemB(self.flow_rates, 
                                                                  self.efficiencies,
-                                                                 self.cold_water_sources, 
+                                                                 self.coldwatersource, 
                                                                  self.utilisation_factor)
         self.wwhrs                  = {'Example_Inst_WWHRS': self.wwhrsb}
         self.energy_supplies        = {
@@ -86,50 +85,54 @@ class TestDHWDemand(unittest.TestCase):
             for t_idx, _, _ in self.simtime:
                 with self.subTest(i=t_idx):
                     self.assertEqual(self.dhw_demand.hot_water_demand(t_idx,55.0),
-                                     [(0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                      (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                      (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                      (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                      (0.0, {}, 29.783791734078537, 0.0, 0.0, 0.0, 
-                                            [{'start': 4.1, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'IES', 'pipework_volume': 7.556577529434648}, 
-                                             {'start': 4.5, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'IES', 'pipework_volume': 7.556577529434648}], 
-                                            29.783791734078537),
-                                      (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                      (81.141483189812, {'41.0': {'warm_temp': 41.0, 'warm_vol': 100}, 
-                                            'temp_hot_water': {'warm_temp': 55.0, 'warm_vol': 81.141483189812}}, 
-                                            88.195822360114, 12.5, 1.0, 4.532666666666667, 
-                                            [{'start': 6, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'IES', 'pipework_volume': 7.556577529434648},
-                                            {'start': 6, 'temperature': 41.0, 'type': 'Bath', 'name': 'medium', 'warm_volume': 100, 'duration': 12.5,
+                                    [(0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
+                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
+                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
+                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
+                                     (0.0, {}, 29.783791734078537, 0.0, 0.0, 0.0,
+                                         [{'start': 4.1, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 
+                                           'name': 'IES', 'pipework_volume': 7.556577529434648},
+                                          {'start': 4.5, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 
+                                           'name': 'IES', 'pipework_volume': 7.556577529434648}], 29.783791734078537),
+                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
+                                     (81.141483189812, {'41.0': {'warm_temp': 41.0, 'warm_vol': 100},
+                                         'temp_hot_water': {'warm_temp': 55.0, 'warm_vol': 81.141483189812}}, 
+                                          88.195822360114, 12.5, 1.0, 4.532666666666667,
+                                          [{'start': 6, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 
+                                            'name': 'IES', 'pipework_volume': 7.556577529434648},
+                                           {'start': 6, 'temperature': 41.0, 'type': 'Bath',
+                                            'name': 'medium', 'warm_volume': 100, 'duration': 12.5,
                                             'pipework_volume': 7.556577529434648}], 14.610916699736642),
-                                      (56.036231981946216, {'41.0': {'warm_temp': 41.0, 'warm_vol': 56.0}, 
-                                            'temp_hot_water': {'warm_temp': 55.0, 'warm_vol': 56.036231981946216}},
-                                            40.92307692307692, 7.0, 2.0, 2.473208888888889, 
-                                            [{'start': 7, 'duration': 6, 'temperature': 41.0, 'type': 'Shower',
-                                            'name': 'mixer', 'warm_volume': 48.0, 'pipework_volume': 7.556577529434648},
-                                            {'start': 7, 'duration': 1, 'temperature': 41.0, 'type': 'Other', 'name': 'other', 
-                                            'warm_volume': 8.0, 'pipework_volume': 7.556577529434648}], 0.0),
-                                      (42.38010694119935, {'41.0': {'warm_temp': 41.0, 'warm_vol': 48.0}, 
-                                            'temp_hot_water': {'warm_temp': 55.0, 'warm_vol': 42.38010694119935}},
-                                             34.8235294117647, 6.0, 1.0, 2.0641066666666665, 
-                                             [{'start': 8, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'mixer', 
-                                            'warm_volume': 48.0, 'pipework_volume': 7.556577529434648},
-                                            {'start': 8, 'duration': 3, 'temperature': 41.0, 'type': 'Bath', 'name': 'mixer',
-                                            'pipework_volume': 7.556577529434648}], 0.0),
-                                      (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                      (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                      (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                      (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                      (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                      (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                      (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                      (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                      (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                      (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                      (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                      (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                      (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                      (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                      (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0)][t_idx])
+                                     (53.58989404060333, {'41.0': {'warm_temp': 41.0, 'warm_vol': 56.0}, 
+                                         'temp_hot_water': {'warm_temp': 55.0, 'warm_vol': 53.58989404060333}},
+                                         38.47673898173404, 7.0, 2.0, 2.325363096327197, 
+                                        [{'start': 7, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 
+                                          'name': 'mixer', 'warm_volume': 48.0, 'pipework_volume': 7.556577529434648}, 
+                                         {'start': 7, 'duration': 1, 'temperature': 41.0, 'type': 'Other', 
+                                          'name': 'other', 'warm_volume': 8.0, 'pipework_volume': 7.556577529434648}], 0.0),
+                                     (39.92207133670446, {'41.0': {'warm_temp': 41.0, 'warm_vol': 48.0}, 
+                                        'temp_hot_water': {'warm_temp': 55.0, 'warm_vol': 39.92207133670446}}, 32.365493807269814,
+                                         6.0, 1.0, 1.9184107029362394, 
+                                         [{'start': 8, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'mixer',
+                                            'warm_volume': 48.0, 'pipework_volume': 7.556577529434648}, 
+                                           {'start': 8, 'duration': 3, 'temperature': 41.0, 'type': 'Bath', 'name': 'mixer',
+                                             'pipework_volume': 7.556577529434648}], 0.0),
+                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
+                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
+                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
+                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
+                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
+                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
+                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
+                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
+                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
+                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
+                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
+                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
+                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
+                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
+                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0)][t_idx]
+                                     )
                     
     def test_calc_pipework_losses(self):
         for t_idx, _, _ in self.simtime:
