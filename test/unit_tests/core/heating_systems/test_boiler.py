@@ -645,13 +645,13 @@ class TestBoiler(unittest.TestCase):
                                 0.030120066786994828) 
         
     def test_location_adjustment(self):
-        
+        #Internal boiler settings
         self.assertAlmostEqual(self.boiler.location_adjustment(
                                                 temp_return_feed = 30,
                                                 standing_loss = 5,
-                                                temp_boiler_loc = 2.5),
-                              31.530735570835994)
-        
+                                                temp_boiler_loc = 20),
+                              76.72260667117162)
+        #External boiler settings
         self.boiler_dict_external = {"type": "Boiler",
                        "rated_power": 24.0,
                        "EnergySupply": "mains_gas",
