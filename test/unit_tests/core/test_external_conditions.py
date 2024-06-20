@@ -20,7 +20,6 @@ class TestExternalConditions(unittest.TestCase):
 
     def setUp(self):
         """ Create ExternalConditions object to be tested """
-        #self.simtime = SimulationTime(0, 8760, 744)
         self.simtime = SimulationTime(0, 8, 1)
 
         air_temp_day_Jan = [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 7.5,
@@ -109,10 +108,13 @@ class TestExternalConditions(unittest.TestCase):
         self.wind_direction.extend(wind_direction_day_Oct * 31)
         self.wind_direction.extend(wind_direction_day_Nov * 30)
         self.wind_direction.extend(wind_direction_day_Dec * 31)
-
-        diffuse_horizontal_radiation_Jan = [333, 610, 572, 420, 0, 10, 90, 275, 330, 400, 450,
-                                             333, 610, 572, 420, 0, 10, 90, 275, 330, 400, 450,
-                                             333, 610, 572, 420, 0, 10, 90, 275, 330, 400, 450, 470]
+        
+        # Test data for 8 hour timestep
+        self.diffuse_horizontal_radiation = [333, 610, 572, 420, 0, 10, 90, 275]
+        
+        # Test data for all year
+        diffuse_horizontal_radiation_Jan = [0,0,0,0,0,0,0,0,136,308,365,300,128,
+                                            0,0,0,0,0,0,0,0,0,0,0]
         diffuse_horizontal_radiation_Feb = [x - 1 for x in diffuse_horizontal_radiation_Jan]
         diffuse_horizontal_radiation_Mar = [x - 2 for x in diffuse_horizontal_radiation_Jan]
         diffuse_horizontal_radiation_Apr = [x - 3 for x in diffuse_horizontal_radiation_Jan]
@@ -125,25 +127,26 @@ class TestExternalConditions(unittest.TestCase):
         diffuse_horizontal_radiation_Nov = [x + 5 for x in diffuse_horizontal_radiation_Jan]
         diffuse_horizontal_radiation_Dec = [x - 0 for x in diffuse_horizontal_radiation_Jan]
         
-        self.diffuse_horizontal_radiation = []
-        self.diffuse_horizontal_radiation.extend(diffuse_horizontal_radiation_Jan * 31)
-        self.diffuse_horizontal_radiation.extend(diffuse_horizontal_radiation_Feb * 28)
-        self.diffuse_horizontal_radiation.extend(diffuse_horizontal_radiation_Mar * 31)
-        self.diffuse_horizontal_radiation.extend(diffuse_horizontal_radiation_Apr * 30)
-        self.diffuse_horizontal_radiation.extend(diffuse_horizontal_radiation_May * 31)
-        self.diffuse_horizontal_radiation.extend(diffuse_horizontal_radiation_Jun * 30)
-        self.diffuse_horizontal_radiation.extend(diffuse_horizontal_radiation_Jul * 31)
-        self.diffuse_horizontal_radiation.extend(diffuse_horizontal_radiation_Aug * 31)
-        self.diffuse_horizontal_radiation.extend(diffuse_horizontal_radiation_Sep * 30)
-        self.diffuse_horizontal_radiation.extend(diffuse_horizontal_radiation_Oct * 31)
-        self.diffuse_horizontal_radiation.extend(diffuse_horizontal_radiation_Nov * 30)
-        self.diffuse_horizontal_radiation.extend(diffuse_horizontal_radiation_Dec * 31)       
+        self.diffuse_horizontal_radiation_year = []
+        self.diffuse_horizontal_radiation_year.extend(diffuse_horizontal_radiation_Jan * 31)
+        self.diffuse_horizontal_radiation_year.extend(diffuse_horizontal_radiation_Feb * 28)
+        self.diffuse_horizontal_radiation_year.extend(diffuse_horizontal_radiation_Mar * 31)
+        self.diffuse_horizontal_radiation_year.extend(diffuse_horizontal_radiation_Apr * 30)
+        self.diffuse_horizontal_radiation_year.extend(diffuse_horizontal_radiation_May * 31)
+        self.diffuse_horizontal_radiation_year.extend(diffuse_horizontal_radiation_Jun * 30)
+        self.diffuse_horizontal_radiation_year.extend(diffuse_horizontal_radiation_Jul * 31)
+        self.diffuse_horizontal_radiation_year.extend(diffuse_horizontal_radiation_Aug * 31)
+        self.diffuse_horizontal_radiation_year.extend(diffuse_horizontal_radiation_Sep * 30)
+        self.diffuse_horizontal_radiation_year.extend(diffuse_horizontal_radiation_Oct * 31)
+        self.diffuse_horizontal_radiation_year.extend(diffuse_horizontal_radiation_Nov * 30)
+        self.diffuse_horizontal_radiation_year.extend(diffuse_horizontal_radiation_Dec * 31)       
         
+        # Test data for 8 hour timestep
+        self.direct_beam_radiation = [420, 750, 425, 500, 0, 40, 0, 388]
         
-        
-        direct_beam_radiation_Jan = [420, 750, 425, 500, 0, 40, 0, 388, 470, 590, 600,
-                                          420, 750, 425, 500, 0, 40, 0, 388, 470, 590, 600,
-                                          420, 750, 425, 500, 0, 40, 0, 388, 470, 590, 600, 650]
+        # Test data for all year
+        direct_beam_radiation_Jan = [0,0,0,0,0,0,0,0,54,113,148,149,
+                                    98,37,10,0,0,0,0,0,0,0,0,0]
         direct_beam_radiation_Feb = [x - 1 for x in direct_beam_radiation_Jan]
         direct_beam_radiation_Mar = [x - 2 for x in direct_beam_radiation_Jan]
         direct_beam_radiation_Apr = [x - 3 for x in direct_beam_radiation_Jan]
@@ -156,20 +159,19 @@ class TestExternalConditions(unittest.TestCase):
         direct_beam_radiation_Nov = [x + 5 for x in direct_beam_radiation_Jan]
         direct_beam_radiation_Dec = [x - 0 for x in direct_beam_radiation_Jan]
         
-        self.direct_beam_radiation = []
-        self.direct_beam_radiation.extend(direct_beam_radiation_Jan * 31)
-        self.direct_beam_radiation.extend(direct_beam_radiation_Feb * 28)
-        self.direct_beam_radiation.extend(direct_beam_radiation_Mar * 31)
-        self.direct_beam_radiation.extend(direct_beam_radiation_Apr * 30)
-        self.direct_beam_radiation.extend(direct_beam_radiation_May * 31)
-        self.direct_beam_radiation.extend(direct_beam_radiation_Jun * 30)
-        self.direct_beam_radiation.extend(direct_beam_radiation_Jul * 31)
-        self.direct_beam_radiation.extend(direct_beam_radiation_Aug * 31)
-        self.direct_beam_radiation.extend(direct_beam_radiation_Sep * 30)
-        self.direct_beam_radiation.extend(direct_beam_radiation_Oct * 31)
-        self.direct_beam_radiation.extend(direct_beam_radiation_Nov * 30)
-        self.direct_beam_radiation.extend(direct_beam_radiation_Dec * 31)
-        
+        self.direct_beam_radiation_year = []
+        self.direct_beam_radiation_year.extend(direct_beam_radiation_Jan * 31)
+        self.direct_beam_radiation_year.extend(direct_beam_radiation_Feb * 28)
+        self.direct_beam_radiation_year.extend(direct_beam_radiation_Mar * 31)
+        self.direct_beam_radiation_year.extend(direct_beam_radiation_Apr * 30)
+        self.direct_beam_radiation_year.extend(direct_beam_radiation_May * 31)
+        self.direct_beam_radiation_year.extend(direct_beam_radiation_Jun * 30)
+        self.direct_beam_radiation_year.extend(direct_beam_radiation_Jul * 31)
+        self.direct_beam_radiation_year.extend(direct_beam_radiation_Aug * 31)
+        self.direct_beam_radiation_year.extend(direct_beam_radiation_Sep * 30)
+        self.direct_beam_radiation_year.extend(direct_beam_radiation_Oct * 31)
+        self.direct_beam_radiation_year.extend(direct_beam_radiation_Nov * 30)
+        self.direct_beam_radiation_year.extend(direct_beam_radiation_Dec * 31)        
 
         self.solar_reflectivity_of_ground = [0.2] * 8760
 
@@ -1182,15 +1184,73 @@ class TestExternalConditions(unittest.TestCase):
             self.extcond_shading_empty.get_segment()
 
     def test_obstacle_shading_height(self):
-
+        
+        # Test for peak hours in Jan
+        self.simtime = SimulationTime(0, 8, 1)
+        self.direct_beam_radiation_peak_Jan = [54,113,148,149,98,37,10,0]  
+        self.diffuse_horizontal_radiation_Jan = [136,308,365,300,128,0,0,0]
+        self.solar_reflectivity_of_ground_Jan = [0.2] * 8
+        
+        self.extcond_Jan = ExternalConditions(self.simtime,
+                                          self.airtemp,
+                                          self.windspeed,
+                                          self.wind_direction,
+                                          self.diffuse_horizontal_radiation_Jan,
+                                          self.direct_beam_radiation_peak_Jan,
+                                          self.solar_reflectivity_of_ground_Jan,
+                                          self.latitude,
+                                          self.longitude,
+                                          self.timezone,
+                                          self.start_day,
+                                          self.end_day,
+                                          self.time_series_step,
+                                          self.january_first,
+                                          self.daylight_savings,
+                                          self.leap_day_included,
+                                          self.direct_beam_conversion_needed,
+                                          self.shading_segments
+                                        )
+              
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.assertEqual(self.extcond.obstacle_shading_height(Hkbase = 3,
+                self.assertEqual(self.extcond_Jan.obstacle_shading_height(Hkbase = 3,
                                                            Hobst = 5,
                                                            Lkobst = 1),
                 [2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0][t_idx])
 
+        # Test for peak hours in July
+        
+        self.direct_beam_radiation_peak_Jul = [70,71,39,51,44,26,108,141]  
+        self.diffuse_horizontal_radiation_Jul = [232,310,342,393,421,426,466,424,397]
+        self.solar_reflectivity_of_ground_Jul = [0.6] * 8
+        
+        self.extcond_Jul= ExternalConditions(self.simtime,
+                                          self.airtemp,
+                                          self.windspeed,
+                                          self.wind_direction,
+                                          self.diffuse_horizontal_radiation_Jul,
+                                          self.direct_beam_radiation_peak_Jul,
+                                          self.solar_reflectivity_of_ground_Jul,
+                                          self.latitude,
+                                          self.longitude,
+                                          self.timezone,
+                                          self.start_day,
+                                          self.end_day,
+                                          self.time_series_step,
+                                          self.january_first,
+                                          self.daylight_savings,
+                                          self.leap_day_included,
+                                          self.direct_beam_conversion_needed,
+                                          self.shading_segments
+                                        )
 
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond_Jul.obstacle_shading_height(Hkbase = 3,
+                                                           Hobst = 5,
+                                                           Lkobst = 1),
+                [2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0][t_idx])
                 
     def test_overhang_shading_height(self):
     
