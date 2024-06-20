@@ -40,6 +40,9 @@ class InstantElecHeater:
     def frac_convective(self):
         return self.__frac_convective
 
+    def energy_output_min(self):
+        return 0.0
+
     def demand_energy(self, energy_demand):
         """ Demand energy (in kWh) from the heater """
 

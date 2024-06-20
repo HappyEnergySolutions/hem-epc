@@ -533,6 +533,25 @@ class Emitters:
         ''' Return the data dictionary containing detailed emitter results'''
         return self.__emitters_detailed_results 
 
+    def energy_output_min(self):
+        """ Calculate minimum possible energy output """
+        timestep = self.__simtime.timestep()
+        temp_rm_prev = self.__zone.temp_internal_air()
+
+        temp_emitter, _ = self.temp_emitter(
+            0.0,
+            timestep,
+            self.__temp_emitter_prev,
+            temp_rm_prev,
+            0.0, # No energy input to emitters from heat source
+            )
+        temp_emitter = max(temp_emitter, temp_rm_prev)
+
+        # Calculate emitter output achieved at end of timestep.
+        energy_released_from_emitters \
+            = self.__thermal_mass * (self.__temp_emitter_prev - temp_emitter)
+        return energy_released_from_emitters
+
 
 class Ecodesign_control_class(Enum):
     # on/off room thermostat

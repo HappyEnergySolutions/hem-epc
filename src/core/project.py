@@ -775,22 +775,34 @@ class Project:
             # Record which heating and cooling system this zone is heated/cooled by (if applicable)
             if 'SpaceHeatSystem' in data:
                 # Check that no heating system has been assigned to more than one zone
-                # TODO Adapt this check to work for multiple systems per zone
-                if data['SpaceHeatSystem'] in self.__heat_system_name_for_zone.values():
-                    sys.exit('Invalid input: SpaceHeatSystem (' + data['SpaceHeatSystem'] 
-                           + ') has been assigned to more than one Zone')
+                # Each zone has a list of heating systems associated with it. This
+                # compares the list for the zone currently being processed with the
+                # lists for zones that have already been processed.
+                if not isinstance(data['SpaceHeatSystem'], list):
+                    data['SpaceHeatSystem'] = [data['SpaceHeatSystem']]
+                for zone_h_name in self.__heat_system_name_for_zone.values():
+                    h_overassigned = set(data['SpaceHeatSystem']).intersection(zone_h_name)
+                    if h_overassigned:
+                        sys.exit('Invalid input: SpaceHeatSystem (' + str(h_overassigned)
+                                + ') has been assigned to more than one Zone')
                 self.__heat_system_name_for_zone[name] = data['SpaceHeatSystem']
             else:
-                self.__heat_system_name_for_zone[name] = None
+                self.__heat_system_name_for_zone[name] = [None]
             if 'SpaceCoolSystem' in data:
                 # Check that no cooling system has been assigned to more than one zone
-                # TODO Adapt this check to work for multiple systems per zone
-                if data['SpaceCoolSystem'] in self.__cool_system_name_for_zone.values():
-                    sys.exit('Invalid input: SpaceCoolSystem (' + data['SpaceCoolSystem'] 
-                           + ') has been assigned to more than one Zone')
+                # Each zone has a list of cooling systems associated with it. This
+                # compares the list for the zone currently being processed with the
+                # lists for zones that have already been processed.
+                if not isinstance(data['SpaceCoolSystem'], list):
+                    data['SpaceCoolSystem'] = [data['SpaceCoolSystem']]
+                for zone_c_name in self.__cool_system_name_for_zone.values():
+                    c_overassigned = set(data['SpaceCoolSystem']).intersection(zone_c_name)
+                    if c_overassigned:
+                        sys.exit('Invalid input: SpaceCoolSystem (' + str(c_overassigned)
+                                + ') has been assigned to more than one Zone')
                 self.__cool_system_name_for_zone[name] = data['SpaceCoolSystem']
             else:
-                self.__cool_system_name_for_zone[name] = None
+                self.__cool_system_name_for_zone[name] = [None]
 
             # Read in building elements and add to list
             building_elements = []
@@ -1422,14 +1434,18 @@ class Project:
         if 'SpaceHeatSystem' in proj_dict:
             for name, data in proj_dict['SpaceHeatSystem'].items():
                 # Only initialise systems that are actually used
-                # TODO Adapt check to work with multiple systems per zone
-                if name not in self.__heat_system_name_for_zone.values():
-                    # TODO Add warning message here. Not adding now because it may break web interface
-                    pass
-                else:
+                h_found = False
+                for zone_h_names in self.__heat_system_name_for_zone.values():
+                    if name in zone_h_names:
+                        h_found = True
+                        break
+                if h_found:
                     self.__space_heat_systems[name], \
                         self.__energy_supply_conn_name_for_space_heat_system[name] \
                         = dict_to_space_heat_system(name, data)
+                else:
+                    print('Warning: SpaceHeatSystem "' + str(name)
+                         + '" has been defined but is not assigned to any Zone')
 
         def dict_to_space_cool_system(name, data):
             if 'Control' in data.keys():
@@ -1465,13 +1481,18 @@ class Project:
         if 'SpaceCoolSystem' in proj_dict:
             for name, data in proj_dict['SpaceCoolSystem'].items():
                 # Only initialise systems that are actually used
-                if name not in self.__cool_system_name_for_zone.values():
-                    # TODO Add warning message here. Not adding now because it may break web interface
-                    pass
-                else:
+                c_found = False
+                for zone_c_names in self.__cool_system_name_for_zone.values():
+                    if name in zone_c_names:
+                        c_found = True
+                        break
+                if c_found:
                     self.__space_cool_systems[name], \
                         self.__energy_supply_conn_name_for_space_cool_system[name] \
                         = dict_to_space_cool_system(name, data)
+                else:
+                    print('Warning: SpaceCoolSystem "' + str(name)
+                         + '" has been defined but is not assigned to any Zone')
 
         def dict_to_on_site_generation(name, data):
             """ Parse dictionary of on site generation data and
@@ -1541,11 +1562,10 @@ class Project:
         return self.__total_floor_area
 
     def __total_volume_heated_by_system(self, heat_system_name):
-        # TODO Adapt if condition to work with multiple systems per zone
         return sum(
             zone.volume()
             for z_name, zone in self.__zones.items()
-            if self.__heat_system_name_for_zone[z_name] == heat_system_name
+            if heat_system_name in self.__heat_system_name_for_zone[z_name]
             )
 
     def calc_HTC_HLP(self):
@@ -1760,20 +1780,19 @@ class Project:
 
     def __get_heat_cool_systems_for_zone(self, z_name):
         """ Look up relevant heating and cooling systems for the specified zone """
-        # TODO For now, the existing single system inputs are each added to a
-        #      list. This will eventually need to handle a list being specified
-        #      in the inputs.
-        h_name_list = [self.__heat_system_name_for_zone[z_name]]
-        c_name_list = [self.__cool_system_name_for_zone[z_name]]
-
         temp_setpnt_heat_system, temp_setpnt_cool_system, \
             frac_convective_heat_system, frac_convective_cool_system \
-            = self.__get_setpoints_and_convective_fractions(h_name_list, c_name_list)
+            = self.__get_setpoints_and_convective_fractions(
+                self.__heat_system_name_for_zone[z_name],
+                self.__cool_system_name_for_zone[z_name],
+                )
 
         # Sort heating and cooling systems by setpoint (highest first for
         # heating, lowest first for cooling)
-        # TODO In the event of two systems having the same setpoint, make
-        #      sure the one listed first by the user takes priority
+        # Note: In the event of two systems having the same setpoint, the one
+        #       listed first by the user takes priority. According to the Python
+        #       documentation, "sorts are guaranteed to be stable", so this is
+        #       the standard behaviour anyway.
         h_name_list_sorted \
             = sorted(temp_setpnt_heat_system, key=lambda x: temp_setpnt_heat_system[x], reverse=True)
         c_name_list_sorted \
@@ -1852,6 +1871,40 @@ class Project:
                                                     )
         air_changes_per_hour = incoming_air_flow / self.__total_volume
         return air_changes_per_hour
+
+    def __heat_cool_system_output_min(
+            self,
+            h_name_list_sorted_zone,
+            c_name_list_sorted_zone,
+            frac_convective_heat_zone_system,
+            frac_convective_cool_zone_system,
+            z_name,
+            ):
+        """ Get minimum output for each heating/cooling system in the specified zone """
+        h_output_min = {
+            h_name:self.__space_heat_systems[h_name].energy_output_min()
+            for h_name in h_name_list_sorted_zone[z_name]
+            if h_name is not None
+            }
+        c_output_min = {
+            c_name:self.__space_cool_systems[c_name].energy_output_min()
+            for c_name in c_name_list_sorted_zone[z_name]
+            if c_name is not None
+            }
+        hc_output_min = {**h_output_min, **c_output_min, None: 0.0}
+        frac_convective_system = {
+            **frac_convective_heat_zone_system[z_name],
+            **frac_convective_cool_zone_system[z_name],
+            }
+        hc_output_convective = {
+            hc_name:hc_output_min[hc_name] * frac_convective_system[hc_name]
+            for hc_name in h_name_list_sorted_zone[z_name] + c_name_list_sorted_zone[z_name]
+            }
+        hc_output_radiative = {
+            hc_name:hc_output_min[hc_name] - hc_output_convective[hc_name]
+            for hc_name in h_name_list_sorted_zone[z_name] + c_name_list_sorted_zone[z_name]
+            }
+        return hc_output_convective, hc_output_radiative, hc_output_min
 
     def __calc_space_heating(self, delta_t_h: float, gains_internal_dhw: float):
         """ Calculate space heating demand, heating system output and temperatures
@@ -2017,15 +2070,15 @@ class Project:
             # Check for name clash between heating and cooling systems
             if set(h_name_list_sorted_zone[z_name]).intersection(c_name_list_sorted_zone[z_name]):
                 sys.exit('All heating and cooling systems must have unique names')
-            # TODO Populate the lists below with minimum output of each heating and cooling system
-            hc_output_convective = {
-                hc_name: 0.0
-                for hc_name in h_name_list_sorted_zone[z_name] + c_name_list_sorted_zone[z_name]
-                }
-            hc_output_radiative = {
-                hc_name: 0.0
-                for hc_name in h_name_list_sorted_zone[z_name] + c_name_list_sorted_zone[z_name]
-                }
+            # Initialise system outputs to minimum output for each heating and cooling system
+            hc_output_convective, hc_output_radiative, hc_output_min \
+                = self.__heat_cool_system_output_min(
+                    h_name_list_sorted_zone,
+                    c_name_list_sorted_zone,
+                    frac_convective_heat_zone_system,
+                    frac_convective_cool_zone_system,
+                    z_name,
+                    )
 
             space_heat_demand_zone_system \
                 = {h_name: 0.0 for h_name in h_name_list_sorted_zone[z_name]}
@@ -2052,8 +2105,6 @@ class Project:
                 # output from systems (either output already calculated for
                 # higher-priority systems, or min output of current or
                 # lower-priority systems).
-                # TODO This doesn't yet handle minimum output from current or
-                #      lower-priority systems
                 gains_heat_cool_convective, gains_heat_cool_radiative \
                     = self.__gains_heat_cool(delta_t_h, hc_output_convective, hc_output_radiative)
                 if gains_heat_cool_convective == 0.0 and gains_heat_cool_radiative == 0.0:
@@ -2078,6 +2129,17 @@ class Project:
                             gains_heat_cool_radiative = gains_heat_cool_radiative,
                             ach_cooling = ach_cooling,
                             )
+                    # Space heating/cooling demand calculated above already assumes
+                    # minimum output from all systems, so we need to add this on
+                    # for the current system. If minimum output is enough to meet
+                    # demand, then demand calculated above will be zero. This is
+                    # okay because calling the demand_energy function for the
+                    # heating/cooling system later with an input of zero will still
+                    # result in the minimum output being provided.
+                    if space_heat_demand_zone_system[h_name] > 0.0:
+                        space_heat_demand_zone_system[h_name] += hc_output_min[h_name]
+                    elif space_cool_demand_zone_system[c_name] < 0.0:
+                        space_cool_demand_zone_system[c_name] += hc_output_min[c_name]
 
                 # If any heating systems potentially require overventilation,
                 # calculate running time and throughput factor for current service
@@ -2090,6 +2152,9 @@ class Project:
                 #      none of these have been implemented yet. Calculations
                 #      using throughput factor have been removed to simplify
                 #      ventilation calculations
+                # TODO Note that the commented-out code below has not been
+                #      updated to account for minimum output in the case of
+                #      multiple heating/cooling systems.
                 '''
                 if h_name in self.__heat_system_names_requiring_overvent:
                     time_running_space, throughput_factor_zone \
@@ -2473,13 +2538,15 @@ class Project:
             for hb_name in heat_balance_all_dict.keys():
                 heat_balance_all_dict[hb_name][z_name] = {}
 
-        for z_name, h_name in self.__heat_system_name_for_zone.items():
-            space_heat_demand_system_dict[h_name] = []
-            space_heat_provided_dict[h_name] = []
+        for z_name, z_h_names in self.__heat_system_name_for_zone.items():
+            for h_name in z_h_names:
+                space_heat_demand_system_dict[h_name] = []
+                space_heat_provided_dict[h_name] = []
 
-        for z_name, c_name in self.__cool_system_name_for_zone.items():
-            space_cool_demand_system_dict[c_name] = []
-            space_cool_provided_dict[c_name] = []
+        for z_name, z_c_names in self.__cool_system_name_for_zone.items():
+            for c_name in z_c_names:
+                space_cool_demand_system_dict[c_name] = []
+                space_cool_provided_dict[c_name] = []
 
         hot_water_demand_dict['demand'] = []
         hot_water_energy_demand_dict['energy_demand'] = []
