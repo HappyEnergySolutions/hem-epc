@@ -1966,8 +1966,6 @@ class Project:
         operative_temp = {}
         space_heat_demand_zone = {}
         space_cool_demand_zone = {}
-        space_heat_demand_system = {}
-        space_cool_demand_system = {}
         space_heat_provided_system = {}
         space_cool_provided_system = {}
         heat_balance_dict = {}
@@ -2344,23 +2342,18 @@ class Project:
             operative_temp[z_name] = zone.temp_operative()
 
             for h_name in h_name_list_sorted_zone[z_name]:
-                if h_name not in space_heat_demand_system.keys():
-                    space_heat_demand_system[h_name] = 0.0
+                if h_name not in space_heat_provided_system.keys():
                     space_heat_provided_system[h_name] = 0.0
-                space_heat_demand_system[h_name] += space_heat_demand_zone_system[h_name]
                 space_heat_provided_system[h_name] += space_heat_provided_zone_system[h_name]
             for c_name in c_name_list_sorted_zone[z_name]:
-                if c_name not in space_cool_demand_system.keys():
-                    space_cool_demand_system[c_name] = 0.0
+                if c_name not in space_cool_provided_system.keys():
                     space_cool_provided_system[c_name] = 0.0
-                space_cool_demand_system[c_name] += space_cool_demand_zone_system[c_name]
                 space_cool_provided_system[c_name] += space_cool_provided_zone_system[c_name]
 
         return \
             gains_internal_zone, gains_solar_zone, \
             operative_temp, internal_air_temp, \
             space_heat_demand_zone, space_cool_demand_zone, \
-            space_heat_demand_system, space_cool_demand_system, \
             space_heat_provided_system, space_cool_provided_system, \
             internal_gains_ductwork, heat_balance_dict
 
@@ -2506,8 +2499,6 @@ class Project:
         internal_air_temp_dict = {}
         space_heat_demand_dict = {}
         space_cool_demand_dict = {}
-        space_heat_demand_system_dict = {}
-        space_cool_demand_system_dict = {}
         space_heat_provided_dict = {}
         space_cool_provided_dict = {}
         zone_list = []
@@ -2540,12 +2531,10 @@ class Project:
 
         for z_name, z_h_names in self.__heat_system_name_for_zone.items():
             for h_name in z_h_names:
-                space_heat_demand_system_dict[h_name] = []
                 space_heat_provided_dict[h_name] = []
 
         for z_name, z_c_names in self.__cool_system_name_for_zone.items():
             for c_name in z_c_names:
-                space_cool_demand_system_dict[c_name] = []
                 space_cool_provided_dict[c_name] = []
 
         hot_water_demand_dict['demand'] = []
@@ -2641,7 +2630,6 @@ class Project:
             gains_internal_zone, gains_solar_zone, \
                 operative_temp, internal_air_temp, \
                 space_heat_demand_zone, space_cool_demand_zone, \
-                space_heat_demand_system, space_cool_demand_system, \
                 space_heat_provided, space_cool_provided, \
                 ductwork_gains, heat_balance_dict \
                 = self.__calc_space_heating(delta_t_h, gains_internal_dhw)
@@ -2668,12 +2656,6 @@ class Project:
 
             for z_name, demand in space_cool_demand_zone.items():
                 space_cool_demand_dict[z_name].append(demand)
-
-            for h_name, demand in space_heat_demand_system.items():
-                space_heat_demand_system_dict[h_name].append(demand)
-
-            for c_name, demand in space_cool_demand_system.items():
-                space_cool_demand_system_dict[c_name].append(demand)
 
             for h_name, output in space_heat_provided.items():
                 space_heat_provided_dict[h_name].append(output)
@@ -2716,9 +2698,7 @@ class Project:
             'space cool demand': space_cool_demand_dict,
             }
         hc_system_dict = {
-            'Heating system': space_heat_demand_system_dict,
             'Heating system output': space_heat_provided_dict,
-            'Cooling system': space_cool_demand_system_dict,            
             'Cooling system output': space_cool_provided_dict,
             }
         hot_water_dict = {

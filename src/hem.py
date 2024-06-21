@@ -510,10 +510,7 @@ def write_core_output_file(
         for system in reorganized_dict:
             if system is not None:         
                 for hc_name in reorganized_dict[system].keys():
-                    if hc_name == 'Heating system' or hc_name =='Cooling system':
-                        alternate_name = 'energy demand'
-                        hc_system = system + ': ' + alternate_name
-                    elif hc_name == 'Heating system output' or hc_name =='Cooling system output':
+                    if hc_name == 'Heating system output' or hc_name =='Cooling system output':
                         alternate_name = 'energy output'
                         hc_system = system + ': ' + alternate_name
                     else:
@@ -522,10 +519,7 @@ def write_core_output_file(
                     units_row.append('[kWh]')  
             else:
                 for hc_name in reorganized_dict[system].keys():
-                    if hc_name == 'Heating system' or hc_name =='Cooling system':
-                        alternate_name = 'energy demand'
-                        hc_system = 'None' + ': ' + alternate_name
-                    elif hc_name == 'Heating system output' or hc_name =='Cooling system output':
+                    if hc_name == 'Heating system output' or hc_name =='Cooling system output':
                         alternate_name = 'energy output'
                         hc_system = 'None' + ': ' + alternate_name
                     else:
