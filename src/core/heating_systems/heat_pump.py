@@ -1209,7 +1209,7 @@ class HeatPump:
             - SinkType -- string specifying heat distribution type, one of:
                 - "Air"
                 - "Water"
-                - "Glycol"
+                - "Glycol25" (mix of 25% glycol and 75% water)
             - BackupCtrlType -- string specifying control arrangement for backup
                                 heater, one of:
                 - "None" -- backup heater disabled or not present
