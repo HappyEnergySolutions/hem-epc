@@ -845,6 +845,7 @@ class TestSinkType(unittest.TestCase):
         for strval, result in [
             ['Air', SinkType.AIR],
             ['Water', SinkType.WATER],
+            ['Glycol25', SinkType.GLYCOL25]
             ]:
             self.assertEqual(
                 SinkType.from_string(strval),
