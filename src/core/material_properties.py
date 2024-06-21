@@ -70,7 +70,12 @@ class MaterialProperties:
 # Define materials
 WATER = MaterialProperties(density=1.0, specific_heat_capacity=4184)
 # TODO Check the figures above. Use more precise ones?
-# density of a fluid mixture between 25% glycol (volume) and 75% water (volume) at 20C and 
-# specific heat capacity in J / (kg * K)
-GLYCOL = MaterialProperties(density=1.0, specific_heat_capacity=3757)
+
+# Density of a fluid mixture between 25% glycol (volume) and 75% water (volume) at 20C and 
+# specific heat capacity in J / (kg * K). The following report suggests (on pages 14-15)
+# that this mix would be likely to give antifreeze protection to -10 Celsius for either
+# ethylene glycol or propylene glycol:
+# https://assets.publishing.service.gov.uk/media/5a8204a3e5274a2e8ab57110/DECC_RHPP_160404_Note_on_bias_errors_v9.pdf
+GLYCOL25 = MaterialProperties(density=1.0, specific_heat_capacity=3757)
+
 AIR = MaterialProperties(density=0.001204, specific_heat_capacity=1006.0)

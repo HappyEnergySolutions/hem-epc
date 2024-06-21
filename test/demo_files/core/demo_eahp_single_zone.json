@@ -90,7 +90,7 @@
 					"insulation_thermal_conductivity": 0.035,
 					"insulation_thickness_mm": 35,
 					"surface_reflectivity": false,
-					"pipe_contents": "glycol"
+					"pipe_contents": "glycol25"
 				},
 				{
 					"location": "external",
@@ -100,7 +100,7 @@
 					"insulation_thermal_conductivity": 0.035,
 					"insulation_thickness_mm": 38,
 					"surface_reflectivity": false,
-					"pipe_contents": "glycol"
+					"pipe_contents": "glycol25"
 				}
 			]
 		}
@@ -161,7 +161,7 @@
 			"type": "HeatPump",
 			"EnergySupply": "mains elec",
 			"source_type": "ExhaustAirMEV",
-			"sink_type": "Water",
+			"sink_type": "Glycol25",
 			"backup_ctrl_type": "TopUp",
 			"time_delay_backup": 1.0,
 			"modulating_control": true,

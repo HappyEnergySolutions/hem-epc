@@ -20,7 +20,6 @@ from numpy.polynomial.polynomial import polyfit
 from core.units import Celcius2Kelvin, Kelvin2Celcius, hours_per_day
 from core.heating_systems.boiler import BoilerServiceSpace, BoilerServiceWaterRegular
 from core.schedule import expand_schedule
-from core.material_properties import GLYCOL
 
 # Constants
 N_EXER = 3.0
@@ -113,7 +112,7 @@ class SourceType(Enum):
 class SinkType(Enum):
     AIR = auto()
     WATER = auto()
-    GLYCOL = auto()
+    GLYCOL25 = auto()
 
     @classmethod
     def from_string(cls, strval):
@@ -121,8 +120,8 @@ class SinkType(Enum):
             return cls.AIR
         elif strval == 'Water':
             return cls.WATER
-        elif strval == 'Glycol':
-            return cls.GLYCOL
+        elif strval == 'Glycol25':
+            return cls.GLYCOL25
         else:
             sys.exit('SinkType (' + str(strval) + ') not valid.')
             # TODO Exit just the current case instead of whole program entirely?
@@ -949,7 +948,7 @@ class HeatPumpServiceSpace(HeatPumpService):
     __TIME_CONSTANT_SPACE = {
         SinkType.WATER: 1370,
         SinkType.AIR: 120,
-        SinkType.GLYCOL: 1370,
+        SinkType.GLYCOL25: 1370,
         }
 
     def __init__(
@@ -1072,8 +1071,6 @@ class HeatPumpServiceSpace(HeatPumpService):
         if SourceType.source_fluid_is_air(self._HeatPumpService__hp._HeatPump__source_type):
             temp_diff_evaporator = 15.0
         elif SourceType.source_fluid_is_water(self._HeatPumpService__hp._HeatPump__source_type):
-            temp_diff_evaporator = 10.0
-        elif SourceType.source_fluid_is_glycol(self._HeatPumpService__hp._HeatPump__source_type):
             temp_diff_evaporator = 10.0
         else:
             sys.exit('SourceType not recognised')
@@ -1375,10 +1372,7 @@ class HeatPump:
             if self.__sink_type == SinkType.AIR:
                 self.__temp_min_modulation_rate_low = 20.0
                 self.__min_modulation_rate_low = float(hp_dict['min_modulation_rate_20'])
-            elif self.__sink_type == SinkType.WATER:
-                self.__temp_min_modulation_rate_low = 35.0
-                self.__min_modulation_rate_low = float(hp_dict['min_modulation_rate_35'])
-            elif self.__sink_type == SinkType.GLYCOL:
+            elif self.__sink_type in (SinkType.WATER, SinkType.GLYCOL25):
                 self.__temp_min_modulation_rate_low = 35.0
                 self.__min_modulation_rate_low = float(hp_dict['min_modulation_rate_35'])
             else:
@@ -1803,7 +1797,7 @@ class HeatPump:
         temp_source = self.__get_temp_source()
         below_min_ext_temp = temp_source <= self.__temp_lower_op_limit
 
-        if self.__sink_type == SinkType.WATER or self.__sink_type == SinkType.GLYCOL:
+        if self.__sink_type == SinkType.WATER or self.__sink_type == SinkType.GLYCOL25:
             above_temp_return_feed_max = temp_return_feed > self.__temp_return_feed_max
         elif self.__sink_type == SinkType.AIR:
             above_temp_return_feed_max = False
