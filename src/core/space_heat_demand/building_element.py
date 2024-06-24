@@ -224,7 +224,7 @@ class HeatTransferThrough:
 
 class HeatTransferThrough2Nodes(HeatTransferThrough):
     def __init__(self,r_c):
-        super().__init__(r_c,None)
+        super().__init__(r_c,0)
         # Calculate node conductances (h_pli) and node heat capacities (k_pli)
         # according to BS EN ISO 52016-1:2017, section 6.5.7.4
         self.init_h_pli(r_c)
@@ -306,7 +306,7 @@ class HeatTransferThrough3Plus2Nodes(HeatTransferThrough):
             # TODO Exit just the current case instead of whole program entirely?
 
 class HeatTransferOtherSide:
-    def __init__(self,f_sky):
+    def __init__(self,f_sky=0):
         """
         f_sky -- view factor to the sky (see BS EN ISO 52016-1:2017, section 6.5.13.3)
         """
@@ -350,9 +350,7 @@ class HeatTransferOtherSideGround(HeatTransferOtherSide):
            20.46767703, 20.46860812, 20.43505593, 20.22266322, 19.82726777, 19.45430847,
            ]
 
-    def __init__(self,f_sky,r_vi,d_we,thermal_conductivity,r_si,r_f,floor_type,periodic_penetration_depth,total_area,perimeter,u_value,psi_wall_floor_junc,h_upper,z_b,h_w,u_w,u_f_s,area_per_perimeter_vent,r_f_ins,shield_fact_location,edge_insulation,r_w_b):
-        super().__init__(f_sky)
-
+    def __init__(self,r_vi,d_we,thermal_conductivity,r_si,r_f,floor_type,periodic_penetration_depth,total_area,perimeter,u_value,psi_wall_floor_junc,h_upper,z_b,h_w,u_w,u_f_s,area_per_perimeter_vent,r_f_ins,shield_fact_location,edge_insulation,r_w_b):
         self.__temp_int_annual = average_monthly_to_annual(self.__TEMP_INT_MONTHLY)
 
         def total_equiv_thickness():
@@ -714,8 +712,7 @@ class HeatTransferOtherSideConditionedSpace(HeatTransferOtherSide):
 
 
 class HeatTransferOtherSideUnconditionedSpace(HeatTransferOtherSide):
-    def __init__(self,f_sky,r_u):
-        super().__init__(f_sky)
+    def __init__(self,r_u):
         self.__r_u = r_u
 
     def h_ce(self):
@@ -743,7 +740,8 @@ class HeatTransferOtherSideUnconditionedSpace(HeatTransferOtherSide):
 
 
 class HeatTransferOtherSideOutside(HeatTransferOtherSide):
-    pass
+    def __init__(self,f_sky):
+        super().__init__(f_sky=f_sky)
 
 class SolarRadiationInteraction:
     def __init__(self, pitch, orientation, shading, base_height, projected_height, width, a_sol):
@@ -942,7 +940,6 @@ class BuildingElementOpaque(BuildingElement,HeatTransferInternalCommon,HeatTrans
         # Initialise the base BuildingElement class
         super().__init__(ext_cond, self.__area, internal_pitch)
         HeatTransferThrough5Nodes.__init__(self,r_c,mass_distribution_class,k_m)
-        HeatTransferOtherSideOutside.__init__(self,f_sky=f_sky)
         # shading is None because the model ignores nearby shading on opaque elements
         SolarRadiationInteractionAbsorbed.__init__(self,pitch=pitch,orientation=orientation,shading=None,base_height=base_height,projected_height=projected_height(pitch, height),width=width,a_sol=a_sol)
 
@@ -998,7 +995,6 @@ class BuildingElementAdjacentZTC(BuildingElement,HeatTransferInternalCommon,Heat
         # Initialise the base BuildingElement class
         super().__init__(ext_cond, self.__area, pitch)
         HeatTransferThrough5Nodes.__init__(self,r_c,mass_distribution_class,k_m)
-        HeatTransferOtherSideConditionedSpace.__init__(self, f_sky=0)
         # Solar absorption coefficient at the external surface is zero
         SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, shading=None, base_height=0, projected_height=0, width=0, a_sol=0)
 
@@ -1063,7 +1059,7 @@ class BuildingElementAdjacentZTU_Simple(BuildingElement,HeatTransferInternalComm
         # Initialise the base BuildingElement class
         super().__init__(ext_cond, area, pitch)
         HeatTransferThrough5Nodes.__init__(self,r_c,mass_distribution_class,k_m)
-        HeatTransferOtherSideUnconditionedSpace.__init__(self,f_sky=0,r_u=r_u)
+        HeatTransferOtherSideUnconditionedSpace.__init__(self,r_u=r_u)
         # Solar absorption coefficient at the external surface is zero
         SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, shading=None, base_height=0, projected_height=0, width=0, a_sol=0)
 
@@ -1202,7 +1198,7 @@ class BuildingElementGround(BuildingElement,HeatTransferInternalCommon,HeatTrans
         # Initialise the base BuildingElement class
         super().__init__(ext_cond, self.__area, pitch)
         HeatTransferThrough3Plus2Nodes.__init__(self,r_f,r_gr,mass_distribution_class,k_gr,k_m)
-        HeatTransferOtherSideGround.__init__(self,f_sky=0,r_vi=r_vi,d_we=d_we,thermal_conductivity=thermal_conductivity,r_si=r_si,r_f=r_f,floor_type=floor_type,periodic_penetration_depth=periodic_penetration_depth,total_area=total_area,perimeter=perimeter,u_value=u_value,psi_wall_floor_junc=psi_wall_floor_junc,h_upper=h_upper,z_b=z_b,h_w=h_w,u_w=u_w,u_f_s=u_f_s,area_per_perimeter_vent=area_per_perimeter_vent,r_f_ins=r_f_ins,shield_fact_location=shield_fact_location,edge_insulation=edge_insulation,r_w_b=r_w_b)
+        HeatTransferOtherSideGround.__init__(self,r_vi=r_vi,d_we=d_we,thermal_conductivity=thermal_conductivity,r_si=r_si,r_f=r_f,floor_type=floor_type,periodic_penetration_depth=periodic_penetration_depth,total_area=total_area,perimeter=perimeter,u_value=u_value,psi_wall_floor_junc=psi_wall_floor_junc,h_upper=h_upper,z_b=z_b,h_w=h_w,u_w=u_w,u_f_s=u_f_s,area_per_perimeter_vent=area_per_perimeter_vent,r_f_ins=r_f_ins,shield_fact_location=shield_fact_location,edge_insulation=edge_insulation,r_w_b=r_w_b)
         SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, shading=None, base_height=0, projected_height=0, width=0,a_sol=0)
 
 
