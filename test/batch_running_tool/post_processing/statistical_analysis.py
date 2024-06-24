@@ -162,7 +162,7 @@ def variables_for_analysis(folderpath, config_filepath):
 
     else:
         annual_vars = ["space heat demand Total", "DHW: demand energy (including distribution pipework losses)",
-                       "mains elec: Ventilation system",
+                       "Ventilation Systems",
                        "Lighting Energy Use", "Pumps and Fans Energy Use", "PV Generation"]
         month_vars = ["internal air temp Average"]
         week_vars = ["operative temp Average", "internal air temp Average", "Space Heat Output",

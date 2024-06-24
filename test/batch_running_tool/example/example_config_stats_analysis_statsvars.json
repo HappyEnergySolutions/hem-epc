@@ -2,7 +2,7 @@
   "annual_vars": [
     "space heat demand Total",
     "DHW: demand energy (including distribution pipework losses)",
-    "mains elec: Ventilation system",
+    "Ventilation Systems",
     "Lighting Energy Use",
     "Pumps and Fans Energy Use",
     "PV Generation"
