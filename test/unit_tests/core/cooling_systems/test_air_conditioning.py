@@ -15,7 +15,7 @@ test_setup()
 from core.simulation_time import SimulationTime
 from core.energy_supply.energy_supply import EnergySupplyConnection, EnergySupply
 from core.cooling_systems.air_conditioning import AirConditioning
-from core.controls.time_control import OnOffTimeControl
+from core.controls.time_control import SetpointTimeControl
 
 class TestAirConditioning(unittest.TestCase):
     """ Unit tests for AirConditioning class """
@@ -25,7 +25,7 @@ class TestAirConditioning(unittest.TestCase):
         self.simtime            = SimulationTime(0, 4, 1)
         self.energysupply       = EnergySupply("electricity", self.simtime)
         energysupplyconn        = self.energysupply.connection("aircon")
-        control                 = OnOffTimeControl([True, True, False, True], self.simtime, 0, 1)
+        control                 = SetpointTimeControl([21.0, 21.0, None, 21.0],self.simtime,0, 1.0)
         self.aircon = AirConditioning(50, 2.0, 0.4, energysupplyconn, self.simtime, control)
 
     def test_demand_energy(self):
@@ -43,3 +43,18 @@ class TestAirConditioning(unittest.TestCase):
                     [20.0, 25.0, 0.0, 10.0][t_idx],
                     "incorrect delivered energy demand returned",
                     )
+    def test_temp_setpnt(self):
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.aircon.temp_setpnt(),
+                                 [21.0,21.0,None,21.0][t_idx])
+
+    def test_in_required_period(self):
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.aircon.in_required_period(),
+                                 [True,True,False,True][t_idx])
+
+    def test_frac_convective(self):
+        self.assertEqual(self.aircon.frac_convective(),0.4)
+

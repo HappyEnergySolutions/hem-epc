@@ -68,7 +68,7 @@ def run_project(
 
     with open(inp_filename) as json_file:
         project_dict = json.load(json_file)
-
+        
     if external_conditions_dict is not None:
         # Note: Shading segments are an assessor input regardless, so save them
         # before overwriting the ExternalConditions and re-insert after
@@ -532,14 +532,14 @@ def write_core_output_file(
                         hc_system = 'None' + ': ' + hc_name
                     headings.append(hc_system)
                     units_row.append('[kWh]')   
-           
+
         for totals_key in results_totals.keys():
             totals_header = str(totals_key)
             totals_header = totals_header + ': total'
             headings.append(totals_header)
             units_row.append('[kWh]')
             for end_user_key in results_end_user[totals_key].keys():
-                headings.append(str(totals_key)+ ': '+ end_user_key)
+                headings.append(str(totals_key)+ ': '+ str(end_user_key))
                 units_row.append('[kWh]')
             headings.append(str(totals_key) + ': import')
             units_row.append('[kWh]')

@@ -20,13 +20,26 @@
 			}
 		},
 		"Clothes_washing":{
-			"kWh_per_100cycle" : 79.0
+			"kWh_per_100cycle" : 79.0,
+            "kg_load" : 7.0
 		},
 		"Clothes_drying":{
-			"kWh_per_100cycle" : 213.0
+			"kWh_per_100cycle" : 213.0,
+            "kg_load" : 7.0
 		},
 		"Fridge":{
 			"kWh_per_annum" : 223.0
+		},
+		"Freezer": "Not Installed",
+		"Oven":{
+			"Energysupply" : "mains elec",
+			"kWh_per_cycle": 0.8
+		},
+		"Kettle": "Default",
+		"Microwave": "Default",
+		"Hobs":{
+			"Energysupply" : "mains gas",
+			"kWh_per_cycle": 0.8
 		}
 	},
 	"Tariff":{
@@ -121,7 +134,12 @@
 			"fuel": "electricity",
 			"ElectricBattery": {
 				"capacity": 2,
-				"charge_discharge_efficiency": 0.8
+				"charge_discharge_efficiency_round_trip": 0.8,
+				"battery_age": 0,
+				"minimum_charge_rate_one_way_trip": 0.001,
+				"maximum_charge_rate_one_way_trip": 1.5,
+				"maximum_discharge_rate_one_way_trip": 1.25,
+				"battery_location": "inside"
 			},
 			"is_export_capable": true
 		},
@@ -554,8 +572,6 @@
 						"mid_height_air_flow_path":1.5
 						}
 					],
-					"orientation360":90,
-					"pitch": 30,
 					"shading": [
 						{"type": "overhang", "depth": 0.5, "distance": 0.5},
 						{"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
