@@ -158,6 +158,12 @@ class Project:
         self.__energy_supplies['_unmet_demand'] = energy_supply_unmet_demand
         diverters = {}
         for name, data in proj_dict['EnergySupply'].items():
+            if 'tariff' not in data:
+                data['tariff'] = None
+            if 'threshold_charges' not in data:
+                data['threshold_charges'] = None
+            if 'threshold_prices' not in data:
+                data['threshold_prices'] = None
             if 'ElectricBattery' in data:
                 electric_battery = ElectricBattery(
                     data['ElectricBattery']['capacity'],
@@ -167,6 +173,7 @@ class Project:
                     data['ElectricBattery']['maximum_charge_rate_one_way_trip'],
                     data['ElectricBattery']['maximum_discharge_rate_one_way_trip'],
                     data['ElectricBattery']['battery_location'],
+                    data['ElectricBattery']['grid_charging_possible'],
                     self.__simtime,
                     self.__external_conditions
                 )
@@ -175,6 +182,9 @@ class Project:
             self.__energy_supplies[name] = EnergySupply(
                 data['fuel'],
                 self.__simtime,
+	        data['tariff'],
+            	data['threshold_charges'],
+            	data['threshold_prices'],
                 electric_battery,
                 data.get('priority'),
                 data['is_export_capable']
@@ -2639,6 +2649,10 @@ class Project:
 
             for diverter in self.__diverters:
                 diverter.timestep_end()
+            
+            # Add battery charging from grid here...
+            for _, supply in self.__energy_supplies.items():                
+                supply.calc_energy_import_from_grid_to_battery()  
 
         zone_dict = {
             'internal gains': gains_internal_dict,
@@ -2698,6 +2712,8 @@ class Project:
         energy_generated_consumed = {}
         energy_to_storage = {}
         energy_from_storage = {}
+        storage_from_grid = {}
+        battery_state_of_charge = {}
         energy_diverted = {}
         betafactor = {}
         for name, supply in self.__energy_supplies.items():
@@ -2706,7 +2722,7 @@ class Project:
             energy_import[name] = supply.get_energy_import()
             energy_export[name] = supply.get_energy_export()
             energy_generated_consumed[name] = supply.get_energy_generated_consumed()
-            energy_to_storage[name], energy_from_storage[name] = supply.get_energy_to_from_battery()
+            energy_to_storage[name], energy_from_storage[name], storage_from_grid[name], battery_state_of_charge[name] = supply.get_energy_to_from_battery()
             energy_diverted[name] = supply.get_energy_diverted()
             betafactor[name] = supply.get_beta_factor()
 
@@ -2730,7 +2746,7 @@ class Project:
         return \
             timestep_array, results_totals, results_end_user, \
             energy_import, energy_export, energy_generated_consumed, \
-            energy_to_storage, energy_from_storage, energy_diverted, betafactor, \
+            energy_to_storage, energy_from_storage, storage_from_grid, battery_state_of_charge, energy_diverted, betafactor, \
             zone_dict, zone_list, hc_system_dict, hot_water_dict, \
             heat_cop_dict, cool_cop_dict, dhw_cop_dict, \
             ductwork_gains_dict, heat_balance_all_dict, \
