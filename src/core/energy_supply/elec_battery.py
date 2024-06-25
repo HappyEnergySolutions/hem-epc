@@ -11,7 +11,7 @@ class ElectricBattery:
 
     def __init__(self, capacity, charge_discharge_efficiency, battery_age,
                  minimum_charge_rate, maximum_charge_rate, maximum_discharge_rate, battery_location,
-                 simulation_time, external_conditions):
+                 grid_charging_possible, simulation_time, external_conditions):
         """ Construct an ElectricBattery object
 
         Arguments:
@@ -87,6 +87,27 @@ class ElectricBattery:
     def __state_of_health_equ(self, x):
         return -0.04 * x + 1
     
+    def get_state_of_health(self):
+        # Calculate state of health of battery. 
+        return max(self.__state_of_health_equ(self.__battery_age), 0)
+    
+    def get_max_capacity(self):
+        # Calculate max capacity based on battery original capacity * state of health
+        state_of_health = self.get_state_of_health()
+        return self.__capacity * state_of_health
+        
+    def get_state_of_charge(self):
+        # Calculate State of Charge (SoC)
+        # Calculate max capacity based on battery original capacity * state of health
+        max_capacity = self.get_max_capacity()
+
+        return self.__current_energy_stored / max_capacity * 100
+
+    def get_charge_efficiency(self):
+        state_of_health = self.get_state_of_health()
+        air_temp_capacity_factor = self.__limit_capacity_due_to_temp()
+        return ((self.__charge_discharge_efficiency) ** 0.5) * state_of_health * air_temp_capacity_factor
+
     def is_grid_charging_possible(self):
         return(self.__grid_charging_possible)
 
@@ -109,13 +130,19 @@ class ElectricBattery:
         if timestep <= self.__total_time_charging_current_timestep and elec_demand < 0:
             # No more scope for charging
             return 0.0
+        
+        # Calculate state of health of battery. 
+        state_of_health = self.get_state_of_health()
 
+        # Calculate max capacity based on battery original capacity * state of health
+        max_capacity = self.__capacity * state_of_health
+        max_charge_rate = None
+        
+        # Calculate State of Charge (SoC)
+        state_of_charge = self.__current_energy_stored / max_capacity * 100
 
         # Calculate the impact on the battery capacity of air temperature
         air_temp_capacity_factor = self.__limit_capacity_due_to_temp()
-
-        # Calculate State of Charge (SoC)
-        state_of_charge = self.__current_energy_stored / self.__max_capacity
         
         # Ensure state_of_charge is between 0 and 100%
         state_of_charge = min(state_of_charge, 1)
@@ -154,7 +181,7 @@ class ElectricBattery:
             if max_charge_rate is not None and max_charge_rate != 0.0:
                 time_charging_current_load = min(
                     energy_accepted_by_battery / max_charge_rate /((self.__charge_discharge_efficiency) ** 0.5) \
-                    / state_of_health / efficiency_due_to_temp,
+                    / state_of_health / air_temp_capacity_factor,
                     timestep - self.__total_time_charging_current_timestep
                     )
             else:
@@ -184,10 +211,12 @@ class ElectricBattery:
         state_of_charge -- the current state of charge (0 - 100) of the battery
         """
         charge_factor_for_soc = self.__charge_rate_soc_equ(state_of_charge)
-
+        
+        max_charge_rate = self.__maximum_charge_rate * charge_factor_for_soc
+        
         max_charge = self.__maximum_charge_rate * charge_factor_for_soc * self.__simulation_time.timestep()
 
-        return max_charge
+        return max_charge, max_charge_rate
 
     def __calculate_max_discharge(self, state_of_charge):
         """ Calculate the maximum amount of discharge possible based on the current state of charge of the battery
