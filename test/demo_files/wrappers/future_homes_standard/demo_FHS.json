@@ -93,7 +93,7 @@
 	"EnergySupply": {
 		"mains elec": {
 			"fuel": "electricity",
-			"tariff": "7-Hour Off Peak Tariff",
+			"tariff": "Variable Time of Day Tariff",
 			"ElectricBattery": {
 				"capacity": 2,
 				"charge_discharge_efficiency_round_trip": 0.8,
