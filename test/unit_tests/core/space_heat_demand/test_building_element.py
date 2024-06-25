@@ -29,8 +29,6 @@ class TestBuildingElement(unittest.TestCase):
         self.be_b = BuildingElement(6.0, 45, 0.7, 0.5)
         self.be_c = BuildingElement(6.0, 90, 0.7, 0.5)
         self.be_d = BuildingElement(6.0, 180, 0.7, 0.5)
-
-        self.test_be_objs = [self.be_a, self.be_b, self.be_c]
     
     def test_heat_flow_direction(self):
         
@@ -42,6 +40,7 @@ class TestBuildingElement(unittest.TestCase):
         
         self.assertEqual(self.be_d.heat_flow_direction(20, 25),
                          HeatFlowDirection.UPWARDS)
+        
     
     def test_convert_uvalue_to_resistance(self):
 
@@ -50,6 +49,20 @@ class TestBuildingElement(unittest.TestCase):
         
     def test_r_si(self):
         self.assertEqual(self.be_a.r_si(),0.0987166831194472)
+        
+    def test_r_si_pitch(self):
+      
+        # r_si_horizontal
+        result = self.be_a._BuildingElement__r_si(90.0)
+        self.assertEqual(result, 0.1310615989515072)
+
+        # r_si_upwards
+        result =  self.be_a._BuildingElement__r_si(30.0)
+        self.assertEqual(result, 0.0987166831194472 )
+        
+        # r_si_downwards
+        result = self.be_a._BuildingElement__r_si(150.0)
+        self.assertEqual(result, 0.17152658662092624)
         
     def test_r_se(self):
         self.assertEqual(self.be_a.r_se(), 0.041425020712510356)
@@ -61,7 +74,14 @@ class TestBuildingElement(unittest.TestCase):
         self.assertEqual(self.be_a.h_ce(), 20.0)
         
     def test_h_re(self):
-        self.assertEqual(self.be_a.h_re(), 4.14)        
+        self.assertEqual(self.be_a.h_re(), 4.14)     
+        
+    def test_pitch_class(self):
+        
+        self.assertEqual(self.be_a.pitch_class(90.0), HeatFlowDirection.HORIZONTAL)
+        self.assertEqual(self.be_a.pitch_class(30.0), HeatFlowDirection.UPWARDS)
+        self.assertEqual(self.be_a.pitch_class(150.0), HeatFlowDirection.DOWNWARDS)
+          
 
 class TestBuildingElementOpaque(unittest.TestCase):
     """ Unit tests for BuildingElementOpaque class """
