@@ -15,34 +15,33 @@ from .post_processing_tools import \
     expand_results_df, expand_heat_balance_df
 from .format_dates import convert_timestep_to_datetime
 
-def create_QA_output_format_dataframe():
+def create_QA_output_format_columns():
     '''
     This function creates an empty data frame where columns are organised as required by 
     the QA sensitivity analysis spreadsheet.
     '''
-    columns = ['Run_id','Mean Internal Temperature','Opaque Fabric Element Losses',
-                    'Transparent Fabric Element Losses','Ground Fabric Element Losses',
-                    'Thermally Controlled Element Losses','Non-Thermally Controlled Element Losses',
-                    'Thermal Bridge Losses','Infiltration and Ventilation Losses','','Solar Gains',
-                    'Internal Gains','Space Heating Demand','Space Heating Energy Use','Unmet Demand',
-                    '','Distribution Losses','Primary Pipework Losses', 'Heat Source Output','DHW Demand',
-                    'Total DHW Energy Use','','Window Hours Open','Space Cooling Demand','Space Cooling Use',
-                    '','Ventilation Systems','Space/DHW Pumping Energy','Appliances','Cooking','Lighting','',
-                    'Ductwork','','','PV Generation','','','','']
+    columns = ['Run_id', 'Mean Internal Temperature', 'Opaque Fabric Element Losses',
+                    'Transparent Fabric Element Losses', 'Ground Fabric Element Losses',
+                    'Thermally Controlled Element Losses', 'Non-Thermally Controlled Element Losses',
+                    'Thermal Bridge Losses', 'Infiltration and Ventilation Losses', '', 'Solar Gains',
+                    'Internal Gains', 'Space Heating Demand', 'Space Heating Energy Use', 'Unmet Demand',
+                    '', 'Distribution Losses', 'Primary Pipework Losses', 'Heat Source Output', 'DHW Demand',
+                    'Total DHW Energy Use', '', 'Window Hours Open', 'Space Cooling Demand', 'Space Cooling Use',
+                    '', 'Ventilation Systems', 'Space/DHW Pumping Energy', 'Appliances', 'Cooking', 'Lighting', '',
+                    'Ductwork', '', '', 'PV Generation', '', '', '', '']
 
-    monthly_headers = ['Mean Internal Temperature','Opaque Fabric Element Losses',
-                'Transparent Fabric Element Losses','Ground Fabric Element Losses',
-                'Thermally Controlled Element Losses','Non-Thermally Controlled Element Losses',
-                'Thermal Bridge Losses','Infiltration and Ventilation Losses','','Solar Gains',
-                'Internal Gains','Space Heating Demand','Space Heating Energy Use']
+    monthly_headers = ['Mean Internal Temperature', 'Opaque Fabric Element Losses',
+                'Transparent Fabric Element Losses', 'Ground Fabric Element Losses',
+                'Thermally Controlled Element Losses', 'Non-Thermally Controlled Element Losses',
+                'Thermal Bridge Losses', 'Infiltration and Ventilation Losses', '', 'Solar Gains',
+                'Internal Gains', 'Space Heating Demand', 'Space Heating Energy Use']
     
     monthly_columns = []
-    for month in range(1,13):
+    for month in range(1, 13):
         monthly_columns += [f'Month: {month} {item}' for item in monthly_headers]
     columns = columns + monthly_columns
     
-    data_frame = pd.DataFrame(columns = columns)
-    return data_frame
+    return columns
 
 
 def postproc_QA_output_format(folderpath):
@@ -55,7 +54,9 @@ def postproc_QA_output_format(folderpath):
         folderpath - folder path to the input JSON and results folder created 
                      via the batch_tool script.
     '''
-    postproc_df = create_QA_output_format_dataframe()
+    
+    postproc_cols = create_QA_output_format_columns()
+    postproc_list = []
     
     run_filenames = [f for f in os.listdir(folderpath) if f.endswith('.json')]
     
@@ -78,9 +79,9 @@ def postproc_QA_output_format(folderpath):
         heat_balance_df = heat_balance_df.astype(float)
         heat_balance_df = expand_heat_balance_df(heat_balance_df, project_dict)
         heat_balance_df.to_csv('expanded_HP.csv', index = True)
-        #create panda series for new row in postproc_df
-        new_row = pd.Series({key:0 for key in postproc_df.columns.tolist()})
         
+        #create panda series for new row in postproc_df
+        new_row = pd.Series({key:None for key in postproc_cols})
         new_row['Run_id'] = run_id
         
         new_row['Space Heating Energy Use'] = results_df['Space Heating Energy Use'].sum()
@@ -126,9 +127,10 @@ def postproc_QA_output_format(folderpath):
             new_row[f'Month: {month} Thermally Controlled Element Losses'] = current_month_heat_balance_df['Total ZTC_fabric_ext'].sum()
             new_row[f'Month: {month} Non-Thermally Controlled Element Losses'] = current_month_heat_balance_df['Total ZTU_fabric_ext'].sum()
         
-        postproc_df = postproc_df.append(new_row, ignore_index = True)
-    
+        postproc_list.append(pd.DataFrame([new_row]))
+        postproc_df = pd.concat(postproc_list, ignore_index=True)
+        
     csv_out_filepath = os.path.join(folderpath,'results_QA_format.csv')
-    columns_order = create_QA_output_format_dataframe().columns.tolist()
+    columns_order = create_QA_output_format_columns()
     postproc_df = postproc_df.reindex(columns = columns_order)
     postproc_df.to_csv(csv_out_filepath, index=True)
