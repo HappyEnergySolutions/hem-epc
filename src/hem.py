@@ -207,10 +207,8 @@ def run_project(
     
     #Create a file for emitters detailed ouput and write
     if detailed_output_heating_cooling:
-        for heat_source_wet_name, heat_source_wet_results_annual in heat_source_wet_results_annual_dict.items():
-            emitters_detailed_output = output_file_name_stub + 'results_emitters__' \
-                                   + heat_source_wet_name + '.csv'
-            write_emitters_detailed_output_file(results_folder,\
+        emitters_detailed_output = output_file_name_stub + 'results_emitters_.csv'
+        write_emitters_detailed_output_file(results_folder,\
                                             emitters_detailed_output,\
                                             emitters_output_dict)
 
