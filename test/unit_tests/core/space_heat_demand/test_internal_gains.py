@@ -80,7 +80,7 @@ class TestEventApplianceGains(unittest.TestCase):
                                                   ],
                                         'Standby': 0.7852328048336227, 
                                         'loadshifting':
-                                                 {'demand_limit_weighted': 2000, 
+                                                 {'demand_limit_weighted': 1000, 
                                                   'demand_timeseries': [79.3885376242767, 71.75740749939976,
                                                                         67.94184096916018,64.12627443892062,
                                                                         60.31071084428323,67.94184096916018,
@@ -98,7 +98,7 @@ class TestEventApplianceGains(unittest.TestCase):
         
     
     def test_total_power_supply(self):
-        
+    
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertEqual(
@@ -108,6 +108,7 @@ class TestEventApplianceGains(unittest.TestCase):
                     )
                                 
     def test_shift_event(self):
+ 
         eventdict = {'start': 43.94200449240487, 'duration': 0.75, 'demand_W': 2976.205828947046}
         demand_timeseries = [79.3885376242767, 71.75740749939976, 67.94184096916018,64.12627443892062,
                             60.31071084428323,67.94184096916018, 83.20410415451624,874.4096800609589,]
