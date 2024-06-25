@@ -115,7 +115,7 @@ def run_project(
     # Run main simulation
     timestep_array, results_totals, results_end_user, \
         energy_import, energy_export, energy_generated_consumed, \
-        energy_to_storage, energy_from_storage, energy_diverted, betafactor, \
+        energy_to_storage, energy_from_storage, storage_from_grid, battery_state_of_charge, energy_diverted, betafactor, \
         zone_dict, zone_list, hc_system_dict, hot_water_dict, \
         heat_cop_dict, cool_cop_dict, dhw_cop_dict, \
         ductwork_gains, heat_balance_dict, heat_source_wet_results_dict, \
@@ -132,6 +132,8 @@ def run_project(
         energy_generated_consumed,
         energy_to_storage,
         energy_from_storage,
+        storage_from_grid,
+        battery_state_of_charge,        
         energy_diverted,
         betafactor,
         zone_dict,
@@ -193,6 +195,7 @@ def run_project(
         energy_generated_consumed,
         energy_to_storage,
         energy_from_storage,
+        storage_from_grid,
         energy_diverted,
         energy_import,
         energy_export,
@@ -416,6 +419,8 @@ def write_core_output_file(
         energy_generated_consumed,
         energy_to_storage,
         energy_from_storage,
+        storage_from_grid,
+        battery_state_of_charge,
         energy_diverted,
         betafactor,
         zone_dict,
@@ -553,6 +558,10 @@ def write_core_output_file(
             units_row.append('[kWh]')
             headings.append(str(totals_key) + ': from storage')
             units_row.append('[kWh]')
+            headings.append(str(totals_key) + ': grid to battery')
+            units_row.append('[kWh]')
+            headings.append(str(totals_key) + ': Battery charge level')
+            units_row.append('[%]')
             headings.append(str(totals_key) + ': diverted')
             units_row.append('[kWh]')                        
         
@@ -586,6 +595,8 @@ def write_core_output_file(
                 energy_use_row.append(betafactor[totals_key][t_idx])
                 energy_use_row.append(energy_to_storage[totals_key][t_idx])
                 energy_use_row.append(energy_from_storage[totals_key][t_idx])
+                energy_use_row.append(storage_from_grid[totals_key][t_idx])
+                energy_use_row.append(battery_state_of_charge[totals_key][t_idx])
                 energy_use_row.append(energy_diverted[totals_key][t_idx])
 
                 # Loop over results separated by zone
@@ -624,6 +635,7 @@ def write_core_output_file_summary(
         energy_generated_consumed,
         energy_to_storage,
         energy_from_storage,
+        storage_from_grid,
         energy_diverted,
         energy_import,
         energy_export,
@@ -650,9 +662,10 @@ def write_core_output_file_summary(
     net_import = grid_to_consumption - generation_to_grid
     gen_to_storage = sum(energy_to_storage['mains elec'])
     storage_to_consumption = abs(sum(energy_from_storage['mains elec']))
+    storage_from_grid = abs(sum(storage_from_grid['mains elec']))
     gen_to_diverter = sum(energy_diverted['mains elec'])
     if gen_to_storage > 0.0:
-        storage_eff = storage_to_consumption / gen_to_storage
+        storage_eff = storage_to_consumption / ( gen_to_storage + storage_from_grid )
     else:
         storage_eff = 'DIV/0'
 
@@ -778,6 +791,7 @@ def write_core_output_file_summary(
             gen_to_consumption,
             ])
         writer.writerow(['Generation to storage', 'kWh', gen_to_storage])
+        writer.writerow(['Storage from grid', 'kWh', storage_from_grid])
         writer.writerow(['Generation to diverter', 'kWh', gen_to_diverter])
         writer.writerow(['Generation to grid (export)','kWh',generation_to_grid])
         writer.writerow(['Storage to consumption', 'kWh', storage_to_consumption])
