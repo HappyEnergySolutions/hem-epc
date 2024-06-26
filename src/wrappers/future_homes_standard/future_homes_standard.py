@@ -1278,6 +1278,8 @@ def check_shower_flowrate(project_dict):
                 return False
     return True   
         
+
+
 def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed_temps):
     
     if not (check_shower_flowrate(project_dict)):
@@ -1336,7 +1338,8 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
     else:
         sys.exit("Part G compliance missing from input file")
     
-    HW_event_aa = HW_event_adjust_allocate(project_dict,
+    HW_event_aa = HW_event_adjust_allocate(N_occupants,
+                    project_dict,
                      FHW,
                      event_temperature_others, 
                      HW_temperature, 

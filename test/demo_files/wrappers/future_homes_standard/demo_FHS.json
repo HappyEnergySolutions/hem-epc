@@ -161,7 +161,7 @@
 		},
 		"Bath": {
 			"medium": {
-				"size": 100,
+				"size": 180,
 				"ColdWaterSource": "header tank",
 				"flowrate": 8.0
 			}
