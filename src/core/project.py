@@ -1497,6 +1497,7 @@ class Project:
                     data["shading"],
                     data['inverter_peak_power'],
                     data['inverter_is_inside'],
+                    data['inverter_type'],
                     )
             else:
                 sys.exit(name + ': on site generation type ('

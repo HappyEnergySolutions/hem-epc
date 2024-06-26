@@ -152,3 +152,4 @@ class TestEnergySupplyWithExport(unittest.TestCase):
                     0,
                     "incorrect energy export returned",
                     )
+    
