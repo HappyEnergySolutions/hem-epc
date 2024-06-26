@@ -234,8 +234,11 @@ class DHWDemand:
 
                             hw_demand_vol += hw_demand_i
                             # litres bath  / litres per minute flowrate = minutes
-                            bath_duration = bath.get_size() / peak_flowrate
-                            event['duration'] = bath_duration
+                            if 'duration' in event.keys():
+                                bath_duration = event['duration']
+                            elif 'volume' in event.keys():
+                                bath_duration = event['volume'] / peak_flowrate
+                                event['duration'] = bath_duration
                             # Check if it makes sense to call again the hot_water_demand function instead of sending hw_demand_i previously calculated
                             # bath.hot_water_demand(bath_temp, temp_hot_water)[0],
                             hw_energy_demand += misc.water_demand_to_kWh(

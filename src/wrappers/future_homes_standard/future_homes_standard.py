@@ -1357,13 +1357,16 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
         if event["type"] != "None":
             if event["type"].find("shower")!=-1:
                 eventtype, name, durationfunc = HW_event_aa.get_shower()
+                duration = durationfunc(event)
             elif event["type"].find("bath")!=-1:
-                eventtype, name, durationfunc = HW_event_aa.get_bath()
+                eventtype, name, volumefunc = HW_event_aa.get_bath()
+                volume = volumefunc(event)
             else:
                 eventtype, name, durationfunc = HW_event_aa.get_other()
+                duration = durationfunc(event)
             
             eventstart = event["time"]
-            duration = durationfunc(event)
+            
                 
             if not (name in project_dict['HotWaterDemand']["Shower"] and project_dict['HotWaterDemand']["Shower"][name]["type"] == "InstantElecShower"):
                 #IES can overlap with anything so ignore them entirely
@@ -1382,7 +1385,7 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
             elif event["type"].find("bath")!=-1:
                 project_dict["Events"][eventtype][name].append(
                     {"start": eventstart,
-                    "duration": duration, 
+                    "volume": volume, 
                     "temperature": event_temperature_bath}
                     )
             else:
