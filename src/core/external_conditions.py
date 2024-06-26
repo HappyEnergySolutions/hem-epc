@@ -10,7 +10,7 @@ based on BS EN ISO 52010-1:2017.
 
 # Standard library imports
 import sys
-from math import cos, sin, tan, pi, asin, acos, radians, degrees, exp, sqrt, floor
+from math import cos, sin, tan, pi, asin, acos, radians, degrees, exp, sqrt, floor, atan
 from itertools import product
 from copy import deepcopy
 
@@ -1232,8 +1232,15 @@ class ExternalConditions:
                         new_finLshade = depth * tan(radians(azimuth - orientation)) \
                                         - distance
                     WfinL = max(WfinL, new_finLshade)
+                elif shade_obj["type"] =="obstacle":
+                    new_shade_height = self.obstacle_shading_height \
+                    (base_height, shade_obj["height"], shade_obj["distance"])
+                    
+                    new_shade_height_eff = new_shade_height * shade_obj["transparency"]
+
+                    Hshade_obst = max(Hshade_obst, new_shade_height_eff)  
                 else:
-                    sys.exit("shading object type" + shade_obj["type"] + "not recognised")
+                    sys.exit("shading object type " + shade_obj["type"] + " not recognised")
 
         # The height of the shade on the shaded surface from all obstacles is the 
         # largest of all, with as maximum value the height of the shaded object
@@ -1270,6 +1277,7 @@ class ExternalConditions:
             diffuse_breakdown,
             tilt,
             height,
+            base_height,
             width,
             window_shading,
             ):
@@ -1333,6 +1341,7 @@ class ExternalConditions:
         ovh_D_L_ls = [[0.0,1.0]] # [D,L] - L cannot be zero as this leads to divide-by-zero later on
         finR_D_L_ls = [[0.0,1.0]] # [D,L] - L cannot be zero as this leads to divide-by-zero later on
         finL_D_L_ls = [[0.0,1.0]] # [D,L] - L cannot be zero as this leads to divide-by-zero later on
+        obs_H_L_ls = [[0.0,1.0,0.0]] # [H,L,Trans]
 
         if window_shading:
             for shade_obj in window_shading:
@@ -1342,8 +1351,10 @@ class ExternalConditions:
                     finR_D_L_ls.append([shade_obj["depth"],shade_obj["distance"]])
                 elif shade_obj["type"] == "sidefinleft":
                     finL_D_L_ls.append([shade_obj["depth"],shade_obj["distance"]])
+                elif shade_obj["type"] == "obstacle":
+                    obs_H_L_ls.append([shade_obj["height"],shade_obj["distance"],shade_obj["transparency"]])
                 else:
-                    sys.exit("shading object type" + shade_obj["type"] + "not recognised")
+                    sys.exit("shading object type " + shade_obj["type"] + " not recognised")
         
         #the default values should not be used if shading is specified
         if len(ovh_D_L_ls) >= 2:
@@ -1352,8 +1363,10 @@ class ExternalConditions:
             finR_D_L_ls.pop(0)
         if len(finL_D_L_ls) >= 2:
             finL_D_L_ls.pop(0)
+        if len(obs_H_L_ls) >= 2:
+            obs_H_L_ls.pop(0)
 
-        #perform the diff shading calculation for each comination of overhangs and fins
+        #perform the diff shading calculation for each comination of overhangs, fins and obstacles
         for ovh_D_L,finR_D_L,finL_D_L in product(ovh_D_L_ls,finR_D_L_ls,finL_D_L_ls):
             D_ovh = ovh_D_L[0]
             L_ovh = ovh_D_L[1]
@@ -1361,6 +1374,9 @@ class ExternalConditions:
             L_finL = finL_D_L[1]
             D_finR = finR_D_L[0]
             L_finR = finR_D_L[1]
+            H_obs = obs_H_L[0]
+            L_obs = obs_H_L[1]
+            T_obs = obs_H_L[2]
             # Calculate required geometric ratios
             # Note: PD CEN ISO/TR 52016-2:2017 Section F.6.3 refers to ISO 52016-1:2017
             #       Section F.5.5.1.6 for the definition of P1 and P2. However, this
@@ -1457,15 +1473,38 @@ class ExternalConditions:
                 F_sh_ref_overhangs = (1 - F_w_sky) \
                                    / view_factor_ground_no_obstacles
 
-            # Keep the smallest of the three shading reduction factors as the
+            # Obstacles adjacent to surface (e.g. balcony rails, garden walls). Not explicitly
+            # covered by 52016-1 or -2, therefore derived from first principles and general
+            # method basis.
+            if view_factor_sky_no_obstacles == 0:
+                # Shading makes no difference if sky not visible (avoid divide-by-zero)
+                F_sh_dif_obs = 1.0
+            else:
+                net_shade_height = H_obs - base_height # height of obstacle relative to element base height
+                height_above_obstacle = max(0.,height + base_height - net_shade_height) # height of element above obstacle
+                prop_above_obstacle = height_above_obstacle / (height + base_height) # proportion of element above obstacle
+                angle_obst = degrees(atan((net_shade_height / 2.) / L_obs)) # angle between midpoint of shaded section and top of obstacle
+                # F_w_ob = sin(radians(angle_obst)) * (1. - prop_above_obstacle) * 0.5 * T_obs
+                F_w_ob = min(F_w_sky, (1. - sin(radians(90. - angle_obst))) * (1. - prop_above_obstacle) * 0.5 * T_obs)
+                F_sh_dif_obs = (F_w_sky - F_w_ob) \
+                                   / view_factor_sky_no_obstacles
+                                                           
+            if view_factor_ground_no_obstacles == 0:
+                # Shading makes no difference if ground not visible (avoid divide-by-zero)
+                F_sh_ref_obs = 1.0
+            else:
+                F_sh_ref_obs = (F_w_ob + (1 - F_w_sky)) \
+                                   / view_factor_ground_no_obstacles
+
+            # Keep the smallest of the shading reduction factors as the
             # diffuse or reflected shading factor. Also enforce that these cannot be
             # negative (which may happen with some extreme tilt values)
             # TODO Add setback shading factors to the arguments to min function when
             #      definitions of P1 and P2 in formula for F_w_r have been confirmed.
             # F_sh_dif = max(0.0, min(F_sh_dif_setback, F_sh_dif_fins, F_sh_dif_overhangs))
             # F_sh_ref = max(0.0, min(F_sh_ref_setback, F_sh_ref_fins, F_sh_ref_overhangs))
-            F_sh_dif = max(0.0, min(F_sh_dif_fins, F_sh_dif_overhangs))
-            F_sh_ref = max(0.0, min(F_sh_ref_fins, F_sh_ref_overhangs))
+            F_sh_dif = max(0.0, min(F_sh_dif_fins, F_sh_dif_overhangs, F_sh_dif_obs))
+            F_sh_ref = max(0.0, min(F_sh_ref_fins, F_sh_ref_overhangs, F_sh_ref_obs))
 
             if diffuse_irr_total == 0:
                 sys.exit('Error: Zero diffuse radiation with non-zero direct radiation.')
@@ -1567,6 +1606,7 @@ class ExternalConditions:
             diffuse_breakdown,
             tilt,
             height,
+            base_height,
             width,
             window_shading_expanded,
             )
