@@ -1577,6 +1577,9 @@ def create_cooling(project_dict):
                 if 'temp_setback' in project_dict["SpaceCoolSystem"][spacecoolsystem].keys():
                     project_dict['Control']['Cooling_LivingRoom']['setpoint_max'] \
                         = project_dict["SpaceCoolSystem"][spacecoolsystem]['temp_setback']
+                if 'advanced_start' in project_dict["SpaceCoolSystem"][spacecoolsystem].keys():
+                    project_dict['Control']['Cooling_LivingRoom']['advanced_start'] \
+                        = project_dict["SpaceCoolSystem"][spacecoolsystem]['advanced_start']
 
             elif project_dict['Zone'][zone]["SpaceHeatControl"] == "restofdwelling" and "SpaceCoolSystem" in project_dict['Zone'][zone]:
                 project_dict['Control']['Cooling_RestOfDwelling'] = {
@@ -1594,6 +1597,9 @@ def create_cooling(project_dict):
                 if 'temp_setback' in project_dict["SpaceCoolSystem"][spacecoolsystem].keys():
                     project_dict['Control']['Cooling_RestOfDwelling']['setpoint_max'] \
                         = project_dict["SpaceCoolSystem"][spacecoolsystem]['temp_setback']
+                if 'advanced_start' in project_dict["SpaceCoolSystem"][spacecoolsystem].keys():
+                    project_dict['Control']['Cooling_RestOfDwelling']['advanced_start'] \
+                        = project_dict["SpaceCoolSystem"][spacecoolsystem]['advanced_start']
 
 def create_cold_water_feed_temps(project_dict):
     
