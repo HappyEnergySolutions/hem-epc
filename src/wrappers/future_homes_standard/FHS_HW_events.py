@@ -122,7 +122,7 @@ class HW_event_adjust_allocate:
             #using a default of 180L tub and 8.0l/min flowrate
             bathsize = bathsize_displaced(N_occupants, 180)
             self.baths.append(("Other","other",partial(bathdurationfunc, bathsize, 8.0)))
-            self.showers.append(("Other","other",partial(bathdurationfunc, 100, 8.0)))
+            self.showers.append(("Other","other",partial(bathdurationfunc, bathsize, 8.0)))
     '''
     the functions below return the name of the end user for the drawoff, 
     and the function to be used to calculate the duration of the drawoff.
