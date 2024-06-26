@@ -1173,6 +1173,7 @@ class ExternalConditions:
 
         # start with default assumption of no shading
         Hshade_obst = 0
+        Hshade_trans = 0
         Hshade_ovh = 0
         WfinR = 0
         WfinL = 0
@@ -1235,10 +1236,9 @@ class ExternalConditions:
                 elif shade_obj["type"] =="obstacle":
                     new_shade_height = self.obstacle_shading_height \
                     (base_height, shade_obj["height"], shade_obj["distance"])
-                    
-                    new_shade_height_eff = new_shade_height * shade_obj["transparency"]
 
-                    Hshade_obst = max(Hshade_obst, new_shade_height_eff)          
+                    Hshade_obst = max(Hshade_obst, new_shade_height)      
+                    Hshade_trans = shade_obj["transparency"]        
                 else:
                     sys.exit("shading object type " + shade_obj["type"] + " not recognised")
 
@@ -1252,7 +1252,7 @@ class ExternalConditions:
 
         # The height of the remaining sunlit area on the shaded surface from 
         # all obstacles and all overhangs
-        Hk_sun = max(0, height - (Hk_obst + Hk_ovh))
+        Hk_sun = max(0, height - (Hk_obst + Hk_ovh)) + (min(Hk_obst, height - Hk_ovh) * Hshade_trans)
 
         # The width of the shade on the shaded surface from all right side fins 
         # is the largest of all, with as maximum value the width of the shaded object
