@@ -350,6 +350,9 @@ class TestBoilerServiceWaterRegular(unittest.TestCase):
             self.direct_beam_conversion_needed,
             self.shading_segments
             )
+        
+        controlmin = SetpointTimeControl([52, 52], self.simtime, 0, 1)
+        controlmax = SetpointTimeControl([60, 60], self.simtime, 0, 1)
 
         self.boiler = Boiler(
             boiler_dict,
@@ -359,16 +362,16 @@ class TestBoilerServiceWaterRegular(unittest.TestCase):
             extcond
             )
         self.boiler._Boiler__create_service_connection("boiler_test")
-        temp_hot_water = 60
         coldwatertemps = [1.0, 1.2]
         coldfeed = ColdWaterSource(coldwatertemps, self.simtime, 0, 1)
         return_temp = 60
         self.boiler_service_water = BoilerServiceWaterRegular(
             self.boiler,
             "boiler_test",
-            temp_hot_water,
             coldfeed,
-            self.simtime
+            self.simtime,
+            controlmin,
+            controlmax
             )
 
     def test_boiler_service_water(self):
@@ -385,6 +388,15 @@ class TestBoilerServiceWaterRegular(unittest.TestCase):
                     [0.7241412, 0.1748878][t_idx],
                     msg="incorrect energy_output_provided"
                     )
+
+    def test_temp_setpnt(self):
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(
+                    self.boiler_service_water.temp_setpnt(),
+                    (52, 60)
+                    )
+                                       
     
 class TestBoilerServiceSpace(unittest.TestCase):
     """ Unit tests for Boiler class """

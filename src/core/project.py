@@ -1016,19 +1016,19 @@ class Project:
                 name,
                 data,
                 cold_water_source,
-                temp_setpoint,
                 volume,
                 daily_losses,
                 heat_exchanger_surface_area=None,
                 ):
             """ Parse dictionary of heat source data and return approprate heat source object """
-            if 'Control' in data.keys():
-                ctrl = self.__controls[data['Control']]
-                # TODO Need to handle error if Control name is invalid.
-            else:
-                ctrl = None
-
             heat_source_type = data['type']
+            if heat_source_type == 'SolarThermalSystem':
+                ctrlmax = self.__controls[data['Controlmax']]
+            else:
+                ctrlmin = self.__controls[data['Controlmin']]
+                ctrlmax = self.__controls[data['Controlmax']]
+                # TODO Need to handle error if Control name is invalid.
+            
             if heat_source_type == 'ImmersionHeater':
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
@@ -1039,7 +1039,8 @@ class Project:
                     data['power'],
                     energy_supply_conn,
                     self.__simtime,
-                    ctrl,
+                    ctrlmin,
+                    ctrlmax
                     )
             elif heat_source_type == 'SolarThermalSystem':
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
@@ -1065,6 +1066,7 @@ class Project:
                     self.__external_conditions,
                     self.__simtime,
                     self,
+                    ctrlmax,
                     )
                 
             elif heat_source_type == 'HeatSourceWet':
@@ -1074,32 +1076,32 @@ class Project:
                 if isinstance(heat_source_wet, HeatPump):
                     heat_source = heat_source_wet.create_service_hot_water(
                         energy_supply_conn_name,
-                        temp_setpoint,
                         data['temp_flow_limit_upper'],
                         cold_water_source,
-                        ctrl,
+                        ctrlmin,
+                        ctrlmax
                         )
                 elif isinstance(heat_source_wet, Boiler):
                     heat_source = heat_source_wet.create_service_hot_water_regular(
                         energy_supply_conn_name,
-                        temp_setpoint,
                         cold_water_source,
-                        ctrl,
+                        ctrlmin,
+                        ctrlmax
                         )
                 elif isinstance(heat_source_wet, HeatNetwork):
                     # Add heat network hot water service for feeding hot water cylinder
                     heat_source = heat_source_wet.create_service_hot_water_storage(
                         energy_supply_conn_name,
-                        temp_setpoint,
-                        ctrl,
+                        ctrlmin,
+                        ctrlmax
                         )
                 elif isinstance(heat_source_wet, HeatBattery):
                     heat_source = heat_source_wet.create_service_hot_water_regular(
                         data,
                         energy_supply_conn_name,
-                        temp_setpoint,
                         cold_water_source,
-                        ctrl,
+                        ctrlmin,
+                        ctrlmax
                         )
                 else:
                     sys.exit(name + ': HeatSource type not recognised')
@@ -1123,7 +1125,8 @@ class Project:
                     data['daily_losses_declared'],
                     energy_supply_conn,
                     self.__simtime,
-                    ctrl,
+                    ctrlmin,
+                    ctrlmax
                     )
             else:
                 sys.exit(name + ': heat source type (' + heat_source_type + ') not recognised.')
@@ -1175,7 +1178,6 @@ class Project:
                         heat_source_name,
                         heat_source_data,
                         cold_water_source,
-                        data['setpoint_temp'],
                         data['volume'],
                         data['daily_losses'],
                         heat_exchanger_surface_area,
@@ -1185,16 +1187,10 @@ class Project:
                     energy_supply_conn_names.append(conn_name)
                     heat_source_names_dict[heat_source_name] = heat_source
 
-                if 'Control_hold_at_setpnt' in data:
-                    ctrl_hold_at_setpnt = self.__controls[data['Control_hold_at_setpnt']]
-                else:
-                    ctrl_hold_at_setpnt = None
-
                 hw_source = StorageTank(
                     data['volume'],
                     data['daily_losses'],
-                    data['min_temp'],
-                    data['setpoint_temp'],
+                    data['init_temp'],
                     cold_water_source,
                     self.__simtime,
                     heat_source_dict,
@@ -1203,7 +1199,6 @@ class Project:
                     24,
                     primary_pipework_lst,
                     energy_supply_unmet_demand.connection(name),
-                    ctrl_hold_at_setpnt
                     )
                 energy_supply_conn_names.append(name)
 

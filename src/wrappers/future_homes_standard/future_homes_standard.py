@@ -50,6 +50,7 @@ total_steps = simtime.total_steps()
 
 # Central point for hot water temperature (temp_hot_water) across the code
 HW_temperature = 52.0
+HW_setpoint_max = 60.0
 
 def apply_fhs_preprocessing(project_dict, is_FEE=False):
     """ Apply assumptions and pre-processing steps for the Future Homes Standard """
@@ -102,8 +103,7 @@ def apply_fhs_preprocessing(project_dict, is_FEE=False):
     
     for hwsource in project_dict["HotWaterSource"]:
         if project_dict["HotWaterSource"][hwsource]["type"] == "StorageTank":
-            project_dict["HotWaterSource"][hwsource]["min_temp"] = HW_temperature
-            project_dict["HotWaterSource"][hwsource]["setpoint_temp"] = 60.0
+            project_dict["HotWaterSource"][hwsource]["init_temp"] = HW_setpoint_max
         elif project_dict["HotWaterSource"][hwsource]["type"] == "PointOfUse":
             project_dict["HotWaterSource"][hwsource]["setpoint_temp"] = HW_temperature
         elif project_dict["HotWaterSource"][hwsource]["type"] == "CombiBoiler":
@@ -604,24 +604,29 @@ def create_water_heating_pattern(project_dict):
     the minimum to the maximum for two hours allows time for the tank
     to heat up to the required temperature before being held there
     '''
-    project_dict['Control'][hw_timer_main_name] = {
-        "type": "OnOffTimeControl",
-        "start_day": 0,
-        "time_series_step": 0.5,
-        "schedule": {
-            "main": [{"value": "day", "repeat": 365}],
-            "day": [{"value": True, "repeat": 48}]
-        }
-    }
-    project_dict['Control'][hw_timer_hold_at_setpnt_name] = {
-        "type": "OnOffTimeControl",
+    HW_min_temp = "_HW_min_temp"
+    HW_max_temp = "_HW_max_temp"
+
+    project_dict['Control'][HW_min_temp] = {
+        "type": "SetpointTimeControl",
         "start_day": 0,
         "time_series_step": 0.5,
         "schedule": {
             "main": [{"value": "day", "repeat": 365}],
             "day": [
-                {"value": True, "repeat": 4},
-                {"value": False, "repeat": 44}
+                {"value": HW_setpoint_max, "repeat": 4},
+                {"value": HW_temperature, "repeat": 44}
+            ]
+        }
+    }
+    project_dict['Control'][HW_max_temp] = {
+        "type": "SetpointTimeControl",
+        "start_day": 0,
+        "time_series_step": 0.5,
+        "schedule": {
+            "main": [{"value": "day", "repeat": 365}],
+            "day": [
+                {"value": HW_setpoint_max, "repeat": 48}
             ]
         }
     }
@@ -629,11 +634,11 @@ def create_water_heating_pattern(project_dict):
     for hwsource in project_dict['HotWaterSource']:
         hw_source_type = project_dict['HotWaterSource'][hwsource]["type"]
         if hw_source_type == "StorageTank":
-            project_dict['HotWaterSource'][hwsource]['Control_hold_at_setpnt'] \
-                = hw_timer_hold_at_setpnt_name
             for heatsource in project_dict['HotWaterSource'][hwsource]["HeatSource"]:
-                project_dict['HotWaterSource'][hwsource]["HeatSource"][heatsource]["Control"] \
-                    = hw_timer_main_name
+                project_dict['HotWaterSource'][hwsource]["HeatSource"][heatsource]["Controlmin"] \
+                    = HW_min_temp
+                project_dict['HotWaterSource'][hwsource]["HeatSource"][heatsource]["Controlmax"] \
+                    = HW_max_temp
 
         elif hw_source_type in ("CombiBoiler", "PointOfUse", "HIU"):
             # Instantaneous water heating systems must be available 24 hours a day
