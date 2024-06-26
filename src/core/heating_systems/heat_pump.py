@@ -114,6 +114,7 @@ class SourceType(Enum):
 class SinkType(Enum):
     AIR = auto()
     WATER = auto()
+    GLYCOL25 = auto()
 
     @classmethod
     def from_string(cls, strval):
@@ -121,6 +122,8 @@ class SinkType(Enum):
             return cls.AIR
         elif strval == 'Water':
             return cls.WATER
+        elif strval == 'Glycol25':
+            return cls.GLYCOL25
         else:
             sys.exit('SinkType (' + str(strval) + ') not valid.')
             # TODO Exit just the current case instead of whole program entirely?
@@ -1109,6 +1112,7 @@ class HeatPumpServiceSpace(HeatPumpService):
     __TIME_CONSTANT_SPACE = {
         SinkType.WATER: 1370,
         SinkType.AIR: 120,
+        SinkType.GLYCOL25: 1370,
         }
     __SERVICE_TYPE = ServiceType.SPACE
 
@@ -1375,6 +1379,7 @@ class HeatPump:
             - SinkType -- string specifying heat distribution type, one of:
                 - "Air"
                 - "Water"
+                - "Glycol25" (mix of 25% glycol and 75% water)
             - BackupCtrlType -- string specifying control arrangement for backup
                                 heater, one of:
                 - "None" -- backup heater disabled or not present
@@ -1540,7 +1545,7 @@ class HeatPump:
             if self.__sink_type == SinkType.AIR:
                 self.__temp_min_modulation_rate_low = 20.0
                 self.__min_modulation_rate_low = float(hp_dict['min_modulation_rate_20'])
-            elif self.__sink_type == SinkType.WATER:
+            elif self.__sink_type in (SinkType.WATER, SinkType.GLYCOL25):
                 self.__temp_min_modulation_rate_low = 35.0
                 self.__min_modulation_rate_low = float(hp_dict['min_modulation_rate_35'])
             else:
@@ -2046,7 +2051,7 @@ class HeatPump:
         temp_source = self.__get_temp_source()
         below_min_ext_temp = temp_source <= self.__temp_lower_op_limit
 
-        if self.__sink_type == SinkType.WATER:
+        if self.__sink_type == SinkType.WATER or self.__sink_type == SinkType.GLYCOL25:
             above_temp_return_feed_max = temp_return_feed > self.__temp_return_feed_max
         elif self.__sink_type == SinkType.AIR:
             above_temp_return_feed_max = False
