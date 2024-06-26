@@ -82,10 +82,10 @@ class HW_event_adjust_allocate:
             
         for bath in project_dict['HotWaterDemand']["Bath"]:
             project_dict["Events"]["Bath"][bath] = []
+            #displacement of average occupant subtracted from volume of bath tub to work out fill volume
+            bathsize = bathsize_displaced(N_occupants, project_dict['HotWaterDemand']["Bath"][bath]["size"])
             #partial bindings here allow these functions
             #to be used interchangeably, with event as the only argument
-            bathsize = bathsize_displaced(N_occupants, project_dict['HotWaterDemand']["Bath"][bath]["size"])
-            print("bathsize", bathsize)
             self.baths.append(("Bath", bath, partial(bathdurationfunc, bathsize, project_dict['HotWaterDemand']["Bath"][bath]["flowrate"])))
             
         for other in project_dict['HotWaterDemand']["Other"]:
