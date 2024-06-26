@@ -22,7 +22,7 @@ import core.units as units
 
 # Difference between external air temperature and sky temperature
 # (default value for intermediate climatic region from BS EN ISO 52016-1:2017, Table B.19)
-temp_diff_sky = 11.0 # Kelvin
+temp_diff_sky = 11.0  # Kelvin
 
 def sky_view_factor(pitch):
     """ Calculate longwave sky view factor from pitch in degrees """
@@ -740,7 +740,10 @@ class HeatTransferOtherSideUnconditionedSpace(HeatTransferOtherSide):
 
 
 class HeatTransferOtherSideOutside(HeatTransferOtherSide):
-    def __init__(self,f_sky):
+    def __init__(self,pitch):
+        # This is the f_sky value for an unshaded surface
+        f_sky = sky_view_factor(pitch)
+
         super().__init__(f_sky=f_sky)
 
 class SolarRadiationInteraction:
@@ -934,12 +937,10 @@ class BuildingElementOpaque(BuildingElement,HeatTransferInternalCommon,HeatTrans
         else:
             internal_pitch = pitch
 
-        # This is the f_sky value for an unshaded surface
-        f_sky = sky_view_factor(pitch)
-
         # Initialise the base BuildingElement class
         super().__init__(ext_cond, self.__area, internal_pitch)
         HeatTransferThrough5Nodes.__init__(self,r_c,mass_distribution_class,k_m)
+        HeatTransferOtherSideOutside.__init__(self,pitch=pitch)
         # shading is None because the model ignores nearby shading on opaque elements
         SolarRadiationInteractionAbsorbed.__init__(self,pitch=pitch,orientation=orientation,shading=None,base_height=base_height,projected_height=projected_height(pitch, height),width=width,a_sol=a_sol)
 
@@ -1261,13 +1262,10 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
         # calculate area from height & width for transparent elements
         self.__area = calculate_area(height, width)
 
-        # This is the f_sky value for an unshaded surface
-        f_sky = sky_view_factor(pitch)
-
         # Initialise the base BuildingElement class
         super().__init__(ext_cond, self.__area, pitch)
         HeatTransferThrough2Nodes.__init__(self, r_c)
-        HeatTransferOtherSideOutside.__init__(self, f_sky=f_sky)
+        HeatTransferOtherSideOutside.__init__(self, pitch=pitch)
         SolarRadiationInteractionTransmitted.__init__(self,pitch,orientation,shading,base_height,projected_height(pitch, height),width,a_sol=0)
 
     def fabric_heat_loss(self):
