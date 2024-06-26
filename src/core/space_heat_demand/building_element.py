@@ -351,6 +351,8 @@ class HeatTransferOtherSideGround(HeatTransferOtherSide):
            ]
 
     def __init__(self,r_vi,d_we,thermal_conductivity,r_si,r_f,floor_type,periodic_penetration_depth,total_area,perimeter,u_value,psi_wall_floor_junc,h_upper,z_b,h_w,u_w,u_f_s,area_per_perimeter_vent,r_f_ins,shield_fact_location,edge_insulation,r_w_b):
+        super().__init__()
+
         self.__temp_int_annual = average_monthly_to_annual(self.__TEMP_INT_MONTHLY)
 
         def total_equiv_thickness():
@@ -713,6 +715,8 @@ class HeatTransferOtherSideConditionedSpace(HeatTransferOtherSide):
 
 class HeatTransferOtherSideUnconditionedSpace(HeatTransferOtherSide):
     def __init__(self,r_u):
+        super().__init__()
+        
         self.__r_u = r_u
 
     def h_ce(self):
@@ -996,6 +1000,7 @@ class BuildingElementAdjacentZTC(BuildingElement,HeatTransferInternalCommon,Heat
         # Initialise the base BuildingElement class
         super().__init__(ext_cond, self.__area, pitch)
         HeatTransferThrough5Nodes.__init__(self,r_c,mass_distribution_class,k_m)
+        HeatTransferOtherSideConditionedSpace.__init__(self)
         # Solar absorption coefficient at the external surface is zero
         SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, shading=None, base_height=0, projected_height=0, width=0, a_sol=0)
 
