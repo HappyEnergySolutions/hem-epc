@@ -6,6 +6,7 @@ This module contains objects that represent photovoltaic systems.
 
 # Standard library imports
 from numpy import math
+from math import cos, pi
 
 # Local imports
 import sys
@@ -240,4 +241,4 @@ class PhotovoltaicSystem:
         """ return calculated shading factor """
         return self.__external_conditions.shading_reduction_factor_direct_diffuse( \
                 self.__base_height, self.__projected_height, self.__width, \
-                self.__pitch, self.__orientation, self.__shading)
+                self.__pitch, self.__orientation, self.__shading, 0.5 * (1 + cos(self.__pitch*pi/180)))
