@@ -1360,7 +1360,7 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
                 duration = durationfunc(event)
             elif event["type"].find("bath")!=-1:
                 eventtype, name, volumefunc = HW_event_aa.get_bath()
-                volume = volumefunc(event)
+                volume, duration = volumefunc(event)
             else:
                 eventtype, name, durationfunc = HW_event_aa.get_other()
                 duration = durationfunc(event)
@@ -1386,6 +1386,7 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
                 project_dict["Events"][eventtype][name].append(
                     {"start": eventstart,
                     "volume": volume, 
+                    "duration": duration,
                     "temperature": event_temperature_bath}
                     )
             else:
@@ -1477,6 +1478,7 @@ def create_MEV_pattern(proj_dict):
                 mevname = cycle_mev.getmev()
                 idx = math.floor(event["start"] / simtime_step)
                 tsfrac = event["duration"] / (units.minutes_per_hour * simtime_step)
+
                 #add fraction of the timestep for which appliance is turned on
                 #to the fraction of the timestep for which the fan is turned on,
                 #and cap that fraction at 1.

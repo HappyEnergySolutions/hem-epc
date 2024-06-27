@@ -223,9 +223,17 @@ class DHWDemand:
 
                             # Assume flow rate for bath event is the same as other hot water events
                             peak_flowrate = bath.get_flowrate()
+                            # litres bath  / litres per minute flowrate = minutes
+                            if 'volume' in event.keys():
+                                bath_volume = event['volume']
+                                bath_duration = event['volume'] / peak_flowrate
+                                event['duration'] = bath_duration
+                            elif 'duration' in event.keys():
+                                bath_duration = event['duration']
+                                bath_volume = bath_duration * peak_flowrate
                             bath_temp = event['temperature']
                             label_temp = str(bath_temp)  # Convert to string for dictionary key
-                            hw_demand_i, hw_demand_target_i = bath.hot_water_demand(bath_temp, temp_hot_water)
+                            hw_demand_i, hw_demand_target_i = bath.hot_water_demand(bath_temp, temp_hot_water, bath_volume)
                             event['warm_volume'] = hw_demand_target_i
                             if bath_temp in hw_demand_vol_target:
                                 hw_demand_vol_target[label_temp]['warm_vol'] += hw_demand_target_i
@@ -233,12 +241,6 @@ class DHWDemand:
                                 hw_demand_vol_target[label_temp] = {'warm_temp': bath_temp, 'warm_vol': hw_demand_target_i}
 
                             hw_demand_vol += hw_demand_i
-                            # litres bath  / litres per minute flowrate = minutes
-                            if 'duration' in event.keys():
-                                bath_duration = event['duration']
-                            elif 'volume' in event.keys():
-                                bath_duration = event['volume'] / peak_flowrate
-                                event['duration'] = bath_duration
                             # Check if it makes sense to call again the hot_water_demand function instead of sending hw_demand_i previously calculated
                             # bath.hot_water_demand(bath_temp, temp_hot_water)[0],
                             hw_energy_demand += misc.water_demand_to_kWh(
