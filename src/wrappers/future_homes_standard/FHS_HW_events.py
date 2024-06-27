@@ -8,16 +8,18 @@ from functools import partial
 from core.water_heat_demand.misc import frac_hot_water
 
 def bathsize_displaced(N_occupants, bathsize):
-    
+    STANDARD_FILL = 73.0
+    STANDARD_BATHSIZE = 180
     #number of adults and children derived from Metabolic gains BSA calc
     N_adults = (2.0001 * N_occupants ** (0.8492) - 1.07451 * N_occupants) / (1.888074 - 1.07451)
     N_children = N_occupants - N_adults
     #average occupant weight, same assumptions as metabolic gain
     w_kg = (78.6 * N_adults + 33.01 * N_children) / N_occupants
     #assume density equal to water (in reality varies)
-    displacement_L = w_kg * 1.0
-    
-    return bathsize - displacement_L
+    occupant_displacement_L = w_kg * 1.0
+    fill_vol_L = (occupant_displacement_L + STANDARD_FILL) * (bathsize / STANDARD_BATHSIZE) - occupant_displacement_L
+    print(occupant_displacement_L, bathsize, fill_vol_L)
+    return fill_vol_L
 
 class HW_event_adjust_allocate:
     '''
