@@ -221,6 +221,15 @@ class HeatTransferThrough:
         """ Return number of nodes excluding external and internal layers """
         return self.no_of_nodes() - 2
 
+    def fabric_heat_loss(self):
+        """ Return the fabric heat loss for the building element """
+        U_value = 1.0 / (self._r_c + self.r_se() + self.r_si())
+        return self._area * U_value
+
+    def heat_capacity(self):
+        """ Return the fabric heat capacity for the building element """
+        return self._area * (self._k_m / units.J_per_kJ)
+
 
 class HeatTransferThrough2Nodes(HeatTransferThrough):
     def __init__(self,r_c):
@@ -265,6 +274,7 @@ class HeatTransferThrough5Nodes(HeatTransferThrough):
         else:
             sys.exit("Mass distribution class (" + str(mass_distribution_class) + ") not valid")
             # TODO Exit just the current case instead of whole program entirely?
+
 
 class HeatTransferThrough3Plus2Nodes(HeatTransferThrough):
     def __init__(self,r_f,r_gr,mass_distribution_class,k_gr,k_m):
@@ -335,9 +345,6 @@ class HeatTransferOtherSide:
         #      environment, not e.g. elements to adjacent zones.
 
     def fabric_heat_loss(self):
-        assert False
-
-    def heat_capacity(self):
         assert False
 
 class HeatTransferOtherSideGround(HeatTransferOtherSide):
@@ -716,7 +723,7 @@ class HeatTransferOtherSideConditionedSpace(HeatTransferOtherSide):
 class HeatTransferOtherSideUnconditionedSpace(HeatTransferOtherSide):
     def __init__(self,r_u):
         super().__init__()
-        
+
         self.__r_u = r_u
 
     def h_ce(self):
@@ -932,7 +939,7 @@ class BuildingElementOpaque(BuildingElement,HeatTransferInternalCommon,HeatTrans
         Other variables:
         f_sky -- view factor to the sky (see BS EN ISO 52016-1:2017, section 6.5.13.3)
         """
-        self.__area = area
+        self._area = area
 
         #To determine if element is a unheated pitched roof
 
@@ -942,22 +949,11 @@ class BuildingElementOpaque(BuildingElement,HeatTransferInternalCommon,HeatTrans
             internal_pitch = pitch
 
         # Initialise the base BuildingElement class
-        super().__init__(ext_cond, self.__area, internal_pitch)
+        super().__init__(ext_cond, self._area, internal_pitch)
         HeatTransferThrough5Nodes.__init__(self,r_c,mass_distribution_class,k_m)
         HeatTransferOtherSideOutside.__init__(self,pitch=pitch)
         # shading is None because the model ignores nearby shading on opaque elements
         SolarRadiationInteractionAbsorbed.__init__(self,pitch=pitch,orientation=orientation,shading=None,base_height=base_height,projected_height=projected_height(pitch, height),width=width,a_sol=a_sol)
-
-    def fabric_heat_loss(self):
-        """ Return the fabric heat loss for the building element """
-        U_value = 1.0 / (self._r_c + self.r_se() + self.r_si())
-        fabric_heat_loss = self.__area * U_value
-        return fabric_heat_loss
-
-    def heat_capacity(self):
-        """ Return the fabric heat capacity for the building element """
-        heat_capacity = self.__area * (self._k_m / units.J_per_kJ)
-        return heat_capacity
 
 
 class BuildingElementAdjacentZTC(BuildingElement,HeatTransferInternalCommon,HeatTransferThrough5Nodes,HeatTransferOtherSideConditionedSpace,SolarRadiationInteractionNotExposed): # Common, 5 nodes, Conditioned space, Not exposed
@@ -995,10 +991,10 @@ class BuildingElementAdjacentZTC(BuildingElement,HeatTransferInternalCommon,Heat
         h_re     -- external radiative heat transfer coefficient, in W / (m2.K)
         a_sol    -- solar absorption coefficient at the external surface (dimensionless)
         """
-        self.__area = area
+        self._area = area
 
         # Initialise the base BuildingElement class
-        super().__init__(ext_cond, self.__area, pitch)
+        super().__init__(ext_cond, self._area, pitch)
         HeatTransferThrough5Nodes.__init__(self,r_c,mass_distribution_class,k_m)
         HeatTransferOtherSideConditionedSpace.__init__(self)
         # Solar absorption coefficient at the external surface is zero
@@ -1007,11 +1003,6 @@ class BuildingElementAdjacentZTC(BuildingElement,HeatTransferInternalCommon,Heat
     def fabric_heat_loss(self):
         """ Return the fabric heat loss for the building element """
         return 0.0 # no heat loss to thermally conditioned zones
-
-    def heat_capacity(self):
-        """ Return the fabric heat capacity for the building element """
-        heat_capacity = self.__area * (self._k_m / units.J_per_kJ)
-        return heat_capacity
 
 
 class BuildingElementAdjacentZTU_Simple(BuildingElement,HeatTransferInternalCommon,HeatTransferThrough5Nodes,HeatTransferOtherSideUnconditionedSpace,SolarRadiationInteractionNotExposed): # Common, 5 nodes, Unconditioned space, Not exposed
@@ -1060,7 +1051,7 @@ class BuildingElementAdjacentZTU_Simple(BuildingElement,HeatTransferInternalComm
         h_re     -- external radiative heat transfer coefficient, in W / (m2.K)
         a_sol    -- solar absorption coefficient at the external surface (dimensionless)
         """
-        self.__area = area
+        self._area = area
 
         # Initialise the base BuildingElement class
         super().__init__(ext_cond, area, pitch)
@@ -1069,16 +1060,6 @@ class BuildingElementAdjacentZTU_Simple(BuildingElement,HeatTransferInternalComm
         # Solar absorption coefficient at the external surface is zero
         SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, shading=None, base_height=0, projected_height=0, width=0, a_sol=0)
 
-    def fabric_heat_loss(self):
-        """ Return the fabric heat loss for the building element """
-        U_value = 1.0 / (self._r_c + self.r_se() + self.r_si())
-        fabric_heat_loss = self.__area * U_value
-        return fabric_heat_loss
-
-    def heat_capacity(self):
-        """ Return the fabric heat capacity for the building element """
-        heat_capacity = self.__area * (self._k_m / units.J_per_kJ)
-        return heat_capacity
 
 
 class BuildingElementGround(BuildingElement,HeatTransferInternalCommon,HeatTransferThrough3Plus2Nodes,HeatTransferOtherSideGround,SolarRadiationInteractionNotExposed): # Common, 3+2 nodes, Ground, Not exposed
@@ -1175,7 +1156,7 @@ class BuildingElementGround(BuildingElement,HeatTransferInternalCommon,HeatTrans
         """
         self.__u_value = u_value
         self._simulation_time = simulation_time
-        self.__area = area
+        self._area = area
 
         # Thermal properties of ground from BS EN ISO 13370:2017 Table 7
         # Use values for clay or silt (same as BR 443 and SAP 10)
@@ -1202,7 +1183,7 @@ class BuildingElementGround(BuildingElement,HeatTransferInternalCommon,HeatTrans
         assert r_vi > 0, "r_vi should be greater than zero. check u-value and r_f inputs for floors"
 
         # Initialise the base BuildingElement class
-        super().__init__(ext_cond, self.__area, pitch)
+        super().__init__(ext_cond, self._area, pitch)
         HeatTransferThrough3Plus2Nodes.__init__(self,r_f,r_gr,mass_distribution_class,k_gr,k_m)
         HeatTransferOtherSideGround.__init__(self,r_vi=r_vi,d_we=d_we,thermal_conductivity=thermal_conductivity,r_si=r_si,r_f=r_f,floor_type=floor_type,periodic_penetration_depth=periodic_penetration_depth,total_area=total_area,perimeter=perimeter,u_value=u_value,psi_wall_floor_junc=psi_wall_floor_junc,h_upper=h_upper,z_b=z_b,h_w=h_w,u_w=u_w,u_f_s=u_f_s,area_per_perimeter_vent=area_per_perimeter_vent,r_f_ins=r_f_ins,shield_fact_location=shield_fact_location,edge_insulation=edge_insulation,r_w_b=r_w_b)
         SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, shading=None, base_height=0, projected_height=0, width=0,a_sol=0)
@@ -1210,13 +1191,8 @@ class BuildingElementGround(BuildingElement,HeatTransferInternalCommon,HeatTrans
 
     def fabric_heat_loss(self):
         """ Return the fabric heat loss for the building element """
-        fabric_heat_loss = self.__area * self.__u_value
+        fabric_heat_loss = self._area * self.__u_value
         return fabric_heat_loss
-
-    def heat_capacity(self):
-        """ Return the fabric heat capacity for the building element """
-        heat_capacity = self.__area * (self._k_m / units.J_per_kJ)
-        return heat_capacity
 
 
 class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,HeatTransferThrough2Nodes,HeatTransferOtherSideOutside,SolarRadiationInteractionTransmitted): # Common, 2 nodes, Outside, Transmitted
@@ -1265,10 +1241,10 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
         self._frame_area_fraction = frame_area_fraction
 
         # calculate area from height & width for transparent elements
-        self.__area = calculate_area(height, width)
+        self._area = calculate_area(height, width)
 
         # Initialise the base BuildingElement class
-        super().__init__(ext_cond, self.__area, pitch)
+        super().__init__(ext_cond, self._area, pitch)
         HeatTransferThrough2Nodes.__init__(self, r_c)
         HeatTransferOtherSideOutside.__init__(self, pitch=pitch)
         SolarRadiationInteractionTransmitted.__init__(self,pitch,orientation,shading,base_height,projected_height(pitch, height),width,a_sol=0)
@@ -1280,13 +1256,8 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
         # TODO Confirm this is still the desired approach for SAP 11
         r_curtains_blinds = 0.04
         # Add standard surface resistances to resistance of construction when calculating U-value
-        U_value = 1.0 / ((self._r_c + self.r_si() + self.r_se()) + r_curtains_blinds)
-        fabric_heat_loss = self.__area * U_value
-        return fabric_heat_loss
-
-    def heat_capacity(self):
-        """ Return the fabric heat capacity for the building element """
-        return 0.0 # Set to zero as not included in heat loss calculations
+        U_value = 1.0 / ((self._r_c + self.r_se() + self.r_si()) + r_curtains_blinds)
+        return self._area * U_value
 
     def projected_height(self):
         return self._projected_height
