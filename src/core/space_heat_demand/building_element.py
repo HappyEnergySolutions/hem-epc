@@ -286,10 +286,10 @@ class BuildingElementOpaque(BuildingElement):
             internal_pitch = pitch
 
         # This is the f_sky value for an unshaded surface
-        f_sky = sky_view_factor(self.__external_pitch)
+        self.f_sky = sky_view_factor(self.__external_pitch)
 
         # Initialise the base BuildingElement class
-        super().__init__(self.__area, internal_pitch, a_sol, f_sky)
+        super().__init__(self.__area, internal_pitch, a_sol, self.f_sky)
 
         # Calculate node conductances (h_pli) and node heat capacities (k_pli)
         # according to BS EN ISO 52016-1:2017, section 6.5.7.2
@@ -331,7 +331,7 @@ class BuildingElementOpaque(BuildingElement):
         """ return calculated shading factor """
         return self.__external_conditions.shading_reduction_factor_direct_diffuse( \
                 self.__base_height, self.__projected_height, self.__width, \
-                self.__external_pitch, self.__orientation, False)
+                self.__external_pitch, self.__orientation, False, self.f_sky)
 
     def temp_ext(self):
         """ Return the temperature of the air on the other side of the building element """
@@ -1187,10 +1187,10 @@ class BuildingElementTransparent(BuildingElement):
         a_sol = 0.0
 
         # This is the f_sky value for an unshaded surface
-        f_sky = sky_view_factor(pitch)
+        self.f_sky = sky_view_factor(pitch)
 
         # Initialise the base BuildingElement class
-        super().__init__(self.__area, pitch, a_sol, f_sky)
+        super().__init__(self.__area, pitch, a_sol, self.f_sky)
 
         # Calculate node conductances (h_pli) and node heat capacities (k_pli)
         # according to BS EN ISO 52016-1:2017, section 6.5.7.4
@@ -1201,7 +1201,7 @@ class BuildingElementTransparent(BuildingElement):
         """ return calculated shading factor """
         return self.__external_conditions.shading_reduction_factor_direct_diffuse( \
                 self.__base_height, self.__projected_height, self.__width, \
-                self._pitch, self.__orientation, self.__shading)
+                self._pitch, self.__orientation, self.__shading, self.f_sky)
 
     def convert_g_value(self):
         """return g_value corrected for angle of solar radiation"""
