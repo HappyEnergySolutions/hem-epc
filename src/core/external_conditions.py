@@ -10,7 +10,7 @@ based on BS EN ISO 52010-1:2017.
 
 # Standard library imports
 import sys
-from math import cos, sin, tan, pi, asin, acos, radians, degrees, exp, sqrt, floor
+from math import cos, sin, tan, pi, asin, acos, radians, degrees, exp, sqrt, floor, atan, acos
 from itertools import product
 from copy import deepcopy
 
@@ -1270,8 +1270,11 @@ class ExternalConditions:
             diffuse_breakdown,
             tilt,
             height,
+            base_height,
             width,
+            orientation,
             window_shading,
+            f_sky
             ):
         """ calculates the shading factor of diffuse radiation due to external
         shading objects
@@ -1295,13 +1298,96 @@ class ExternalConditions:
         diffuse_irr_hor = diffuse_breakdown['horiz']
         diffuse_irr_ref = diffuse_breakdown['ground_refl']
         diffuse_irr_total = diffuse_irr_sky + diffuse_irr_hor + diffuse_irr_ref
+        
+        # PD CEN ISO/TR 52016-2:2017 Section F.6.2 is not clearly defined and has been ignored.
+        # Calculation for remote obstacles uses a similar method to the simple facade object 
+        # and self-shading corrections in F6.3. Equation F5.7 is now assumed to include a 
+        # further term of (FvW - FvRM), where FvRM is the view factor between the element
+        # and a remote obstacle.
+        
+        # Assumes for all elements that the angle between element and baseline horizon is 0.
+        # Any significant height variation between element and unobstructed horizon should
+        # be considered as an obstacle to be included.
+        
+        # Any element height that projects above obstruction is consider unobstructed. The
+        # shading angle to the sky is taken from the midpoint of the section of element
+        # below the obstruction.
 
-        # TODO Calculate shading from distant objects (PD CEN ISO/TR 52016-2:2017 Section F.6.2)
-        # TODO Loop over segments
-        # TODO     Calculate sky-diffuse shading factor for the segment
-        # TODO     Calculate horiz-diffuse shading factor for the segment
-        # TODO Sum product of shading factor and irradiance for each element
-
+        # Determine start and end orientations for potential forward shading by remote obstacles (180deg arc assumed unless flat)
+        if tilt > 0.:
+            orientation360 = orientation + 180.
+            if orientation360 >= 90. and orientation360 <= 270.:
+                arc_srt = orientation360 - 90.
+                arc_fsh = orientation360 + 90.
+            elif orientation360 < 90.:
+                arc_srt = orientation360 + 270.
+                arc_fsh = orientation360 + 90.
+            elif orientation360 > 270.:
+                arc_srt = orientation360 - 90.
+                arc_fsh = orientation360 - 270.
+            
+            n_seg = len(self.__shading_segments) / 2 # Number of forward facing shading segments
+            f_sky_seg = min(0.5, f_sky) / n_seg # f_sky contribution of forward segments
+            if tilt < 90.:
+                f_sky_rear = ((0.5 * (1. + cos(radians(tilt)))) - 0.5) / n_seg # f_sky contribution of rearward segments
+            
+        else:
+            # Horizontal surface has 'forward' shading in all directions
+            arc_srt = 0.
+            arc_fsh = 360.
+            n_seg = len(self.__shading_segments)
+            f_sky_seg = f_sky / n_seg
+        
+        f_sky_new = 0.
+        for segment in self.__shading_segments:
+            if "shading" in segment.keys():   
+                if f_sky > 0.:
+                    prop_sgmt_shade = 0. # horizontal proportion of shading segment that impacts element 
+                    # Determine if shading segment fully or partially shades surface 
+                    if arc_srt < arc_fsh:
+                        if segment["start360"] >= arc_srt and segment["end360"] <= arc_fsh:
+                            prop_sgmt_shade = 1.
+                        elif segment["start360"] < arc_fsh and segment["end360"] > arc_fsh:
+                            prop_sgmt_shade = (arc_fsh - segment["start360"]) / (segment["end360"] - segment["start360"])
+                        elif segment["start360"] < arc_srt and segment["end360"] > arc_srt:
+                            prop_sgmt_shade = (segment["end360"] - arc_srt) / (segment["end360"] - segment["start360"])
+                    else:
+                        if segment["start360"] >= arc_srt or segment["end360"] <= arc_fsh:
+                            prop_sgmt_shade = 1.                
+                        elif segment["start360"] < arc_srt and segment["end360"] > arc_srt:
+                            prop_sgmt_shade = (segment["end360"] - arc_srt) / (segment["end360"] - segment["start360"])
+                        elif segment["start360"] < arc_fsh:
+                            prop_sgmt_shade = (arc_fsh - segment["start360"]) / (segment["end360"] - segment["start360"])
+                            
+                    prop_sgmt_rear = 1. - prop_sgmt_shade # Proportion of segment to the rear of the element
+                        
+                    for shade_obj in segment["shading"]:
+                        if shade_obj["type"] == "obstacle":
+                            if prop_sgmt_shade > 0.:
+                                net_shade_height = shade_obj["height"] - base_height # height of shading object relative to element base
+                                height_above_obst = max(0.,height - net_shade_height) # height element is above obstacle (zero if not)
+                                prop_above_obst = height_above_obst / height # proportion of element above obstacle
+                                angle_obst = degrees(atan((net_shade_height / 2.) / shade_obj["distance"])) # angle between midpoint of shaded section and obstacle
+                                # Assumes any reduction in f_sky is at top of projection and any reduction is from a ground level obstacle.
+                                f_sky_new += max(0., prop_sgmt_shade * (f_sky_seg - ((0.5 * (1. - sin(radians(90. - angle_obst))) * (1. - prop_above_obst)) / n_seg)))
+                                
+                            else:
+                                # Determine if potential for shading from obstacles to rear of tilted surface exist
+                                # Q. What about sloped surface obstructed by other element to rear?? Maybe need a input file
+                                # yes/no option to ignore this?
+                                if tilt > 0. and tilt < 90.:                            
+                                    h_proj = base_height + (shade_obj["distance"] * tan(radians(tilt))) # Projected height of element at obstacle distance
+                                    if h_proj < shade_obj["height"]:
+                                        eff_angle = degrees(atan(h_proj / shade_obj["distance"])) # angle from element base to top of obstacle
+                                        f_sky_new += max(0., (prop_sgmt_rear * (((0.5 * (1. + cos(radians(eff_angle)))) - 0.5) / n_seg)) + ((1. - prop_sgmt_rear) * f_sky_rear))
+                                        
+                                    else:
+                                        eff_angle = -99
+                                        f_sky_new += f_sky_rear             
+                                        
+                        else:
+                            sys.exit("shading object type " + shade_obj["type"] + " not recognised")
+                        
         # Calculate shading from fins and overhangs (PD CEN ISO/TR 52016-2:2017 Section F.6.3)
         # TODO Alpha is not defined in this standard but is possibly the angular
         #      height of the horizon. This would make some sense as raising the
@@ -1343,7 +1429,7 @@ class ExternalConditions:
                 elif shade_obj["type"] == "sidefinleft":
                     finL_D_L_ls.append([shade_obj["depth"],shade_obj["distance"]])
                 else:
-                    sys.exit("shading object type" + shade_obj["type"] + "not recognised")
+                    sys.exit("shading object type" + shade_obj["type"] + "not recognised2")
         
         #the default values should not be used if shading is specified
         if len(ovh_D_L_ls) >= 2:
@@ -1469,13 +1555,35 @@ class ExternalConditions:
 
             if diffuse_irr_total == 0:
                 sys.exit('Error: Zero diffuse radiation with non-zero direct radiation.')
+                
             Fdiff = ( F_sh_dif * (diffuse_irr_sky + diffuse_irr_hor)
                     + F_sh_ref * diffuse_irr_ref
                     ) \
                   / diffuse_irr_total
+                  
             Fdiff_list.append(Fdiff)
-
+            
         Fdiff = min(Fdiff_list)
+            
+        # Remote obstacles
+        F_sh_dif_rem = 1. - ((f_sky - f_sky_new) / f_sky)
+
+        # Assumes for remote objects that the reduction in sky view factor is
+        # matched by an equivalent increase in ground reflected irradiance.
+        if f_sky != 1.:
+            F_sh_ref_rem = (1. - f_sky_new) / (1. - f_sky)
+            Fdiff_RO = ( F_sh_dif_rem * (diffuse_irr_sky + diffuse_irr_hor)
+                    + F_sh_ref_rem * diffuse_irr_ref) \
+                  / diffuse_irr_total
+                  
+        else:
+            angle_eff = degrees(acos((2. * f_sky_new) - 1.)) # Effective tilt angle equivalent of shading
+            diffuse_irr_ref_new = self.ground_reflection_irradiance(angle_eff)
+            Fdiff_RO = ( F_sh_dif_rem * (diffuse_irr_sky + diffuse_irr_hor)
+                    + diffuse_irr_ref_new) \
+                  / diffuse_irr_total          
+        
+        Fdiff = min(Fdiff, Fdiff_RO)
 
         return Fdiff
 
@@ -1487,6 +1595,7 @@ class ExternalConditions:
             tilt,
             orientation,
             window_shading,
+            f_sky
             ):
         """ calculates the direct and diffuse shading factors due to external
         shading objects
@@ -1504,7 +1613,6 @@ class ExternalConditions:
         window_shading -- data on overhangs and side fins associated to this building element
                           includes the shading object type, depth, anf distance from element
         """
-
         # first chceck if there is any radiation. This is needed to prevent a potential 
         # divide by zero error in the final step, but also, if there is no radiation 
         # then shading is irrelevant and we can skip the whole calculation
@@ -1515,7 +1623,7 @@ class ExternalConditions:
 
         window_shading_expanded = []
         if window_shading:
-            for shading_obj in window_shading:
+            for shading_obj in window_shading: 
                 if shading_obj["type"] == "reveal":
                     window_shading_expanded.append(
                         {
@@ -1540,6 +1648,7 @@ class ExternalConditions:
                     )
                 else:
                     window_shading_expanded.append(shading_obj)
+
         # first check if the surface is outside the solar beam
         # if so then direct shading is complete and we don't need to
         # calculate shading from objects
@@ -1567,8 +1676,11 @@ class ExternalConditions:
             diffuse_breakdown,
             tilt,
             height,
+            base_height,
             width,
+            orientation,
             window_shading_expanded,
+            f_sky
             )
 
         return Fdir, Fdiff
