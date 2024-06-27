@@ -18,7 +18,6 @@ def bathsize_displaced(N_occupants, bathsize):
     #assume density equal to water (in reality varies)
     occupant_displacement_L = w_kg * 1.0
     fill_vol_L = (occupant_displacement_L + STANDARD_FILL) * (bathsize / STANDARD_BATHSIZE) - occupant_displacement_L
-    print(occupant_displacement_L, bathsize, fill_vol_L)
     return fill_vol_L
 
 class HW_event_adjust_allocate:
