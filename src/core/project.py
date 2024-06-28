@@ -182,7 +182,7 @@ class Project:
             self.__energy_supplies[name] = EnergySupply(
                 data['fuel'],
                 self.__simtime,
-            data['tariff'],
+                data['tariff'],
                 data['threshold_charges'],
                 data['threshold_prices'],
                 electric_battery,
@@ -2646,14 +2646,11 @@ class Project:
 
             for _, supply in self.__energy_supplies.items():
                 supply.calc_energy_import_export_betafactor()
+                supply.calc_energy_import_from_grid_to_battery()  
 
             for diverter in self.__diverters:
                 diverter.timestep_end()
-            
-            # Add battery charging from grid here...
-            for _, supply in self.__energy_supplies.items():                
-                supply.calc_energy_import_from_grid_to_battery()  
-
+          
         zone_dict = {
             'internal gains': gains_internal_dict,
             'solar gains': gains_solar_dict,

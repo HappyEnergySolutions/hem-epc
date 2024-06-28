@@ -233,16 +233,12 @@ class EnergySupply:
     def get_beta_factor(self):
         return self.__beta_factor
 
-    def is_charging_from_grid(self, margin=0):
+    def is_charging_from_grid(self):
         """
         Check whether the Electric Battery is in a state where we allow charging from the grid
         This function is called at two different stages in the calculation:
         1. When considering discharging from the battery (electric demand from house)
         2. When considering charging from the grid
-        
-        On (1) Calling is_charging_from_grid with % margin >0 on threshold level to avoid
-        discharging from the electric battery and triggering lots of small grid recharge events 
-        when the level of charge is close to the threshold 
         """
         # TODO: Additional logic for grid charging decision
         #       Negative prices - Priority over PV? That would mean calling the function twice
@@ -252,7 +248,6 @@ class EnergySupply:
         #       Seasonal threshold - Improve approach for charge threshold to cut grid charging when more PV available
         t_idx = self.__simulation_time.index()
         month = self.__simulation_time.current_month()
-
         threshold_charge = self.__threshold_charges[month]
         threshold_price = self.__threshold_prices[month]
         # For tariff selected look up price, etc, and decide whether to charge
@@ -260,10 +255,13 @@ class EnergySupply:
         current_charge = self.__elec_battery.get_state_of_charge()
         charge_discharge_efficiency = self.__elec_battery.get_charge_discharge_efficiency()
 
-        if elec_price / charge_discharge_efficiency < threshold_price and current_charge < threshold_charge + margin:
-            return True, threshold_charge
+        if elec_price / charge_discharge_efficiency < threshold_price:
+            if current_charge < threshold_charge:
+                return True, threshold_charge, True
+            else:
+                return False, threshold_charge, True                
         else: 
-            return False, threshold_charge
+            return False, threshold_charge, False
             
     def calc_energy_import_from_grid_to_battery(self):
         if self.__elec_battery is not None and self.__elec_battery.is_grid_charging_possible():
@@ -277,7 +275,7 @@ class EnergySupply:
             elec_demand = 0.0
             energy_accepted = 0.0
             
-            charging_condition, threshold_charge = self.is_charging_from_grid()
+            charging_condition, threshold_charge, can_charge_if_not_full = self.is_charging_from_grid()
             if charging_condition:
                 # Create max elec_demand from grid to complete battery charging if battery conditions allow
                 elec_demand = -max_capacity * (threshold_charge - current_charge) / self.__elec_battery.get_charge_efficiency()
@@ -330,19 +328,17 @@ class EnergySupply:
             #supply_surplus is -ve by convention and demand_not_met is +ve
             #TODO: assumption made here that supply is done before demand, could
             # revise in future if more evidence becomes available.
-            if round(supply_surplus,12) != 0:
-                if supply_surplus > 0:
-                    print(supply_surplus)
-                energy_out_of_battery = self.__elec_battery.charge_discharge_battery(supply_surplus)
+            charging_condition, __, can_charge_if_not_full = self.is_charging_from_grid()
+            if supply_surplus < 0:
+                energy_out_of_battery = self.__elec_battery.charge_discharge_battery(supply_surplus, charging_condition)
                 supply_surplus -= energy_out_of_battery
                 self.__energy_into_battery_from_generation[t_idx] = - energy_out_of_battery
             if demand_not_met > 0:
-                # Calling is_charging_from_grid with % margin on threshold level to avoid
+                # Calling is_charging_from_grid threshold level to avoid
                 # discharging from the electric battery and
                 # triggering lots of small grid recharge events 
                 # when the level of charge is close to the threshold 
-                charging_condition, __ = self.is_charging_from_grid(0.01)
-                if not charging_condition:
+                if not can_charge_if_not_full:
                     energy_out_of_battery = self.__elec_battery.charge_discharge_battery(demand_not_met)
                     demand_not_met -= energy_out_of_battery
                     self.__energy_out_of_battery[t_idx] = - energy_out_of_battery
@@ -356,10 +352,11 @@ class EnergySupply:
         if self.__priority is not None:
             for item in self.__priority:
                 if item == 'ElectricBattery' and self.__elec_battery:
-                    energy_out_of_battery = self.__elec_battery.charge_discharge_battery(supply_surplus)
+                    charging_condition, __, can_charge_if_not_full = self.is_charging_from_grid()
+                    energy_out_of_battery = self.__elec_battery.charge_discharge_battery(supply_surplus, charging_condition)
                     supply_surplus -= energy_out_of_battery
                     self.__energy_into_battery_from_generation[t_idx] = - energy_out_of_battery
-                    energy_out_of_battery = self.__elec_battery.charge_discharge_battery(demand_not_met)
+                    energy_out_of_battery = self.__elec_battery.charge_discharge_battery(demand_not_met, can_charge_if_not_full)
                     demand_not_met -= energy_out_of_battery
                     self.__energy_out_of_battery[t_idx] = - energy_out_of_battery   
                 if item == 'diverter'and self.__diverter is not None:

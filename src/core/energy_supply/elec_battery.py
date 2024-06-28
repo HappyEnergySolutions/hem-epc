@@ -100,11 +100,11 @@ class ElectricBattery:
     def get_max_capacity(self):
         return self.__max_capacity
 
-    def charge_discharge_battery(self, elec_demand, grid=False):
+    def charge_discharge_battery(self, elec_demand, charging_from_grid=False):
         """
         Arguments:
         elec_demand -- the supply (-ve) or demand (+ve) to/on the electric battery (kWh)
-        grid        -- Charging from grid, not PV.
+        charging_from_grid        -- Charging from charging_from_grid, not PV.
 
         Other variables:
         energy_available_to_charge_battery -- the total energy that could charge/discharge the battery
@@ -138,7 +138,7 @@ class ElectricBattery:
             # Convert elec_demand (in kWh) to a power (in kW) by dividing energy by ime available for charging (in hours)
             elec_demand_power = elec_demand / ( timestep - self.__total_time_charging_current_timestep )
             # If supply is less than minimum charge rate, do not add charge to the battery
-            if not grid and -elec_demand_power < self.__minimum_charge_rate:
+            if not charging_from_grid and -elec_demand_power < self.__minimum_charge_rate:
                 energy_available_to_charge_battery = 0
             else:
                 max_charge, max_charge_rate = self.__calculate_max_charge(state_of_charge)
@@ -147,7 +147,7 @@ class ElectricBattery:
                     * self.__state_of_health * air_temp_capacity_factor, max_charge)
 
         else:  # Discharging battery
-            if grid:
+            if charging_from_grid:
                 max_discharge = 0
             else:    
                 max_discharge = self.__calculate_max_discharge(state_of_charge) # max charge energy the battery can supply in the timestep
@@ -220,8 +220,6 @@ class ElectricBattery:
 
     def timestep_end(self):
         """" Calculations to be done at the end of each timestep"""
-        #timestep = self.__simulation_time.timestep()
-        #time_remaining_current_timestep = timestep - self.__total_time_charging_current_timestep
         
         #Variabales below need to be reset at the end of each timestep
         self.__total_time_charging_current_timestep = 0.0
