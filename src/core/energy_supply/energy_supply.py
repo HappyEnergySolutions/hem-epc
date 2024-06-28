@@ -90,8 +90,8 @@ class EnergySupply:
                               TODO Consider replacing with fuel_type object
         simulation_time    -- reference to SimulationTime object
         tariff             -- energy tariff
-        threshold_charges  -- level of battery charge above which grid prohibited from charging battery
-        threshold_prices   -- grid price below which battery is permitted to charge from grid
+        threshold_charges  -- level of battery charge above which grid prohibited from charging battery (0 - 1)
+        threshold_prices   -- grid price below which battery is permitted to charge from grid (p/kWh)
         elec_battery       -- reference to an ElectricBattery object
         is_export_capable  -- denotes that this Energy Supply can export its surplus supply
 
@@ -116,9 +116,9 @@ class EnergySupply:
         self.__beta_factor = self.__init_demand_list() #this would be multiple columns if multiple beta factors
         self.__supply_surplus = self.__init_demand_list()
         self.__demand_not_met = self.__init_demand_list()
-        self.__energy_into_battery = self.__init_demand_list()
+        self.__energy_into_battery_from_generation = self.__init_demand_list()
         self.__energy_out_of_battery = self.__init_demand_list()
-        self.__storage_from_grid = self.__init_demand_list()
+        self.__energy_into_battery_from_grid = self.__init_demand_list()
         self.__battery_state_of_charge = self.__init_demand_list()
         self.__energy_diverted = self.__init_demand_list()
         self.__energy_generated_consumed = self.__init_demand_list()
@@ -224,7 +224,7 @@ class EnergySupply:
 
     def get_energy_to_from_battery(self):
         """ Return the amount of generated energy sent to battery and drawn from battery """
-        return self.__energy_into_battery, self.__energy_out_of_battery, self.__storage_from_grid, self.__battery_state_of_charge
+        return self.__energy_into_battery_from_generation, self.__energy_out_of_battery, self.__energy_into_battery_from_grid, self.__battery_state_of_charge
 
     def get_energy_diverted(self):
         """ Return the amount of generated energy diverted to minimise export """
@@ -233,14 +233,14 @@ class EnergySupply:
     def get_beta_factor(self):
         return self.__beta_factor
 
-    def check_charging_condition(self, margin=0):
+    def is_charging_from_grid(self, margin=0):
         """
         Check whether the Electric Battery is in a state where we allow charging from the grid
         This function is called at two different stages in the calculation:
         1. When considering discharging from the battery (electric demand from house)
         2. When considering charging from the grid
         
-        On (1) Calling check_charging_condition with % margin >0 on threshold level to avoid
+        On (1) Calling is_charging_from_grid with % margin >0 on threshold level to avoid
         discharging from the electric battery and triggering lots of small grid recharge events 
         when the level of charge is close to the threshold 
         """
@@ -277,14 +277,13 @@ class EnergySupply:
             elec_demand = 0.0
             energy_accepted = 0.0
             
-            charging_condition, threshold_charge = self.check_charging_condition()
-            
+            charging_condition, threshold_charge = self.is_charging_from_grid()
             if charging_condition:
                 # Create max elec_demand from grid to complete battery charging if battery conditions allow
-                elec_demand = -max_capacity * (threshold_charge - current_charge) / 100 / self.__elec_battery.get_charge_efficiency()
+                elec_demand = -max_capacity * (threshold_charge - current_charge) / self.__elec_battery.get_charge_efficiency()
                 # Attempt charging battery and retrieving energy_accepted
                 energy_accepted = -self.__elec_battery.charge_discharge_battery(elec_demand)
-                self.__storage_from_grid[t_idx] = energy_accepted
+                self.__energy_into_battery_from_grid[t_idx] = energy_accepted
                 
                 # Informing EnergySupply of energy consumption
                 self.__demand_energy("ElectricBattery",energy_accepted)
@@ -324,6 +323,7 @@ class EnergySupply:
         supply_surplus = sum(supplies) * (1 - self.__beta_factor[t_idx])
         # Elec demand not met by PV (kWh) - ie amount to be imported from the grid or batteries
         demand_not_met = sum(demands) + supply_consumed
+
         #See if there is a net supply/demand for the timestep
         if self.__priority is None and self.__elec_battery is not None:
             #See if the battery can deal with excess supply/demand for this timestep
@@ -331,15 +331,17 @@ class EnergySupply:
             #TODO: assumption made here that supply is done before demand, could
             # revise in future if more evidence becomes available.
             if round(supply_surplus,12) != 0:
+                if supply_surplus > 0:
+                    print(supply_surplus)
                 energy_out_of_battery = self.__elec_battery.charge_discharge_battery(supply_surplus)
                 supply_surplus -= energy_out_of_battery
-                self.__energy_into_battery[t_idx] = - energy_out_of_battery
-            if round(demand_not_met,12) != 0:
-                # Calling check_charging_condition with % margin on threshold level to avoid
+                self.__energy_into_battery_from_generation[t_idx] = - energy_out_of_battery
+            if demand_not_met > 0:
+                # Calling is_charging_from_grid with % margin on threshold level to avoid
                 # discharging from the electric battery and
                 # triggering lots of small grid recharge events 
                 # when the level of charge is close to the threshold 
-                charging_condition, __ = self.check_charging_condition(0.01)
+                charging_condition, __ = self.is_charging_from_grid(0.01)
                 if not charging_condition:
                     energy_out_of_battery = self.__elec_battery.charge_discharge_battery(demand_not_met)
                     demand_not_met -= energy_out_of_battery
@@ -356,7 +358,7 @@ class EnergySupply:
                 if item == 'ElectricBattery' and self.__elec_battery:
                     energy_out_of_battery = self.__elec_battery.charge_discharge_battery(supply_surplus)
                     supply_surplus -= energy_out_of_battery
-                    self.__energy_into_battery[t_idx] = - energy_out_of_battery
+                    self.__energy_into_battery_from_generation[t_idx] = - energy_out_of_battery
                     energy_out_of_battery = self.__elec_battery.charge_discharge_battery(demand_not_met)
                     demand_not_met -= energy_out_of_battery
                     self.__energy_out_of_battery[t_idx] = - energy_out_of_battery   

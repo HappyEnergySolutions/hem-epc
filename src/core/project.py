@@ -182,9 +182,9 @@ class Project:
             self.__energy_supplies[name] = EnergySupply(
                 data['fuel'],
                 self.__simtime,
-	        data['tariff'],
-            	data['threshold_charges'],
-            	data['threshold_prices'],
+            data['tariff'],
+                data['threshold_charges'],
+                data['threshold_prices'],
                 electric_battery,
                 data.get('priority'),
                 data['is_export_capable']

@@ -120,14 +120,6 @@ def apply_fhs_preprocessing(project_dict, is_FEE=False):
     if project_dict['InfiltrationVentilation'].get('MechanicalVentilation') is not None:
         create_MEV_pattern(project_dict)
 
-    # Ensuring tariff is available for battery charging
-    for energy_supply in project_dict["EnergySupply"]:
-        if 'ElectricBattery' in project_dict["EnergySupply"][energy_supply]:
-            #project_dict["EnergySupply"][energy_supply]["tariff"] = "Standard Tariff"
-            project_dict["EnergySupply"][energy_supply]["threshold_charges"] = [ 80.0, 80.0, 70.0, 40.0, 0.0, 0.0, 0.0, 20.0, 50.0, 70.0, 80.0, 80.0 ]
-            # Possibility to allow also seasonality on threshold prices
-            project_dict["EnergySupply"][energy_supply]["threshold_prices"] = [ 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0 ]
-
     return project_dict
 
 def load_emisPE_factors():

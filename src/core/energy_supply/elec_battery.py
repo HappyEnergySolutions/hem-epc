@@ -95,7 +95,7 @@ class ElectricBattery:
         return(self.__grid_charging_possible)
     
     def get_state_of_charge(self):
-        return self.__current_energy_stored / self.__max_capacity * 100
+        return self.__current_energy_stored / self.__max_capacity
     
     def get_max_capacity(self):
         return self.__max_capacity
@@ -128,14 +128,14 @@ class ElectricBattery:
         # Calculate the impact on the battery capacity of air temperature
         air_temp_capacity_factor = self.__limit_capacity_due_to_temp()
         
-        # Ensure state_of_charge is between 0 and 100%
+        # Ensure state_of_charge is between 0 and 1
         state_of_charge = min(state_of_charge, 1)
         state_of_charge = max(state_of_charge, 0)
         
         # Convert elec_demand (in kWh) to a power (in kW) by dividing energy by timestep (in hours)
         elec_demand_power = elec_demand / self.__simulation_time.timestep()
         if elec_demand < 0:  # Charging battery
-            # Convert elec_demand (in kWh) to a power (in kW) by dividing energy by timestep (in hours)
+            # Convert elec_demand (in kWh) to a power (in kW) by dividing energy by ime available for charging (in hours)
             elec_demand_power = elec_demand / ( timestep - self.__total_time_charging_current_timestep )
             # If supply is less than minimum charge rate, do not add charge to the battery
             if not grid and -elec_demand_power < self.__minimum_charge_rate:
@@ -147,7 +147,10 @@ class ElectricBattery:
                     * self.__state_of_health * air_temp_capacity_factor, max_charge)
 
         else:  # Discharging battery
-            max_discharge = self.__calculate_max_discharge(state_of_charge) # max charge energy the battery can supply in the timestep
+            if grid:
+                max_discharge = 0
+            else:    
+                max_discharge = self.__calculate_max_discharge(state_of_charge) # max charge energy the battery can supply in the timestep
             energy_available_to_charge_battery = \
                 max(-elec_demand, max_discharge)/((self.__charge_discharge_efficiency) ** 0.5) \
                 * self.__state_of_health * air_temp_capacity_factor # reductions due to state of health (i.e age) and cold temperature applied here
@@ -162,7 +165,7 @@ class ElectricBattery:
         # Return the supply/demand energy the battery can accept (including charging/discharging losses)
         if elec_demand < 0:  # Charging battery
             # Calculate charging time of battery
-            if max_charge_rate is not None and max_charge_rate != 0.0:
+            if max_charge_rate is not None and max_charge_rate >= 0.0:
                 time_charging_current_load = min(
                     energy_accepted_by_battery / max_charge_rate /((self.__charge_discharge_efficiency) ** 0.5) \
                     / self.__state_of_health / air_temp_capacity_factor,
@@ -192,7 +195,7 @@ class ElectricBattery:
     def __calculate_max_charge(self, state_of_charge):
         """ Calculate the maximum rate of charge rate based on the current state of charge of the battery
         Arguments:
-        state_of_charge -- the current state of charge (0 - 100) of the battery
+        state_of_charge -- the current state of charge (0 - 1) of the battery
         """
         charge_factor_for_soc = self.__charge_rate_soc_equ(state_of_charge)
         
@@ -205,7 +208,7 @@ class ElectricBattery:
     def __calculate_max_discharge(self, state_of_charge):
         """ Calculate the maximum amount of discharge possible based on the current state of charge of the battery
         Arguments:
-        state_of_charge -- the current state of charge (0 - 100) of the battery
+        state_of_charge -- the current state of charge (0 - 1) of the battery
         """
 
         discharge_factor_for_soc = self.__discharge_rate_soc_equ(state_of_charge)
