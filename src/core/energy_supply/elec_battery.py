@@ -156,7 +156,7 @@ class ElectricBattery:
                 * self.__state_of_health * air_temp_capacity_factor # reductions due to state of health (i.e age) and cold temperature applied here
         
         # Charge/discharge the battery by the amount available
-        current_energy_stored_unconstrained = self.__current_energy_stored + round(energy_available_to_charge_battery,12)
+        current_energy_stored_unconstrained = self.__current_energy_stored + energy_available_to_charge_battery
 
         prev_energy_stored = self.__current_energy_stored
         # Energy stored cannot be > battery capacity or < 0
