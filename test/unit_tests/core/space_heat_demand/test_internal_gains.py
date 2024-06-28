@@ -99,9 +99,7 @@ class TestEventApplianceGains(unittest.TestCase):
     
     def test_total_power_supply(self):
     
-        for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                self.assertAlmostEqual(
+        self.assertAlmostEqual(
                     self.event_app_gains._EventApplianceGains__total_power_supply,
                     [0.7852328048336227, 0.7852328048336227, 0.7852328048336227, 0.7852328048336227,
                       0.7852328048336227, 2976.205828947046, 5207.771276053705, 1488.49553087594]
@@ -114,18 +112,9 @@ class TestEventApplianceGains(unittest.TestCase):
                             60.31071084428323,67.94184096916018, 83.20410415451624,874.4096800609589,]
         weight_timeseries  = [9.4,9.4,9.4,9.4,19.6,19.6,19.6,19.6,]
     
-        for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                self.assertAlmostEqual(
+        self.assertAlmostEqual(
                     self.event_app_gains.shift_event(eventdict,demand_timeseries,weight_timeseries),
-                    [(11, [2975.4205961422126, 2231.5654471066596]),
-                     (11, [2975.4205961422126, 2231.5654471066596]),
-                     (11, [2975.4205961422126, 2231.5654471066596]),
-                     (11, [2975.4205961422126, 2231.5654471066596]),
-                     (11, [2975.4205961422126, 2231.5654471066596]),
-                     (11, [2975.4205961422126, 2231.5654471066596]),
-                     (11, [2975.4205961422126, 2231.5654471066596]),
-                     (11, [2975.4205961422126, 2231.5654471066596])][t_idx]
+                    (11, [2975.4205961422126, 2231.5654471066596])                     
                     )
                 
     def test_event_to_schedule(self):
