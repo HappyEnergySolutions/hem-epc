@@ -35,7 +35,7 @@ class CsvWriter:
 
     def writerow(self,row:list):
         # Round any floating point numbers to 6 decimals places
-        self.writer.writerow(map(lambda x:round(x,6)if type(x)==float else x, row))
+        self.writer.writerow(map(lambda x:round(x,6)if type(x) in (float,np.float64) else x, row))
 
     def writerows(self,rows:List[list]):
         for row in rows:
