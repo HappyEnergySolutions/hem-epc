@@ -100,7 +100,6 @@ class EnergySupply:
         self.__diverter           = None
         self.__priority           = priority
         self.__is_export_capable  = is_export_capable
-
         self.__demand_total       = self.__init_demand_list()
         self.__demand_by_end_user = {}
         self.__energy_out_by_end_user = {}
@@ -220,7 +219,6 @@ class EnergySupply:
         calculate how much of that supply can be offset against demand.
         And then calculate what demand and supply is left after offsetting, which are the amount exported imported
         """
-
         supplies=[]
         demands=[]
         t_idx = self.__simulation_time.index()
@@ -234,7 +232,6 @@ class EnergySupply:
                 supplies.append(demand)
             else:
                 demands.append(demand)
-
         self.__beta_factor[t_idx] = self.beta_factor_function(- sum(supplies), sum(demands), 'PV')
 
         # PV elec consumed within dwelling in absence of battery storage or diverter (kWh)
@@ -256,8 +253,8 @@ class EnergySupply:
             energy_out_of_battery = self.__elec_battery.charge_discharge_battery(demand_not_met)
             demand_not_met -= energy_out_of_battery
             self.__energy_out_of_battery[t_idx] = - energy_out_of_battery
-            
         if self.__priority is None and self.__diverter is not None:
+
             # Divert as much surplus energy as possible, and calculate remaining surplus
             self.__energy_diverted[t_idx] = self.__diverter.divert_surplus(supply_surplus)
             supply_surplus += self.__energy_diverted[t_idx]
