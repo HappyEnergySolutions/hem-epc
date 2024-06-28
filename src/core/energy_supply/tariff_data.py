@@ -36,5 +36,8 @@ class TariffData:
     def get_price(self, tariff_name, t_idx):
         if tariff_name in self.__tariff_mapping:
             return self.__elec_prices[t_idx][tariff_name]
+            # TODO Current solution is based on tariff data file that has at least as many timesteps (whatever length)
+            #      as the simtime object in the json file. This will need to be revisited when tariffs move to 
+            #      PCDB and its processing is integrated alongside other database objects.
         else:
             raise ValueError(f"Tariff ({tariff_name}) not found")

@@ -260,6 +260,10 @@ class EnergySupply:
 
         if elec_price / charge_discharge_efficiency < threshold_price:
             if current_charge < threshold_charge:
+                # return parameters are:
+                # charging_condition      -- charging condition combining the price and charge thresholds criteria
+                # threshold_charge        -- threshold charge for current timestep
+                # can_charge_if_not_full  -- just the price threshold criteria for charging
                 return True, threshold_charge, True
             else:
                 return False, threshold_charge, True                
