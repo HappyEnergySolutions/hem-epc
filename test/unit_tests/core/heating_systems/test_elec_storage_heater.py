@@ -193,8 +193,10 @@ class TestElecStorageHeater(unittest.TestCase):
                                                           30.0,20.0][t_idx]),
                                         [4000.0,4000.0,4000.0,4000.0,4000.0,4000.0,4000.0,4000.0,0.0,0.0,0.0,0.0,0.0,
                                          0.0,0.0,0.0,4000.0,4000.0,4000.0,4000.0,0.0,0.0,0.0,0.0][t_idx])
-    
-    
+
+    def test_energy_output_min(self):
+        self.assertAlmostEqual(self.elecstorageheater.energy_output_min(), 0.3329103058249916)
+
     def test_lab_test_ha(self):
         '''This function to be deprecated with change in manufacturer data.Unit test also to change'''
         

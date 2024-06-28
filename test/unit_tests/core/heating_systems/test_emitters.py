@@ -6,6 +6,7 @@ This module contains unit tests for the Instant Electric Heater module
 
 # Standard library imports
 import unittest
+from unittest.mock import Mock
 
 # Set path to include modules to be tested (must be before local imports)
 from unit_tests.common import test_setup
@@ -269,3 +270,10 @@ class TestEmitters(unittest.TestCase):
                                                            space_heat_running_time_cumulative =  5)
     
         self.assertEqual('Heat source throughput function called with 0.0', msg)
+
+    def test_energy_output_min(self):
+        mockzone = Mock()
+        mockzone.temp_internal_air.return_value = 10.0
+        self.emitters = Emitters(0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, mockzone,
+                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
+        self.assertAlmostEqual(self.emitters.energy_output_min(), 0.2780866841016483)
