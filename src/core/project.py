@@ -780,6 +780,9 @@ class Project:
                 # lists for zones that have already been processed.
                 if not isinstance(data['SpaceHeatSystem'], list):
                     data['SpaceHeatSystem'] = [data['SpaceHeatSystem']]
+                if len(data['SpaceHeatSystem']) != len(set(data['SpaceHeatSystem'])):
+                    sys.exit('Invalid input: duplicate entry in SpaceHeatSystem list for Zone "'
+                            + str(name) + '"')
                 for zone_h_name in self.__heat_system_name_for_zone.values():
                     h_overassigned = set(data['SpaceHeatSystem']).intersection(zone_h_name)
                     if h_overassigned:
@@ -795,6 +798,9 @@ class Project:
                 # lists for zones that have already been processed.
                 if not isinstance(data['SpaceCoolSystem'], list):
                     data['SpaceCoolSystem'] = [data['SpaceCoolSystem']]
+                if len(data['SpaceCoolSystem']) != len(set(data['SpaceCoolSystem'])):
+                    sys.exit('Invalid input: duplicate entry in SpaceCoolSystem list for Zone "'
+                            + str(name) + '"')
                 for zone_c_name in self.__cool_system_name_for_zone.values():
                     c_overassigned = set(data['SpaceCoolSystem']).intersection(zone_c_name)
                     if c_overassigned:
