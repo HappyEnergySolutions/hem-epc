@@ -5,28 +5,46 @@ This module provides the entry point to the program and defines the command-line
 """
 
 # Standard library imports
-import sys
-import json
+import argparse
 import csv
+import json
 import os
 import shutil
-import argparse
 from math import floor
+from typing import List
 
 # Third-party imports
 import numpy as np
 
 # Local imports
-from core.project import Project
 import core.units as units
-from read_weather_file import weather_data_to_dict
+from core.project import Project
 from read_CIBSE_weather_file import CIBSE_weather_data_to_dict
-from wrappers.future_homes_standard.future_homes_standard import \
-    apply_fhs_preprocessing, apply_fhs_postprocessing
+from read_weather_file import weather_data_to_dict
+from wrappers.future_homes_standard.future_homes_standard import (
+    apply_fhs_postprocessing, apply_fhs_preprocessing)
+from wrappers.future_homes_standard.future_homes_standard_FEE import (
+    apply_fhs_FEE_postprocessing, apply_fhs_FEE_preprocessing)
 from wrappers.future_homes_standard.future_homes_standard_notional import \
     apply_fhs_not_preprocessing
-from wrappers.future_homes_standard.future_homes_standard_FEE import \
-    apply_fhs_FEE_preprocessing, apply_fhs_FEE_postprocessing
+
+
+class CsvWriter:
+    def __init__(self,f):
+        self.writer = csv.writer(f)
+
+    def writerow(self,row:list):
+        # Round any floating point numbers to 6 decimals places
+        def format(v):
+            if type(v) in (float, np.float64):
+                v = round(v, 6)
+                return v if v else 0  # Avoids '0.0' being output in the .csv files
+            return v
+        self.writer.writerow(map(format, row))
+
+    def writerows(self,rows:List[list]):
+        for row in rows:
+            self.writerow(row)
 
 
 def run_project(
@@ -250,7 +268,7 @@ def write_static_output_file(
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
     with open(output_file, 'w', newline='') as f:
-        writer = csv.writer(f)
+        writer = CsvWriter(f)
         writer.writerow(['Heat transfer coefficient', 'W / K', heat_trans_coeff])
         writer.writerow(['Heat loss parameter', 'W / m2.K', heat_loss_param])
         writer.writerow(['Heat capacity parameter', 'kJ / m2.K', heat_capacity_param])
@@ -265,7 +283,7 @@ def write_heat_balance_output_file(
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
     with open(heat_balance_output_file, 'w', newline='') as f:
-        writer = csv.writer(f)
+        writer = CsvWriter(f)
         headings = ['Timestep']
         units_row = ['index']
         rows = ['']
@@ -320,7 +338,7 @@ def write_heat_source_wet_output_file(output_file, timestep_array, heat_source_w
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
     with open(output_file, 'w', newline='') as f:
-        writer = csv.writer(f)
+        writer = CsvWriter(f)
 
         # Write column headings and units
         writer.writerow(col_headings)
@@ -337,7 +355,7 @@ def write_heat_source_wet_summary_output_file(output_file, heat_source_wet_resul
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
     with open(output_file, 'w', newline='') as f:
-        writer = csv.writer(f)
+        writer = CsvWriter(f)
 
         for service_name, service_results in heat_source_wet_results_annual.items():
             writer.writerow((service_name,))
@@ -358,7 +376,7 @@ def write_emitters_detailed_output_file(results_folder,emitters_detailed_output,
         specific_file_name = original_file_name[0]+'_'+ emitter + '.csv'  
 
         with open(specific_file_name, 'w', newline='') as f:
-            writer = csv.writer(f)
+            writer = CsvWriter(f)
             headings = ['timestep','demand_energy','energy_provided_by_heat_source',
                         'temp_emitter','temp_emitter_max','energy_released_from_emitters',
                         'temp_flow_target','temp_return_target',
@@ -374,7 +392,7 @@ def write_ventilation_detailed_output(vent_output_file, vent_output_list):
     '''The function writed detailed ventilation output in csv format'''
     
     with open(vent_output_file, 'w', newline='') as f:
-        writer = csv.writer(f)
+        writer = CsvWriter(f)
         headings = ['Timestep', 'Incoming air changes per hour', 
                     'incoming air flow', 'total_volume', 'air changes per hour',
                     'Internal temperature','Internal reference pressure',
@@ -425,7 +443,7 @@ def write_core_output_file(
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
     with open(output_file, 'w', newline='') as f:
-        writer = csv.writer(f)
+        writer = CsvWriter(f)
         headings = ['Timestep']
         units_row = ['[count]']
         
@@ -746,7 +764,7 @@ def write_core_output_file_summary(
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
     with open(output_file_summary, 'w', newline='') as f:
-        writer = csv.writer(f)
+        writer = CsvWriter(f)
         writer.writerow(['Energy Demand Summary'])
         writer.writerow(['', '', 'Total'])
         writer.writerow(['Space heat demand', 'kWh/m2', space_heat_demand_total/total_floor_area])
