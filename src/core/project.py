@@ -67,6 +67,7 @@ class Project:
             print_heat_balance,
             detailed_output_heating_cooling,
             use_fast_solver,
+            tariff_data_filename,
             ):
         """ Construct a Project object and the various components of the simulation
 
@@ -79,6 +80,7 @@ class Project:
                                            provided for heating and cooling (where possible)
         use_fast_solver -- flag to indicate whether to use the optimised solver (results
                            may differ slightly due to reordering of floating-point ops)
+        tariff_data_filename -- relative path to tariff data file
 
         Other (self.__) variables:
         simtime            -- SimulationTime object for this Project
@@ -182,6 +184,7 @@ class Project:
             self.__energy_supplies[name] = EnergySupply(
                 data['fuel'],
                 self.__simtime,
+                tariff_data_filename,
                 data['tariff'],
                 data['threshold_charges'],
                 data['threshold_prices'],

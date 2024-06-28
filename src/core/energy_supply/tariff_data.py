@@ -8,11 +8,8 @@ import os
 import csv
 
 class TariffData:
-    def __init__(self):
+    def __init__(self, relative_path):
         """Construct a TariffData object."""
-        # Define the fixed path relative to the current script's directory
-        base_path = os.path.dirname(os.path.abspath(__file__))
-        relative_path = os.path.join(base_path, '..', '..', 'wrappers', 'future_homes_standard', 'tariff_data_25-06-2024.csv')
         self.__tariff_data_file_csv = os.path.normpath(relative_path)
         
         self.__tariff_mapping = self.__create_tariff_mapping()

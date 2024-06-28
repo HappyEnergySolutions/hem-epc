@@ -42,6 +42,7 @@ def run_project(
         heat_balance=False,
         detailed_output_heating_cooling=False,
         use_fast_solver=False,
+        tariff_data_filename=None,
         ):
     file_name = os.path.splitext(os.path.basename(inp_filename))[0]
     file_path = os.path.splitext(os.path.abspath(inp_filename))[0]
@@ -98,7 +99,7 @@ def run_project(
         shutil.copy2(inp_filename, results_folder)
         return # Skip actual calculation if preproc only option has been selected
 
-    project = Project(project_dict, heat_balance, detailed_output_heating_cooling, use_fast_solver)
+    project = Project(project_dict, heat_balance, detailed_output_heating_cooling, use_fast_solver, tariff_data_filename)
 
     # Calculate static parameters and output
     heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = project.calc_HTC_HLP()
@@ -842,6 +843,12 @@ if __name__ == '__main__':
         help=('path to CIBSE weather file in .csv format'),
         )
     parser.add_argument(
+        '--tariff-file',
+        action='store',
+        default=None,
+        help=('path to tariff data file in .csv format'),
+        )
+    parser.add_argument(
         'input_file',
         nargs='+',
         help=('path(s) to file(s) containing building specifications to run'),
@@ -926,6 +933,7 @@ if __name__ == '__main__':
     inp_filenames = cli_args.input_file
     epw_filename = cli_args.epw_file
     cibse_weather_filename = cli_args.CIBSE_weather_file
+    tariff_data_filename = cli_args.tariff_file
     fhs_assumptions = cli_args.future_homes_standard
     fhs_FEE_assumptions = cli_args.future_homes_standard_FEE
     fhs_notA_assumptions = cli_args.future_homes_standard_notA
@@ -962,6 +970,7 @@ if __name__ == '__main__':
                 heat_balance,
                 detailed_output_heating_cooling,
                 use_fast_solver,
+                tariff_data_filename,
                 )
     else:
         import multiprocessing as mp

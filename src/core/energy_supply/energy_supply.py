@@ -82,7 +82,7 @@ class EnergySupply:
     #      account for generators? Or do we just handle it in this object and
     #      have an empty list of generators when not electricity?
 
-    def __init__(self, fuel_type, simulation_time, tariff = None, threshold_charges = None, threshold_prices = None, elec_battery = None, priority = None, is_export_capable = True):
+    def __init__(self, fuel_type, simulation_time, tariff_path = None, tariff = None, threshold_charges = None, threshold_prices = None, elec_battery = None, priority = None, is_export_capable = True):
         """ Construct an EnergySupply object
 
         Arguments:
@@ -127,7 +127,7 @@ class EnergySupply:
         if self.__elec_battery is not None:
             self.connection("ElectricBattery")
             # Import electricity tariff data for grid import options
-            self.__tariff_data = TariffData()
+            self.__tariff_data = TariffData(tariff_path)
                                     
 
     def __init_demand_list(self):
