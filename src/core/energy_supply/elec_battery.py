@@ -49,6 +49,8 @@ class ElectricBattery:
         
         # Calculate max capacity based on battery original capacity * state of health
         self.__max_capacity = self.__capacity * self.__state_of_health
+        
+        self.__one_way_battery_efficiency = self.__charge_discharge_efficiency ** 0.5
     
     # Equation for charge rate as function of state of charge (used for calculating the maximum charge rate)
     # We included this as a function in anticipation to the dependency between the charge/discharge rate with the
@@ -89,7 +91,7 @@ class ElectricBattery:
     
     def get_charge_efficiency(self):
         air_temp_capacity_factor = self.__limit_capacity_due_to_temp()
-        return ((self.__charge_discharge_efficiency) ** 0.5) * self.__state_of_health * air_temp_capacity_factor
+        return self.__one_way_battery_efficiency * self.__state_of_health * air_temp_capacity_factor
 
     def is_grid_charging_possible(self):
         return(self.__grid_charging_possible)
@@ -143,7 +145,7 @@ class ElectricBattery:
             else:
                 max_charge, max_charge_rate = self.__calculate_max_charge(state_of_charge)
                 energy_available_to_charge_battery = \
-                    min(-elec_demand*((self.__charge_discharge_efficiency) ** 0.5) \
+                    min(-elec_demand * self.__one_way_battery_efficiency \
                     * self.__state_of_health * air_temp_capacity_factor, max_charge)
 
         else:  # Discharging battery
@@ -152,7 +154,7 @@ class ElectricBattery:
             else:    
                 max_discharge = self.__calculate_max_discharge(state_of_charge) # max charge energy the battery can supply in the timestep
             energy_available_to_charge_battery = \
-                max(-elec_demand, max_discharge)/((self.__charge_discharge_efficiency) ** 0.5) \
+                max(-elec_demand, max_discharge) / self.__one_way_battery_efficiency \
                 * self.__state_of_health * air_temp_capacity_factor # reductions due to state of health (i.e age) and cold temperature applied here
         
         # Charge/discharge the battery by the amount available
@@ -167,17 +169,19 @@ class ElectricBattery:
             # Calculate charging time of battery
             if max_charge_rate is not None and max_charge_rate >= 0.0:
                 time_charging_current_load = min(
-                    energy_accepted_by_battery / max_charge_rate /((self.__charge_discharge_efficiency) ** 0.5) \
+                    energy_accepted_by_battery / max_charge_rate / self.__one_way_battery_efficiency \
                     / self.__state_of_health / air_temp_capacity_factor,
                     timestep - self.__total_time_charging_current_timestep
                     )
+                # TODO some of these adjustment factors are probably adjusting the energy_accepted_by_battery while others are adjusting max_charge_rate, 
+                #      and I think it would clearer to calculate adjusted versions of those two variables separately.
             else:
                 time_charging_current_load = 0.0
             self.__total_time_charging_current_timestep += time_charging_current_load
             
-            return -energy_accepted_by_battery/((self.__charge_discharge_efficiency) ** 0.5)
+            return -energy_accepted_by_battery/self.__one_way_battery_efficiency
         else:  # Discharging battery
-            return -energy_accepted_by_battery*((self.__charge_discharge_efficiency) ** 0.5)
+            return -energy_accepted_by_battery*self.__one_way_battery_efficiency
 
     def __limit_capacity_due_to_temp(self):
         if self.__battery_location == "outside":

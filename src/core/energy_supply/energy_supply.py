@@ -127,7 +127,10 @@ class EnergySupply:
         if self.__elec_battery is not None:
             if self.__elec_battery.is_grid_charging_possible():
                 # Import electricity tariff data for grid import options
-                self.__tariff_data = TariffData(tariff_path)
+                if tariff_path is not None:
+                    self.__tariff_data = TariffData(tariff_path)
+                else:
+                    sys.exit("Tariff data file not provided in command line arguments using --tariff-file option")
                                     
 
     def __init_demand_list(self):
