@@ -335,7 +335,11 @@ class EnergySupply:
             #supply_surplus is -ve by convention and demand_not_met is +ve
             #TODO: assumption made here that supply is done before demand, could
             # revise in future if more evidence becomes available.
-            charging_condition, __, can_charge_if_not_full = self.is_charging_from_grid()
+            if self.__elec_battery.is_grid_charging_possible():
+                charging_condition, __, can_charge_if_not_full = self.is_charging_from_grid()
+            else:
+                charging_condition = False
+                can_charge_if_not_full = False
             if supply_surplus < 0:
                 energy_out_of_battery = self.__elec_battery.charge_discharge_battery(supply_surplus, charging_condition)
                 supply_surplus -= energy_out_of_battery
@@ -359,7 +363,11 @@ class EnergySupply:
         if self.__priority is not None:
             for item in self.__priority:
                 if item == 'ElectricBattery' and self.__elec_battery:
-                    charging_condition, __, can_charge_if_not_full = self.is_charging_from_grid()
+                    if self.__elec_battery.is_grid_charging_possible():
+                        charging_condition, __, can_charge_if_not_full = self.is_charging_from_grid()
+                    else:
+                        charging_condition = False
+                        can_charge_if_not_full = False
                     energy_out_of_battery = self.__elec_battery.charge_discharge_battery(supply_surplus, charging_condition)
                     supply_surplus -= energy_out_of_battery
                     self.__energy_into_battery_from_generation[t_idx] = - energy_out_of_battery
