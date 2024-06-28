@@ -791,11 +791,11 @@ def write_core_output_file_summary(
             'kWh',
             gen_to_consumption,
             ])
-        writer.writerow(['Grid to storage', 'kWh', storage_from_grid])
+        writer.writerow(['Generation to storage', 'kWh', gen_to_storage])
         writer.writerow(['Generation to diverter', 'kWh', gen_to_diverter])
         writer.writerow(['Generation to grid (export)','kWh',generation_to_grid])
         writer.writerow(['Storage to consumption', 'kWh', storage_to_consumption])
-        writer.writerow(['Generation to storage', 'kWh', gen_to_storage])
+        writer.writerow(['Grid to storage', 'kWh', storage_from_grid])
         writer.writerow(['Grid to consumption (import)','kWh',grid_to_consumption])
         writer.writerow(['Net import','kWh',net_import])
         writer.writerow(['Storage round-trip efficiency', 'ratio', storage_eff])
