@@ -742,8 +742,8 @@ class TestPVDiverter(unittest.TestCase):
         
     def test_divert_surplus(self):
         
-        # _StorageTank__Q_ls_n_prev_heat_source is set as 
-        # thermal_losses() called subsequently requires this parameter        
+        # _StorageTank__Q_ls_n_prev_heat_source is needed for the functions to 
+        # run the test but have no bearing in the results     
         self.storagetank._StorageTank__Q_ls_n_prev_heat_source = [0.0,0.1,0.2,0.3]
         
         self.assertAlmostEqual(self.pvdiverter.divert_surplus(supply_surplus = 1.0),
