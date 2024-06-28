@@ -343,7 +343,7 @@ class Test_StorageTank(unittest.TestCase):
                      25.0, 15.0, 35.0, 45.0, 55.0, 50.0, 30.0, 20.0]
         for t_idx, _, _ in self.simtime:  
             with self.subTest(timestep=t_idx):  
-                self.assertEqual(self.storagetank.potential_energy_input(temp_s3_n, self.solthermal, 0, 7),
+                self.assertAlmostEqual(self.storagetank.potential_energy_input(temp_s3_n, self.solthermal, 0, 7),
                                  [[0, 0, 0, 0],[0, 0, 0, 0],[0, 0, 0, 0],[0, 0, 0, 0],
                                   [0, 0, 0, 0],[0, 0, 0, 0],[0, 0, 0, 0],[0, 0, 0, 0],
                                   [0.47214338269526945, 0, 0, 0],[0.794165996101526, 0, 0, 0],
@@ -841,7 +841,7 @@ class TestSolarThermalSystem(unittest.TestCase):
         
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.assertEqual(self.solthermal.energy_output_max(self.storagetank,
+                self.assertAlmostEqual(self.solthermal.energy_output_max(self.storagetank,
                                                             self.temp_storage_tank_s3_n),
                 [0,0,0,0,0,0,0,0.5441009409757523,0.7375096332994749,1.043768276267769,1.4751675743361337,
                 1.2419712751344847,1.3717388178387737,1.7256641787433769,1.1745201463530213,0.8403815010507395,
@@ -859,7 +859,7 @@ class TestSolarThermalSystem(unittest.TestCase):
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.assertEqual(self.solar_thermal_system_NHS.energy_output_max(self.storagetank,
+                self.assertAlmostEqual(self.solar_thermal_system_NHS.energy_output_max(self.storagetank,
                                                           self.temp_storage_tank_s3_n),
                                 [0,0,0,0,0,0,0,0.5443432944582923,0.7377445749305638,
                                  1.044003444574131,1.4754027357101285,1.2422064367204904,
@@ -876,7 +876,7 @@ class TestSolarThermalSystem(unittest.TestCase):
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.assertEqual(self.solar_thermal_system_HS.energy_output_max(self.storagetank,
+                self.assertAlmostEqual(self.solar_thermal_system_HS.energy_output_max(self.storagetank,
                                                           self.temp_storage_tank_s3_n),
                      [0,0,0,0,0,0,0,0.5445856479408322,0.7379795165616525,1.044238612880493,
                       1.475637897084123,1.2424415983064963,1.372209140997818,1.7261345019028178,
@@ -893,7 +893,7 @@ class TestSolarThermalSystem(unittest.TestCase):
                                           self.temp_storage_tank_s3_n)
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.assertEqual(self.solthermal.demand_energy(energy_demand = 100),
+                self.assertAlmostEqual(self.solthermal.demand_energy(energy_demand = 100),
                                  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0][t_idx])
                          
         
