@@ -125,9 +125,9 @@ class EnergySupply:
         
         # Create supply connection of Electric Battery to Energy Supply to account for energy imported
         if self.__elec_battery is not None:
-            self.connection("ElectricBattery")
-            # Import electricity tariff data for grid import options
-            self.__tariff_data = TariffData(tariff_path)
+            if self.__elec_battery.is_grid_charging_possible():
+                # Import electricity tariff data for grid import options
+                self.__tariff_data = TariffData(tariff_path)
                                     
 
     def __init_demand_list(self):
@@ -275,7 +275,7 @@ class EnergySupply:
             elec_demand = 0.0
             energy_accepted = 0.0
             
-            charging_condition, threshold_charge, can_charge_if_not_full = self.is_charging_from_grid()
+            charging_condition, threshold_charge, __ = self.is_charging_from_grid()
             if charging_condition:
                 # Create max elec_demand from grid to complete battery charging if battery conditions allow
                 elec_demand = -max_capacity * (threshold_charge - current_charge) / self.__elec_battery.get_charge_efficiency()
@@ -283,8 +283,8 @@ class EnergySupply:
                 energy_accepted = -self.__elec_battery.charge_discharge_battery(elec_demand)
                 self.__energy_into_battery_from_grid[t_idx] = energy_accepted
                 
-                # Informing EnergySupply of energy consumption
-                self.__demand_energy("ElectricBattery",energy_accepted)
+                # Informing EnergyImport of imported electricity
+                self.__demand_not_met[t_idx] += energy_accepted
                 
             # Battery charging from grid happens at the end of the timestep so
             # reset time charging, etc:
