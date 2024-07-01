@@ -2,7 +2,7 @@
 
 import pandas as pd
 import json
-from .format_dates import convert_timestep_to_datetime
+from format_dates import convert_timestep_to_datetime
 
 
 def get_kwh_headings(project_dict, results_df):

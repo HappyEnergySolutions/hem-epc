@@ -1,0 +1,219 @@
+import os
+
+import pandas as pd
+from matplotlib import pyplot as plt
+from matplotlib import patches as mpatches
+
+from af_colours import af_colour_palette_categorical
+
+def create_annual_energy_df(
+        all_results_df,
+        impact_testing_results_folder,
+        ):
+    '''
+    Create a dataframe for annual energy figures in kWh/m2,
+    and prints the dataframe to CSV.
+    
+    Args:
+        all_results_df - dataframe created by function
+                         create_all_results_df
+        impact_testing_results_folder - path to
+                          impact assessment output folder.
+        
+    Returns:
+        annual_energy_use_df - dataframe for annual
+                          energy use figures in kWh/m2.
+    '''
+    # convert all kWh columns to kWh/m2
+    all_results_df.loc[:,all_results_df.columns.get_level_values(1) == '[kWh]'] = \
+        all_results_df.loc[:,all_results_df.columns.get_level_values(1) == '[kWh]'].div(
+            all_results_df.loc[:,('Total: floor area','[m2]')], axis=0)
+    
+    # rename units from kWh to kWh/m2
+    kwh_to_kwhm2 = lambda col: "[kWh/m2]" if col == "[kWh]" else col
+    all_results_df = all_results_df.rename(kwh_to_kwhm2, axis="columns")
+    
+    # only keep energy columns
+    annual_energy_df = all_results_df.loc[:,all_results_df.columns.get_level_values(1) == '[kWh/m2]']
+    
+    # get annual summary and print to CSV
+    annual_energy_df = annual_energy_df.groupby(['archetype','chronology','test_suite_id']).sum()
+    
+    annual_energy_df = annual_energy_df.sort_values(by=['chronology'])
+    
+    annual_energy_net_df = annual_energy_df.groupby(['archetype']).diff()
+    
+    annual_energy_net_df.to_csv(os.path.join(impact_testing_results_folder,'annual_net_change.csv'))
+    
+    annual_energy_df.to_csv(os.path.join(impact_testing_results_folder,'annual_energy.csv'))
+    
+    return annual_energy_df
+
+
+def create_annual_energy_use_figures(
+        annual_energy_df,
+        archetypes,
+        impact_testing_results_folder,
+        ):
+    '''
+    Creates stacked bar charts showing annual energy use in kWh/m2.
+    The bar charts are exported as .PNG.
+    
+    Args:
+        annual_energy_df - dataframe created by function
+                         create_annual_energy_df
+        archetypes     - list of JSON filenames held within 
+                         the results_folder to be tested.
+        impact_testing_results_folder - path to
+                         impact assessment output folder.
+    '''
+    
+    idx = pd.IndexSlice
+    
+    filtered_columns = [
+        ('Space Heating Energy Use','[kWh/m2]'),
+        ('Space Cooling Energy Use','[kWh/m2]'),
+        ('DHW Energy Use','[kWh/m2]'),
+        ('Pumps and Fans Energy Use','[kWh/m2]'),
+        ('Cooking Energy Use','[kWh/m2]'),
+        ('Appliances Energy Use','[kWh/m2]'),
+        ('Lighting Energy Use','[kWh/m2]'),
+        ]
+    
+    annual_energy_use_df = annual_energy_df.loc[:,filtered_columns]
+
+    for archetype in archetypes:
+        archetype_df = annual_energy_use_df.loc[idx[archetype,:],:]
+        archetype_df.plot(kind = 'bar', stacked = True)
+        plt.title(f'Annual Energy Use: {archetype}')
+        plt.xlabel('Test suite ID')
+        plt.ylabel('[kWh/m2/yr]')
+        plt.xticks(list(range(archetype_df.shape[0])), archetype_df.index.get_level_values(2).values)
+        plt.legend(labels = [f'{col[0]}' for col in archetype_df.columns.values],
+                   bbox_to_anchor=(1.05, 1.0), loc='upper left', fontsize=8)
+        fig_filepath = os.path.join(impact_testing_results_folder,f'annual_energy_use_{archetype}.png')
+        plt.savefig(fig_filepath, format = 'png', bbox_inches = 'tight')
+
+
+def create_annual_heat_balance_figures(
+    all_heat_balance_results_df,
+    archetypes,
+    impact_testing_results_folder,
+):
+    # only show whole dwelling totals.
+    filtered_columns = [column for column in all_heat_balance_results_df.columns.get_level_values(0) if 'Total' in column]
+    all_heat_balance_results_df = all_heat_balance_results_df.loc[:,filtered_columns]
+    
+    annual_heat_balance_df = (
+        all_heat_balance_results_df.groupby(['archetype','chronology','test_suite_id']).sum()
+    )
+    annual_heat_balance_df = annual_heat_balance_df.sort_values(by=['chronology'])
+    annual_heat_balance_df.to_csv(os.path.join(impact_testing_results_folder, "annual_heat_balance_air_node.csv"))
+    
+    for archetype in archetypes:
+        archetype_df = annual_heat_balance_df.loc[pd.IndexSlice[archetype, :], :]
+        archetype_df.plot(kind="bar", stacked=True)
+        plt.title(f"Annual heat balance at the air node: {archetype}")
+        plt.xlabel("Test suite ID")
+        plt.ylabel("[kWh/m2/yr]")
+        plt.xticks(list(range(archetype_df.shape[0])), archetype_df.index.get_level_values(2).values)
+        plt.legend(labels = [f'{col[0]}' for col in archetype_df.columns.values],
+                   bbox_to_anchor=(1.05, 1.0), loc='upper left', fontsize=8)
+        fig_filepath = os.path.join(impact_testing_results_folder, f"annual_heat_balance_air_node_{archetype}.png")
+        plt.savefig(fig_filepath, format="png", bbox_inches="tight")
+
+
+def create_monthly_heat_balance_figures(
+    all_heat_balance_results_df,
+    archetypes,
+    impact_testing_results_folder,
+):
+    
+    # set datetime as index to facilitate grouping by month
+    all_heat_balance_results_df.columns = pd.MultiIndex.from_tuples(
+                all_heat_balance_results_df.set_axis(
+                    all_heat_balance_results_df.columns.values,
+                    axis = 1).rename(
+                        columns = 
+                        {
+                            ("datetime", "[yyyy-mm-dd  hh:mm:ss]"):("datetime", ""),
+                            }).columns)
+    
+    all_heat_balance_results_df = all_heat_balance_results_df.set_index(['datetime'], append=True)
+    
+    # only show whole dwelling totals
+    filtered_columns = [column for column in all_heat_balance_results_df.columns.get_level_values(0) if 'Total' in column]
+    all_heat_balance_results_df = all_heat_balance_results_df.loc[:,filtered_columns]
+    
+    monthly_heat_balance_df = all_heat_balance_results_df.groupby(['archetype',all_heat_balance_results_df.index.get_level_values('datetime').month,'test_suite_id']).sum()
+    
+    
+    for archetype in archetypes:
+        archetype_df = monthly_heat_balance_df.loc[pd.IndexSlice[archetype, :], :]
+        
+        #list of commit IDs
+        test_suite_IDs = list(set(monthly_heat_balance_df.index.get_level_values('test_suite_id').tolist()))
+        
+        # number of stacks in each group for a tick location
+        # i.e. number of commit IDs
+        stacks = len(test_suite_IDs)  
+        
+        # number of elements
+        # i.e. number of columns in the dataframe
+        NUMBER_OF_VALUES = len(monthly_heat_balance_df.columns.tolist())
+        
+        # set the width
+        w = 0.5
+        
+        # function to calculate the x-coordinate for a bar
+        def X(m, s):
+            # m: month index
+            # s: stack index
+            return m * (w * (stacks + 1)) + w * s
+        
+        # initialise figure and axis for the plot
+        fig, ax = plt.subplots()
+        
+        # setup list of colors and shadings
+        colors = list(af_colour_palette_categorical.values())
+        shadings = ['//','\\\\','||','--','++','xx','oo','OO','..','**']
+        
+        for m in range(1,13):  # loop through each month (X axis groups)
+            for s in range(len(test_suite_IDs)):  # Loop through each commit ID index (Horizontal group items)
+                test_suite_ID = test_suite_IDs[s]
+                values = sorted(archetype_df.loc[archetype,m,test_suite_ID].values)
+                keys = list(archetype_df.loc[archetype,m,test_suite_ID].to_dict().keys())
+                
+                # Calculate the very bottom of the negative bars
+                bottom = 0
+                bottom += sum(filter(lambda v: v < 0, values))
+                for i, v in enumerate(values):  # loop through each value
+                    x = X(m, s) # get x-coordinate of the bar
+                    height = abs(v) # get height of the bar
+                    #plot the bar
+                    ax.bar(x=x, height=height, width=0.8*w, bottom=bottom, hatch=shadings[s], color=colors[i])
+                    bottom += height # update the bottom for the next bar
+        
+        # hash bars to identify the commit ID and include legend
+        test_suite_ID_handles = [mpatches.Patch(hatch=shadings[i]) for i in range(len(test_suite_IDs))]
+        leg1 = ax.legend(test_suite_ID_handles, test_suite_IDs, bbox_to_anchor=(1.05, 0.0), loc="lower left", title="Test suite IDs", fontsize=8)
+        ax.add_artist(leg1)
+        
+        # include legend for column names
+        columns = [ c[0] for c in archetype_df.columns.to_list()]
+        value_handles = [mpatches.Patch(color=colors[i]) for i in range(len(columns))]
+        ax.legend(value_handles, columns, bbox_to_anchor=(1.05, 1.0), loc="upper left", title = "Gains and Losses", fontsize=8)
+        
+        #add ticks for each month and label them 1 to 12
+        ticks = [X(m, stacks / 2) for m in range(12)]
+        labels = [str(m + 1) for m in range(12)]
+        ax.set_xticks(ticks)
+        ax.set_xticklabels(labels)
+        
+        ax.set_xlabel("Month")
+        ax.set_ylabel("[kWh / m$\mathregular{^2}$]")
+        
+        plt.title(f"Monthly heat balance at the air node: {archetype}")
+        
+        fig_filepath = os.path.join(impact_testing_results_folder, f"monthly_heat_balance_air_node_{archetype}.png")
+        plt.savefig(fig_filepath, format="png", bbox_inches="tight")
