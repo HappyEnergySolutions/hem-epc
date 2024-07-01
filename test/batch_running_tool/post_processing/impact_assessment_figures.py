@@ -99,6 +99,7 @@ def create_annual_heat_balance_figures(
     all_heat_balance_results_df,
     archetypes,
     impact_testing_results_folder,
+    file_name,
 ):
     # only show whole dwelling totals.
     filtered_columns = [column for column in all_heat_balance_results_df.columns.get_level_values(0) if 'Total' in column]
@@ -108,18 +109,18 @@ def create_annual_heat_balance_figures(
         all_heat_balance_results_df.groupby(['archetype','chronology','test_suite_id']).sum()
     )
     annual_heat_balance_df = annual_heat_balance_df.sort_values(by=['chronology'])
-    annual_heat_balance_df.to_csv(os.path.join(impact_testing_results_folder, "annual_heat_balance_air_node.csv"))
+    annual_heat_balance_df.to_csv(os.path.join(impact_testing_results_folder, f"{file_name}.csv"))
     
     for archetype in archetypes:
         archetype_df = annual_heat_balance_df.loc[pd.IndexSlice[archetype, :], :]
         archetype_df.plot(kind="bar", stacked=True)
-        plt.title(f"Annual heat balance at the air node: {archetype}")
+        plt.title(f"{file_name}: {archetype}")
         plt.xlabel("Test suite ID")
         plt.ylabel("[kWh/m2/yr]")
         plt.xticks(list(range(archetype_df.shape[0])), archetype_df.index.get_level_values(2).values)
         plt.legend(labels = [f'{col[0]}' for col in archetype_df.columns.values],
                    bbox_to_anchor=(1.05, 1.0), loc='upper left', fontsize=8)
-        fig_filepath = os.path.join(impact_testing_results_folder, f"annual_heat_balance_air_node_{archetype}.png")
+        fig_filepath = os.path.join(impact_testing_results_folder, f"{file_name}_{archetype}.png")
         plt.savefig(fig_filepath, format="png", bbox_inches="tight")
 
 
@@ -127,6 +128,7 @@ def create_monthly_heat_balance_figures(
     all_heat_balance_results_df,
     archetypes,
     impact_testing_results_folder,
+    file_name,
 ):
     
     # set datetime as index to facilitate grouping by month
@@ -212,8 +214,8 @@ def create_monthly_heat_balance_figures(
         
         ax.set_xlabel("Month")
         ax.set_ylabel("[kWh / m$\mathregular{^2}$]")
-        
-        plt.title(f"Monthly heat balance at the air node: {archetype}")
-        
-        fig_filepath = os.path.join(impact_testing_results_folder, f"monthly_heat_balance_air_node_{archetype}.png")
+
+        plt.title(f"{file_name}: {archetype}")
+
+        fig_filepath = os.path.join(impact_testing_results_folder, f"{file_name}_{archetype}.png")
         plt.savefig(fig_filepath, format="png", bbox_inches="tight")

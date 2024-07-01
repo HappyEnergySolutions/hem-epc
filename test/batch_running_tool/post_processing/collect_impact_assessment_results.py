@@ -35,7 +35,7 @@ def perform_impact_assessment(
     model_version_summary = reformat_data_historic.read_model_version_summary(model_version_summary_path)
     
     #create master datafreames
-    all_results_df, all_heat_balance_results_df = \
+    all_results_df, all_heat_balance_air_node_results_df, all_heat_balance_external_results_df = \
         reformat_data_historic.create_master_dataframes(
         results_folder,
         model_version_summary,
@@ -51,18 +51,25 @@ def perform_impact_assessment(
         impact_testing_results_folder,
         )
     
-    #break down master dataframes to create charts
-    figures.create_annual_heat_balance_figures(
-        all_heat_balance_results_df,
-        archetypes,
-        impact_testing_results_folder,
-        )
-    
-    figures.create_monthly_heat_balance_figures(
-        all_heat_balance_results_df,
-        archetypes,
-        impact_testing_results_folder,
-        )
+    heat_balance_dict = {
+        'heat_balance_air_node':all_heat_balance_air_node_results_df,
+        'heat_balance_external_boundary':all_heat_balance_external_results_df
+        }
+    for name, df in heat_balance_dict.items():
+        #break down master dataframes to create charts
+        figures.create_annual_heat_balance_figures(
+            df,
+            archetypes,
+            impact_testing_results_folder,
+            f'annual_{name}',
+            )
+        
+        figures.create_monthly_heat_balance_figures(
+            df,
+            archetypes,
+            impact_testing_results_folder,
+            f'monthly_{name}',
+            )
 
 
 if __name__ == '__main__':

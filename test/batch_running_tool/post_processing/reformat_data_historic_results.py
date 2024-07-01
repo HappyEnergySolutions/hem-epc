@@ -184,7 +184,35 @@ def expand_heat_balance_df(heat_balance_df, project_dict):
     w_to_kwh = lambda col: "[kWh/m2]" if col == "[W]" else col
     heat_balance_df = heat_balance_df.rename(w_to_kwh, axis="columns")
     
-    
+    # the external boundary heat balance has additional breakdowns for fabric
+    # heat loss. Sum the relevant fabric columns to print one summary fabric column
+    for z_name in project_dict['Zone'].keys():
+        fabric_columns = [
+            (f'{z_name}: fabric_ext_air_convective','[kWh/m2]'),
+            (f'{z_name}: fabric_ext_air_radiative','[kWh/m2]'),
+            (f'{z_name}: fabric_ext_sol','[kWh/m2]'),
+            (f'{z_name}: fabric_ext_sky','[kWh/m2]'),
+            ]
+        if fabric_columns[0] in heat_balance_df.columns:
+            heat_balance_df[(f'{z_name}: fabric','[kWh/m2]')] = \
+                heat_balance_df[fabric_columns].sum(axis=1)
+            
+            #delete redundant fabric columns
+            fabric_columns = [
+                (f'{z_name}: fabric_ext_air_convective','[kWh/m2]'),
+                (f'{z_name}: fabric_ext_air_radiative','[kWh/m2]'),
+                (f'{z_name}: fabric_ext_sol','[kWh/m2]'),
+                (f'{z_name}: fabric_ext_sky','[kWh/m2]'),
+                (f'{z_name}: opaque_fabric_ext','[kWh/m2]'),
+                (f'{z_name}: transparent_fabric_ext','[kWh/m2]'),
+                (f'{z_name}: ground_fabric_ext','[kWh/m2]'),
+                (f'{z_name}: ZTC_fabric_ext','[kWh/m2]'),
+                (f'{z_name}: ZTU_fabric_ext','[kWh/m2]'),
+                ]
+            for i in fabric_columns:
+                del heat_balance_df[i]
+        else:
+            break
     #create whole dwelling total columns
     #collect relevant variable names
     zone_ref = list(project_dict['Zone'].keys())[0]
@@ -212,10 +240,6 @@ def expand_heat_balance_df(heat_balance_df, project_dict):
                         {
                             ("Timestep", "index"):("Timestep", "[count]"),
                             }).columns)
-    
-    # values are given as absolutes, but we need losses to be negative for charts
-    change_sign = [column for column in heat_balance_df.columns.get_level_values(0) if 'loss' in column]
-    heat_balance_df.loc[:,change_sign] = heat_balance_df.loc[:,change_sign]*-1
     
     return heat_balance_df
 
@@ -336,22 +360,30 @@ def create_results_dictionary(
                 results_df = pd.read_csv(
                     filepath_or_buffer = json_filepath.replace(".json","__core__results.csv"),
                     header=[0,1])
-                heat_balance_results_df = pd.read_csv(
+                heat_balance_air_node_results_df = pd.read_csv(
                         filepath_or_buffer = json_filepath.replace(".json","__core__results_heat_balance_air_node.csv"),
                         header = [4,5]).astype(float)
+                heat_balance_external_results_df = pd.read_csv(
+                        filepath_or_buffer = json_filepath.replace(".json","__core__results_heat_balance_external_boundary.csv"),
+                        header = [4,5]).astype(float)
+                        
             elif os.path.exists(json_filepath.replace(".json","__FHS__results.csv")):
                 results_df = pd.read_csv(
                     filepath_or_buffer = json_filepath.replace(".json","__FHS__results.csv"),
                     header=[0,1])
-                heat_balance_results_df = pd.read_csv(
+                heat_balance_air_node_results_df = pd.read_csv(
                         filepath_or_buffer = json_filepath.replace(".json","__FHS__results_heat_balance_air_node.csv"),
+                        skiprows=[0,1,2,3,6], header = [4,5]).astype(float)
+                heat_balance_external_results_df = pd.read_csv(
+                        filepath_or_buffer = json_filepath.replace(".json","__FHS__results_heat_balance_external_boundary.csv"),
                         skiprows=[0,1,2,3,6], header = [4,5]).astype(float)
             else:
                 warnings.warn(f"Results missing for archetype {archetype} and commit_id {commit_id}.")
 
             
             archetype_dict["results_df"] = results_df
-            archetype_dict["heat_balance_results_df"] = heat_balance_results_df
+            archetype_dict["heat_balance_air_node_results_df"] = heat_balance_air_node_results_df
+            archetype_dict["heat_balance_external_results_df"] = heat_balance_external_results_df
             archetype_dict["input_dict"] = input_dict
             commit_dict[archetype] = archetype_dict
             results_df = None
@@ -378,11 +410,14 @@ def get_columns_dataframe(
     df = df.iloc[[0],:]
 
     # pivot data to get dataframe of available columns
+    if ("Timestep", "index") in df.columns:
+        t = ("Timestep", "index")
+    else:
+        t = ("Timestep", "[count]")
     df = pd.melt(
-        df,
-        id_vars = [("Timestep", "[count]")]
-    )
-
+            df,
+            id_vars = [t]
+        )
     # tidy up column names
     df = df.rename(columns ={
         "variable_0" : "metric",
@@ -393,7 +428,9 @@ def get_columns_dataframe(
 
 
 def get_columns_summary_dataframe(
-        results_dict):
+        results_dict,
+        df_name,
+        ):
     """
     Creates dataframe summarising which metrics are available in the main results file for different commits.
     Args:
@@ -407,11 +444,11 @@ def get_columns_summary_dataframe(
     for commit_id, commit_dict in results_dict.items():
         for archetype, archetype_dict in commit_dict.items():
             
-            if "results_df" not in archetype_dict.keys():
+            if df_name not in archetype_dict.keys():
                 print(f"{archetype} not available for {commit_id}")
-            elif "results_df" in archetype_dict.keys():
+            elif df_name in archetype_dict.keys():
                 # create a pivoted dataframe with columns for metric, units, commit ID and archetype
-                df = get_columns_dataframe(archetype_dict["results_df"])
+                df = get_columns_dataframe(archetype_dict[df_name])
 
                 # add columns to indicate metrics are available for specified commit_id and archetype
                 df[f"{commit_id} {archetype}"] = True
@@ -508,13 +545,53 @@ def reformat_results_post_ground_changes(
                     ('notional_HP_space_heating: zone 1_SpaceHeatSystem_Notional','[kWh]'):('mains elec: notional_HP_space_heating: zone 1_SpaceHeatSystem_Notional','[kWh]'),
                     ('notional_HP_space_heating: zone 2_SpaceHeatSystem_Notional','[kWh]'):('mains elec: notional_HP_space_heating: zone 2_SpaceHeatSystem_Notional','[kWh]'),
                     ('notional_HP_water_heating','[kWh]'):('mains elec: notional_HP_water_heating','[kWh]'),
+                    ('HeatPump_auxiliary: hp','[kWh]'):('mains elec: HeatPump_auxiliary: hp', '[kWh]'),
+                    ('hp_space_heating: heating system zone 1','[kWh]'):('mains elec: hp_space_heating: heating system zone 1','[kWh]'),
+                    ('hp_space_heating: heating system zone 2','[kWh]'):('mains elec: hp_space_heating: heating system zone 2','[kWh]'),
+                    ('hp_water_heating','[kWh]'):('mains elec: hp_water_heating','[kWh]'),
                     }).columns)
     return df
 
 # TODO: reduce code duplication for create_all_results_df and create_all_heat_balance_results_df
+
+def reformat_air_node_hb_results(
+        df
+):
+    """Changes format of results dataframe from pre 2024-04-18 to post 2024-04-18
+    
+    Args:
+        df: pandas dataframe, raw main results file as pandas dataframe
+    
+    Returns:
+        df dataframe with columns renamed to match 2024-04-18 version of the code (post ground changes).
+
+    """
+    
+    # values are given as absolutes, but we need losses to be negative for charts
+    change_sign = [column for column in df.columns.get_level_values(0) if 'loss' in column]
+    df.loc[:,change_sign] = df.loc[:,change_sign]*-1
+    
+    df.columns = pd.MultiIndex.from_tuples(
+        df.set_axis(
+            df.columns.values,
+            axis = 1).rename(
+                columns = 
+                {
+                    ('zone 1: heat loss through thermal bridges', '[W]'):('zone 1: thermal_bridges', '[W]'),
+                    ('zone 1: heat loss through infiltration_ventilation', '[W]'):('zone 1: infiltration_ventilation', '[W]'),
+                    ('zone 1: fabric heat loss', '[W]'):('zone 1: fabric', '[W]'),
+                    ('zone 2: heat loss through thermal bridges', '[W]'):('zone 2: thermal_bridges', '[W]'),
+                    ('zone 2: heat loss through infiltration_ventilation', '[W]'):('zone 2: infiltration_ventilation', '[W]'),
+                    ('zone 2: fabric heat loss', '[W]'):('zone 2: fabric', '[W]'),
+                    }).columns)
+    
+    return df
+
+
 def create_all_results_df(
         results_dict,
         model_version_summary,
+        df_name,
 ):
     """
     Collects all the results dataframes into a single dataframe. 
@@ -526,39 +603,93 @@ def create_all_results_df(
     Returns:
         dataframe with results from all runs with additional columns for commit_id and archetype.
     """
+    
+    print(f'Processing: {df_name}')
     # initialise dataframe to collect results
     all_results_df = pd.DataFrame(columns = ["archetype", "commit_id"]).set_index(["archetype", "commit_id"])
 
     # looping through commit ids using  model_version_summary as it's critical results from each commit are processed chronologically
     april_correction_flag = False # flag for whether output format changes have been applied
     for index, model_version in model_version_summary.iterrows():
-
+        commit_id = model_version['commit_id']
         # when reach a commit after changes to results format, update the format of results from earlier versions
         # set april_correction_flag = True so these changes can't be applied again
-        if model_version["date"] >= pd.to_datetime(["2024-05-08"]) and not april_correction_flag:
-                # apply result format changes implemented as part of the ground release
-                all_results_df = reformat_results_post_ground_changes(all_results_df)
-                april_correction_flag = True
+        if df_name == "results_df" and \
+            (model_version["date"] >= pd.to_datetime(["2024-05-08"]) and not april_correction_flag):
+            # apply result format changes implemented as part of the ground release
+            #TODO this crashes if older files aren't present
+            all_results_df = reformat_results_post_ground_changes(all_results_df)
+            april_correction_flag = True
         
         # collect results for all the archetypes
         results_for_current_commit = pd.DataFrame(columns= ["archetype"]).set_index("archetype")
         for archetype, archetype_dict in results_dict[model_version['commit_id']].items():
-            results_df = archetype_dict["results_df"].copy()
+            results_df = archetype_dict[df_name].copy()
+            input_dict = archetype_dict["input_dict"]
             
-            # correct column header error
-            column_name_to_remove = ("Hot water energy demand incl pipework_loss", "Unit not defined (add to unitsDict hem.py)")
-            if column_name_to_remove in results_df.columns:
-                results_df = fix_shifted_column_names(
-                    df = results_df,
-                    column_name_to_remove = column_name_to_remove)
+            if df_name == "results_df":
+                # correct column header error
+                column_name_to_remove = ("Hot water energy demand incl pipework_loss", "Unit not defined (add to unitsDict hem.py)")
+                if column_name_to_remove in results_df.columns:
+                    results_df = fix_shifted_column_names(
+                        df = results_df,
+                        column_name_to_remove = column_name_to_remove)
+                
+                # correct mismapped columns
+                if (model_version["date"] >= pd.to_datetime(["2024-05-08"]) and model_version["date"] < pd.to_datetime(["2024-05-17"])):
+                    results_df = swap_column_names(
+                        results_df,
+                        ("DHW: demand energy (excluding distribution pipework losses)","[kWh]"),
+                        ("DHW: demand energy (including distribution pipework losses)","[kWh]"),
+                    )
+                
+                if "Shower" in input_dict.keys():
+                    # Older input files had Showers specified at high level,
+                    # They need to be placed under HotWaterDemand for the post_proc_tools script
+                    input_dict['HotWaterDemand'] = {"Shower":input_dict["Shower"]}
+                
+                if "Ventilation" in input_dict.keys():
+                    energy_supply = input_dict["Ventilation"]["EnergySupply"]
+                    input_dict["InfiltrationVentilation"] = {
+                        "MechanicalVentilation": {
+                            "Ventilation system": {
+                                "EnergySupply": energy_supply
+                                }
+                            }
+                        }
             
-            # correct mismapped columns
-            if model_version["date"] >= pd.to_datetime(["2024-05-08"]) and model_version["date"] < pd.to_datetime(["2024-05-17"]):
-                results_df = swap_column_names(
-                    results_df,
-                    ("DHW: demand energy (excluding distribution pipework losses)","[kWh]"),
-                    ("DHW: demand energy (including distribution pipework losses)","[kWh]"),
-                )
+            if df_name == "heat_balance_air_node_results_df":
+                # correct mismapped columns
+                if model_version["date"] < pd.to_datetime(["2024-05-18"]) and commit_id != '58116a26':
+                    prefixes = [z_name for z_name in input_dict['Zone'].keys()]
+                    for prefix in prefixes:
+                        results_df = sum_columns_heat_balance(results_df,
+                                                 [(f'{prefix}: heat loss through infiltration','[W]'),
+                                                  (f'{prefix}: heat loss through ventilation','[W]')],
+                                                 (f'{prefix}: heat loss through infiltration_ventilation','[W]'))
+                
+                #sign & name correction for commits pre
+                if model_version["date"] < pd.to_datetime(["2024-06-07"]):
+                    reformat_air_node_hb_results(results_df)
+                
+                # Convert data in every column from W to kWh.
+                # Add up zone breakdowns for whole dwelling totals
+                results_df = expand_heat_balance_df(results_df, input_dict)
+            
+            if df_name == "heat_balance_external_results_df":
+                # correct mismapped columns
+                if model_version["date"] < pd.to_datetime(["2024-05-18"]) and commit_id != '58116a26':
+                    prefixes = [z_name for z_name in input_dict['Zone'].keys()]
+                    for prefix in prefixes:
+                        results_df = sum_columns_heat_balance(results_df,
+                                                 [(f'{prefix}: infiltration','[W]'),
+                                                  (f'{prefix}: ventilation','[W]')],
+                                                 (f'{prefix}: infiltration_ventilation','[W]'))
+                
+                # Convert data in every column from W to kWh.
+                # Add up zone breakdowns for whole dwelling totals
+                results_df = expand_heat_balance_df(results_df, input_dict)
+
             # add archetype column to track where results came from
             results_df["archetype"] = archetype
             results_df = results_df.set_index("archetype")
@@ -608,97 +739,6 @@ def create_all_results_df(
         )
     return all_results_df
 
-def create_all_heat_balance_results_df(
-        results_dict,
-        chronological_commit_ids,
-        model_version_summary,
-):
-    """
-    Collects all the results dataframes into a single dataframe. 
-
-    Args:
-        results_dict: dictionary of results created by create_results_dictionary function
-        chronological_commit_ids: list with commit_ids with results in order
-    
-    Returns:
-        dataframe with results from all runs with additional columns for commit_id and archetype.
-    """
-    # initialise dataframe to collect results
-    all_results_df = pd.DataFrame(columns = ["archetype", "commit_id"]).set_index(["archetype", "commit_id"])
-    
-    for index, model_version in model_version_summary.iterrows():
-    # looping through commit ids using  model_version_summary as it's critical results from each commit are processed chronologically
-        commit_id = model_version['commit_id']
-        
-        # collect results for all the archetypes
-        results_for_current_commit = pd.DataFrame(columns= ["archetype"]).set_index("archetype")
-        for archetype, archetype_dict in results_dict[commit_id].items():
-            results_df = archetype_dict["heat_balance_results_df"].copy()
-            input_dict = archetype_dict["input_dict"]
-            
-            # correct mismapped columns
-            if model_version["date"] < pd.to_datetime(["2024-05-18"]) and commit_id != '58116a26':
-                prefixes = [z_name for z_name in input_dict['Zone'].keys()]
-                for prefix in prefixes:
-                    results_df = sum_columns_heat_balance(results_df,
-                                             [(f'{prefix}: heat loss through infiltration','[W]'),
-                                              (f'{prefix}: heat loss through ventilation','[W]')],
-                                             (f'{prefix}: heat loss through infiltration_ventilation','[W]'))
-            
-            # Convert data in every column from W to kWh.
-            # Add up zone breakdowns for whole dwelling totals
-            results_df = expand_heat_balance_df(results_df, input_dict)
-
-            # add archetype column to track where results came from
-            results_df["archetype"] = archetype
-            results_df = results_df.set_index("archetype")
-            
-            # collect results for the current commit ID
-            results_for_current_commit = pd.concat(
-                [
-                    results_for_current_commit,
-                    results_df,
-                ],
-                axis = 0
-            )
-        
-        # add column to indicate which commit the results came from
-        results_for_current_commit["commit_id"] = commit_id
-        results_for_current_commit = results_for_current_commit.reset_index()
-        results_for_current_commit = results_for_current_commit.set_index(["archetype", "commit_id"])
-        
-        # add all the results for the current commit to all_results_df
-
-        # first get which columns are different
-        if not all_results_df.empty:
-            all_results_cols = get_columns_dataframe(all_results_df)
-
-            all_results_cols["previous_results"] = True
-            results_for_current_commit_cols = get_columns_dataframe(results_for_current_commit)
-            results_for_current_commit_cols["current_commit"] = True
-
-            cols_df = pd.merge(
-                left = all_results_cols,
-                right = results_for_current_commit_cols,
-                how = "outer",
-                on = ["metric", "units"]
-                )
-            
-            new_cols = cols_df[pd.isna(cols_df["previous_results"])][["metric", "units"]]
-            removed_cols = cols_df[pd.isna(cols_df["current_commit"])][["metric", "units"]]
-            if not new_cols.empty:
-                print(f"\n Results columns new in commit ID {commit_id}:\n {new_cols}")
-            if not removed_cols.empty:
-                print(f"\nExisting results columns not present in commit ID {commit_id}:\n {removed_cols}")
-        
-        all_results_df = pd.concat([
-            all_results_df,
-            results_for_current_commit
-            ],
-            axis = 0,
-        )
-    return all_results_df
-
 def create_master_dataframes(
         results_folder,
         model_version_summary,
@@ -739,36 +779,36 @@ def create_master_dataframes(
         archetypes = archetypes,
     )
     
-    # summarise what columns are available in which output file versions (pre-corrections)
-    columns_summary = get_columns_summary_dataframe(results_dict)
-    columns_summary.to_csv(os.path.join(impact_testing_results_folder,"column_summary.csv"), index = False)
+    dataframes_to_return = []
     
-    # process results.csv
-    # collect results into single results dataframe
-    all_results_df = create_all_results_df(
-        results_dict = results_dict,
-        model_version_summary= model_version_summary,
-    )
-    
-    # Convert data in every column from W to kWh.
-    # Add up zone breakdowns for whole dwelling totals
-    # TODO change comment
-    all_results_df = expand_results_df(all_results_df, results_dict)
-    
-    all_results_df = add_run_ID_and_chronology_column(all_results_df, model_version_summary)
-    
-    # write results dataframe out to CSV
-    all_results_df.reset_index().to_csv(os.path.join(impact_testing_results_folder, "all_results.csv"), index = False)
-    
-    # process results_heat_balance_external_boundary.csv
-    # collect results into single results dataframe
-    all_heat_balance_results_df = create_all_heat_balance_results_df(
-        results_dict = results_dict,
-        chronological_commit_ids = model_version_summary["commit_id"],
-        model_version_summary = model_version_summary,
-    )
-    all_heat_balance_results_df = add_run_ID_and_chronology_column(all_heat_balance_results_df, model_version_summary)
-    # write results dataframe out to CSV
-    all_heat_balance_results_df.reset_index().to_csv(os.path.join(impact_testing_results_folder, "all_heat_balance_results.csv"), index = False)
-    
-    return all_results_df, all_heat_balance_results_df
+    for df_name in ["results_df",
+                    "heat_balance_air_node_results_df",
+                    "heat_balance_external_results_df"
+                    ]:
+        
+        # summarise what columns are available in which output file versions (pre-corrections)
+        columns_summary = get_columns_summary_dataframe(results_dict, df_name)
+        columns_summary.to_csv(os.path.join(impact_testing_results_folder,f"column_summary_{df_name}.csv"), index = False)
+            
+        # process results.csv
+        # collect results into single results dataframe
+        all_results_df = create_all_results_df(
+            results_dict = results_dict,
+            model_version_summary= model_version_summary,
+            df_name = df_name,
+        )
+        
+        if df_name == "results_df":
+            # Convert data in every column from W to kWh.
+            # Add up zone breakdowns for whole dwelling totals
+            all_results_df = expand_results_df(all_results_df, results_dict)
+        
+        all_results_df = add_run_ID_and_chronology_column(all_results_df, model_version_summary)
+        
+        # write results dataframe out to CSV
+        all_results_df.reset_index().to_csv(os.path.join(impact_testing_results_folder, f"all_{df_name}.csv"), index = False)
+        
+        dataframes_to_return.append(all_results_df)
+        
+    return tuple(dataframes_to_return)
+
