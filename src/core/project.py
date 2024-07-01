@@ -1281,7 +1281,6 @@ class Project:
             self.__pre_heated_water_sources = None
                 
         self.__hot_water_sources = {}
-        #self.__energy_supply_conn_names_for_hot_water_source = {}  # Moved up to serve pre-heated sources. Check if this is valid.
         for name, data in proj_dict['HotWaterSource'].items():
             self.__hot_water_sources[name], \
                 self.__energy_supply_conn_names_for_hot_water_source[name] \
