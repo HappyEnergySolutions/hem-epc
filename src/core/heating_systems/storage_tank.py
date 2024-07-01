@@ -669,14 +669,12 @@ class StorageTank:
         return volume_used, new_temp_distribution, energy_withdrawn, energy_unmet, flag_rearrange_layers
 
     def draw_off_hot_water(self, volume):
-        #"""
-        #draw off hot water layers until required volume is provided.
-        #
-        #Arguments:
-        #volume    -- volume of water required
-        #"""
-        # Make a copy of the volume list to keep track of remaining volumes
-
+        """
+        draw off hot water layers until required volume is provided.
+        
+        Arguments:
+        volume    -- volume of water required
+        """
         # Remaining volume of water in storage tank layers
         remaining_vols = deepcopy(self.__Vol_n)
 
