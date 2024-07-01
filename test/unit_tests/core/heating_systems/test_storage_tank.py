@@ -115,6 +115,13 @@ class Test_StorageTank(unittest.TestCase):
         self.heat_source_dict2 = {self.imheater2: (0.6, 0.6)}
         self.storagetank2 = StorageTank(210.0, 1.61, 60.0, self.coldfeed, self.simtime, self.heat_source_dict2, DummyProject(20), self.extcond)
 
+        # Also test case where the cold feed is a pre-heated source
+        energysupplyconn3 = self.energysupply.connection("immersion3")
+        imheater3         = ImmersionHeater(5.0, energysupplyconn3, self.simtime, control)
+        heat_source_dict3 = {imheater3: (0.6, 0.6)}
+        preheatfeed       = StorageTank(80, 1.61, 20, 30, coldfeed, self.simtime, None, DummyProject(20), extcond)
+        self.storagetank3 = StorageTank(210.0, 1.61, 52.0, 60.0, preheatfeed, self.simtime, heat_source_dict3, DummyProject(20), extcond)
+
     def test_demand_hot_water(self):
 
         test_data_pairs = [
@@ -164,6 +171,17 @@ class Test_StorageTank(unittest.TestCase):
             [10.74, 11.1, 59.687654320987654, 59.687654320987654],
             [10.74, 11.1, 59.37752591068435, 59.37752591068435],
         ]
+
+        expected_temperatures_3 = [
+            [22.354567901234567, 38.02254938271605, 53.89904012345679, 59.290493827160496],
+            [15.62, 28.927574074074073, 44.5756975308642, 55.90470061728395],
+            [15.62, 28.83580425811614, 44.37284535703399, 55.621426507963726],
+            [11.72, 19.574444444444445, 33.38570061728395, 47.53454320987654],
+            [11.72, 19.549070301783267, 60.0, 60.0],
+            [10.83, 14.8, 60.0, 60.0],
+            [10.83, 14.8, 59.687654320987654, 59.687654320987654],
+            [10.83, 14.8, 59.37752591068435, 59.37752591068435]
+        ]
         
         # Loop through the timesteps and the associated data pairs using `subTest`
         for t_idx, _, _ in self.simtime:  # Assuming simtime generates correct time indices
@@ -193,14 +211,12 @@ class Test_StorageTank(unittest.TestCase):
 
                 self.storagetank2.demand_hot_water(usage_events)
         
-                #print(self.storagetank2._StorageTank__temp_n)
                 # Verify the temperatures against expected results
                 self.assertListEqual(
                     self.storagetank2._StorageTank__temp_n,  
                     expected_temperatures_2[t_idx],
                     "incorrect temperatures returned in case where heater does not heat all layers"
                     )
-                #print(self.energysupply.results_by_end_user()["immersion2"][t_idx])
                 self.assertAlmostEqual(
                     self.energysupply.results_by_end_user()["immersion2"][t_idx],
                     [0.6720797510288063,
@@ -638,7 +654,28 @@ class Test_StorageTank(unittest.TestCase):
         self.assertEqual(self.storagetank.heat_source_output(self.solthermal, input_energy_adj),
                          0.0)
         
-        
+                self.storagetank3.demand_hot_water(usage_events)
+
+                # Verify the temperatures against expected results
+                self.assertListEqual(
+                    self.storagetank3._StorageTank__temp_n,  
+                    expected_temperatures_3[t_idx],
+                    "incorrect temperatures returned in case where storage tank has pre-heated feed"
+                    )
+                self.assertAlmostEqual(
+                    self.energysupply.results_by_end_user()["immersion3"][t_idx],
+                    [0.0,
+                     0.0,
+                     0.0,
+                     0.0,
+                     2.4226330401748983,
+                     1.5348554176954723,
+                     0.0,
+                     0.0,
+                    ][t_idx],
+                    msg="incorrect energy supplied returned in case where storage tank has pre-heated feed",
+                    )
+
 class Test_ImmersionHeater(unittest.TestCase):
     """ Unit tests for ImmersionHeater class """
 

@@ -1173,14 +1173,16 @@ class Project:
 
             hw_source_type = data['type']
             if hw_source_type == 'StorageTank':
-                cold_water_source = self.__cold_water_sources[data['ColdWaterSource']]
-                # TODO Need to handle error if ColdWaterSource name is invalid.
-                # TODO assuming here there is only one WWHRS
-                if self.__wwhrs is not None:
-                    for wwhrs_name in self.__wwhrs:
-                        if isinstance(self.__wwhrs[wwhrs_name], wwhrs.WWHRS_InstantaneousSystemC) \
-                        or isinstance(self.__wwhrs[wwhrs_name], wwhrs.WWHRS_InstantaneousSystemA):
-                            cold_water_source = self.__wwhrs[wwhrs_name]
+                # Try to get the cold water source from the available sources
+                cold_water_source = (
+                    self.__cold_water_sources.get(data['ColdWaterSource']) or
+                    self.__pre_heated_water_sources.get(data['ColdWaterSource']) or
+                    self.__wwhrs.get(data['ColdWaterSource'])
+                )
+            
+                # Check if a valid cold water source was found
+                if cold_water_source is None:
+                    sys.exit("Invalid cold water source for Storage Tank.")
 
                 if 'primary_pipework' in data:
                     primary_pipework_lst = data['primary_pipework']
@@ -1205,18 +1207,26 @@ class Project:
                     else:
                         heat_exchanger_surface_area = None
 
-                    heat_source, conn_name = dict_to_heat_source(
-                        heat_source_name,
-                        heat_source_data,
-                        cold_water_source,
-                        data['volume'],
-                        data['daily_losses'],
-                        heat_exchanger_surface_area,
-                        )
-                    heat_source_dict[heat_source] = heat_source_data['heater_position'], \
-                                                    heat_source_data['thermostat_position']
-                    energy_supply_conn_names.append(conn_name)
-                    heat_source_names_dict[heat_source_name] = heat_source
+                heat_source_dict= {}
+                heat_source_names_dict = {}
+                # With pre-heated tanks we allow now tanks not to have a heat source as the 'cold' feed
+                # coudl be a pre-heated source or wwhr that might be enough
+                if 'HeatSource' in data:
+                    for heat_source_name, heat_source_data in data['HeatSource'].items():
+
+                        heat_source, conn_name = dict_to_heat_source(
+                            heat_source_name,
+                            heat_source_data,
+                            cold_water_source,
+                            data['setpoint_temp'],
+                            data['volume'],
+                            data['daily_losses'],
+                            heat_exchanger_surface_area,
+                            )
+                        heat_source_dict[heat_source] = heat_source_data['heater_position'], \
+                                                        heat_source_data['thermostat_position']
+                        energy_supply_conn_names.append(conn_name)
+                        heat_source_names_dict[heat_source_name] = heat_source
 
                 hw_source = StorageTank(
                     data['volume'],
@@ -1233,18 +1243,21 @@ class Project:
                     )
                 energy_supply_conn_names.append(name)
 
-                for heat_source_name, heat_source_data in data['HeatSource'].items():
-                    energy_supply_name = heat_source_data['EnergySupply']
-                    if energy_supply_name in diverters \
-                    and diverters[energy_supply_name]['StorageTank'] == name \
-                    and diverters[energy_supply_name]['HeatSource'] == heat_source_name:
-                        energy_supply = self.__energy_supplies[heat_source_data['EnergySupply']]
-                        pv_diverter = PVDiverter(
-                            hw_source,
-                            heat_source_names_dict[heat_source_name],
-                            )
-                        energy_supply.connect_diverter(pv_diverter)
-                        self.__diverters.append(pv_diverter)
+                # With pre-heated tanks we allow now tanks not to have a heat source as the 'cold' feed
+                # coudl be a pre-heated source or wwhr that might be enough
+                if 'HeatSource' in data:
+                    for heat_source_name, heat_source_data in data['HeatSource'].items():
+                        energy_supply_name = heat_source_data['EnergySupply']
+                        if energy_supply_name in diverters \
+                        and diverters[energy_supply_name]['StorageTank'] == name \
+                        and diverters[energy_supply_name]['HeatSource'] == heat_source_name:
+                            energy_supply = self.__energy_supplies[heat_source_data['EnergySupply']]
+                            pv_diverter = PVDiverter(
+                                hw_source,
+                                heat_source_names_dict[heat_source_name],
+                                )
+                            energy_supply.connect_diverter(pv_diverter)
+                            self.__diverters.append(pv_diverter)
 
             elif hw_source_type == 'CombiBoiler':
                 energy_supply_conn_name = data['HeatSourceWet'] + '_water_heating'
@@ -1288,8 +1301,19 @@ class Project:
                 # TODO Exit just the current case instead of whole program entirely?
             return hw_source, energy_supply_conn_names
 
-        self.__hot_water_sources = {}
+        # Connection for pre-heated and hot water sources
         self.__energy_supply_conn_names_for_hot_water_source = {}
+        # Processing Pre-heated sources.
+        if 'PreHeatedWaterSource' in proj_dict:
+            self.__pre_heated_water_sources = {}
+            for name, data in proj_dict['PreHeatedWaterSource'].items():
+                self.__pre_heated_water_sources[name], \
+                    self.__energy_supply_conn_names_for_hot_water_source[name] \
+                        = dict_to_hot_water_source(name, data)
+        else:
+            self.__pre_heated_water_sources = None
+                
+        self.__hot_water_sources = {}
         for name, data in proj_dict['HotWaterSource'].items():
             self.__hot_water_sources[name], \
                 self.__energy_supply_conn_names_for_hot_water_source[name] \
@@ -2575,6 +2599,13 @@ class Project:
                 hw_energy_demand, usage_events, vol_hot_water_equiv_elec_shower \
                 = self.__dhw_demand.hot_water_demand(t_idx, temp_hot_water)
 
+            # Running heat sources of pre-heated tanks and updating thermal losses, etc. 
+            if self.__pre_heated_water_sources is not None:
+                for name, storage_tank in self.__pre_heated_water_sources.items():
+                    hw_energy_output, unmet_energy, temp_final_drawoff, temp_average_drawoff, \
+                        volume_water_remove_from_tank \
+                        = storage_tank.demand_hot_water(None)
+            
             # TODO Remove hard-coding of hot water source name
             # TODO Reporting of the hot water energy output assumes that there
             #      is only one water heating system. If the model changes in
