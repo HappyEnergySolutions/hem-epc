@@ -115,11 +115,11 @@ do
     # Run HEM with either the CIBSE or the EPW weather file
     if [ -n "$CIBSE_WEATHER_FILE" ]; then
       # Run HEM both with and without the FHS wrapper
-      python $PATH_TO_GIT_REPO/src/hem.py $PATH_TO_FILE --CIBSE-weather-file "$CIBSE_WEATHER_FILE" --heat-balance
+      python $PATH_TO_GIT_REPO/src/hem.py $PATH_TO_FILE --CIBSE-weather-file "$CIBSE_WEATHER_FILE" --heat-balance --detailed-output-heating-cooling
       python $PATH_TO_GIT_REPO/src/hem.py $PATH_TO_FILE --CIBSE-weather-file "$CIBSE_WEATHER_FILE" --heat-balance --future-homes-standard
     elif [ -n "$EPW_WEATHER_FILE" ]; then
       # Run HEM both with and without the FHS wrapper
-      python $PATH_TO_GIT_REPO/src/hem.py $PATH_TO_FILE --epw-file "$EPW_WEATHER_FILE" --heat-balance
+      python $PATH_TO_GIT_REPO/src/hem.py $PATH_TO_FILE --epw-file "$EPW_WEATHER_FILE" --heat-balance --detailed-output-heating-cooling
       python $PATH_TO_GIT_REPO/src/hem.py $PATH_TO_FILE --epw-file "$EPW_WEATHER_FILE" --heat-balance --future-homes-standard
     fi
   done
