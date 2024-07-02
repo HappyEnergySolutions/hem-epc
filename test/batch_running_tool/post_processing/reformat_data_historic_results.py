@@ -464,7 +464,8 @@ def get_columns_summary_dataframe(
     return metric_df
 
 def reformat_results_post_ground_changes(
-        df
+        df,
+        input_dict
 ):
     """Changes format of results dataframe from pre 2024-04-18 to post 2024-04-18
     
@@ -475,36 +476,13 @@ def reformat_results_post_ground_changes(
         df dataframe with columns renamed to match 2024-04-18 version of the code (post ground changes).
 
     """
-    
-    df.columns = pd.MultiIndex.from_tuples(
-        df.set_axis(
-            df.columns.values,
-            axis = 1).rename(
-                columns = 
-                {
+    update_columns_dict = {
                     ('Ductwork gains', '[kWh]'):('Ventilation: Ductwork gains', '[kWh]'),
-                    ('Eleccooking', '[kWh]'):('mains elec: Eleccooking', '[kWh]'),
-                    ('Heating system heating system zone 1', '[kWh]'):('heating system zone 1: energy demand', '[kWh]'),
-                    ('Heating system heating system zone 2', '[kWh]'):('heating system zone 2: energy demand', '[kWh]'),
-                    ('Heating system output heating system zone 1', '[kWh]'):('heating system zone 1: energy output', '[kWh]'),
-                    ('Heating system output heating system zone 2', '[kWh]'):('heating system zone 2: energy output', '[kWh]'),
                     ('Hot Water Events', '[count]'):('DHW: number of events', '[count]'),
                     ('Hot water demand', '[litres]'):('DHW: demand volume (including distribution pipework losses)', '[litres]'),
                     ('Hot water duration', '[mins]'):('DHW: total event duration', '[mins]'),
                     ('Hot water energy demand', '[kWh]'):('DHW: demand energy (excluding distribution pipework losses)', '[kWh]'),
-                    ('Internal air temp zone 1', '[deg C]'):('zone 1: internal air temp', '[deg C]'),
-                    ('Internal air temp zone 2', '[deg C]'):('zone 2: internal air temp', '[deg C]'),
-                    ('Internal gains zone 1', '[W]'):('zone 1: internal gains', '[W]'),
-                    ('Internal gains zone 2', '[W]'):('zone 2: internal gains', '[W]'),
-                    ('Operative temp zone 1', '[deg C]'):('zone 1: operative temp', '[deg C]'),
-                    ('Operative temp zone 2', '[deg C]'):('zone 2: operative temp', '[deg C]'),
                     ('Pipework losses', '[kWh]'):('DHW: distribution pipework losses', '[kWh]'),
-                    ('Solar gains zone 1', '[W]'):('zone 1: solar gains', '[W]'),
-                    ('Solar gains zone 2', '[W]'):('zone 2: solar gains', '[W]'),
-                    ('Space cool demand zone 1', '[kWh]'):('zone 1: space cool demand', '[kWh]'),
-                    ('Space cool demand zone 2', '[kWh]'):('zone 2: space cool demand', '[kWh]'),
-                    ('Space heat demand zone 1', '[kWh]'):('zone 1: space heat demand', '[kWh]'),
-                    ('Space heat demand zone 2', '[kWh]'):('zone 2: space heat demand', '[kWh]'),
                     ('Ventilation system', '[kWh]'):('mains elec: Ventilation system', '[kWh]'),
                     ('_unmet_demand beta factor', '[ratio]'):('_unmet_demand: beta factor', '[ratio]'),
                     ('_unmet_demand diverted', '[kWh]'):('_unmet_demand: diverted', '[kWh]'),
@@ -513,46 +491,71 @@ def reformat_results_post_ground_changes(
                     ('_unmet_demand generated and consumed', '[kWh]'):('_unmet_demand: generated and consumed', '[kWh]'),
                     ('_unmet_demand import', '[kWh]'):('_unmet_demand: import', '[kWh]'),
                     ('_unmet_demand to storage', '[kWh]'):('_unmet_demand: to storage', '[kWh]'),
-                    ('_unmet_demand total', '[kWh]'):('_unmet_demand: total', '[kWh]'),
-                    ('appliances', '[kWh]'):('mains elec: appliances', '[kWh]'),
-                    ('heating system zone 1', '[kWh]'):('mains elec: heating system zone 1', '[kWh]'),
-                    ('heating system zone 2', '[kWh]'):('mains elec: heating system zone 2', '[kWh]'),
-                    ('immersion', '[kWh]'):('mains elec: immersion', '[kWh]'),
-                    ('lighting', '[kWh]'):('mains elec: lighting', '[kWh]'),
-                    ('mains elec beta factor', '[ratio]'):('mains elec: beta factor', '[ratio]'),
-                    ('mains elec diverted', '[kWh]'):('mains elec: diverted', '[kWh]'),
-                    ('mains elec export', '[kWh]'):('mains elec: export', '[kWh]'),
-                    ('mains elec from storage', '[kWh]'):('mains elec: from storage', '[kWh]'),
-                    ('mains elec generated and consumed', '[kWh]'):('mains elec: generated and consumed', '[kWh]'),
-                    ('mains elec import', '[kWh]'):('mains elec: import', '[kWh]'),
-                    ('mains elec to storage', '[kWh]'):('mains elec: to storage', '[kWh]'),
-                    ('mains elec total', '[kWh]'):('mains elec: total', '[kWh]'),
-                    ('zone 1', '[kWh]'):('_unmet_demand: zone 1', '[kWh]'),
-                    ('zone 2', '[kWh]'):('_unmet_demand: zone 2', '[kWh]'),
-                    ('mains gas beta factor', '[ratio]'):('mains gas: beta factor', '[ratio]'),
-                    ('mains gas diverted', '[kWh]'):('mains gas: diverted', '[kWh]'),
-                    ('mains gas export', '[kWh]'):('mains gas: export', '[kWh]'),
-                    ('mains gas from storage', '[kWh]'):('mains gas: from storage', '[kWh]'),
-                    ('mains gas generated and consumed', '[kWh]'):('mains gas: generated and consumed', '[kWh]'),
-                    ('mains gas import', '[kWh]'):('mains gas: import', '[kWh]'),
-                    ('mains gas to storage', '[kWh]'):('mains gas: to storage', '[kWh]'),
-                    ('mains gas total', '[kWh]'):('mains gas: total', '[kWh]'),
-                    ('HeatPump_auxiliary: notional_HP','[kWh]'):('mains elec: HeatPump_auxiliary: notional_HP', '[kWh]'),
-                    ('Heating system output zone 1_SpaceHeatSystem_Notional','[kWh]'):('zone 1_SpaceHeatSystem_Notional: energy output','[kWh]'),
-                    ('Heating system output zone 2_SpaceHeatSystem_Notional','[kWh]'):('zone 2_SpaceHeatSystem_Notional: energy output','[kWh]'),
-                    ('Heating system zone 1_SpaceHeatSystem_Notional','[kWh]'):('zone 1_SpaceHeatSystem_Notional: energy demand','[kWh]'),
-                    ('Heating system zone 2_SpaceHeatSystem_Notional','[kWh]'):('zone 2_SpaceHeatSystem_Notional: energy demand','[kWh]'),
-                    ('notional_HP_space_heating: zone 1_SpaceHeatSystem_Notional','[kWh]'):('mains elec: notional_HP_space_heating: zone 1_SpaceHeatSystem_Notional','[kWh]'),
-                    ('notional_HP_space_heating: zone 2_SpaceHeatSystem_Notional','[kWh]'):('mains elec: notional_HP_space_heating: zone 2_SpaceHeatSystem_Notional','[kWh]'),
-                    ('notional_HP_water_heating','[kWh]'):('mains elec: notional_HP_water_heating','[kWh]'),
-                    ('HeatPump_auxiliary: hp','[kWh]'):('mains elec: HeatPump_auxiliary: hp', '[kWh]'),
-                    ('hp_space_heating: heating system zone 1','[kWh]'):('mains elec: hp_space_heating: heating system zone 1','[kWh]'),
-                    ('hp_space_heating: heating system zone 2','[kWh]'):('mains elec: hp_space_heating: heating system zone 2','[kWh]'),
-                    ('hp_water_heating','[kWh]'):('mains elec: hp_water_heating','[kWh]'),
-                    }).columns)
+                    ('_unmet_demand total', '[kWh]'):('_unmet_demand: total', '[kWh]')
+                    }
+    
+    for space_heat_system in input_dict['SpaceHeatSystem'].keys():
+        update_columns_dict[(f'Heating system {space_heat_system}', '[kWh]')] = (f'{space_heat_system}: energy demand', '[kWh]')
+        update_columns_dict[(f'Heating system output {space_heat_system}', '[kWh]')] = (f'{space_heat_system}: energy output', '[kWh]')
+        
+        if 'EnergySupply' in input_dict['SpaceHeatSystem'][space_heat_system].keys():
+            SH_energy_supply = input_dict['SpaceHeatSystem'][space_heat_system]['EnergySupply']
+            update_columns_dict[(f'{space_heat_system}', '[kWh]')] = (f'{SH_energy_supply}: {space_heat_system}', '[kWh]')
+    
+    if 'HeatSourceWet' in input_dict.keys():
+        for heat_source_wet in input_dict['HeatSourceWet'].keys():
+            HSW_energy_supply = input_dict['HeatSourceWet']['EnergySupply']
+            update_columns_dict[(f'HeatPump_auxiliary: {heat_source_wet}','[kWh]')] = (f'{HSW_energy_supply}: HeatPump_auxiliary: {heat_source_wet}', '[kWh]')
+            update_columns_dict[(f'{heat_source_wet}_water_heating','[kWh]')] = (f'{HSW_energy_supply}: {heat_source_wet}_water_heating','[kWh]')
+            for space_heat_system, SHS_dict in input_dict['SpaceHeatSystem'].items():
+                if 'HeatSource' in SHS_dict and SHS_dict['HeatSource']['name']==heat_source_wet:
+                    update_columns_dict[(f'{heat_source_wet}_space_heating: {space_heat_system}','[kWh]')] = (f'{HSW_energy_supply}: {heat_source_wet}_space_heating: {space_heat_system}','[kWh]')
+        
+    for zone in input_dict['Zone'].keys():
+        update_columns_dict[(f'Internal air temp {zone}', '[deg C]')] = (f'{zone}: internal air temp', '[deg C]')
+        update_columns_dict[(f'Internal gains {zone}', '[W]')] = (f'{zone}: internal gains', '[W]')
+        update_columns_dict[(f'Operative temp {zone}', '[deg C]')] = (f'{zone}: operative temp', '[deg C]')
+        update_columns_dict[(f'Solar gains {zone}', '[W]')] = (f'{zone}: solar gains', '[W]')
+        update_columns_dict[(f'Space cool demand {zone}', '[kWh]')] = (f'{zone}: space cool demand', '[kWh]')
+        update_columns_dict[(f'Space heat demand {zone}', '[kWh]')] = (f'{zone}: space heat demand', '[kWh]')
+        update_columns_dict[(f'{zone}', '[kWh]')] = (f'_unmet_demand: {zone}', '[kWh]')
+    
+    for appliance, app_dict in input_dict['ApplianceGains'].items():
+        app_energy_supply = app_dict['EnergySupply']
+        update_columns_dict[(f'{appliance}', '[kWh]')] = (f'{app_energy_supply}: {appliance}', '[kWh]')
+    
+    energy_supplies = ['_unmet_demand']
+    energy_supplies += [es for es in input_dict['EnergySupply'].keys()]
+    for energy_supply in energy_supplies:
+        update_columns_dict[(f'{energy_supply} beta factor', '[ratio]')] = (f'{energy_supply}: beta factor', '[ratio]')
+        update_columns_dict[(f'{energy_supply} diverted', '[kWh]')] = (f'{energy_supply}: diverted', '[kWh]')
+        update_columns_dict[(f'{energy_supply} export', '[kWh]')] = (f'{energy_supply}: export', '[kWh]')
+        update_columns_dict[(f'{energy_supply} from storage', '[kWh]')] = (f'{energy_supply}: from storage', '[kWh]')
+        update_columns_dict[(f'{energy_supply} generated and consumed', '[kWh]')] = (f'{energy_supply}: generated and consumed', '[kWh]')
+        update_columns_dict[(f'{energy_supply} import', '[kWh]')] = (f'{energy_supply}: import', '[kWh]')
+        update_columns_dict[(f'{energy_supply} to storage', '[kWh]')] = (f'{energy_supply}: to storage', '[kWh]')
+        update_columns_dict[(f'{energy_supply} total', '[kWh]')] = (f'{energy_supply}: total', '[kWh]')
+    
+    if 'HeatSource' in input_dict['HotWaterSource']['hw cylinder'].keys():
+        for cylinder_source, c_source_dict in input_dict['HotWaterSource']['hw cylinder']['HeatSource'].items():
+            if c_source_dict['type'] != 'HeatSourceWet':
+                c_energy_supply = c_source_dict['EnergySupply']
+                update_columns_dict[(f'{cylinder_source}', '[kWh]')] = (f'{c_energy_supply}: {cylinder_source}', '[kWh]')
+    elif input_dict['HotWaterSource']['hw cylinder']['type'] == 'PointOfUse':
+        energy_supply = input_dict['HotWaterSource']['hw cylinder']['EnergySupply']
+        update_columns_dict[('hw cylinder', '[kWh]')] = (f'{energy_supply}: hw cylinder', '[kWh]')
+    
+    for shower_name, shower_dict in input_dict['HotWaterDemand']['Shower'].items():
+        if shower_dict['type'] == 'InstantElecShower':
+            energy_supply = shower_dict['EnergySupply']
+            update_columns_dict[(f'{shower_name}', '[kWh]')] = (f'{energy_supply}: {shower_name}', '[kWh]')
+    
+    df.columns = pd.MultiIndex.from_tuples(
+        df.set_axis(
+            df.columns.values,
+            axis = 1).rename(
+                columns = update_columns_dict).columns)
     return df
-
-# TODO: reduce code duplication for create_all_results_df and create_all_heat_balance_results_df
 
 def reformat_air_node_hb_results(
         df
@@ -609,17 +612,8 @@ def create_all_results_df(
     all_results_df = pd.DataFrame(columns = ["archetype", "commit_id"]).set_index(["archetype", "commit_id"])
 
     # looping through commit ids using  model_version_summary as it's critical results from each commit are processed chronologically
-    april_correction_flag = False # flag for whether output format changes have been applied
     for index, model_version in model_version_summary.iterrows():
         commit_id = model_version['commit_id']
-        # when reach a commit after changes to results format, update the format of results from earlier versions
-        # set april_correction_flag = True so these changes can't be applied again
-        if df_name == "results_df" and \
-            (model_version["date"] >= pd.to_datetime(["2024-05-08"]) and not april_correction_flag):
-            # apply result format changes implemented as part of the ground release
-            #TODO this crashes if older files aren't present
-            all_results_df = reformat_results_post_ground_changes(all_results_df)
-            april_correction_flag = True
         
         # collect results for all the archetypes
         results_for_current_commit = pd.DataFrame(columns= ["archetype"]).set_index("archetype")
@@ -628,6 +622,18 @@ def create_all_results_df(
             input_dict = archetype_dict["input_dict"]
             
             if df_name == "results_df":
+                # reogransie the Shower input for compatibility with functions that require input_dict
+                if "Shower" in input_dict.keys():
+                    # Older input files had Showers specified at high level,
+                    # They need to be placed under HotWaterDemand for the post_proc_tools script
+                    input_dict['HotWaterDemand'] = {"Shower":input_dict["Shower"]}
+                
+                # apply result format changes implemented as part of the ground release
+                if model_version["date"] <= pd.to_datetime(["2024-05-08"]):
+                    print('YES')
+                    # TODO this crashes if older files aren't present
+                    results_df = reformat_results_post_ground_changes(results_df, input_dict)
+                
                 # correct column header error
                 column_name_to_remove = ("Hot water energy demand incl pipework_loss", "Unit not defined (add to unitsDict hem.py)")
                 if column_name_to_remove in results_df.columns:
@@ -642,11 +648,6 @@ def create_all_results_df(
                         ("DHW: demand energy (excluding distribution pipework losses)","[kWh]"),
                         ("DHW: demand energy (including distribution pipework losses)","[kWh]"),
                     )
-                
-                if "Shower" in input_dict.keys():
-                    # Older input files had Showers specified at high level,
-                    # They need to be placed under HotWaterDemand for the post_proc_tools script
-                    input_dict['HotWaterDemand'] = {"Shower":input_dict["Shower"]}
                 
                 if "Ventilation" in input_dict.keys():
                     energy_supply = input_dict["Ventilation"]["EnergySupply"]
