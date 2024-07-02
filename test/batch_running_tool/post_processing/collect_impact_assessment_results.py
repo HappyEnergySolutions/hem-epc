@@ -111,7 +111,7 @@ if __name__ == '__main__':
     model_version_summary_path = cli_args.model_version_summary
     archetypes = cli_args.archetypes
     
-    impact_testing_results_folder = os.path.join(results_folder,"impact_testing__results")
+    impact_testing_results_folder = model_version_summary_path.replace(".csv", "__results")
     if not os.path.exists(impact_testing_results_folder):
         os.makedirs(impact_testing_results_folder)
     
