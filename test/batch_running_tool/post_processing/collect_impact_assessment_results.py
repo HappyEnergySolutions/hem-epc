@@ -51,6 +51,12 @@ def perform_impact_assessment(
         impact_testing_results_folder,
         )
     
+    figures.create_annual_demand_figures(
+        annual_energy_df,
+        archetypes,
+        impact_testing_results_folder,
+        )
+    
     heat_balance_dict = {
         'heat_balance_air_node':all_heat_balance_air_node_results_df,
         'heat_balance_external_boundary':all_heat_balance_external_results_df

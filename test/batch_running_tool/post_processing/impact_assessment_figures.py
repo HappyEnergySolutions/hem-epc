@@ -95,6 +95,45 @@ def create_annual_energy_use_figures(
         plt.savefig(fig_filepath, format = 'png', bbox_inches = 'tight')
 
 
+def create_annual_demand_figures(
+        annual_energy_df,
+        archetypes,
+        impact_testing_results_folder,
+        ):
+    '''
+    Creates bar charts showing annual energy SH 
+    and DHW demand in kWh/m2.
+    The bar charts are exported as .PNG.
+    
+    Args:
+        annual_energy_df - dataframe created by function
+                         create_annual_energy_df
+        archetypes     - list of JSON filenames held within 
+                         the results_folder to be tested.
+        impact_testing_results_folder - path to
+                         impact assessment output folder.
+    '''
+    
+    filtered_columns = [
+        ('DHW: demand energy (excluding distribution pipework losses)','[kWh/m2]'),
+        ('space heat demand Total','[kWh/m2]'),
+        ]
+    
+    annual_energy_use_df = annual_energy_df.loc[:,filtered_columns]
+    
+    for archetype in archetypes:
+        archetype_df = annual_energy_use_df.loc[pd.IndexSlice[archetype,:],:]
+        archetype_df.plot(kind = 'bar')
+        plt.title(f'Annual SH and DHW demand: {archetype}')
+        plt.xlabel('Test suite ID')
+        plt.ylabel('[kWh/m2/yr]')
+        plt.xticks(list(range(archetype_df.shape[0])), archetype_df.index.get_level_values(2).values)
+        plt.legend(labels = [f'{col[0]}' for col in archetype_df.columns.values],
+                   bbox_to_anchor=(1.05, 1.0), loc='upper left', fontsize=8)
+        fig_filepath = os.path.join(impact_testing_results_folder,f'annual_SH_DHW_demand_{archetype}.png')
+        plt.savefig(fig_filepath, format = 'png', bbox_inches = 'tight')
+
+
 def create_annual_heat_balance_figures(
     all_heat_balance_results_df,
     archetypes,
