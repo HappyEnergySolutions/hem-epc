@@ -38,14 +38,11 @@ def create_annual_energy_df(
     
     # get annual summary and print to CSV
     annual_energy_df = annual_energy_df.groupby(['archetype','chronology','test_suite_id']).sum()
-    
     annual_energy_df = annual_energy_df.sort_values(by=['chronology'])
+    annual_energy_df.to_csv(os.path.join(impact_testing_results_folder,'annual_energy.csv'))
     
     annual_energy_net_df = annual_energy_df.groupby(['archetype']).diff()
-    
-    annual_energy_net_df.to_csv(os.path.join(impact_testing_results_folder,'annual_net_change.csv'))
-    
-    annual_energy_df.to_csv(os.path.join(impact_testing_results_folder,'annual_energy.csv'))
+    annual_energy_net_df.to_csv(os.path.join(impact_testing_results_folder,'annual_energy_net_change.csv'))
     
     return annual_energy_df
 
