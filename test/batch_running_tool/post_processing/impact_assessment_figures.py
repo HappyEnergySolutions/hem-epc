@@ -137,6 +137,18 @@ def create_annual_heat_balance_figures(
     impact_testing_results_folder,
     file_name,
 ):
+    """
+    Creates a stacked bar chart per archetype showing the annual heat balance breakdown in kWh/m2.
+    The function also creates a CSV file recording the annual breakdowns.
+
+    Args:
+        all_heat_balance_results_df - dataframe created by function
+                                      create_annual_energy_df
+        archetypes - list of JSON filenames held within 
+                     the results_folder to be tested.
+        impact_testing_results_folder - path to impact assessment output folder.
+        file_name - name to be given to the figure and CSV file.
+    """
     # only show whole dwelling totals.
     filtered_columns = [column for column in all_heat_balance_results_df.columns.get_level_values(0) if 'Total' in column]
     all_heat_balance_results_df = all_heat_balance_results_df.loc[:,filtered_columns]
@@ -166,6 +178,17 @@ def create_monthly_heat_balance_figures(
     impact_testing_results_folder,
     file_name,
 ):
+    """
+    Creates a stacked bar chart per archetype showing the monthly heat balance breakdown in kWh/m2.
+
+    Args:
+        all_heat_balance_results_df - dataframe created by function
+                                      create_annual_energy_df
+        archetypes - list of JSON filenames held within 
+                     the results_folder to be tested.
+        impact_testing_results_folder - path to impact assessment output folder.
+        file_name - name to be given to the figure and CSV file.
+    """
     # set datetime as index to facilitate grouping by month
     all_heat_balance_results_df.columns = pd.MultiIndex.from_tuples(
         all_heat_balance_results_df.set_axis(

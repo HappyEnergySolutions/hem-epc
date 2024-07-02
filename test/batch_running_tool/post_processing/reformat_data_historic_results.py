@@ -31,6 +31,15 @@ def read_model_version_summary(path):
     return df
 
 def get_TFA(project_dict):
+    """
+    Calculates the total floor area (TFA) from the input project_dict.
+
+    Args:
+        project_dict - dictionary created from an input JSON file.
+
+    Returns:
+        TFA - total floor area, m2
+    """
     TFA = 0
     for z_n, zone_data in project_dict['Zone'].items():
         TFA += zone_data['area']
