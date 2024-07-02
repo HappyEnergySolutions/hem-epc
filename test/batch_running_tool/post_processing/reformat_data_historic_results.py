@@ -630,8 +630,6 @@ def create_all_results_df(
                 
                 # apply result format changes implemented as part of the ground release
                 if model_version["date"] <= pd.to_datetime(["2024-05-08"]):
-                    print('YES')
-                    # TODO this crashes if older files aren't present
                     results_df = reformat_results_post_ground_changes(results_df, input_dict)
                 
                 # correct column header error
