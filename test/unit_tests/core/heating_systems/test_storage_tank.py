@@ -117,10 +117,10 @@ class Test_StorageTank(unittest.TestCase):
 
         # Also test case where the cold feed is a pre-heated source
         energysupplyconn3 = self.energysupply.connection("immersion3")
-        imheater3         = ImmersionHeater(5.0, energysupplyconn3, self.simtime, control)
+        imheater3         = ImmersionHeater(5.0, energysupplyconn3, self.simtime, self.controlmin, self.controlmax)
         heat_source_dict3 = {imheater3: (0.6, 0.6)}
-        preheatfeed       = StorageTank(80, 1.61, 20, 30, coldfeed, self.simtime, None, DummyProject(20), extcond)
-        self.storagetank3 = StorageTank(210.0, 1.61, 52.0, 60.0, preheatfeed, self.simtime, heat_source_dict3, DummyProject(20), extcond)
+        preheatfeed       = StorageTank(80, 1.61, 30, self.coldfeed, self.simtime, None, DummyProject(20), self.extcond)
+        self.storagetank3 = StorageTank(210.0, 1.61, 52.0, preheatfeed, self.simtime, heat_source_dict3, DummyProject(20), self.extcond)
 
     def test_demand_hot_water(self):
 
@@ -654,27 +654,27 @@ class Test_StorageTank(unittest.TestCase):
         self.assertEqual(self.storagetank.heat_source_output(self.solthermal, input_energy_adj),
                          0.0)
         
-                self.storagetank3.demand_hot_water(usage_events)
+        self.storagetank3.demand_hot_water(usage_events)
 
-                # Verify the temperatures against expected results
-                self.assertListEqual(
-                    self.storagetank3._StorageTank__temp_n,  
-                    expected_temperatures_3[t_idx],
-                    "incorrect temperatures returned in case where storage tank has pre-heated feed"
-                    )
-                self.assertAlmostEqual(
-                    self.energysupply.results_by_end_user()["immersion3"][t_idx],
-                    [0.0,
-                     0.0,
-                     0.0,
-                     0.0,
-                     2.4226330401748983,
-                     1.5348554176954723,
-                     0.0,
-                     0.0,
-                    ][t_idx],
-                    msg="incorrect energy supplied returned in case where storage tank has pre-heated feed",
-                    )
+        # Verify the temperatures against expected results
+        self.assertListEqual(
+            self.storagetank3._StorageTank__temp_n,  
+            expected_temperatures_3[t_idx],
+            "incorrect temperatures returned in case where storage tank has pre-heated feed"
+            )
+        self.assertAlmostEqual(
+            self.energysupply.results_by_end_user()["immersion3"][t_idx],
+            [0.0,
+             0.0,
+             0.0,
+             0.0,
+             2.4226330401748983,
+             1.5348554176954723,
+             0.0,
+             0.0,
+            ][t_idx],
+            msg="incorrect energy supplied returned in case where storage tank has pre-heated feed",
+            )
 
 class Test_ImmersionHeater(unittest.TestCase):
     """ Unit tests for ImmersionHeater class """
