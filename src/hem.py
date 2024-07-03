@@ -438,7 +438,7 @@ def write_hot_water_source_summary_output_file(output_file, hot_water_source_res
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
     with open(output_file, 'w', newline='') as f:
-        writer = csv.writer(f)
+        writer = CsvWriter(f)
 
         for row in hot_water_source_results:
             writer.writerow(row)
