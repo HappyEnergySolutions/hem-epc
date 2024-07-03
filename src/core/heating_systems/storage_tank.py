@@ -8,15 +8,14 @@ Energy calculation (storage modelled with multiple volumes) - Method A from BS E
 """
 
 # Standard library imports
+import sys
 from copy import deepcopy
-from datetime import datetime
 
 # Local imports
-from core.material_properties import WATER
-from core.water_heat_demand.misc import frac_hot_water, water_demand_to_kWh
-from core.pipework import Pipework, Location
 import core.units as units
-import sys
+from core.material_properties import WATER
+from core.pipework import Location, Pipework
+from core.water_heat_demand.misc import frac_hot_water
 
 
 class StorageTank:
@@ -60,11 +59,12 @@ class StorageTank:
             heat_source_dict,
             project,
             external_conditions,
+            detailed_output,
             nb_vol=4,
             primary_pipework_lst=None,
             energy_supply_conn_unmet_demand=None,
-            contents=WATER
-            ):
+            contents=WATER,
+    ):
         """ Construct a StorageTank object
 
         Arguments:
@@ -96,7 +96,9 @@ class StorageTank:
         self.__simulation_time = simulation_time
         self.__project = project
         self.__external_conditions = external_conditions
+        self.__detailed_output = detailed_output
         self.__NB_VOL         = nb_vol
+        self.__detailed_results = []
 
         #total volume in litres
         self.__V_total = volume
@@ -418,73 +420,87 @@ class StorageTank:
             return condensed        
         
         demand = summarise_events(usage_events)
-        
-        #write headers first
-        # Generate a timestamp in the desired format
-        label = "_" # to distinguish between file runs, set as needed. 
-        filename = f"../test_storage_tank_{label}.csv"
-        with open(filename, "a") as o:
-            if self.__simulation_time.index() == 0:
-                o.write("\n")
-                o.write("time,volume total,specific heat,density,cold water,events,volume extracted,initial temperatures,,,,,,,,,,,,,,,,,,,,,,,,energy withdrawn,energy unmet,temperatures after volume withdrawn,,,,,,,,,,,,,,,,,,,,,,,,potential energy input,,,,,,,,,,,,,,,,,,,,,,,,theoretical energy stored after energy input,theoretical temperatures after energy input,,,,,,,,,,,,,,,,,,,,,,,,temperatures after volume mixing,,,,,,,,,,,,,,,,,,,,,,,,energy input (adjusted),thermal losses,temperatures after thermal losses,,,,,,,,,,,,,,,,,,,,,,,,temp_final_drawoff,temp_average_drawoff"
-                )
-                o.write("\n")
-                o.write("h,litres,kWh/kgK,kg/l,oC,T(l@0C),litres,oC,,,,,,,,,,,,,,,,,,,,,,,,kWh,kWh,oC,,,,,,,,,,,,,,,,,,,,,,,,kWh,,,,,,,,,,,,,,,,,,,,,,,,kWh,oC,,,,,,,,,,,,,,,,,,,,,,,,oC,,,,,,,,,,,,,,,,,,,,,,,,kWh,kWh,oC,,,,,,,,,,,,,,,,,,,,,,,,oC,oC"
-                        )
 
-            
-            
-            
-            
-            o.write("\n")
-            o.write(str(self.__simulation_time.hour_of_day()))
-            o.write(",")
-            o.write(str(self.__V_total))
-            o.write(",")
-            o.write(str(self.__Cp))
-            o.write(",")
-            o.write(str(self.__rho))
-            o.write(",")
-            o.write(str(self.__cold_feed.temperature()))
-            o.write(",")
-            o.write(demand)
-            o.write(",")
-            o.write(str(volume_extracted))
-            o.write(",")
-            o.write(str(temp_ini_n)[1:-1])
-            o.write(",")
+        if self.__detailed_output:
+            if self.__simulation_time.index() == 0:
+                # Include headers first
+                self.__detailed_results.append(
+                    [
+                        "time",
+                        "volume total",
+                        "specific heat",
+                        "density",
+                        "cold water",
+                        "events",
+                        "volume extracted",
+                        "initial temperatures",
+                        "energy withdrawn",
+                        "energy unmet",
+                        "temperatures after volume withdrawn",
+                        "potential energy input",
+                        "theoretical energy stored after energy input",
+                        "theoretical temperatures after energy input",
+                        "temperatures after volume mixing",
+                        "energy input (adjusted)",
+                        "thermal losses",
+                        "temperatures after thermal losses",
+                        "temp_final_drawoff",
+                        "temp_average_drawoff"
+                    ])
+                self.__detailed_results.append(
+                    [
+                        "h",
+                        "litres",
+                        "kWh/kgK",
+                        "kg/l",
+                        "oC",
+                        "T(l@0C)",
+                        "litres",
+                        "oC",
+                        "kWh",
+                        "kWh",
+                        "oC",
+                        "kWh",
+                        "kWh",
+                        "oC",
+                        "oC",
+                        "kWh",
+                        "kWh",
+                        "oC",
+                        "oC",
+                        "oC"
+                    ])
+
+            self.__detailed_results.append(
+                [
+                    str(self.__simulation_time.hour_of_day()),
+                    str(self.__V_total),
+                    str(self.__Cp),
+                    str(self.__rho),
+                    str(self.__cold_feed.temperature()),
+                    demand,
+                    str(volume_extracted),
+                    str(temp_ini_n)[1:-1],
+                    str(Q_use_W),
+                    str(Q_unmet_W),
+                    str(temp_s3_n)[1:-1],
+                    str(Q_x_in_n)[1:-1],
+                    str(Q_s6),
+                    str(temp_s6_n)[1:-1],
+                    str(temp_s7_n)[1:-1],
+                    str(Q_in_H_W),
+                    str(Q_ls),
+                    str(temp_s8_n)[1:-1],
+                    str(temp_final),
+                    str(temp_average),
+                ]
+            )
+
+            # Do we need these output too?
             #o.write(str(Q_out_W_n)[1:-1])
-            #o.write(",")
             #o.write(str(volume_demanded))
-            #o.write(",")
             #o.write(str(Q_out_W_dis_req))
-            #o.write(",")
-            o.write(str(Q_use_W))
-            o.write(",")
-            o.write(str(Q_unmet_W))
-            o.write(",")
             #o.write(str(Vol_use_W_n)[1:-1])
-            #o.write(",")
-            o.write(str(temp_s3_n)[1:-1])
-            o.write(",")
-            o.write(str(Q_x_in_n)[1:-1])
-            o.write(",")
-            o.write(str(Q_s6))
-            o.write(",")
-            o.write(str(temp_s6_n)[1:-1])
-            o.write(",")
-            o.write(str(temp_s7_n)[1:-1])
-            o.write(",")
-            o.write(str(Q_in_H_W))
-            o.write(",")
-            o.write(str(Q_ls))
-            o.write(",")
-            o.write(str(temp_s8_n)[1:-1])
-            o.write(",")
-            o.write(str(temp_final))
-            o.write(",")
-            o.write(str(temp_average))
-            o.write(",")
 
     def run_heat_sources(self, temp_s3_n, heat_source, heater_layer, thermostat_layer, Q_ls_prev_heat_source):
         #6.4.3.8 STEP 6 Energy input into the storage
@@ -797,16 +813,13 @@ class StorageTank:
 
 
             
-            """#print interim steps to output file for investigation
+            #print interim steps to output file for investigation
             self.testoutput(
                 usage_events,volume_demanded, Q_use_W, Q_unmet_W,
                 temp_ini_n,temp_s3_n, Q_x_in_n, Q_s6, temp_s6_n,
                 temp_s7_n, Q_in_H_W, Q_ls_this_heat_source, temp_s8_n,
                 self.__temp_final_drawoff, self.__temp_average_drawoff
                 )
-            """
-
-
 
         #Additional calculations
         #6.4.6 Calculation of the auxiliary energy
@@ -931,6 +944,9 @@ class StorageTank:
             # TODO - how are these gains reflected in the calculations? allocation by zone?
             return(heat_source_output)
 
+    def output_results(self):
+        """Return the data dictionary containing detailed storage tank results"""
+        return self.__detailed_results
 
 
 class ImmersionHeater:

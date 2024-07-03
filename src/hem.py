@@ -5,28 +5,28 @@ This module provides the entry point to the program and defines the command-line
 """
 
 # Standard library imports
-import sys
-import json
-import csv
-import os
-import shutil
 import argparse
+import csv
+import json
+import os
+import re
+import shutil
 from math import floor
 
 # Third-party imports
 import numpy as np
 
 # Local imports
-from core.project import Project
 import core.units as units
-from read_weather_file import weather_data_to_dict
+from core.project import Project
 from read_CIBSE_weather_file import CIBSE_weather_data_to_dict
-from wrappers.future_homes_standard.future_homes_standard import \
-    apply_fhs_preprocessing, apply_fhs_postprocessing
+from read_weather_file import weather_data_to_dict
+from wrappers.future_homes_standard.future_homes_standard import (
+    apply_fhs_postprocessing, apply_fhs_preprocessing)
+from wrappers.future_homes_standard.future_homes_standard_FEE import (
+    apply_fhs_FEE_postprocessing, apply_fhs_FEE_preprocessing)
 from wrappers.future_homes_standard.future_homes_standard_notional import \
     apply_fhs_not_preprocessing
-from wrappers.future_homes_standard.future_homes_standard_FEE import \
-    apply_fhs_FEE_preprocessing, apply_fhs_FEE_postprocessing
 
 
 def run_project(
@@ -120,7 +120,7 @@ def run_project(
         heat_cop_dict, cool_cop_dict, dhw_cop_dict, \
         ductwork_gains, heat_balance_dict, heat_source_wet_results_dict, \
         heat_source_wet_results_annual_dict, \
-        emitters_output_dict, vent_output_list = project.run()
+        emitters_output_dict, vent_output_list, hot_water_source_results_dict = project.run()
 
     write_core_output_file(
         output_file_detailed,
@@ -174,7 +174,15 @@ def run_project(
         # Function call to write detailed ventilation results
         vent_output_file = output_file_name_stub + 'ventilation_results.csv'
         write_ventilation_detailed_output(vent_output_file, vent_output_list)
-        
+        for hot_water_source_name, hot_water_source_results in hot_water_source_results_dict.items():
+            hot_water_source_file \
+                = output_file_name_stub + 'results_hot_water_source_summary__' \
+                + re.sub(r' ',r'_',hot_water_source_name) + '.csv'
+            write_hot_water_source_summary_output_file(
+                hot_water_source_file,
+                hot_water_source_results,
+                )
+
     # Sum per-timestep figures as needed
     space_heat_demand_total = sum(sum(h_dem) for h_dem in zone_dict['space heat demand'].values())
     space_cool_demand_total = sum(sum(c_dem) for c_dem in zone_dict['space cool demand'].values())
@@ -403,6 +411,15 @@ def write_ventilation_detailed_output(vent_output_file, vent_output_list):
         for ventilation_results in vent_output_list:
             writer.writerow(ventilation_results)            
         
+def write_hot_water_source_summary_output_file(output_file, hot_water_source_results):
+    # Note: need to specify newline='' below, otherwise an extra carriage return
+    # character is written when running on Windows
+    with open(output_file, 'w', newline='') as f:
+        writer = csv.writer(f)
+
+        for row in hot_water_source_results:
+            writer.writerow(row)
+
 
 def write_core_output_file(
         output_file,
