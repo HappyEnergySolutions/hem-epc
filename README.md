@@ -88,6 +88,16 @@ If the tests were successful, you should see output that looks similar to the be
 	
 	OK
 
+In order to run the end-to-end tests you will require the environment HEM_WEATHER_FILE to be setup pointing to the latest weather file:
+
+	# RHEL 7 / CentOS 7:
+    export HEM_WEATHER_FILE=<path to the weather filename>
+	pytest test/e2e
+
+	# Windows 10:
+    set HEM_WEATHER_FILE=<path to the weather filename>
+	pytest test\e2e
+
 Make sure that the number of tests that ran is greater than zero. If any of the tests failed, the
 output from running the unittest module should indicate the issue(s) that need to be resolved.
 

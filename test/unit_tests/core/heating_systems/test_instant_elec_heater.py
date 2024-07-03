@@ -52,3 +52,7 @@ class TestInstantElecHeater(unittest.TestCase):
 
     def test_frac_convective(self):
         self.assertEqual(self.inselecheater.frac_convective(),0.4)
+
+    def test_energy_output_min(self):
+        self.assertEqual(self.inselecheater.energy_output_min(), 0.0)
+

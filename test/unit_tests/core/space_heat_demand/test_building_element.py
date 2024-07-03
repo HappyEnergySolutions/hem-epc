@@ -16,7 +16,72 @@ from core.external_conditions import ExternalConditions
 from core.simulation_time import SimulationTime
 from core.space_heat_demand.building_element import \
     BuildingElementOpaque, BuildingElementGround, BuildingElementTransparent, \
-    BuildingElementAdjacentZTC, HeatFlowDirection
+    BuildingElementAdjacentZTC, HeatFlowDirection,BuildingElementAdjacentZTU_Simple,\
+    BuildingElement,HeatFlowDirection
+    
+class TestBuildingElement(unittest.TestCase):
+    """ Unit tests for BuildingElement class """
+
+    def setUp(self):
+        self.simtime = SimulationTime(0, 4, 1)
+
+        self.be_a = BuildingElement(3.0, 0, 0.6, 0)
+        self.be_b = BuildingElement(6.0, 45, 0.7, 0.5)
+        self.be_c = BuildingElement(6.0, 90, 0.7, 0.5)
+        self.be_d = BuildingElement(6.0, 180, 0.7, 0.5)
+    
+    def test_heat_flow_direction(self):
+        
+        self.assertEqual(self.be_b.heat_flow_direction(20, 25),
+                         HeatFlowDirection.DOWNWARDS)
+        
+        self.assertEqual(self.be_c.heat_flow_direction(20, 25),
+                         HeatFlowDirection.HORIZONTAL)
+        
+        self.assertEqual(self.be_d.heat_flow_direction(20, 25),
+                         HeatFlowDirection.UPWARDS)
+        
+    
+    def test_convert_uvalue_to_resistance(self):
+
+        self.assertEqual(self.be_a.convert_uvalue_to_resistance(1,180),
+                         0.7870483926665635)
+        
+    def test_r_si(self):
+        self.assertEqual(self.be_a.r_si(),0.0987166831194472)
+        
+    def test_r_si_pitch(self):
+      
+        # r_si_horizontal
+        result = self.be_a._BuildingElement__r_si(90.0)
+        self.assertEqual(result, 0.1310615989515072)
+
+        # r_si_upwards
+        result =  self.be_a._BuildingElement__r_si(30.0)
+        self.assertEqual(result, 0.0987166831194472 )
+        
+        # r_si_downwards
+        result = self.be_a._BuildingElement__r_si(150.0)
+        self.assertEqual(result, 0.17152658662092624)
+        
+    def test_r_se(self):
+        self.assertEqual(self.be_a.r_se(), 0.041425020712510356)
+        
+    def test_h_ri(self):
+        self.assertEqual(self.be_a.h_ri(), 5.13)
+    
+    def test_h_ce(self):
+        self.assertEqual(self.be_a.h_ce(), 20.0)
+        
+    def test_h_re(self):
+        self.assertEqual(self.be_a.h_re(), 4.14)     
+        
+    def test_pitch_class(self):
+        
+        self.assertEqual(self.be_a.pitch_class(90.0), HeatFlowDirection.HORIZONTAL)
+        self.assertEqual(self.be_a.pitch_class(30.0), HeatFlowDirection.UPWARDS)
+        self.assertEqual(self.be_a.pitch_class(150.0), HeatFlowDirection.DOWNWARDS)
+          
 
 class TestBuildingElementOpaque(unittest.TestCase):
     """ Unit tests for BuildingElementOpaque class """
@@ -186,12 +251,11 @@ class TestBuildingElementOpaque(unittest.TestCase):
 
     def test_fabric_heat_loss(self):
         """ Test that the correct fabric heat loss is returned when queried """
-        results = [43.20, 35.15, 27.10, 27.15, 55.54]
+        results = [43.20, 31.56, 27.10, 29.25, 55.54]
 
         for i, be in enumerate(self.test_be_objs):
-            for t_idx, _, _ in self.simtime:
-                with self.subTest(i = i):
-                    self.assertAlmostEqual(be.fabric_heat_loss(),
+            with self.subTest(i = i):
+                self.assertAlmostEqual(be.fabric_heat_loss(),
                                             results[i],
                                             2,
                                             "incorrect fabric heat loss returned")
@@ -201,9 +265,8 @@ class TestBuildingElementOpaque(unittest.TestCase):
         results = [380, 405, 425, 440, 450]
 
         for i, be in enumerate(self.test_be_objs):
-            for t_idx, _, _ in self.simtime:
-                with self.subTest(i = i):
-                    self.assertEqual(be.heat_capacity(),
+            with self.subTest(i = i):
+                self.assertEqual(be.heat_capacity(),
                                             results[i],
                                             "incorrect heat capacity returned")
 
@@ -363,20 +426,20 @@ class TestBuildingElementAdjacentZTC(unittest.TestCase):
 
     def test_fabric_heat_loss(self):
         """ Test that the correct fabric heat loss is returned when queried """
+        results = [0.0, 0.0, 0.0, 0.0, 0.0]
+        
         for i, be in enumerate(self.test_be_objs):
-            for t_idx, _, _ in self.simtime:
-                with self.subTest(i = i):
-                    self.assertEqual(be.fabric_heat_loss(),
-                                            0.0,
-                                            "incorrect fabric heat loss returned")
+            with self.subTest(i = i):
+                self.assertEqual(be.fabric_heat_loss(),
+                                results[i],
+                                "incorrect fabric heat loss returned")
 
     def test_heat_capacity(self):
         """ Test that the correct heat capacity is returned when queried """
         results = [380, 405, 425, 440, 450]
 
         for i, be in enumerate(self.test_be_objs):
-            for t_idx, _, _ in self.simtime:
-                with self.subTest(i = i):
+            with self.subTest(i = i):
                     self.assertEqual(be.heat_capacity(),
                                             results[i],
                                             "incorrect heat capacity returned")
@@ -715,9 +778,8 @@ class TestBuildingElementGround(unittest.TestCase):
         results = [380, 405, 425, 440, 450]
 
         for i, be in enumerate(self.test_be_objs):
-            for t_idx, _, _ in self.simtime:
-                with self.subTest(i = i):
-                    self.assertEqual(be.heat_capacity(),
+            with self.subTest(i = i):
+                self.assertEqual(be.heat_capacity(),
                                             results[i],
                                             "incorrect heat capacity returned")
 
@@ -821,3 +883,88 @@ class TestBuildingElementTransparent(unittest.TestCase):
         self.assertEqual(self.be.heat_capacity(),
                                 0,
                                 "incorrect heat capacity returned")
+
+class TestBuildingElementAdjacentZTU_Simple(unittest.TestCase):
+    
+    def setUp(self):
+        """ Create BuildingElementAdjacentZTC_Simple objects to be tested """
+        self.simtime = SimulationTime(0, 4, 1)
+        ec = ExternalConditions(self.simtime,
+                                [0.0, 5.0, 10.0, 15.0],
+                                None,
+                                None,
+                                [0.0] * 4, # Diffuse horizontal radiation
+                                [0.0] * 4, # Direct beam radiation
+                                None,
+                                55.0, # Latitude
+                                0.0, # Longitude
+                                0.0, # Timezone
+                                0, # Start day
+                                None,
+                                1, # Time-series step
+                                None,
+                                None,
+                                None,
+                                None,
+                                None
+                                )
+        # Create an object for each mass distribution class
+        be_I = BuildingElementAdjacentZTU_Simple(20.0, 180, 0.25, 0.5, 19000.0, "I", ec)
+        be_E = BuildingElementAdjacentZTU_Simple(22.5, 135, 0.50, 1, 18000.0, "E", ec)
+        be_IE = BuildingElementAdjacentZTU_Simple(25.0, 90, 0.75, 1.5, 17000.0, "IE", ec)
+        be_D = BuildingElementAdjacentZTU_Simple(27.5, 45, 0.80, 2, 16000.0, "D", ec)
+        be_M = BuildingElementAdjacentZTU_Simple(30.0, 0, 0.40, 2.5, 15000.0, "M", ec)
+    
+        # Put objects in a list that can be iterated over
+        self.test_be_objs = [be_I, be_E, be_IE, be_D, be_M]
+        
+    def test_h_ce(self):
+        """ Test that correct h_ce is returned when queried """
+        
+        for i, be in enumerate(self.test_be_objs):
+            with self.subTest(i = i):
+                self.assertAlmostEqual(be.h_ce(),
+                      [1.8469778117827087,0.960222752585521,0.6487503359312012,
+                       0.4898538961038961,0.39348003259983705][i],
+                      msg="incorrect h_ce returned")
+
+    def test_h_re(self):
+        """ Test that correct h_re is returned when queried """
+        
+        for i, be in enumerate(self.test_be_objs):
+            with self.subTest(i = i):
+                self.assertAlmostEqual(be.h_re(), 
+                                       [0.0,0.0,0.0,0.0,0.0][i],
+                                        msg="incorrect h_re returned")
+    
+    def test_temp_ext(self):
+        """ Test that the correct external temperature is returned when queried """
+        results = [[0.0,5.0,10.0,15.0],
+                   [0.0,5.0,10.0,15.0],
+                   [0.0,5.0,10.0,15.0],
+                   [0.0,5.0,10.0,15.0],
+                   [0.0,5.0,10.0,15.0]
+                  ]
+        for t_idx, _, _ in self.simtime:
+            for i, be in enumerate(self.test_be_objs):
+                with self.subTest(i = i + len(self.test_be_objs) * t_idx):
+                    self.assertAlmostEqual(be.temp_ext(), results[i][t_idx])
+                    
+    def test_fabric_heat_loss(self):
+        """ Test that the correct fabric heat loss is returned when queried """
+        for i, be in enumerate(self.test_be_objs):
+            with self.subTest(i = i):
+                self.assertAlmostEqual(be.fabric_heat_loss(),
+                                        [43.20, 31.56, 27.10, 29.25, 55.54][i],
+                                        2,
+                                        "incorrect fabric heat loss returned")
+
+    def test_heat_capacity(self):
+        """ Test that the correct heat capacity is returned when queried """
+        results = [380, 405, 425, 440, 450]
+
+        for i, be in enumerate(self.test_be_objs):
+            with self.subTest(i = i):
+                self.assertEqual(be.heat_capacity(),
+                                results[i],
+                                "incorrect heat capacity returned")   

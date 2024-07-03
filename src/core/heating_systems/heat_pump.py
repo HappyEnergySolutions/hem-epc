@@ -1308,6 +1308,9 @@ class HeatPumpServiceSpaceWarmAir(HeatPumpServiceSpace):
             volume_heated,
             )
 
+    def energy_output_min(self):
+        return 0.0
+
     def demand_energy(self, energy_demand):
         """ Demand energy (in kWh) from the heat pump
 
