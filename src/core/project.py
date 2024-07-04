@@ -1218,7 +1218,6 @@ class Project:
                             heat_source_name,
                             heat_source_data,
                             cold_water_source,
-                            data['setpoint_temp'],
                             data['volume'],
                             data['daily_losses'],
                             heat_exchanger_surface_area,
