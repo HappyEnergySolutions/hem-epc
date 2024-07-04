@@ -627,11 +627,22 @@ class TestBoiler(unittest.TestCase):
         self.service_name = 'service_hot_water_regular'
         self.coldfeed = ColdWaterSource([1.0, 1.2], self.simtime, 0, 1)
         self.temp_hot_water = 50
-        self.control = None
+        self.controlmin = SetpointTimeControl(
+                               [None, None],
+                               self.simtime,
+                               0,
+                               1
+                               )
+        self.controlmax = SetpointTimeControl(
+                               [None, None],
+                               self.simtime,
+                               0,
+                               1
+                               )
         boiler_hotwater_regular = self.boiler.create_service_hot_water_regular(self.service_name,
-                                                self.temp_hot_water,
                                                 self.coldfeed,
-                                                self.control,
+                                                self.controlmin,
+                                                self.controlmax,
                                                 )
         
         self.assertTrue(isinstance(boiler_hotwater_regular, 
