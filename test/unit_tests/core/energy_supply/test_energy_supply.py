@@ -258,7 +258,7 @@ class TestEnergySupply(unittest.TestCase):
             proj_dict['ExternalConditions']['shading_segments']
             )
         self.elec_battery = ElectricBattery(2, 0.8, 3, 0.001, 1.5, 1.5,
-                                            "outside", self.simtime, self.__external_conditions)
+                                            "outside", False, self.simtime, self.__external_conditions)
         self.energysupply = EnergySupply("electricity", self.simtime,elec_battery = self.elec_battery)  
         
         # Test with elec_battery
@@ -271,25 +271,25 @@ class TestEnergySupply(unittest.TestCase):
                 self.energysupply.calc_energy_import_export_betafactor()
                 
         self.assertEqual(self.energysupply._EnergySupply__demand_total,[0.0, 10.0, 20.0, -10.0, -2050.0, 10.0, 50.0, 50.0])
-        self.assertEqual(self.energysupply._EnergySupply__demand_not_met,[15.362822400000006, 33.67132902603037,
-                                                                           52.036868492243514, 62.090791869600054,
-                                                                           -2.842170943040401e-14, 98.3143256222444,
-                                                                           123.0962411736907, 139.4773832147959])
-        self.assertEqual(self.energysupply._EnergySupply__supply_surplus,[-15.138528, -23.43943802603037, 
-                                                                          -31.798133292243516, -71.84596486960004, 
-                                                                          -2048.749168, -88.87118480204458, 
-                                                                          -73.09624117369071, -89.2552200709558])
+        self.assertEqual(self.energysupply._EnergySupply__demand_not_met,[15.138528000000004, 34.37872423953049,
+                                                                           52.991809292243516, 63.07009986960006,
+                                                                           -2.842170943040401e-14, 99.5880926222444,
+                                                                           124.3891811736907, 140.57522007095577])
+        self.assertEqual(self.energysupply._EnergySupply__supply_surplus,[-14.582949016875158, -24.59889302603037, 
+                                                                          -32.991809292243516, -73.07009986960004, 
+                                                                          -2050.0, -89.5880926222444, 
+                                                                          -74.38918117369072, -90.5752200709558])
         self.assertEqual(self.energysupply._EnergySupply__energy_generated_consumed,[33.739999999999995, 65.40110697396963,
                                                                                      97.00819070775648, 136.92990013039994, 
                                                                                      250.00000000000003, 200.4119073777556, 
                                                                                      225.6108188263093, 259.42477992904423])
-        self.assertEqual(self.energysupply._EnergySupply__energy_into_battery,[1.121472, 1.159455, 1.1936760000000002,
-                                                                               1.224135, 1.2508320000000002,
-                                                                               0.7169078201998149, 1.29294, 1.32])
-        self.assertEqual(self.energysupply._EnergySupply__energy_out_of_battery,[-0.8971776, -0.9275639999999999,
-                                                                                 -0.9549408, -0.979308, 0.0, 
-                                                                                 -1.2737669999999999, -1.29294, 
-                                                                                 -1.097836856159852])
+        self.assertEqual(self.energysupply._EnergySupply__energy_into_battery_from_generation,[1.6770509831248424, -0.0, -0.0,
+                                                                               -0.0, -0.0,
+                                                                               -0.0, -0.0, -0.0])
+        self.assertEqual(self.energysupply._EnergySupply__energy_out_of_battery,[-1.121472, -0.2201687864998738,
+                                                                                 -0.0, -0.0, 0.0, 
+                                                                                 -0.0, -0.0, 
+                                                                                 -0.0])
         self.assertEqual(self.energysupply._EnergySupply__energy_diverted,[0, 0, 0, 0, 0, 0, 0, 0])
         self.assertEqual(self.energysupply._EnergySupply__beta_factor,[0.6748, 0.7266789663774403,
                                                                        0.7462168515981268, 0.652047143478095,
@@ -308,28 +308,25 @@ class TestEnergySupply(unittest.TestCase):
                 self.energysupply.calc_energy_import_export_betafactor()
                 
         self.assertEqual(self.energysupply._EnergySupply__demand_total,[0.0, 20.0, 40.0, -20.0, -4100.0, 20.0, 100.0, 100.0])
-        self.assertEqual(self.energysupply._EnergySupply__demand_not_met,[46.98564480000002, 101.9415510780911, 
-                                                                          157.06554627673054, 187.25168360880016,
-                                                                          -8.526512829121202e-14, 296.2167438667332, 
-                                                                          370.58166352107213, 419.5299865005476])
+        self.assertEqual(self.energysupply._EnergySupply__demand_not_met,[47.65852800000002, 103.57651029159123, 
+                                                                          158.97542787673055, 189.21029960880017,
+                                                                          -8.526512829121202e-14, 298.7642778667332, 
+                                                                          373.1675435210721, 421.7256602128673])
 
-        self.assertEqual(self.energysupply._EnergySupply__supply_surplus,[-36.53705600000001, -61.477769078091114,
-                                                                          -86.58807587673056, -206.76202960880013,
-                                                                          -6137.498336000001, -257.33046222633357, 
-                                                                          -210.58166352107216, -259.0856602128674])
+        self.assertEqual(self.energysupply._EnergySupply__supply_surplus,[-37.10294901687516, -63.79667907809112,
+                                                                          -88.97542787673055, -209.21029960880014,
+                                                                          -6140.0, -258.7642778667332, 
+                                                                          -213.16754352107216, -261.7256602128674])
         
         self.assertEqual(self.energysupply._EnergySupply__energy_generated_consumed,[101.21999999999998, 196.2033209219089,
                                                                                      291.0245721232694, 410.78970039119986, 
                                                                                      750.0000000000001, 601.2357221332668, 
                                                                                      676.832456478928, 778.2743397871327])
         
-        self.assertEqual(self.energysupply._EnergySupply__energy_into_battery,[1.121472, 1.159455, 1.1936760000000002,
-                                                                               1.224135, 1.2508320000000002,
-                                                                               0.7169078201998149, 1.29294, 1.32])
-        self.assertEqual(self.energysupply._EnergySupply__energy_out_of_battery,[-0.8971776, -0.9275639999999999,
-                                                                                 -0.9549408, -0.979308, 0.0, 
-                                                                                 -1.2737669999999999, -1.29294, 
-                                                                                 -1.097836856159852])
+        self.assertEqual(self.energysupply._EnergySupply__energy_into_battery_from_generation,[-0.0, -0.0, -0.0,
+                                                                               -0.0, -0.0,
+                                                                               -0.0, -0.0, -0.0])
+        self.assertEqual(self.energysupply._EnergySupply__energy_out_of_battery,[-0.0, -0.0, -0.0, -0.0, 0, -0.0, -0.0, -0.0])
         self.assertEqual(self.energysupply._EnergySupply__energy_diverted,[10, 10, 10, 10, 10, 10, 10, 10])
         self.assertEqual(self.energysupply._EnergySupply__beta_factor,[0.6748, 0.7266789663774403,
                                                                        0.7462168515981268, 0.652047143478095,
@@ -353,25 +350,20 @@ class TestEnergySupply(unittest.TestCase):
                 self.energysupply.calc_energy_import_export_betafactor()
                         
         self.assertEqual(self.energysupply._EnergySupply__demand_total,[0.0, 10.0, 20.0, -10.0, -2050.0, 10.0, 50.0, 50.0])
-        self.assertEqual(self.energysupply._EnergySupply__demand_not_met,[15.362822400000006, 33.67132902603037,
-                                                                           52.036868492243514, 62.090791869600054,
-                                                                           -2.842170943040401e-14, 98.3143256222444,
-                                                                           123.0962411736907, 139.4773832147959])
-        self.assertEqual(self.energysupply._EnergySupply__supply_surplus,[-5.138528000000002, -13.439438026030372, 
-                                                                          -21.798133292243516, -61.845964869600046, 
-                                                                          -2038.749168, -78.87118480204458, 
-                                                                          -63.096241173690714, -79.2552200709558])
+        self.assertEqual(self.energysupply._EnergySupply__demand_not_met,[16.260000000000005, 34.59889302603037,
+                                                                           52.991809292243516, 63.07009986960006,
+                                                                           -2.842170943040401e-14, 99.5880926222444,
+                                                                           124.3891811736907, 140.57522007095577])
+        self.assertEqual(self.energysupply._EnergySupply__supply_surplus,[-6.260000000000002, -14.598893026030371, 
+                                                                          -22.991809292243516, -63.07009986960004, 
+                                                                          -2040.0, -79.5880926222444, 
+                                                                          -64.38918117369072, -80.5752200709558])
         self.assertEqual(self.energysupply._EnergySupply__energy_generated_consumed,[33.739999999999995, 65.40110697396963,
                                                                                      97.00819070775648, 136.92990013039994, 
                                                                                      250.00000000000003, 200.4119073777556, 
                                                                                      225.6108188263093, 259.42477992904423])
-        self.assertEqual(self.energysupply._EnergySupply__energy_into_battery,[1.121472, 1.159455, 1.1936760000000002,
-                                                                               1.224135, 1.2508320000000002,
-                                                                               0.7169078201998149, 1.29294, 1.32])
-        self.assertEqual(self.energysupply._EnergySupply__energy_out_of_battery,[-0.8971776, -0.9275639999999999,
-                                                                                 -0.9549408, -0.979308, 0.0, 
-                                                                                 -1.2737669999999999, -1.29294, 
-                                                                                 -1.097836856159852])
+        self.assertEqual(self.energysupply._EnergySupply__energy_into_battery_from_generation,[-0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0])
+        self.assertEqual(self.energysupply._EnergySupply__energy_out_of_battery,[-0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0])
         self.assertEqual(self.energysupply._EnergySupply__energy_diverted,[10, 10, 10, 10, 10, 10, 10, 10])
         self.assertEqual(self.energysupply._EnergySupply__beta_factor,[0.6748, 0.7266789663774403,
                                                                        0.7462168515981268, 0.652047143478095,
