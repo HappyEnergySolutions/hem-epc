@@ -1226,12 +1226,18 @@ class InfiltrationVentilation:
         h_path5 = leak["ventilation_zone_height"]
         h_path_list = [h_path1_2, h_path1_2, h_path3_4, h_path3_4, h_path5]
 
-        if average_roof_pitch < 10:
-            roof_pitch = 'Roof10'
-        elif average_roof_pitch <= 30:
-            roof_pitch = 'Roof10_30'
-        elif average_roof_pitch < 60:
-            roof_pitch = 'Roof30'
+        if self.__f_cross == True:
+            if average_roof_pitch < 10:
+                roof_pitch = 'Roof10'
+            elif average_roof_pitch <= 30:
+                roof_pitch = 'Roof10_30'
+            elif average_roof_pitch < 60:
+                roof_pitch = 'Roof30'
+        elif self.__f_cross == False:
+            roof_pitch = 'Roof'
+        else:
+            sys.exit('Unrecognised cross_vent_factor')
+ 
         facade_direction = ['Windward', 'Leeward', 'Windward', 'Leeward', roof_pitch]
 
         leaklist = []
