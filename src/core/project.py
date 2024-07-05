@@ -1026,6 +1026,7 @@ class Project:
                     energy_supply_conn,
                     self.__simtime,
                     self.__external_conditions,
+                    proj_dict['heat_battery_test_data']
                     )
                 self.__timestep_end_calcs.append(heat_source)
             else:
