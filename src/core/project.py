@@ -1381,6 +1381,7 @@ class Project:
                     self.__simtime,
                     ctrl,
                     charge_control,
+                    proj_dict['storage_heater_test_data']
                 )
             elif space_heater_type == 'WetDistribution':
                 energy_supply_conn_name = data['HeatSource']['name'] + '_space_heating: ' + name
