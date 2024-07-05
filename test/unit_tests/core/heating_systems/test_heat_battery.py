@@ -139,7 +139,7 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
         self.heat_battery_service.energy_output_max(temp_return)
         # Check if the heat battery's __energy_output_max method was called correctly
         self.mock_heat_battery.\
-                _HeatBattery__energy_output_max.assert_called_once_with(self.temp_hot_water)
+                _HeatBattery__energy_output_max.assert_called_once_with(55)
 
 
     @patch.object(HeatBatteryServiceWaterRegular, 'is_on', return_value=False)

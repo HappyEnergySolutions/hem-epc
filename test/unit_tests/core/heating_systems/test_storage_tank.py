@@ -468,7 +468,7 @@ class Test_StorageTank(unittest.TestCase):
                          (10.51111111111112, 
                           [42.39, 55.0, 55.0, 55.0], 
                           0.5497311111111112, 
-                          0.0))
+                          0.0, False))
         # With no pipework vol
         event = {'start': 0, 'duration': 1, 'temperature': 41.0, 'type': 'Other', 
                  'name': 'other', 'warm_volume': 8.0,'pipework_volume': 0}
@@ -477,13 +477,13 @@ class Test_StorageTank(unittest.TestCase):
               (5.51111111111112, 
                [48.39, 55.0, 55.0, 55.0], 
                0.2882311111111111, 
-               0.0))
+               0.0, False))
     
     def test_calculate_new_temperatures(self):
         
         remaining_vol = [0.5,1,1.5,2,2.5,3,3.5,4]
         self.assertEqual(self.storagetank.calculate_new_temperatures(remaining_vol),
-                         [10.0, 10.0, 10.0, 16.0])
+                         ([10.0, 10.0, 10.0, 16.0], False))
         
     def test_additional_energy_input(self):
         
