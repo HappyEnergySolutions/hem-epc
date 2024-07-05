@@ -232,15 +232,20 @@ class HeatTransferThrough:
 
 
 class HeatTransferThrough2Nodes(HeatTransferThrough):
-    def __init__(self,r_c):
+    def __init__(self,r_c, r_c_t):
         super().__init__(r_c,0)
         # Calculate node conductances (h_pli) and node heat capacities (k_pli)
         # according to BS EN ISO 52016-1:2017, section 6.5.7.4
-        self.init_h_pli(r_c)
+        # r_c_t is delta_r for window treatment (curtains, blinds, etc.) as per
+        # BS EN 13125:2001
+        self.init_h_pli(r_c, r_c_t)
         self.init_k_pli()
 
-    def init_h_pli(self,r_c):
-        self.h_pli = [1.0 / r_c]
+    def init_h_pli(self,r_c,r_c_t):    
+        if r_c_t > 0.0:
+            self.h_pli = [1.0 / r_c, 1.0 / (r_c + r_c_t)]
+        else:
+            self.h_pli = [1.0 / r_c, 0.]
 
     def init_k_pli(self):
         self.k_pli = [0.0, 0.0]
@@ -758,7 +763,7 @@ class HeatTransferOtherSideOutside(HeatTransferOtherSide):
         super().__init__(f_sky=f_sky)
 
 class SolarRadiationInteraction:
-    def __init__(self, pitch, orientation, shading, base_height, projected_height, width, a_sol):
+    def __init__(self, pitch, orientation, shading, treatment, base_height, projected_height, width, a_sol):
         """
         a_sol -- solar absorption coefficient at the external surface (dimensionless)
                  according to BS EN ISO 52016-1:2017, section 6.5.7.3
@@ -766,6 +771,7 @@ class SolarRadiationInteraction:
         self._external_pitch = pitch
         self._orientation = orientation
         self._shading = shading
+        self._treatment = treatment
         self._base_height = base_height
         self._projected_height = projected_height
         self._width = width
@@ -779,6 +785,11 @@ class SolarRadiationInteraction:
     @classmethod
     def solar_gains(self):
         """ Return default of zero for solar gains """
+        return 0
+
+    @classmethod
+    def surf_irrad(self):
+        """ Return default of zero for surface irradiance """
         return 0
 
     @classmethod
@@ -831,6 +842,18 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
                     * self.area * (1 - self._frame_area_fraction)
 
         return solar_gains
+
+    def surf_irrad(self): # TODO: Can't be added to a super class as it handles to much
+        """ Return calculated surface irradiance for glare using pitch and orientation of element """
+
+        i_sol_dir, i_sol_dif, _ \
+            = self._external_conditions.calculated_direct_diffuse_total_irradiance(self._pitch, self._orientation)
+
+        f_sh_dir, f_sh_dif = self.shading_factors_direct_diffuse()
+                    
+        surf_irrad = i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir
+
+        return surf_irrad
 
     def shading_factors_direct_diffuse(self):
         """ return calculated shading factor """
@@ -953,7 +976,7 @@ class BuildingElementOpaque(BuildingElement,HeatTransferInternalCommon,HeatTrans
         HeatTransferThrough5Nodes.__init__(self,r_c,mass_distribution_class,k_m)
         HeatTransferOtherSideOutside.__init__(self,pitch=pitch)
         # shading is None because the model ignores nearby shading on opaque elements
-        SolarRadiationInteractionAbsorbed.__init__(self,pitch=pitch,orientation=orientation,shading=None,base_height=base_height,projected_height=projected_height(pitch, height),width=width,a_sol=a_sol)
+        SolarRadiationInteractionAbsorbed.__init__(self,pitch=pitch,orientation=orientation,shading=None,treatment=None,base_height=base_height,projected_height=projected_height(pitch, height),width=width,a_sol=a_sol)
 
 
 class BuildingElementAdjacentZTC(BuildingElement,HeatTransferInternalCommon,HeatTransferThrough5Nodes,HeatTransferOtherSideConditionedSpace,SolarRadiationInteractionNotExposed): # Common, 5 nodes, Conditioned space, Not exposed
@@ -998,7 +1021,7 @@ class BuildingElementAdjacentZTC(BuildingElement,HeatTransferInternalCommon,Heat
         HeatTransferThrough5Nodes.__init__(self,r_c,mass_distribution_class,k_m)
         HeatTransferOtherSideConditionedSpace.__init__(self)
         # Solar absorption coefficient at the external surface is zero
-        SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, shading=None, base_height=0, projected_height=0, width=0, a_sol=0)
+        SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, shading=None, treatment=None, base_height=0, projected_height=0, width=0, a_sol=0)
 
     def fabric_heat_loss(self):
         """ Return the fabric heat loss for the building element """
@@ -1058,7 +1081,7 @@ class BuildingElementAdjacentZTU_Simple(BuildingElement,HeatTransferInternalComm
         HeatTransferThrough5Nodes.__init__(self,r_c,mass_distribution_class,k_m)
         HeatTransferOtherSideUnconditionedSpace.__init__(self,r_u=r_u)
         # Solar absorption coefficient at the external surface is zero
-        SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, shading=None, base_height=0, projected_height=0, width=0, a_sol=0)
+        SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, shading=None, treatment=None, base_height=0, projected_height=0, width=0, a_sol=0)
 
 
 
@@ -1208,6 +1231,7 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
             height,
             width,
             shading,
+            treatment,
             ext_cond,
             ):
         """ Construct a BuildingElementTransparent object
@@ -1227,6 +1251,7 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
         frame_area_fraction -- is the frame area fraction of window wi, ratio of the
                                projected frame area to the overall projected area of
                                the glazed element of the window
+        treatment -- is additional window elements such as curtain or blinds
         ext_cond -- reference to ExternalConditions object
 
         Other variables:
@@ -1245,16 +1270,20 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
 
         # Initialise the base BuildingElement class
         super().__init__(ext_cond, self._area, pitch)
-        HeatTransferThrough2Nodes.__init__(self, r_c)
+        if 'delta_r' in treatment[0].keys():
+            self.r_c_t = treatment[0]['delta_r'] # resistance of additional window treatment
+        else:
+            self.r_c_t = 0.0
+        HeatTransferThrough2Nodes.__init__(self, r_c, self.r_c_t)
         HeatTransferOtherSideOutside.__init__(self, pitch=pitch)
-        SolarRadiationInteractionTransmitted.__init__(self,pitch,orientation,shading,base_height,projected_height(pitch, height),width,a_sol=0)
+        SolarRadiationInteractionTransmitted.__init__(self,pitch,orientation,shading,treatment,base_height,projected_height(pitch, height),width,a_sol=0)
 
     def fabric_heat_loss(self):
         """ Return the fabric heat loss for the building element """
         # Effective window U-value includes assumed use of curtains/blinds, see
         # SAP10.2 spec, paragraph 3.2
         # TODO Confirm this is still the desired approach for SAP 11
-        r_curtains_blinds = 0.04
+        r_curtains_blinds = self.r_c_t
         # Add standard surface resistances to resistance of construction when calculating U-value
         U_value = 1.0 / ((self._r_c + self.r_se() + self.r_si()) + r_curtains_blinds)
         return self._area * U_value
