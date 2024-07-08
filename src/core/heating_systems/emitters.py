@@ -31,6 +31,7 @@ class Emitters:
 
     def __init__(
             self,
+            wet_emitter_type,
             thermal_mass,
             c,
             n,
@@ -48,6 +49,7 @@ class Emitters:
         """ Construct an Emitters object
 
         Arguments:
+        wet_emitter_type -- type of emitter: radiator, underfloor heating, fancoil
         thermal_mass -- thermal mass of emitters, in kWh / K
         c -- constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)
         n -- exponent from characteristic equation of emitters (e.g. derived from BS EN 442 tests)
@@ -67,6 +69,7 @@ class Emitters:
         """
         # TODO What if emitter system has several radiators with different specs?
         # TODO What if emitter system serves more than one zone? What would flow temp be?
+        self.__wet_emitter_type = wet_emitter_type
         self.__thermal_mass = thermal_mass
         self.__c = c
         self.__n = n

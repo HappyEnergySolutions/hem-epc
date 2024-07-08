@@ -1425,6 +1425,7 @@ class Project:
                     # TODO Exit just the current case instead of whole program entirely?
 
                 space_heater = Emitters(
+                    data['wet_emitter_type'],
                     data['thermal_mass'],
                     data['c'],
                     data['n'],
