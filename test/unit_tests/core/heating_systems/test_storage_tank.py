@@ -529,8 +529,8 @@ class Test_StorageTank(unittest.TestCase):
                                 }]
         
         self.storagetank_with_pipework = StorageTank(150.0, 1.68, 55.0, self.coldfeed, self.simtime, 
-                                                     self.heat_source_dict, DummyProject(20), self.extcond,
-                                                     nb_vol,primary_pipework_lst)
+                                                     self.heat_source_dict, DummyProject(20), self.extcond, False,
+                                                     nb_vol, primary_pipework_lst)
         for t_idx, _, _ in self.simtime:  
             with self.subTest(timestep=t_idx):          
                 self.assertEqual(self.storagetank_with_pipework._StorageTank__primary_pipework_losses(

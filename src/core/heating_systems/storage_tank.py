@@ -59,7 +59,7 @@ class StorageTank:
             heat_source_dict,
             project,
             external_conditions,
-            detailed_output,
+            detailed_output=False,
             nb_vol=4,
             primary_pipework_lst=None,
             energy_supply_conn_unmet_demand=None,
