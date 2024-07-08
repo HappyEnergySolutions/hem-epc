@@ -88,8 +88,7 @@
 			"type": "StorageTank",
 			"volume": 81.0,
 			"daily_losses": 1.55,
-			"min_temp": 52.0,
-			"setpoint_temp": 55.0,
+			"init_temp": 55.0,
 			"ColdWaterSource": "Example_Inst_WWHRS",
 			"HeatSource": {
 				"SolarThermalSystem": {
@@ -109,7 +108,8 @@
 					"orientation360": 180,
   					"solar_loop_piping_hlc": 0.5,
 					"heater_position": 0.08,
-					"thermostat_position": 0.33
+					"thermostat_position": 0.33,
+					"Controlmax": "setpoint_temp_max"
 				}
 			}
 		}
@@ -144,6 +144,14 @@
 			"schedule": {
 				"main": [{"value": 25.0, "repeat": 24}]
 			}
+		},
+		"setpoint_temp_max":{
+			"type": "SetpointTimeControl",
+			"start_day": 212,
+			"time_series_step": 1,
+			"schedule":{
+				"main": [{"value": 55.0, "repeat": 24}]
+			}
 		}
 	},
 	"HotWaterSource": {
@@ -151,9 +159,9 @@
 			"type": "StorageTank",
 			"volume": 80.0,
 			"daily_losses": 1.68,
-			"min_temp": 52.0,
-			"setpoint_temp": 55.0,
-			"ColdWaterSource": "pre-heat tank"
+			"init_temp": 55.0,
+			"ColdWaterSource": "pre-heat tank",
+			"HeatSource": {}
 		}
 	},
 	"WWHRS": {
@@ -449,7 +457,8 @@
 			"EnergySupply": "mains elec",
 			"shading": [],
 			"inverter_peak_power": 2,
-			"inverter_is_inside": false
+			"inverter_is_inside": false,
+			"inverter_type": "optimised_inverter"
 		}
 	}
 }
