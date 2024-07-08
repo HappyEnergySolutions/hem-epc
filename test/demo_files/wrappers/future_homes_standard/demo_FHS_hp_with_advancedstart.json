@@ -336,6 +336,7 @@
 	"SpaceHeatSystem": {
 		"zone 1 radiators": {
 			"type": "WetDistribution",
+			"wet_emitter_type": "radiators",
 			"advanced_start": 1,
 			"thermal_mass": 0.14,
 			"c": 0.08,
@@ -357,6 +358,7 @@
 		},
 		"zone 2 radiators": {
 			"type": "WetDistribution",
+			"wet_emitter_type": "radiators",
 			"advanced_start": 1,
 			"thermal_mass": 0.14,
 			"c": 0.08,
