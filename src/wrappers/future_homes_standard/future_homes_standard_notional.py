@@ -10,7 +10,7 @@ import sys
 import os
 import numpy as np
 from copy import deepcopy
-from core.project import Project
+from core.project import Project,calc_HTC_HLP
 from core.external_conditions import ExternalConditions
 from core.simulation_time import SimulationTime
 from core.space_heat_demand.building_element import BuildingElement, HeatFlowDirection
@@ -1103,11 +1103,8 @@ def calc_design_capacity(project_dict):
     # Set initial temperature set point for all zones
     initialise_temperature_setpoints(project_dict_copy)
 
-    # Create a Project instance
-    project = Project(project_dict_copy, False, False, False)
-
     # Calculate heat transfer coefficients and heat loss parameters
-    heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = project.calc_HTC_HLP()
+    heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = calc_HTC_HLP(project_dict['Zone'])
 
     # Calculate design capacity
     min_air_temp = min(project_dict['ExternalConditions']['air_temperatures'])

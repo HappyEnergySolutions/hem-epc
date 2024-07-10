@@ -56,6 +56,160 @@ temp_setpnt_heat_none = Kelvin2Celcius(0.0)
 # Set cooling setpoint to Planck temperature to ensure no cooling demand
 temp_setpnt_cool_none = Kelvin2Celcius(1.4e32)
 
+# Values from BS EN ISO 13789:2017, Table 8: Conventional surface heat transfer coefficients
+H_CI_UPWARDS = 5.0
+H_CI_HORIZONTAL = 2.5
+H_CI_DOWNWARDS = 0.7
+H_CE = 20.0
+H_RI = 5.13
+H_RE = 4.14
+
+# Surface resistances of building elements, in m2 K / W
+R_SI_HORIZONTAL = 1.0 / (H_RI + H_CI_HORIZONTAL)
+R_SI_UPWARDS = 1.0 / (H_RI + H_CI_UPWARDS)
+R_SI_DOWNWARDS = 1.0 / (H_RI + H_CI_DOWNWARDS)
+R_SE = 1.0 / (H_CE + H_RE)
+
+PITCH_LIMIT_HORIZ_CEILING = 60.0
+PITCH_LIMIT_HORIZ_FLOOR = 120.0
+
+def calc_HTC_HLP(proj_dict_zone):
+        """ Calculate heat transfer coefficient (HTC) and heat loss parameter (HLP)
+        according to the SAP10.2 specification """
+
+        HTC_dict  = {}
+        HLP_dict  = {}
+        zone_area = {}
+        
+        def init_resistance_or_uvalue(name, data):
+            """ Return thermal resistance of construction (r_c) based on alternative inputs
+    
+            User will either provide r_c directly or provide u_value which needs to be converted
+            """
+            # If r_c has been provided directly, then use it, and print warning if
+            # u_value has been provided in addition
+            if 'r_c' in data.keys():
+                if 'u_value' in data.keys():
+                    print( 'Warning: For BuildingElement input object "' \
+                         + name + '" both r_c and u_value have been provided. ' \
+                         + 'The value for r_c will be used.' \
+                         )
+                return data['r_c']
+            # If only u_value has been provided, use it to calculate r_c
+            else:
+                if 'u_value' in data.keys():
+                    return BuildingElement.convert_uvalue_to_resistance(data['u_value'], data['pitch'])
+                else:
+                    sys.exit( 'Error: For BuildingElement input object "' \
+                            + name + '" neither r_c nor u_value have been provided.' \
+                            )
+        
+        def calc_heatloss(name, data):
+            
+            building_element_type = data['type']
+            # Calculate r_c from u_value if only the latter has been provided
+            data['r_c'] = init_resistance_or_uvalue(name, data)
+                        
+            if data['pitch'] >= PITCH_LIMIT_HORIZ_CEILING \
+                    and data['pitch'] <= PITCH_LIMIT_HORIZ_FLOOR:
+                data['r_si'] =  R_SI_HORIZONTAL
+            elif data['pitch'] < PITCH_LIMIT_HORIZ_CEILING:
+                data['r_si'] = R_SI_UPWARDS
+            elif data['pitch'] > PITCH_LIMIT_HORIZ_FLOOR:
+                data['r_si'] = R_SI_DOWNWARDS
+            else:
+                sys.exit('Pitch class not recognised')                
+                
+            data['r_se'] = 1.0 / (H_CE + H_RE)
+            
+            if building_element_type == 'BuildingElementOpaque':                                
+                U_value = 1.0 / (data['r_c'] + data['r_se'] + data['r_si'])
+                fabric_heat_loss =  data['area'] * U_value                
+                
+            elif building_element_type == 'BuildingElementTransparent':                
+                r_curtains_blinds = 0.04
+                U_value = 1.0 / (data['r_c'] + data['r_se'] + data['r_si'] + r_curtains_blinds)
+                data['area'] = data['height'] * data['width']
+                fabric_heat_loss =  data['area'] * U_value
+
+            elif building_element_type == 'BuildingElementGround':
+                fabric_heat_loss = data['area'] * data['u_value']
+
+            elif building_element_type == 'BuildingElementAdjacentZTC':
+                fabric_heat_loss = 0.0
+                
+            elif building_element_type == 'BuildingElementAdjacentZTU_Simple':
+                U_value = 1.0 / (data['r_c'] + data['r_se'] + data['r_si'])
+                fabric_heat_loss = data['area'] * U_value
+            else:
+                sys.exit( name + ': building element type ('
+                        + building_element_type + ') not recognised.' )
+                
+            return fabric_heat_loss        
+
+        def calc_heat_transfer_coeff(data):
+            # If data is for individual thermal bridges, initialise the relevant
+            # objects and return a list of them. Otherwise, just use the overall
+            # figure given.
+            thermal_bridging = 0.0
+            if isinstance(data, dict):
+                for tb_name, tb_data in data.items():
+                    tb_type = tb_data['type']
+                    if tb_type == 'ThermalBridgeLinear':
+                        heat_trans_coeff =  tb_data['linear_thermal_transmittance'] * tb_data['length']                               
+                    elif tb_type == 'ThermalBridgePoint':
+                        heat_trans_coeff = tb_data['heat_transfer_coeff']
+                    else:
+                        sys.exit( tb_name + ': thermal bridge type ('
+                                + tb_type + ') not recognised.' )
+                        # TODO Exit just the current case instead of whole program entirely?
+                    thermal_bridging += heat_trans_coeff
+            else:
+                thermal_bridging = data
+
+            return thermal_bridging
+                
+        def calc_HTC(z_name):
+            
+            total_fabric_heat_loss = 0.0
+            tb_heat_trans_coeff = 0.0
+            total_vent_heat_loss = 0.0
+            total_floor_area = 0.0
+            
+            #Calculate fabric heat loss and total floor area
+            building_elements_HTC = []
+            for building_element_name, building_element_data in \
+                proj_dict_zone[z_name]['BuildingElement'].items():
+                building_elements_HTC.append(
+                    calc_heatloss(building_element_name, building_element_data)
+                    )               
+            total_fabric_heat_loss = sum(building_elements_HTC)
+
+            # Read in thermal bridging data
+            tb_heat_trans_coeff = calc_heat_transfer_coeff(proj_dict_zone[z_name]['ThermalBridging'])
+
+            return total_fabric_heat_loss, tb_heat_trans_coeff, total_vent_heat_loss        
+                   
+        # Calculate the total fabric heat loss, total heat capacity, total ventilation heat
+        # loss and total heat transfer coeffient for thermal bridges across all zones
+        for z_name, zone in proj_dict_zone.items():            
+            fabric_heat_loss, thermal_bridges, vent_heat_loss  = calc_HTC(z_name) 
+            # Calculate the heat transfer coefficent (HTC), in W / K
+            # TODO check ventilation losses are correct
+            HTC = fabric_heat_loss + thermal_bridges + vent_heat_loss
+            # Calculate the HLP, in W / m2 K
+            HLP = HTC / zone['area']
+            HTC_dict[z_name]  = HTC
+            HLP_dict[z_name]  = HLP
+            zone_area[z_name] = zone['area']
+            
+        total_HTC = sum(HTC_dict.values())
+        total_floor_area = sum(zone_area.values())
+        total_HLP = total_HTC / total_floor_area       
+        
+        return total_HTC, total_HLP, HTC_dict, HLP_dict
+
+
 class Project:
     """ An object to represent the overall model to be simulated """
 
@@ -848,7 +1002,8 @@ class Project:
 
         self.__zones = {}
         self.__energy_supply_conn_unmet_demand_zone = {}
-        for name, data in proj_dict['Zone'].items():
+        
+        for name, data in proj_dict['Zone'].items():    
             self.__zones[name] = dict_to_zone(name, data)
             self.__energy_supply_conn_unmet_demand_zone[name] \
                 = self.__energy_supplies['_unmet_demand'].connection(name)
@@ -1605,36 +1760,8 @@ class Project:
             for z_name, zone in self.__zones.items()
             if heat_system_name in self.__heat_system_name_for_zone[z_name]
             )
-
-    def calc_HTC_HLP(self):
-        """ Calculate heat transfer coefficient (HTC) and heat loss parameter (HLP)
-        according to the SAP10.2 specification """
-
-        HTC_dict = {}
-        HLP_dict = {}
-
-        # Calculate the total fabric heat loss, total heat capacity, total ventilation heat
-        # loss and total heat transfer coeffient for thermal bridges across all zones
-        for z_name, zone in self.__zones.items():
-            fabric_heat_loss = zone.total_fabric_heat_loss()
-            thermal_bridges = zone.total_thermal_bridges()
-            vent_heat_loss = zone.total_vent_heat_loss()
-
-            # Calculate the heat transfer coefficent (HTC), in W / K
-            # TODO check ventilation losses are correct
-            HTC = fabric_heat_loss + thermal_bridges + vent_heat_loss
-
-            # Calculate the HLP, in W / m2 K
-            HLP = HTC / zone.area()
-
-            HTC_dict[z_name] = HTC
-            HLP_dict[z_name] = HLP
-
-        total_HTC = sum(HTC_dict.values())
-        total_HLP = total_HTC / self.__total_floor_area
-        
-        return total_HTC, total_HLP, HTC_dict, HLP_dict
-
+    
+    
     def calc_HCP(self):
         """ Calculate the total heat capacity normalised for floor area """
         # TODO party walls and solid doors should be exluded according to SAP spec - if party walls are

@@ -18,7 +18,7 @@ import numpy as np
 
 # Local imports
 import core.units as units
-from core.project import Project
+from core.project import Project, calc_HTC_HLP
 from read_CIBSE_weather_file import CIBSE_weather_data_to_dict
 from read_weather_file import weather_data_to_dict
 from wrappers.future_homes_standard.future_homes_standard import (
@@ -120,7 +120,7 @@ def run_project(
     project = Project(project_dict, heat_balance, detailed_output_heating_cooling, use_fast_solver, tariff_data_filename)
 
     # Calculate static parameters and output
-    heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = project.calc_HTC_HLP()
+    heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = calc_HTC_HLP(project_dict['Zone'])
     heat_capacity_param = project.calc_HCP()
     heat_loss_form_factor = project.calc_HLFF()
     write_static_output_file(
