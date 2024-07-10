@@ -12,7 +12,7 @@ def create_annual_energy_df(
         ):
     '''
     Create a dataframe for annual energy figures in kWh/m2,
-    and prints the dataframe to CSV.
+    and print the dataframe to CSV.
     
     Args:
         all_results_df - dataframe created by function
@@ -80,6 +80,7 @@ def create_annual_energy_use_figures(
     annual_energy_use_df = annual_energy_df.loc[:,filtered_columns]
 
     for archetype in archetypes:
+        # create a stacked bar chart for each archetype
         archetype_df = annual_energy_use_df.loc[idx[archetype,:],:]
         archetype_df.plot(kind = 'bar', stacked = True)
         plt.title(f'Annual Energy Use: {archetype}')
