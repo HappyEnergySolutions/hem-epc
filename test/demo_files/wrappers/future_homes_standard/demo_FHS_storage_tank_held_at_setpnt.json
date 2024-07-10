@@ -101,6 +101,22 @@
 		}
 	},
 	"Control": {
+		"min_temp":{
+			"type": "SetpointTimeControl",
+			"start_day": 0,
+			"time_series_step": 1,
+			"schedule":{
+				"main": [{"value": 52.0, "repeat": 8}]
+			}
+		},
+		"setpoint_temp_max":{
+			"type": "SetpointTimeControl",
+			"start_day": 0,
+			"time_series_step": 1,
+			"schedule":{
+				"main": [{"value": 55.0, "repeat": 8}]
+			}
+		},
 		"hw timer": {
 			"type": "OnOffTimeControl",
 			"start_day": 0,
@@ -141,7 +157,7 @@
 			"volume": 80.0,
 			"daily_losses": 1.68,
 			"min_temp": 52.0,
-			"setpoint_temp": 55.0,
+			"init_temp": 55.0,
 			"Control_hold_at_setpnt": "hw timer 2",
 			"ColdWaterSource": "header tank",
 			"HeatSource": {
@@ -149,7 +165,8 @@
 					"type": "ImmersionHeater",
 					"power": 3.0,
 					"EnergySupply": "mains elec",
-					"Control": "hw timer",
+					"Controlmin": "min_temp",
+					"Controlmax": "setpoint_temp_max",
 					"heater_position": 0.1,
 					"thermostat_position": 0.33
 				}
@@ -265,13 +282,8 @@
         },
         "Leaks" : {
 			"ventilation_zone_height" : 6,
-			"mid_height_air_flow_path": 1,
 			"test_pressure": 50,
 			"test_result": 1.2,
-			"orientation360": 180,
-			"pitch": 60,
-			"area_roof": 100,
-			"area_facades":50,
 			"env_area":220
         },
         "MechanicalVentilation": {

@@ -68,12 +68,20 @@ def get_kwh_headings(project_dict, results_df):
     headings_dict['Cooking Energy Use'] = []
     headings_dict['Appliances Energy Use'] = []
     headings_dict['Lighting Energy Use'] = []
+    headings_dict['Ventilation Systems'] = []
     
     for app_name, app_dict in project_dict['ApplianceGains'].items():
         energy_supply = app_dict['EnergySupply']
-        if app_dict['type'] == 'cooking':
+        if app_dict['type'] in ('cooking','Gas_Cooker','Gas_Oven','Microwave'):
             headings_dict['Cooking Energy Use'].append(f'{energy_supply}: {app_name}')
-        elif app_dict['type'] == 'appliances':
+        elif app_dict['type'] in ('appliances',
+                                  'Clothes_drying',
+                                  'Clothes_washing',
+                                  'Dishwasher',
+                                  'Fridge',
+                                  'Kettle',
+                                  'Otherdevices'
+                                  ):
             headings_dict['Appliances Energy Use'].append(f'{energy_supply}: {app_name}')
         elif app_dict['type'] == 'lighting':
             headings_dict['Lighting Energy Use'].append(f'{energy_supply}: {app_name}')
@@ -95,11 +103,34 @@ def get_kwh_headings(project_dict, results_df):
                 if sys_name in col and energy_supply in col:
                     headings_dict['Space Cooling Energy Use'].append(col)
         
+        #Hot water sources that heat a cylinder
         if '_water_heating' in col:
+            #handles HeatSourceWet systems heating hot water
             headings_dict['DHW Energy Use'].append(col)
+        elif 'HeatSource' in project_dict['HotWaterSource']['hw cylinder']:
+            #handles other heat sources
+            for hw_source, source_dict in project_dict['HotWaterSource']['hw cylinder']['HeatSource'].items():
+                if hw_source in col:
+                    headings_dict['DHW Energy Use'].append(col)
+        
+        #Hot water sources that don't heat a cylinder
+        if project_dict['HotWaterSource']['hw cylinder']['type'] == 'PointOfUse':
+            #handles point of use heater
+            energy_supply = project_dict['HotWaterSource']['hw cylinder']['EnergySupply']
+            headings_dict['DHW Energy Use'].append(f'{energy_supply}: hw cylinder')
+        for shower_name, shower_dict in project_dict['HotWaterDemand']['Shower'].items():
+            #handles instant elec showers
+            if shower_dict['type'] == 'InstantElecShower':
+                energy_supply = shower_dict['EnergySupply']
+                headings_dict['DHW Energy Use'].append(f'{energy_supply}: shower_name')
         
         if '_auxiliary:' in col:
             headings_dict['Pumps and Fans Energy Use'].append(col)
+    
+    #Ventilation systems
+    for sys_name, sys_dict in project_dict['InfiltrationVentilation']['MechanicalVentilation'].items():
+        energy_supply = sys_dict['EnergySupply']
+        headings_dict['Ventilation Systems'].append(f'{energy_supply}: {sys_name}')
     
     return headings_dict
 
@@ -148,8 +179,7 @@ def get_temperature_headings(project_dict):
     for z_name in project_dict['Zone'].keys():
         volume = project_dict['Zone'][z_name]['volume']
         for heading in headings:
-            headings_dict[f'{heading} {z_name}'] = [{'column':f'{z_name}: {heading}', 'volume':volume}]
-            if f'{heading} Total' in headings_dict.keys():
+            if f'{heading} Average' in headings_dict.keys():
                 headings_dict[f'{heading} Average'].append({'column':f'{z_name}: {heading}', 'volume':volume})
             else:
                 headings_dict[f'{heading} Average'] = [{'column':f'{z_name}: {heading}', 'volume':volume}]

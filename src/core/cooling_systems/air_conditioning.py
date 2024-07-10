@@ -43,6 +43,9 @@ class AirConditioning:
     def frac_convective(self):
         return self.__frac_convective
 
+    def energy_output_min(self):
+        return 0.0
+
     def demand_energy(self, cooling_demand):
         """ Demand energy (in kWh) from the cooling system """
 
