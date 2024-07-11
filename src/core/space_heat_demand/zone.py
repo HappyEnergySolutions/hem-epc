@@ -354,38 +354,38 @@ class Zone:
             # only time and solar based controls for now.
             # 'trans_red' specific to selected treatment as per BS EN 13125:2001.
             if eli._treatment is not None:               
-                if eli._treatment[0]['type'] == "curtains":
-                    if eli._treatment[0]['controls'] <= 1 and hour_of_day >= 8 and eli._treatment[0]['state'] == 1: # Open on waking in manual modes
-                        eli._treatment[0]['state'] = 0 # Open 
-                    elif eli._treatment[0]['controls'] >= 2 and solar_angle > 0 and eli._treatment[0]['state'] == 1: # Open at sunrise in auto modes
-                        eli._treatment[0]['state'] = 0 # Open                 
-                    elif eli._treatment[0]['state'] == 1: # Remain closed
+                if eli._treatment['type'] == "curtains":
+                    if eli._treatment['controls'] <= 1 and hour_of_day >= 8 and eli._treatment['state'] == 1: # Open on waking in manual modes
+                        eli._treatment['state'] = 0 # Open 
+                    elif eli._treatment['controls'] >= 2 and solar_angle > 0 and eli._treatment['state'] == 1: # Open at sunrise in auto modes
+                        eli._treatment['state'] = 0 # Open                 
+                    elif eli._treatment['state'] == 1: # Remain closed
                         eli.h_pli[0] = eli.h_pli[1]
-                        gains_solar -= eli.solar_gains() * eli._treatment[0]['trans_red']
-                    elif solar_angle <= 0. and hour_of_day > 12 and eli._treatment[0]['state'] == 0: # Closed at sunset in all control scenarios
+                        gains_solar -= eli.solar_gains() * eli._treatment['trans_red']
+                    elif solar_angle <= 0. and hour_of_day > 12 and eli._treatment['state'] == 0: # Closed at sunset in all control scenarios
                         eli.h_pli[0] = eli.h_pli[1]
-                        gains_solar -= eli.solar_gains() * eli._treatment[0]['trans_red']
-                        eli._treatment[0]['state'] = 1 # Closed
+                        gains_solar -= eli.solar_gains() * eli._treatment['trans_red']
+                        eli._treatment['state'] = 1 # Closed
                         
-                elif eli._treatment[0]['type'] == "blinds":
-                    if eli._treatment[0]['controls'] <= 1 and eli.surf_irrad() > 300. and eli._treatment[0]['state'] == 0: # Closed above 300W/m2 in manual modes
+                elif eli._treatment['type'] == "blinds":
+                    if eli._treatment['controls'] <= 1 and eli.surf_irrad() > 300. and eli._treatment['state'] == 0: # Closed above 300W/m2 in manual modes
                         eli.h_pli[0] = eli.h_pli[1]
-                        gains_solar -= eli.solar_gains() * eli._treatment[0]['trans_red']
-                        eli._treatment[0]['state'] = 1 # Closed
-                        eli._treatment[0]['time'] = current_hour
-                    elif eli._treatment[0]['controls'] >= 2 and eli.surf_irrad() > 200. and eli._treatment[0]['state'] == 0: # Closed abobe 200W/m2 in auto mode
+                        gains_solar -= eli.solar_gains() * eli._treatment['trans_red']
+                        eli._treatment['state'] = 1 # Closed
+                        eli._treatment['time'] = current_hour
+                    elif eli._treatment['controls'] >= 2 and eli.surf_irrad() > 200. and eli._treatment['state'] == 0: # Closed abobe 200W/m2 in auto mode
                         eli.h_pli[0] = eli.h_pli[1]
-                        gains_solar -= eli.solar_gains() * eli._treatment[0]['trans_red']
-                        eli._treatment[0]['state'] = 1 # Closed
-                        eli._treatment[0]['time'] = current_hour
-                    elif eli._treatment[0]['controls'] <= 1 and eli.surf_irrad() < 200. and eli._treatment[0]['state'] == 1: # Open below 200W/m2 in manual modes
-                        eli._treatment[0]['state'] = 0 # Open
+                        gains_solar -= eli.solar_gains() * eli._treatment['trans_red']
+                        eli._treatment['state'] = 1 # Closed
+                        eli._treatment['time'] = current_hour
+                    elif eli._treatment['controls'] <= 1 and eli.surf_irrad() < 200. and eli._treatment['state'] == 1: # Open below 200W/m2 in manual modes
+                        eli._treatment['state'] = 0 # Open
                     # Open below 200W/m2 if open for more than 2 hours in auto modes
-                    elif eli._treatment[0]['controls'] >= 2 and eli.surf_irrad() < 200. and eli._treatment[0]['state'] == 1 and current_hour - eli._treatment[0]['time'] >= 2: 
-                        eli._treatment[0]['state'] = 0 # Open                      
-                    elif eli._treatment[0]['state'] == 1: # Remain closed
+                    elif eli._treatment['controls'] >= 2 and eli.surf_irrad() < 200. and eli._treatment['state'] == 1 and current_hour - eli._treatment['time'] >= 2: 
+                        eli._treatment['state'] = 0 # Open                      
+                    elif eli._treatment['state'] == 1: # Remain closed
                         eli.h_pli[0] = eli.h_pli[1]
-                        gains_solar -= eli.solar_gains() * eli._treatment[0]['trans_red']
+                        gains_solar -= eli.solar_gains() * eli._treatment['trans_red']
                         
                 else:
                     sys.exit(

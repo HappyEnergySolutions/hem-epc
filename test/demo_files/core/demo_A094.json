@@ -1,4 +1,10 @@
 {
+	"PartGcompliance":true,
+	"PartO_active_cooling_required":true,
+	"GroundFloorArea" : 50,
+	"NumberOfBedrooms": 2,
+	"NumberOfWetRooms": 2,
+	"HeatingControlType": "SeparateTempControl",
 	"SimulationTime": {
 		"start": 0,
 		"end": 12,
@@ -275,6 +281,9 @@
 	"Zone": {
 		"zone 1": {
 			"SpaceHeatSystem": "main",
+            "Lighting": {
+				"efficacy": 56.0
+			},
 			"area": 80.0,
 			"volume": 250.0,
 			"temp_setpnt_init": 21.0,
@@ -368,9 +377,8 @@
 						{"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
 						{"type": "sidefinright", "depth":0.25, "distance":0.1}
 					],
-					"treatment": [
-						{"type":"blinds", "controls":0, "delta_r":0.05, "trans_red":0.8, "state":0, "time":0}
-					]
+					"treatment": 
+                    {"type":"blinds", "controls":0, "delta_r":0.05, "trans_red":0.8, "state":0, "time":0}
 				},
 				"ground":{
 					"type": "BuildingElementGround",
