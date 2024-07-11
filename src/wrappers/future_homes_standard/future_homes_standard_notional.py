@@ -10,7 +10,7 @@ import sys
 import os
 import numpy as np
 from copy import deepcopy
-from core.project import Project,calc_HTC_HLP
+from core.project import calc_HTC_HLP
 from core.external_conditions import ExternalConditions
 from core.simulation_time import SimulationTime
 from core.space_heat_demand.building_element import BuildingElement, HeatFlowDirection
@@ -1082,27 +1082,9 @@ def edit_spacecoolsystem(project_dict):
             project_dict['SpaceCoolSystem'][space_cooling_name]['frac_convective'] = 0.95
             project_dict['SpaceCoolSystem'][space_cooling_name]['EnergySupply'] \
                 = energysupplyname_electricity
-
+                
 def calc_design_capacity(project_dict):
     '''Calculate design capacity for each zone and overall design capacity.'''
-    # Make a copy and remove space heating system to initiliase project
-    project_dict_copy = deepcopy(project_dict)
-    project_dict_copy['SpaceHeatSystem'] = {}
-    project_dict_copy['ApplianceGains'] = {}
-    # Remove WWHRS. It is not needed in this part of the calculation and
-    # initialisation relies on existence of ColdWaterSource object, which has not
-    # been set yet.
-    project_dict_copy.pop('WWHRS', None)
-    for shower in project_dict_copy['HotWaterDemand']['Shower'].values():
-        shower.pop('WWHRS', None)
-
-    # Set window opening schedule (required for initialisation of Project, but does not affect
-    # HTC/HLP calculation
-    create_window_opening_schedule(project_dict_copy)
-
-    # Set initial temperature set point for all zones
-    initialise_temperature_setpoints(project_dict_copy)
-
     # Calculate heat transfer coefficients and heat loss parameters
     heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = calc_HTC_HLP(project_dict['Zone'])
 

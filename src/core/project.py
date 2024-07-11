@@ -35,7 +35,8 @@ from core.space_heat_demand.zone import Zone
 from core.space_heat_demand.building_element import \
     BuildingElementOpaque, BuildingElementTransparent, BuildingElementGround, \
     BuildingElementAdjacentZTC, BuildingElementAdjacentZTU_Simple, \
-    BuildingElement, HeatFlowDirection
+    BuildingElement, HeatFlowDirection, H_CE, H_RE, \
+    R_SI_HORIZONTAL, R_SI_UPWARDS, R_SI_DOWNWARDS
 from core.space_heat_demand.ventilation import \
     InfiltrationVentilation, Window, Leaks, \
     MechanicalVentilation, AirTerminalDevices, Vent, CombustionAppliances,\
@@ -55,20 +56,6 @@ from core.units import Kelvin2Celcius, seconds_per_hour
 temp_setpnt_heat_none = Kelvin2Celcius(0.0)
 # Set cooling setpoint to Planck temperature to ensure no cooling demand
 temp_setpnt_cool_none = Kelvin2Celcius(1.4e32)
-
-# Values from BS EN ISO 13789:2017, Table 8: Conventional surface heat transfer coefficients
-H_CI_UPWARDS = 5.0
-H_CI_HORIZONTAL = 2.5
-H_CI_DOWNWARDS = 0.7
-H_CE = 20.0
-H_RI = 5.13
-H_RE = 4.14
-
-# Surface resistances of building elements, in m2 K / W
-R_SI_HORIZONTAL = 1.0 / (H_RI + H_CI_HORIZONTAL)
-R_SI_UPWARDS = 1.0 / (H_RI + H_CI_UPWARDS)
-R_SI_DOWNWARDS = 1.0 / (H_RI + H_CI_DOWNWARDS)
-R_SE = 1.0 / (H_CE + H_RE)
 
 PITCH_LIMIT_HORIZ_CEILING = 60.0
 PITCH_LIMIT_HORIZ_FLOOR = 120.0
