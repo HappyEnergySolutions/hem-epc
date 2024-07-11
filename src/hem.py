@@ -199,7 +199,7 @@ def run_project(
         for hot_water_source_name, hot_water_source_results in hot_water_source_results_dict.items():
             hot_water_source_file \
                 = output_file_name_stub + 'results_hot_water_source_summary__' \
-                + re.sub(r' ',r'_',hot_water_source_name) + '.csv'
+                + re.sub(r' ', r'_', hot_water_source_name) + '.csv'
             write_hot_water_source_summary_output_file(
                 hot_water_source_file,
                 hot_water_source_results,

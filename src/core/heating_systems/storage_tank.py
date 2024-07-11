@@ -462,7 +462,7 @@ class StorageTank:
                         "kWh/kgK",
                         "kg/l",
                         "oC",
-                        "T(l@0C)",
+                        "T(l@oC)",
                         "litres",
                         "oC",
                         "kWh",
@@ -753,16 +753,7 @@ class StorageTank:
             _ , new_temp_distribution = self.rearrange_temperatures(new_temp_distribution)
     
         self.__temp_n = deepcopy(new_temp_distribution)
-    
-        """ print interim steps to output file for investigation
-        self.testoutput(
-            None,volume, 0, 0,
-            temp_ini_n,temp_s3_n, 0, 0, self.__temp_n,
-            temp_s3_n, 0, 0, temp_s3_n,
-            self.__temp_final_drawoff, self.__temp_average_drawoff
-            )
-        #"""
-    
+
         # Return the remaining storage volumes, volume used, new temperature distribution, and the met/unmet targets
         return self.__temp_average_drawoff
     
@@ -945,8 +936,8 @@ class StorageTank:
 
         #print interim steps to output file for investigation
         self.testoutput(
-            usage_events,volume_demanded, Q_use_W, Q_unmet_W,
-            temp_ini_n,temp_s3_n, Q_x_in_n, Q_s6, temp_s6_n,
+            usage_events, volume_demanded, Q_use_W, Q_unmet_W,
+            temp_ini_n, temp_s3_n, Q_x_in_n, Q_s6, temp_s6_n,
             temp_s7_n, Q_in_H_W, Q_ls_this_heat_source, temp_s8_n,
             self.__temp_final_drawoff, self.__temp_average_drawoff
             )

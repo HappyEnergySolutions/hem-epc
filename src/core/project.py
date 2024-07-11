@@ -2781,11 +2781,11 @@ class Project:
             if hasattr(self.__ventilation, 'output_vent_results') and callable(self.__ventilation.output_vent_results):
                 vent_output_list = self.__ventilation.output_vent_results()
 
-        if self.__hot_water_sources:
-            for name, hot_water_source in self.__hot_water_sources.items():
-                # Detailed output results collected from storage tank class function
-                if hasattr(hot_water_source, 'output_results') and callable(hot_water_source.output_results):
-                    hot_water_source_results_dict[name] = hot_water_source.output_results()
+            if self.__hot_water_sources:
+                for name, hot_water_source in self.__hot_water_sources.items():
+                    # Detailed output results collected from storage tank class function
+                    if hasattr(hot_water_source, 'output_results') and callable(hot_water_source.output_results):
+                        hot_water_source_results_dict[name] = hot_water_source.output_results()
 
         # Return results from all energy supplies
         results_totals = {}
