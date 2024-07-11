@@ -431,6 +431,10 @@ class StorageTank:
 
         if self.__detailed_output:
             if self.__simulation_time.index() == 0:
+                def header_dup(header: str, n: int):
+                    for i in range(n):
+                        yield f"{header} {i+1}"
+
                 # Include headers first
                 self.__detailed_results.append(
                     [
@@ -441,17 +445,17 @@ class StorageTank:
                         "cold water",
                         "events",
                         "volume extracted",
-                        "initial temperatures",
+                        header_dup("initial temp.",len(temp_ini_n)),
                         "energy withdrawn",
                         "energy unmet",
-                        "temperatures after volume withdrawn",
-                        "potential energy input",
+                        header_dup("temp. after volume withdrawn",len(temp_s3_n)),
+                        header_dup("potential energy input",len(Q_x_in_n)),
                         "theoretical energy stored after energy input",
-                        "theoretical temperatures after energy input",
-                        "temperatures after volume mixing",
+                        header_dup("theoretical temp. after energy input",len(temp_s6_n)),
+                        header_dup("temp. after volume mixing",len(temp_s7_n)),
                         "energy input (adjusted)",
                         "thermal losses",
-                        "temperatures after thermal losses",
+                        header_dup("temp. after thermal losses",len(temp_s8_n)),
                         "temp_final_drawoff",
                         "temp_average_drawoff"
                     ])
@@ -488,17 +492,17 @@ class StorageTank:
                     str(self.__cold_feed.temperature()),
                     demand,
                     str(volume_extracted),
-                    str(temp_ini_n)[1:-1],
+                    *[str(v) for v in temp_ini_n],
                     str(Q_use_W),
                     str(Q_unmet_W),
-                    str(temp_s3_n)[1:-1],
-                    str(Q_x_in_n)[1:-1],
+                    *[str(v) for v in temp_s3_n],
+                    *[str(v) for v in Q_x_in_n],
                     str(Q_s6),
-                    str(temp_s6_n)[1:-1],
-                    str(temp_s7_n)[1:-1],
+                    *[str(v) for v in temp_s6_n],
+                    *[str(v) for v in temp_s7_n],
                     str(Q_in_H_W),
                     str(Q_ls),
-                    str(temp_s8_n)[1:-1],
+                    *[str(v) for v in temp_s8_n],
                     str(temp_final),
                     str(temp_average),
                 ]
