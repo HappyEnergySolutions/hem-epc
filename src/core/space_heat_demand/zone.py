@@ -355,14 +355,15 @@ class Zone:
             # 'trans_red' specific to selected treatment as per BS EN 13125:2001.
             if eli._treatment is not None:               
                 if eli._treatment['type'] == "curtains":
-                    if eli._treatment['controls'] <= 1 and hour_of_day >= 8 and eli._treatment['state'] == 1: # Open on waking in manual modes
+                    #print("hour solar angle", hour_of_day, solar_angle)
+                    if eli._treatment['controls'] <= 1 and hour_of_day >= 8 and hour_of_day <= 12 and eli._treatment['state'] == 1: # Open on waking in manual modes
                         eli._treatment['state'] = 0 # Open 
-                    elif eli._treatment['controls'] >= 2 and solar_angle > 0 and eli._treatment['state'] == 1: # Open at sunrise in auto modes
+                    elif eli._treatment['controls'] >= 2 and abs(solar_angle) < 90. and eli._treatment['state'] == 1: # Open at sunrise in auto modes
                         eli._treatment['state'] = 0 # Open                 
                     elif eli._treatment['state'] == 1: # Remain closed
                         eli.h_pli[0] = eli.h_pli[1]
                         gains_solar -= eli.solar_gains() * eli._treatment['trans_red']
-                    elif solar_angle <= 0. and hour_of_day > 12 and eli._treatment['state'] == 0: # Closed at sunset in all control scenarios
+                    elif abs(solar_angle) >= 90. and hour_of_day > 12 and eli._treatment['state'] == 0: # Closed at sunset in all control scenarios
                         eli.h_pli[0] = eli.h_pli[1]
                         gains_solar -= eli.solar_gains() * eli._treatment['trans_red']
                         eli._treatment['state'] = 1 # Closed
