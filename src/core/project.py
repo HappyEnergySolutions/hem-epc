@@ -1953,7 +1953,7 @@ class Project:
         gains_internal_dhw -- internal gains from hot water system for this timestep, in W
         """
         temp_ext_air = self.__external_conditions.air_temp()
-        solar_angle = self.__external_conditions.solar_angle()
+        solar_angle = self.__external_conditions.solar_angle_of_incidence(0,0)
         temp_int_air = self.temp_internal_air()
         # Calculate timestep in seconds
         delta_t = delta_t_h * units.seconds_per_hour
