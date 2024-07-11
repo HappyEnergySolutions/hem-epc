@@ -23,7 +23,7 @@ from wrappers.future_homes_standard.FHS_appliance import FHS_appliance
 from core.units import W_per_kW, days_per_year
 
 this_directory = os.path.dirname(os.path.relpath(__file__))
-FHSEMISFACTORS =  os.path.join(this_directory, "FHS_emisPEfactors_07-06-2023.csv")
+FHSEMISFACTORS =  os.path.join(this_directory, "FHS_emisPEfactors_15-05-2024.csv")
 emis_factor_name = 'Emissions Factor kgCO2e/kWh'
 emis_oos_factor_name = 'Emissions Factor kgCO2e/kWh including out-of-scope emissions'
 PE_factor_name = 'Primary Energy Factor kWh/kWh delivered'
@@ -50,8 +50,9 @@ total_steps = simtime.total_steps()
 
 # Central point for hot water temperature (temp_hot_water) across the code
 HW_temperature = 52.0
+HW_setpoint_max = 60.0
 
-def apply_fhs_preprocessing(project_dict):
+def apply_fhs_preprocessing(project_dict, is_FEE=False):
     """ Apply assumptions and pre-processing steps for the Future Homes Standard """
     appliance_propensities_file = os.path.join(this_directory, 'appliance_propensities.csv')
     with open(appliance_propensities_file,'r') as appfile:
@@ -71,7 +72,7 @@ def apply_fhs_preprocessing(project_dict):
     project_dict['SimulationTime']["end"] = simtime_end
     project_dict['SimulationTime']["step"] = simtime_step
 
-    project_dict['ApplianceGains']={}
+    
     project_dict['InternalGains']={}
     
     TFA = calc_TFA(project_dict)
@@ -88,6 +89,7 @@ def apply_fhs_preprocessing(project_dict):
         create_occupancy(N_occupants, 
                          appliance_propensities['Occupied prop ( Chance the house is occupied)'])
     create_metabolic_gains(
+        N_occupants,
         project_dict,
         schedule_occupancy_weekday, 
         schedule_occupancy_weekend)
@@ -101,8 +103,7 @@ def apply_fhs_preprocessing(project_dict):
     
     for hwsource in project_dict["HotWaterSource"]:
         if project_dict["HotWaterSource"][hwsource]["type"] == "StorageTank":
-            project_dict["HotWaterSource"][hwsource]["min_temp"] = HW_temperature
-            project_dict["HotWaterSource"][hwsource]["setpoint_temp"] = 60.0
+            project_dict["HotWaterSource"][hwsource]["init_temp"] = HW_setpoint_max
         elif project_dict["HotWaterSource"][hwsource]["type"] == "PointOfUse":
             project_dict["HotWaterSource"][hwsource]["setpoint_temp"] = HW_temperature
         elif project_dict["HotWaterSource"][hwsource]["type"] == "CombiBoiler":
@@ -114,7 +115,8 @@ def apply_fhs_preprocessing(project_dict):
     create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed_temps)
     create_cooling(project_dict)
     create_window_opening_schedule(project_dict)
-    calc_SFP_mech_vent(project_dict)
+    if not is_FEE:
+        calc_SFP_mech_vent(project_dict)
     if project_dict['InfiltrationVentilation'].get('MechanicalVentilation') is not None:
         create_MEV_pattern(project_dict)
 
@@ -402,40 +404,45 @@ def create_occupancy(N_occupants, occupancy_FHS):
     
     return schedule_occupancy_weekday, schedule_occupancy_weekend
 
-def create_metabolic_gains(project_dict, 
+def create_metabolic_gains(N_occupants,
+                           project_dict, 
                            schedule_occupancy_weekday, 
                            schedule_occupancy_weekend):
-    #Profile below is in Watts/m^2 body surface area, average adult has 1.8m^2 surface area
-    # Nighttime metabolic rate based on figure for sleeping from CIBSE Guide A
-    # Daytime metabolic rate based on figures for "seated quiet" from CIBSE Guide A
-    body_area_average = 1.8
-    night = 41.0
-    daytm = 58.0
-    metabolic_gains_fhs = [night] * 7 + [daytm] * 17
-    schedule_metabolic_gains_weekday = [
-        occupancy * body_area_average * gains for occupancy, gains
-        in zip(schedule_occupancy_weekday, metabolic_gains_fhs)
-    ]
-    schedule_metabolic_gains_weekend = [
-        occupancy * body_area_average * gains for occupancy, gains
-        in zip(schedule_occupancy_weekend, metabolic_gains_fhs)
-    ]
+    # Calculate total body surface area of occupants
+    a = 2.0001
+    b = 0.8492
+    total_body_surface_area_occupants = a * N_occupants ** b
+
+    # Read metabolic gains profile from CSV
+    metabolic_gains_weekday = []
+    metabolic_gains_weekend = [] 
     
+    met_gain_csv_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dry_metabolic_gains_profile_Wperm2.csv')
+     
+    with open(met_gain_csv_path, 'r') as file:
+        reader = csv.DictReader(file)
+        for row in reader:
+            metabolic_gains_weekday.append(float(row['Weekday']))
+            metabolic_gains_weekend.append(float(row['Weekend']))
+
+    # Multiply metabolic gains by total body surface area for each half hour
+    metabolic_gains_weekday_absolute = [gains * total_body_surface_area_occupants for gains in metabolic_gains_weekday]
+    metabolic_gains_weekend_absolute = [gains * total_body_surface_area_occupants for gains in metabolic_gains_weekend]
+
     project_dict['InternalGains']['metabolic gains'] = {
         "start_day": 0,
-        "time_series_step": 1,
+        "time_series_step": 0.5,
         "schedule": {
             #watts
             "main": [{"repeat": 53, "value": "week"}],
             "week": [{"repeat": 5, "value": "weekday"},
                      {"repeat": 2, "value": "weekend"}],
-            "weekday": schedule_metabolic_gains_weekday,
-            "weekend": schedule_metabolic_gains_weekend
-
+            "weekday": metabolic_gains_weekday_absolute,
+            "weekend": metabolic_gains_weekend_absolute
         }
     }
 
-    return schedule_metabolic_gains_weekday, schedule_metabolic_gains_weekend
+    return project_dict
 
 def create_heating_pattern(project_dict):
     '''
@@ -597,24 +604,29 @@ def create_water_heating_pattern(project_dict):
     the minimum to the maximum for two hours allows time for the tank
     to heat up to the required temperature before being held there
     '''
-    project_dict['Control'][hw_timer_main_name] = {
-        "type": "OnOffTimeControl",
-        "start_day": 0,
-        "time_series_step": 0.5,
-        "schedule": {
-            "main": [{"value": "day", "repeat": 365}],
-            "day": [{"value": True, "repeat": 48}]
-        }
-    }
-    project_dict['Control'][hw_timer_hold_at_setpnt_name] = {
-        "type": "OnOffTimeControl",
+    HW_min_temp = "_HW_min_temp"
+    HW_max_temp = "_HW_max_temp"
+
+    project_dict['Control'][HW_min_temp] = {
+        "type": "SetpointTimeControl",
         "start_day": 0,
         "time_series_step": 0.5,
         "schedule": {
             "main": [{"value": "day", "repeat": 365}],
             "day": [
-                {"value": True, "repeat": 4},
-                {"value": False, "repeat": 44}
+                {"value": HW_setpoint_max, "repeat": 4},
+                {"value": HW_temperature, "repeat": 44}
+            ]
+        }
+    }
+    project_dict['Control'][HW_max_temp] = {
+        "type": "SetpointTimeControl",
+        "start_day": 0,
+        "time_series_step": 0.5,
+        "schedule": {
+            "main": [{"value": "day", "repeat": 365}],
+            "day": [
+                {"value": HW_setpoint_max, "repeat": 48}
             ]
         }
     }
@@ -622,11 +634,11 @@ def create_water_heating_pattern(project_dict):
     for hwsource in project_dict['HotWaterSource']:
         hw_source_type = project_dict['HotWaterSource'][hwsource]["type"]
         if hw_source_type == "StorageTank":
-            project_dict['HotWaterSource'][hwsource]['Control_hold_at_setpnt'] \
-                = hw_timer_hold_at_setpnt_name
             for heatsource in project_dict['HotWaterSource'][hwsource]["HeatSource"]:
-                project_dict['HotWaterSource'][hwsource]["HeatSource"][heatsource]["Control"] \
-                    = hw_timer_main_name
+                project_dict['HotWaterSource'][hwsource]["HeatSource"][heatsource]["Controlmin"] \
+                    = HW_min_temp
+                project_dict['HotWaterSource'][hwsource]["HeatSource"][heatsource]["Controlmax"] \
+                    = HW_max_temp
 
         elif hw_source_type in ("CombiBoiler", "PointOfUse", "HIU"):
             # Instantaneous water heating systems must be available 24 hours a day
@@ -680,7 +692,7 @@ def create_evaporative_losses(project_dict, TFA, N_occupants, evap_profile_data)
         Modifies the project_dict in-place by setting a detailed schedule for evaporative losses.
     """
     # Base evaporative loss calculation
-    evaporative_losses_fhs = -25 * N_occupants / TFA
+    evaporative_losses_fhs = -25 * N_occupants
     
     # Prepare to populate a full-year schedule of gains adjusted by the profile
     evaporative_losses_schedule = []
@@ -752,7 +764,7 @@ def create_cold_water_losses(project_dict, TFA, N_occupants, cold_water_loss_pro
         Modifies the project_dict in-place by setting a detailed schedule for cold water losses.
     """
     # Base cold water loss calculation
-    cold_water_losses_fhs = -20 * N_occupants / TFA
+    cold_water_losses_fhs = -20 * N_occupants
     
     # Prepare to populate a full-year schedule of gains adjusted by the profile
     cold_water_losses_schedule = []
@@ -906,7 +918,7 @@ def create_lighting_gains(project_dict, TFA, N_occupants):
         a factor of 0.85 is also applied to get the internal gains from lighting.
         '''
         lighting_gains_W.append((annual_halfhr_profile[frac] * kWhperday * factor[frac]) * 2 * 1000)
-    
+    project_dict['ApplianceGains']={}
     project_dict['ApplianceGains']['lighting'] = {
         "type": "lighting",
         "start_day": 0,
@@ -954,162 +966,110 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "util_unit": 1,
             "use": None,
             "standby": 0,
-            "gains_frac": 0.7,
+            "gains_frac": 1.0,
+            "prof": flatEFUSprofile
+        },
+        "Freezer": {
+            "util_unit": 1,
+            "use": None,
+            "standby": 0,
+            "gains_frac": 1.0,
             "prof": flatEFUSprofile
         },
         "Otherdevices": {
             "util_unit": 1,
             "use": None,
             "standby": 0,
-            "gains_frac": 0.7,
+            "gains_frac": 1.0,
             "prof": flat_annual_propensities['Consumer Electronics']
         },
         "Dishwasher": {
             "util_unit":N_occupants,
-             "use": 132, 
+             "use": 132,         #HES 2012 final report table 22
              "standard_use": 280, #EU standard
              "standby": 0.75,
-             "gains_frac": 0.7,
+             "gains_frac": 0.3,
              "prof": flat_annual_propensities['Cleaning Dishwasher'],
              "dur": 1.5,
              "dur_devation": 0,
         },
         "Clothes_washing": {
             "util_unit":N_occupants, 
-            "use": 174,
+            "use": 174,         #HES 2012 final report table 22
             "standard_use": 220, #EU standard
+            "standard_load_kg": 5,
             "standby": 0.75,
-            "gains_frac": 0.7,
+            "gains_frac": 0.3,
             "prof": flat_annual_propensities['Cleaning Washing machine Prop'],
             "dur": 2.5,
             "dur_devation": 0,
         },
         "Clothes_drying": {
             "util_unit":N_occupants,
-            "use": 145,
+            "use": 145,         #HES 2012 final report table 22
             "standard_use": 160,  #EU standard
+            "standard_load_kg": 5,
             "standby": 0.50,
             "gains_frac": 0.7,
             "prof": flat_annual_propensities['Cleaning Tumble dryer'],
             "dur": 0.75,
             "dur_devation": 0,
         },
-        "Electric_Oven": {
+        "Oven": {
             "util_unit":N_occupants,
-            "use": 300,
+            "use": 178,         #analysis of HES - see folder
             "standby": 0.50,
-            "gains_frac": 0.7,
+            "gains_frac": 0.5,
             "prof": flat_annual_propensities['Cooking Electric Oven'],
             "dur": 0.5,
             "dur_devation": 0.7,
         },
-        "Gas_Oven": {
+        "Hobs": {
             "util_unit":N_occupants,
-            "use": 300,
+            "use": 235,         #analysis of HES - see folder
             "standby": 0.50,
-            "gains_frac": 0.7,
-            "prof": flat_annual_propensities['Cooking Electric Oven'],
-            "dur": 0.5,
-            "dur_devation": 0.7,
-        },
-        "Electric_Cooker": {
-            "util_unit":N_occupants,
-            "use": 300,
-            "standby": 0.50,
-            "gains_frac": 0.7,
-            "prof": flat_annual_propensities['Cooking Gas Cooker'],
-            "dur": 0.1,
-            "dur_devation": 0.3,
-        },
-        "Gas_Cooker": {
-            "util_unit":N_occupants,
-            "use": 300,
-            "standby": 0.50,
-            "gains_frac": 0.7,
+            "gains_frac": 0.5,
             "prof": flat_annual_propensities['Cooking Gas Cooker'],
             "dur": 0.1,
             "dur_devation": 0.7,
         },
         "Microwave": {
             "util_unit":N_occupants,
-            "use": 700,
+            "use": 315,         #analysis of HES - see folder
             "standby": 0.50,
-            "gains_frac": 0.7,
+            "gains_frac": 1.,
             "prof": flat_annual_propensities['Cooking Microwave'],
             "dur": 0.05,
             "dur_devation": 0.3,
         },
         "Kettle": {
             "util_unit":N_occupants,
-            "use": 700,
+            "use": 921,         #analysis of HES - see folder
             "standby": 0.50,
-            "gains_frac": 0.7,
+            "gains_frac": 1.,
             "prof": flat_annual_propensities['Cooking Kettle'],
             "dur": 0.05,
             "dur_devation": 0.3,
         },
-        
     }
     
     
-    defaults  = { 
-        "Otherdevices": {
-            "kWh_per_annum": 100 + 200 * N_occupants
-        },
-        "Dishwasher":{
-            "kWh_per_100cycle" : 92.0
-        },
-        "Clothes_washing":{
-            "kWh_per_100cycle" : 79.0
-        },
-        "Clothes_drying":{
-            "kWh_per_100cycle" : 213.0
-        },
-        "Fridge":{
-            "kWh_per_annum" : 223.0
-        },
-        "Gas_Oven":{
-            "kWh_per_cycle": 1.1
-        },
-        "Kettle":{
-            "kWh_per_cycle": 0.075
-        },
-        "Microwave":{
-            "kWh_per_cycle": 0.045
-        },
-        "Gas_Cooker":{
-            "kWh_per_cycle": 1.
-        }
-    }
+    #add any missing required appliances to the assessment,
+    #get default demand figures for any unknown appliances
+    appliance_cooking_defaults(project_dict, N_occupants, TFA)
     
-    if "Appliances" not in project_dict.keys():
-        project_dict.update({"Appliances": defaults})
-    else:
-        for appliancename in defaults:
-            if appliancename not in project_dict["Appliances"].keys():
-                project_dict["Appliances"].update({appliancename:defaults[appliancename]})
-    
-    #add any missing required appliances to the assessment
     demand_scheds = {}
     #loop through appliances in the assessment.
     for appliancename in project_dict["Appliances"]:
         #if it needs to be modelled per use
-        if isinstance(appliancemap[appliancename]["use"], int):
+        if isinstance(appliancemap[appliancename]["use"], int) or isinstance(appliancemap[appliancename]["use"], float):
             #value on energy label is defined differently between appliance types
             #todo - translation of efficiencies should be its own function
-            if "kWh_per_cycle" in project_dict["Appliances"][appliancename]:
-                kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_cycle"]
-            elif "kWh_per_100cycle" in project_dict["Appliances"][appliancename]:
-                kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_100cycle"] /100
-            elif "kWh_per_annum" in project_dict["Appliances"][appliancename]:
-                #standard use is the number of cycles per annum dictated by EU standard for energy label
-                kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_annum"]\
-                            /project_dict["Appliances"][appliancename]["standard_use"]
-            else:
-                continue
+            kWhcycle, loadingfactor = appliance_kWhcycle_loadingfactor(project_dict, appliancename, appliancemap)
+            
             
             app = FHS_appliance(appliancemap[appliancename]["util_unit"], 
-                                        appliancemap[appliancename]["use"],
+                                        appliancemap[appliancename]["use"] * loadingfactor,
                                         kWhcycle,
                                         appliancemap[appliancename]["dur"],
                                         appliancemap[appliancename]["standby"],
@@ -1119,7 +1079,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             
             project_dict['ApplianceGains'][appliancename] = {
                 "type": appliancename,
-                "EnergySupply": energysupplyname_gas if "Gas" in appliancename else energysupplyname_electricity,
+                "EnergySupply": project_dict["Appliances"][appliancename]["Energysupply"]\
+                    if appliancename in ["Hobs", "Oven"] else energysupplyname_electricity,
                 "start_day": 0,
                 #TODO - variable timestep
                 "time_series_step": 1,
@@ -1165,8 +1126,6 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
     
     #sum schedules for use with loadshifting
     #will this work with variable timestep?
-    #todo - better approach would keep them separate and appliances sum all
-    #other (non shiftable) loads for themselves?
     sched_len = len(list(demand_scheds.values())[0])
     main_sched = [0 for x in range(sched_len)]
     for sched in demand_scheds.keys():
@@ -1175,6 +1134,138 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
     for appliancename in project_dict['ApplianceGains'].keys():
         if "loadshifting" in project_dict["ApplianceGains"][appliancename].keys():
             project_dict["Appliances"][appliancename]["loadshifting"]["demand_timeseries"] = main_sched
+
+def appliance_cooking_defaults(project_dict, N_occupants, TFA):
+    #From the cooking energy supplies, need to find the associated fuel they use
+    cookingfuels=[]
+    for energysupply in project_dict["EnergySupply"].keys():
+        fuel_type = project_dict["EnergySupply"][energysupply]["fuel"]
+        cookingfuels.append(fuel_type)
+    
+    #also check gas/elec cooker/oven  together - better to have energysupply as a dict entry?    
+    if "electricity" in cookingfuels and "mains_gas" in cookingfuels:
+        cookingdefaults = {
+            "Oven":{
+                "Energysupply": "mains elec",
+                "kWh_per_cycle": 0.8
+            },
+            "Hobs":{
+                "Energysupply": "mains gas",
+                "kWh_per_cycle": 0.8
+            }
+        }
+    elif "mains_gas" in cookingfuels:
+        cookingdefaults = {
+            "Oven":{
+                "Energysupply": "mains gas",
+                "kWh_per_cycle": 0.8
+            },
+            "Hobs":{
+                "Energysupply": "mains gas",
+                "kWh_per_cycle": 0.8
+            }
+        }
+    elif "electricity" in cookingfuels:
+        cookingdefaults = {
+            "Oven":{
+                "Energysupply": "mains elec",
+                "kWh_per_cycle": 0.8
+            },
+            "Hobs":{
+                "Energysupply": "mains elec",
+                "kWh_per_cycle": 0.8
+            }
+        }
+    else:
+        cookingdefaults = {
+            "Oven":{
+                "Energysupply": "mains elec",
+                "kWh_per_cycle": 0.8
+            },
+            "Hobs":{
+                "Energysupply": "mains elec",
+                "kWh_per_cycle": 0.8
+            }
+        }
+    additional_cookingdefaults = {
+        "Kettle":{
+            "kWh_per_cycle": 0.1
+        },
+        "Microwave":{
+            "kWh_per_cycle": 0.08
+        }
+    }
+    
+    appliancedefaults  = { 
+        "Otherdevices": {
+            "kWh_per_annum": 30.0  * (N_occupants * TFA) ** 0.49
+        },
+        "Dishwasher":{
+            "kWh_per_100cycle" : 92.0
+        },
+        "Clothes_washing":{
+            "kWh_per_100cycle" : 79.0,
+            "kg_load": 7.0
+        },
+        "Clothes_drying":{
+            "kWh_per_100cycle" : 213.0,
+            "kg_load": 7.0
+        },
+        "Fridge":{
+            "kWh_per_annum" : 223.0
+        },
+        "Freezer":{
+            "kWh_per_annum" : 209.0
+        }
+    }
+    
+    if "Appliances" not in project_dict.keys():
+        project_dict.update({"Appliances": appliancedefaults})
+        project_dict["Appliances"].update(cookingdefaults)
+        project_dict["Appliances"].update(additional_cookingdefaults)
+    else:
+        for appliancename in appliancedefaults:
+            if appliancename not in project_dict["Appliances"].keys()\
+                or project_dict["Appliances"][appliancename] == "Default":
+                project_dict["Appliances"].update({appliancename:appliancedefaults[appliancename]})
+            elif project_dict["Appliances"][appliancename] == "Not Installed":
+                project_dict["Appliances"].pop(appliancename)
+        if not any(cookdefault in project_dict["Appliances"]\
+            for cookdefault in cookingdefaults):
+            #neither cooker or oven specified, add cooker as minimum requirement
+            project_dict["Appliances"].update(cookingdefaults["Hobs"])
+        cookingdefaults.update(additional_cookingdefaults)
+        for cookingname in cookingdefaults:
+            if cookingname not in project_dict["Appliances"].keys()\
+                or project_dict["Appliances"][cookingname] == "Default":
+                project_dict["Appliances"].update({cookingname:cookingdefaults[cookingname]})
+            elif project_dict["Appliances"][cookingname] == "Not Installed":
+                project_dict["Appliances"].pop(cookingname)
+    return appliancedefaults, cookingdefaults
+
+def appliance_kWhcycle_loadingfactor(project_dict, appliancename, appliancemap):
+    #value on energy label is defined differently between appliance types,
+    #convert any different input types to simple kWh per cycle
+    
+    if "kWh_per_cycle" in project_dict["Appliances"][appliancename]:
+        kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_cycle"]
+    elif "kWh_per_100cycle" in project_dict["Appliances"][appliancename]:
+        kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_100cycle"] /100
+    elif "kWh_per_annum" in project_dict["Appliances"][appliancename]:
+        #standard use is the number of cycles per annum dictated by EU standard for energy label
+        kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_annum"]\
+                    /project_dict["Appliances"][appliancename]["standard_use"]
+    else:
+        kWhcycle = None
+    
+    #additionally, laundry appliances have variable load size,
+    #which affects the required number of uses to do all the occupants' laundry for the year
+    if "Clothes" in appliancename:
+        loadingfactor = appliancemap[appliancename]["standard_load_kg"] / project_dict["Appliances"][appliancename]["kg_load"]
+    else:
+        loadingfactor = 1.0
+    
+    return kWhcycle, loadingfactor
 
 
 # check whether the shower flowrate is not less than the minimum allowed    
@@ -1351,18 +1442,85 @@ def create_window_opening_schedule(project_dict):
                     else:
                         build_elements['Control_WindowOpenable'] = "_window_opening_openablealways"                                       
 
+
 def create_MEV_pattern(proj_dict):
-    proj_dict['Control']['Intermittent_MEV'] = {
-        "type": "SetpointTimeControl",
-        "start_day": 0,
-        "time_series_step": 0.5,
-        "schedule": {
-            "main": [{"value": 0.125, "repeat": 17520}]
+    #intermittent extract fans are assumed to turn on whenever cooking, bath or shower events occur
+    
+    intermittent_mev = {}
+    for vent in proj_dict['InfiltrationVentilation']['MechanicalVentilation'].keys():
+        if proj_dict['InfiltrationVentilation']['MechanicalVentilation'][vent]['vent_type'] == "Intermittent MEV":
+            intermittent_mev[vent] = [0 for x in range(math.ceil((simtime_end - simtime_start) / simtime_step))]
+    
+    mevnames = list(intermittent_mev.keys())
+    if mevnames == []:
+        return
+    
+    class _cycle_mev:
+        #if there are multiple extract fans they are cycled sequentially
+        #in order that they all be used an approximately equal amount,
+        #so a different extract fan could be activated by the same shower,
+        #and likewise the same extract fan could be activated by cooking as by a shower
+        def __init__(self, mevnames):
+            self.mevnames = mevnames
+            self.cycle_count = 0
+        def getmev(self):
+            res = self.mevnames[self.cycle_count]
+            self.cycle_count  = (self.cycle_count  + 1) % len(self.mevnames)
+            return res
+    
+    cycle_mev = _cycle_mev(mevnames)
+    
+    for HW_enduse in ["Shower", "Bath"]:
+        for eventtype in proj_dict["Events"][HW_enduse]:
+            for event in proj_dict["Events"][HW_enduse][eventtype]:
+                mevname = cycle_mev.getmev()
+                idx = math.floor(event["start"] / simtime_step)
+                tsfrac = event["duration"] / (units.minutes_per_hour * simtime_step)
+                #add fraction of the timestep for which appliance is turned on
+                #to the fraction of the timestep for which the fan is turned on,
+                #and cap that fraction at 1.
+                integralx = 0.0
+                startoffset = event["start"] / simtime_step - idx
+                while integralx < tsfrac:
+                    segment = min(math.ceil(startoffset) - startoffset, tsfrac - integralx)
+                    _idx = (idx + math.floor(startoffset + integralx)) % len(intermittent_mev[mevname])
+                    intermittent_mev[mevname][_idx] = min(intermittent_mev[mevname][_idx] + segment, 1)
+                    integralx += segment
+    
+    #these names are the same as those already defined in create_appliance_gains
+    #TODO - define them at top level of wrapper
+    #kettles and microwaves are assumed not to activate the extract fan
+    for cook_enduse in ["Gas_Cooker","Gas_Oven", "Electric_Cooker", "Electric_Oven"]:
+        if cook_enduse in proj_dict["ApplianceGains"].keys():
+            for event in proj_dict["ApplianceGains"][cook_enduse]["Events"]:
+                mevname = cycle_mev.getmev()
+                idx = math.floor(event["start"] / simtime_step)
+                #appliance/cooking event durations are in hours, not minutes
+                tsfrac = event["duration"] / simtime_step
+                #add fraction of the timestep for which appliance is turned on
+                #to the fraction of the timestep for which the fan is turned on,
+                #and cap that fraction at 1.
+                integralx = 0.0
+                startoffset = event["start"] / simtime_step - idx
+                while integralx < tsfrac:
+                    segment = min(math.ceil(startoffset) - startoffset, tsfrac - integralx)
+                    _idx = (idx + math.floor(startoffset + integralx)) % len(intermittent_mev[mevname])
+                    intermittent_mev[mevname][_idx] = min(intermittent_mev[mevname][_idx] + segment, 1)
+                    integralx += segment
+    
+    for vent in intermittent_mev.keys():
+        controlname = "_intermittent_MEV_control: " + str(vent)
+        proj_dict['InfiltrationVentilation']['MechanicalVentilation'][vent]['Control'] = controlname
+        proj_dict['Control'][controlname] = {
+            "type": "SetpointTimeControl",
+            "start_day": 0,
+            "time_series_step": simtime_step,
+            "schedule": {
+                "main": intermittent_mev[vent]
+            }
         }
-    }
-    for mech_vents_name, mech_vents_data in proj_dict['InfiltrationVentilation']['MechanicalVentilation'].items():
-        if mech_vents_data["vent_type"] == 'Intermittent MEV':
-            mech_vents_data['Control'] = 'Intermittent_MEV'
+
+
 
 def calc_SFP_mech_vent(project_dict):
     if project_dict['InfiltrationVentilation'].get('MechanicalVentilation') is not None:
