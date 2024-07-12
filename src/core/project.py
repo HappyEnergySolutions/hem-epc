@@ -402,6 +402,8 @@ class Project:
                     self.__external_conditions,
                     )
             elif building_element_type == 'BuildingElementTransparent':
+                data['treatment']['state']=0
+                data['treatment']['time'] = self.__simtime.current_hour()
                 building_element = BuildingElementTransparent(
                     data['pitch'],
                     data['r_c'],
@@ -2021,7 +2023,7 @@ class Project:
                 internal_gains_ductwork_per_m3,
                 internal_gains_buffer_tank,
                 )
-            gains_solar_zone[z_name] = zone.gains_solar()
+            gains_solar_zone[z_name] = zone.gains_solar(self.__simtime.current_hour(),solar_angle)
 
             # Get heating and cooling characteristics for the current zone
             h_name_list_sorted_zone[z_name], c_name_list_sorted_zone[z_name], \
@@ -2035,9 +2037,7 @@ class Project:
                 ach_cooling_zone[z_name], ach_to_trigger_heating_zone[z_name] \
                 = zone.space_heat_cool_demand(
                     delta_t_h,
-                    self.__simtime.current_hour(),
                     temp_ext_air,
-                    solar_angle,
                     gains_internal_zone[z_name],
                     gains_solar_zone[z_name],
                     frac_convective_heat_zone_system[z_name][h_name_list_sorted_zone[z_name][0]],
@@ -2077,9 +2077,7 @@ class Project:
                 space_heat_demand_zone[z_name], space_cool_demand_zone[z_name], _, _ \
                     = zone.space_heat_cool_demand(
                         delta_t_h,
-                        self.__simtime.current_hour(),
                         temp_ext_air,
-                        solar_angle,
                         gains_internal_zone[z_name],
                         gains_solar_zone[z_name],
                         frac_convective_heat_zone_system[z_name][h_name_list_sorted_zone[z_name][0]],
@@ -2159,9 +2157,7 @@ class Project:
                         ach_cooling_zone[z_name], _ \
                         = zone.space_heat_cool_demand(
                             delta_t_h,
-                            self.__simtime.current_hour(),
                             temp_ext_air,
-                            solar_angle,
                             gains_internal_zone[z_name],
                             gains_solar_zone[z_name],
                             frac_convective_heat,
@@ -2340,9 +2336,7 @@ class Project:
             # Calculate unmet demand
             self.__unmet_demand(
                 delta_t_h,
-                self.__simtime.current_hour(),
                 temp_ext_air,
-                solar_angle,
                 z_name,
                 zone,
                 gains_internal_zone[z_name],
@@ -2427,9 +2421,7 @@ class Project:
     def __unmet_demand(
             self,
             delta_t_h,
-            current_hour,
             temp_ext_air,
-            solar_angle,
             z_name,
             zone,
             gains_internal,
@@ -2519,9 +2511,7 @@ class Project:
 
                 space_heat_demand_req, space_cool_demand_req, _, _ = zone.space_heat_cool_demand(
                     delta_t_h, 
-                    self.__simtime.current_hour(),
                     temp_ext_air, 
-                    solar_angle,
                     gains_internal, 
                     gains_solar, 
                     frac_convective_heat, 

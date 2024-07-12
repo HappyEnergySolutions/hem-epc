@@ -193,9 +193,7 @@ class Zone:
             space_heat_demand, space_cool_demand, _, _ = self.space_heat_cool_demand(
                 delta_t_h,
                 temp_ext_air_init,
-                0, # Current hour
                 temp_ext_air_init,
-                0.0, # Solar angle
                 0.0, # Solar gains
                 frac_convective,
                 frac_convective,
@@ -214,10 +212,8 @@ class Zone:
 
             temps_updated, _ = self.__calc_temperatures(
                 delta_t,
-                0, # Current hour
                 self.__temp_prev,
                 temp_ext_air_init,
-                0.0, # Solar angle
                 0.0, # Internal gains
                 0.0, # Solar gains
                 gains_heat_cool,
@@ -237,14 +233,60 @@ class Zone:
     def volume(self) -> cython.double:
         return self.__volume
 
-    def gains_solar(self) -> cython.double:
+    def gains_solar(self, current_hour, solar_angle) -> cython.double:
         """sum solar gains for all elements in the zone
         only transparent elements will have solar gains > 0 """
-
+        hour_of_day = math.floor(current_hour % units.hours_per_day) # Current time in integer hours
         solar_gains: cython.double = 0
         eli: object
         for eli in self.__building_elements:
             solar_gains += eli.solar_gains()
+            
+            # Operation and control logic for window treaments (windows, blinds, etc.)
+            # as per Annex G and Tables B.23 and B.24 in BS EN ISO 52016-1:2017.
+            # 'Manual' modes for curtains/shutters also requires occupancy driver, however
+            # only time and solar based controls for now.
+            # 'trans_red' specific to selected treatment as per BS EN 13125:2001.
+            if eli._treatment is not None:               
+                if eli._treatment['type'] == "curtains":
+                    waking_hour = 8
+                    if eli._treatment['controls'] <= 1 and hour_of_day >= waking_hour and abs(solar_angle) < 90.\
+                        and eli._treatment['state'] == 1: # Manual controls - open after sunrise, if occupied, but not during sleeping hours
+                        eli._treatment['state'] = 0 # Open 
+                    elif eli._treatment['controls'] >= 2 and abs(solar_angle) < 90. and eli._treatment['state'] == 1: # Open at sunrise in auto modes
+                        eli._treatment['state'] = 0 # Open                 
+                    elif eli._treatment['state'] == 1: # Remain closed
+                        eli.h_pli[0] = eli.h_pli[1]
+                        solar_gains -= eli.solar_gains() * eli._treatment['trans_red']
+                    elif abs(solar_angle) >= 90. and hour_of_day > waking_hour and eli._treatment['state'] == 0: # Closed at sunset in all control scenarios
+                        eli.h_pli[0] = eli.h_pli[1]
+                        solar_gains -= eli.solar_gains() * eli._treatment['trans_red']
+                        eli._treatment['state'] = 1 # Closed
+                        
+                elif eli._treatment['type'] == "blinds":
+                    if eli._treatment['controls'] <= 1 and eli.surf_irrad() > 300. and eli._treatment['state'] == 0: # Closed above 300W/m2 in manual modes
+                        eli.h_pli[0] = eli.h_pli[1]
+                        solar_gains -= eli.solar_gains() * eli._treatment['trans_red']
+                        eli._treatment['state'] = 1 # Closed
+                        eli._treatment['time'] = current_hour
+                    elif eli._treatment['controls'] >= 2 and eli.surf_irrad() > 200. and eli._treatment['state'] == 0: # Closed above 200W/m2 in auto mode
+                        eli.h_pli[0] = eli.h_pli[1]
+                        solar_gains -= eli.solar_gains() * eli._treatment['trans_red']
+                        eli._treatment['state'] = 1 # Closed
+                        eli._treatment['time'] = current_hour
+                    elif eli._treatment['controls'] <= 1 and eli.surf_irrad() < 200. and eli._treatment['state'] == 1: # Open below 200W/m2 in manual modes
+                        eli._treatment['state'] = 0 # Open
+                    elif eli._treatment['controls'] >= 2 and eli.surf_irrad() < 200. and eli._treatment['state'] == 1\
+                        and current_hour - eli._treatment['time'] >= 2: # Open below 200W/m2 if closed for more than 2 hours in auto modes
+                        eli._treatment['state'] = 0 # Open                      
+                    elif eli._treatment['state'] == 1: # Remain closed
+                        eli.h_pli[0] = eli.h_pli[1]
+                        solar_gains -= eli.solar_gains() * eli._treatment['trans_red']
+                        
+                else:
+                    sys.exit(
+                        "ERROR: Unknown window treatment type"
+                        )
 
         return solar_gains
 
@@ -256,10 +298,8 @@ class Zone:
 
     def __calc_temperatures(self,
             delta_t: cython.double,
-            current_hour: cython.double,
             temp_prev: cython.double[:],
             temp_ext_air: cython.double,
-            solar_angle: cython.double,
             gains_internal: cython.double,
             gains_solar: cython.double,
             gains_heat_cool: cython.double,
@@ -326,8 +366,6 @@ class Zone:
         #      the standard.
         sum_area_frac: cython.double = 1.0
 
-        hour_of_day = math.floor(current_hour % units.hours_per_day) # Current time in integer hours
-
         # Node heat balances - loop through building elements and their nodes:
         # - Construct row of matrix_a for each node energy balance eqn
         # - Calculate RHS of node energy balance eqn and add to vector_b
@@ -347,52 +385,7 @@ class Zone:
             idx = self.__element_positions[eli][0]
             # Position of first (external) node within element is zero
             i = 0
-
-            # Operation and control logic for window treaments (windows, blinds, etc.)
-            # as per Annex G and Tables B.23 and B.24 in BS EN ISO 52016-1:2017.
-            # 'Manual' modes for curtains/shutters also requires occupancy driver, however
-            # only time and solar based controls for now.
-            # 'trans_red' specific to selected treatment as per BS EN 13125:2001.
-            if eli._treatment is not None:               
-                if eli._treatment['type'] == "curtains":
-                    #print("hour solar angle", hour_of_day, solar_angle)
-                    if eli._treatment['controls'] <= 1 and hour_of_day >= 8 and hour_of_day <= 12 and eli._treatment['state'] == 1: # Open on waking in manual modes
-                        eli._treatment['state'] = 0 # Open 
-                    elif eli._treatment['controls'] >= 2 and abs(solar_angle) < 90. and eli._treatment['state'] == 1: # Open at sunrise in auto modes
-                        eli._treatment['state'] = 0 # Open                 
-                    elif eli._treatment['state'] == 1: # Remain closed
-                        eli.h_pli[0] = eli.h_pli[1]
-                        gains_solar -= eli.solar_gains() * eli._treatment['trans_red']
-                    elif abs(solar_angle) >= 90. and hour_of_day > 12 and eli._treatment['state'] == 0: # Closed at sunset in all control scenarios
-                        eli.h_pli[0] = eli.h_pli[1]
-                        gains_solar -= eli.solar_gains() * eli._treatment['trans_red']
-                        eli._treatment['state'] = 1 # Closed
-                        
-                elif eli._treatment['type'] == "blinds":
-                    if eli._treatment['controls'] <= 1 and eli.surf_irrad() > 300. and eli._treatment['state'] == 0: # Closed above 300W/m2 in manual modes
-                        eli.h_pli[0] = eli.h_pli[1]
-                        gains_solar -= eli.solar_gains() * eli._treatment['trans_red']
-                        eli._treatment['state'] = 1 # Closed
-                        eli._treatment['time'] = current_hour
-                    elif eli._treatment['controls'] >= 2 and eli.surf_irrad() > 200. and eli._treatment['state'] == 0: # Closed abobe 200W/m2 in auto mode
-                        eli.h_pli[0] = eli.h_pli[1]
-                        gains_solar -= eli.solar_gains() * eli._treatment['trans_red']
-                        eli._treatment['state'] = 1 # Closed
-                        eli._treatment['time'] = current_hour
-                    elif eli._treatment['controls'] <= 1 and eli.surf_irrad() < 200. and eli._treatment['state'] == 1: # Open below 200W/m2 in manual modes
-                        eli._treatment['state'] = 0 # Open
-                    # Open below 200W/m2 if open for more than 2 hours in auto modes
-                    elif eli._treatment['controls'] >= 2 and eli.surf_irrad() < 200. and eli._treatment['state'] == 1 and current_hour - eli._treatment['time'] >= 2: 
-                        eli._treatment['state'] = 0 # Open                      
-                    elif eli._treatment['state'] == 1: # Remain closed
-                        eli.h_pli[0] = eli.h_pli[1]
-                        gains_solar -= eli.solar_gains() * eli._treatment['trans_red']
-                        
-                else:
-                    sys.exit(
-                        "ERROR: Unknown window treatment type"
-                        )
-
+            
             # Coeff for temperature of this node
             matrix_a[idx][idx] = (eli.k_pli[i] / delta_t) + eli.h_ce() + eli.h_re() + eli.h_pli[i]
             # Coeff for temperature of next node
@@ -895,9 +888,7 @@ class Zone:
     def __calc_cooling_potential_from_ventilation(
             self,
             delta_t,
-            current_hour,
             temp_ext_air,
-            solar_angle,
             gains_internal,
             gains_solar,
             gains_heat_cool,
@@ -918,10 +909,8 @@ class Zone:
             #Calculate node and internal air temperatures with maximum additional ventilation
             temp_vector_vent_max, _ = self.__calc_temperatures(
                 delta_t,
-                current_hour,
                 self.__temp_prev,
                 temp_ext_air,
-                solar_angle,
                 gains_internal,
                 gains_solar,
                 gains_heat_cool,
@@ -965,10 +954,8 @@ class Zone:
                 # Calculate node and internal air temperatures with heating/cooling gains of zero
                 temp_vector_no_heat_cool_vent_extra, _ = self.__calc_temperatures(
                     delta_t,
-                    current_hour,
                     self.__temp_prev,
                     temp_ext_air,
-                    solar_angle,
                     gains_internal,
                     gains_solar,
                     gains_heat_cool,
@@ -1025,9 +1012,7 @@ class Zone:
     def space_heat_cool_demand(
             self,
             delta_t_h: cython.double,
-            current_hour: cython.double,
             temp_ext_air: cython.double,
-            solar_angle: cython.double,
             gains_internal: cython.double,
             gains_solar: cython.double,
             frac_convective_heat: cython.double,
@@ -1089,10 +1074,8 @@ class Zone:
         temp_vector_no_heat_cool: cython.double[:]
         temp_vector_no_heat_cool, _ = self.__calc_temperatures(
             delta_t,
-            current_hour,
             self.__temp_prev,
             temp_ext_air,
-            solar_angle,
             gains_internal,
             gains_solar,
             gains_heat_cool,
@@ -1109,9 +1092,7 @@ class Zone:
         temp_operative_free, ach_cooling, ach_to_trigger_heating \
             = self.__calc_cooling_potential_from_ventilation(
                 delta_t,
-                current_hour,
                 temp_ext_air,
-                solar_angle,
                 gains_internal,
                 gains_solar,
                 gains_heat_cool,
@@ -1158,10 +1139,8 @@ class Zone:
             / gains_heat_cool_upper
         temp_vector_upper_heat_cool, _ = self.__calc_temperatures(
             delta_t,
-            current_hour,
             self.__temp_prev,
             temp_ext_air,
-            solar_angle,
             gains_internal,
             gains_solar,
             gains_heat_cool_upper,
@@ -1221,12 +1200,10 @@ class Zone:
         # Save as "previous" temperatures for next timestep
         self.__temp_prev, heat_balance_dict = self.__calc_temperatures(
             delta_t,
-            current_hour,
             self.__temp_prev,
             temp_ext_air,
             solar_angle,
             gains_internal,
-            gains_solar,
             gains_heat_cool,
             frac_convective,
             ach,
