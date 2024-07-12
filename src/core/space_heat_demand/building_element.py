@@ -865,7 +865,7 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
         # only time and solar based controls for now.
         # 'trans_red' specific to selected treatment as per BS EN 13125:2001.
         if self._treatment is not None:
-            current_hour = self._simtime.current_hour()
+            current_hour = self._simtime.current_hour() % 24
             solar_angle = self._external_conditions.solar_angle_of_incidence(0,0)
             if self._treatment['type'] == "curtains":
                 hour_of_day = floor(current_hour % units.hours_per_day) # Current time in integer hours
