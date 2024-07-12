@@ -402,8 +402,6 @@ class Project:
                     self.__external_conditions,
                     )
             elif building_element_type == 'BuildingElementTransparent':
-                data['treatment']['state']=0
-                data['treatment']['time'] = self.__simtime.current_hour()
                 building_element = BuildingElementTransparent(
                     data['pitch'],
                     data['r_c'],
@@ -414,8 +412,9 @@ class Project:
                     data['height'],
                     data['width'],
                     data['shading'],
-                    data['treatment'],
+                    data['treatment'] if 'treatment' in data.keys() else None,
                     self.__external_conditions,
+                    self.__simtime
                     )
             elif building_element_type == 'BuildingElementGround':
                 if data['floor_type'] == 'Slab_no_edge_insulation':
@@ -1955,7 +1954,6 @@ class Project:
         gains_internal_dhw -- internal gains from hot water system for this timestep, in W
         """
         temp_ext_air = self.__external_conditions.air_temp()
-        solar_angle = self.__external_conditions.solar_angle_of_incidence(0,0)
         temp_int_air = self.temp_internal_air()
         # Calculate timestep in seconds
         delta_t = delta_t_h * units.seconds_per_hour
@@ -2023,7 +2021,7 @@ class Project:
                 internal_gains_ductwork_per_m3,
                 internal_gains_buffer_tank,
                 )
-            gains_solar_zone[z_name] = zone.gains_solar(self.__simtime.current_hour(),solar_angle)
+            gains_solar_zone[z_name] = zone.gains_solar()
 
             # Get heating and cooling characteristics for the current zone
             h_name_list_sorted_zone[z_name], c_name_list_sorted_zone[z_name], \
@@ -2372,9 +2370,7 @@ class Project:
             # Calculate final temperatures achieved
             heat_balance_dict[z_name] = zone.update_temperatures(
                 delta_t,
-                self.__simtime.current_hour(),
                 temp_ext_air,
-                solar_angle,
                 gains_internal_zone[z_name],
                 gains_solar_zone[z_name],
                 gains_heat_cool,

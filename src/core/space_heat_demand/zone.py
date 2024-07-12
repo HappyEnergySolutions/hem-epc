@@ -233,60 +233,13 @@ class Zone:
     def volume(self) -> cython.double:
         return self.__volume
 
-    def gains_solar(self, current_hour, solar_angle) -> cython.double:
+    def gains_solar(self) -> cython.double:
         """sum solar gains for all elements in the zone
         only transparent elements will have solar gains > 0 """
-        hour_of_day = math.floor(current_hour % units.hours_per_day) # Current time in integer hours
         solar_gains: cython.double = 0
         eli: object
         for eli in self.__building_elements:
             solar_gains += eli.solar_gains()
-            
-            # Operation and control logic for window treaments (windows, blinds, etc.)
-            # as per Annex G and Tables B.23 and B.24 in BS EN ISO 52016-1:2017.
-            # 'Manual' modes for curtains/shutters also requires occupancy driver, however
-            # only time and solar based controls for now.
-            # 'trans_red' specific to selected treatment as per BS EN 13125:2001.
-            if eli._treatment is not None:               
-                if eli._treatment['type'] == "curtains":
-                    waking_hour = 8
-                    if eli._treatment['controls'] <= 1 and hour_of_day >= waking_hour and abs(solar_angle) < 90.\
-                        and eli._treatment['state'] == 1: # Manual controls - open after sunrise, if occupied, but not during sleeping hours
-                        eli._treatment['state'] = 0 # Open 
-                    elif eli._treatment['controls'] >= 2 and abs(solar_angle) < 90. and eli._treatment['state'] == 1: # Open at sunrise in auto modes
-                        eli._treatment['state'] = 0 # Open                 
-                    elif eli._treatment['state'] == 1: # Remain closed
-                        eli.h_pli[0] = eli.h_pli[1]
-                        solar_gains -= eli.solar_gains() * eli._treatment['trans_red']
-                    elif abs(solar_angle) >= 90. and hour_of_day > waking_hour and eli._treatment['state'] == 0: # Closed at sunset in all control scenarios
-                        eli.h_pli[0] = eli.h_pli[1]
-                        solar_gains -= eli.solar_gains() * eli._treatment['trans_red']
-                        eli._treatment['state'] = 1 # Closed
-                        
-                elif eli._treatment['type'] == "blinds":
-                    if eli._treatment['controls'] <= 1 and eli.surf_irrad() > 300. and eli._treatment['state'] == 0: # Closed above 300W/m2 in manual modes
-                        eli.h_pli[0] = eli.h_pli[1]
-                        solar_gains -= eli.solar_gains() * eli._treatment['trans_red']
-                        eli._treatment['state'] = 1 # Closed
-                        eli._treatment['time'] = current_hour
-                    elif eli._treatment['controls'] >= 2 and eli.surf_irrad() > 200. and eli._treatment['state'] == 0: # Closed above 200W/m2 in auto mode
-                        eli.h_pli[0] = eli.h_pli[1]
-                        solar_gains -= eli.solar_gains() * eli._treatment['trans_red']
-                        eli._treatment['state'] = 1 # Closed
-                        eli._treatment['time'] = current_hour
-                    elif eli._treatment['controls'] <= 1 and eli.surf_irrad() < 200. and eli._treatment['state'] == 1: # Open below 200W/m2 in manual modes
-                        eli._treatment['state'] = 0 # Open
-                    elif eli._treatment['controls'] >= 2 and eli.surf_irrad() < 200. and eli._treatment['state'] == 1\
-                        and current_hour - eli._treatment['time'] >= 2: # Open below 200W/m2 if closed for more than 2 hours in auto modes
-                        eli._treatment['state'] = 0 # Open                      
-                    elif eli._treatment['state'] == 1: # Remain closed
-                        eli.h_pli[0] = eli.h_pli[1]
-                        solar_gains -= eli.solar_gains() * eli._treatment['trans_red']
-                        
-                else:
-                    sys.exit(
-                        "ERROR: Unknown window treatment type"
-                        )
 
         return solar_gains
 
@@ -1173,9 +1126,7 @@ class Zone:
 
     def update_temperatures(self,
             delta_t: cython.double,
-            current_hour: cython.double,
             temp_ext_air: cython.double,
-            solar_angle: cython.double,
             gains_internal: cython.double,
             gains_solar: cython.double,
             gains_heat_cool: cython.double,
@@ -1202,8 +1153,8 @@ class Zone:
             delta_t,
             self.__temp_prev,
             temp_ext_air,
-            solar_angle,
             gains_internal,
+            gains_solar,
             gains_heat_cool,
             frac_convective,
             ach,

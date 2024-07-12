@@ -12,7 +12,7 @@ method described in BS EN ISO 52016-1:2017, section 6.5.6.
 
 # Standard library imports
 import sys
-from math import cos, sin, pi, radians, exp, log
+from math import cos, sin, pi, radians, exp, log, floor
 from enum import Enum, auto
 
 # Local imports
@@ -763,7 +763,7 @@ class HeatTransferOtherSideOutside(HeatTransferOtherSide):
         super().__init__(f_sky=f_sky)
 
 class SolarRadiationInteraction:
-    def __init__(self, pitch, orientation, shading, treatment, base_height, projected_height, width, a_sol):
+    def __init__(self, pitch, orientation, shading, base_height, projected_height, width, a_sol):
         """
         a_sol -- solar absorption coefficient at the external surface (dimensionless)
                  according to BS EN ISO 52016-1:2017, section 6.5.7.3
@@ -771,7 +771,6 @@ class SolarRadiationInteraction:
         self._external_pitch = pitch
         self._orientation = orientation
         self._shading = shading
-        self._treatment = treatment
         self._base_height = base_height
         self._projected_height = projected_height
         self._width = width
@@ -811,6 +810,26 @@ class SolarRadiationInteractionAbsorbed(SolarRadiationInteraction):
                 self._external_pitch, self._orientation, False)
 
 class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
+    def __init__(self, 
+                treatment, 
+                simtime, 
+                pitch,
+                orientation,
+                shading,
+                base_height,
+                projected_height,
+                width,
+                a_sol):
+        self.treatment = treatment
+        self._simtime = simtime
+        super().__init__(pitch,
+                orientation,
+                shading,
+                base_height,
+                projected_height,
+                width,
+                a_sol)
+        
     def convert_g_value(self):
         """return g_value corrected for angle of solar radiation"""
 
@@ -840,6 +859,54 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
         f_sh_dir, f_sh_dif = self.shading_factors_direct_diffuse()
         solar_gains = g_value * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir) \
                     * self.area * (1 - self._frame_area_fraction)
+        # Operation and control logic for window treaments (windows, blinds, etc.)
+        # as per Annex G and Tables B.23 and B.24 in BS EN ISO 52016-1:2017.
+        # 'Manual' modes for curtains/shutters also requires occupancy driver, however
+        # only time and solar based controls for now.
+        # 'trans_red' specific to selected treatment as per BS EN 13125:2001.
+        if self._treatment is not None:
+            current_hour = self._simtime.current_hour()
+            solar_angle = self._external_conditions.solar_angle_of_incidence(0,0)
+            if self._treatment['type'] == "curtains":
+                hour_of_day = floor(current_hour % units.hours_per_day) # Current time in integer hours
+                waking_hour = 8
+                if self._treatment['controls'] <= 1 and hour_of_day >= waking_hour and abs(solar_angle) < 90.\
+                    and self._treatment['state'] == 1: # Manual controls - open after sunrise, if occupied, but not during sleeping hours
+                    self._treatment['state'] = 0 # Open 
+                elif self._treatment['controls'] >= 2 and abs(solar_angle) < 90. and self._treatment['state'] == 1: # Open at sunrise in auto modes
+                    self._treatment['state'] = 0 # Open                 
+                elif self._treatment['state'] == 1: # Remain closed
+                    self.h_pli[0] = self.h_pli[1]
+                    solar_gains -= solar_gains * self._treatment['trans_red']
+                elif abs(solar_angle) >= 90. and hour_of_day > waking_hour and self._treatment['state'] == 0: # Closed at sunset in all control scenarios
+                    self.h_pli[0] = self.h_pli[1]
+                    solar_gains -= solar_gains * self._treatment['trans_red']
+                    self._treatment['state'] = 1 # Closed
+                    
+            elif self._treatment['type'] == "blinds":
+                if self._treatment['controls'] <= 1 and self.surf_irrad() > 300. and self._treatment['state'] == 0: # Closed above 300W/m2 in manual modes
+                    self.h_pli[0] = self.h_pli[1]
+                    solar_gains -= solar_gains * self._treatment['trans_red']
+                    self._treatment['state'] = 1 # Closed
+                    self._treatment['time'] = current_hour
+                elif self._treatment['controls'] >= 2 and self.surf_irrad() > 200. and self._treatment['state'] == 0: # Closed above 200W/m2 in auto mode
+                    self.h_pli[0] = self.h_pli[1]
+                    solar_gains -= solar_gains * self._treatment['trans_red']
+                    self._treatment['state'] = 1 # Closed
+                    self._treatment['time'] = current_hour
+                elif self._treatment['controls'] <= 1 and self.surf_irrad() < 200. and self._treatment['state'] == 1: # Open below 200W/m2 in manual modes
+                    self._treatment['state'] = 0 # Open
+                elif self._treatment['controls'] >= 2 and self.surf_irrad() < 200. and self._treatment['state'] == 1\
+                    and current_hour - self._treatment['time'] >= 2: # Open below 200W/m2 if closed for more than 2 hours in auto modes
+                    self._treatment['state'] = 0 # Open                      
+                elif self._treatment['state'] == 1: # Remain closed
+                    self.h_pli[0] = self.h_pli[1]
+                    solar_gains -= solar_gains * self._treatment['trans_red']
+                    
+            else:
+                sys.exit(
+                    "ERROR: Unknown window treatment type"
+                    )
 
         return solar_gains
 
@@ -976,7 +1043,7 @@ class BuildingElementOpaque(BuildingElement,HeatTransferInternalCommon,HeatTrans
         HeatTransferThrough5Nodes.__init__(self,r_c,mass_distribution_class,k_m)
         HeatTransferOtherSideOutside.__init__(self,pitch=pitch)
         # shading is None because the model ignores nearby shading on opaque elements
-        SolarRadiationInteractionAbsorbed.__init__(self,pitch=pitch,orientation=orientation,shading=None,treatment=None,base_height=base_height,projected_height=projected_height(pitch, height),width=width,a_sol=a_sol)
+        SolarRadiationInteractionAbsorbed.__init__(self,pitch=pitch,orientation=orientation,shading=None,base_height=base_height,projected_height=projected_height(pitch, height),width=width,a_sol=a_sol)
 
 
 class BuildingElementAdjacentZTC(BuildingElement,HeatTransferInternalCommon,HeatTransferThrough5Nodes,HeatTransferOtherSideConditionedSpace,SolarRadiationInteractionNotExposed): # Common, 5 nodes, Conditioned space, Not exposed
@@ -1021,7 +1088,7 @@ class BuildingElementAdjacentZTC(BuildingElement,HeatTransferInternalCommon,Heat
         HeatTransferThrough5Nodes.__init__(self,r_c,mass_distribution_class,k_m)
         HeatTransferOtherSideConditionedSpace.__init__(self)
         # Solar absorption coefficient at the external surface is zero
-        SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, shading=None, treatment=None, base_height=0, projected_height=0, width=0, a_sol=0)
+        SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, shading=None, base_height=0, projected_height=0, width=0, a_sol=0)
 
     def fabric_heat_loss(self):
         """ Return the fabric heat loss for the building element """
@@ -1081,7 +1148,7 @@ class BuildingElementAdjacentZTU_Simple(BuildingElement,HeatTransferInternalComm
         HeatTransferThrough5Nodes.__init__(self,r_c,mass_distribution_class,k_m)
         HeatTransferOtherSideUnconditionedSpace.__init__(self,r_u=r_u)
         # Solar absorption coefficient at the external surface is zero
-        SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, shading=None, treatment=None, base_height=0, projected_height=0, width=0, a_sol=0)
+        SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, treatment=None, base_height=0, projected_height=0, width=0, a_sol=0)
 
 
 
@@ -1209,7 +1276,7 @@ class BuildingElementGround(BuildingElement,HeatTransferInternalCommon,HeatTrans
         super().__init__(ext_cond, self._area, pitch)
         HeatTransferThrough3Plus2Nodes.__init__(self,r_f,r_gr,mass_distribution_class,k_gr,k_m)
         HeatTransferOtherSideGround.__init__(self,r_vi=r_vi,d_we=d_we,thermal_conductivity=thermal_conductivity,r_si=r_si,r_f=r_f,floor_type=floor_type,periodic_penetration_depth=periodic_penetration_depth,total_area=total_area,perimeter=perimeter,u_value=u_value,psi_wall_floor_junc=psi_wall_floor_junc,h_upper=h_upper,z_b=z_b,h_w=h_w,u_w=u_w,u_f_s=u_f_s,area_per_perimeter_vent=area_per_perimeter_vent,r_f_ins=r_f_ins,shield_fact_location=shield_fact_location,edge_insulation=edge_insulation,r_w_b=r_w_b)
-        SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, shading=None, treatment=None, base_height=0, projected_height=0, width=0,a_sol=0)
+        SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, shading=None, base_height=0, projected_height=0, width=0,a_sol=0)
 
 
     def fabric_heat_loss(self):
@@ -1233,6 +1300,7 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
             shading,
             treatment,
             ext_cond,
+            simtime,
             ):
         """ Construct a BuildingElementTransparent object
 
@@ -1270,21 +1338,38 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
 
         # Initialise the base BuildingElement class
         super().__init__(ext_cond, self._area, pitch)
-        if 'delta_r' in treatment.keys():
-            self.r_c_t = treatment['delta_r'] # resistance of additional window treatment
-        else:
-            self.r_c_t = 0.0
+        if treatment != None:
+            if 'delta_r' in treatment.keys():
+                self.r_c_t = treatment['delta_r'] # resistance of additional window treatment
+            else:
+                self.r_c_t = 0.0
+            treatment['state']=0
+            treatment['time'] = simtime.current_hour()
+        self._treatment = treatment
+        
         HeatTransferThrough2Nodes.__init__(self, r_c, self.r_c_t)
         HeatTransferOtherSideOutside.__init__(self, pitch=pitch)
-        SolarRadiationInteractionTransmitted.__init__(self,pitch,orientation,shading,treatment,base_height,projected_height(pitch, height),width,a_sol=0)
+        SolarRadiationInteractionTransmitted.__init__(self,
+                                                      treatment,
+                                                      simtime,
+                                                      pitch,
+                                                      orientation,
+                                                      shading,
+                                                      base_height,
+                                                      projected_height(pitch, height),
+                                                      width,
+                                                      a_sol=0)
 
     def fabric_heat_loss(self):
         """ Return the fabric heat loss for the building element """
         # Effective window U-value includes use of curtains/blinds,
         # varies dynamically as per Annex G in BS EN ISO 52016-1:2017.
-        if self._treatment['state'] == 1: #blind/curtain closed
-            r_curtains_blinds = self.r_c_t
-        else: #blin/curtain open
+        if self._treatment!=None:
+            if self._treatment['state'] == 1: #blind/curtain closed
+                r_curtains_blinds = self.r_c_t
+            else: #blind/curtain open
+                r_curtains_blinds = 0.0
+        else:
             r_curtains_blinds = 0.0
         # Add standard surface resistances to resistance of construction when calculating U-value
         U_value = 1.0 / ((self._r_c + self.r_se() + self.r_si()) + r_curtains_blinds)
