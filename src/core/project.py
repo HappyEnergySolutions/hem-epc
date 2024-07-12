@@ -36,7 +36,8 @@ from core.space_heat_demand.building_element import \
     BuildingElementOpaque, BuildingElementTransparent, BuildingElementGround, \
     BuildingElementAdjacentZTC, BuildingElementAdjacentZTU_Simple, \
     BuildingElement, HeatFlowDirection, H_CE, H_RE, \
-    R_SI_HORIZONTAL, R_SI_UPWARDS, R_SI_DOWNWARDS
+    R_SI_HORIZONTAL, R_SI_UPWARDS, R_SI_DOWNWARDS,\
+    PITCH_LIMIT_HORIZ_CEILING, PITCH_LIMIT_HORIZ_FLOOR
 from core.space_heat_demand.ventilation import \
     InfiltrationVentilation, Window, Leaks, \
     MechanicalVentilation, AirTerminalDevices, Vent, CombustionAppliances,\
@@ -57,8 +58,6 @@ temp_setpnt_heat_none = Kelvin2Celcius(0.0)
 # Set cooling setpoint to Planck temperature to ensure no cooling demand
 temp_setpnt_cool_none = Kelvin2Celcius(1.4e32)
 
-PITCH_LIMIT_HORIZ_CEILING = 60.0
-PITCH_LIMIT_HORIZ_FLOOR = 120.0
 
 def calc_HTC_HLP(proj_dict_zone):
         """ Calculate heat transfer coefficient (HTC) and heat loss parameter (HLP)
@@ -523,7 +522,7 @@ class Project:
 
             if building_element_type == 'BuildingElementOpaque':
 
-                if data['pitch'] < BuildingElementOpaque._PITCH_LIMIT_HORIZ_CEILING:
+                if data['pitch'] < PITCH_LIMIT_HORIZ_CEILING:
                     is_unheated_pitched_roof = data['is_unheated_pitched_roof']
                 else:
                     is_unheated_pitched_roof = False

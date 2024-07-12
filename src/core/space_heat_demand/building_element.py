@@ -129,21 +129,23 @@ R_SI_UPWARDS = 1.0 / (H_RI + H_CI_UPWARDS)
 R_SI_DOWNWARDS = 1.0 / (H_RI + H_CI_DOWNWARDS)
 R_SE = 1.0 / (H_CE + H_RE)
 
+PITCH_LIMIT_HORIZ_CEILING = 60.0
+PITCH_LIMIT_HORIZ_FLOOR = 120.0
+
 class HeatTransferInternal:
     # From BR 443: The values under "horizontal" apply to heat flow
     # directions +/- 30 degrees from horizontal plane.
-    _PITCH_LIMIT_HORIZ_CEILING = 60.0
-    _PITCH_LIMIT_HORIZ_FLOOR = 120.0
+
 
     def heat_flow_direction(self, temp_int_air, temp_int_surface):
         """ Determine direction of heat flow for a surface """
-        if self._pitch >= self._PITCH_LIMIT_HORIZ_CEILING \
-        and self._pitch <= self._PITCH_LIMIT_HORIZ_FLOOR:
+        if self._pitch >= PITCH_LIMIT_HORIZ_CEILING \
+        and self._pitch <= PITCH_LIMIT_HORIZ_FLOOR:
             return HeatFlowDirection.HORIZONTAL
         else:
             inwards_heat_flow = (temp_int_air < temp_int_surface)
-            is_floor = (self._pitch > self._PITCH_LIMIT_HORIZ_FLOOR)
-            is_ceiling = (self._pitch < self._PITCH_LIMIT_HORIZ_CEILING)
+            is_floor = (self._pitch > PITCH_LIMIT_HORIZ_FLOOR)
+            is_ceiling = (self._pitch < PITCH_LIMIT_HORIZ_CEILING)
             upwards_heat_flow \
                 = ( (is_floor and inwards_heat_flow)
                  or (is_ceiling and not inwards_heat_flow)
@@ -157,12 +159,12 @@ class HeatTransferInternal:
     def __r_si(cls, pitch):
         """ Return internal surface resistance, in m2 K / W """
         # TODO use is floor and is ceiling functions so determine R SI values
-        if pitch >= cls._PITCH_LIMIT_HORIZ_CEILING \
-        and pitch <= cls._PITCH_LIMIT_HORIZ_FLOOR:
+        if pitch >= PITCH_LIMIT_HORIZ_CEILING \
+        and pitch <= PITCH_LIMIT_HORIZ_FLOOR:
             return R_SI_HORIZONTAL
-        elif pitch < cls._PITCH_LIMIT_HORIZ_CEILING:
+        elif pitch < PITCH_LIMIT_HORIZ_CEILING:
             return R_SI_UPWARDS
-        elif pitch > cls._PITCH_LIMIT_HORIZ_FLOOR:
+        elif pitch > PITCH_LIMIT_HORIZ_FLOOR:
             return R_SI_DOWNWARDS
         else:
             sys.exit('Pitch class not recognised')
@@ -195,12 +197,12 @@ class HeatTransferInternal:
     def pitch_class(cls, pitch):
         """ Return whether element is horizontal upwards/downwards or vertical """
         # TODO use is floor and is ceiling functions so determine R SI values
-        if pitch >= cls._PITCH_LIMIT_HORIZ_CEILING \
-        and pitch <= cls._PITCH_LIMIT_HORIZ_FLOOR:
+        if pitch >= PITCH_LIMIT_HORIZ_CEILING \
+        and pitch <= PITCH_LIMIT_HORIZ_FLOOR:
             return HeatFlowDirection.HORIZONTAL
-        elif pitch < cls._PITCH_LIMIT_HORIZ_CEILING:
+        elif pitch < PITCH_LIMIT_HORIZ_CEILING:
             return HeatFlowDirection.UPWARDS
-        elif pitch > cls._PITCH_LIMIT_HORIZ_FLOOR:
+        elif pitch > PITCH_LIMIT_HORIZ_FLOOR:
             return HeatFlowDirection.DOWNWARDS
         else:
             sys.exit('Pitch class not recognised')
