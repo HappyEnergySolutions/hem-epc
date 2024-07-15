@@ -234,7 +234,8 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
 
 class TestHeatBattery(unittest.TestCase):
     def setUp(self):
-        self.heat_dict  = {'type': 'HeatBattery',
+        self.heat_dict  = {
+                          'type': 'HeatBattery',
                           'EnergySupply': 'mains elec',
                           'heat_battery_location': 'internal', 
                           'electricity_circ_pump': 0.06, 
