@@ -859,7 +859,7 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
         f_sh_dir, f_sh_dif = self.shading_factors_direct_diffuse()
         solar_gains = g_value * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir) \
                     * self.area * (1 - self._frame_area_fraction)
-        # Operation and control logic for window treaments (windows, blinds, etc.)
+        # Operation and control logic for window treatments (windows, blinds, etc.)
         # as per Annex G and Tables B.23 and B.24 in BS EN ISO 52016-1:2017.
         # 'Manual' modes for curtains/shutters also requires occupancy driver, however
         # only time and solar based controls for now.
@@ -869,7 +869,7 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
             solar_angle = self._external_conditions.solar_angle_of_incidence(0,0)
             if self._treatment['type'] == "curtains":
                 hour_of_day = floor(current_hour % units.hours_per_day) # Current time in integer hours
-                waking_hour = 8
+                waking_hour = self._treatment['waking_hour']
                 if self._treatment['controls'] <= 1 and hour_of_day >= waking_hour and abs(solar_angle) < 90.\
                     and self._treatment['state'] == 1: # Manual controls - open after sunrise, if occupied, but not during sleeping hours
                     self._treatment['state'] = 0 # Open 
@@ -1343,6 +1343,10 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
                 self.r_c_t = treatment['delta_r'] # resistance of additional window treatment
             else:
                 self.r_c_t = 0.0
+            if treatment['type'] == "blinds":
+                if 'waking_hour' not in treatment.keys():
+                    
+                    treatment['waking_hour'] = 8
             treatment['state']=0
             treatment['time'] = simtime.current_hour()
         self._treatment = treatment
