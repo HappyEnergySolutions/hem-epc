@@ -27,7 +27,6 @@ from wrappers.future_homes_standard.future_homes_standard_FEE import (
     apply_fhs_FEE_postprocessing, apply_fhs_FEE_preprocessing)
 from wrappers.future_homes_standard.future_homes_standard_notional import \
     apply_fhs_not_preprocessing
-from storage_heater_file import storage_heater_test_data
 
 
 class CsvWriter:
@@ -88,11 +87,7 @@ def run_project(
     output_file_summary = output_file_name_stub + 'results_summary.csv'
 
     with open(inp_filename) as json_file:
-        project_dict = json.load(json_file)
-    
-    if storage_heater_filepath != None:
-        project_dict['storage_heater_test_data'] = storage_heater_test_data(storage_heater_filepath)
-    
+        project_dict = json.load(json_file)    
         
     if external_conditions_dict is not None:
         # Note: Shading segments are an assessor input regardless, so save them
@@ -865,12 +860,6 @@ if __name__ == '__main__':
         help=('path to tariff data file in .csv format'),
         )
     parser.add_argument(
-        '--storage-heater-file',
-        action='store',
-        default=None,
-        help=('path to electric storage heater data files in .csv format'),
-        ) 
-    parser.add_argument(
         'input_file',
         nargs='+',
         help=('path(s) to file(s) containing building specifications to run'),
@@ -956,7 +945,6 @@ if __name__ == '__main__':
     epw_filename = cli_args.epw_file
     cibse_weather_filename = cli_args.CIBSE_weather_file
     tariff_data_filename = cli_args.tariff_file
-    storage_heater_filepath = cli_args.storage_heater_file
     fhs_assumptions = cli_args.future_homes_standard
     fhs_FEE_assumptions = cli_args.future_homes_standard_FEE
     fhs_notA_assumptions = cli_args.future_homes_standard_notA
@@ -979,7 +967,6 @@ if __name__ == '__main__':
     if cli_args.parallel == 0:
         print('Running '+str(len(inp_filenames))+' cases in series')
         for inpfile in inp_filenames:
-            #print(inpfile)
             run_project(
                 inpfile,
                 external_conditions_dict,
@@ -994,7 +981,6 @@ if __name__ == '__main__':
                 detailed_output_heating_cooling,
                 use_fast_solver,
                 tariff_data_filename,
-                storage_heater_filepath
                 )
     else:
         import multiprocessing as mp

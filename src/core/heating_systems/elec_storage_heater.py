@@ -63,7 +63,10 @@ class ElecStorageHeater:
         simulation_time: SimulationTime,
         control: SetpointTimeControl,
         charge_control: ToUChargeControl,
-        storage_heater_test_data : dict
+        labs_tests_400 : float,
+        labs_tests_400_fan : float,
+        labs_tests_400_mod : float,
+        temp_charge_cut_delta : float        
     ):
         """Construct an ElecStorageHeater object
 
@@ -117,7 +120,6 @@ class ElecStorageHeater:
         self.__n: float = n_wall
         self.__thermal_mass_wall = thermal_mass_wall
         self.__fan_pwr = fan_pwr
-        self.__storage_heater_test_data = storage_heater_test_data
 
         # Power for driving fan
         # TODO: Modify fan energy calculation to SFP
@@ -153,9 +155,10 @@ class ElecStorageHeater:
         # labs_test for electric storage heater reaching 300 degC
         # This represents the temperature difference between the core and the room on the first column
         # and the fraction of air flow relating to the nominal as defined above on the second column
-        self.labs_tests_400 = self.__storage_heater_test_data['labs_tests_400']
-        self.labs_tests_400_fan = self.__storage_heater_test_data['labs_tests_400_fan']
-        self.labs_tests_400_mod = self.__storage_heater_test_data['labs_tests_400_mod']
+        self.labs_tests_400 = labs_tests_400
+        self.labs_tests_400_fan = labs_tests_400_fan
+        self.labs_tests_400_mod = labs_tests_400_mod
+        self.temp_charge_cut_delta = temp_charge_cut_delta
 
         # This represents the temperature difference between the core and the room on the first column
         # and the fraction of air flow relating to the nominal as defined above on the second column
@@ -201,7 +204,7 @@ class ElecStorageHeater:
 
         returns -- temp_charge_cut (corrected)
         """
-        temp_charge_cut_delta = self.__storage_heater_test_data['temp_charge_cut_delta']
+        temp_charge_cut_delta = self.temp_charge_cut_delta
         current_month = self.__simtime.current_month()
         temp_charge_cut = self.__temp_charge_cut + temp_charge_cut_delta[current_month]
 
