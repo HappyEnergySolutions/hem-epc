@@ -191,7 +191,6 @@ class HeatBattery:
                 energy_supply_conn,
                 simulation_time,
                 ext_cond,
-                heat_battery_test_dict 
                 ):
         
         """Construct a HeatBattery object
@@ -247,12 +246,12 @@ class HeatBattery:
 
         # Charge level x losses
         # each as a proportion of the maximum as specified in inputs
-        self.labs_tests_rated_output = heat_battery_test_dict['labs_tests_rated_output']
-        self.labs_tests_rated_output_enhanced = heat_battery_test_dict['labs_tests_rated_output_enhanced']
+        self.labs_tests_rated_output = heat_battery_dict['labs_tests_rated_output']
+        self.labs_tests_rated_output_enhanced = heat_battery_dict['labs_tests_rated_output_enhanced']
         
         # Charge level x losses
         # each as a proportion of the maximum as specified in inputs
-        self.labs_tests_losses = heat_battery_test_dict['labs_tests_losses']
+        self.labs_tests_losses = heat_battery_dict['labs_tests_losses']
     
     def __create_service_connection(self, service_name):
         #Create an EnergySupplyConnection for the service name given 
