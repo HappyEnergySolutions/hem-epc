@@ -59,14 +59,6 @@
 		}
 	},
 	"Control": {
-		"hw timer": {
-			"type": "OnOffTimeControl",
-			"start_day": 0,
-			"time_series_step": 1,
-			"schedule": {
-				"main": [true, true, false, {"value": true, "repeat": 5}]
-			}
-		},
 		"space heat timer": {
 			"type": "OnOffTimeControl",
 			"start_day": 0,
@@ -82,6 +74,22 @@
 			"schedule": {
 				"main": [21.0, null, null, {"value": 21.0, "repeat": 5}]
 			}
+		},
+		"min_temp":{
+			"type": "SetpointTimeControl",
+			"start_day": 0,
+			"time_series_step": 1,
+			"schedule":{
+				"main": [{"value": 52.0, "repeat": 8}]
+			}
+		},
+		"setpoint_temp_max":{
+			"type": "SetpointTimeControl",
+			"start_day": 0,
+			"time_series_step": 1,
+			"schedule":{
+				"main": [{"value": 55.0, "repeat": 8}]
+			}
 		}
 	},
 	"HotWaterSource": {
@@ -89,14 +97,15 @@
 			"type": "StorageTank",
 			"volume": 80.0,
 			"daily_losses": 1.68,
-			"min_temp": 52.0,
-			"setpoint_temp": 55.0,
+			"init_temp": 55.0,
 			"ColdWaterSource": "mains water",
 			"HeatSource": {
 				"heat network": {
 					"type": "HeatSourceWet",
 					"name": "HeatNetwork",
 					"EnergySupply": "heat network",
+					"Controlmin": "min_temp",
+					"Controlmax": "setpoint_temp_max",
 					"ColdWaterSource": "mains water",
 					"heater_position": 0.0,
 					"thermostat_position": 0.3

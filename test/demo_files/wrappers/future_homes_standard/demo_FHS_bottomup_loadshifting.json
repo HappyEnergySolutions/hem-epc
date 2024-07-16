@@ -139,7 +139,8 @@
 				"minimum_charge_rate_one_way_trip": 0.001,
 				"maximum_charge_rate_one_way_trip": 1.5,
 				"maximum_discharge_rate_one_way_trip": 1.25,
-				"battery_location": "inside"
+				"battery_location": "inside",
+				"grid_charging_possible": false
 			},
 			"is_export_capable": true
 		},
@@ -161,7 +162,8 @@
 			"EnergySupply": "mains elec",
 			"shading": [],
 			"inverter_peak_power":3.5,
-			"inverter_is_inside": false
+			"inverter_is_inside": false,
+			"inverter_type": "optimised_inverter"
 		}
 	},
 	"Control": {

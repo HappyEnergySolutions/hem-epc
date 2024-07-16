@@ -15,4 +15,5 @@
 build_directory/
 
 # Ignore calculation results
-/**/*__results/*
+test/batch_running_tool/**/*__results/*
+test/demo_files/**/*__results/*

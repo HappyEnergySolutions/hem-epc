@@ -411,15 +411,30 @@ class ElecStorageHeater:
 
         return new_temp_core_and_wall, q_released, q_dis, q_in
 
+    def energy_output_min(self) -> float:
+        """ Calculate minimum possible energy output """
+        _, q_released, _, _ = \
+            self.__calculate_sol_and_q_released(time_range=self.__time_range(),
+                                                temp_core_and_wall=self.__temp_core_and_wall(),
+                                                q_dis_modo=0)
+        return q_released * self.__simtime.timestep() * self.__n_units / units.W_per_kW
+
+    def __time_range(self) -> list:
+        timestep: float = self.__simtime.timestep()
+        current_hour: int = self.__simtime.current_hour()
+        self.__time_unit: float = 3600 * timestep
+        return [current_hour * self.__time_unit, (current_hour + 1) * self.__time_unit]
+
+    def __temp_core_and_wall(self) -> list:
+        return [self.t_core, self.t_wall]
+
     def demand_energy(self, energy_demand: float) -> float:
 
         # Initialising Variables
         self.temp_air = self.__zone.temp_internal_air()
         timestep: float = self.__simtime.timestep()
-        self.__time_unit: float = 3600 * timestep
-        current_hour: int = self.__simtime.current_hour()
-        time_range: list = [current_hour * self.__time_unit, (current_hour + 1) * self.__time_unit]
-        temp_core_and_wall: list = [self.t_core, self.t_wall]
+        time_range: list = self.__time_range()
+        temp_core_and_wall: list = self.__temp_core_and_wall()
 
         # Converting energy_demand from kWh to Wh and distributing it through all units
         energy_demand: float = energy_demand * units.W_per_kW / self.__n_units

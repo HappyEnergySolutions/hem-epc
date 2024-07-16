@@ -79,16 +79,26 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
         self.mock_simulation_time   = MagicMock()
         self.mock_control           = MagicMock()
         self.service_name           = "WaterHeating"
-        self.temp_hot_water         = 55  
-
+        self.controlmin = SetpointTimeControl(
+                               [52.0, None, None, None, 52.0, 52.0, 52.0, 52.0],
+                               self.mock_simulation_time,
+                               0,
+                               1
+                               )
+        self.controlmax = SetpointTimeControl(
+                               [55.0, 55.0, 55.0, 55.0, 55.0, 55.0, 55.0, 55.0],
+                               self.mock_simulation_time,
+                               0,
+                               1
+                               )
         self.heat_battery_service = HeatBatteryServiceWaterRegular(
                     heat_battery=self.mock_heat_battery,
                     heat_battery_data=self.mock_heat_battery_data,
                     service_name=self.service_name,
-                    temp_hot_water=self.temp_hot_water,
                     cold_feed=self.mock_cold_feed,
                     simulation_time=self.mock_simulation_time,
-                    control=self.mock_control
+                    controlmin=self.controlmin,
+                    controlmax=self.controlmax,
                     )
 
     @patch.object(HeatBatteryServiceWaterRegular, 'is_on', return_value=True)
@@ -129,7 +139,7 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
         self.heat_battery_service.energy_output_max(temp_return)
         # Check if the heat battery's __energy_output_max method was called correctly
         self.mock_heat_battery.\
-                _HeatBattery__energy_output_max.assert_called_once_with(self.temp_hot_water)
+                _HeatBattery__energy_output_max.assert_called_once_with(55)
 
 
     @patch.object(HeatBatteryServiceWaterRegular, 'is_on', return_value=False)

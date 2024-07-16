@@ -856,6 +856,7 @@ class TestSinkType(unittest.TestCase):
         for strval, result in [
             ['Air', SinkType.AIR],
             ['Water', SinkType.WATER],
+            ['Glycol25', SinkType.GLYCOL25]
             ]:
             self.assertEqual(
                 SinkType.from_string(strval),
@@ -1325,16 +1326,18 @@ class TestHeatPump(unittest.TestCase):
                                  )
         self.service_name = 'service_hot_water_boiler'
         self.heat_pump_with_boiler.create_service_hot_water(self.service_name,
-                                                self.temp_hot_water,
                                                 self.temp_limit_upper,
                                                 self.coldfeed,
+                                                None,
+                                                None
                                                 )
         self.heat_pump_with_boiler._HeatPump__boiler. \
             create_service_hot_water_regular.assert_called_once_with(
                                 self.service_name,
-                                self.temp_hot_water,
                                 self.coldfeed,
-                                None)      
+                                None,
+                                None
+                                )       
         
     
     def test_create_service_space_heating(self):
