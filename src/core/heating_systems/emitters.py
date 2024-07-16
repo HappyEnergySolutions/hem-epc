@@ -14,6 +14,83 @@ import core.external_conditions as external_conditions
 import sys
 from enum import Enum,auto
 from numpy import interp
+from scipy.interpolate import make_interp_spline
+import csv
+import numpy as np
+
+def reading_fancoil_manufacturer_data():
+    """
+    Return the product data in a numpy array.
+    """
+    with open('test/demo_files/fan_coil_manufacturer_data.csv', newline='') as csvfile:
+        data = list(csv.reader(csvfile))
+    
+    manufacturer_data = np.array(data[1:])
+    
+    return manufacturer_data
+
+
+def fancoil_output(delta_T, manufacturer_data, heat_demanded):
+    """
+    Calculate the power output (kW) from fan coil manufacturer data.
+    For a given delta T, interpolate values for each fan speed column, and
+    the maximum is calculated. The actual power output is the minimum between this maximum and
+    the heat demanded.
+    
+    Parameters:
+    delta_T (float): temp dif between primary circuit water temp (average of flow and return temp)
+    and room air temp.
+    manufacturer_data (array):product data.
+    heat_demanded (float): in kW.
+    
+    Returns:
+    Tuple containing the actual power output and fan power.
+    
+    """
+    output_values = []
+    
+    # First column in manufacturer data, delta T.
+    delta_T_col = list(manufacturer_data[:-1,0])  # last row removed
+    delta_T_col = [float(i) for i in delta_T_col]
+    
+    # Last row in manufacturer data, fan power.
+    fan_power_row = manufacturer_data[-1,1:]
+    fan_power_row = [float(i) for i in fan_power_row ]
+    
+    
+    # Rest of columns in manufacturer data.
+    for col in range(1, manufacturer_data.shape[1]):
+        y = list(manufacturer_data[:-1,col])  # Output values column (fan speed), last row removed.
+        y = [float(i) for i in y]
+        x_y = zip(delta_T_col, y)
+        x_y = list(set([ele for ele in x_y]))  # Remove duplicate tuples.
+        x_y = sorted(x_y)  # To make sure that output_values is an increasing sequence.
+        x = [i for (i, j) in x_y]
+        y = [j for (i, j) in x_y]
+        # Interpolate/extrapolate value for the given delta T and fan speed output column.
+        interpolate_output_value = float(make_interp_spline(x, y, k=1)(delta_T))
+        
+        output_values.append(interpolate_output_value)
+        
+    fancoil_max_output = max(output_values)
+    actual_output = min(heat_demanded, fancoil_max_output)
+    
+    # Interpolate/extrapolate fan power value for the actual output 
+    if actual_output <= 0:
+        fan_power_value = 0
+        actual_output = 0
+    else:
+        x = output_values
+        y = fan_power_row
+        x_y = zip(x, y)
+        x_y = list(set([ele for ele in x_y]))  # Remove duplicate tuples.
+        x_y = sorted(x_y)  # To make sure that output_values is an increasing sequence.
+        x = [i for (i, j) in x_y]
+        y = [j for (i, j) in x_y]
+        
+        fan_power_value = float(make_interp_spline(x, y, k=1)(actual_output))
+        
+    return actual_output, fan_power_value
 
 def convert_flow_to_return_temp(flow_temp_celsius):
     """
@@ -101,7 +178,12 @@ class Emitters:
             self.__emitters_detailed_results = {}
         else:
             self.__emitters_detailed_results  = None
-
+            
+        if self.__wet_emitter_type == "fancoil":
+            # Attribute to hold fan coil manufacturer data.
+            self.__fancoil_manufacturer_data = reading_fancoil_manufacturer_data()
+            
+    
     def temp_setpnt(self):
         return self.__heat_source.temp_setpnt()
 
@@ -481,6 +563,18 @@ class Emitters:
 
         # Save emitter temperature for next timestep
         self.__temp_emitter_prev = temp_emitter
+        
+        
+        # If emitter type is fancoil then the enery_released is calculated different to the default calculations.
+        # The initial emitter properties and the ones calculated (for example temp_emitter)
+        # are still the same as the default. Is this correct?
+        if self.__wet_emitter_type == "fancoil":
+            delta_T_fancoil = temp_emitter_max - temp_rm_prev
+            heat_demanded = energy_demand / timestep
+            power_released_from_FC = fancoil_output(
+                delta_T_fancoil,
+                self.__fancoil_manufacturer_data, heat_demanded)[0]
+            energy_released_from_emitters = power_released_from_FC * timestep
         
         #If detailed results flag is set populate dict with values 
         if self.__output_detailed_results:       
