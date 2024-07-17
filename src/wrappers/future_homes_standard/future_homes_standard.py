@@ -1485,7 +1485,7 @@ def create_MEV_pattern(proj_dict):
     #these names are the same as those already defined in create_appliance_gains
     #TODO - define them at top level of wrapper
     #kettles and microwaves are assumed not to activate the extract fan
-    for cook_enduse in ["Gas_Cooker","Gas_Oven", "Electric_Cooker", "Electric_Oven"]:
+    for cook_enduse in ["Oven","Hobs"]:
         if cook_enduse in proj_dict["ApplianceGains"].keys():
             for event in proj_dict["ApplianceGains"][cook_enduse]["Events"]:
                 mevname = cycle_mev.getmev()
