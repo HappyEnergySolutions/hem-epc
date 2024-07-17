@@ -9992,7 +9992,13 @@
             "fuel": "electricity",
             "ElectricBattery": {
                 "capacity": 2,
-                "charge_discharge_efficiency": 0.8
+                "charge_discharge_efficiency_round_trip": 0.8,
+                "battery_age": 3,
+                "minimum_charge_rate_one_way_trip": 0.001,
+                "maximum_charge_rate_one_way_trip": 1.5,
+                "maximum_discharge_rate_one_way_trip": 1.25,
+                "battery_location": "inside",
+				"grid_charging_possible": false
             },
             "is_export_capable": true
         },
@@ -45969,7 +45975,7 @@
         "time_series_step": "WEATHER",
         "january_first": "WEATHER",
         "leap_day_included": "WEATHER",
-        "direct_beam_coversion_needed": "WEATHER",
+        "direct_beam_conversion_needed": "WEATHER",
         "shading_segments": [
             {"number": 1, "start360": 0, "end360": 45},
             {"number": 2, "start360": 45, "end360": 90},

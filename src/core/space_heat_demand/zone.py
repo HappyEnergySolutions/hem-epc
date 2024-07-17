@@ -486,9 +486,9 @@ class Zone:
                 'internal gains' : hb_gains_internal,
                 'heating or cooling system gains' : hb_gains_heat_cool,
                 'energy to change internal temperature' : hb_energy_to_change_temp,
-                'heat loss through thermal bridges' : hb_loss_thermal_bridges,
-                'heat loss through infiltration_ventilation' : hb_loss_infiltration_ventilation,
-                'fabric heat loss' : hb_loss_fabric
+                'thermal_bridges' : - hb_loss_thermal_bridges,
+                'infiltration_ventilation' : - hb_loss_infiltration_ventilation,
+                'fabric' : - hb_loss_fabric
                                 }
 
             # Collect outputs, in W, for heat balance at internal fabric boundary

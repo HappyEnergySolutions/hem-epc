@@ -97,6 +97,22 @@
 				"main": [{"value": true, "repeat": 24}]
 			}
 		},
+		"min_temp":{
+			"type": "SetpointTimeControl",
+			"start_day": 0,
+			"time_series_step": 1,
+			"schedule":{
+				"main": [{"value": 52.0, "repeat": 24}]
+			}
+		},
+		"setpoint_temp_max":{
+			"type": "SetpointTimeControl",
+			"start_day": 0,
+			"time_series_step": 1,
+			"schedule":{
+				"main": [{"value": 55.0, "repeat": 24}]
+			}
+		},
 		"main__hw timer__converted_from_OnOffTimeControl": {
 			"type": "SetpointTimeControl",
 			"start_day": 0,
@@ -111,15 +127,15 @@
 			"type": "StorageTank",
 			"volume": 80.0,
 			"daily_losses": 1.68,
-			"min_temp": 52.0,
-			"setpoint_temp": 55.0,
+			"init_temp": 55.0,
 			"ColdWaterSource": "mains water",
 			"HeatSource": {
 				"immersion": {
 					"type": "ImmersionHeater",
 					"power": 3.0,
 					"EnergySupply": "mains elec",
-					"Control": "hw timer",
+					"Controlmin": "min_temp",
+					"Controlmax": "setpoint_temp_max",
 					"heater_position": 0.1,
 					"thermostat_position": 0.33
 				}
@@ -207,10 +223,9 @@
 			"Control": "main__hw timer__converted_from_OnOffTimeControl"
 		}
 	},
-	
-		"General": {
-	    "storeys_in_building": 1,
-	    "build_type": "house"
+	"General": {
+		"storeys_in_building": 1,
+		"build_type": "house"
 	},
 	
 	"InfiltrationVentilation": {
@@ -249,6 +264,7 @@
 				"mvhr_location": "outside",
 				"ductwork": [
 					{
+						"cross_section_shape": "circular",
 						"internal_diameter_mm": 200,
 						"external_diameter_mm": 300,
 						"length": 10.0,
@@ -258,6 +274,7 @@
 						"duct_type": "supply"
 					},
 					{
+						"cross_section_shape": "circular",
 						"internal_diameter_mm": 200,
 						"external_diameter_mm": 300,
 						"length": 10.0,
@@ -267,6 +284,7 @@
 						"duct_type": "extract"
 					},
 					{
+						"cross_section_shape": "circular",
 						"internal_diameter_mm": 200,
 						"external_diameter_mm": 300,
 						"length": 10.0,
@@ -276,6 +294,7 @@
 						"duct_type": "intake"
 					},
 					{
+						"cross_section_shape": "circular",
 						"internal_diameter_mm": 200,
 						"external_diameter_mm": 300,
 						"length": 10.0,
@@ -437,7 +456,8 @@
 			"EnergySupply": "mains elec",
 			"shading": [],
 			"inverter_peak_power": 2,
-			"is_inside": false
+			"inverter_is_inside": false,
+			"inverter_type": "optimised_inverter"
 		}
 	}
 }
