@@ -758,6 +758,15 @@ class StorageTank:
     
         self.__temp_n = deepcopy(new_temp_distribution)
 
+        """ print interim steps to output file for investigation
+        self.testoutput(
+            None,volume, 0, 0,
+            temp_ini_n,temp_s3_n, 0, 0, self.__temp_n,
+            temp_s3_n, 0, 0, temp_s3_n,
+            self.__temp_final_drawoff, self.__temp_average_drawoff
+        )
+        """
+
         # Return the remaining storage volumes, volume used, new temperature distribution, and the met/unmet targets
         return self.__temp_average_drawoff
     
