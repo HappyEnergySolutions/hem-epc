@@ -340,12 +340,12 @@ def write_heat_balance_output_file(
 def write_heat_source_wet_output_file(output_file, timestep_array, heat_source_wet_results):
 
     # Repeat column headings for each service
-    col_headings = ['Timestep count']
-    col_units_row = ['']
+    col_headings = ['Timestep']
+    col_units_row = ['count']
     columns = {}
     for service_name, service_results in heat_source_wet_results.items():
         columns[service_name] = [col for col in service_results.keys()]
-        col_headings += [col_heading for col_heading, _ in columns[service_name]]
+        col_headings += [f"{service_name}: {col_heading}" for col_heading, _ in columns[service_name]]
         col_units_row += [col_unit for _, col_unit in columns[service_name]]
 
     # Note: need to specify newline='' below, otherwise an extra carriage return
