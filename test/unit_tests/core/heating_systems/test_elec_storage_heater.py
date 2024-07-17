@@ -118,7 +118,7 @@ class TestElecStorageHeater(unittest.TestCase):
                     [570.15, 6.03],
                     [670.15, 6.03]
                 ],
-                "temp_charge_cut_delta" : [ -1.2, 
+            "temp_charge_cut_delta" : [ -1.2, 
                                         -0.6, 
                                          0.0, 
                                          0.6,
@@ -131,7 +131,7 @@ class TestElecStorageHeater(unittest.TestCase):
                                         -0.6,
                                         -1.2
                                      ]
-                        }
+            }
 
         self.elecstorageheater = ElecStorageHeater(self.data['rated_power'],
                                                self.data['rated_power_instant'],
