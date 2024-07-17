@@ -18,7 +18,7 @@ from core.heating_systems.heat_pump import \
     HeatPumpTestData, SourceType, SinkType, ServiceType,\
     interpolate_exhaust_air_heat_pump_test_data, \
     HeatPump, HeatPumpServiceWater, HeatPumpServiceSpace, \
-    HeatPumpServiceSpaceWarmAir, BackupCtrlType
+    HeatPumpServiceSpaceWarmAir, BackupCtrlType, HeatPump_HWOnly
 from core.units import Celcius2Kelvin
 from core.water_heat_demand.cold_water_source import ColdWaterSource
 from core.simulation_time import SimulationTime
@@ -705,7 +705,7 @@ class TestHeatPumpTestData(unittest.TestCase):
                 self.assertAlmostEqual(
                     self.hp_testdata.cop_op_cond_if_not_air_source(
                         temp_diff_limit_low,
-                        Celcius2Kelvin(temp_ext),
+                        temp_ext,
                         temp_source,
                         temp_output,
                         ),
@@ -856,6 +856,7 @@ class TestSinkType(unittest.TestCase):
         for strval, result in [
             ['Air', SinkType.AIR],
             ['Water', SinkType.WATER],
+            ['Glycol25', SinkType.GLYCOL25]
             ]:
             self.assertEqual(
                 SinkType.from_string(strval),
@@ -971,12 +972,14 @@ class TestHeatPump(unittest.TestCase):
             self.direct_beam_conversion_needed,
             self.shading_segments
         )
+        self.number_of_zones = 2
 
         self.heat_pump = HeatPump(self.heat_dict,
                                  self.energysupply,
                                  self.energy_supply_conn_name_auxiliary,
                                  self.simtime,
-                                 self.extcond)
+                                 self.extcond,
+                                 self.number_of_zones)
         
         # Test data for heat_neatwork
         self.heat_dict_heat_nw =  {
@@ -1220,6 +1223,7 @@ class TestHeatPump(unittest.TestCase):
                                  self.energy_supply_conn_name_auxiliary,
                                  self.simtime,
                                  self.extcond,
+                                 self.number_of_zones,
                                  heat_network = self.heat_network)
         # Call the method under test
         self.heat_pump_nw._HeatPump__create_service_connection('new_service_nw')
@@ -1242,6 +1246,7 @@ class TestHeatPump(unittest.TestCase):
                                  self.energy_supply_conn_name_auxiliary,
                                  self.simtime,
                                  self.extcond,
+                                 self.number_of_zones,
                                  boiler = self.boiler)
 
         self.service_name = 'service_hot_water_combi'
@@ -1273,7 +1278,8 @@ class TestHeatPump(unittest.TestCase):
                                  self.energysupply,
                                  self.energy_supply_conn_name_auxiliary,
                                  self.simtime,
-                                 self.extcond)
+                                 self.extcond,
+                                 self.number_of_zones)
         with self.assertRaises(SystemExit):          
             self.heat_pump.create_service_hot_water_combi( self.boiler_data,
                                                            self.service_name,
@@ -1289,7 +1295,8 @@ class TestHeatPump(unittest.TestCase):
                                  self.energysupply,
                                  self.energy_supply_conn_name_auxiliary,
                                  self.simtime,
-                                 self.extcond)
+                                 self.extcond,
+                                 self.number_of_zones)
         self.service_name = 'service_hot_water'
         self.temp_limit_upper = 60.0
         self.coldfeed = ColdWaterSource([1.0, 1.2], self.simtime, 0, 1)
@@ -1314,20 +1321,23 @@ class TestHeatPump(unittest.TestCase):
                                  self.energy_supply_conn_name_auxiliary,
                                  self.simtime,
                                  self.extcond,
+                                 self.number_of_zones,
                                  boiler = MagicMock()
                                  )
         self.service_name = 'service_hot_water_boiler'
         self.heat_pump_with_boiler.create_service_hot_water(self.service_name,
-                                                self.temp_hot_water,
                                                 self.temp_limit_upper,
                                                 self.coldfeed,
+                                                None,
+                                                None
                                                 )
         self.heat_pump_with_boiler._HeatPump__boiler. \
             create_service_hot_water_regular.assert_called_once_with(
                                 self.service_name,
-                                self.temp_hot_water,
                                 self.coldfeed,
-                                None)      
+                                None,
+                                None
+                                )       
         
     
     def test_create_service_space_heating(self):
@@ -1360,6 +1370,7 @@ class TestHeatPump(unittest.TestCase):
                                  self.energy_supply_conn_name_auxiliary,
                                  self.simtime,
                                  self.extcond,
+                                 self.number_of_zones,
                                  boiler = MagicMock()
                                  )
         self.service_name = 'service_space_boiler'
@@ -1384,6 +1395,7 @@ class TestHeatPump(unittest.TestCase):
                                  self.energy_supply_conn_name_auxiliary,
                                  self.simtime,
                                  self.extcond,
+                                 self.number_of_zones,
                                  throughput_exhaust_air = 101)
         
         self.service_name = 'service_space_exhaust'        
@@ -1420,6 +1432,7 @@ class TestHeatPump(unittest.TestCase):
                                  self.energy_supply_conn_name_auxiliary,
                                  self.simtime,
                                  self.extcond,
+                                 self.number_of_zones,
                                 )
         heatpump_servicespace_warmair_obj = self.heat_pump_sink_air.create_service_space_heating_warm_air(
                                                         self.service_name,
@@ -1448,6 +1461,7 @@ class TestHeatPump(unittest.TestCase):
                                  self.energy_supply_conn_name_auxiliary,
                                  self.simtime,
                                  self.extcond,
+                                 self.number_of_zones,
                                  throughput_exhaust_air = throughput_exhaust_air,
                                  project = project)
         self.assertAlmostEqual(self.heat_pump_exhaust._HeatPump__get_temp_source(),  280.75)
@@ -1460,6 +1474,7 @@ class TestHeatPump(unittest.TestCase):
                                  self.energy_supply_conn_name_auxiliary,
                                  self.simtime,
                                  self.extcond,
+                                 self.number_of_zones,
                                  heat_network = self.heat_network)
         self.assertAlmostEqual(self.heat_pump_nw._HeatPump__get_temp_source(), 293.15)
 
@@ -1478,6 +1493,7 @@ class TestHeatPump(unittest.TestCase):
                                  self.energy_supply_conn_name_auxiliary,
                                  self.simtime,
                                  self.extcond,
+                                 self.number_of_zones,
                                  throughput_exhaust_air = throughput_exhaust_air,
                                  project = project)
         self.assertAlmostEqual(self.heat_pump_exhaust._HeatPump__thermal_capacity_op_cond(300.0,270.0),
@@ -1502,6 +1518,7 @@ class TestHeatPump(unittest.TestCase):
                                  self.energy_supply_conn_name_auxiliary,
                                  self.simtime,
                                  self.extcond,
+                                 self.number_of_zones,
                                  throughput_exhaust_air = 101)
         self.assertAlmostEqual(self.heat_pump._HeatPump__backup_energy_output_max(temp_output,
                                                                                   temp_return_feed,
@@ -1528,6 +1545,7 @@ class TestHeatPump(unittest.TestCase):
                                  self.energy_supply_conn_name_auxiliary,
                                  self.simtime,
                                  self.extcond,
+                                 self.number_of_zones,
                                  boiler = self.boiler)
         self.assertAlmostEqual(self.heat_pump_with_boiler._HeatPump__backup_energy_output_max(temp_output,
                                                                                   temp_return_feed,
@@ -1564,6 +1582,7 @@ class TestHeatPump(unittest.TestCase):
                                   self.energy_supply_conn_name_auxiliary,
                                   self.simtime,
                                   self.extcond,
+                                  self.number_of_zones,
                                   throughput_exhaust_air = 101,
                                   project = project) 
         self.simtime.reset()       
@@ -1597,6 +1616,7 @@ class TestHeatPump(unittest.TestCase):
                                  self.energy_supply_conn_name_auxiliary,
                                  self.simtime,
                                  self.extcond,
+                                 self.number_of_zones
                                 )
         service_type = 'ServiceType.SPACE'
         cop_op_cond, deg_coeff_op_cond = self.heat_pump_sink_air._HeatPump__cop_deg_coeff_op_cond(service_type,
@@ -1649,6 +1669,7 @@ class TestHeatPump(unittest.TestCase):
                                                 temp_spread_correction=1.0,
                                                 temp_used_for_scaling = None,
                                                 hybrid_boiler_service = None,
+                                                emitters_data_for_buffer_tank=None
                                                 )
                 
                 self.assertEqual(self.heat_pump._HeatPump__backup_heater_delay_time_elapsed(),
@@ -1744,6 +1765,7 @@ class TestHeatPump(unittest.TestCase):
                                 self.energy_supply_conn_name_auxiliary,
                                 self.simtime,
                                 self.extcond,
+                                self.number_of_zones,
                                 throughput_exhaust_air = 101,
                                 project = project)
         
@@ -1785,7 +1807,7 @@ class TestHeatPump(unittest.TestCase):
         )
         self.assertTrue(result)
         mock_backup_heater_delay_time_elapsed.assert_called_once()
-        mock_backup_energy_output_max.assert_called_once_with(343, 2, 313, None)
+        mock_backup_energy_output_max.assert_called_once_with(343, 313, 2, None)
 
     @patch.object(HeatPump, '_HeatPump__backup_heater_delay_time_elapsed', return_value=True)
     @patch.object(HeatPump, '_HeatPump__backup_energy_output_max', return_value=5.0)
@@ -1796,13 +1818,13 @@ class TestHeatPump(unittest.TestCase):
             energy_output_required=5.0,
             thermal_capacity_op_cond=1,
             temp_output=343,
-            time_available=2,
             temp_return_feed=313,
+            time_available=2,
             hybrid_boiler_service=None
         )
         self.assertTrue(result)
         mock_backup_heater_delay_time_elapsed.assert_called_once()
-        mock_backup_energy_output_max.assert_called_once_with(343, 2, 313, None)
+        mock_backup_energy_output_max.assert_called_once_with(343, 313, 2, None)
 
     @patch.object(HeatPump, '_HeatPump__backup_heater_delay_time_elapsed', return_value=False)
     @patch.object(HeatPump, '_HeatPump__backup_energy_output_max', return_value=5.0)
@@ -1813,8 +1835,8 @@ class TestHeatPump(unittest.TestCase):
             energy_output_required=5.0,
             thermal_capacity_op_cond=5.0,
             temp_output=343,
-            time_available=2,
             temp_return_feed=313,
+            time_available=2,
             hybrid_boiler_service=None
         )
         self.assertFalse(result)
@@ -1830,13 +1852,13 @@ class TestHeatPump(unittest.TestCase):
             energy_output_required=5.0,
             thermal_capacity_op_cond=5.0,
             temp_output=343,
-            time_available=2,
             temp_return_feed=313,
+            time_available=2,
             hybrid_boiler_service=None
         )
         self.assertFalse(result)
         mock_backup_heater_delay_time_elapsed.assert_called_once()
-        mock_backup_energy_output_max.assert_called_once_with(343, 2, 313, None)
+        mock_backup_energy_output_max.assert_called_once_with(343, 313, 2, None)
         
     def test_is_heat_pump_cost_effective_equal_cost(self):
 
@@ -1856,6 +1878,7 @@ class TestHeatPump(unittest.TestCase):
                                                      self.energy_supply_conn_name_auxiliary,
                                                      self.simtime,
                                                      self.extcond,
+                                                     self.number_of_zones,
                                                      cost_schedule_hybrid_hp = self.cost_schedule_hybrid_hp)
 
         self.heat_pump_with_cost_schedule.__backup_ctrl = BackupCtrlType.SUBSTITUTE
@@ -1899,6 +1922,7 @@ class TestHeatPump(unittest.TestCase):
                                                      self.energy_supply_conn_name_auxiliary,
                                                      self.simtime,
                                                      self.extcond,
+                                                     self.number_of_zones,
                                                      cost_schedule_hybrid_hp = self.cost_schedule_hybrid_hp)
 
         self.assertTrue(self.heat_pump_with_cost_schedule._HeatPump__use_backup_heater_only(cop_op_cond,
@@ -1933,6 +1957,7 @@ class TestHeatPump(unittest.TestCase):
                                   self.energy_supply_conn_name_auxiliary,
                                   self.simtime,
                                   self.extcond,
+                                  self.number_of_zones,
                                   boiler = self.boiler)
         self.simtime.reset() 
         for t_idx, _, _ in self.simtime:
@@ -2096,7 +2121,8 @@ class TestHeatPump(unittest.TestCase):
                                   self.energysupply,
                                   self.energy_supply_conn_name_auxiliary,
                                   self.simtime,
-                                  self.extcond)
+                                  self.extcond,
+                                  self.number_of_zones)
         self.simtime.reset() 
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
@@ -2197,6 +2223,7 @@ class TestHeatPump(unittest.TestCase):
                                   self.energy_supply_conn_name_auxiliary,
                                   self.simtime,
                                   self.extcond,
+                                  self.number_of_zones,
                                   boiler = self.boiler)
         self.simtime.reset() 
         for t_idx, _, _ in self.simtime:
@@ -2303,7 +2330,8 @@ class TestHeatPump(unittest.TestCase):
                                   self.energysupply,
                                   self.energy_supply_conn_name_auxiliary,
                                   self.simtime,
-                                  self.extcond)
+                                  self.extcond,
+                                  self.number_of_zones)
         self.simtime.reset() 
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
@@ -2371,6 +2399,7 @@ class TestHeatPump(unittest.TestCase):
                                   self.energy_supply_conn_name_auxiliary,
                                   self.simtime,
                                   self.extcond,
+                                  self.number_of_zones,
                                   boiler = self.boiler)
         self.heat_pump_with_boiler._HeatPump__create_service_connection('service_boiler_demand_energy')
 
@@ -2434,6 +2463,7 @@ class TestHeatPump(unittest.TestCase):
                                  self.energy_supply_conn_name_auxiliary,
                                  self.simtime,
                                  self.extcond,
+                                 self.number_of_zones,
                                  throughput_exhaust_air = 101,
                                  project = project)
         
@@ -2504,6 +2534,7 @@ class TestHeatPump(unittest.TestCase):
                                  self.energy_supply_conn_name_auxiliary,
                                  self.simtime,
                                  self.extcond,
+                                 self.number_of_zones,
                                  heat_network = self.heat_network)
         
         self.heat_pump_with_nw._HeatPump__create_service_connection('service_extract_energy')
@@ -2575,5 +2606,45 @@ class TestHeatPump(unittest.TestCase):
         self.assertAlmostEqual(self.heat_pump._HeatPump__total_time_running_current_timestep,
                                 0.0)
         self.assertEqual(self.heat_pump._HeatPump__service_results,[])      
-        
-      
+
+class TestHeatPump_HWOnly(unittest.TestCase):
+    def setUp(self):
+        self.heat_dict = {
+            'M': {
+                'cop_dhw': 2.7,
+                'hw_tapping_prof_daily_total': 5.845,
+                'energy_input_measured': 2.15,
+                'power_standby': 0.02,
+                'hw_vessel_loss_daily': 1.18
+            },
+            'L': {
+                'cop_dhw': 2.5,
+                'hw_tapping_prof_daily_total': 11.655,
+                'energy_input_measured': 4.6,
+                'power_standby': 0.03,
+                'hw_vessel_loss_daily': 1.6
+            }
+        }
+        self.simtime        = SimulationTime(0, 2, 1)
+        self.energysupply   = EnergySupply("mains_gas", self.simtime)
+        self.energy_supply_conn_name = 'HeatPump: hp'
+
+        self.power_max = 3.0
+        self.vol_daily_average = 150.0
+        self.tank_volume = 200.0
+        self.daily_losses = 1.5
+        self.heat_exchanger_surface_area = 1.2
+        self.in_use_factor_mismatch = 0.6
+        self.tank_volume_declared = 180.0
+        self.heat_exchanger_surface_area_declared = 1.0
+        self.daily_losses_declared = 1.2
+
+    def test_calc_efficiency(self):
+        heat_pump = HeatPump_HWOnly(self.power_max, self.heat_dict, self.vol_daily_average,
+                                    self.tank_volume, self.daily_losses, self.heat_exchanger_surface_area,
+                                    self.in_use_factor_mismatch, self.tank_volume_declared,
+                                    self.heat_exchanger_surface_area_declared, self.daily_losses_declared,
+                                    self.energy_supply_conn_name, self.simtime)
+
+        self.assertAlmostEqual(heat_pump.calc_efficiency(), 1.738556406)
+

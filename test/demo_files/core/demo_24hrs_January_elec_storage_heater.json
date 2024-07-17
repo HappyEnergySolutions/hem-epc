@@ -90,13 +90,24 @@
 		}
 	},
 	"Control": {
-		"hw timer": {
-			"type": "OnOffTimeControl",
+		"min_temp":{
+			"type": "SetpointTimeControl",
 			"start_day": 0,
 			"time_series_step": 1,
-			"schedule": {
-				"main": [false, false, false, false, false, false, false, false, true, true, true, true, 
-				         true, true, true, true, true, true, true, true, false, false, false, false]
+			"schedule":{
+				"main": [
+					{"value": null, "repeat": 8},
+					{"value": 52.0, "repeat": 12},
+					{"value": null, "repeat": 4}
+				]
+			}
+		},
+		"setpoint_temp_max":{
+			"type": "SetpointTimeControl",
+			"start_day": 0,
+			"time_series_step": 1,
+			"schedule":{
+				"main": [{"value": 55.0, "repeat": 24}]
 			}
 		},
 		"esh_charge_control": {
@@ -124,15 +135,15 @@
 			"type": "StorageTank",
 			"volume": 80.0,
 			"daily_losses": 1.68,
-			"min_temp": 52.0,
-			"setpoint_temp": 55.0,
+			"init_temp": 55.0,
 			"ColdWaterSource": "mains water",
 			"HeatSource": {
 				"immersion": {
 					"type": "ImmersionHeater",
 					"power": 3.0,
 					"EnergySupply": "mains elec",
-					"Control": "hw timer",
+					"Controlmin": "min_temp",
+					"Controlmax": "setpoint_temp_max",
 					"heater_position": 0.1,
 					"thermostat_position": 0.33
 				}
@@ -425,7 +436,8 @@
 			"EnergySupply": "mains elec",
 			"shading": [],
 			"inverter_peak_power": 2,
-			"inverter_is_inside": false
+			"inverter_is_inside": false,
+			"inverter_type": "optimised_inverter"
 		}
 	}
 }

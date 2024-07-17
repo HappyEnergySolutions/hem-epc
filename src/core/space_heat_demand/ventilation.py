@@ -1088,14 +1088,16 @@ class MechanicalVentilation:
 
         return qm_SUP_dis_req, qm_ETA_dis_req, qm_in_effective_heat_recovery_saving
 
-    def fans(self, zone_volume, throughput_factor=1.0):
+    def fans(self, zone_volume, total_volume, throughput_factor=1.0):
         """ Calculate gains and energy use due to fans
         zone_volume -- volume of the zone (m3)
+        total_volume -- volume of the dwelling (m3)
         vent_type -- one of "Intermittent MEV", "Centralised continuous MEV",
             "Decentralised continuous MEV", "MVHR" or "PIV".
         """
         # Calculate energy use by fans
-        fan_power_W = self.__sfp * (self.__qv_ODA_req_design / seconds_per_hour) * litres_per_cubic_metre
+        fan_power_W = (self.__sfp * (self.__qv_ODA_req_design / seconds_per_hour) * litres_per_cubic_metre)\
+                      * (zone_volume / total_volume)
         fan_energy_use_kWh = (fan_power_W / W_per_kW) * self.__simtime.timestep() * self.__f_op_v()
         if self.__vent_type in ("Intermittent MEV", "Centralised continuous MEV", "Decentralised continuous MEV"):
             #Fan energy use = 0
@@ -1224,12 +1226,18 @@ class InfiltrationVentilation:
         h_path5 = leak["ventilation_zone_height"]
         h_path_list = [h_path1_2, h_path1_2, h_path3_4, h_path3_4, h_path5]
 
-        if average_roof_pitch < 10:
-            roof_pitch = 'Roof10'
-        elif average_roof_pitch <= 30:
-            roof_pitch = 'Roof10_30'
-        elif average_roof_pitch < 60:
-            roof_pitch = 'Roof30'
+        if self.__f_cross == True:
+            if average_roof_pitch < 10:
+                roof_pitch = 'Roof10'
+            elif average_roof_pitch <= 30:
+                roof_pitch = 'Roof10_30'
+            elif average_roof_pitch < 60:
+                roof_pitch = 'Roof30'
+        elif self.__f_cross == False:
+            roof_pitch = 'Roof'
+        else:
+            sys.exit('Unrecognised cross_vent_factor')
+ 
         facade_direction = ['Windward', 'Leeward', 'Windward', 'Leeward', roof_pitch]
 
         leaklist = []

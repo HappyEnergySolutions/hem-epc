@@ -96,7 +96,13 @@
 			"is_export_capable": true,
 			"ElectricBattery": {
 				"capacity": 2,
-				"charge_discharge_efficiency": 0.8
+				"charge_discharge_efficiency_round_trip": 0.8,
+				"battery_age": 0,
+				"minimum_charge_rate_one_way_trip": 0.001,
+				"maximum_charge_rate_one_way_trip": 1.5,
+				"maximum_discharge_rate_one_way_trip": 1.25,
+				"battery_location": "outside",
+				"grid_charging_possible": false
 			}
 		},
 		"mains gas": {
@@ -117,7 +123,8 @@
 			"EnergySupply": "mains elec",
 			"shading": [],
 			"inverter_peak_power":3.5,
-			"inverter_is_inside": false
+			"inverter_is_inside": false,
+			"inverter_type": "optimised_inverter"
 		}
 	},
 	"Control": {
@@ -127,22 +134,6 @@
 			"time_series_step": 1,
 			"schedule": {
 				"main": [{"value": true, "repeat": 8760}]
-			}
-		},
-		"Intermittent_MEV1":{
-			"type": "SetpointTimeControl",
-			"start_day": 0,
-			"time_series_step": 1,
-			"schedule": {
-				"main": [1, 0, 0.5, {"value": 1, "repeat": 8760}]
-			}
-		},
-		"Intermittent_MEV2":{
-			"type": "SetpointTimeControl",
-			"start_day": 0,
-			"time_series_step": 1,
-			"schedule": {
-				"main": [1, 0, 0.5, {"value": 1, "repeat": 8760}]
 			}
 		}
 	},
@@ -304,13 +295,8 @@
 		},
 		"Leaks" : {
 			"ventilation_zone_height" : 6,
-			"mid_height_air_flow_path": 1,
 			"test_pressure": 50,
 			"test_result": 1.2,
-			"orientation360": 180,
-			"pitch": 60,
-			"area_roof": 100,
-			"area_facades":50,
 			"env_area":220
 		},
 		"MechanicalVentilation": {
@@ -320,7 +306,6 @@
 				"design_zone_cooling_covered_by_mech_vent": 3.4,
 				"design_zone_heating_covered_by_mech_vent": 1,
 				"vent_type": "Intermittent MEV",
-				"Control": "Intermittent_MEV1",
 				"SFP":1.5,
 				"EnergySupply": "mains elec",
 				"design_outdoor_air_flow_rate": 0.5
@@ -331,7 +316,6 @@
 				"design_zone_cooling_covered_by_mech_vent": 3.4,
 				"design_zone_heating_covered_by_mech_vent": 1,
 				"vent_type": "Intermittent MEV",
-				"Control": "Intermittent_MEV2",
 				"SFP":1.5,
 				"EnergySupply": "mains elec",
 				"design_outdoor_air_flow_rate": 0.5
@@ -558,8 +542,6 @@
 						"mid_height_air_flow_path":1.5
 						}
 					],
-					"orientation360":90,
-					"pitch": 30,
 					"shading": [
 						{"type": "overhang", "depth": 0.5, "distance": 0.5},
 						{"type": "sidefinleft", "depth": 0.25, "distance": 0.1},

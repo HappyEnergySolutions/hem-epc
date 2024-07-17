@@ -17,6 +17,11 @@ import core.material_properties as material_properties
 # Set default values for the heat transfer coefficients inside the pipe, in W / m^2 K
 INTERNAL_HTC_AIR = 15.5 # CIBSE Guide C, Table 3.25, air flow rate approx 3 m/s
 INTERNAL_HTC_WATER = 1500.0 # CIBSE Guide C, Table 3.32 #Note, consider changing to 1478.4
+INTERNAL_HTC_GLYCOL25 = INTERNAL_HTC_WATER
+# TODO In the absence of a specific figure, use same value for water/glycol mix as for water.
+#      Given the figure is relatively high (meaning little resistance to heat flow
+#      between the fluid and the inside surface of the pipe) this is unlikely to
+#      make a significant difference.
 
 # Set default values for the heat transfer coefficient at the outer surface, in W / m^2 K
 EXTERNAL_REFLECTIVE_HTC = 5.7 # low emissivity reflective surface, CIBSE Guide C, Table 3.25
@@ -46,7 +51,7 @@ class Pipework_Simple:
         location              -- location of the pipework
         internal_diameter     -- internal diameter of the pipe, in m
         length                -- length of pipe, in m
-        contents              -- whether the pipe is carrying air or water
+        contents              -- whether the pipe is carrying air, water or glycol(25%)/water(75%)
         """
         self.__location: Enum = location
         self.__length: float = length
@@ -58,6 +63,9 @@ class Pipework_Simple:
         if contents == "water":
             self.__contents_properties: material_properties.MaterialProperties \
                 = material_properties.WATER
+        elif contents == "glycol25":
+            self.__contents_properties: material_properties.MaterialProperties \
+                = material_properties.GLYCOL25
         else:
             sys.exit("No properties available for specified pipe content (" + str(contents) + ")")
 
@@ -100,7 +108,7 @@ class Pipework(Pipework_Simple):
         k_insulation          -- thermal conductivity of the insulation, in W / m K
         thickness_insulation  -- thickness of the pipe insulation, in m
         reflective            -- whether the surface is reflective or not (boolean input)
-        contents              -- whether the pipe is carrying air or water
+        contents              -- whether the pipe is carrying air, water or glycol(25%)/water(75%)
         """
         if external_diameter <= internal_diameter:
             sys.exit("Pipework: external diameter must be greater than internal diameter")
@@ -112,6 +120,8 @@ class Pipework(Pipework_Simple):
             internal_htc = INTERNAL_HTC_AIR
         elif contents == 'water':
             internal_htc = INTERNAL_HTC_WATER
+        elif contents == 'glycol25':
+            internal_htc = INTERNAL_HTC_GLYCOL25
         else:
             sys.exit('Contents of pipe not valid.')
                 # TODO Exit just the current case instead of whole program entirely?

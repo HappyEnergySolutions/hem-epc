@@ -13,7 +13,24 @@ test_setup()
 
 # Local imports
 from core.simulation_time import SimulationTime
-from core.ductwork import Ductwork
+from core.ductwork import Ductwork,DuctType
+
+class TestDuctType(unittest.TestCase):
+    
+    def test_from_string(self):
+        """ Test that from_string function returns correct Enum values """
+        for strval, result in [
+            ['intake', DuctType.INTAKE],
+            ['supply', DuctType.SUPPLY],
+            ['extract', DuctType.EXTRACT],
+            ['exhaust', DuctType.EXHAUST],
+            ]:
+            self.assertEqual(
+                DuctType.from_string(strval),
+                result,
+                "incorrect DuctType returned",
+                )
+
 
 class TestDuctworkCircular(unittest.TestCase):
     """ Unit tests for Ductwork class """

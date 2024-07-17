@@ -94,6 +94,22 @@
 				"main": [true, true, false, {"value": true, "repeat": 5}]
 			}
 		},
+		"min_temp":{
+			"type": "SetpointTimeControl",
+			"start_day": 0,
+			"time_series_step": 1,
+			"schedule":{
+				"main": [{"value": 52.0, "repeat": 8}]
+			}
+		},
+		"setpoint_temp_max":{
+			"type": "SetpointTimeControl",
+			"start_day": 0,
+			"time_series_step": 1,
+			"schedule":{
+				"main": [{"value": 55.0, "repeat": 8}]
+			}
+		},
 		"main__new_SetpointControl": {
 			"type": "SetpointTimeControl",
 			"start_day": 0,
@@ -108,14 +124,18 @@
 			"type": "StorageTank",
 			"volume": 80.0,
 			"daily_losses": 1.68,
-			"min_temp": 52.0,
-			"setpoint_temp": 55.0,
+			"heat_exchanger_surface_area": 1.0,
+			"init_temp": 55.0,
 			"ColdWaterSource": "mains water",
 			"HeatSource": {
 				"heat pump 1": {
 					"type": "HeatPump_HWOnly",
 					"power_max": 5.0,
 					"vol_hw_daily_average": 100.0,
+					"tank_volume_declared": 100.0,
+					"heat_exchanger_surface_area_declared": 1.5,
+					"daily_losses_declared": 1.05,
+					"in_use_factor_mismatch": 0.6,
 					"test_data": {
 						"M": {
 							"cop_dhw": 2.5,
@@ -126,7 +146,8 @@
 						}
 					},
 					"EnergySupply": "mains elec",
-					"Control": "hw timer",
+					"Controlmin": "min_temp",
+					"Controlmax": "setpoint_temp_max",
 					"heater_position": 0.1,
 					"thermostat_position": 0.33
 				}
