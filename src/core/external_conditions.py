@@ -1234,12 +1234,7 @@ class ExternalConditions:
                                         - distance
                     WfinL = max(WfinL, new_finLshade)
                 elif shade_obj["type"] =="obstacle":
-                    new_shade_height = self.obstacle_shading_height \
-                    (base_height, shade_obj["height"], shade_obj["distance"])
-
-                    if (new_shade_height * (1. - shade_obj["transparency"])) > (Hshade_obst * (1. - Hshade_trans)): 
-                        Hshade_obst = max(Hshade_obst, new_shade_height)      
-                        Hshade_trans = shade_obj["transparency"]        
+                    pass
                 else:
                     sys.exit("shading object type " + shade_obj["type"] + " not recognised")
 
@@ -1270,6 +1265,26 @@ class ExternalConditions:
         # And then the direct shading reduction factor of the shaded surface for 
         # obstacles, overhangs and side fins
         Fdir = (Hk_sun * Wk_sun) / (height * width)
+
+        if window_shading:
+            for shade_obj in window_shading:
+                if shade_obj["type"] =="obstacle":
+                    distance = shade_obj["distance"]
+                    
+                    new_shade_height = self.obstacle_shading_height \
+                    (base_height, shade_obj["height"], shade_obj["distance"])
+  
+                    new_shade_trans = shade_obj["transparency"]  
+                    
+                    # Repeat Fdir assessment for each near obstacle to find largest shading effect
+                    Hk_obst = min(height, new_shade_height)
+                    Hk_ovh = min(height, Hshade_ovh)
+                    Hk_sun = max(0, height - (Hk_obst + Hk_ovh)) + (min(Hk_obst, height - Hk_ovh) * new_shade_trans)
+                    Wk_finR = min(width, WfinR)
+                    Wk_finL = min(width, WfinL)
+                    Wk_sun = max(0, width - (Wk_finR + Wk_finL))
+
+                    Fdir = min(Fdir, (Hk_sun * Wk_sun) / (height * width))
 
         return Fdir
 
