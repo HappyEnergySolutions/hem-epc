@@ -417,7 +417,8 @@
 			"EnergySupply": "mains elec",
 			"shading": [],
 			"inverter_peak_power": 2,
-			"inverter_is_inside": false
+			"inverter_is_inside": false,
+			"inverter_type": "string_inverter"
 		}
 	}
 }
