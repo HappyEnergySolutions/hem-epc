@@ -867,46 +867,52 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
         if self._treatment is not None:
             current_hour = self._simtime.current_hour()
             solar_angle = self._external_conditions.solar_angle_of_incidence(0,0)
-            if self._treatment['type'] == "curtains":
-                hour_of_day = floor(current_hour % units.hours_per_day) # Current time in integer hours
-                waking_hour = self._treatment['waking_hour']
-                if self._treatment['controls'] <= 1 and hour_of_day >= waking_hour and abs(solar_angle) < 90.\
-                    and self._treatment['state'] == 1: # Manual controls - open after sunrise, if occupied, but not during sleeping hours
-                    self._treatment['state'] = 0 # Open 
-                elif self._treatment['controls'] >= 2 and abs(solar_angle) < 90. and self._treatment['state'] == 1: # Open at sunrise in auto modes
-                    self._treatment['state'] = 0 # Open                 
-                elif self._treatment['state'] == 1: # Remain closed
-                    self.h_pli[0] = self.h_pli[1]
-                    solar_gains -= solar_gains * self._treatment['trans_red']
-                elif abs(solar_angle) >= 90. and hour_of_day > waking_hour and self._treatment['state'] == 0: # Closed at sunset in all control scenarios
-                    self.h_pli[0] = self.h_pli[1]
-                    solar_gains -= solar_gains * self._treatment['trans_red']
-                    self._treatment['state'] = 1 # Closed
-                    
-            elif self._treatment['type'] == "blinds":
-                if self._treatment['controls'] <= 1 and self.surf_irrad() > 300. and self._treatment['state'] == 0: # Closed above 300W/m2 in manual modes
-                    self.h_pli[0] = self.h_pli[1]
-                    solar_gains -= solar_gains * self._treatment['trans_red']
-                    self._treatment['state'] = 1 # Closed
-                    self._treatment['time'] = current_hour
-                elif self._treatment['controls'] >= 2 and self.surf_irrad() > 200. and self._treatment['state'] == 0: # Closed above 200W/m2 in auto mode
-                    self.h_pli[0] = self.h_pli[1]
-                    solar_gains -= solar_gains * self._treatment['trans_red']
-                    self._treatment['state'] = 1 # Closed
-                    self._treatment['time'] = current_hour
-                elif self._treatment['controls'] <= 1 and self.surf_irrad() < 200. and self._treatment['state'] == 1: # Open below 200W/m2 in manual modes
-                    self._treatment['state'] = 0 # Open
-                elif self._treatment['controls'] >= 2 and self.surf_irrad() < 200. and self._treatment['state'] == 1\
-                    and current_hour - self._treatment['time'] >= 2: # Open below 200W/m2 if closed for more than 2 hours in auto modes
-                    self._treatment['state'] = 0 # Open                      
-                elif self._treatment['state'] == 1: # Remain closed
-                    self.h_pli[0] = self.h_pli[1]
-                    solar_gains -= solar_gains * self._treatment['trans_red']
-                    
-            else:
-                sys.exit(
-                    "ERROR: Unknown window treatment type"
-                    )
+            hour_of_day = floor(current_hour % units.hours_per_day) # Current time in integer hours
+            for treatment in self._treatment:
+                waking_hour = treatment['waking_hour']
+                
+                if treatment['type'] == "curtains":
+                    if treatment['controls'] <= 1 and hour_of_day >= waking_hour and abs(solar_angle) < 90.\
+                        and treatment['state'] == 1: # Manual controls - open after sunrise, if occupied, but not during sleeping hours
+                        treatment['state'] = 0 # Open 
+                    elif treatment['controls'] >= 2 and abs(solar_angle) < 90. and treatment['state'] == 1: # Open at sunrise in auto modes
+                        treatment['state'] = 0 # Open                 
+                    elif treatment['state'] == 1: # Remain closed
+                        self.h_pli[0] = self.h_pli[1]
+                        solar_gains -= solar_gains * treatment['trans_red']
+                    elif abs(solar_angle) >= 90. and hour_of_day > waking_hour and treatment['state'] == 0: # Closed at sunset in all control scenarios
+                        self.h_pli[0] = self.h_pli[1]
+                        solar_gains -= solar_gains * treatment['trans_red']
+                        treatment['state'] = 1 # Closed
+                
+                elif treatment['type'] == "blinds":
+                    if treatment['controls'] <= 1 and self.surf_irrad() > treatment["closing_irrad"]\
+                        and treatment['state'] == 0 and hour_of_day > waking_hour: # Closed above 300W/m2 in manual modes
+                        self.h_pli[0] = self.h_pli[1]
+                        solar_gains -= solar_gains * treatment['trans_red']
+                        treatment['state'] = 1 # Closed
+                        treatment['time'] = current_hour
+                    elif treatment['controls'] >= 2 and self.surf_irrad() > treatment["closing_irrad"]\
+                        and treatment['state'] == 0: # Closed above 200W/m2 in auto mode
+                        self.h_pli[0] = self.h_pli[1]
+                        solar_gains -= solar_gains * treatment['trans_red']
+                        treatment['state'] = 1 # Closed
+                        treatment['time'] = current_hour
+                    elif treatment['controls'] <= 1 and self.surf_irrad() < treatment["opening_irrad"]\
+                        and treatment['state'] == 1 and hour_of_day > waking_hour: # Open below 200W/m2 in manual modes
+                        treatment['state'] = 0 # Open
+                    elif treatment['controls'] >= 2 and self.surf_irrad() < treatment["opening_irrad"]\
+                        and treatment['state'] == 1 and current_hour - treatment['time'] >= treatment["opening_delay_hrs"]:
+                        # Open below 200W/m2 if closed for more than 2 hours in auto modes
+                        treatment['state'] = 0 # Open                      
+                    elif treatment['state'] == 1: # Remain closed
+                        self.h_pli[0] = self.h_pli[1]
+                        solar_gains -= solar_gains * treatment['trans_red']
+                
+                else:
+                    sys.exit(
+                        "ERROR: Unknown window treatment type"
+                        )
 
         return solar_gains
 
@@ -1338,17 +1344,14 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
 
         # Initialise the base BuildingElement class
         super().__init__(ext_cond, self._area, pitch)
+        
+        self.r_c_t = 0
+        
         if treatment != None:
-            if 'delta_r' in treatment.keys():
-                self.r_c_t = treatment['delta_r'] # resistance of additional window treatment
-            else:
-                self.r_c_t = 0.0
-            if treatment['type'] == "blinds":
-                if 'waking_hour' not in treatment.keys():
-                    
-                    treatment['waking_hour'] = 8
-            treatment['state']=0
-            treatment['time'] = simtime.current_hour()
+            for t in treatment:
+                t['state'] = 0
+                t['time'] = simtime.current_hour()
+                self.r_c_t += t['delta_r']
         self._treatment = treatment
         
         HeatTransferThrough2Nodes.__init__(self, r_c, self.r_c_t)
@@ -1368,13 +1371,11 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
         """ Return the fabric heat loss for the building element """
         # Effective window U-value includes use of curtains/blinds,
         # varies dynamically as per Annex G in BS EN ISO 52016-1:2017.
+        r_curtains_blinds = 0.0
         if self._treatment!=None:
-            if self._treatment['state'] == 1: #blind/curtain closed
-                r_curtains_blinds = self.r_c_t
-            else: #blind/curtain open
-                r_curtains_blinds = 0.0
-        else:
-            r_curtains_blinds = 0.0
+            for treatment in self._treatment:
+                if treatment['state'] == 1: #blind/curtain closed
+                    r_curtains_blinds += treatment['delta_r']
         # Add standard surface resistances to resistance of construction when calculating U-value
         U_value = 1.0 / ((self._r_c + self.r_se() + self.r_si()) + r_curtains_blinds)
         return self._area * U_value

@@ -115,6 +115,7 @@ def apply_fhs_preprocessing(project_dict, is_FEE=False):
     create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed_temps)
     create_cooling(project_dict)
     create_window_opening_schedule(project_dict)
+    window_treatment(project_dict)
     if not is_FEE:
         calc_SFP_mech_vent(project_dict)
     if project_dict['InfiltrationVentilation'].get('MechanicalVentilation') is not None:
@@ -1393,6 +1394,28 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
                     "duration": duration, 
                     "temperature": event_temperature_others}
                     )
+
+def window_treatment(project_dict):
+    
+    
+    for zone in project_dict["Zone"]:
+        for _, BuildingElement in project_dict["Zone"][zone]["BuildingElement"].items():
+            if BuildingElement["type"] == "BuildingElementTransparent" and "treatment" in BuildingElement.keys():
+                for treatment in BuildingElement["treatment"]:
+                    treatment["waking_hour"] = 8
+                    #no logic for curtains - open and close at sunrise/set
+                    #manual control simply prevents them being opened before waking_hour
+                    
+                    if treatment["type"] == "blinds" and treatment["controls"] <= 1:
+                        #manual control - Table B.24 in BS EN ISO 52016-1:2017.
+                        treatment["closing_irrad"] = 300.
+                        treatment["opening_irrad"] = 200.
+                    if treatment["type"] == "blinds" and treatment["controls"] <= 1:
+                        #automatic control - Table B.24 in BS EN ISO 52016-1:2017.
+                        treatment["closing_irrad"] = 200.
+                        treatment["opening_irrad"] = 200.
+                        treatment["opening_delay_hrs"] = 2.
+                        
 
 def create_window_opening_schedule(project_dict):
 
