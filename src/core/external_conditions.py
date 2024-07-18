@@ -1237,8 +1237,9 @@ class ExternalConditions:
                     new_shade_height = self.obstacle_shading_height \
                     (base_height, shade_obj["height"], shade_obj["distance"])
 
-                    Hshade_obst = max(Hshade_obst, new_shade_height)      
-                    Hshade_trans = shade_obj["transparency"]        
+                    if (new_shade_height * (1. - shade_obj["transparency"])) > (Hshade_obst * (1. - Hshade_trans)): 
+                        Hshade_obst = max(Hshade_obst, new_shade_height)      
+                        Hshade_trans = shade_obj["transparency"]        
                 else:
                     sys.exit("shading object type " + shade_obj["type"] + " not recognised")
 
