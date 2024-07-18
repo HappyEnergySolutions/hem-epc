@@ -1480,15 +1480,15 @@ class ExternalConditions:
                 # Obstacles adjacent to surface (e.g. balcony rails, garden walls). Not explicitly
                 # covered by 52016-1 or -2, therefore derived from first principles and general
                 # method basis.
-                if view_factor_sky_no_obstacles == 0 or H_obs - base_height <= 0.:
+                net_shade_height = H_obs - base_height
+                if view_factor_sky_no_obstacles == 0 or net_shade_height <= 0.:
                     # Shading makes no difference if sky not visible (avoid divide-by-zero)
                     F_sh_dif_obs = 1.0
                 else:
-                    net_shade_height = H_obs - base_height # height of obstacle relative to element base height
-                    height_above_obstacle = max(0., height + base_height - net_shade_height) # height of element above obstacle
-                    prop_above_obstacle = height_above_obstacle / (height + base_height) # proportion of element above obstacle
+                    height_above_obstacle = max(0., height - net_shade_height) # height of element above obstacle
+                    prop_above_obstacle = height_above_obstacle / height # proportion of element above obstacle
                     angle_obst = degrees(atan((net_shade_height / 2.) / L_obs)) # angle between midpoint of shaded section and top of obstacle
-                    F_w_ob = min(view_factor_sky_no_obstacles, ((1. - sin(radians(90. - angle_obst))) * 0.5)) * (1. - prop_above_obstacle) * T_obs # Sky view factor reduction
+                    F_w_ob = min(view_factor_sky_no_obstacles, ((1. - sin(radians(90. - angle_obst))) * 0.5)) * (1. - prop_above_obstacle) * (1. - T_obs) # Sky view factor reduction
                     F_sh_dif_obs = (view_factor_sky_no_obstacles - F_w_ob) \
                                        / view_factor_sky_no_obstacles
                                        
