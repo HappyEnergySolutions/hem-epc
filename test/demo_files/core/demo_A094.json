@@ -27,7 +27,7 @@
 		"leap_day_included": false,
 		"direct_beam_conversion_needed": false,
 		"shading_segments": [
-		    {"number": 1, "start360": 0, "end360": 45},
+			{"number": 1, "start360": 0, "end360": 45},
 			{"number": 2, "start360": 45, "end360": 90},
 			{"number": 3, "start360": 90, "end360": 135},
 			{"number": 4, "start360": 135, "end360": 180, 
@@ -227,8 +227,8 @@
 	},
 	
 	"General": {
-	    "storeys_in_building": 1,
-	    "build_type": "house"
+		"storeys_in_building": 1,
+		"build_type": "house"
 	},
 	
 	"InfiltrationVentilation": {
@@ -281,7 +281,7 @@
 	"Zone": {
 		"zone 1": {
 			"SpaceHeatSystem": "main",
-            "Lighting": {
+			"Lighting": {
 				"efficacy": 56.0
 			},
 			"area": 80.0,
@@ -377,8 +377,15 @@
 						{"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
 						{"type": "sidefinright", "depth":0.25, "distance":0.1}
 					],
-					"treatment": 
-                    {"type":"blinds", "controls":0, "delta_r":0.05, "trans_red":0.8, "state":0, "time":0}
+					"treatment":
+						[{"type":"blinds", 
+							"controls":0, 
+							"delta_r":0.02, 
+							"trans_red":0.5,
+							"closing_irrad":200,
+							"opening_irrad":200,
+							"waking_hour":8},
+						{"type":"curtains", "controls":2, "delta_r":0.10, "trans_red":0.8, "waking_hour":8}]
 				},
 				"ground":{
 					"type": "BuildingElementGround",

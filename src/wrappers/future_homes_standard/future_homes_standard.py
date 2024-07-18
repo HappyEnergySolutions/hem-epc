@@ -1406,16 +1406,16 @@ def window_treatment(project_dict):
                     #no logic for curtains - open and close at sunrise/set
                     #manual control simply prevents them being opened before waking_hour
                     
+                    #blinds are opened and closed in response to solar irradiance incident upon them
                     if treatment["type"] == "blinds" and treatment["controls"] <= 1:
                         #manual control - Table B.24 in BS EN ISO 52016-1:2017.
                         treatment["closing_irrad"] = 300.
                         treatment["opening_irrad"] = 200.
-                    if treatment["type"] == "blinds" and treatment["controls"] <= 1:
+                    if treatment["type"] == "blinds" and treatment["controls"] >= 2:
                         #automatic control - Table B.24 in BS EN ISO 52016-1:2017.
                         treatment["closing_irrad"] = 200.
                         treatment["opening_irrad"] = 200.
                         treatment["opening_delay_hrs"] = 2.
-                        
 
 def create_window_opening_schedule(project_dict):
 

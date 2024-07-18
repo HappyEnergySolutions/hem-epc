@@ -884,7 +884,6 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
                         self.h_pli[0] = self.h_pli[1]
                         solar_gains -= solar_gains * treatment['trans_red']
                         treatment['state'] = 1 # Closed
-                
                 elif treatment['type'] == "blinds":
                     if treatment['controls'] <= 1 and self.surf_irrad() > treatment["closing_irrad"]\
                         and treatment['state'] == 0 and hour_of_day > waking_hour: # Closed above 300W/m2 in manual modes
@@ -908,7 +907,6 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
                     elif treatment['state'] == 1: # Remain closed
                         self.h_pli[0] = self.h_pli[1]
                         solar_gains -= solar_gains * treatment['trans_red']
-                
                 else:
                     sys.exit(
                         "ERROR: Unknown window treatment type"
@@ -1154,7 +1152,7 @@ class BuildingElementAdjacentZTU_Simple(BuildingElement,HeatTransferInternalComm
         HeatTransferThrough5Nodes.__init__(self,r_c,mass_distribution_class,k_m)
         HeatTransferOtherSideUnconditionedSpace.__init__(self,r_u=r_u)
         # Solar absorption coefficient at the external surface is zero
-        SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, treatment=None, base_height=0, projected_height=0, width=0, a_sol=0)
+        SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None,shading=None, base_height=0, projected_height=0, width=0, a_sol=0)
 
 
 
