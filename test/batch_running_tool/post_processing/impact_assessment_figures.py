@@ -29,6 +29,22 @@ def create_annual_energy_df(
         all_results_df.loc[:,all_results_df.columns.get_level_values(1) == '[kWh]'].div(
             all_results_df.loc[:,('Total: floor area','[m2]')], axis=0)
     
+    # zone break down should be devided by zone area not TFA
+    # get zone names
+    z_names = []
+    for column in all_results_df.columns:
+        if "floor area" in column[0] and "Total" not in column[0]:
+            z_names.append(column[0].split(':')[0])
+    # correct zone breakdowns
+    for column in all_results_df.columns:
+        column_header = column[0]
+        unit = column[1]
+        for z_name in z_names:
+            if z_name in column_header and unit == "[kWh]":
+                all_results_df.loc[:,column] = all_results_df.loc[:,column] \
+                                        * all_results_df.loc[:,('Total: floor area','[m2]')] \
+                                        / all_results_df.loc[:,(f"{z_name}: floor area", "[m2]")]
+    
     # rename units from kWh to kWh/m2
     kwh_to_kwhm2 = lambda col: "[kWh/m2]" if col == "[kWh]" else col
     all_results_df = all_results_df.rename(kwh_to_kwhm2, axis="columns")

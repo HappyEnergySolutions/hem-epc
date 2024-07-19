@@ -151,6 +151,12 @@ def expand_results_df(all_results_df, results_dict):
             TFA = get_TFA(project_dict)
             column_TFA = ("Total: floor area", "[m2]")
             all_results_df.loc[pd.IndexSlice[archetype,:],column_TFA] = TFA
+
+            # add columns for zone area
+            for z_name, z_dict in project_dict['Zone'].items():
+                floor_area = z_dict['area']
+                column_area = (f"{z_name}: floor area", "[m2]")
+                all_results_df.loc[pd.IndexSlice[archetype,:],column_area] = floor_area
     
     #add a datetime column
     all_results_df.loc[:,('datetime','[yyyy-mm-dd  hh:mm:ss]')] = convert_timestep_to_datetime(
@@ -513,7 +519,7 @@ def reformat_results_post_ground_changes(
     
     if 'HeatSourceWet' in input_dict.keys():
         for heat_source_wet in input_dict['HeatSourceWet'].keys():
-            HSW_energy_supply = input_dict['HeatSourceWet']['EnergySupply']
+            HSW_energy_supply = input_dict['HeatSourceWet'][heat_source_wet]['EnergySupply']
             update_columns_dict[(f'HeatPump_auxiliary: {heat_source_wet}','[kWh]')] = (f'{HSW_energy_supply}: HeatPump_auxiliary: {heat_source_wet}', '[kWh]')
             update_columns_dict[(f'{heat_source_wet}_water_heating','[kWh]')] = (f'{HSW_energy_supply}: {heat_source_wet}_water_heating','[kWh]')
             for space_heat_system, SHS_dict in input_dict['SpaceHeatSystem'].items():
