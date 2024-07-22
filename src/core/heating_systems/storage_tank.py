@@ -399,7 +399,7 @@ class StorageTank:
         """ Send more intermediate output parameters to report """
         return self.__primary_pipework_losses_kWh, self.__storage_losses_kWh
 
-    def testoutput(self, usage_events,volume_extracted, Q_use_W, Q_unmet_W, 
+    def testoutput(self, usage_events, volume_extracted, Q_use_W, Q_unmet_W,
                    temp_ini_n,temp_s3_n, Q_x_in_n,
                    Q_s6, temp_s6_n, temp_s7_n, Q_in_H_W, Q_ls,
                    temp_s8_n, temp_final, temp_average,
@@ -445,19 +445,19 @@ class StorageTank:
                         "cold water",
                         "events",
                         "volume extracted",
-                        *header_dup("initial temp.",len(temp_ini_n)),
+                        *header_dup("initial temp.", len(temp_ini_n)),
                         "energy withdrawn",
                         "energy unmet",
-                        *header_dup("temp. after volume withdrawn",len(temp_s3_n)),
-                        *header_dup("potential energy input",len(Q_x_in_n)),
+                        *header_dup("temp. after volume withdrawn", len(temp_s3_n)),
+                        *header_dup("potential energy input", len(Q_x_in_n)),
                         "theoretical energy stored after energy input",
-                        *header_dup("theoretical temp. after energy input",len(temp_s6_n)),
-                        *header_dup("temp. after volume mixing",len(temp_s7_n)),
+                        *header_dup("theoretical temp. after energy input", len(temp_s6_n)),
+                        *header_dup("temp. after volume mixing", len(temp_s7_n)),
                         "energy input (adjusted)",
                         "thermal losses",
-                        *header_dup("temp. after thermal losses",len(temp_s8_n)),
+                        *header_dup("temp. after thermal losses", len(temp_s8_n)),
                         "temp_final_drawoff",
-                        "temp_average_drawoff"
+                        "temp_average_drawoff",
                     ])
                 self.__detailed_results.append(
                     [
@@ -492,7 +492,7 @@ class StorageTank:
                     str(self.__cold_feed.temperature()),
                     demand,
                     str(volume_extracted),
-                    *[str(v) for v in temp_ini_n],
+                    *temp_ini_n,
                     str(Q_use_W),
                     str(Q_unmet_W),
                     *temp_s3_n,
@@ -738,8 +738,7 @@ class StorageTank:
             
             if remaining_demanded_volume <= 0:
                 break
-    
-    
+
         if remaining_demanded_volume > 0:
             self.__temp_average_drawoff_volweighted += remaining_demanded_volume * self.__cold_feed.temperature(remaining_demanded_volume)
             self.__total_volume_drawoff += remaining_demanded_volume
