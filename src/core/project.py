@@ -412,7 +412,9 @@ class Project:
                     data['height'],
                     data['width'],
                     data['shading'],
+                    data['treatment'] if 'treatment' in data.keys() else None,
                     self.__external_conditions,
+                    self.__simtime
                     )
             elif building_element_type == 'BuildingElementGround':
                 if data['floor_type'] == 'Slab_no_edge_insulation':
