@@ -1873,7 +1873,7 @@ class Project:
             = sum(hc_output_radiative.values()) * units.W_per_kW / delta_t_h
         return gains_heat_cool_convective, gains_heat_cool_radiative
     
-    def __calc_air_changes_per_hour(self, wind_speed, wind_direction, temp_int_air, temp_ext_air, R_w_arg, intial_p_z_ref_guess, reporting_flag):
+    def __calc_air_changes_per_hour(self, wind_speed, wind_direction, temp_int_air, temp_ext_air, R_w_arg, initial_p_z_ref_guess, reporting_flag):
         """Calculate the incoming air changes per hour
            intial_p_z_ref_guess is used for calculation in first timestep.
            Later timesteps use the previous timesteps p_z_ref of max and min ACH ,respective to calc.
@@ -1884,18 +1884,18 @@ class Project:
         """
         if self.__initial_loop:
             self.__internal_pressure_window[reporting_flag] = self.__ventilation.calculate_internal_reference_pressure(
+                                                           initial_p_z_ref_guess,
                                                            wind_speed,
                                                            wind_direction,
-                                                           intial_p_z_ref_guess,
                                                            temp_int_air,
                                                            temp_ext_air,
                                                            R_w_arg,
                                                            )
         else:
             self.__internal_pressure_window[reporting_flag] = self.__ventilation.calculate_internal_reference_pressure(
+                                                           self.__internal_pressure_window[reporting_flag],
                                                            wind_speed,
                                                            wind_direction,
-                                                           self.__internal_pressure_window[reporting_flag],
                                                            temp_int_air,
                                                            temp_ext_air,
                                                            R_w_arg,
@@ -1903,10 +1903,10 @@ class Project:
 
         incoming_air_flow = self.__ventilation.incoming_air_flow(
                                                     self.__internal_pressure_window[reporting_flag],
-                                                    temp_int_air,
-                                                    temp_ext_air,
                                                     wind_speed,
                                                     wind_direction,
+                                                    temp_int_air,
+                                                    temp_ext_air,
                                                     R_w_arg,
                                                     reporting_flag,
                                                     report_effective_flow_rate = True,
@@ -1955,10 +1955,11 @@ class Project:
         delta_t_h -- calculation timestep, in hours
         gains_internal_dhw -- internal gains from hot water system for this timestep, in W
         """
-        temp_ext_air = self.__external_conditions.air_temp()
-        temp_int_air = self.temp_internal_air()
         wind_speed = self.__external_conditions.wind_speed()
         wind_direction = self.__external_conditions.wind_direction()
+        temp_int_air = self.temp_internal_air()
+        temp_ext_air = self.__external_conditions.air_temp()
+
         # Calculate timestep in seconds
         delta_t = delta_t_h * units.seconds_per_hour
 
@@ -1974,7 +1975,7 @@ class Project:
             temp_int_air,
             temp_ext_air,
             R_w_arg = 0,
-            intial_p_z_ref_guess = 0,
+            initial_p_z_ref_guess = 0,
             reporting_flag = 'min',
             )
 
@@ -1985,7 +1986,7 @@ class Project:
             temp_int_air,
             temp_ext_air,
             R_w_arg = 1,
-            intial_p_z_ref_guess = 0,
+            initial_p_z_ref_guess = 0,
             reporting_flag = 'max',
             )
 

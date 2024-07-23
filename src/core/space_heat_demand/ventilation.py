@@ -1270,9 +1270,9 @@ class InfiltrationVentilation:
     
     def calculate_internal_reference_pressure(
                                             self,
+                                            initial_p_z_ref_guess,
                                             wind_speed,
                                             wind_direction,
-                                            intial_p_z_ref_guess,
                                             temp_int_air,
                                             temp_ext_air,
                                             R_w_arg = None,
@@ -1291,7 +1291,7 @@ class InfiltrationVentilation:
                     warnings.filterwarnings('error',category=RuntimeWarning)
                     sol = root_scalar(
                         self.implicit_mass_balance_for_internal_reference_pressure,
-                        bracket=[intial_p_z_ref_guess - interval_expansion, intial_p_z_ref_guess + interval_expansion],
+                        bracket=[initial_p_z_ref_guess - interval_expansion, initial_p_z_ref_guess + interval_expansion],
                         args=(wind_speed, wind_direction, temp_int_air, temp_ext_air, R_w_arg),
                         method='brentq'
                         )
@@ -1330,10 +1330,10 @@ class InfiltrationVentilation:
     def incoming_air_flow(
             self,
             p_z_ref,
-            temp_int_air,
-            temp_ext_air,
             wind_speed,
             wind_direction,
+            temp_int_air,
+            temp_ext_air,
             R_w_arg_min_max,
             reporting_flag = None,
             report_effective_flow_rate = False,
