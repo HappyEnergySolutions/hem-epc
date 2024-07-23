@@ -129,13 +129,12 @@ R_SI_UPWARDS = 1.0 / (H_RI + H_CI_UPWARDS)
 R_SI_DOWNWARDS = 1.0 / (H_RI + H_CI_DOWNWARDS)
 R_SE = 1.0 / (H_CE + H_RE)
 
+# From BR 443: The values under "horizontal" apply to heat flow
+# directions +/- 30 degrees from horizontal plane.
 PITCH_LIMIT_HORIZ_CEILING = 60.0
 PITCH_LIMIT_HORIZ_FLOOR = 120.0
 
 class HeatTransferInternal:
-    # From BR 443: The values under "horizontal" apply to heat flow
-    # directions +/- 30 degrees from horizontal plane.
-
 
     def heat_flow_direction(self, temp_int_air, temp_int_surface):
         """ Determine direction of heat flow for a surface """
