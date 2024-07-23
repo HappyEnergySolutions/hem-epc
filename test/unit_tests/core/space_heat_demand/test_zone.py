@@ -255,6 +255,7 @@ class TestZone(unittest.TestCase):
 
         temp_ext_air_init = 2.2
         temp_setpnt_init = 21.0
+        temp_setpnt_basis = "air"
     
         self.zone = Zone(80.0,
                          250.0,
@@ -263,6 +264,7 @@ class TestZone(unittest.TestCase):
                          self.infilvent,
                          temp_ext_air_init,
                          temp_setpnt_init,
+                         temp_setpnt_basis,
                          control_obj = None
                          )
     
