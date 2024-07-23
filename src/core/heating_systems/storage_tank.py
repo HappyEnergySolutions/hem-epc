@@ -431,9 +431,9 @@ class StorageTank:
 
         if self.__detailed_output:
             if self.__simulation_time.index() == 0:
-                def header_dup(header: str, n: int):
+                def header_dup(header: str, n: int, with_index=True):
                     for i in range(n):
-                        yield f"{header} {i+1}"
+                        yield header + (f" {i+1}" if with_index else "")
 
                 # Include headers first
                 self.__detailed_results.append(
@@ -468,17 +468,17 @@ class StorageTank:
                         "oC",
                         "T(l@oC)",
                         "litres",
-                        "oC",
+                        *header_dup("oC",len(temp_ini_n),False),
                         "kWh",
                         "kWh",
-                        "oC",
+                        *header_dup("oC", len(temp_s3_n), False),
+                        *header_dup("kWh", len(Q_x_in_n), False),
+                        "kWh",
+                        *header_dup("oC", len(temp_s6_n), False),
+                        *header_dup("oC", len(temp_s7_n), False),
                         "kWh",
                         "kWh",
-                        "oC",
-                        "oC",
-                        "kWh",
-                        "kWh",
-                        "oC",
+                        *header_dup("oC", len(temp_s8_n), False),
                         "oC",
                         "oC"
                     ])
