@@ -96,7 +96,7 @@ class TestElecStorageHeater(unittest.TestCase):
                     [584.73, 2.53],
                     [713.24, 0.03]
                 ],
-                "labs_tests_400_mod" :[
+                "labs_tests_400_no_fan" :[
                     [2.62, 4.02],
                     [3.49, 4.03],
                     [4.66, 4.02],
@@ -155,6 +155,10 @@ class TestElecStorageHeater(unittest.TestCase):
                                                self.simtime,
                                                self.control,
                                                self.charge_control,
+                                               self.data['labs_tests_400'],
+                                               self.data['labs_tests_400_fan'],
+                                               self.data['labs_tests_400_no_fan'],
+                                               self.data['temp_charge_cut_delta']
                                                )
 
     def test_demand_energy(self):
@@ -250,7 +254,11 @@ class TestElecStorageHeater(unittest.TestCase):
                                                self.energysupplyconn,
                                                self.simtime,
                                                self.control,
-                                               self.charge_control)
+                                               self.charge_control,
+                                               self.data['labs_tests_400'],
+                                               self.data['labs_tests_400_fan'],
+                                               self.data['labs_tests_400_no_fan'],
+                                               self.data['temp_charge_cut_delta'])
     
     
         for t_idx, _, _ in self.simtime:
@@ -340,7 +348,11 @@ class TestElecStorageHeater(unittest.TestCase):
                                                self.energysupplyconn,
                                                self.simtime,
                                                self.control,
-                                               self.charge_control)
+                                               self.charge_control,
+                                               self.data['labs_tests_400'],
+                                               self.data['labs_tests_400_fan'],
+                                               self.data['labs_tests_400_no_fan'],
+                                               self.data['temp_charge_cut_delta'])
         self.elecstorageheater._ElecStorageHeater__return_q_released(new_temp_core_and_wall,
                                                                          q_released,
                                                                          q_dis,
