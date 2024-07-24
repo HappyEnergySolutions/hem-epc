@@ -234,7 +234,8 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
 
 class TestHeatBattery(unittest.TestCase):
     def setUp(self):
-        self.heat_dict  = {'type': 'HeatBattery',
+        self.heat_dict  = {
+                          'type': 'HeatBattery',
                           'EnergySupply': 'mains elec',
                           'heat_battery_location': 'internal', 
                           'electricity_circ_pump': 0.06, 
@@ -244,7 +245,71 @@ class TestHeatBattery(unittest.TestCase):
                           'max_rated_heat_output': 15.0, 
                           'max_rated_losses': 0.22, 
                           'number_of_units': 1, 
-                          'ControlCharge': 'hb_charge_control'}
+                          'ControlCharge': 'hb_charge_control',
+                          'labs_tests_rated_output' : [
+                                    [0.0, 0],
+                                    [0.08, 0.00],
+                                    [0.16, 0.03],
+                                    [0.17, 0.05],
+                                    [0.19, 0.10],
+                                    [0.21, 0.15],
+                                    [0.23, 0.21],
+                                    [0.25, 0.23],
+                                    [0.28, 0.26],
+                                    [0.31, 0.29],
+                                    [0.34, 0.32],
+                                    [0.38, 0.36],
+                                    [0.42, 0.41],
+                                    [0.47, 0.45],
+                                    [0.52, 0.51],
+                                    [0.58, 0.57],
+                                    [0.64, 0.64],
+                                    [0.72, 0.71],
+                                    [0.8, 0.8],
+                                    [0.89, 0.89],
+                                    [1.0, 1.0]
+                                ],
+                          'labs_tests_rated_output_enhanced' : [
+                                    [0.0, 0.0],
+                                    [0.101, 0.0],
+                                    [0.12, 0.18],
+                                    [0.144, 0.235],
+                                    [0.175, 0.313],
+                                    [0.215, 0.391],
+                                    [0.266, 0.486],
+                                    [0.328, 0.607],
+                                    [0.406, 0.728],
+                                    [0.494, 0.795],
+                                    [0.587, 0.825],
+                                    [0.683, 0.875],
+                                    [0.781, 0.906],
+                                    [0.891, 0.953],
+                                    [0.981, 0.992],
+                                    [1.0, 1.0]
+                            ],
+                          'labs_tests_losses' : [
+                                    [0.0, 0],
+                                    [0.16, 0.13],
+                                    [0.17, 0.15],
+                                    [0.19, 0.17],
+                                    [0.21, 0.18],
+                                    [0.23, 0.21],
+                                    [0.25, 0.23],
+                                    [0.28, 0.26],
+                                    [0.31, 0.29],
+                                    [0.34, 0.32],
+                                    [0.38, 0.36],
+                                    [0.42, 0.41],
+                                    [0.47, 0.45],
+                                    [0.52, 0.51],
+                                    [0.58, 0.57],
+                                    [0.64, 0.64],
+                                    [0.72, 0.71],
+                                    [0.8, 0.8],
+                                    [0.89, 0.89],
+                                    [1.0, 1.0]
+                            ]
+                          }
         self.simtime    = SimulationTime(0, 2, 1)
         self.sched      = expand_schedule(bool,
                                           {'main':[{'repeat': 1, 'value': False}]}, 
@@ -278,6 +343,7 @@ class TestHeatBattery(unittest.TestCase):
             {"number": 1, "start": 180, "end": 135},
             {"number": 2, "start": 135, "end": 90},
         ]
+        
         self.extcond = ExternalConditions(
             self.simtime,
             self.airtemp,

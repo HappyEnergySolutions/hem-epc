@@ -1032,7 +1032,7 @@ class Project:
                     energy_supply,
                     energy_supply_conn,
                     self.__simtime,
-                    self.__external_conditions,
+                    self.__external_conditions,                                       
                     )
                 self.__timestep_end_calcs.append(heat_source)
             else:

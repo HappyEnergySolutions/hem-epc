@@ -61,6 +61,7 @@ def run_project(
         detailed_output_heating_cooling=False,
         use_fast_solver=False,
         tariff_data_filename=None,
+        heat_battery_filepath = None
         ):
     file_name = os.path.splitext(os.path.basename(inp_filename))[0]
     file_path = os.path.splitext(os.path.abspath(inp_filename))[0]
@@ -87,7 +88,7 @@ def run_project(
 
     with open(inp_filename) as json_file:
         project_dict = json.load(json_file)
-        
+    
     if external_conditions_dict is not None:
         # Note: Shading segments are an assessor input regardless, so save them
         # before overwriting the ExternalConditions and re-insert after
@@ -980,7 +981,7 @@ if __name__ == '__main__':
                 heat_balance,
                 detailed_output_heating_cooling,
                 use_fast_solver,
-                tariff_data_filename,
+                tariff_data_filename
                 )
     else:
         import multiprocessing as mp
