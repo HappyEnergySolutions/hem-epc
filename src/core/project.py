@@ -51,12 +51,36 @@ import core.water_heat_demand.misc as misc
 import core.heating_systems.wwhrs as wwhrs
 from core.heating_systems.point_of_use import PointOfUse
 from core.units import Kelvin2Celcius, seconds_per_hour
+from copy import deepcopy
 
 # Constants
 # Set heating setpoint to absolute zero to ensure no heating demand
 temp_setpnt_heat_none = Kelvin2Celcius(0.0)
 # Set cooling setpoint to Planck temperature to ensure no cooling demand
 temp_setpnt_cool_none = Kelvin2Celcius(1.4e32)
+
+def init_resistance_or_uvalue(name, data):
+    """ Return thermal resistance of construction (r_c) based on alternative inputs
+
+    User will either provide r_c directly or provide u_value which needs to be converted
+    """
+    # If r_c has been provided directly, then use it, and print warning if
+    # u_value has been provided in addition
+    if 'r_c' in data.keys():
+        if 'u_value' in data.keys():
+            print( 'Warning: For BuildingElement input object "' \
+                 + name + '" both r_c and u_value have been provided. ' \
+                 + 'The value for r_c will be used.' \
+                 )
+        return data['r_c']
+    # If only u_value has been provided, use it to calculate r_c
+    else:
+        if 'u_value' in data.keys():
+            return BuildingElement.convert_uvalue_to_resistance(data['u_value'], data['pitch'])
+        else:
+            sys.exit( 'Error: For BuildingElement input object "' \
+                    + name + '" neither r_c nor u_value have been provided.' \
+                    )
 
 
 def calc_HTC_HLP(proj_dict_zone):
@@ -66,29 +90,6 @@ def calc_HTC_HLP(proj_dict_zone):
         HTC_dict  = {}
         HLP_dict  = {}
         zone_area = {}
-        
-        def init_resistance_or_uvalue(name, data):
-            """ Return thermal resistance of construction (r_c) based on alternative inputs
-    
-            User will either provide r_c directly or provide u_value which needs to be converted
-            """
-            # If r_c has been provided directly, then use it, and print warning if
-            # u_value has been provided in addition
-            if 'r_c' in data.keys():
-                if 'u_value' in data.keys():
-                    print( 'Warning: For BuildingElement input object "' \
-                         + name + '" both r_c and u_value have been provided. ' \
-                         + 'The value for r_c will be used.' \
-                         )
-                return data['r_c']
-            # If only u_value has been provided, use it to calculate r_c
-            else:
-                if 'u_value' in data.keys():
-                    return BuildingElement.convert_uvalue_to_resistance(data['u_value'], data['pitch'])
-                else:
-                    sys.exit( 'Error: For BuildingElement input object "' \
-                            + name + '" neither r_c nor u_value have been provided.' \
-                            )
         
         def calc_heatloss(name, data):
             
@@ -518,7 +519,7 @@ class Project:
             building_element_type = data['type']
 
             # Calculate r_c from u_value if only the latter has been provided
-            data['r_c'] = self.__init_resistance_or_uvalue(name, data)
+            data['r_c'] = init_resistance_or_uvalue(name, data)
 
             if building_element_type == 'BuildingElementOpaque':
 
@@ -1709,29 +1710,6 @@ class Project:
         if 'OnSiteGeneration' in proj_dict:
             for name, data in proj_dict['OnSiteGeneration'].items():
                 self.__on_site_generation[name] = dict_to_on_site_generation(name, data)
-
-    def __init_resistance_or_uvalue(self, name, data):
-        """ Return thermal resistance of construction (r_c) based on alternative inputs
-
-        User will either provide r_c directly or provide u_value which needs to be converted
-        """
-        # If r_c has been provided directly, then use it, and print warning if
-        # u_value has been provided in addition
-        if 'r_c' in data.keys():
-            if 'u_value' in data.keys():
-                print( 'Warning: For BuildingElement input object "' \
-                     + name + '" both r_c and u_value have been provided. ' \
-                     + 'The value for r_c will be used.' \
-                     )
-            return data['r_c']
-        # If only u_value has been provided, use it to calculate r_c
-        else:
-            if 'u_value' in data.keys():
-                return BuildingElement.convert_uvalue_to_resistance(data['u_value'], data['pitch'])
-            else:
-                sys.exit( 'Error: For BuildingElement input object "' \
-                        + name + '" neither r_c nor u_value have been provided.' \
-                        )
 
     def __init_orientation(self, orientation360):
         """ Convert orientation from 0-360 (clockwise) to -180 to +180 (anticlockwise) """

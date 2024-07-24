@@ -1085,10 +1085,14 @@ def edit_spacecoolsystem(project_dict):
                 
 def calc_design_capacity(project_dict):
     '''Calculate design capacity for each zone and overall design capacity.'''
-    # Calculate heat transfer coefficients and heat loss parameters
-    heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = calc_HTC_HLP(project_dict['Zone'])
 
-    # Calculate design capacity
+    # Create a deep copy as init_resistance_or_uvalue() will add u_value & r_c
+    # which will raise warning when called second time
+    project_dict_copy = deepcopy(project_dict)
+    # Calculate heat transfer coefficients and heat loss parameters
+    heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = calc_HTC_HLP(project_dict_copy['Zone'])
+
+    # Calculate design capacity   
     min_air_temp = min(project_dict['ExternalConditions']['air_temperatures'])
     set_point = max(livingroom_setpoint_fhs, restofdwelling_setpoint_fhs)
     temperature_difference = set_point - min_air_temp
