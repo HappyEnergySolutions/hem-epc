@@ -18,7 +18,7 @@ import numpy as np
 
 # Local imports
 import core.units as units
-from core.project import Project
+from core.project import Project, calc_HTC_HLP
 from read_CIBSE_weather_file import CIBSE_weather_data_to_dict
 from read_weather_file import weather_data_to_dict
 from wrappers.future_homes_standard.future_homes_standard import (
@@ -27,6 +27,7 @@ from wrappers.future_homes_standard.future_homes_standard_FEE import (
     apply_fhs_FEE_postprocessing, apply_fhs_FEE_preprocessing)
 from wrappers.future_homes_standard.future_homes_standard_notional import \
     apply_fhs_not_preprocessing
+from copy import deepcopy
 
 
 class CsvWriter:
@@ -87,7 +88,7 @@ def run_project(
     output_file_summary = output_file_name_stub + 'results_summary.csv'
 
     with open(inp_filename) as json_file:
-        project_dict = json.load(json_file)
+        project_dict = json.load(json_file)        
     
     if external_conditions_dict is not None:
         # Note: Shading segments are an assessor input regardless, so save them
@@ -95,7 +96,10 @@ def run_project(
         shading_segments = project_dict["ExternalConditions"]["shading_segments"]
         project_dict["ExternalConditions"] = external_conditions_dict
         project_dict["ExternalConditions"]["shading_segments"] = shading_segments
-
+    # Create a deep copy as init_resistance_or_uvalue() will add u_value & r_c
+    # which will raise warning when called second time
+    project_dict_copy = deepcopy(project_dict)
+    
     # Apply required preprocessing steps, if any
     # TODO Implement notional runs (the below treats them the same as the
     #      equivalent non-notional runs)
@@ -119,9 +123,8 @@ def run_project(
         return # Skip actual calculation if preproc only option has been selected
 
     project = Project(project_dict, heat_balance, detailed_output_heating_cooling, use_fast_solver, tariff_data_filename)
-
     # Calculate static parameters and output
-    heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = project.calc_HTC_HLP()
+    heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = calc_HTC_HLP(project_dict_copy['Zone'])
     heat_capacity_param = project.calc_HCP()
     heat_loss_form_factor = project.calc_HLFF()
     write_static_output_file(
