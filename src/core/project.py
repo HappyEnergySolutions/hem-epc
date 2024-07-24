@@ -1385,10 +1385,11 @@ class Project:
                     heat_source_dict,
                     self,
                     self.__external_conditions,
+                    self.__detailed_output_heating_cooling,
                     24,
                     primary_pipework_lst,
                     energy_supply_unmet_demand.connection(name),
-                    )
+                )
                 energy_supply_conn_names.append(name)
 
                 # With pre-heated tanks we allow now tanks not to have a heat source as the 'cold' feed
@@ -2653,6 +2654,7 @@ class Project:
         heat_source_wet_results_annual_dict = {}
         emitters_output_dict = {}
         vent_output_list = []
+        hot_water_source_results_dict = {}
 
         for z_name in self.__zones.keys():
             gains_internal_dict[z_name] = []
@@ -2864,22 +2866,24 @@ class Project:
         #      need to be revised to handle that scenario.
         if self.__detailed_output_heating_cooling:
             for name, heat_source_wet in self.__heat_sources_wet.items():
-                if  hasattr(heat_source_wet, "output_detailed_results") \
-                and callable(heat_source_wet.output_detailed_results):
+                if hasattr(heat_source_wet, "output_detailed_results") and callable(heat_source_wet.output_detailed_results):
                     heat_source_wet_results_dict[name], heat_source_wet_results_annual_dict[name] \
-                        = heat_source_wet.output_detailed_results(
-                            hot_water_energy_output_dict['energy_output']
-                            )
+                        = heat_source_wet.output_detailed_results(hot_water_energy_output_dict['energy_output'])
+
             # Emitter detailed output results are stored with respect to heat_system_name
             for heat_system_name, heat_system in self.__space_heat_systems.items():
-                if hasattr(heat_system, 'output_emitter_results') \
-                and callable(heat_system.output_emitter_results): 
+                if hasattr(heat_system, 'output_emitter_results') and callable(heat_system.output_emitter_results):
                     emitters_output_dict[heat_system_name] = heat_system.output_emitter_results()
 
             # Detailed ventilation results collected from ventilation class function      
-            if hasattr(self.__ventilation, 'output_vent_results') \
-                and callable(self.__ventilation.output_vent_results): 
-                    vent_output_list = self.__ventilation.output_vent_results()
+            if hasattr(self.__ventilation, 'output_vent_results') and callable(self.__ventilation.output_vent_results):
+                vent_output_list = self.__ventilation.output_vent_results()
+
+            if self.__hot_water_sources:
+                for name, hot_water_source in self.__hot_water_sources.items():
+                    # Detailed output results collected from storage tank class function
+                    if hasattr(hot_water_source, 'output_results') and callable(hot_water_source.output_results):
+                        hot_water_source_results_dict[name] = hot_water_source.output_results()
 
         # Return results from all energy supplies
         results_totals = {}
@@ -2928,7 +2932,7 @@ class Project:
             heat_cop_dict, cool_cop_dict, dhw_cop_dict, \
             ductwork_gains_dict, heat_balance_all_dict, \
             heat_source_wet_results_dict, heat_source_wet_results_annual_dict, \
-            emitters_output_dict, vent_output_list
+            emitters_output_dict, vent_output_list, hot_water_source_results_dict
 
     def __heat_cool_cop(
             self,

@@ -9,6 +9,7 @@ import argparse
 import csv
 import json
 import os
+import re
 import shutil
 from math import floor
 from typing import List
@@ -143,7 +144,7 @@ def run_project(
         heat_cop_dict, cool_cop_dict, dhw_cop_dict, \
         ductwork_gains, heat_balance_dict, heat_source_wet_results_dict, \
         heat_source_wet_results_annual_dict, \
-        emitters_output_dict, vent_output_list = project.run()
+        emitters_output_dict, vent_output_list, hot_water_source_results_dict = project.run()
 
     write_core_output_file(
         output_file_detailed,
@@ -199,7 +200,15 @@ def run_project(
         # Function call to write detailed ventilation results
         vent_output_file = output_file_name_stub + 'ventilation_results.csv'
         write_ventilation_detailed_output(vent_output_file, vent_output_list)
-        
+        for hot_water_source_name, hot_water_source_results in hot_water_source_results_dict.items():
+            hot_water_source_file \
+                = output_file_name_stub + 'results_hot_water_source_summary__' \
+                + re.sub(r' ', r'_', hot_water_source_name) + '.csv'
+            write_hot_water_source_summary_output_file(
+                hot_water_source_file,
+                hot_water_source_results,
+                )
+
     # Sum per-timestep figures as needed
     space_heat_demand_total = sum(sum(h_dem) for h_dem in zone_dict['space heat demand'].values())
     space_cool_demand_total = sum(sum(c_dem) for c_dem in zone_dict['space cool demand'].values())
@@ -429,6 +438,15 @@ def write_ventilation_detailed_output(vent_output_file, vent_output_list):
         for ventilation_results in vent_output_list:
             writer.writerow(ventilation_results)            
         
+def write_hot_water_source_summary_output_file(output_file, hot_water_source_results):
+    # Note: need to specify newline='' below, otherwise an extra carriage return
+    # character is written when running on Windows
+    with open(output_file, 'w', newline='') as f:
+        writer = CsvWriter(f)
+
+        for row in hot_water_source_results:
+            writer.writerow(row)
+
 
 def write_core_output_file(
         output_file,
