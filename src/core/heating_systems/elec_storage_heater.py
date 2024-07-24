@@ -65,7 +65,7 @@ class ElecStorageHeater:
         charge_control: ToUChargeControl,
         labs_tests_400 : float,
         labs_tests_400_fan : float,
-        labs_tests_400_mod : float,
+        labs_tests_400_no_fan : float,
         temp_charge_cut_delta : float        
     ):
         """Construct an ElecStorageHeater object
@@ -96,6 +96,20 @@ class ElecStorageHeater:
         energy_supply_conn   -- reference to EnergySupplyConnection object
         simulation_time      -- reference to SimulationTime object
         control              -- reference to a control object which must implement is_on() and setpnt() funcs
+        labs_tests_400       -- Contains 1. the temperature difference (deltaT) between the storage heater's core material 
+                                and the room air (with units K)  
+                                2. the amount of heat the storage heater can output (with units kW).
+        labs_tests_400_fan   -- Contains 1. the temperature difference (deltaT) between the storage heater's core material 
+                                and the room air (with units K)  
+                                2. the amount of heat the storage heater can output (with units kW).
+                                Air flow through the unit is fan assisted
+        labs_tests_400_no_fan -- Contains 1. the temperature difference (deltaT) between the storage heater's core material 
+                                and the room air (with units K)  
+                                2. the amount of heat the storage heater can output (with units kW). 
+                                Air flow through the unit is not fan assisted(natural)  
+        temp_charge_cut_delta -- array with 12 monthly values for a temperature adjustment which is applied 
+                                 to the nominal internal air temperature above which the unit stops 
+                                 charging it's core with heat.                                         
         """
 
         self.__pwr_in: float = (rated_power * units.W_per_kW)
@@ -157,7 +171,7 @@ class ElecStorageHeater:
         # and the fraction of air flow relating to the nominal as defined above on the second column
         self.labs_tests_400 = labs_tests_400
         self.labs_tests_400_fan = labs_tests_400_fan
-        self.labs_tests_400_mod = labs_tests_400_mod
+        self.labs_tests_400_no_fan = labs_tests_400_no_fan
         self.temp_charge_cut_delta = temp_charge_cut_delta
 
         # This represents the temperature difference between the core and the room on the first column

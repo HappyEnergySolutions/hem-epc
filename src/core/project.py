@@ -1383,7 +1383,7 @@ class Project:
                     charge_control,
                     data['labs_tests_400'],
                     data['labs_tests_400_fan'],
-                    data['labs_tests_400_mod'],
+                    data['labs_tests_400_no_fan'],
                     data['temp_charge_cut_delta']
                 )
             elif space_heater_type == 'WetDistribution':
