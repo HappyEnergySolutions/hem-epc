@@ -97,11 +97,11 @@ class ElecStorageHeater:
         control              -- reference to a control object which must implement is_on() and setpnt() funcs
         labs_tests_400_no_fan -- Contains 1. the temperature difference (deltaT) between the storage heater's core material 
                                 and the room air (with units K)  
-                                2. the amount of heat the storage heater can output (with units kW).
+                                2.the heat loss parameter (with units W/K).
                                 Air flow through the unit is not fan assisted(natural)  
         labs_tests_400_fan    -- Contains 1. the temperature difference (deltaT) between the storage heater's core material 
                                 and the room air (with units K)  
-                                2. the amount of heat the storage heater can output (with units kW).
+                                2. the heat loss parameter (with units W/K).
                                 Air flow through the unit is fan assisted
         temp_charge_cut_delta -- array with 12 monthly values for a temperature adjustment which is applied 
                                  to the nominal internal air temperature above which the unit stops 
