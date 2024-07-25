@@ -317,9 +317,7 @@
 		"zone 1 radiators": {
 			"type": "WetDistribution",
 			"wet_emitter_type": "fancoil",
-			"thermal_mass": 0.14,
-			"c": 0.08,
-			"n": 1.2,
+			"EnergySupply": "mains elec",
 			"temp_diff_emit_dsgn": 10.0,
 			"frac_convective": 0.4,
 			"HeatSource": {

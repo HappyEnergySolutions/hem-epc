@@ -9,7 +9,7 @@ from scipy.integrate import solve_ivp
 
 #local imports
 import core.external_conditions as external_conditions
-
+import core.units as units
 # Standard library inputs
 import sys
 from enum import Enum,auto
@@ -17,12 +17,17 @@ from numpy import interp
 from scipy.interpolate import make_interp_spline
 import csv
 import numpy as np
+from pathlib import Path
+
 
 def reading_fancoil_manufacturer_data():
     """
     Return the product data in a numpy array.
     """
-    with open('test/demo_files/fan_coil_manufacturer_data.csv', newline='') as csvfile:
+    
+    project_root = Path(__file__).parent.parent.parent.parent
+    manufacturer_data_location = f"{project_root}\\test\\demo_files\\fan_coil_manufacturer_data.csv"
+    with open(manufacturer_data_location, newline='') as csvfile:
         data = list(csv.reader(csvfile))
     
     manufacturer_data = np.array(data[1:])
@@ -119,6 +124,7 @@ class Emitters:
             ext_cond,
             ecodesign_controller,
             design_flow_temp,
+            energy_supply_FC_conn,
             simulation_time,
             output_detailed_results=False,
             with_buffer_tank=False, 
@@ -136,6 +142,7 @@ class Emitters:
                        boiler or heat pump) providing heat to the emitters
         zone -- reference to the Zone object representing the zone in which the
                 emitters are located
+        energy_supply_FC_conn   -- reference to EnergySupplyConnection object
         simulation_time -- reference to SimulationTime object
         output_detailed_results -- flag to create detailed emitter output results
         with_buffer_tank -- True/False the emitters loop include a buffer tank (Only for HPs)
@@ -154,6 +161,7 @@ class Emitters:
         self.__frac_convective = frac_convective
         self.__heat_source = heat_source
         self.__zone = zone
+        self.__energy_supply_FC_conn = energy_supply_FC_conn
         self.__simtime = simulation_time
         self.__external_conditions = ext_cond
         self.__output_detailed_results = output_detailed_results
@@ -507,18 +515,29 @@ class Emitters:
         # For fan coil units, temp_emitter is not calculated and no buffer tank calculations
         if self.__wet_emitter_type == "fancoil":
             delta_T_fancoil = temp_emitter_max - temp_rm_prev
+            
             heat_demanded = energy_demand / timestep
-            power_released_from_FC = fancoil_output(
+            power_req_from_heat_source, fan_power = fancoil_output(
                 delta_T_fancoil,
-                self.__fancoil_manufacturer_data, heat_demanded)[0]
-            energy_released_from_emitters = power_released_from_FC * timestep
+                self.__fancoil_manufacturer_data, heat_demanded)
+            energy_req_from_heat_source = power_req_from_heat_source * timestep
+            fan_energy_kWh = fan_power / units.W_per_kW * timestep
+            self.__energy_supply_FC_conn.demand_energy(fan_energy_kWh)
+
+            # heat source function
+            energy_provided_by_heat_source = self.__heat_source.demand_energy(
+                    energy_req_from_heat_source,
+                    temp_flow_target,
+                    temp_return_target,
+                    )
+            energy_released_from_emitters = energy_provided_by_heat_source 
             
             #If detailed results flag is set populate dict with values 
             if self.__output_detailed_results:
                    
                 dr_list = [self.__simtime.index(), energy_demand, 
                            temp_emitter_max, energy_released_from_emitters, temp_flow_target, 
-                           temp_return_target]
+                           temp_return_target, energy_req_from_heat_source]
             
                 self.__emitters_detailed_results[self.__simtime.index()] = dr_list
         
