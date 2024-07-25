@@ -310,7 +310,6 @@ class Window:
     """ An object to represent Windows """
     def __init__(
             self,
-            extcond,
             h_w_fa,
             h_w_path,
             A_w_max,
@@ -343,7 +342,6 @@ class Window:
         self.__n_w = 0.5 # Flow exponent of window based on Section B.3.2.2 of BS EN 16798-7:2017
         self.__orientation = orientation 
         self.__pitch = pitch
-        self.__external_conditions = extcond
         self.__N_w_div = max(len(window_part_list) - 1 , 0) 
         self.__on_off_ctrl_obj = on_off_ctrl_obj
         self.__altitude = altitude
@@ -387,19 +385,19 @@ class Window:
         A_w = self.calculate_window_opening_free_area(R_w_arg)
         return (3600 * self.__C_D_w * A_w * (2/p_a_ref)** self.__n_w)
 
-    def calculate_flow_from_internal_p(self, u_site, T_z, p_z_ref, f_cross, shield_class, R_w_arg = None):
+    def calculate_flow_from_internal_p(self, wind_direction, u_site, T_e, T_z, p_z_ref, f_cross, shield_class, R_w_arg = None):
         """Calculate the airflow through window opening based on the how open the window is and internal pressure
 
         Arguments:
+        wind_direction -- direction wind is blowing from, in clockwise degrees from North
         u_site -- wind velocity at zone level (m/s)
+        T_e -- external air temperature (K)
         T_z -- thermal zone air temperature (K)
         p_z_ref -- internal reference pressure (Pa)
         f_cross -- boolean, dependant on if cross ventilation is possible or not
         shield_class -- indicates exposure to wind
         R_w_arg -- ratio of window opening (0-1)
         """
-        wind_direction = self.__external_conditions.wind_direction()
-        T_e = Celcius2Kelvin(self.__external_conditions.air_temp())   
         # Assume windows are shut if the control object is empty      
         if self.__on_off_ctrl_obj is None:
             R_w_arg = 0
@@ -515,7 +513,6 @@ class Vent:
     """ An object to represent Vents """
     def __init__(
             self,
-            extcond,
             h_path,
             A_vent,
             delta_p_vent_ref,
@@ -526,7 +523,6 @@ class Vent:
         """ Construct a Vent object
 
         Arguments:
-            external_conditions -- reference to ExternalConditions object
             h_path -- mid height of air flow path relative to ventilation zone (m)
             A_vent - Equivalent area of a vent (m2)
             delta_p_vent_ref -- reference pressure difference for vent (Pa)
@@ -543,7 +539,6 @@ class Vent:
         self.__orientation = orientation
         self.__pitch = pitch
         self.__altitude = altitude
-        self.__external_conditions = extcond
         self.__n_vent = 0.5 # Flow exponent for vents based on Section B.3.2.2 from BS EN 16798-7
         self.__C_D_vent = 0.6 # Discharge coefficient of vents based on B.3.2.1 from BS EN 16798-7
         self.__C_vent_path = self.calculate_flow_coeff_for_vent()
@@ -596,18 +591,18 @@ class Vent:
                      ** self.__n_vent
         return qv_vent_path
 
-    def calculate_flow_from_internal_p(self, u_site, T_z, p_z_ref, f_cross, shield_class):
+    def calculate_flow_from_internal_p(self, wind_direction, u_site, T_e, T_z, p_z_ref, f_cross, shield_class):
         """Calculate the airflow through vents from internal pressure
 
         Arguments:
+        wind_direction -- direction wind is blowing from, in clockwise degrees from North
         u_site -- wind velocity at zone level (m/s)
+        T_e -- external air temperature (K)
         T_z -- thermal zone air temperature (K)
         p_z_ref -- internal reference pressure (Pa)
         f_cross -- boolean, dependant on if cross ventilation is possible or not
         shield_class -- indicates exposure to wind
         """
-        wind_direction = self.__external_conditions.wind_direction()
-        T_e = Celcius2Kelvin(self.__external_conditions.air_temp())
 
         # Wind pressure coefficient for the air flow path
         C_p_path = get_C_p_path(
@@ -652,7 +647,6 @@ class Leaks:
     """ An object to represent Leaks """
     def __init__(
             self,
-            extcond,
             h_path,
             delta_p_leak_ref,
             qv_delta_p_leak_ref,
@@ -688,7 +682,6 @@ class Leaks:
         self.__qv_delta_p_leak_ref = qv_delta_p_leak_ref
         self.__facade_direction = facade_direction
         self.__altitude = altitude
-        self.__external_conditions = extcond
         self.__n_leak = 0.667 # Flow exponent through leaks based on value in B.3.3.14
         self.__C_leak_path = self.calculate_flow_coeff_for_leak()
         self.__p_a_alt = adjust_air_density_for_altitude(altitude)
@@ -745,10 +738,7 @@ class Leaks:
 
         return qv_leak_path
 
-    def calculate_flow_from_internal_p(self, u_site, T_z, p_z_ref, f_cross, shield_class):
-        wind_direction = self.__external_conditions.wind_direction()
-        T_e = Celcius2Kelvin(self.__external_conditions.air_temp())
-
+    def calculate_flow_from_internal_p(self, wind_direction, u_site, T_e, T_z, p_z_ref, f_cross, shield_class):
         # Wind pressure coefficient for the air flow path
         C_p_path = get_C_p_path(f_cross,
                                 shield_class,
@@ -910,7 +900,6 @@ class MechanicalVentilation:
     """ An object to represent Mechanical Ventilation """
     def __init__(
             self,
-            extcond,
             sup_air_flw_ctrl,
             sup_air_temp_ctrl,
             Q_H_des,
@@ -929,7 +918,6 @@ class MechanicalVentilation:
         """Construct a Mechanical Ventilation object
         
         Arguments:
-            external_conditions -- reference to ExternalConditions object
             sup_air_flw_ctrl -- supply air flow rate control
             sup_air_temp_ctrl --supply air temperature control
             Q_H_des -- deisgn zone heating need to be covered by the mechanical ventilation system
@@ -956,7 +944,6 @@ class MechanicalVentilation:
         self.__sup_air_temp_ctrl = "NO_CTRL"#TODO currently hard coded until load comp implemented
 
         # Arguments
-        self.__external_conditions = extcond
         self.__Q_H_des = Q_H_des
         self.__Q_C_des = Q_C_des
         self.__theta_ctrl_sys = theta_ctrl_sys
@@ -1022,11 +1009,12 @@ class MechanicalVentilation:
     def calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
             self,
             T_z,
+            T_e,
             ):
         """Calculate the air flow rates to and from the ventilation zone required from mechanical ventilation.
         T_z -- thermal zone temperature (K)
+        T_e -- external air temperature (K)
         """
-        T_e = Celcius2Kelvin(self.__external_conditions.air_temp())
         # Required air flow at air terminal devices
         qv_SUP_req, qv_ETA_req = self.calc_req_ODA_flow_rates_at_ATDs()
 
@@ -1122,7 +1110,6 @@ class InfiltrationVentilation:
     """ A class to represent Infiltration and Ventilation object """
     def __init__(
             self,
-            extcond,
             simulation_time,
             f_cross,
             shield_class,
@@ -1142,7 +1129,6 @@ class InfiltrationVentilation:
         Constructs a InfiltrationVentilation object
 
         Arguments:
-            external_conditions -- reference to ExternalConditions object
             simulation_time -- reference to SimulationTime object
             f_cross -- cross-ventilation factor
             shield_class -- indicates the exposure to wind of an air flow path on a facade 
@@ -1156,7 +1142,6 @@ class InfiltrationVentilation:
             altitude -- altitude of dwelling above sea level (m)
             total_volume -- total zone volume
         """
-        self.__external_conditions = extcond
         self.__simulation_time = simulation_time
         self.__f_cross = f_cross
         self.__shield_class = shield_class
@@ -1185,19 +1170,19 @@ class InfiltrationVentilation:
         self.__p_a_alt = adjust_air_density_for_altitude(altitude)
         self.total_volume = total_volume
 
-    def temp_supply(self):
-        """ Calculate supply temperature of the air flow element """
-        # NOTE: Technically, the MVHR system supplies air at a higher temperature
-        # than the outside air, i.e.:
-        #     temp_supply = self.__efficiency * temp_int_air \
-        #                 + (1 - self.__efficiency) * self.__external_conditions.air_temp()
-        # However, calculating this requires the internal air temperature, which
-        # has not been calculated yet. Calculating this properly would require
-        # the equation above to be added to the heat balance solver. Therefore,
-        # it is simpler to adjust the heat transfer coefficient h_ve to account
-        # for the heat recovery effect using an "equivalent" flow rate of
-        # external air, which is done elsewhere
-        return self.__external_conditions.air_temp()
+    # def temp_supply(self):
+    #     """ Calculate supply temperature of the air flow element """
+    #     # NOTE: Technically, the MVHR system supplies air at a higher temperature
+    #     # than the outside air, i.e.:
+    #     #     temp_supply = self.__efficiency * temp_int_air \
+    #     #                 + (1 - self.__efficiency) * self.__external_conditions.air_temp()
+    #     # However, calculating this requires the internal air temperature, which
+    #     # has not been calculated yet. Calculating this properly would require
+    #     # the equation above to be added to the heat balance solver. Therefore,
+    #     # it is simpler to adjust the heat transfer coefficient h_ve to account
+    #     # for the heat recovery effect using an "equivalent" flow rate of
+    #     # external air, which is done elsewhere
+    #     return self.__external_conditions.air_temp()
 
     def calculate_total_volume_air_flow_rate_in(self, qm_in, external_air_density):
         """Calculate total volume air flow rate entering ventilation zone 
@@ -1243,7 +1228,6 @@ class InfiltrationVentilation:
         leaklist = []
         for i in range(0,5):
             leak_obj = Leaks(
-                self.__external_conditions,
                 h_path_list[i],
                 leak['test_pressure'],
                 leak['test_result'],
@@ -1256,20 +1240,20 @@ class InfiltrationVentilation:
             leaklist.append(leak_obj)
         return leaklist
 
-    def calculate_qv_pdu(self, qv_pdu, p_z_ref, T_z, h_z):
+    def calculate_qv_pdu(self, qv_pdu, p_z_ref, T_z, T_e, h_z):
         """Implicit solver for qv_pdu"""
-        return fsolve(self.implicit_formula_for_qv_pdu, qv_pdu, args = (p_z_ref, T_z, h_z)) #returns qv_pdu
+        return fsolve(self.implicit_formula_for_qv_pdu, qv_pdu, args = (p_z_ref, T_z, T_e, h_z)) #returns qv_pdu
 
-    def implicit_formula_for_qv_pdu(self, qv_pdu, p_z_ref, T_z, h_z):
+    def implicit_formula_for_qv_pdu(self, qv_pdu, p_z_ref, T_z, T_e, h_z):
         """Implicit formula solving for qv_pdu as unknown.
         Equation 30 from BS EN 16798-7
         Arguments:
         qv_pdu -- volume flow rate from passive and hybrid ducts (m3/h)
         p_z_ref -- internal reference pressure (Pa)
         T_z -- thermal zone temperature (K)
+        T_e -- external air temperature (K)
         h_z -- height of ventilation zone (m)
         """
-        T_e = Celcius2Kelvin(self.__external_conditions.air_temp())
         external_air_density = air_density_at_temp(T_e, self.__p_a_alt)
         zone_air_density = air_density_at_temp(T_z, self.__p_a_alt)
 
@@ -1286,8 +1270,11 @@ class InfiltrationVentilation:
     
     def calculate_internal_reference_pressure(
                                             self,
-                                            intial_p_z_ref_guess,
+                                            initial_p_z_ref_guess,
+                                            wind_speed,
+                                            wind_direction,
                                             temp_int_air,
+                                            temp_ext_air,
                                             R_w_arg = None,
                                             ):
         """The root scalar function will iterate until it finds a value of p_z_ref 
@@ -1304,8 +1291,8 @@ class InfiltrationVentilation:
                     warnings.filterwarnings('error',category=RuntimeWarning)
                     sol = root_scalar(
                         self.implicit_mass_balance_for_internal_reference_pressure,
-                        bracket=[intial_p_z_ref_guess - interval_expansion, intial_p_z_ref_guess + interval_expansion],
-                        args=(temp_int_air, R_w_arg),
+                        bracket=[initial_p_z_ref_guess - interval_expansion, initial_p_z_ref_guess + interval_expansion],
+                        args=(wind_speed, wind_direction, temp_int_air, temp_ext_air, R_w_arg),
                         method='brentq'
                         )
                 p_z_ref = sol.root
@@ -1321,14 +1308,20 @@ class InfiltrationVentilation:
     def implicit_mass_balance_for_internal_reference_pressure(
             self,
             p_z_ref,
+            wind_speed,
+            wind_direction,
             temp_int_air,
+            temp_ext_air,
             R_w_arg_min_max,
             flag = None,
             ):
         """Used in calculate_internal_reference_pressure function for p_z_ref solve"""
         qm_in, qm_out, _ = self.__implicit_mass_balance_for_internal_reference_pressure_components(
             p_z_ref,
+            wind_speed,
+            wind_direction,
             temp_int_air,
+            temp_ext_air,
             R_w_arg_min_max,
             flag,
             )
@@ -1337,7 +1330,10 @@ class InfiltrationVentilation:
     def incoming_air_flow(
             self,
             p_z_ref,
+            wind_speed,
+            wind_direction,
             temp_int_air,
+            temp_ext_air,
             R_w_arg_min_max,
             reporting_flag = None,
             report_effective_flow_rate = False,
@@ -1346,7 +1342,10 @@ class InfiltrationVentilation:
         qm_in, _, qm_effective_flow_rate \
             = self.__implicit_mass_balance_for_internal_reference_pressure_components(
                 p_z_ref,
+                wind_speed,
+                wind_direction,
                 temp_int_air,
+                temp_ext_air,
                 R_w_arg_min_max,
                 reporting_flag,
                 )
@@ -1354,14 +1353,17 @@ class InfiltrationVentilation:
             qm_in -= qm_effective_flow_rate
         return convert_mass_flow_rate_to_volume_flow_rate(
             qm_in,
-            Celcius2Kelvin(self.__external_conditions.air_temp()),
+            Celcius2Kelvin(temp_ext_air),
             self.__p_a_alt,
             )
 
     def __implicit_mass_balance_for_internal_reference_pressure_components(
             self,
             p_z_ref,
+            wind_speed,
+            wind_direction,
             temp_int_air,
+            temp_ext_air,
             R_w_arg_min_max,
             reporting_flag = None,
             ):
@@ -1370,7 +1372,10 @@ class InfiltrationVentilation:
 
         Arguments:
         p_z_ref -- internal reference pressure (Pa)
-        temp_int_air -- temperature of the intake air (K)
+        wind_speed -- wind speed, in m/s
+        wind_direction -- direction wind is blowing from, in clockwise degrees from North
+        temp_int_air -- temperature of air in the zone (K)
+        temp_ext_air -- temperature of external air (K)
         reporting_flag -- flag used to give more detailed ventilation outputs (None = no additional reporting)
 
         Key Variables:
@@ -1387,9 +1392,8 @@ class InfiltrationVentilation:
         qm_in_through_leaks - Air mass flow rate entering through envelope leakage
         qm_out_through_leaks - Air mass flow rate leaving through envelope leakage
         """
-        wind_speed = self.__external_conditions.wind_speed()
         u_site = wind_speed_at_zone_level(self.__C_rgh_site, wind_speed)
-        T_e = Celcius2Kelvin(self.__external_conditions.air_temp())
+        T_e = Celcius2Kelvin(temp_ext_air)
         T_z = Celcius2Kelvin(temp_int_air)
         qm_in_through_window_opening = 0
         qm_out_through_window_opening = 0
@@ -1406,21 +1410,21 @@ class InfiltrationVentilation:
         qm_in_effective_heat_recovery_saving_total = 0.0
 
         for window in self.__windows:
-            qm_in, qm_out = window.calculate_flow_from_internal_p(u_site, T_z, p_z_ref, self.__f_cross, self.__shield_class, R_w_arg_min_max)
+            qm_in, qm_out = window.calculate_flow_from_internal_p(wind_direction, u_site, T_e, T_z, p_z_ref, self.__f_cross, self.__shield_class, R_w_arg_min_max)
             qm_in_through_window_opening += qm_in
             qm_out_through_window_opening += qm_out
         for vent in self.__vents:
-            qm_in, qm_out = vent.calculate_flow_from_internal_p(u_site, T_z, p_z_ref, self.__f_cross, self.__shield_class)
+            qm_in, qm_out = vent.calculate_flow_from_internal_p(wind_direction, u_site, T_e, T_z, p_z_ref, self.__f_cross, self.__shield_class)
             qm_in_through_vents += qm_in
             qm_out_through_vents += qm_out
         for leak in self.__leaks:
-            qm_in, qm_out = leak.calculate_flow_from_internal_p(u_site, T_z, p_z_ref, self.__f_cross, self.__shield_class)
+            qm_in, qm_out = leak.calculate_flow_from_internal_p(wind_direction, u_site, T_e, T_z, p_z_ref, self.__f_cross, self.__shield_class)
             qm_in_through_leaks += qm_in
             qm_out_through_leaks += qm_out
         for ATD in self.__ATDs:
             qv_pdu_initial = 0 #TODO get from prev timestep
             h_z = self.ventilation_zone_height
-            qv_pdu = self.calculate_qv_pdu(qv_pdu_initial, p_z_ref, T_z, h_z)
+            qv_pdu = self.calculate_qv_pdu(qv_pdu_initial, p_z_ref, T_z, T_e, h_z)
             if qv_pdu >= 0:
                 qv_pdu_in = qv_pdu
                 qv_pdu_out = 0
@@ -1453,6 +1457,7 @@ class InfiltrationVentilation:
             qm_SUP, qm_ETA, qm_in_effective_heat_recovery_saving \
                 = mech_vent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
                     T_z,
+                    T_e,
                     )
             qm_SUP_to_vent_zone += qm_SUP
             qm_ETA_from_vent_zone += qm_ETA
@@ -1478,7 +1483,7 @@ class InfiltrationVentilation:
         if self.__detailed_output_heating_cooling:
             incoming_air_flow = convert_mass_flow_rate_to_volume_flow_rate(
                 qm_in,
-                Celcius2Kelvin(self.__external_conditions.air_temp()),
+                temp_ext_air,
                 self.__p_a_alt,
                 )
             air_changes_per_hour = incoming_air_flow / self.total_volume

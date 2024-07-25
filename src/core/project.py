@@ -686,7 +686,6 @@ class Project:
                     else:
                         on_off_ctrl_obj = self.__controls[building_element['Control_WindowOpenable']]
                     windows_dict[building_element_name] = Window(
-                        self.__external_conditions,
                         building_element['free_area_height'],
                         building_element['mid_height'],
                         building_element['max_window_open_area'],
@@ -709,7 +708,6 @@ class Project:
         vents_dict = {}
         for vent_name, vent_data in proj_dict['InfiltrationVentilation']['Vents'].items():
             vents_dict[vent_name] = Vent(
-                self.__external_conditions,
                 vent_data['mid_height_air_flow_path'],
                 vent_data['area_cm2'],
                 vent_data['pressure_difference_ref'],
@@ -793,7 +791,6 @@ class Project:
 
                 if mech_vents_data['vent_type'] == 'MVHR':
                     self.__mech_vents_dict[mech_vents_name] = MechanicalVentilation(
-                        self.__external_conditions,
                         mech_vents_data['sup_air_flw_ctrl'],
                         mech_vents_data['sup_air_temp_ctrl'],
                         0, #mech_vents_data['design_zone_cooling_covered_by_mech_vent'],
@@ -810,7 +807,6 @@ class Project:
                     )
                 elif mech_vents_data['vent_type'] in ("Intermittent MEV", "Centralised continuous MEV", "Decentralised continuous MEV"):
                     self.__mech_vents_dict[mech_vents_name] = MechanicalVentilation(
-                        self.__external_conditions,
                         mech_vents_data['sup_air_flw_ctrl'],
                         mech_vents_data['sup_air_temp_ctrl'],
                         0, #mech_vents_data['design_zone_cooling_covered_by_mech_vent'],
@@ -868,7 +864,6 @@ class Project:
                 combustion_appliances_data['appliance_type'],
             )
         self.__ventilation = InfiltrationVentilation(
-            self.__external_conditions,
             self.__simtime,
             f_cross,
             shield_class,
@@ -1977,7 +1972,7 @@ class Project:
             = sum(hc_output_radiative.values()) * units.W_per_kW / delta_t_h
         return gains_heat_cool_convective, gains_heat_cool_radiative
     
-    def __calc_air_changes_per_hour(self, temp_int_air, R_w_arg, intial_p_z_ref_guess, reporting_flag):
+    def __calc_air_changes_per_hour(self, wind_speed, wind_direction, temp_int_air, temp_ext_air, R_w_arg, initial_p_z_ref_guess, reporting_flag):
         """Calculate the incoming air changes per hour
            intial_p_z_ref_guess is used for calculation in first timestep.
            Later timesteps use the previous timesteps p_z_ref of max and min ACH ,respective to calc.
@@ -1988,20 +1983,29 @@ class Project:
         """
         if self.__initial_loop:
             self.__internal_pressure_window[reporting_flag] = self.__ventilation.calculate_internal_reference_pressure(
-                                                           intial_p_z_ref_guess,
+                                                           initial_p_z_ref_guess,
+                                                           wind_speed,
+                                                           wind_direction,
                                                            temp_int_air,
+                                                           temp_ext_air,
                                                            R_w_arg,
                                                            )
         else:
             self.__internal_pressure_window[reporting_flag] = self.__ventilation.calculate_internal_reference_pressure(
                                                            self.__internal_pressure_window[reporting_flag],
+                                                           wind_speed,
+                                                           wind_direction,
                                                            temp_int_air,
+                                                           temp_ext_air,
                                                            R_w_arg,
-                                                           )    
-            
+                                                           )
+
         incoming_air_flow = self.__ventilation.incoming_air_flow(
                                                     self.__internal_pressure_window[reporting_flag],
+                                                    wind_speed,
+                                                    wind_direction,
                                                     temp_int_air,
+                                                    temp_ext_air,
                                                     R_w_arg,
                                                     reporting_flag,
                                                     report_effective_flow_rate = True,
@@ -2050,8 +2054,11 @@ class Project:
         delta_t_h -- calculation timestep, in hours
         gains_internal_dhw -- internal gains from hot water system for this timestep, in W
         """
-        temp_ext_air = self.__external_conditions.air_temp()
+        wind_speed = self.__external_conditions.wind_speed()
+        wind_direction = self.__external_conditions.wind_direction()
         temp_int_air = self.temp_internal_air()
+        temp_ext_air = self.__external_conditions.air_temp()
+
         # Calculate timestep in seconds
         delta_t = delta_t_h * units.seconds_per_hour
 
@@ -2062,17 +2069,23 @@ class Project:
 
         # Windows shut
         ach_windows_shut = self.__calc_air_changes_per_hour(
+            wind_speed,
+            wind_direction,
             temp_int_air,
+            temp_ext_air,
             R_w_arg = 0,
-            intial_p_z_ref_guess = 0,
+            initial_p_z_ref_guess = 0,
             reporting_flag = 'min',
             )
 
         #Windows fully open
         ach_windows_open = self.__calc_air_changes_per_hour(
+            wind_speed,
+            wind_direction,
             temp_int_air,
+            temp_ext_air,
             R_w_arg = 1,
-            intial_p_z_ref_guess = 0,
+            initial_p_z_ref_guess = 0,
             reporting_flag = 'max',
             )
 
@@ -2108,7 +2121,7 @@ class Project:
         heat_balance_dict = {}
 
         #Average supply temperature 
-        avg_air_supply_temp = self.__ventilation.temp_supply()
+        avg_air_supply_temp = self.__external_conditions.air_temp()
 
         for z_name, zone in self.__zones.items():
             # Calculate internal and solar gains
