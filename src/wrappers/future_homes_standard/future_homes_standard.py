@@ -1139,7 +1139,6 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
 
 def cooking_demand(project_dict, N_occupants):
     
-    
     cookparams = {"Oven":
      {"mean_annual_demand":285.14,
       "mean_annual_events":441.11,
@@ -1173,8 +1172,8 @@ def cooking_demand(project_dict, N_occupants):
         elif cookparams[cook]["fuel"] == "mains_gas":
             cookingfuels.append(cookparams[cook]["fuel"])
             gastot += cookparams[cook]["mean_annual_demand"]
-    #OLD WRAPPER
-    #new relation based on analysis of EFUS 2017 monitoring data
+    
+    #top down cooking demand estimate based on analysis of EFUS 2017 monitoring data
     if "electricity" in cookingfuels and "mains_gas" in cookingfuels:
         EC1elec = 86
         EC2elec = 49
@@ -1193,26 +1192,16 @@ def cooking_demand(project_dict, N_occupants):
         
     annual_cooking_elec_kWh = EC1elec + EC2elec * N_occupants
     annual_cooking_gas_kWh = EC1gas + EC2gas * N_occupants
-    #old_sumdemand = annual_cooking_elec_kWh + annual_cooking_gas_kWh
+
     for cook in cookparams.keys():
-        if cookparams[cook]["fuel"]== "electricity":
-            demandprop = cookparams[cook]["mean_annual_demand"]/electot
-            annualkWh = demandprop * annual_cooking_elec_kWh
-            #could use this in conjunction with standard demand per cycle to come up with
-            #number of events
-            events = annualkWh / cookparams[cook]["mean_event_demand"]
-            print(cook,"events", events)
-            cookparams[cook]["eventcount"] = events
-        elif cookparams[cook]["fuel"]== "mains_gas":
-            demandprop = cookparams[cook]["mean_annual_demand"]/gastot
-            annualkWh = demandprop * annual_cooking_gas_kWh
-            #could use this in conjunction with standard demand per cycle to come up with
-            #number of events
-            events = annualkWh / cookparams[cook]["mean_event_demand"]
-            print(cook,"events", events)
-            cookparams[cook]["eventcount"] = events
-        else:
-            cookparams[cook]["eventcount"] = 0
+        #for each appliance, work out number of usage events based on
+        #average HES annual demand and demand per cycle
+        #do not consider gas and electricity separately for this purpose
+        demandprop = cookparams[cook]["mean_annual_demand"]/(electot + gastot)
+        annualkWh = demandprop * (annual_cooking_elec_kWh + annual_cooking_gas_kWh)
+        events = annualkWh / cookparams[cook]["mean_event_demand"]
+        cookparams[cook]["eventcount"] = events
+        
     return cookparams
 
 def appliance_cooking_defaults(project_dict, N_occupants, TFA):
