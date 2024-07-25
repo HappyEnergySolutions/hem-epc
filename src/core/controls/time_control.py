@@ -250,3 +250,30 @@ class SetpointTimeControl:
             if self.__setpoint_min is not None:
                 setpnt = max(self.__setpoint_min, setpnt)
         return setpnt
+    
+class SmartApplianceControl:
+    """ An object for managing loadshifting appliances"""
+
+    def __init__(self, demand_timeseries, weight_timeseries):
+        """ Construct an OnOffTimeControl object
+
+        Arguments:
+        schedule         -- list of boolean values where true means "on" (one entry per hour)
+        simulation_time  -- reference to SimulationTime object
+        start_day        -- first day of the time series, day of the year, 0 to 365 (single value)
+        time_series_step -- timestep of the time series data, in hours
+        """
+        self.__demandts = demand_timeseries
+        self.__weightts = weight_timeseries
+        
+    def get_ts(self):
+        return self.__demandts, self.__weightts
+    
+    def get_demand(self,idx):
+        return self.__demandts[idx]
+    
+    def add_demand(self,idx, demand):
+        self.__demandts[idx] += demand
+    def get_weight(self,idx):
+        return self.__weightts[idx]
+

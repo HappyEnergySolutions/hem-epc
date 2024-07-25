@@ -17,7 +17,7 @@ from core.schedule import expand_schedule, expand_events
 from core.ductwork import Ductwork, DuctType
 from core.controls.time_control import \
     OnOffTimeControl, SetpointTimeControl, ToUChargeControl, \
-    OnOffCostMinimisingTimeControl
+    OnOffCostMinimisingTimeControl, SmartApplianceControl
 from core.cooling_systems.air_conditioning import AirConditioning
 from core.energy_supply.energy_supply import EnergySupply
 from core.energy_supply.elec_battery import ElectricBattery
@@ -266,6 +266,8 @@ class Project:
                     data['time_series_step'],
                     data['time_on_daily'],
                     )
+            elif ctrl_type == 'smartappliance':
+                return None
             else:
                 sys.exit(name + ': control type (' + ctrl_type + ') not recognised.')
                 # TODO Exit just the current case instead of whole program entirely?
@@ -880,6 +882,9 @@ class Project:
                                                 data['time_series_step']
                                                 )
         
+        #setup smart control for loadshifting
+        
+        smartcontrol = SmartApplianceControl(proj_dict["Control"]["loadshifting"]["demand_timeseries"],proj_dict["Control"]["loadshifting"]["weight_timeseries"])
         # Add internal gains from applicances to the internal gains dictionary and
         # create an energy supply connection for appliances
         for name, data in proj_dict['ApplianceGains'].items():
@@ -891,7 +896,8 @@ class Project:
                                                  energy_supply_conn,
                                                  self.__simtime,
                                                  data,
-                                                 self.__total_floor_area
+                                                 self.__total_floor_area,
+                                                 smartcontrol
                                                  )
             else:
                 # Convert energy supplied to appliances from W to W / m2
