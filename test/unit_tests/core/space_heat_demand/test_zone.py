@@ -160,7 +160,6 @@ class TestZone(unittest.TestCase):
 
         window_part_list = [{'mid_height_air_flow_path': 1.5}]
         window_obj = Window(
-            extcond,
             h_w_fa=1.6,
             h_w_path=1,
             A_w_max=3,
@@ -173,7 +172,6 @@ class TestZone(unittest.TestCase):
         self.window = {'window 0' : window_obj}
         
         vent_obj = Vent(
-            extcond,
             h_path = 1.5,
             A_vent = 100.0,
             delta_p_vent_ref = 20.0,
@@ -194,7 +192,6 @@ class TestZone(unittest.TestCase):
                         }
 
         self.infilvent = InfiltrationVentilation(
-            extcond,
             self.simtime,
             f_cross= True,
             shield_class="Normal",
