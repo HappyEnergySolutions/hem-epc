@@ -63,7 +63,6 @@ def run_project(
         detailed_output_heating_cooling=False,
         use_fast_solver=False,
         tariff_data_filename=None,
-        heat_battery_filepath = None
         ):
     file_name = os.path.splitext(os.path.basename(inp_filename))[0]
     file_path = os.path.splitext(os.path.abspath(inp_filename))[0]
@@ -89,9 +88,9 @@ def run_project(
     output_file_summary = output_file_name_stub + 'results_summary.csv'
 
     with open(inp_filename) as json_file:
-        project_dict = json.load(json_file)        
-    
-    if external_conditions_dict is not None:
+        project_dict = json.load(json_file)
+
+   if external_conditions_dict is not None:
         # Note: Shading segments are an assessor input regardless, so save them
         # before overwriting the ExternalConditions and re-insert after
         shading_segments = project_dict["ExternalConditions"]["shading_segments"]
@@ -988,7 +987,6 @@ if __name__ == '__main__':
     if cli_args.parallel == 0:
         print('Running '+str(len(inp_filenames))+' cases in series')
         for inpfile in inp_filenames:
-            #print(inpfile)
             run_project(
                 inpfile,
                 external_conditions_dict,
