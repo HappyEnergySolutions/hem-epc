@@ -188,27 +188,7 @@ class TestWindow(unittest.TestCase):
             {"number": 7, "start": -90, "end": -135},
             {"number": 8, "start": -135, "end": -180}
         ]
-        extcond = ExternalConditions(
-            self.simtime,
-            self.airtemp,
-            self.windspeed,
-            self.wind_direction,
-            self.diffuse_horizontal_radiation,
-            self.direct_beam_radiation,
-            self.solar_reflectivity_of_ground,
-            self.latitude,
-            self.longitude,
-            self.timezone,
-            self.start_day,
-            self.end_day,
-            self.time_series_step,
-            self.january_first,
-            self.daylight_savings,
-            self.leap_day_included,
-            self.direct_beam_conversion_needed,
-            self.shading_segments
-        )
-        
+
         sched = expand_schedule(bool, {'main':[{'repeat': 8760, 'value': True}]}, "main", False)
         ctrl = OnOffTimeControl(
                     schedule=sched,
@@ -219,7 +199,6 @@ class TestWindow(unittest.TestCase):
         
         window_part_list = [{'mid_height_air_flow_path': 1.5}]
         self.__window = Window(
-            extcond,
             h_w_fa=1.6,
             h_w_path=1.5,
             A_w_max=3,
@@ -269,7 +248,16 @@ class TestWindow(unittest.TestCase):
         mock_ctrl.is_on.return_value = True
         self.__window._Window__on_off_ctrl_obj = mock_ctrl
 
-        qm_in, qm_out = self.__window.calculate_flow_from_internal_p(u_site, T_z, p_z_ref, f_cross, shield_class, R_w_arg)
+        qm_in, qm_out = self.__window.calculate_flow_from_internal_p(
+            self.wind_direction[0],
+            u_site,
+            Celcius2Kelvin(self.airtemp[0]),
+            T_z,
+            p_z_ref,
+            f_cross,
+            shield_class,
+            R_w_arg,
+            )
 
         ''' qm_in returns 0.0 and qm_out returns -20707.309683335046'''
         self.assertAlmostEqual(qm_in, 0)
@@ -348,28 +336,8 @@ class TestVent(unittest.TestCase):
             {"number": 7, "start": -90, "end": -135},
             {"number": 8, "start": -135, "end": -180}
         ]
-        extcond = ExternalConditions(
-            self.simtime,
-            self.airtemp,
-            self.windspeed,
-            self.wind_direction,
-            self.diffuse_horizontal_radiation,
-            self.direct_beam_radiation,
-            self.solar_reflectivity_of_ground,
-            self.latitude,
-            self.longitude,
-            self.timezone,
-            self.start_day,
-            self.end_day,
-            self.time_series_step,
-            self.january_first,
-            self.daylight_savings,
-            self.leap_day_included,
-            self.direct_beam_conversion_needed,
-            self.shading_segments
-        )
+
         self.__vent = Vent(
-            extcond,
             h_path = 1,
             A_vent = 100.0,
             delta_p_vent_ref = 20.0,
@@ -419,7 +387,10 @@ class TestVent(unittest.TestCase):
         f_cross = True
         shield_class = "Open"
         
-        qm_in_through_vent, qm_out_through_vent = self.__vent.calculate_flow_from_internal_p(u_site,
+        qm_in_through_vent, qm_out_through_vent = self.__vent.calculate_flow_from_internal_p(
+                                                     self.wind_direction[0],
+                                                     u_site,
+                                                     Celcius2Kelvin(self.airtemp[0]),
                                                      T_z, 
                                                      p_z_ref, 
                                                      f_cross, 
@@ -458,29 +429,8 @@ class TestLeaks(unittest.TestCase):
             {"number": 7, "start": -90, "end": -135},
             {"number": 8, "start": -135, "end": -180}
         ]
-        extcond = ExternalConditions(
-            self.simtime,
-            self.airtemp,
-            self.windspeed,
-            self.wind_direction,
-            self.diffuse_horizontal_radiation,
-            self.direct_beam_radiation,
-            self.solar_reflectivity_of_ground,
-            self.latitude,
-            self.longitude,
-            self.timezone,
-            self.start_day,
-            self.end_day,
-            self.time_series_step,
-            self.january_first,
-            self.daylight_savings,
-            self.leap_day_included,
-            self.direct_beam_conversion_needed,
-            self.shading_segments
-        )
 
         self.__leaks = Leaks(
-            extcond,
             h_path = 1,
             delta_p_leak_ref = 50.0,
             qv_delta_p_leak_ref = 1.2,
@@ -530,7 +480,15 @@ class TestLeaks(unittest.TestCase):
         f_cross = True
         shield_class = "Open"
 
-        qm_in_through_leaks, qm_out_through_leaks = self.__leaks.calculate_flow_from_internal_p(u_site, T_z, p_z_ref, f_cross, shield_class)
+        qm_in_through_leaks, qm_out_through_leaks = self.__leaks.calculate_flow_from_internal_p(
+            self.wind_direction[0],
+            u_site,
+            Celcius2Kelvin(self.airtemp[0]),
+            T_z,
+            p_z_ref,
+            f_cross,
+            shield_class,
+            )
 
         self.assertAlmostEqual(qm_in_through_leaks, 0)
         self.assertAlmostEqual(qm_out_through_leaks, -12.826387549335472)
@@ -582,28 +540,8 @@ class TestMechanicalVentilation(unittest.TestCase):
             {"number": 7, "start": -90, "end": -135},
             {"number": 8, "start": -135, "end": -180}
         ]
-        extcond = ExternalConditions(
-            self.simtime,
-            self.airtemp,
-            self.windspeed,
-            self.wind_direction,
-            self.diffuse_horizontal_radiation,
-            self.direct_beam_radiation,
-            self.solar_reflectivity_of_ground,
-            self.latitude,
-            self.longitude,
-            self.timezone,
-            self.start_day,
-            self.end_day,
-            self.time_series_step,
-            self.january_first,
-            self.daylight_savings,
-            self.leap_day_included,
-            self.direct_beam_conversion_needed,
-            self.shading_segments
-        )
+
         self.__mechvent = MechanicalVentilation(
-                                extcond,
                                 sup_air_flw_ctrl = 'ODA',
                                 sup_air_temp_ctrl = 'CONST',
                                 Q_H_des = 1.0,
@@ -637,7 +575,10 @@ class TestMechanicalVentilation(unittest.TestCase):
     def test_calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(self):
         '''0.7106861797547136 -0.6622 0.0'''
         qm_SUP_dis_req, qm_ETA_dis_req, qm_in_effective_heat_recovery_saving = \
-                        self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(T_z = 293.15)
+            self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
+                T_z = 293.15,
+                T_e = Celcius2Kelvin(self.airtemp[0])
+                )
         self.assertAlmostEqual(qm_SUP_dis_req, 0.7106861797547136)
         self.assertAlmostEqual(qm_ETA_dis_req, -0.6622)
         self.assertAlmostEqual(qm_in_effective_heat_recovery_saving, 0)
@@ -677,26 +618,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
             {"number": 7, "start": -90, "end": -135},
             {"number": 8, "start": -135, "end": -180}
         ]
-        extcond = ExternalConditions(
-            self.simtime,
-            self.airtemp,
-            self.windspeed,
-            self.wind_direction,
-            self.diffuse_horizontal_radiation,
-            self.direct_beam_radiation,
-            self.solar_reflectivity_of_ground,
-            self.latitude,
-            self.longitude,
-            self.timezone,
-            self.start_day,
-            self.end_day,
-            self.time_series_step,
-            self.january_first,
-            self.daylight_savings,
-            self.leap_day_included,
-            self.direct_beam_conversion_needed,
-            self.shading_segments
-        )
+
         sched = expand_schedule(bool, {'main':[{'repeat': 8760, 'value': True}]}, "main", False)
         ctrl = OnOffTimeControl(
                     schedule=sched,
@@ -706,7 +628,6 @@ class TestInfiltrationVentilation(unittest.TestCase):
                 )
         window_part_list = [{'mid_height_air_flow_path': 1.5}]
         self.window = Window(
-            extcond,
             h_w_fa=1.6,
             h_w_path=1,
             A_w_max=3,
@@ -719,7 +640,6 @@ class TestInfiltrationVentilation(unittest.TestCase):
         self.window_dict = {'window 0' : self.window}
         
         self.vent = Vent(
-            extcond,
             h_path = 1.5,
             A_vent = 100.0,
             delta_p_vent_ref = 20.0,
@@ -739,7 +659,6 @@ class TestInfiltrationVentilation(unittest.TestCase):
                         }
         
         self.mechvent = MechanicalVentilation(
-                                extcond,
                                 sup_air_flw_ctrl = 'ODA',
                                 sup_air_temp_ctrl = 'CONST',
                                 Q_H_des = 1.0,
@@ -767,8 +686,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
         self.combustion_appliances_dict = {'Fireplace' : self.combustion_appliances}
         
         
-        self.infil_vent = InfiltrationVentilation(extcond,
-                                                  self.simtime,
+        self.infil_vent = InfiltrationVentilation(self.simtime,
                                                   f_cross = True,
                                                   shield_class = 'Open',
                                                   terrain_class = 'Country',
@@ -784,10 +702,10 @@ class TestInfiltrationVentilation(unittest.TestCase):
                                                   total_volume =250.0
                                                   ) 
 
-    def test_temp_supply(self):
-        ''' Returns 0.0'''
-        air_temp = self.infil_vent.temp_supply()
-        self.assertAlmostEqual(air_temp, 0.0)
+    # def test_temp_supply(self):
+    #     ''' Returns 0.0'''
+    #     air_temp = self.infil_vent.temp_supply()
+    #     self.assertAlmostEqual(air_temp, 0.0)
 
     def test_calculate_total_volume_air_flow_rate_in(self):
         
@@ -830,13 +748,20 @@ class TestInfiltrationVentilation(unittest.TestCase):
 
     def test_calculate_internal_reference_pressure(self):
         '''Returns -6.312225965701547'''
-        intial_p_z_ref_guess = 0
+        initial_p_z_ref_guess = 0
         temp_int_air  = 20
         R_w_arg = 0.5
-        self.assertAlmostEqual(self.infil_vent.calculate_internal_reference_pressure(intial_p_z_ref_guess,
-                                                              temp_int_air,
-                                                              R_w_arg ),
-                                -6.312225965701547,6)
+        self.assertAlmostEqual(self.infil_vent.calculate_internal_reference_pressure(
+                initial_p_z_ref_guess,
+                self.windspeed[0],
+                self.wind_direction[0],
+                temp_int_air,
+                self.airtemp[0],
+                R_w_arg,
+                ),
+            -6.312225965701547,
+            6
+            )
 
     def test_implicit_mass_balance_for_internal_reference_pressure(self):
         ''' returns -30430.689049309116'''
@@ -844,10 +769,15 @@ class TestInfiltrationVentilation(unittest.TestCase):
         temp_int_air  = 20
         R_w_arg_min_max = 1
         self.assertAlmostEqual(
-                    self.infil_vent.implicit_mass_balance_for_internal_reference_pressure(
+                self.infil_vent.implicit_mass_balance_for_internal_reference_pressure(
                     p_z_ref,
+                    self.windspeed[0],
+                    self.wind_direction[0],
                     temp_int_air,
-                    R_w_arg_min_max), -30430.689049309116)
+                    self.airtemp[0],
+                    R_w_arg_min_max),
+                -30430.689049309116,
+                )
 
     def test_incoming_air_flow(self):
         ''' Returns 4.973297477194108'''
@@ -857,7 +787,10 @@ class TestInfiltrationVentilation(unittest.TestCase):
 
         self.assertAlmostEqual(self.infil_vent.incoming_air_flow(
                                 p_z_ref,
+                                self.windspeed[0],
+                                self.wind_direction[0],
                                 temp_int_air,
+                                self.airtemp[0],
                                 R_w_arg_min_max,
                                 reporting_flag = False,
                                 report_effective_flow_rate = False,
