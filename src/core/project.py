@@ -1434,6 +1434,7 @@ class Project:
                 
                 space_heater = Emitters(
                     data['wet_emitter_type'],
+                    data.get('n_units'),  # if n_units does not exit in json file return None.
                     data.get('thermal_mass'),  # if thermal mass does not exit in json file return None.
                     data.get('c'), # if c does not exit in json file return None.
                     data.get('n'), # if n does not exit in json file return None.

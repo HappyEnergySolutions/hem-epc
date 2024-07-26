@@ -26,7 +26,7 @@ def reading_fancoil_manufacturer_data():
     """
     
     project_root = Path(__file__).parent.parent.parent.parent
-    manufacturer_data_location = f"{project_root}\\test\\demo_files\\fan_coil_manufacturer_data.csv"
+    manufacturer_data_location = f"{project_root}/test/demo_files/fan_coil_manufacturer_data.csv"
     with open(manufacturer_data_location, newline='') as csvfile:
         data = list(csv.reader(csvfile))
     
@@ -114,6 +114,7 @@ class Emitters:
     def __init__(
             self,
             wet_emitter_type,
+            n_units,
             thermal_mass,
             c,
             n,
@@ -133,6 +134,7 @@ class Emitters:
 
         Arguments:
         wet_emitter_type -- type of emitter: radiator, underfloor heating, fancoil
+        n_units -- number of units install in zone 
         thermal_mass -- thermal mass of emitters, in kWh / K
         c -- constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)
         n -- exponent from characteristic equation of emitters (e.g. derived from BS EN 442 tests)
@@ -154,6 +156,10 @@ class Emitters:
         # TODO What if emitter system has several radiators with different specs?
         # TODO What if emitter system serves more than one zone? What would flow temp be?
         self.__wet_emitter_type = wet_emitter_type
+        if n_units is not None:
+            self.__n_units = n_units
+        else:
+            self.__n_units = 1
         self.__thermal_mass = thermal_mass
         self.__c = c
         self.__n = n
@@ -516,10 +522,12 @@ class Emitters:
         if self.__wet_emitter_type == "fancoil":
             delta_T_fancoil = temp_emitter_max - temp_rm_prev
             
-            heat_demanded = energy_demand / timestep
+            heat_demanded = energy_demand / self.__n_units / timestep
             power_req_from_heat_source, fan_power = fancoil_output(
                 delta_T_fancoil,
                 self.__fancoil_manufacturer_data, heat_demanded)
+            power_req_from_heat_source = power_req_from_heat_source * self.__n_units
+            fan_power = fan_power * self.__n_units
             energy_req_from_heat_source = power_req_from_heat_source * timestep
             fan_energy_kWh = fan_power / units.W_per_kW * timestep
             self.__energy_supply_FC_conn.demand_energy(fan_energy_kWh)

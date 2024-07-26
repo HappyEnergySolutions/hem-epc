@@ -61,7 +61,7 @@
 				"main": [true, false, false, {"value": true, "repeat": 5}]
 			}
 		},
-		"zone 1 radiators__space heat timer__converted_from_OnOffTimeControl": {
+		"zone 1 fancoils__space heat timer__converted_from_OnOffTimeControl": {
 			"type": "SetpointTimeControl",
 			"start_day": 0,
 			"time_series_step": 1,
@@ -314,9 +314,10 @@
 		}
 	},
 	"SpaceHeatSystem": {
-		"zone 1 radiators": {
+		"zone 1 fancoils": {
 			"type": "WetDistribution",
 			"wet_emitter_type": "fancoil",
+			"n_units": 3,
 			"EnergySupply": "mains elec",
 			"temp_diff_emit_dsgn": 10.0,
 			"frac_convective": 0.4,
@@ -324,7 +325,7 @@
 				"name": "hp",
 				"temp_flow_limit_upper": 65.0
 			},
-			"Control": "zone 1 radiators__space heat timer__converted_from_OnOffTimeControl",
+			"Control": "zone 1 fancoils__space heat timer__converted_from_OnOffTimeControl",
 			"ecodesign_controller": {
 				"ecodesign_control_class": 2,
 				"min_outdoor_temp": -4,
@@ -410,7 +411,7 @@
 	},
 	"Zone": {
 		"zone 1": {
-			"SpaceHeatSystem": "zone 1 radiators",
+			"SpaceHeatSystem": "zone 1 fancoils",
 			"area": 80.0,
 			"volume": 250.0,
 			"temp_setpnt_init": 21.0,
