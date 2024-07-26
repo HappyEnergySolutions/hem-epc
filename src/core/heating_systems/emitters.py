@@ -20,83 +20,6 @@ import numpy as np
 from pathlib import Path
 
 
-def reading_fancoil_manufacturer_data():
-    """
-    Return the product data in a numpy array.
-    """
-    
-    project_root = Path(__file__).parent.parent.parent.parent
-    manufacturer_data_location = f"{project_root}/test/demo_files/fan_coil_manufacturer_data.csv"
-    with open(manufacturer_data_location, newline='') as csvfile:
-        data = list(csv.reader(csvfile))
-    
-    manufacturer_data = np.array(data[1:])
-    
-    return manufacturer_data
-
-
-def fancoil_output(delta_T_fancoil, manufacturer_data, heat_demanded):
-    """
-    Calculate the power output (kW) from fan coil manufacturer data.
-    For a given delta T, interpolate values for each fan speed column, and
-    the maximum is calculated. The actual power output is the minimum between this maximum and
-    the heat demanded.
-    
-    Parameters:
-    delta_T_fancoil (float): temp dif between primary circuit water temp (average of flow and return temp)
-    and room air temp.
-    manufacturer_data (array):product data.
-    heat_demanded (float): in kW.
-    
-    Returns:
-    Tuple containing the actual power output and fan power.
-    
-    """
-    output_values = []
-    
-    # First column in manufacturer data, delta T.
-    delta_T_col = list(manufacturer_data[:-1,0])  # last row removed
-    delta_T_col = [float(i) for i in delta_T_col]
-    
-    # Last row in manufacturer data, fan power.
-    fan_power_row = manufacturer_data[-1,1:]
-    fan_power_row = [float(i) for i in fan_power_row ]
-    
-    
-    # Rest of columns in manufacturer data.
-    for col in range(1, manufacturer_data.shape[1]):
-        y = list(manufacturer_data[:-1,col])  # Output values column (fan speed), last row removed.
-        y = [float(i) for i in y]
-        x_y = zip(delta_T_col, y)
-        x_y = list(set([ele for ele in x_y]))  # Remove duplicate tuples.
-        x_y = sorted(x_y)  # To make sure that output_values is an increasing sequence.
-        x = [i for (i, j) in x_y]
-        y = [j for (i, j) in x_y]
-        # Interpolate/extrapolate value for the given delta T and fan speed output column.
-        interpolate_output_value = float(make_interp_spline(x, y, k=1)(delta_T_fancoil))
-        
-        output_values.append(interpolate_output_value)
-        
-    fancoil_max_output = max(output_values)
-    actual_output = min(heat_demanded, fancoil_max_output)
-    
-    # Interpolate/extrapolate fan power value for the actual output 
-    if actual_output <= 0:
-        fan_power_value = 0
-        actual_output = 0
-    else:
-        x = output_values
-        y = fan_power_row
-        x_y = zip(x, y)
-        x_y = list(set([ele for ele in x_y]))  # Remove duplicate tuples.
-        x_y = sorted(x_y)  # To make sure that output_values is an increasing sequence.
-        x = [i for (i, j) in x_y]
-        y = [j for (i, j) in x_y]
-        
-        fan_power_value = float(make_interp_spline(x, y, k=1)(actual_output))
-        
-    return actual_output, fan_power_value
-
 def convert_flow_to_return_temp(flow_temp_celsius):
     """
     Convert flow temperature to return temperature using the 6/7th rule.
@@ -195,7 +118,7 @@ class Emitters:
             
         if self.__wet_emitter_type == "fancoil":
             # Attribute to hold fan coil manufacturer data.
-            self.__fancoil_manufacturer_data = reading_fancoil_manufacturer_data()
+            self.__fancoil_manufacturer_data = self.reading_fancoil_manufacturer_data()
             
     
     def temp_setpnt(self):
@@ -373,6 +296,82 @@ class Emitters:
         temp_emitter = temp_rm + temp_diff_emitter_rm_final
         return temp_emitter, time_temp_diff_max_reached
 
+    def reading_fancoil_manufacturer_data(self):
+        """
+        Return the product data in a numpy array.
+        """
+        
+        project_root = Path(__file__).parent.parent.parent.parent
+        manufacturer_data_location = f"{project_root}/test/demo_files/fan_coil_manufacturer_data.csv"
+        with open(manufacturer_data_location, newline='') as csvfile:
+            data = list(csv.reader(csvfile))
+        
+        manufacturer_data = np.array(data[1:])
+        
+        return manufacturer_data
+
+    def fancoil_output(self,delta_T_fancoil, manufacturer_data, heat_demanded):
+        """
+        Calculate the power output (kW) from fan coil manufacturer data.
+        For a given delta T, interpolate values for each fan speed column, and
+        the maximum is calculated. The actual power output is the minimum between this maximum and
+        the heat demanded.
+        
+        Parameters:
+        delta_T_fancoil (float): temp dif between primary circuit water temp (average of flow and return temp)
+        and room air temp.
+        manufacturer_data (array):product data.
+        heat_demanded (float): in kW.
+        
+        Returns:
+        Tuple containing the actual power output and fan power.
+        
+        """
+        output_values = []
+        
+        # First column in manufacturer data, delta T.
+        delta_T_col = list(manufacturer_data[:-1,0])  # last row removed
+        delta_T_col = [float(i) for i in delta_T_col]
+        
+        # Last row in manufacturer data, fan power.
+        fan_power_row = manufacturer_data[-1,1:]
+        fan_power_row = [float(i) for i in fan_power_row ]
+        
+        
+        # Rest of columns in manufacturer data.
+        for col in range(1, manufacturer_data.shape[1]):
+            y = list(manufacturer_data[:-1,col])  # Output values column (fan speed), last row removed.
+            y = [float(i) for i in y]
+            x_y = zip(delta_T_col, y)
+            x_y = list(set([ele for ele in x_y]))  # Remove duplicate tuples.
+            x_y = sorted(x_y)  # To make sure that output_values is an increasing sequence.
+            x = [i for (i, j) in x_y]
+            y = [j for (i, j) in x_y]
+            # Interpolate/extrapolate value for the given delta T and fan speed output column.
+            interpolate_output_value = float(make_interp_spline(x, y, k=1)(delta_T_fancoil))
+            
+            output_values.append(interpolate_output_value)
+            
+        fancoil_max_output = max(output_values)
+        actual_output = min(heat_demanded, fancoil_max_output)
+        
+        # Interpolate/extrapolate fan power value for the actual output 
+        if actual_output <= 0:
+            fan_power_value = 0
+            actual_output = 0
+        else:
+            x = output_values
+            y = fan_power_row
+            x_y = zip(x, y)
+            x_y = list(set([ele for ele in x_y]))  # Remove duplicate tuples.
+            x_y = sorted(x_y)  # To make sure that output_values is an increasing sequence.
+            x = [i for (i, j) in x_y]
+            y = [j for (i, j) in x_y]
+            
+            fan_power_value = float(make_interp_spline(x, y, k=1)(actual_output))
+            
+        return actual_output, fan_power_value
+
     def __energy_required_from_heat_source(
             self,
             energy_demand,
@@ -412,11 +411,16 @@ class Emitters:
 
         # Calculate emitter temperature required
         power_emitter_req = energy_demand / timestep
-        temp_emitter_req = self.temp_emitter_req(power_emitter_req, temp_rm_prev)
+        if self.__wet_emitter_type == "fancoil":
+            temp_emitter_req = temp_emitter_max
+            energy_req_to_warm_emitters = 0
+        else: # Radiator
+            temp_emitter_req = self.temp_emitter_req(power_emitter_req, temp_rm_prev)
 
-        # Calculate extra energy required for emitters to reach temp required
-        energy_req_to_warm_emitters \
-            = self.__thermal_mass * (temp_emitter_req - self.__temp_emitter_prev)
+            # Calculate extra energy required for emitters to reach temp required
+            energy_req_to_warm_emitters \
+                = self.__thermal_mass * (temp_emitter_req - self.__temp_emitter_prev)
+                
         # Calculate energy input required to meet energy demand
         energy_req_from_heat_source = max(energy_req_to_warm_emitters + energy_demand, 0.0)
         # potential demand from buffer tank
@@ -455,44 +459,47 @@ class Emitters:
                     temp_emitter_max,
                     temp_return
                     )
-            
-        # Calculate time to reach max. emitter temp at max heat source output
-        power_output_max_min  = energy_provided_by_heat_source_max_min / timestep
-        temp_emitter, time_temp_emitter_max_reached = self.temp_emitter(
-            0.0,
-            timestep,
-            self.__temp_emitter_prev,
-            temp_rm_prev,
-            power_output_max_min,
-            temp_emitter_max,
-            )
-        if time_temp_emitter_max_reached is None:
-            time_in_warmup_cooldown_phase = timestep
-            temp_emitter_max_reached = False
-        else:
-            time_in_warmup_cooldown_phase = time_temp_emitter_max_reached
-            temp_emitter_max_reached = True
-
-        # Before this time, energy output from heat source is maximum
-        energy_req_from_heat_source_before_temp_emitter_max_reached \
-            = power_output_max_min * time_in_warmup_cooldown_phase
-
-        # After this time, energy output is amount needed to maintain
-        # emitter temp (based on emitter output at constant emitter temp)
-        energy_req_from_heat_source_after_temp_emitter_max_reached \
-            = self.power_output_emitter(temp_emitter, temp_rm_prev) \
-            * (timestep - time_in_warmup_cooldown_phase)
-
-        # Total energy input req from heat source is therefore sum of energy
-        # output required before and after max emitter temp reached
-        energy_req_from_heat_source_max \
-            = energy_req_from_heat_source_before_temp_emitter_max_reached \
-            + energy_req_from_heat_source_after_temp_emitter_max_reached
-
-        if temp_emitter_max_reached and temp_emitter_req > temp_emitter_max:
+        if self.__wet_emitter_type == "fancoil":
+            energy_req_from_heat_source_max = energy_req_from_heat_source
             temp_emitter_max_is_final_temp = True
-        else:
-            temp_emitter_max_is_final_temp = False
+        else: #Radiators
+            # Calculate time to reach max. emitter temp at max heat source output
+            power_output_max_min  = energy_provided_by_heat_source_max_min / timestep
+            temp_emitter, time_temp_emitter_max_reached = self.temp_emitter(
+                0.0,
+                timestep,
+                self.__temp_emitter_prev,
+                temp_rm_prev,
+                power_output_max_min,
+                temp_emitter_max,
+                )
+            if time_temp_emitter_max_reached is None:
+                time_in_warmup_cooldown_phase = timestep
+                temp_emitter_max_reached = False
+            else:
+                time_in_warmup_cooldown_phase = time_temp_emitter_max_reached
+                temp_emitter_max_reached = True
+    
+            # Before this time, energy output from heat source is maximum
+            energy_req_from_heat_source_before_temp_emitter_max_reached \
+                = power_output_max_min * time_in_warmup_cooldown_phase
+    
+            # After this time, energy output is amount needed to maintain
+            # emitter temp (based on emitter output at constant emitter temp)
+            energy_req_from_heat_source_after_temp_emitter_max_reached \
+                = self.power_output_emitter(temp_emitter, temp_rm_prev) \
+                * (timestep - time_in_warmup_cooldown_phase)
+    
+            # Total energy input req from heat source is therefore sum of energy
+            # output required before and after max emitter temp reached
+            energy_req_from_heat_source_max \
+                = energy_req_from_heat_source_before_temp_emitter_max_reached \
+                + energy_req_from_heat_source_after_temp_emitter_max_reached
+    
+            if temp_emitter_max_reached and temp_emitter_req > temp_emitter_max:
+                temp_emitter_max_is_final_temp = True
+            else:
+                temp_emitter_max_is_final_temp = False
 
         # Total energy input req from heat source is therefore lower of:
         # - energy output required to meet space heating demand
@@ -516,6 +523,8 @@ class Emitters:
 
         self.__target_flow_temp = temp_flow_target
         
+        emitters_data_for_buffer_tank = None
+        
         # If emitter type is fancoil then the enery_released is calculated different
         # to the default calculations (radiators).
         # For fan coil units, temp_emitter is not calculated and no buffer tank calculations
@@ -523,21 +532,47 @@ class Emitters:
             delta_T_fancoil = temp_emitter_max - temp_rm_prev
             
             heat_demanded = energy_demand / self.__n_units / timestep
-            power_req_from_heat_source, fan_power = fancoil_output(
+            power_req_from_heat_source, fan_power = self.fancoil_output(
                 delta_T_fancoil,
                 self.__fancoil_manufacturer_data, heat_demanded)
             power_req_from_heat_source = power_req_from_heat_source * self.__n_units
             fan_power = fan_power * self.__n_units
-            energy_req_from_heat_source = power_req_from_heat_source * timestep
+            energy_demand_from_fancoil = power_req_from_heat_source * timestep
             fan_energy_kWh = fan_power / units.W_per_kW * timestep
             self.__energy_supply_FC_conn.demand_energy(fan_energy_kWh)
 
-            # heat source function
-            energy_provided_by_heat_source = self.__heat_source.demand_energy(
+            if energy_demand_from_fancoil <= 0:
+                # Emitters cooling down or at steady-state with heating off
+                energy_req_from_heat_source = 0.0
+                temp_emitter_max_is_final_temp = False
+            else:
+                # Emitters warming up or cooling down to a target temperature
+                energy_req_from_heat_source, temp_emitter_max_is_final_temp, \
+                    emitters_data_for_buffer_tank \
+                    = self.__energy_required_from_heat_source(
+                        energy_demand_from_fancoil,
+                        timestep,
+                        temp_rm_prev,
+                        temp_emitter_max,
+                        temp_return_target,
+                        )
+
+            # Catering for the possibility of a BufferTank in the emitters' loop
+            if self.__with_buffer_tank:
+                # Call to HeatSourceServiceSpace with buffer_tank relevant data
+                energy_provided_by_heat_source = self.__heat_source.demand_energy(
+                    energy_req_from_heat_source,
+                    temp_flow_target,
+                    temp_return_target,
+                    emitters_data_for_buffer_tank,
+                    )
+            else:
+                energy_provided_by_heat_source = self.__heat_source.demand_energy(
                     energy_req_from_heat_source,
                     temp_flow_target,
                     temp_return_target,
                     )
+                
             energy_released_from_emitters = energy_provided_by_heat_source 
             
             #If detailed results flag is set populate dict with values 
@@ -550,9 +585,6 @@ class Emitters:
                 self.__emitters_detailed_results[self.__simtime.index()] = dr_list
         
         else: # radiators
-        
-            emitters_data_for_buffer_tank = None
-    
             if energy_demand <= 0:
                 # Emitters cooling down or at steady-state with heating off
                 energy_req_from_heat_source = 0.0
