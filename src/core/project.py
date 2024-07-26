@@ -1427,7 +1427,7 @@ class Project:
                 energy_supply_FC = data.get('EnergySupply')
                 if energy_supply_FC is not None:
                     energy_supply = self.__energy_supplies[energy_supply_FC]
-                    energy_supply_FC_conn_name = 'FC_fan'
+                    energy_supply_FC_conn_name = 'FC_fan ' + name
                     energy_supply_FC_conn = energy_supply.connection(energy_supply_FC_conn_name)
                 else:
                     energy_supply_FC_conn = None
