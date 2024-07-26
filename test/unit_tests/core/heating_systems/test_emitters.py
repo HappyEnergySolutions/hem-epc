@@ -100,8 +100,8 @@ class TestEmitters(unittest.TestCase):
                 "max_outdoor_temp": 20,
                 "min_flow_temp": 30}
 
-        self.emitters = Emitters("radiators", 0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, self.zone, 
-                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
+        self.emitters = Emitters("radiators", None, 0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, self.zone, 
+                                 self.ext_cond, self.ecodesign_controller, 55.0, None, self.simtime)
     
     def test_demand_energy(self):
         """ Test that Emitter object returns correct energy supplied """
@@ -141,8 +141,8 @@ class TestEmitters(unittest.TestCase):
                 "max_outdoor_temp": 15,
                 "min_flow_temp": 30}
     
-        self.emitters = Emitters("radiators", 0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, self.zone, 
-                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
+        self.emitters = Emitters("radiators", None, 0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, self.zone, 
+                                 self.ext_cond, self.ecodesign_controller, 55.0, None, self.simtime)
     
         flow_temp,return_temp = self.emitters.temp_flow_return()
         self.assertAlmostEqual(flow_temp, 55.0, 3)
@@ -155,8 +155,8 @@ class TestEmitters(unittest.TestCase):
                 "max_outdoor_temp": 20,
                 "min_flow_temp": 30}
     
-        self.emitters = Emitters("radiators", 0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, self.zone, 
-                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
+        self.emitters = Emitters("radiators", None, 0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, self.zone, 
+                                 self.ext_cond, self.ecodesign_controller, 55.0, None, self.simtime)
     
         flow_temp,return_temp = self.emitters.temp_flow_return()
         self.assertAlmostEqual(flow_temp, 55.0)
@@ -171,8 +171,8 @@ class TestEmitters(unittest.TestCase):
                 "max_outdoor_temp": 20,
                 "min_flow_temp": 30}
         with self.assertRaises(SystemExit):
-            self.emitters = Emitters("radiators", 0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, self.zone, 
-                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
+            self.emitters = Emitters("radiators", None, 0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, self.zone, 
+                                 self.ext_cond, self.ecodesign_controller, 55.0, None, self.simtime)
     
     
     def test_power_output_emitter(self):
@@ -183,8 +183,8 @@ class TestEmitters(unittest.TestCase):
                 "max_outdoor_temp": 20,
                 "min_flow_temp": 30}
     
-        self.emitters = Emitters("radiators", 0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, self.zone, 
-                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
+        self.emitters = Emitters("radiators", None, 0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, self.zone, 
+                                 self.ext_cond, self.ecodesign_controller, 55.0, None, self.simtime)
         temp_emitter = 15.0
         temp_rm = 10.0        
         self.assertAlmostEqual(self.emitters.power_output_emitter(temp_emitter, temp_rm), 0.55189186)
@@ -274,6 +274,6 @@ class TestEmitters(unittest.TestCase):
     def test_energy_output_min(self):
         mockzone = Mock()
         mockzone.temp_internal_air.return_value = 10.0
-        self.emitters = Emitters("radiators", 0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, mockzone,
-                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
+        self.emitters = Emitters("radiators", None, 0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, mockzone,
+                                 self.ext_cond, self.ecodesign_controller, 55.0, None, self.simtime)
         self.assertAlmostEqual(self.emitters.energy_output_min(), 0.2780866841016483)
