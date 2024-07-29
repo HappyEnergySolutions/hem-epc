@@ -21,7 +21,6 @@ from wrappers.future_homes_standard.FHS_HW_events import HW_event_adjust_allocat
 from copy import deepcopy
 from wrappers.future_homes_standard.FHS_appliance import FHS_appliance
 from core.units import W_per_kW, days_per_year
-from scipy.optimize.tests.test_lbfgsb_hessinv import test_2
 
 this_directory = os.path.dirname(os.path.relpath(__file__))
 FHSEMISFACTORS =  os.path.join(this_directory, "FHS_emisPEfactors_15-05-2024.csv")
@@ -148,13 +147,12 @@ def load_emisPE_factors_elec():
     with open(FHSEMISFACTORS_ELEC, 'r') as emisPE_factors_csv:
         emisPE_factors_reader = csv.DictReader(emisPE_factors_csv, delimiter=',')        
         for row in emisPE_factors_reader:
-            emisPE_factors_elec[row['Timestep']] = [row['Primary Energy Factor kWh/kWh delivered'],
-                                                    row['Emissions Factor kgCO2e/kWh'],
-                                                    row['Emissions Factor kgCO2e/kWh including out-of-scope emissions']
-                                                    ]        
+            emisPE_factors_elec[row['Timestep']] = row    
     return emisPE_factors_elec
 
-def calculate_energy_factors(energy_data, factors):
+def apply_energy_factor_series(energy_data, factors):
+    if len(energy_data) != len(factors):
+        raise ValueError("Both energy_data and factors list must be of the same length.") 
     return [energy * factor for energy, factor in zip(energy_data, factors)]
 
 def apply_fhs_postprocessing(
@@ -205,9 +203,12 @@ def apply_fhs_postprocessing(
             PE_factor_import_export \
                 = float(project_dict["EnergySupply"][energy_supply]["factor"][PE_factor_name])
         elif fuel_code == "electricity":
-            emis_factor_import_export       = [float(value[0]) for value in emisPE_factors_elec.values()]
-            emis_oos_factor_import_export   = [float(value[1]) for value in emisPE_factors_elec.values()]
-            PE_factor_import_export         = [float(value[2]) for value in emisPE_factors_elec.values()]
+            emis_factor_import_export \
+                = [float(value['Emissions Factor kgCO2e/kWh']) for value in emisPE_factors_elec.values()]
+            emis_oos_factor_import_export \
+                = [float(value['Emissions Factor kgCO2e/kWh including out-of-scope emissions']) for value in emisPE_factors_elec.values()]
+            PE_factor_import_export \
+                = [float(value['Primary Energy Factor kWh/kWh delivered']) for value in emisPE_factors_elec.values()]
         else:
             emis_factor_import_export = float(emisPE_factors[fuel_code][emis_factor_name])
             emis_oos_factor_import_export = float(emisPE_factors[fuel_code][emis_oos_factor_name])
@@ -215,18 +216,17 @@ def apply_fhs_postprocessing(
 
         # Calculate energy imported and associated emissions/PE
         if fuel_code == 'electricity':
-            emis_results[energy_supply]['import']       = calculate_energy_factors(energy_import[energy_supply],
+            emis_results[energy_supply]['import']       = apply_energy_factor_series(energy_import[energy_supply],
                                                                                     emis_factor_import_export)
-            emis_oos_results[energy_supply]['import']   = calculate_energy_factors(energy_import[energy_supply], 
+            emis_oos_results[energy_supply]['import']   = apply_energy_factor_series(energy_import[energy_supply], 
                                                                                     emis_oos_factor_import_export)
-            PE_results[energy_supply]['import']         = calculate_energy_factors(energy_import[energy_supply], 
+            PE_results[energy_supply]['import']         = apply_energy_factor_series(energy_import[energy_supply], 
                                                                                     PE_factor_import_export)
 
         else:    
             emis_results[energy_supply]['import'] = [
                 x * emis_factor_import_export for x in energy_import[energy_supply]
-                ]
-            
+                ]            
             emis_oos_results[energy_supply]['import'] = [
                 x * emis_oos_factor_import_export for x in energy_import[energy_supply]
                 ]
@@ -238,22 +238,22 @@ def apply_fhs_postprocessing(
         # Note that by convention, exported energy is negative
         if sum(energy_export[energy_supply]) < 0:
             if fuel_code == 'electricity':
-                emis_results[energy_supply]['export']       = calculate_energy_factors(energy_export[energy_supply], 
+                emis_results[energy_supply]['export']       = apply_energy_factor_series(energy_export[energy_supply], 
                                                                                         emis_factor_import_export)
-                emis_oos_results[energy_supply]['export']   = calculate_energy_factors(energy_export[energy_supply], 
+                emis_oos_results[energy_supply]['export']   = apply_energy_factor_series(energy_export[energy_supply], 
                                                                                         emis_oos_factor_import_export)
-                PE_results[energy_supply]['export']         = calculate_energy_factors(energy_export[energy_supply], 
+                PE_results[energy_supply]['export']         = apply_energy_factor_series(energy_export[energy_supply], 
                                                                                         PE_factor_import_export)
 
             else: 
                 emis_results[energy_supply]['export'] = [
-                x * emis_factor_import_export for x in energy_export[energy_supply]
+                    x * emis_factor_import_export for x in energy_export[energy_supply]
                 ]
                 emis_oos_results[energy_supply]['export'] = [
-                x * emis_oos_factor_import_export for x in energy_export[energy_supply]
+                    x * emis_oos_factor_import_export for x in energy_export[energy_supply]
                 ]
                 PE_results[energy_supply]['export'] = [
-                x * PE_factor_import_export for x in energy_export[energy_supply]
+                    x * PE_factor_import_export for x in energy_export[energy_supply]
                 ]
         else:
             emis_results[energy_supply]['export'] = [0.0] * no_of_timesteps
@@ -298,21 +298,21 @@ def apply_fhs_postprocessing(
                     energy_unregulated[t_idx] += end_user_energy[t_idx]
                     
         if fuel_code == 'electricity':
-            emis_results[energy_supply]['unregulated']      = calculate_energy_factors(energy_unregulated, 
+            emis_results[energy_supply]['unregulated']      = apply_energy_factor_series(energy_unregulated, 
                                                                                         emis_factor_import_export)
-            emis_oos_results[energy_supply]['unregulated']  = calculate_energy_factors(energy_unregulated, 
+            emis_oos_results[energy_supply]['unregulated']  = apply_energy_factor_series(energy_unregulated, 
                                                                                         emis_oos_factor_import_export)
-            PE_results[energy_supply]['unregulated']        = calculate_energy_factors(energy_unregulated, 
+            PE_results[energy_supply]['unregulated']        = apply_energy_factor_series(energy_unregulated, 
                                                                                         PE_factor_import_export)
         else:
             emis_results[energy_supply]['unregulated'] = [
-            x * emis_factor_import_export for x in energy_unregulated
+                x * emis_factor_import_export for x in energy_unregulated
             ]
             emis_oos_results[energy_supply]['unregulated'] = [
-            x * emis_oos_factor_import_export for x in energy_unregulated
+                x * emis_oos_factor_import_export for x in energy_unregulated
             ]
             PE_results[energy_supply]['unregulated'] = [
-            x * PE_factor_import_export for x in energy_unregulated
+                x * PE_factor_import_export for x in energy_unregulated
             ]
 
         # Calculate total CO2/PE for each EnergySupply based on import and export,
