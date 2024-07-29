@@ -206,7 +206,8 @@ def apply_fhs_postprocessing(
             emis_factor_import_export \
                 = [float(value['Emissions Factor kgCO2e/kWh']) for value in emisPE_factors_elec.values()]
             emis_oos_factor_import_export \
-                = [float(value['Emissions Factor kgCO2e/kWh including out-of-scope emissions']) for value in emisPE_factors_elec.values()]
+                = [float(value['Emissions Factor kgCO2e/kWh including out-of-scope emissions']) \
+                   for value in emisPE_factors_elec.values()]
             PE_factor_import_export \
                 = [float(value['Primary Energy Factor kWh/kWh delivered']) for value in emisPE_factors_elec.values()]
         else:
@@ -248,13 +249,13 @@ def apply_fhs_postprocessing(
             else: 
                 emis_results[energy_supply]['export'] = [
                     x * emis_factor_import_export for x in energy_export[energy_supply]
-                ]
+                    ]
                 emis_oos_results[energy_supply]['export'] = [
                     x * emis_oos_factor_import_export for x in energy_export[energy_supply]
-                ]
+                    ]
                 PE_results[energy_supply]['export'] = [
                     x * PE_factor_import_export for x in energy_export[energy_supply]
-                ]
+                    ]
         else:
             emis_results[energy_supply]['export'] = [0.0] * no_of_timesteps
             emis_oos_results[energy_supply]['export'] = [0.0] * no_of_timesteps
@@ -307,13 +308,13 @@ def apply_fhs_postprocessing(
         else:
             emis_results[energy_supply]['unregulated'] = [
                 x * emis_factor_import_export for x in energy_unregulated
-            ]
+                ]
             emis_oos_results[energy_supply]['unregulated'] = [
                 x * emis_oos_factor_import_export for x in energy_unregulated
-            ]
+                ]
             PE_results[energy_supply]['unregulated'] = [
                 x * PE_factor_import_export for x in energy_unregulated
-            ]
+                ]
 
         # Calculate total CO2/PE for each EnergySupply based on import and export,
         # subtracting unregulated
