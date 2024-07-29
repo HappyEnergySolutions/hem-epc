@@ -341,6 +341,10 @@ class ExternalConditions:
     def direct_beam_radiation(self):
         """ Return the direct_beam_radiation for the current timestep """
         return self.__direct_beam_radiation[self.__simulation_time.index()]
+
+    def orientation360(self, orientation):
+        """ Return clockwise 0/360 orientation anagle from anti-clockwise -180/+180 basis"""
+        return 180. - orientation
     
     def __init_direct_beam_radiation(self, raw_value, solar_altitude):
         # if the climate data to only provide direct horizontal (rather than normal:
@@ -1315,7 +1319,7 @@ class ExternalConditions:
 
         # Determine start and end orientations for potential forward shading by remote obstacles (180deg arc assumed unless flat)
         if tilt > 0.:
-            orientation360 = orientation + 180.
+            orient360 = self.orientation360(orientation)
             if orientation360 >= 90. and orientation360 <= 270.:
                 arc_srt = orientation360 - 90.
                 arc_fsh = orientation360 + 90.
