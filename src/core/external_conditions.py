@@ -1301,7 +1301,7 @@ class ExternalConditions:
         
         # PD CEN ISO/TR 52016-2:2017 Section F.6.2 is not clearly defined and has been ignored.
         # Calculation for remote obstacles uses a similar method to the simple facade object 
-        # and self-shading corrections in F6.3. Equation F5.7 is now assumed to include a 
+        # and self-shading corrections in F6.3. Equation F.7 is now assumed to include a 
         # further term of (FvW - FvRM), where FvRM is the view factor between the element
         # and a remote obstacle.
         
