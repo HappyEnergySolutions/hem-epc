@@ -7,7 +7,7 @@ They were developed to compare results between different versions of HEM.
 This script provides a stand-alone tool for processing impact assessment result files by coordinating various scripts.<br>
 ### reformat_data_historic_results.py<br>
 This scripts standardises outputs and combines all the result files into single results file with additional columns for each archetype and commit ID. <br>
-Where "archetype" describes the building archetype used for the model, i.e. the filename given to the JSONs files that are ran through HEM. And "commit ID" refers to the commit ID of the HEM version the archetypes were ran through. <br>
+Where "archetype" describes the building archetype used for the model, i.e. the filename given to the JSONs files that are ran through HEM. "commit ID" refers to the commit ID of the HEM version the archetypes were ran through. <br>
 - _results.csv files will be aggregated into an output CSV file called "all_results.csv" saved in the results folder.<br>
 - _results_heat_balance_air_node.csv files will be aggregated into an output CSV file called "all_heat_balance_air_node_results.csv"<br>
 - _results_heat_balance_external_boundary.csv files will be aggregated into an output CSV file called "all_heat_balance_external_results.csv"<br>
