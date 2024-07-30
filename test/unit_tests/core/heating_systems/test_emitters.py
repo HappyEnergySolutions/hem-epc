@@ -100,7 +100,17 @@ class TestEmitters(unittest.TestCase):
                 "max_outdoor_temp": 20,
                 "min_flow_temp": 30}
 
-        self.emitters = Emitters(0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, self.zone, 
+        self.emitters = Emitters(0.14,
+                                 [
+                                  {
+                                   "c": 0.08,
+                                   "n": 1.2,
+                                   "frac_convective": 0.4
+                                  }
+                                 ],
+                                 10.0,
+                                 self.heat_source,
+                                 self.zone,
                                  self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
     
     def test_demand_energy(self):
@@ -141,8 +151,11 @@ class TestEmitters(unittest.TestCase):
                 "max_outdoor_temp": 15,
                 "min_flow_temp": 30}
     
-        self.emitters = Emitters(0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, self.zone, 
-                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
+        self.emitters = Emitters(0.14, [
+                                        {"c": 0.08, "n": 1.2, "frac_convective": 0.4}
+                                       ],
+                                       10.0, self.heat_source, self.zone,
+                                       self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
     
         flow_temp,return_temp = self.emitters.temp_flow_return()
         self.assertAlmostEqual(flow_temp, 55.0, 3)
@@ -155,8 +168,11 @@ class TestEmitters(unittest.TestCase):
                 "max_outdoor_temp": 20,
                 "min_flow_temp": 30}
     
-        self.emitters = Emitters(0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, self.zone, 
-                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
+        self.emitters = Emitters(0.14, [
+                                        {"c": 0.08, "n": 1.2, "frac_convective": 0.4}
+                                       ],
+                                       10.0, self.heat_source, self.zone, 
+                                       self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
     
         flow_temp,return_temp = self.emitters.temp_flow_return()
         self.assertAlmostEqual(flow_temp, 55.0)
@@ -171,8 +187,11 @@ class TestEmitters(unittest.TestCase):
                 "max_outdoor_temp": 20,
                 "min_flow_temp": 30}
         with self.assertRaises(SystemExit):
-            self.emitters = Emitters(0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, self.zone, 
-                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
+            self.emitters = Emitters(0.14, [
+                                            {"c": 0.08, "n": 1.2, "frac_convective": 0.4}
+                                           ],
+                                           10.0, self.heat_source, self.zone,
+                                           self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
     
     
     def test_power_output_emitter(self):
@@ -183,8 +202,11 @@ class TestEmitters(unittest.TestCase):
                 "max_outdoor_temp": 20,
                 "min_flow_temp": 30}
     
-        self.emitters = Emitters(0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, self.zone, 
-                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
+        self.emitters = Emitters(0.14, [
+                                        {"c": 0.08, "n": 1.2, "frac_convective": 0.4}
+                                       ],
+                                        10.0, self.heat_source, self.zone,
+                                        self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
         temp_emitter = 15.0
         temp_rm = 10.0        
         self.assertAlmostEqual(self.emitters.power_output_emitter(temp_emitter, temp_rm), 0.55189186)

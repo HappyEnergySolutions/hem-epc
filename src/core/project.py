@@ -1574,10 +1574,8 @@ class Project:
 
                 space_heater = Emitters(
                     data['thermal_mass'],
-                    data['c'],
-                    data['n'],
+                    data['emitters'],
                     data['temp_diff_emit_dsgn'],
-                    data['frac_convective'],
                     heat_source_service,
                     self.__zones[data['Zone']],
                     self.__external_conditions,

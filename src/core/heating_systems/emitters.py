@@ -6,6 +6,7 @@ This module provides objects to represent radiator and underfloor emitter system
 
 # Third-party imports
 from scipy.integrate import solve_ivp
+from scipy.optimize import fsolve
 
 #local imports
 import core.external_conditions as external_conditions
@@ -14,6 +15,7 @@ import core.external_conditions as external_conditions
 import sys
 from enum import Enum,auto
 from numpy import interp
+import numpy as np
 
 def convert_flow_to_return_temp(flow_temp_celsius):
     """
@@ -32,10 +34,8 @@ class Emitters:
     def __init__(
             self,
             thermal_mass,
-            c,
-            n,
+            emitters,
             temp_diff_emit_dsgn,
-            frac_convective,
             heat_source,
             zone,
             ext_cond,
@@ -68,10 +68,8 @@ class Emitters:
         # TODO What if emitter system has several radiators with different specs?
         # TODO What if emitter system serves more than one zone? What would flow temp be?
         self.__thermal_mass = thermal_mass
-        self.__c = c
-        self.__n = n
+        self.__emitters = emitters
         self.__temp_diff_emit_dsgn = temp_diff_emit_dsgn
-        self.__frac_convective = frac_convective
         self.__heat_source = heat_source
         self.__zone = zone
         self.__simtime = simulation_time
@@ -106,7 +104,10 @@ class Emitters:
         return self.__heat_source.in_required_period()
 
     def frac_convective(self):
-        return self.__frac_convective
+        frac_convective = []
+        for emitter in self.__emitters:
+            frac_convective.append(emitter['frac_convective'])
+        return np.mean(frac_convective)
 
     def temp_flow_return(self):
         """ Calculate flow and return temperature based on ecodesign control class """
@@ -171,7 +172,12 @@ class Emitters:
             T_rm is air temperature in the room/zone
             c and n are characteristic of the emitters (e.g. derived from BS EN 442 tests)
         """
-        return self.__c * max(0, (temp_emitter - temp_rm)) ** self.__n
+        # initialise the total required power output
+        power_total = 0
+        # sum up power for all emitters
+        for emitter in self.__emitters:
+            power_total += emitter['c'] * max(0, (temp_emitter - temp_rm)) ** emitter['n']
+        return power_total
 
     def temp_emitter_req(self, power_emitter_req, temp_rm):
         """ Calculate emitter temperature that gives required power output at given room temp
@@ -184,7 +190,17 @@ class Emitters:
             c and n are characteristic of the emitters (e.g. derived from BS EN 442 tests)
         Rearrange to solve for T_E
         """
-        return (power_emitter_req / self.__c) ** (1.0 / self.__n) + temp_rm
+
+        # consider multiple emitters and solve for T_E iteratively
+        func_temp_emitter_req = lambda T_E: (
+            (power_emitter_req - sum(emitter['c'] * (T_E - temp_rm) ** emitter['n'] for emitter in self.__emitters))
+            )
+        # solve for T_E using fsolve, temp_rm + 10 is inital guess for T_E
+        temp_emitter_req = fsolve(
+            func_temp_emitter_req,
+            temp_rm + 10,
+            )[0]
+        return temp_emitter_req
 
     def __func_temp_emitter_change_rate(self, power_input):
         """ Differential eqn for change rate of emitter temperature, to be solved iteratively
@@ -223,9 +239,9 @@ class Emitters:
         """
         # Apply min value of zero to temp_diff because the power law does not
         # work for negative temperature difference
-        return lambda t, temp_diff: (
-            (power_input - self.__c * max(0, temp_diff[0]) ** self.__n) / self.__thermal_mass,
-        )
+        # consider multiple emitters and solve for temp_diff iteratively
+        return lambda t, temp_diff:(
+            (power_input - sum(emitter['c'] * max(0, temp_diff[0]) ** emitter['n'] for emitter in self.__emitters)) / self.__thermal_mass)
 
     def temp_emitter(
             self,
