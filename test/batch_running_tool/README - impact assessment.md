@@ -7,12 +7,12 @@ They were developed to compare results between different versions of HEM.
 This script provides a stand-alone tool for processing impact assessment result files by coordinating various scripts.<br>
 ### reformat_data_historic_results.py<br>
 This scripts standardises outputs and combines all the result files into single results file with additional columns for each archetype and commit ID. <br>
-Where "archetype" describes the building archetype used for the model, i.e. the filename given to the JSONs files that are ran through HEM. "commit ID" refers to the commit ID of the HEM version the archetypes were ran through. <br>
+"archetype" describes the building archetype used for the model, i.e. the filename given to the JSON files that are ran through HEM. "commit ID" refers to the commit ID of the HEM version the archetypes were ran through. <br>
 - _results.csv files will be aggregated into an output CSV file called "all_results.csv" saved in the results folder.<br>
 - _results_heat_balance_air_node.csv files will be aggregated into an output CSV file called "all_heat_balance_air_node_results.csv"<br>
 - _results_heat_balance_external_boundary.csv files will be aggregated into an output CSV file called "all_heat_balance_external_results.csv"<br>
 ### impact_assessment_figures.py<br>
-This script processes standardised outputs into annual reports (CSV format) and plots (PNG format).<br>
+This script processes standardised outputs into annual reports (CSV format) and plots (PNG format). See "Outputs" section below for the detailed list of outputs.<br>
 
 ## How to run
 
@@ -44,6 +44,14 @@ folder-path/
     {commit_id_1}/
         {archetype_1.json}
         {archetype_2.json}
+        {archetype_1}__results/
+            {archetype_1}__core__results_heat_balance_air_node.csv
+            {archetype_1}__core__results_heat_balance_external_boundary.csv
+            {archetype_1}__core__results_heat_balance_internal_boundary.csv
+        {archetype_2}__results/
+            {archetype_2}__core__results_heat_balance_air_node.csv
+            {archetype_2}__core__results_heat_balance_external_boundary.csv
+            {archetype_2}__core__results_heat_balance_internal_boundary.csv
 ```
 
 ## CSV file with descriptions of commit IDs and engine versions
@@ -67,18 +75,18 @@ The script will create a results folder at the same location as the input commit
 
 The results folder will collect:
 - the master dataframes created from all result CSVs, all air node heat balance CSVs and all external boundary heat balance CSVs respectively:
-  - all_results.csv
-  - all_results_heat_balance_air_node.csv
-  - all_results_heat_balance_external.csv
+  - all_results_df.csv
+  - all_heat_balance_air_node_results_df.csv
+  - all_heat_balance_external_results_df.csv
 - CSV files for annual summaries:
   - annual_energy.csv
   - annual_energy_net_change.csv
   - annual_heat_balance_air_node.csv
-  - annual_heat_balance_external.csv
+  - annual_heat_balance_external_boundary.csv
 - stacked bar charts for:
   - annual energy use by end-use, per archetype: annual_energy_use_{archetype}.png
   - annual heat balance at air node, per archetype: annual_heat_balance_air_node_{archetype}.png
-  - annual heat balance at external boundary, per archetype: annual_heat_balance_external_{archetype}.png
+  - annual heat balance at external boundary, per archetype: annual_heat_balance_external_boundary_{archetype}.png
   - monthly heat balance at air node, per archetype: monthly_heat_balance_air_node_{archetype}.png
-  - monthly heat balance at external boundary, per archetype: monthly_heat_balance_external_{archetype}.png
+  - monthly heat balance at external boundary, per archetype: monthly_heat_balance_external_boundary_{archetype}.png
 - simple bar charts for annual space heating and hot water demand, per archetype: annual_SH_DHW_demand_{archetype}.png
