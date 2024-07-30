@@ -4,7 +4,7 @@ The impact assessment scripts are found in the post_processing folder.
 They were developed to compare results between different versions of HEM.
 
 ### collect_impact_assessment_results.py <br>
-This script allows the use of the impact assessment scripts as a stand-alone tool. It coordinates the various scripts to process results files.<br>
+This script provides a stand-alone tool for processing impact assessment result files by coordinating various scripts.<br>
 ### reformat_data_historic_results.py<br>
 This scripts standardises outputs and combines all the result files into single results file with additional columns for archetype and commit ID. <br>
 Where "archetype" describes the building archetype used for the model, i.e. the filename given to the JSONs files that are ran through HEM. And "commit ID" refers to the commit ID of the HEM version the archetypes were ran through. <br>
