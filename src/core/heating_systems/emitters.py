@@ -19,7 +19,6 @@ import csv
 import numpy as np
 from pathlib import Path
 
-
 def convert_flow_to_return_temp(flow_temp_celsius):
     """
     Convert flow temperature to return temperature using the 6/7th rule.
@@ -76,8 +75,9 @@ class Emitters:
         temp_emitter_prev -- temperature of the emitters at the end of the
                              previous timestep, in deg C
         """
-        # TODO What if emitter system has several radiators with different specs?
+        # TODO What if emitter system has several emitters with different specs?
         # TODO What if emitter system serves more than one zone? What would flow temp be?
+        # TODO Is it possible to have both radiators and fancoils in the same zone?
         self.__wet_emitter_type = wet_emitter_type
         if n_units is not None:
             self.__n_units = n_units
@@ -120,7 +120,6 @@ class Emitters:
             # Attribute to hold fan coil manufacturer data.
             self.__fancoil_manufacturer_data = self.reading_fancoil_manufacturer_data()
             
-    
     def temp_setpnt(self):
         return self.__heat_source.temp_setpnt()
 
@@ -310,7 +309,7 @@ class Emitters:
         
         return manufacturer_data
 
-    def fancoil_output(self,delta_T_fancoil, manufacturer_data, heat_demanded):
+    def fancoil_output(self,delta_T_fancoil, manufacturer_data, power_req_from_FC):
         """
         Calculate the power output (kW) from fan coil manufacturer data.
         For a given delta T, interpolate values for each fan speed column, and
@@ -321,7 +320,7 @@ class Emitters:
         delta_T_fancoil (float): temp dif between primary circuit water temp (average of flow and return temp)
         and room air temp.
         manufacturer_data (array):product data.
-        heat_demanded (float): in kW.
+        power_req_from_FC (float): in kW.
         
         Returns:
         Tuple containing the actual power output and fan power.
@@ -353,7 +352,7 @@ class Emitters:
             output_values.append(interpolate_output_value)
             
         fancoil_max_output = max(output_values)
-        actual_output = min(heat_demanded, fancoil_max_output)
+        actual_output = min(power_req_from_FC, fancoil_max_output)
         
         # Interpolate/extrapolate fan power value for the actual output 
         if actual_output <= 0:
@@ -527,30 +526,27 @@ class Emitters:
         
         # If emitter type is fancoil then the enery_released is calculated different
         # to the default calculations (radiators).
-        # For fan coil units, temp_emitter is not calculated and no buffer tank calculations
         if self.__wet_emitter_type == "fancoil":
             delta_T_fancoil = temp_emitter_max - temp_rm_prev
             
-            heat_demanded = energy_demand / self.__n_units / timestep
+            power_req_from_FC = energy_demand / self.__n_units / timestep
             power_req_from_heat_source, fan_power = self.fancoil_output(
                 delta_T_fancoil,
-                self.__fancoil_manufacturer_data, heat_demanded)
+                self.__fancoil_manufacturer_data, power_req_from_FC)
             power_req_from_heat_source = power_req_from_heat_source * self.__n_units
             fan_power = fan_power * self.__n_units
-            energy_demand_from_fancoil = power_req_from_heat_source * timestep
+            energy_demand = power_req_from_heat_source * timestep
             fan_energy_kWh = fan_power / units.W_per_kW * timestep
             self.__energy_supply_FC_conn.demand_energy(fan_energy_kWh)
 
-            if energy_demand_from_fancoil <= 0:
-                # Emitters cooling down or at steady-state with heating off
+            if energy_demand <= 0:
                 energy_req_from_heat_source = 0.0
                 temp_emitter_max_is_final_temp = False
             else:
-                # Emitters warming up or cooling down to a target temperature
                 energy_req_from_heat_source, temp_emitter_max_is_final_temp, \
                     emitters_data_for_buffer_tank \
                     = self.__energy_required_from_heat_source(
-                        energy_demand_from_fancoil,
+                        energy_demand,
                         timestep,
                         temp_rm_prev,
                         temp_emitter_max,
@@ -645,7 +641,6 @@ class Emitters:
             # Save emitter temperature for next timestep
             self.__temp_emitter_prev = temp_emitter
         
-                
             #If detailed results flag is set populate dict with values 
             if self.__output_detailed_results:
                    
@@ -704,8 +699,7 @@ class Emitters:
         """ Calculate minimum possible energy output """
         if self.__wet_emitter_type == "fancoil":
             energy_released_from_emitters = 0
-        else: #  radiators
-            
+        else: #  radiators 
             timestep = self.__simtime.timestep()
             temp_rm_prev = self.__zone.temp_internal_air()
     
