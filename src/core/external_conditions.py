@@ -1454,6 +1454,28 @@ class ExternalConditions:
                         sys.exit("shading object type " + shade_obj["type"] + " not recognised")
                             
             f_sky_new += f_sky_ft + f_sky_rr
+
+        # Calculate Fdiff for remote obstacles
+        # Allow for tilt = 180deg (i.e. f_sky = 0) case
+        if f_sky > 0.:
+            F_sh_dif_rem = 1. - ((f_sky - f_sky_new) / f_sky)
+        else:
+            F_sh_dif_rem = 1.
+
+        # Assumes for remote objects that the reduction in sky view factor is
+        # matched by an equivalent increase in ground reflected irradiance.
+        if f_sky != 1.:
+            F_sh_ref_rem = (1. - f_sky_new) / (1. - f_sky)
+            Fdiff_RO = ( F_sh_dif_rem * (diffuse_irr_sky + diffuse_irr_hor)
+                    + F_sh_ref_rem * diffuse_irr_ref) \
+                  / diffuse_irr_total
+                  
+        else:
+            angle_eff = degrees(acos((2. * f_sky_new) - 1.)) # Effective tilt angle equivalent of shading
+            diffuse_irr_ref_new = self.ground_reflection_irradiance(angle_eff)
+            Fdiff_RO = ( F_sh_dif_rem * (diffuse_irr_sky + diffuse_irr_hor)
+                    + diffuse_irr_ref_new) \
+                  / diffuse_irr_total 
                         
         # Calculate shading from fins and overhangs (PD CEN ISO/TR 52016-2:2017 Section F.6.3)
         # TODO Alpha is not defined in this standard but is possibly the angular
@@ -1630,30 +1652,7 @@ class ExternalConditions:
                   
             Fdiff_list.append(Fdiff)
             
-        Fdiff = min(Fdiff_list)
-            
-        # Remote obstacles
-        # Allow for tilt = 180deg (i.e. f_sky = 0) case
-        if f_sky > 0.:
-            F_sh_dif_rem = 1. - ((f_sky - f_sky_new) / f_sky)
-        else:
-            F_sh_dif_rem = 1.
-
-        # Assumes for remote objects that the reduction in sky view factor is
-        # matched by an equivalent increase in ground reflected irradiance.
-        if f_sky != 1.:
-            F_sh_ref_rem = (1. - f_sky_new) / (1. - f_sky)
-            Fdiff_RO = ( F_sh_dif_rem * (diffuse_irr_sky + diffuse_irr_hor)
-                    + F_sh_ref_rem * diffuse_irr_ref) \
-                  / diffuse_irr_total
-                  
-        else:
-            angle_eff = degrees(acos((2. * f_sky_new) - 1.)) # Effective tilt angle equivalent of shading
-            diffuse_irr_ref_new = self.ground_reflection_irradiance(angle_eff)
-            Fdiff_RO = ( F_sh_dif_rem * (diffuse_irr_sky + diffuse_irr_hor)
-                    + diffuse_irr_ref_new) \
-                  / diffuse_irr_total          
-        
+        Fdiff = min(Fdiff_list)          
         Fdiff = min(Fdiff, Fdiff_RO)
 
         return Fdiff
