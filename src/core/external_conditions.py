@@ -1633,7 +1633,11 @@ class ExternalConditions:
         Fdiff = min(Fdiff_list)
             
         # Remote obstacles
-        F_sh_dif_rem = 1. - ((f_sky - f_sky_new) / f_sky)
+        # Allow for tilt = 180deg (i.e. f_sky = 0) case
+        if f_sky > 0.:
+            F_sh_dif_rem = 1. - ((f_sky - f_sky_new) / f_sky)
+        else:
+            F_sh_dif_rem = 1.
 
         # Assumes for remote objects that the reduction in sky view factor is
         # matched by an equivalent increase in ground reflected irradiance.
