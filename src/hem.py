@@ -5,28 +5,46 @@ This module provides the entry point to the program and defines the command-line
 """
 
 # Standard library imports
-import sys
-import json
+import argparse
 import csv
+import json
 import os
 import shutil
-import argparse
 from math import floor
+from typing import List
 
 # Third-party imports
 import numpy as np
 
 # Local imports
-from core.project import Project
 import core.units as units
-from read_weather_file import weather_data_to_dict
+from core.project import Project
 from read_CIBSE_weather_file import CIBSE_weather_data_to_dict
-from wrappers.future_homes_standard.future_homes_standard import \
-    apply_fhs_preprocessing, apply_fhs_postprocessing
+from read_weather_file import weather_data_to_dict
+from wrappers.future_homes_standard.future_homes_standard import (
+    apply_fhs_postprocessing, apply_fhs_preprocessing)
+from wrappers.future_homes_standard.future_homes_standard_FEE import (
+    apply_fhs_FEE_postprocessing, apply_fhs_FEE_preprocessing)
 from wrappers.future_homes_standard.future_homes_standard_notional import \
     apply_fhs_not_preprocessing
-from wrappers.future_homes_standard.future_homes_standard_FEE import \
-    apply_fhs_FEE_preprocessing, apply_fhs_FEE_postprocessing
+
+
+class CsvWriter:
+    def __init__(self,f):
+        self.writer = csv.writer(f)
+
+    def writerow(self,row:list):
+        # Round any floating point numbers to 6 decimals places
+        def format(v):
+            if type(v) in (float, np.float64):
+                v = round(v, 6)
+                return v if v else 0  # Avoids '0.0' being output in the .csv files
+            return v
+        self.writer.writerow(map(format, row))
+
+    def writerows(self,rows:List[list]):
+        for row in rows:
+            self.writerow(row)
 
 
 def run_project(
@@ -42,6 +60,7 @@ def run_project(
         heat_balance=False,
         detailed_output_heating_cooling=False,
         use_fast_solver=False,
+        tariff_data_filename=None,
         ):
     file_name = os.path.splitext(os.path.basename(inp_filename))[0]
     file_path = os.path.splitext(os.path.abspath(inp_filename))[0]
@@ -98,7 +117,7 @@ def run_project(
         shutil.copy2(inp_filename, results_folder)
         return # Skip actual calculation if preproc only option has been selected
 
-    project = Project(project_dict, heat_balance, detailed_output_heating_cooling, use_fast_solver)
+    project = Project(project_dict, heat_balance, detailed_output_heating_cooling, use_fast_solver, tariff_data_filename)
 
     # Calculate static parameters and output
     heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = project.calc_HTC_HLP()
@@ -115,7 +134,7 @@ def run_project(
     # Run main simulation
     timestep_array, results_totals, results_end_user, \
         energy_import, energy_export, energy_generated_consumed, \
-        energy_to_storage, energy_from_storage, energy_diverted, betafactor, \
+        energy_to_storage, energy_from_storage, storage_from_grid, battery_state_of_charge, energy_diverted, betafactor, \
         zone_dict, zone_list, hc_system_dict, hot_water_dict, \
         heat_cop_dict, cool_cop_dict, dhw_cop_dict, \
         ductwork_gains, heat_balance_dict, heat_source_wet_results_dict, \
@@ -132,6 +151,8 @@ def run_project(
         energy_generated_consumed,
         energy_to_storage,
         energy_from_storage,
+        storage_from_grid,
+        battery_state_of_charge,        
         energy_diverted,
         betafactor,
         zone_dict,
@@ -193,6 +214,7 @@ def run_project(
         energy_generated_consumed,
         energy_to_storage,
         energy_from_storage,
+        storage_from_grid,
         energy_diverted,
         energy_import,
         energy_export,
@@ -250,7 +272,7 @@ def write_static_output_file(
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
     with open(output_file, 'w', newline='') as f:
-        writer = csv.writer(f)
+        writer = CsvWriter(f)
         writer.writerow(['Heat transfer coefficient', 'W / K', heat_trans_coeff])
         writer.writerow(['Heat loss parameter', 'W / m2.K', heat_loss_param])
         writer.writerow(['Heat capacity parameter', 'kJ / m2.K', heat_capacity_param])
@@ -265,7 +287,7 @@ def write_heat_balance_output_file(
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
     with open(heat_balance_output_file, 'w', newline='') as f:
-        writer = csv.writer(f)
+        writer = CsvWriter(f)
         headings = ['Timestep']
         units_row = ['index']
         rows = ['']
@@ -309,18 +331,18 @@ def write_heat_balance_output_file(
 def write_heat_source_wet_output_file(output_file, timestep_array, heat_source_wet_results):
 
     # Repeat column headings for each service
-    col_headings = ['Timestep count']
-    col_units_row = ['']
+    col_headings = ['Timestep']
+    col_units_row = ['count']
     columns = {}
     for service_name, service_results in heat_source_wet_results.items():
         columns[service_name] = [col for col in service_results.keys()]
-        col_headings += [col_heading for col_heading, _ in columns[service_name]]
+        col_headings += [f"{service_name}: {col_heading}" for col_heading, _ in columns[service_name]]
         col_units_row += [col_unit for _, col_unit in columns[service_name]]
 
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
     with open(output_file, 'w', newline='') as f:
-        writer = csv.writer(f)
+        writer = CsvWriter(f)
 
         # Write column headings and units
         writer.writerow(col_headings)
@@ -337,7 +359,7 @@ def write_heat_source_wet_summary_output_file(output_file, heat_source_wet_resul
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
     with open(output_file, 'w', newline='') as f:
-        writer = csv.writer(f)
+        writer = CsvWriter(f)
 
         for service_name, service_results in heat_source_wet_results_annual.items():
             writer.writerow((service_name,))
@@ -358,7 +380,7 @@ def write_emitters_detailed_output_file(results_folder,emitters_detailed_output,
         specific_file_name = original_file_name[0]+'_'+ emitter + '.csv'  
 
         with open(specific_file_name, 'w', newline='') as f:
-            writer = csv.writer(f)
+            writer = CsvWriter(f)
             headings = ['timestep','demand_energy','energy_provided_by_heat_source',
                         'temp_emitter','temp_emitter_max','energy_released_from_emitters',
                         'temp_flow_target','temp_return_target',
@@ -374,7 +396,7 @@ def write_ventilation_detailed_output(vent_output_file, vent_output_list):
     '''The function writed detailed ventilation output in csv format'''
     
     with open(vent_output_file, 'w', newline='') as f:
-        writer = csv.writer(f)
+        writer = CsvWriter(f)
         headings = ['Timestep', 'Incoming air changes per hour', 
                     'incoming air flow', 'total_volume', 'air changes per hour',
                     'Internal temperature','Internal reference pressure',
@@ -414,6 +436,8 @@ def write_core_output_file(
         energy_generated_consumed,
         energy_to_storage,
         energy_from_storage,
+        storage_from_grid,
+        battery_state_of_charge,
         energy_diverted,
         betafactor,
         zone_dict,
@@ -425,7 +449,7 @@ def write_core_output_file(
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
     with open(output_file, 'w', newline='') as f:
-        writer = csv.writer(f)
+        writer = CsvWriter(f)
         headings = ['Timestep']
         units_row = ['[count]']
         
@@ -508,10 +532,7 @@ def write_core_output_file(
         for system in reorganized_dict:
             if system is not None:         
                 for hc_name in reorganized_dict[system].keys():
-                    if hc_name == 'Heating system' or hc_name =='Cooling system':
-                        alternate_name = 'energy demand'
-                        hc_system = system + ': ' + alternate_name
-                    elif hc_name == 'Heating system output' or hc_name =='Cooling system output':
+                    if hc_name == 'Heating system output' or hc_name =='Cooling system output':
                         alternate_name = 'energy output'
                         hc_system = system + ': ' + alternate_name
                     else:
@@ -520,10 +541,7 @@ def write_core_output_file(
                     units_row.append('[kWh]')  
             else:
                 for hc_name in reorganized_dict[system].keys():
-                    if hc_name == 'Heating system' or hc_name =='Cooling system':
-                        alternate_name = 'energy demand'
-                        hc_system = 'None' + ': ' + alternate_name
-                    elif hc_name == 'Heating system output' or hc_name =='Cooling system output':
+                    if hc_name == 'Heating system output' or hc_name =='Cooling system output':
                         alternate_name = 'energy output'
                         hc_system = 'None' + ': ' + alternate_name
                     else:
@@ -547,10 +565,14 @@ def write_core_output_file(
             units_row.append('[kWh]')
             headings.append(str(totals_key) + ': beta factor')
             units_row.append('[ratio]')
-            headings.append(str(totals_key) + ': to storage')
+            headings.append(str(totals_key) + ': generation to storage')
             units_row.append('[kWh]')
             headings.append(str(totals_key) + ': from storage')
             units_row.append('[kWh]')
+            headings.append(str(totals_key) + ': grid to storage')
+            units_row.append('[kWh]')
+            headings.append(str(totals_key) + ': battery charge level')
+            units_row.append('[ratio]')
             headings.append(str(totals_key) + ': diverted')
             units_row.append('[kWh]')                        
         
@@ -584,6 +606,8 @@ def write_core_output_file(
                 energy_use_row.append(betafactor[totals_key][t_idx])
                 energy_use_row.append(energy_to_storage[totals_key][t_idx])
                 energy_use_row.append(energy_from_storage[totals_key][t_idx])
+                energy_use_row.append(storage_from_grid[totals_key][t_idx])
+                energy_use_row.append(battery_state_of_charge[totals_key][t_idx])
                 energy_use_row.append(energy_diverted[totals_key][t_idx])
 
                 # Loop over results separated by zone
@@ -622,6 +646,7 @@ def write_core_output_file_summary(
         energy_generated_consumed,
         energy_to_storage,
         energy_from_storage,
+        storage_from_grid,
         energy_diverted,
         energy_import,
         energy_export,
@@ -648,9 +673,10 @@ def write_core_output_file_summary(
     net_import = grid_to_consumption - generation_to_grid
     gen_to_storage = sum(energy_to_storage['mains elec'])
     storage_to_consumption = abs(sum(energy_from_storage['mains elec']))
+    storage_from_grid = abs(sum(storage_from_grid['mains elec']))
     gen_to_diverter = sum(energy_diverted['mains elec'])
     if gen_to_storage > 0.0:
-        storage_eff = storage_to_consumption / gen_to_storage
+        storage_eff = storage_to_consumption / ( gen_to_storage + storage_from_grid )
     else:
         storage_eff = 'DIV/0'
 
@@ -752,7 +778,7 @@ def write_core_output_file_summary(
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
     with open(output_file_summary, 'w', newline='') as f:
-        writer = csv.writer(f)
+        writer = CsvWriter(f)
         writer.writerow(['Energy Demand Summary'])
         writer.writerow(['', '', 'Total'])
         writer.writerow(['Space heat demand', 'kWh/m2', space_heat_demand_total/total_floor_area])
@@ -779,6 +805,7 @@ def write_core_output_file_summary(
         writer.writerow(['Generation to diverter', 'kWh', gen_to_diverter])
         writer.writerow(['Generation to grid (export)','kWh',generation_to_grid])
         writer.writerow(['Storage to consumption', 'kWh', storage_to_consumption])
+        writer.writerow(['Grid to storage', 'kWh', storage_from_grid])
         writer.writerow(['Grid to consumption (import)','kWh',grid_to_consumption])
         writer.writerow(['Net import','kWh',net_import])
         writer.writerow(['Storage round-trip efficiency', 'ratio', storage_eff])
@@ -824,6 +851,12 @@ if __name__ == '__main__':
         action='store',
         default=None,
         help=('path to CIBSE weather file in .csv format'),
+        )
+    parser.add_argument(
+        '--tariff-file',
+        action='store',
+        default=None,
+        help=('path to tariff data file in .csv format'),
         )
     parser.add_argument(
         'input_file',
@@ -910,6 +943,7 @@ if __name__ == '__main__':
     inp_filenames = cli_args.input_file
     epw_filename = cli_args.epw_file
     cibse_weather_filename = cli_args.CIBSE_weather_file
+    tariff_data_filename = cli_args.tariff_file
     fhs_assumptions = cli_args.future_homes_standard
     fhs_FEE_assumptions = cli_args.future_homes_standard_FEE
     fhs_notA_assumptions = cli_args.future_homes_standard_notA
@@ -946,6 +980,7 @@ if __name__ == '__main__':
                 heat_balance,
                 detailed_output_heating_cooling,
                 use_fast_solver,
+                tariff_data_filename,
                 )
     else:
         import multiprocessing as mp

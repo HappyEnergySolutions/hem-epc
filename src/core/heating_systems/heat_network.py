@@ -114,21 +114,27 @@ class HeatNetworkServiceWaterStorage(HeatNetworkService):
             self,
             heat_network,
             service_name,
-            temp_hot_water,
-            control = None,
+            controlmin=None,
+            controlmax=None
             ):
         """ Construct a HeatNetworkWaterStorage object
 
         Arguments:
         heat_network -- reference to the HeatNetwork object providing the service
         service_name -- name of the service demanding energy from the heat network
-        temp_hot_water -- temperature of the hot water to be provided, in deg C
-        control -- reference to a control object which must implement is_on() func
+        controlmin   -- reference to a control object which must select current
+                     the minimum timestep temperature
+        controlmax   -- reference to a control object which must select current
+                     the maximum timestep temperature
         """
-        super().__init__(heat_network, service_name, control)
-        self.__temp_hot_water = temp_hot_water
+        super().__init__(heat_network, service_name, controlmin)
+        self.__controlmin = controlmin
+        self.__controlmax = controlmax
 
         self.__service_name = service_name
+
+    def temp_setpnt(self):
+        return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
     def demand_energy(self, energy_demand, temp_return):
         """ Demand energy (in kWh) from the heat network """
@@ -146,7 +152,7 @@ class HeatNetworkServiceWaterStorage(HeatNetworkService):
         if not self.is_on():
             return 0.0
 
-        return self._heat_network._HeatNetwork__energy_output_max(self.__temp_hot_water)
+        return self._heat_network._HeatNetwork__energy_output_max(self.__controlmax.setpnt())
 
 
 class HeatNetworkServiceSpace(HeatNetworkService):
@@ -271,17 +277,19 @@ class HeatNetwork:
             self.__simulation_time
             )
 
-    def create_service_hot_water_storage(self, service_name, temp_hot_water, control=None):
+    def create_service_hot_water_storage(self, service_name, controlmin=None, controlmax=None):
         """ Return a HeatNetworkSeriviceWaterStorage object and create an EnergySupplyConnection for it
 
         Arguments:
         service_name -- name of the service demanding energy from the heat network
-        temp_hot_water -- temperature of the hot water to be provided, in deg C
-        control -- reference to a control object which must implement is_on() func
+        controlmin            -- reference to a control object which must select current
+                                the minimum timestep temperature
+        controlmax            -- reference to a control object which must select current
+                                the maximum timestep temperature
         """
         self.__create_service_connection(service_name)
 
-        return HeatNetworkServiceWaterStorage(self, service_name, temp_hot_water, control)
+        return HeatNetworkServiceWaterStorage(self, service_name, controlmin, controlmax)
 
     def create_service_space_heating(self, service_name, control):
         """ Return a HeatNetworkServiceSpace object and create an EnergySupplyConnection for it

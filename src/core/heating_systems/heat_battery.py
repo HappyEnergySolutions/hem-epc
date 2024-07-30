@@ -70,10 +70,10 @@ class HeatBatteryServiceWaterRegular(HeatBatteryService):
                  heat_battery,
                  heat_battery_data,
                  service_name,
-                 temp_hot_water,
                  cold_feed,
                  simulation_time,
-                 control=None,
+                 controlmin=None,
+                 controlmax=None
                 ):
         """ Construct a HeatBatteryServiceWaterRegular object
 
@@ -81,18 +81,24 @@ class HeatBatteryServiceWaterRegular(HeatBatteryService):
         heat_battery       -- reference to the Heat Battery object providing the service
         heat_battery_data  -- regular heat battery heating properties
         service_name       -- name of the service demanding energy from the heat_battery_data
-        temp_hot_water     -- temperature of the hot water to be provided, in deg C
         cold_feed          -- reference to ColdWaterSource object
         simulation_time    -- reference to SimulationTime object
-        control -- reference to a control object which must implement is_on() func
+        controlmin            -- reference to a control object which must select current
+                                the minimum timestep temperature
+        controlmax            -- reference to a control object which must select current
+                                the maximum timestep temperature
         """
-        super().__init__(heat_battery, service_name, control)
+        super().__init__(heat_battery, service_name, controlmin)
         
-        self.__temp_hot_water = temp_hot_water
         self.__cold_feed = cold_feed
         self.__service_name = service_name
         self.__simulation_time = simulation_time
+        self.__controlmin = controlmin
+        self.__controlmax = controlmax
 
+
+    def temp_setpnt(self):
+        return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
     def demand_energy(self, energy_demand, temp_return):
         """ Demand energy (in kWh) from the heat_battery """
@@ -113,7 +119,7 @@ class HeatBatteryServiceWaterRegular(HeatBatteryService):
         if not service_on:
             return 0.0
 
-        return self._heat_battery._HeatBattery__energy_output_max(self.__temp_hot_water)
+        return self._heat_battery._HeatBattery__energy_output_max(self.__controlmax.setpnt())
 
 class HeatBatteryServiceSpace(HeatBatteryService):
     """ An object to represent a space heating service provided by a heat_battery to e.g. radiators.
@@ -324,18 +330,20 @@ class HeatBattery:
             self,
             heat_battery_data,
             service_name,
-            temp_hot_water,
             cold_feed,
-            control=None,
+            controlmin=None,
+            controlmax=None,
             ):
             """ Return a HeatBatteryServiceWaterRegular object and create an EnergySupplyConnection for it
 
             Arguments:
             service_name     -- name of the service demanding energy from the heat battery
-            temp_hot_water   -- temperature of the hot water to be provided, in deg C
             temp_limit_upper -- upper operating limit for temperature, in deg C
             cold_feed        -- reference to ColdWaterSource object
-            control          -- reference to a control object which must implement is_on() func
+            controlmin       -- reference to a control object which must select current
+                                the minimum timestep temperature
+            controlmax       -- reference to a control object which must select current
+                                the maximum timestep temperature
             """
             
             self.__create_service_connection(service_name)
@@ -343,10 +351,10 @@ class HeatBattery:
                 self,
                 heat_battery_data,
                 service_name,
-                temp_hot_water,
                 cold_feed,
                 self.__simulation_time,
-                control,
+                controlmin,
+                controlmax,
                 )
 
     def create_service_space_heating(
