@@ -246,7 +246,7 @@ class Zone:
 
         return solar_gains
 
-    def __calc_vent_heat_transfer_coeff(self, air_changes_per_hour):
+    def calc_vent_heat_transfer_coeff(self, air_changes_per_hour):
         """ Calculate ventilation heat transfer co-efficient from air changes per hour """
         q_ve = air_changes_per_hour * self.__volume / units.seconds_per_hour
         h_ve = AIR.density_kg_per_m3() * AIR.specific_heat_capacity() * q_ve
@@ -304,7 +304,7 @@ class Zone:
         balance equation of the zone, in the same order that the rows appear in matrix
         A.
         """
-        h_ve = self.__calc_vent_heat_transfer_coeff(ach)
+        h_ve = self.calc_vent_heat_transfer_coeff(ach)
 
         # Init matrix with zeroes
         # Number of rows in matrix = number of columns

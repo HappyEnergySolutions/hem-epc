@@ -27,6 +27,7 @@ from wrappers.future_homes_standard.future_homes_standard import \
     create_hot_water_use_pattern, create_cold_water_feed_temps, \
     create_window_opening_schedule
 from core.schedule import expand_events
+from hem import Project
 
 # Default names
 notional_wwhrs = "Notional_Inst_WWHRS"
@@ -1086,11 +1087,13 @@ def edit_spacecoolsystem(project_dict):
 def calc_design_capacity(project_dict):
     '''Calculate design capacity for each zone and overall design capacity.'''
 
+    project = Project(project_dict, False, False, False, False)  # TODO: Is this feasibly possible?
+
     # Create a deep copy as init_resistance_or_uvalue() will add u_value & r_c
     # which will raise warning when called second time
     project_dict_copy = deepcopy(project_dict)
     # Calculate heat transfer coefficients and heat loss parameters
-    heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = calc_HTC_HLP(project_dict_copy['Zone'])
+    heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = calc_HTC_HLP(project_dict_copy)
 
     # Calculate design capacity   
     min_air_temp = min(project_dict['ExternalConditions']['air_temperatures'])

@@ -8,6 +8,7 @@ initialises the relevant objects in the core model.
 # Standard library imports
 import sys
 from math import ceil, floor
+from typing import List
 
 # Local imports
 import core.units as units
@@ -51,13 +52,58 @@ import core.water_heat_demand.misc as misc
 import core.heating_systems.wwhrs as wwhrs
 from core.heating_systems.point_of_use import PointOfUse
 from core.units import Kelvin2Celcius, seconds_per_hour
-from copy import deepcopy
+
 
 # Constants
 # Set heating setpoint to absolute zero to ensure no heating demand
 temp_setpnt_heat_none = Kelvin2Celcius(0.0)
 # Set cooling setpoint to Planck temperature to ensure no cooling demand
 temp_setpnt_cool_none = Kelvin2Celcius(1.4e32)
+
+
+def init_orientation(orientation360):
+    """ Convert orientation from 0-360 (clockwise) to -180 to +180 (anticlockwise) """
+    return 180 - orientation360
+
+
+def create_external_conditions(proj_dict: dict, simtime: int):
+    # TODO Some inputs are not currently used, so set to None here rather
+    #      than requiring them in input file.
+    # TODO Read timezone from input file. For now, set timezone to 0 (GMT)
+    # Let direct beam conversion input be optional, this will be set if comes from weather file.
+    if proj_dict["ExternalConditions"]["direct_beam_conversion_needed"]:
+        dir_beam_conversion = proj_dict["ExternalConditions"]["direct_beam_conversion_needed"]
+    else:
+        dir_beam_conversion = False
+
+    def convert_shading(shading_segments):
+        """ Function to convert orientation from -180 to +180 (anticlockwise) to 0-360 (clockwise) """
+        for element in shading_segments:
+            element["start"] = init_orientation(element["start360"])
+            element["end"] = init_orientation(element["end360"])
+        return shading_segments
+
+    return ExternalConditions(
+        simtime,
+        proj_dict['ExternalConditions']['air_temperatures'],
+        proj_dict['ExternalConditions']['wind_speeds'],
+        proj_dict['ExternalConditions']['wind_directions'],
+        proj_dict['ExternalConditions']['diffuse_horizontal_radiation'],
+        proj_dict['ExternalConditions']['direct_beam_radiation'],
+        proj_dict['ExternalConditions']['solar_reflectivity_of_ground'],
+        proj_dict['ExternalConditions']['latitude'],
+        proj_dict['ExternalConditions']['longitude'],
+        0,  # proj_dict['ExternalConditions']['timezone'],
+        0,  # proj_dict['ExternalConditions']['start_day'],
+        365,  # proj_dict['ExternalConditions']['end_day'],
+        1,  # proj_dict['ExternalConditions']['time_series_step'],
+        None,  # proj_dict['ExternalConditions']['january_first'],
+        None,  # proj_dict['ExternalConditions']['daylight_savings'],
+        None,  # proj_dict['ExternalConditions']['leap_day_included'],
+        dir_beam_conversion,
+        convert_shading(proj_dict['ExternalConditions']['shading_segments']),
+    )
+
 
 def init_resistance_or_uvalue(name, data):
     """ Return thermal resistance of construction (r_c) based on alternative inputs
@@ -83,118 +129,144 @@ def init_resistance_or_uvalue(name, data):
                     )
 
 
-def calc_HTC_HLP(proj_dict_zone):
-        """ Calculate heat transfer coefficient (HTC) and heat loss parameter (HLP)
-        according to the SAP10.2 specification """
+def calc_HTC_HLP(proj_dict: dict):
+    """ Calculate heat transfer coefficient (HTC) and heat loss parameter (HLP)
+    according to the SAP10.2 specification """
 
-        HTC_dict  = {}
-        HLP_dict  = {}
-        zone_area = {}
-        
-        def calc_heatloss(name, data):
-            
-            building_element_type = data['type']
-            # Calculate r_c from u_value if only the latter has been provided
-            data['r_c'] = init_resistance_or_uvalue(name, data)
-                        
-            if data['pitch'] >= PITCH_LIMIT_HORIZ_CEILING \
-                    and data['pitch'] <= PITCH_LIMIT_HORIZ_FLOOR:
-                data['r_si'] =  R_SI_HORIZONTAL
-            elif data['pitch'] < PITCH_LIMIT_HORIZ_CEILING:
-                data['r_si'] = R_SI_UPWARDS
-            elif data['pitch'] > PITCH_LIMIT_HORIZ_FLOOR:
-                data['r_si'] = R_SI_DOWNWARDS
-            else:
-                sys.exit('Pitch class not recognised')                
-                
-            data['r_se'] = 1.0 / (H_CE + H_RE)
-            
-            if building_element_type == 'BuildingElementOpaque':                                
-                U_value = 1.0 / (data['r_c'] + data['r_se'] + data['r_si'])
-                fabric_heat_loss =  data['area'] * U_value                
-                
-            elif building_element_type == 'BuildingElementTransparent':                
-                r_curtains_blinds = 0.04
-                U_value = 1.0 / (data['r_c'] + data['r_se'] + data['r_si'] + r_curtains_blinds)
-                data['area'] = data['height'] * data['width']
-                fabric_heat_loss =  data['area'] * U_value
+    HTC_dict  = {}
+    HLP_dict  = {}
+    zone_area = {}
 
-            elif building_element_type == 'BuildingElementGround':
-                fabric_heat_loss = data['area'] * data['u_value']
+    def calc_heatloss(name, data):
 
-            elif building_element_type == 'BuildingElementAdjacentZTC':
-                fabric_heat_loss = 0.0
-                
-            elif building_element_type == 'BuildingElementAdjacentZTU_Simple':
-                U_value = 1.0 / (data['r_c'] + data['r_se'] + data['r_si'])
-                fabric_heat_loss = data['area'] * U_value
-            else:
-                sys.exit( name + ': building element type ('
-                        + building_element_type + ') not recognised.' )
-                
-            return fabric_heat_loss        
+        building_element_type = data['type']
+        # Calculate r_c from u_value if only the latter has been provided
+        data['r_c'] = init_resistance_or_uvalue(name, data)
 
-        def calc_heat_transfer_coeff(data):
-            # If data is for individual thermal bridges, initialise the relevant
-            # objects and return a list of them. Otherwise, just use the overall
-            # figure given.
-            thermal_bridging = 0.0
-            if isinstance(data, dict):
-                for tb_name, tb_data in data.items():
-                    tb_type = tb_data['type']
-                    if tb_type == 'ThermalBridgeLinear':
-                        heat_trans_coeff =  tb_data['linear_thermal_transmittance'] * tb_data['length']                               
-                    elif tb_type == 'ThermalBridgePoint':
-                        heat_trans_coeff = tb_data['heat_transfer_coeff']
-                    else:
-                        sys.exit( tb_name + ': thermal bridge type ('
-                                + tb_type + ') not recognised.' )
-                        # TODO Exit just the current case instead of whole program entirely?
-                    thermal_bridging += heat_trans_coeff
-            else:
-                thermal_bridging = data
+        if data['pitch'] >= PITCH_LIMIT_HORIZ_CEILING \
+                and data['pitch'] <= PITCH_LIMIT_HORIZ_FLOOR:
+            data['r_si'] =  R_SI_HORIZONTAL
+        elif data['pitch'] < PITCH_LIMIT_HORIZ_CEILING:
+            data['r_si'] = R_SI_UPWARDS
+        elif data['pitch'] > PITCH_LIMIT_HORIZ_FLOOR:
+            data['r_si'] = R_SI_DOWNWARDS
+        else:
+            sys.exit('Pitch class not recognised')
 
-            return thermal_bridging
-                
-        def calc_HTC(z_name):
-            
-            total_fabric_heat_loss = 0.0
-            tb_heat_trans_coeff = 0.0
-            total_vent_heat_loss = 0.0
-            total_floor_area = 0.0
-            
-            #Calculate fabric heat loss and total floor area
-            building_elements_HTC = []
-            for building_element_name, building_element_data in \
-                proj_dict_zone[z_name]['BuildingElement'].items():
-                building_elements_HTC.append(
-                    calc_heatloss(building_element_name, building_element_data)
-                    )               
-            total_fabric_heat_loss = sum(building_elements_HTC)
+        data['r_se'] = 1.0 / (H_CE + H_RE)
 
-            # Read in thermal bridging data
-            tb_heat_trans_coeff = calc_heat_transfer_coeff(proj_dict_zone[z_name]['ThermalBridging'])
+        if building_element_type == 'BuildingElementOpaque':
+            U_value = 1.0 / (data['r_c'] + data['r_se'] + data['r_si'])
+            fabric_heat_loss =  data['area'] * U_value
 
-            return total_fabric_heat_loss, tb_heat_trans_coeff, total_vent_heat_loss        
-                   
-        # Calculate the total fabric heat loss, total heat capacity, total ventilation heat
-        # loss and total heat transfer coeffient for thermal bridges across all zones
-        for z_name, zone in proj_dict_zone.items():            
-            fabric_heat_loss, thermal_bridges, vent_heat_loss  = calc_HTC(z_name) 
-            # Calculate the heat transfer coefficent (HTC), in W / K
-            # TODO check ventilation losses are correct
-            HTC = fabric_heat_loss + thermal_bridges + vent_heat_loss
-            # Calculate the HLP, in W / m2 K
-            HLP = HTC / zone['area']
-            HTC_dict[z_name]  = HTC
-            HLP_dict[z_name]  = HLP
-            zone_area[z_name] = zone['area']
-            
-        total_HTC = sum(HTC_dict.values())
-        total_floor_area = sum(zone_area.values())
-        total_HLP = total_HTC / total_floor_area       
-        
-        return total_HTC, total_HLP, HTC_dict, HLP_dict
+        elif building_element_type == 'BuildingElementTransparent':
+            r_curtains_blinds = 0.04
+            U_value = 1.0 / (data['r_c'] + data['r_se'] + data['r_si'] + r_curtains_blinds)
+            data['area'] = data['height'] * data['width']
+            fabric_heat_loss =  data['area'] * U_value
+
+        elif building_element_type == 'BuildingElementGround':
+            fabric_heat_loss = data['area'] * data['u_value']
+
+        elif building_element_type == 'BuildingElementAdjacentZTC':
+            fabric_heat_loss = 0.0
+
+        elif building_element_type == 'BuildingElementAdjacentZTU_Simple':
+            U_value = 1.0 / (data['r_c'] + data['r_se'] + data['r_si'])
+            fabric_heat_loss = data['area'] * U_value
+        else:
+            sys.exit( name + ': building element type ('
+                    + building_element_type + ') not recognised.' )
+
+        return fabric_heat_loss
+
+    def calc_heat_transfer_coeff(data: dict):
+        # If data is for individual thermal bridges, initialise the relevant
+        # objects and return a list of them. Otherwise, just use the overall
+        # figure given.
+        thermal_bridging = 0.0
+        if isinstance(data, dict):
+            for tb_name, tb_data in data.items():
+                tb_type = tb_data['type']
+                if tb_type == 'ThermalBridgeLinear':
+                    heat_trans_coeff =  tb_data['linear_thermal_transmittance'] * tb_data['length']
+                elif tb_type == 'ThermalBridgePoint':
+                    heat_trans_coeff = tb_data['heat_transfer_coeff']
+                else:
+                    sys.exit( tb_name + ': thermal bridge type ('
+                            + tb_type + ') not recognised.' )
+                    # TODO Exit just the current case instead of whole program entirely?
+                thermal_bridging += heat_trans_coeff
+        else:
+            thermal_bridging = data
+
+        return thermal_bridging
+
+    def calc_HTC(proj_dict_zone: dict):
+
+        total_fabric_heat_loss = 0.0
+        tb_heat_trans_coeff = 0.0
+        total_vent_heat_loss = 0.0
+        total_floor_area = 0.0
+
+        # TODO: Re-write this function to use project dict?
+        # TODO: Which simtime should we be using to index the wind speeds? Average?
+        wind_speed = project.external_conditions().wind_speed()
+        # TODO: Calculate average for the range's worth of wind direction vectors (numpy?)
+        wind_direction = project.external_conditions().wind_direction()
+        # TODO: Re-write this function to use project dict?
+        # TODO: This function processes all the zones in a project not just the one!
+        temp_int_air = project.temp_internal_air()
+        # TODO: Which simtime should we be using for this?
+        temp_ext_air = project.external_conditions.air_temp()
+
+        # TODO: Re-write this function to use project dict
+        air_changes_per_hour = project.__calc_air_changes_per_hour(
+            wind_speed,
+            wind_direction,
+            temp_int_air,
+            temp_ext_air,
+            R_w_arg=0,
+            initial_p_z_ref_guess=0,
+            reporting_flag='min',
+        )
+
+        # TODO: Re-write this function to use zone dict?
+        coeff = zone.calc_vent_heat_transfer_coeff(air_changes_per_hour)
+
+        total_vent_heat_loss = coeff  # TODO: Any further calculations?
+
+        #Calculate fabric heat loss and total floor area
+        building_elements_HTC = []
+        for building_element_name, building_element_data in proj_dict_zone["BuildingElement"].items():
+            building_elements_HTC.append(
+                calc_heatloss(building_element_name, building_element_data)
+                )
+        total_fabric_heat_loss = sum(building_elements_HTC)
+
+        # Read in thermal bridging data
+        tb_heat_trans_coeff = calc_heat_transfer_coeff(proj_dict_zone["ThermalBridging"])
+
+        return total_fabric_heat_loss, tb_heat_trans_coeff, total_vent_heat_loss
+
+    # Calculate the total fabric heat loss, total heat capacity, total ventilation heat
+    # loss and total heat transfer coeffient for thermal bridges across all zones
+    for z_name, zone in proj_dict["Zone"].items():
+        fabric_heat_loss, thermal_bridges, vent_heat_loss = calc_HTC(zone)
+        # Calculate the heat transfer coefficent (HTC), in W / K
+        # TODO check ventilation losses are correct
+        HTC = fabric_heat_loss + thermal_bridges + vent_heat_loss
+        # Calculate the HLP, in W / m2 K
+        HLP = HTC / zone['area']
+        HTC_dict[z_name]  = HTC
+        HLP_dict[z_name]  = HLP
+        zone_area[z_name] = zone['area']
+
+    total_HTC = sum(HTC_dict.values())
+    total_floor_area = sum(zone_area.values())
+    total_HLP = total_HTC / total_floor_area
+
+    return total_HTC, total_HLP, HTC_dict, HLP_dict
 
 
 class Project:
@@ -244,42 +316,7 @@ class Project:
             proj_dict['SimulationTime']['step'],
             )
 
-        # TODO Some inputs are not currently used, so set to None here rather
-        #      than requiring them in input file.
-        # TODO Read timezone from input file. For now, set timezone to 0 (GMT)
-        # Let direct beam conversion input be optional, this will be set if comes from weather file.
-        if proj_dict['ExternalConditions']['direct_beam_conversion_needed']:
-            dir_beam_conversion = proj_dict['ExternalConditions']['direct_beam_conversion_needed']
-        else:
-            dir_beam_conversion = False
-
-        def convert_shading(shading_segments):
-            """ Function to convert orientation from -180 to +180 (anticlockwise) to 0-360 (clockwise) """
-            for element in shading_segments:
-                element["start"] = self.__init_orientation(element["start360"])
-                element["end"] = self.__init_orientation(element["end360"])
-            return shading_segments
-
-        self.__external_conditions = ExternalConditions(
-            self.__simtime,
-            proj_dict['ExternalConditions']['air_temperatures'],
-            proj_dict['ExternalConditions']['wind_speeds'],
-            proj_dict['ExternalConditions']['wind_directions'],
-            proj_dict['ExternalConditions']['diffuse_horizontal_radiation'],
-            proj_dict['ExternalConditions']['direct_beam_radiation'],
-            proj_dict['ExternalConditions']['solar_reflectivity_of_ground'],
-            proj_dict['ExternalConditions']['latitude'],
-            proj_dict['ExternalConditions']['longitude'],
-            0, #proj_dict['ExternalConditions']['timezone'],
-            0, #proj_dict['ExternalConditions']['start_day'],
-            365, #proj_dict['ExternalConditions']['end_day'],
-            1, #proj_dict['ExternalConditions']['time_series_step'],
-            None, #proj_dict['ExternalConditions']['january_first'],
-            None, #proj_dict['ExternalConditions']['daylight_savings'],
-            None, #proj_dict['ExternalConditions']['leap_day_included'],
-            dir_beam_conversion,
-            convert_shading(proj_dict['ExternalConditions']['shading_segments']),
-            )
+        self.__external_conditions = create_external_conditions(proj_dict, self.__simtime)
 
         if 'flat' in proj_dict['General']['build_type']:
             storey_of_dwelling = proj_dict['General']['storey_of_dwelling']
@@ -536,7 +573,7 @@ class Project:
                     data['r_c'],
                     data['k_m'],
                     data['mass_distribution_class'],
-                    self.__init_orientation(data['orientation360']),
+                    init_orientation(data['orientation360']),
                     data['base_height'],
                     data['height'],
                     data['width'],
@@ -546,7 +583,7 @@ class Project:
                 building_element = BuildingElementTransparent(
                     data['pitch'],
                     data['r_c'],
-                    self.__init_orientation(data['orientation360']),
+                    init_orientation(data['orientation360']),
                     data['g_value'],
                     data['frame_area_fraction'],
                     data['base_height'],
@@ -1236,7 +1273,7 @@ class Project:
                     data['power_pump_control'],
                     energy_supply_conn,
                     data['tilt'],
-                    self.__init_orientation(data['orientation360']),
+                    init_orientation(data['orientation360']),
                     data['solar_loop_piping_hlc'],
                     self.__external_conditions,
                     self.__simtime,
@@ -1693,7 +1730,7 @@ class Project:
                     data['peak_power'],
                     data['ventilation_strategy'],
                     data['pitch'],
-                    self.__init_orientation(data['orientation360']),
+                    init_orientation(data['orientation360']),
                     data['base_height'], 
                     data['height'],
                     data['width'],
@@ -1716,10 +1753,6 @@ class Project:
         if 'OnSiteGeneration' in proj_dict:
             for name, data in proj_dict['OnSiteGeneration'].items():
                 self.__on_site_generation[name] = dict_to_on_site_generation(name, data)
-
-    def __init_orientation(self, orientation360):
-        """ Convert orientation from 0-360 (clockwise) to -180 to +180 (anticlockwise) """
-        return 180 - orientation360
 
     def total_floor_area(self):
         return self.__total_floor_area
@@ -2983,4 +3016,3 @@ class Project:
                 cop_dict[hc_name] = 'DIV/0'
 
         return cop_dict
-

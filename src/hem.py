@@ -90,7 +90,7 @@ def run_project(
     with open(inp_filename) as json_file:
         project_dict = json.load(json_file)
 
-   if external_conditions_dict is not None:
+    if external_conditions_dict is not None:
         # Note: Shading segments are an assessor input regardless, so save them
         # before overwriting the ExternalConditions and re-insert after
         shading_segments = project_dict["ExternalConditions"]["shading_segments"]
@@ -124,7 +124,7 @@ def run_project(
 
     project = Project(project_dict, heat_balance, detailed_output_heating_cooling, use_fast_solver, tariff_data_filename)
     # Calculate static parameters and output
-    heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = calc_HTC_HLP(project_dict_copy['Zone'])
+    heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = calc_HTC_HLP(project_dict_copy)
     heat_capacity_param = project.calc_HCP()
     heat_loss_form_factor = project.calc_HLFF()
     write_static_output_file(
