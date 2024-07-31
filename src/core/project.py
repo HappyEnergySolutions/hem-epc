@@ -1573,11 +1573,14 @@ class Project:
                     # TODO Exit just the current case instead of whole program entirely?
 
                 space_heater = Emitters(
-                    data['thermal_mass'],
-                    data['c'],
-                    data['n'],
+                    data['wet_emitter_type'],
+                    data.get('thermal_mass'),  # if thermal mass does not exit in json file return None.
+                    data.get('c'),  # if c does not exit in json file return None.
+                    data.get('n'),  # if n does not exit in json file return None.
+                    data.get('equivalent_specific_thermal_mass'),
+                    data.get('system_performance_factor'),
                     data['temp_diff_emit_dsgn'],
-                    data['frac_convective'],
+                    data.get('frac_convective'),
                     heat_source_service,
                     self.__zones[data['Zone']],
                     self.__external_conditions,
