@@ -204,12 +204,11 @@ def apply_fhs_postprocessing(
                 = float(project_dict["EnergySupply"][energy_supply]["factor"][PE_factor_name])
         elif fuel_code == "electricity":
             emis_factor_import_export \
-                = [float(value['Emissions Factor kgCO2e/kWh']) for value in emisPE_factors_elec.values()]
+                = [float(value[emis_factor_name]) for value in emisPE_factors_elec.values()]
             emis_oos_factor_import_export \
-                = [float(value['Emissions Factor kgCO2e/kWh including out-of-scope emissions']) \
-                   for value in emisPE_factors_elec.values()]
+                = [float(value[emis_oos_factor_name]) for value in emisPE_factors_elec.values()]
             PE_factor_import_export \
-                = [float(value['Primary Energy Factor kWh/kWh delivered']) for value in emisPE_factors_elec.values()]
+                = [float(value[PE_factor_name]) for value in emisPE_factors_elec.values()]
         else:
             emis_factor_import_export = float(emisPE_factors[fuel_code][emis_factor_name])
             emis_oos_factor_import_export = float(emisPE_factors[fuel_code][emis_oos_factor_name])
