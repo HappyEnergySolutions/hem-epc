@@ -9,6 +9,7 @@ from scipy.integrate import solve_ivp
 
 #local imports
 import core.external_conditions as external_conditions
+import core.units as units
 
 # Standard library inputs
 import sys
@@ -31,9 +32,12 @@ class Emitters:
 
     def __init__(
             self,
+            wet_emitter_type,
             thermal_mass,
             c,
             n,
+            equivalent_specific_thermal_mass,
+            system_performance_factor,
             temp_diff_emit_dsgn,
             frac_convective,
             heat_source,
@@ -48,9 +52,12 @@ class Emitters:
         """ Construct an Emitters object
 
         Arguments:
+        wet_emitter_type -- type of emitter: radiator, ufh (under floor heating), fancoil
         thermal_mass -- thermal mass of emitters, in kWh / K
         c -- constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)
         n -- exponent from characteristic equation of emitters (e.g. derived from BS EN 442 tests)
+        equivalent_specific_thermal_mass --
+        system_performance_factor --
         temp_diff_emit_dsgn -- design temperature difference across the emitters, in deg C or K
         frac_convective -- convective fraction for heating
         heat_source -- reference to an object representing the system (e.g.
@@ -67,9 +74,12 @@ class Emitters:
         """
         # TODO What if emitter system has several radiators with different specs?
         # TODO What if emitter system serves more than one zone? What would flow temp be?
+        self.__wet_emitter_type = wet_emitter_type
         self.__thermal_mass = thermal_mass
         self.__c = c
         self.__n = n
+        self.__equivalent_specific_thermal_mass = equivalent_specific_thermal_mass
+        self.__system_performance_factor = system_performance_factor
         self.__temp_diff_emit_dsgn = temp_diff_emit_dsgn
         self.__frac_convective = frac_convective
         self.__heat_source = heat_source
@@ -98,7 +108,21 @@ class Emitters:
             self.__emitters_detailed_results = {}
         else:
             self.__emitters_detailed_results  = None
-
+            
+        if self.__wet_emitter_type == "ufh":
+            floor_area = self.__zone.area()
+            self.__n = 1
+            self.__c = self.__system_performance_factor * floor_area /1000
+            self.__thermal_mass = self.__equivalent_specific_thermal_mass * floor_area / units.kJ_per_kWh
+            if self.__frac_convective is None:
+                self.__frac_convective = 0.43
+            
+            # TODO Calculate floor surface temperature Tf,
+            # and with the room air temperature, calculate the frac convective according
+            # the formula below.
+            #Ta = self.__zone.temp_internal_air()  # room_air_temp
+            #self.__frac_convective = ((8.92 * (Tf - Ta) ** 1.1 / (Tf - Ta)) - 5.5) / (8.92 * ( Tf - Ta ) ** 1.1 / ( Tf - Ta ))
+            
     def temp_setpnt(self):
         return self.__heat_source.temp_setpnt()
 
