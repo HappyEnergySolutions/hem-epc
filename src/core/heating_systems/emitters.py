@@ -56,8 +56,10 @@ class Emitters:
         thermal_mass -- thermal mass of emitters, in kWh / K
         c -- constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)
         n -- exponent from characteristic equation of emitters (e.g. derived from BS EN 442 tests)
-        equivalent_specific_thermal_mass --
-        system_performance_factor --
+        equivalent_specific_thermal_mass -- Equivalent thermal mass per m² of floor area for under-floor heating systems in kJ/m²K
+                                            calculated according to BEAMA guidance
+        system_performance_factor -- Heat output per m² of floor area for under-floor heating systems in W/m²K
+                                     (i.e. Kh from EN1264)
         temp_diff_emit_dsgn -- design temperature difference across the emitters, in deg C or K
         frac_convective -- convective fraction for heating
         heat_source -- reference to an object representing the system (e.g.
