@@ -114,7 +114,8 @@ class PhotovoltaicSystem:
     
     def __init__(self, peak_power, ventilation_strategy, pitch, orientation,
                  base_height, height, width,
-                 ext_cond, energy_supply_conn, simulation_time, shading, inverter_peak_power, inverter_is_inside, inverter_type):
+                 ext_cond, energy_supply_conn, simulation_time, shading,
+                 inverter_peak_power_dc, inverter_peak_power_ac, inverter_is_inside, inverter_type):
         """ Construct a PhotovoltaicSystem object
 
         Arguments:
@@ -143,7 +144,8 @@ class PhotovoltaicSystem:
         ext_cond         -- reference to ExternalConditions object
         energy_supply_conn -- reference to EnergySupplyConnection object
         simulation_time  -- reference to SimulationTime object
-        inverter_peak_power -- Peak power in kW; represents the peak electrical power input to the inverter
+        inverter_peak_power_dc -- Peak power in kW; represents the peak electrical DC power input to the inverter
+        inverter_peak_power_ac -- Peak power in kW; represents the peak electrical AC power input to the inverter
         inverter_is_inside -- tells us that the inverter is considered inside the building
         shading          -- TODO could add at a later date. 
         inverter_type    -- type of inverter to help with calculation of efficiency of inverter when overshading
@@ -159,7 +161,8 @@ class PhotovoltaicSystem:
         self.__energy_supply_conn = energy_supply_conn
         self.__simulation_time = simulation_time
         self.__shading = shading
-        self.__inverter_peak_power = inverter_peak_power
+        self.__inverter_peak_power_dc = inverter_peak_power_dc
+        self.__inverter_peak_power_ac = inverter_peak_power_ac
         self.__inverter_is_inside = inverter_is_inside
         self.__inverter_type = inverter_type
 
@@ -213,7 +216,7 @@ class PhotovoltaicSystem:
         power_input_inverter = energy_input / self.__simulation_time.timestep()
 
         # Calculate Ratio of Rated Power
-        ratio_of_rated_output = min(power_input_inverter, self.__inverter_peak_power) / self.__inverter_peak_power
+        ratio_of_rated_output = min(power_input_inverter, self.__inverter_peak_power_dc) / self.__inverter_peak_power_dc
 
         # Using Ratio of Rated Power, calculate Inverter DC to AC efficiency 
         # equation was estimated based on graph from 
@@ -226,12 +229,12 @@ class PhotovoltaicSystem:
         # Calculate energy produced output taking into account peak power of inverter + array 
         # and inverter DC to AC efficiency
         energy_produced \
-            = min (energy_input, self.__inverter_peak_power * self.__simulation_time.timestep()) \
+            = min (energy_input, self.__inverter_peak_power_dc * self.__simulation_time.timestep()) \
                  * inverter_dc_ac_efficiency
-        
+        energy_produced = min(energy_produced, self.__inverter_peak_power_ac)
+
         # Add energy produced to the applicable energy supply connection (this will reduce demand)
         self.__energy_supply_conn.supply_energy(energy_produced)
-        
         energy_lost = energy_input - energy_produced
 
         return energy_produced, energy_lost  # kWh

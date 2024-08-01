@@ -1701,7 +1701,8 @@ class Project:
                     energy_supply_conn,
                     self.__simtime,
                     data["shading"],
-                    data['inverter_peak_power'],
+                    data['inverter_peak_power_dc'],
+                    data['inverter_peak_power_ac'],
                     data['inverter_is_inside'],
                     data['inverter_type'],
                     )
