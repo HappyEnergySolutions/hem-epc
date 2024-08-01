@@ -15,11 +15,14 @@ import numpy as np
 
 # Local imports
 from core.units import seconds_per_hour, Celcius2Kelvin, litres_per_cubic_metre, \
-    W_per_kW
+    W_per_kW, mm_per_m
 from core.simulation_time import SimulationTime
 from core.external_conditions import ExternalConditions
 from core.material_properties import AIR
 from cmath import pi
+
+# Local imports
+from core.ductwork import Ductwork, DuctType
 
 # Define constants
 p_a_ref = AIR.density_kg_per_m3()
@@ -1184,6 +1187,10 @@ class InfiltrationVentilation:
     #     # external air, which is done elsewhere
     #     return self.__external_conditions.air_temp()
 
+    def mech_vents_dict(self):
+        """Return the dictionary of mechanical ventilations."""
+        return self.__mech_vents
+
     def calculate_total_volume_air_flow_rate_in(self, qm_in, external_air_density):
         """Calculate total volume air flow rate entering ventilation zone 
         Equation 68 from BS EN 16798-7"""
@@ -1508,3 +1515,163 @@ class InfiltrationVentilation:
         """ Return the data dictionary containing detailed ventilation results"""
         return self.__ventilation_detailed_results
 
+    def calc_air_changes_per_hour(self, wind_speed, wind_direction, temp_int_air, temp_ext_air, R_w_arg,
+                                    initial_p_z_ref_guess, reporting_flag):
+
+        incoming_air_flow = self.incoming_air_flow(
+                                                self.__internal_pressure_window[reporting_flag],
+                                                wind_speed,
+                                                wind_direction,
+                                                temp_int_air,
+                                                temp_ext_air,
+                                                R_w_arg,
+                                                reporting_flag,
+                                                report_effective_flow_rate = True,
+                                                )
+        air_changes_per_hour = incoming_air_flow / self.__total_volume
+        return air_changes_per_hour
+
+def create_infiltration_ventilation(
+        infiltration_ventilation_dict: dict,
+        simtime: SimulationTime,    
+        average_pitch,
+        windows_dict,
+        surface_area_facades,
+        surface_area_roof,
+        detailed_output_heating_cooling,
+        total_volume,
+        energy_supplies,
+        controls,
+):
+    vents_dict = {}
+    for vent_name, vent_data in infiltration_ventilation_dict['Vents'].items():
+        vents_dict[vent_name] = Vent(
+            vent_data['mid_height_air_flow_path'],
+            vent_data['area_cm2'],
+            vent_data['pressure_difference_ref'],
+            vent_data['orientation360'],
+            vent_data['pitch'],
+            infiltration_ventilation_dict['altitude'],
+        )
+
+    leaks_dict = infiltration_ventilation_dict['Leaks']
+    leaks_dict['area_facades'] = surface_area_facades
+    leaks_dict['area_roof'] = surface_area_roof
+    leaks_dict['altitude'] = infiltration_ventilation_dict['altitude']
+
+    combustion_appliances_dict = {}
+    for combustion_appliances_name, combustion_appliances_data in infiltration_ventilation_dict[
+        'CombustionAppliances'].items():
+        combustion_appliances_dict[combustion_appliances_name] = CombustionAppliances(
+            combustion_appliances_data['supply_situation'],
+            combustion_appliances_data['exhaust_situation'],
+            combustion_appliances_data['fuel_type'],
+            combustion_appliances_data['appliance_type'],
+        )
+        
+    # Empty dictionary for air terminal devices until passive ducts work
+    atds_dict = {}
+    # if infiltration_ventilation.get('AirTerminalDevices') is not None:
+    #     for atd_name, atds_data in infiltration_ventilation['AirTerminalDevices'].items():
+    #         atds_dict[atd_name] = AirTerminalDevices(
+    #         atds_data['area_cm2'],
+    #         atds_data['pressure_difference_ref'],
+    #         )
+
+    mech_vents_dict = {}
+    # Check if Mechanical Ventilation exists
+    if infiltration_ventilation_dict.get('MechanicalVentilation') is not None:
+        for mech_vents_name, mech_vents_data in infiltration_ventilation_dict['MechanicalVentilation'].items():
+            # Assign the appropriate control object
+            if mech_vents_data.get('Control') is not None:
+                ctrl_intermittent_MEV = controls[mech_vents_data['Control']]
+            else:
+                ctrl_intermittent_MEV = None
+
+            energy_supply = energy_supplies[mech_vents_data['EnergySupply']]
+            # TODO Need to handle error if EnergySupply name is invalid.
+            energy_supply_conn = energy_supply.connection(mech_vents_name)
+
+            if mech_vents_data['vent_type'] == 'MVHR':
+                mech_vents_dict[mech_vents_name] = MechanicalVentilation(
+                    mech_vents_data['sup_air_flw_ctrl'],
+                    mech_vents_data['sup_air_temp_ctrl'],
+                    0,  # mech_vents_data['design_zone_cooling_covered_by_mech_vent'],
+                    0,  # mech_vents_data['design_zone_heating_covered_by_mech_vent'],
+                    mech_vents_data['vent_type'],
+                    mech_vents_data['SFP'],
+                    mech_vents_data['design_outdoor_air_flow_rate'],
+                    simtime,
+                    energy_supply_conn,
+                    total_volume,
+                    infiltration_ventilation_dict['altitude'],
+                    ctrl_intermittent_MEV=ctrl_intermittent_MEV,
+                    mvhr_eff=mech_vents_data['mvhr_eff'],
+                )
+            elif mech_vents_data['vent_type'] in (
+            "Intermittent MEV", "Centralised continuous MEV", "Decentralised continuous MEV"):
+                mech_vents_dict[mech_vents_name] = MechanicalVentilation(
+                    mech_vents_data['sup_air_flw_ctrl'],
+                    mech_vents_data['sup_air_temp_ctrl'],
+                    0,  # mech_vents_data['design_zone_cooling_covered_by_mech_vent'],
+                    0,  # mech_vents_data['design_zone_heating_covered_by_mech_vent'],
+                    mech_vents_data['vent_type'],
+                    mech_vents_data['SFP'],
+                    mech_vents_data['design_outdoor_air_flow_rate'],
+                    simtime,
+                    energy_supply_conn,
+                    total_volume,
+                    infiltration_ventilation_dict['altitude'],
+                    ctrl_intermittent_MEV,
+                )
+            else:
+                sys.exit("Mechanical ventilation type not recognised")
+
+            # TODO not all dwellings have mech vents - update to make mech vents optional
+            if mech_vents_data['vent_type'] == "MVHR":
+                space_heating_ductwork_dict = {}
+                if mech_vents_name not in space_heating_ductwork_dict:
+                    space_heating_ductwork_dict[mech_vents_name] = []
+                for ductwork_data in mech_vents_data["ductwork"]:
+                    if ductwork_data['cross_section_shape'] == 'circular':
+                        duct_perimeter = None
+                        internal_diameter = ductwork_data['internal_diameter_mm'] / mm_per_m
+                        external_diameter = ductwork_data['external_diameter_mm'] / mm_per_m
+                    elif ductwork_data['cross_section_shape'] == 'rectangular':
+                        duct_perimeter = ductwork_data['duct_perimeter_mm'] / mm_per_m
+                        internal_diameter = None
+                        external_diameter = None
+                    else:
+                        sys.exit("Duct shape not valid")
+
+                    ductwork = Ductwork(
+                        ductwork_data['cross_section_shape'],
+                        duct_perimeter,
+                        internal_diameter,
+                        external_diameter,
+                        ductwork_data['length'],
+                        ductwork_data['insulation_thermal_conductivity'],
+                        ductwork_data['insulation_thickness_mm'] / mm_per_m,
+                        ductwork_data['reflective'],
+                        ductwork_data['duct_type'],
+                        mech_vents_data['mvhr_location'],
+                        mech_vents_data['mvhr_eff'],
+                    )
+                    space_heating_ductwork_dict[mech_vents_name].append(ductwork)
+
+    return InfiltrationVentilation(
+        simtime,
+        infiltration_ventilation_dict['cross_vent_factor'],
+        infiltration_ventilation_dict['shield_class'],
+        infiltration_ventilation_dict['terrain_class'],
+        average_pitch,
+        windows_dict,
+        vents_dict,
+        leaks_dict,
+        combustion_appliances_dict,
+        atds_dict,
+        mech_vents_dict,
+        detailed_output_heating_cooling,
+        infiltration_ventilation_dict['altitude'],
+        total_volume,
+    )

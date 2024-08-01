@@ -32,6 +32,13 @@ f_sol_c: cython.double = 0.1
 k_m_int: cython.double = 10000 # J / (m2.K)
 
 
+def calc_vent_heat_transfer_coeff(volume: float, air_changes_per_hour: float):
+    """ Calculate ventilation heat transfer co-efficient from air changes per hour """
+    q_ve = air_changes_per_hour * volume / units.seconds_per_hour
+    h_ve = AIR.density_kg_per_m3() * AIR.specific_heat_capacity() * q_ve
+    return h_ve
+
+
 @cython.cclass
 class Zone:
     """ An object to represent a thermal zone in the building
@@ -248,9 +255,7 @@ class Zone:
 
     def calc_vent_heat_transfer_coeff(self, air_changes_per_hour):
         """ Calculate ventilation heat transfer co-efficient from air changes per hour """
-        q_ve = air_changes_per_hour * self.__volume / units.seconds_per_hour
-        h_ve = AIR.density_kg_per_m3() * AIR.specific_heat_capacity() * q_ve
-        return h_ve
+        return calc_vent_heat_transfer_coeff(self.__volume, air_changes_per_hour)
 
     def __calc_temperatures(self,
             delta_t: cython.double,

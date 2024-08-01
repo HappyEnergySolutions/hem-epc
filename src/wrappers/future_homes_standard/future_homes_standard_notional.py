@@ -7,11 +7,9 @@ for the Future Homes Standard.
 
 import math
 import sys
-import os
 import numpy as np
 from copy import deepcopy
 from core.project import calc_HTC_HLP
-from core.external_conditions import ExternalConditions
 from core.simulation_time import SimulationTime
 from core.space_heat_demand.building_element import BuildingElement, HeatFlowDirection
 from core.water_heat_demand.dhw_demand import DHWDemand
@@ -27,7 +25,6 @@ from wrappers.future_homes_standard.future_homes_standard import \
     create_hot_water_use_pattern, create_cold_water_feed_temps, \
     create_window_opening_schedule
 from core.schedule import expand_events
-from hem import Project
 
 # Default names
 notional_wwhrs = "Notional_Inst_WWHRS"
@@ -1086,8 +1083,6 @@ def edit_spacecoolsystem(project_dict):
                 
 def calc_design_capacity(project_dict):
     '''Calculate design capacity for each zone and overall design capacity.'''
-
-    project = Project(project_dict, False, False, False, False)  # TODO: Is this feasibly possible?
 
     # Create a deep copy as init_resistance_or_uvalue() will add u_value & r_c
     # which will raise warning when called second time
