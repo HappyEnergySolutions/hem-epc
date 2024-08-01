@@ -6,6 +6,7 @@ This module contains unit tests for the Instant Electric Heater module
 
 # Standard library imports
 import unittest
+import numpy as np
 from unittest.mock import Mock
 
 # Set path to include modules to be tested (must be before local imports)
@@ -228,6 +229,35 @@ class TestEmitters(unittest.TestCase):
     
         self.assertAlmostEqual(temp_emitter, 25.0)
         self.assertAlmostEqual(time_temp_diff_max_reached, 1.29981138)
+    
+    def test_format_fancoil_manufacturer_data(self):
+        ''' Test the function accepts test data and 
+        returns fancoil manufacturer data in expected numpy format'''
+        test_data = {   'fan_speed_data': [{'temperature_diff': 80.0, 
+                                            'fan_speeds': [2.7, 3.6, 5, 5.3, 6.2, 7.4]},
+                                           {'temperature_diff': 70.0, 
+                                            'fan_speeds': [2.3, 3.1, 4.2, 4.5, 5.3, 6.3]}
+                                           ],
+                        'fan_power_W': [15, 19, 25, 33, 43, 56]
+                    }
+        np_array = self.emitters.format_fancoil_manufacturer_data(test_data)
+        expected_result = np.array([['80.0', '2.7', '3.6', '5' ,'5.3', '6.2', '7.4'],
+                                    ['70.0', '2.3', '3.1', '4.2', '4.5', '5.3', '6.3'],
+                                    ['Fan power (W)', '15', '19', '25', '33', '43', '56']])
+        
+        self.assertTrue(np.array_equal(np_array, expected_result), "Arrays are not equal")
+        
+        #Test the function does a system exit if the fan_speeds list differ in length
+        test_data = {   'fan_speed_data': [{'temperature_diff': 80.0, 
+                                    'fan_speeds': [2, 4, 6, 8, 9, 11]},
+                                   {'temperature_diff': 70.0, 
+                                    'fan_speeds': [2, 4, 6, 8, 9]}
+                                   ],
+                'fan_power_W': [15, 19, 25, 33, 43, 56]
+            }
+        with self.assertRaises(SystemExit):    
+            self.emitters.format_fancoil_manufacturer_data(test_data)
+        
     
     def test_energy_required_from_heat_source(self):
         

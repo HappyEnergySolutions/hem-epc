@@ -1432,24 +1432,45 @@ class Project:
                 else:
                     energy_supply_FC_conn = None
                 
-                space_heater = Emitters(
-                    data['wet_emitter_type'],
-                    data.get('n_units'),  # if n_units does not exit in json file return None.
-                    data.get('thermal_mass'),  # if thermal mass does not exit in json file return None.
-                    data.get('c'), # if c does not exit in json file return None.
-                    data.get('n'), # if n does not exit in json file return None.
-                    data['temp_diff_emit_dsgn'],
-                    data['frac_convective'],
-                    heat_source_service,
-                    self.__zones[data['Zone']],
-                    self.__external_conditions,
-                    data['ecodesign_controller'],
-                    data['design_flow_temp'],
-                    energy_supply_FC_conn,
-                    self.__simtime,
-                    self.__detailed_output_heating_cooling,
-                    with_buffer_tank
-                    )
+                if data['wet_emitter_type'] == 'fancoil':
+                    space_heater = Emitters(
+                        data['wet_emitter_type'],
+                        data.get('n_units'),  # if n_units does not exit in json file return None.
+                        data.get('thermal_mass'),  # if thermal mass does not exit in json file return None.
+                        data.get('c'), # if c does not exit in json file return None.
+                        data.get('n'), # if n does not exit in json file return None.
+                        data['temp_diff_emit_dsgn'],
+                        data['frac_convective'],
+                        heat_source_service,
+                        self.__zones[data['Zone']],
+                        self.__external_conditions,
+                        data['ecodesign_controller'],
+                        data['design_flow_temp'],
+                        energy_supply_FC_conn,
+                        self.__simtime,
+                        self.__detailed_output_heating_cooling,
+                        with_buffer_tank,
+                        data['fancoil_test_data']
+                        )
+                else:
+                    space_heater = Emitters(
+                        data['wet_emitter_type'],
+                        data.get('n_units'),  # if n_units does not exit in json file return None.
+                        data.get('thermal_mass'),  # if thermal mass does not exit in json file return None.
+                        data.get('c'), # if c does not exit in json file return None.
+                        data.get('n'), # if n does not exit in json file return None.
+                        data['temp_diff_emit_dsgn'],
+                        data['frac_convective'],
+                        heat_source_service,
+                        self.__zones[data['Zone']],
+                        self.__external_conditions,
+                        data['ecodesign_controller'],
+                        data['design_flow_temp'],
+                        energy_supply_FC_conn,
+                        self.__simtime,
+                        self.__detailed_output_heating_cooling,
+                        with_buffer_tank,
+                        )                    
             elif space_heater_type == 'WarmAir':
                 energy_supply_conn_name = data['HeatSource']['name'] + '_space_heating: ' + name
                 heat_source = self.__heat_sources_wet[data['HeatSource']['name']]

@@ -51,6 +51,7 @@ class Emitters:
             simulation_time,
             output_detailed_results=False,
             with_buffer_tank=False, 
+            fancoil_test_data = None
             ):
         """ Construct an Emitters object
 
@@ -118,7 +119,7 @@ class Emitters:
             
         if self.__wet_emitter_type == "fancoil":
             # Attribute to hold fan coil manufacturer data.
-            self.__fancoil_manufacturer_data = self.reading_fancoil_manufacturer_data()
+            self.__fancoil_manufacturer_data = self.format_fancoil_manufacturer_data(fancoil_test_data)
             
     def temp_setpnt(self):
         return self.__heat_source.temp_setpnt()
@@ -295,18 +296,30 @@ class Emitters:
         temp_emitter = temp_rm + temp_diff_emitter_rm_final
         return temp_emitter, time_temp_diff_max_reached
 
-    def reading_fancoil_manufacturer_data(self):
+    def format_fancoil_manufacturer_data(self, fancoil_test_data):
         """
         Return the product data in a numpy array.
         """
-        
-        project_root = Path(__file__).parent.parent.parent.parent
-        manufacturer_data_location = f"{project_root}/test/demo_files/fan_coil_manufacturer_data.csv"
-        with open(manufacturer_data_location, newline='') as csvfile:
-            data = list(csv.reader(csvfile))
-        
-        manufacturer_data = np.array(data[1:])
-        
+        # Extract fan speed data and fan power
+        fan_speed_data = fancoil_test_data["fan_speed_data"]
+        fan_power_W = fancoil_test_data["fan_power_W"]        
+        # Create a list to hold rows of the new array
+        rows = []
+        # Add fan speed data rows
+        for entry in fan_speed_data:
+            row = [entry["temperature_diff"]] + [speed for speed in entry["fan_speeds"]]
+            length = len(row)
+            rows.append(row)        
+        # Add the fan power row
+        fan_power_row = ["Fan power (W)"] + [power for power in fan_power_W]
+        rows.append(fan_power_row)
+        # Check all the fan speed lists are of same length
+        lists_length = False not in [len(i) == len(rows[0]) for i in rows]
+        if lists_length == False:
+            sys.exit("Fan speed lists of fancoil manufacturer data differ in length ")
+        # Convert to NumPy array
+        manufacturer_data = np.array(rows)
+       
         return manufacturer_data
 
     def fancoil_output(self,delta_T_fancoil, manufacturer_data, power_req_from_FC):
@@ -335,7 +348,6 @@ class Emitters:
         # Last row in manufacturer data, fan power.
         fan_power_row = manufacturer_data[-1,1:]
         fan_power_row = [float(i) for i in fan_power_row ]
-        
         
         # Rest of columns in manufacturer data.
         for col in range(1, manufacturer_data.shape[1]):
