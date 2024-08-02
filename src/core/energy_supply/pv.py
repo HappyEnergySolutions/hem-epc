@@ -231,7 +231,7 @@ class PhotovoltaicSystem:
         energy_produced \
             = min (energy_input, self.__inverter_peak_power_dc * self.__simulation_time.timestep()) \
                  * inverter_dc_ac_efficiency
-        energy_produced = min(energy_produced, self.__inverter_peak_power_ac)
+        energy_produced = min(energy_produced, self.__inverter_peak_power_ac * self.__simulation_time.timestep())
 
         # Add energy produced to the applicable energy supply connection (this will reduce demand)
         self.__energy_supply_conn.supply_energy(energy_produced)
