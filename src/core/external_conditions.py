@@ -323,9 +323,10 @@ class ExternalConditions:
         """ Return the minimum daily average air temperature for the whole year """
         assert len(self.__air_temps) == 8760  # Only works if data for whole year has been provided
         # Determine the air temperatures for each day
+        no_of_days = len(self.__air_temps)//units.hours_per_day
         daily_averages = []
-        for i in range(int(len(self.__air_temps)/units.hours_per_day)):
-            daily_averages.append(np.average(self.__air_temps[i*units.hours_per_day:i*(units.hours_per_day+1)]))
+        for i in range(no_of_days):
+            daily_averages.append(np.average(self.__air_temps[i*units.hours_per_day:(i+1)*units.hours_per_day]))
         return min(daily_averages)
 
     def ground_temp(self):

@@ -384,6 +384,7 @@ def calc_HTC_HLP(proj_dict: dict):
             R_w_arg=0,
             initial_p_z_ref_guess=0,
             reporting_flag='min',
+            volume=proj_dict_zone['volume'],
         )
 
         total_vent_heat_loss = calc_vent_heat_transfer_coeff(proj_dict_zone['volume'], air_changes_per_hour)
@@ -865,7 +866,7 @@ class Project:
             self.__energy_supplies,
             self.__controls,
         )
-        self.__mech_vents_dict = self.__ventilation.mech_vents_dict()
+        self.__mech_vents = self.__ventilation.mech_vents()
 
         self.__space_heating_ductwork_dict = {}
         self.__space_heating_ductwork_dict = None
@@ -1042,8 +1043,8 @@ class Project:
             if heat_source_type == 'HeatPump':
                 if SourceType.is_exhaust_air(data['source_type']):
                     # Check that ventilation system exists and  is compatible with exhaust air HP
-                    if self.__mech_vents_dict is not None:
-                        for mech_vent in self.__mech_vents_dict.values():
+                    if self.__mech_vents is not None:
+                        for mech_vent in self.__mech_vents:
                             if mech_vent.vent_type == 'Intermittent MEV' or mech_vent.vent_type == 'Decentralised continuous MEV':
                                 sys.exit('Exhaust air heat pump does not work with Intermittent MEV or Decentralised continuous MEV.')
                             else:
@@ -1893,8 +1894,8 @@ class Project:
 
         # Add gains from ventilation fans (also calculates elec demand from fans)
         # TODO Remove the branch on the type of ventilation (find a better way)
-        if self.__mech_vents_dict is not None:
-            for mech_vent in self.__mech_vents_dict.values():
+        if self.__mech_vents is not None:
+            for mech_vent in self.__mech_vents:
                 gains_internal_zone += mech_vent.fans(zone.volume(), self.__total_volume)
                 gains_internal_zone += internal_gains_ductwork_per_m3 * zone.volume()
         return gains_internal_zone

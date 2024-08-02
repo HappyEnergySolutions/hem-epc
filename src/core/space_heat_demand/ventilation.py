@@ -1187,8 +1187,8 @@ class InfiltrationVentilation:
     #     # external air, which is done elsewhere
     #     return self.__external_conditions.air_temp()
 
-    def mech_vents_dict(self):
-        """Return the dictionary of mechanical ventilations."""
+    def mech_vents(self):
+        """Return the list of mechanical ventilations."""
         return self.__mech_vents
 
     def calculate_total_volume_air_flow_rate_in(self, qm_in, external_air_density):
@@ -1516,7 +1516,7 @@ class InfiltrationVentilation:
         return self.__ventilation_detailed_results
 
     def calc_air_changes_per_hour(self, wind_speed, wind_direction, temp_int_air, temp_ext_air, R_w_arg,
-                                    initial_p_z_ref_guess, reporting_flag):
+                                    initial_p_z_ref_guess, reporting_flag, volume):
 
         internal_reference_pressure = self.calculate_internal_reference_pressure(
             initial_p_z_ref_guess,
@@ -1537,7 +1537,7 @@ class InfiltrationVentilation:
                                                 reporting_flag,
                                                 report_effective_flow_rate = True,
                                                 )
-        air_changes_per_hour = incoming_air_flow / self.__total_volume
+        air_changes_per_hour = incoming_air_flow / volume
         return air_changes_per_hour
 
 def create_infiltration_ventilation(

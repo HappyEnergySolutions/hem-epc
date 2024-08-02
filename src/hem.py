@@ -31,6 +31,10 @@ from wrappers.future_homes_standard.future_homes_standard_notional import \
 from copy import deepcopy
 
 
+# Ensure numpy errors get raised properly
+np.seterr('raise')
+
+
 class CsvWriter:
     def __init__(self,f):
         self.writer = csv.writer(f)
