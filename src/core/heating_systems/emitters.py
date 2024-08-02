@@ -300,27 +300,30 @@ class Emitters:
         """
         Return the product data in a numpy array.
         """
-        # Extract fan speed data and fan power
-        fan_speed_data = fancoil_test_data["fan_speed_data"]
-        fan_power_W = fancoil_test_data["fan_power_W"]        
-        # Create a list to hold rows of the new array
-        rows = []
-        # Add fan speed data rows
-        for entry in fan_speed_data:
-            row = [entry["temperature_diff"]] + [speed for speed in entry["fan_speeds"]]
-            length = len(row)
-            rows.append(row)        
-        # Add the fan power row
-        fan_power_row = ["Fan power (W)"] + [power for power in fan_power_W]
-        rows.append(fan_power_row)
-        # Check all the fan speed lists are of same length
-        lists_length = False not in [len(i) == len(rows[0]) for i in rows]
-        if lists_length == False:
-            sys.exit("Fan speed lists of fancoil manufacturer data differ in length ")
-        # Convert to NumPy array
-        manufacturer_data = np.array(rows)
-       
-        return manufacturer_data
+        if fancoil_test_data is None:
+            raise ValidationError('Fancoil emitter type requires manufacturer data')
+        else:
+            # Extract fan speed data and fan power
+            fan_speed_data = fancoil_test_data["fan_speed_data"]
+            fan_power_W = fancoil_test_data["fan_power_W"]        
+            # Create a list to hold rows of the new array
+            rows = []
+            # Add fan speed data rows
+            for entry in fan_speed_data:
+                row = [entry["temperature_diff"]] + [speed for speed in entry["power_output"]]
+                length = len(row)
+                rows.append(row)        
+            # Add the fan power row
+            fan_power_row = ["Fan power (W)"] + [power for power in fan_power_W]
+            rows.append(fan_power_row)
+            # Check all the fan speed lists are of same length
+            lists_length = False not in [len(i) == len(rows[0]) for i in rows]
+            if lists_length == False:
+                sys.exit("Fan speed lists of fancoil manufacturer data differ in length ")
+            # Convert to NumPy array
+            manufacturer_data = np.array(rows)
+           
+            return manufacturer_data
 
     def fancoil_output(self,delta_T_fancoil, manufacturer_data, power_req_from_FC):
         """

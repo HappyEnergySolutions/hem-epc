@@ -234,9 +234,9 @@ class TestEmitters(unittest.TestCase):
         ''' Test the function accepts test data and 
         returns fancoil manufacturer data in expected numpy format'''
         test_data = {   'fan_speed_data': [{'temperature_diff': 80.0, 
-                                            'fan_speeds': [2.7, 3.6, 5, 5.3, 6.2, 7.4]},
+                                            'power_output': [2.7, 3.6, 5, 5.3, 6.2, 7.4]},
                                            {'temperature_diff': 70.0, 
-                                            'fan_speeds': [2.3, 3.1, 4.2, 4.5, 5.3, 6.3]}
+                                            'power_output': [2.3, 3.1, 4.2, 4.5, 5.3, 6.3]}
                                            ],
                         'fan_power_W': [15, 19, 25, 33, 43, 56]
                     }
@@ -249,9 +249,9 @@ class TestEmitters(unittest.TestCase):
         
         #Test the function does a system exit if the fan_speeds list differ in length
         test_data = {   'fan_speed_data': [{'temperature_diff': 80.0, 
-                                    'fan_speeds': [2, 4, 6, 8, 9, 11]},
+                                    'power_output': [2, 4, 6, 8, 9, 11]},
                                    {'temperature_diff': 70.0, 
-                                    'fan_speeds': [2, 4, 6, 8, 9]}
+                                    'power_output': [2, 4, 6, 8, 9]}
                                    ],
                 'fan_power_W': [15, 19, 25, 33, 43, 56]
             }
