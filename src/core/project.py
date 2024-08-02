@@ -197,7 +197,7 @@ def calc_HTC_HLP(proj_dict: dict):
         energy_supplies[name] = EnergySupply(
             data['fuel'],
             simtime,
-            tariff_data_filename,  # TODO: Where does this come from?
+            None,  # Tariff Data Filename is not needed here
             data['tariff'],
             data['threshold_charges'],
             data['threshold_prices'],

@@ -1518,8 +1518,17 @@ class InfiltrationVentilation:
     def calc_air_changes_per_hour(self, wind_speed, wind_direction, temp_int_air, temp_ext_air, R_w_arg,
                                     initial_p_z_ref_guess, reporting_flag):
 
+        internal_reference_pressure = self.calculate_internal_reference_pressure(
+            initial_p_z_ref_guess,
+            wind_speed,
+            wind_direction,
+            temp_int_air,
+            temp_ext_air,
+            R_w_arg,
+        )
+
         incoming_air_flow = self.incoming_air_flow(
-                                                self.__internal_pressure_window[reporting_flag],
+                                                internal_reference_pressure,
                                                 wind_speed,
                                                 wind_direction,
                                                 temp_int_air,
