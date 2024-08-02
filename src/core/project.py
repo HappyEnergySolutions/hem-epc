@@ -1431,8 +1431,11 @@ class Project:
                     energy_supply_FC_conn = energy_supply.connection(energy_supply_FC_conn_name)
                 else:
                     energy_supply_FC_conn = None
-                
+                    
+                    
                 if data['wet_emitter_type'] == 'fancoil':
+                    if 'fancoil_test_data'not in data:
+                        sys.exit('Fancoil emitter type requires manufacturer data')
                     space_heater = Emitters(
                         data['wet_emitter_type'],
                         data.get('n_units'),  # if n_units does not exit in json file return None.
