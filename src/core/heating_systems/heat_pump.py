@@ -1178,7 +1178,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             service_name = self._HeatPumpService__service_name
             )
     
-    def demand_energy(self, energy_demand, temp_flow, temp_return, emitters_data_for_buffer_tank=None):
+    def demand_energy(self, energy_demand, temp_flow, temp_return, emitters_data_for_buffer_tank=None, save_member_variables=True):
         """ Demand energy (in kWh) from the heat pump
 
         Arguments:
@@ -1201,7 +1201,8 @@ class HeatPumpServiceSpace(HeatPumpService):
             service_on,
             temp_spread_correction = self.temp_spread_correction,
             hybrid_boiler_service = self.__hybrid_boiler_service,
-            emitters_data_for_buffer_tank = emitters_data_for_buffer_tank, 
+            emitters_data_for_buffer_tank = emitters_data_for_buffer_tank,
+            save_member_variables = save_member_variables
             )
 
     def running_time_throughput_factor(
@@ -2467,7 +2468,8 @@ class HeatPump:
             temp_spread_correction=1.0,
             temp_used_for_scaling=None,
             hybrid_boiler_service = None,
-            emitters_data_for_buffer_tank=None
+            emitters_data_for_buffer_tank=None,
+            save_member_variables=True
             ):
         """ Calculate energy required by heat pump to satisfy demand for the service indicated.
 
@@ -2527,14 +2529,15 @@ class HeatPump:
             service_results['energy_output_delivered_boiler'] = 0.0
 
         # Save results that are needed later (in the timestep_end function)
-        self.__service_results.append(service_results)
-        self.__total_time_running_current_timestep \
-            += service_results['time_running']
+        if save_member_variables==True:
+            self.__service_results.append(service_results)
+            self.__total_time_running_current_timestep \
+                += service_results['time_running']
 
-        # Feed/return results to other modules
-        self.__energy_supply_connections[service_name].demand_energy(
-            service_results['energy_input_total']
-            )
+            # Feed/return results to other modules
+            self.__energy_supply_connections[service_name].demand_energy(
+                service_results['energy_input_total']
+                )
         return service_results['energy_delivered_total'] + service_results['energy_output_delivered_boiler']
 
     def __running_time_throughput_factor(
