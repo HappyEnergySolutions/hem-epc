@@ -1178,7 +1178,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             service_name = self._HeatPumpService__service_name
             )
     
-    def demand_energy(self, energy_demand, temp_flow, temp_return, emitters_data_for_buffer_tank=None, save_member_variables=True):
+    def demand_energy(self, energy_demand, temp_flow, temp_return, emitters_data_for_buffer_tank=None, update_heat_source_state=True):
         """ Demand energy (in kWh) from the heat pump
 
         Arguments:
@@ -1202,7 +1202,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             temp_spread_correction = self.temp_spread_correction,
             hybrid_boiler_service = self.__hybrid_boiler_service,
             emitters_data_for_buffer_tank = emitters_data_for_buffer_tank,
-            save_member_variables = save_member_variables
+            update_heat_source_state = update_heat_source_state
             )
 
     def running_time_throughput_factor(
@@ -2469,7 +2469,7 @@ class HeatPump:
             temp_used_for_scaling=None,
             hybrid_boiler_service = None,
             emitters_data_for_buffer_tank=None,
-            save_member_variables=True
+            update_heat_source_state=True
             ):
         """ Calculate energy required by heat pump to satisfy demand for the service indicated.
 
@@ -2524,12 +2524,13 @@ class HeatPump:
                         time_elapsed_hp,
                         )
             if self.__backup_ctrl == BackupCtrlType.SUBSTITUTE:
-                self.__total_time_running_current_timestep += time_running_boiler
+                if update_heat_source_state==True:
+                    self.__total_time_running_current_timestep += time_running_boiler
         else:
             service_results['energy_output_delivered_boiler'] = 0.0
 
         # Save results that are needed later (in the timestep_end function)
-        if save_member_variables==True:
+        if update_heat_source_state==True:
             self.__service_results.append(service_results)
             self.__total_time_running_current_timestep \
                 += service_results['time_running']

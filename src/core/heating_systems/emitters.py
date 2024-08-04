@@ -402,7 +402,10 @@ class Emitters:
             min(energy_req_from_heat_source, energy_req_from_heat_source_max), \
             temp_emitter_max_is_final_temp, emitters_data_for_buffer_tank
         
-    def demand_energy(self, energy_demand):
+    def demand_energy_flow_return(self, energy_demand,
+                                   temp_flow_target, temp_return_target,
+                                   update_heat_source_state,
+                                   update_temp_emitter_prev):
         """ Demand energy from emitters and calculate how much energy can be provided
 
         Arguments:
@@ -412,7 +415,7 @@ class Emitters:
         temp_rm_prev = self.__zone.temp_internal_air()
 
         # Calculate target flow and return temperature
-        temp_flow_target, temp_return_target = self.temp_flow_return()
+        #temp_flow_target, temp_return_target = self.temp_flow_return()
         temp_emitter_max = (temp_flow_target + temp_return_target) / 2.0
 
         self.__target_flow_temp = temp_flow_target
@@ -447,14 +450,16 @@ class Emitters:
                 temp_flow_target,
                 temp_return_target,
                 emitters_data_for_buffer_tank,
+                update_heat_source_state=update_heat_source_state,
                 )
         else:
             energy_provided_by_heat_source = self.__heat_source.demand_energy(
                 energy_req_from_heat_source,
                 temp_flow_target,
                 temp_return_target,
+                update_heat_source_state=update_heat_source_state,
                 )
-            
+
         # Calculate emitter temperature achieved at end of timestep.
         # Do not allow emitter temp to rise above maximum
         # Do not allow emitter temp to fall below room temp
@@ -477,7 +482,8 @@ class Emitters:
             + self.__thermal_mass * (self.__temp_emitter_prev - temp_emitter)
 
         # Save emitter temperature for next timestep
-        self.__temp_emitter_prev = temp_emitter
+        if update_temp_emitter_prev:
+            self.__temp_emitter_prev = temp_emitter
         
         #If detailed results flag is set populate dict with values 
         if self.__output_detailed_results:       
@@ -490,6 +496,38 @@ class Emitters:
 
         return energy_released_from_emitters
 
+    def demand_energy(self, energy_demand):
+        
+        temp_flow_target, temp_return_target = self.temp_flow_return()
+        print(temp_flow_target)
+        print(temp_return_target)
+        
+        update_heat_source_state = False
+        update_temp_emitter_prev = False  
+        results_energy_released_from_emitters = []
+        for _ in range(5):
+            energy_released_from_emitters = self.demand_energy_flow_return(energy_demand, temp_flow_target,
+                                            temp_return_target,
+                                            update_heat_source_state,
+                                            update_temp_emitter_prev)
+            temp_return_target = -((energy_released_from_emitters / (4200*0.2*0.001)) - temp_flow_target)
+            results_energy_released_from_emitters.append(energy_released_from_emitters)
+        
+        print(results_energy_released_from_emitters)
+        update_heat_source_state=True
+        update_temp_emitter_prev = True
+        energy_released_from_emitters = self.demand_energy_flow_return(energy_demand, temp_flow_target,
+                                        temp_return_target,
+                                        update_heat_source_state,
+                                        update_temp_emitter_prev)
+    
+        
+        
+        print(temp_flow_target)
+        print(temp_return_target)
+        print(f"{energy_released_from_emitters}\n")
+        return energy_released_from_emitters
+    
     def running_time_throughput_factor(
             self,
             energy_demand,
