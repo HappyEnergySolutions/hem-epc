@@ -1028,6 +1028,13 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "gains_frac": 1.0,
             "prof": flatEFUSprofile
         },
+        "Fridge-Freezer": {
+            "util_unit": 1,
+            "use": None,
+            "standby": 0,
+            "gains_frac": 1.0,
+            "prof": flatEFUSprofile
+        },
         "Otherdevices": {
             "util_unit": 1,
             "use": None,
@@ -1264,10 +1271,13 @@ def appliance_cooking_defaults(project_dict, N_occupants, TFA):
             "kg_load": 7.0
         },
         "Fridge":{
-            "kWh_per_annum" : 223.0
+            "kWh_per_annum" : 124.1
         },
         "Freezer":{
-            "kWh_per_annum" : 209.0
+            "kWh_per_annum" : 201.0
+        },
+        "Fridge-Freezer":{
+            "kWh_per_annum" : 223.0
         }
     }
     
