@@ -883,8 +883,11 @@ class Project:
                                                 )
         
         #setup smart control for loadshifting
-        
-        smartcontrol = SmartApplianceControl(proj_dict["Control"]["loadshifting"]["demand_timeseries"],proj_dict["Control"]["loadshifting"]["weight_timeseries"])
+        #TODO - provide initial SH demand for smart control in inputs
+        self.__controls["SmartApplianceControl"] = SmartApplianceControl(\
+            proj_dict["Control"]["loadshifting"]["demand_timeseries"],
+            proj_dict["Control"]["loadshifting"]["weight_timeseries"],
+            [0 for x in range(ceil(units.hours_per_day / self.__simtime.timestep()))])
         # Add internal gains from applicances to the internal gains dictionary and
         # create an energy supply connection for appliances
         for name, data in proj_dict['ApplianceGains'].items():
@@ -902,7 +905,7 @@ class Project:
                                                  self.__simtime,
                                                  data,
                                                  self.__total_floor_area,
-                                                 smartcontrol
+                                                 self.__controls["SmartApplianceControl"] 
                                                  )
             else:
                 # Convert energy supplied to appliances from W to W / m2
@@ -2752,7 +2755,12 @@ class Project:
 
             for diverter in self.__diverters:
                 diverter.timestep_end()
-          
+            if "SmartApplianceControl" in self.__controls.keys():
+                space_heat_demand_total = sum(space_heat_demand_zone.values())
+                space_cool_demand_total = sum(space_cool_demand_zone.values())
+                
+                self.__controls["SmartApplianceControl"].set_heating_demand(t_idx,\
+                    hw_energy_demand_incl_pipework_loss + space_heat_demand_total + space_cool_demand_total)
         zone_dict = {
             'internal gains': gains_internal_dict,
             'solar gains': gains_solar_dict,
