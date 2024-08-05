@@ -296,6 +296,14 @@ class TestEmitters(unittest.TestCase):
     def test_energy_output_min(self):
         mockzone = Mock()
         mockzone.temp_internal_air.return_value = 10.0
-        self.emitters = Emitters(0.14, 0.08, 1.2, 10.0, 0.4, self.heat_source, mockzone,
+        self.emitters = Emitters(0.14,
+                                 [
+                                  {
+                                   "c": 0.08,
+                                   "n": 1.2,
+                                   "frac_convective": 0.4
+                                  }
+                                 ],
+                                 10.0, self.heat_source, mockzone,
                                  self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
         self.assertAlmostEqual(self.emitters.energy_output_min(), 0.2780866841016483)
