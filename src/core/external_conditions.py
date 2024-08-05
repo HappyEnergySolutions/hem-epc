@@ -1272,8 +1272,7 @@ class ExternalConditions:
         if window_shading:
             for shade_obj in window_shading:
                 if shade_obj["type"] =="obstacle":
-                    distance = shade_obj["distance"]
-                    
+                 
                     new_shade_height = self.obstacle_shading_height \
                     (base_height, shade_obj["height"], shade_obj["distance"])
   
@@ -1281,11 +1280,7 @@ class ExternalConditions:
                     
                     # Repeat Fdir assessment for each near obstacle to find largest shading effect
                     Hk_obst = min(height, new_shade_height)
-                    Hk_ovh = min(height, Hshade_ovh)
                     Hk_sun = max(0, height - (Hk_obst + Hk_ovh)) + (min(Hk_obst, height - Hk_ovh) * new_shade_trans)
-                    Wk_finR = min(width, WfinR)
-                    Wk_finL = min(width, WfinL)
-                    Wk_sun = max(0, width - (Wk_finR + Wk_finL))
 
                     Fdir = min(Fdir, (Hk_sun * Wk_sun) / (height * width))
 
