@@ -1430,29 +1430,51 @@ class ExternalConditions:
             if "shading" in segment.keys():
                 for shade_obj in segment["shading"]:
                     if shade_obj["type"] == "obstacle":
-                        net_shade_height = shade_obj["height"] - base_height # height of shading object relative to element base
+                        H_shade = shade_obj["height"] - base_height # height of shading object relative to element base
 
                         if f_sky == 1.: # Horizontal Element (tilt = 0)
-                            shade_dist = shade_obj["distance"] + (height / 2.) # Note: assumes 'height' for a horizontal surface is depth (TBC)
-                            angle_obst = degrees(atan(net_shade_height / shade_dist)) # angle between midpoint of shaded section and obstacle
-                            f_sky_ft = min(f_sky_ft, cos(radians(angle_obst)) * (deg_seg / 360.))
+                            alpha_obst = degrees(atan(H_shade / shade_obj["distance"])) # angle between midpoint of shaded section and obstacle
+                            f_sky_ft = min(f_sky_ft, f_sky_seg_front * cos(radians(alpha_obst)))
                                                                         
                         elif f_sky > 0.:
                             if f_sky_seg_front > 0.:
-                                height_above_obst = max(0.,height - net_shade_height) # height element is above obstacle (zero if not)
-                                shade_dist = shade_obj["distance"] + ((min(height, net_shade_height) / 2.) / tan(radians(tilt)))
-                                prop_above_obst = height_above_obst / height # proportion of element above obstacle
-                                angle_obst = degrees(atan((net_shade_height / 2.) / shade_dist)) # angle between midpoint of shaded section and obstacle
+                                H_above = max(0., height - H_shade) # height element is above obstacle (zero if not)
+                                P_above = H_above / height # proportion of element above obstacle
+                                alpha_obst = degrees(atan((H_shade - (min(height, H_shade) / 2.)) / shade_obj["distance"])) # angle between midpoint of shaded section and obstacle
                                 # Determine if obstacle gives largest reduction to the segment f_sky contribution
-                                f_sky_ft = min(f_sky_ft, (f_sky_seg_front * prop_above_obst) + (f_sky_seg_front * cos(radians(angle_obst)) * (1. - prop_above_obst)))
+                                f_sky_ft = min(f_sky_ft, (f_sky_seg_front * (P_above + cos(radians(alpha_obst)) * (1. - P_above))))
                                 
                             if f_sky_seg_rear > 0.:
                                 # Determine if potential for shading from obstacles to rear of tilted surface exist                       
-                                h_proj = height + (shade_obj["distance"] * tan(radians(tilt))) # Projected height of element at obstacle distance
-                                if h_proj < net_shade_height:
-                                    shade_dist = shade_obj["distance"] + ((height / 2.) / tan(radians(tilt)))
-                                    eff_angle = degrees(atan(net_shade_height / shade_dist)) # angle from element midpoint to top of obstacle
-                                    f_sky_rr = min(f_sky_rr, rarc_prop * 0.5 * cos(radians(eff_angle)))
+                                H_eff = height + (shade_obj["distance"] * tan(radians(tilt))) # Projected height of element at obstacle distance
+                                if H_eff < H_shade:
+                                    alpha_obst = degrees(atan(H_shade / shade_obj["distance"])) # angle from element midpoint to top of obstacle
+                                    f_sky_rr = min(f_sky_rr, rarc_prop * 0.5 * cos(radians(alpha_obst)))
+
+                    elif shade_obj["type"] == "overhang":
+                        H_shade = shade_obj["height"] - base_height # base height of overhang object relative to element base
+                        
+                        if f_sky == 1.: # Horizontal Element (tilt = 0)
+                            alpha_ovh = degrees(atan(H_shade / shade_obj["distance"])) # angle between midpoint of shaded section and obstacle
+                            f_sky_ft = min(f_sky_ft, f_sky_seg_front * (1. - cos(radians(alpha_ovh))))
+                            
+                        elif f_sky > 0.:
+                            if f_sky_seg_front > 0.:
+                                H_below = min(height, H_shade) # height element is above obstacle (zero if not)
+                                P_below = H_below / height # proportion of element above obstacle
+                                alpha_ovh = degrees(atan((H_shade - (min(height, H_shade) / 2.)) / shade_obj["distance"])) # angle between midpoint of shaded section and obstacle
+                                # Determine if obstacle gives largest reduction to the segment f_sky contribution
+                                f_sky_ft = min(f_sky_ft, (f_sky_seg_front * (1. - cos(radians(alpha_ovh))) * P_below))
+                                
+                            if f_sky_seg_rear > 0.:
+                                # Determine if potential for shading from obstacles to rear of tilted surface exist                       
+                                H_eff = height + (shade_obj["distance"] * tan(radians(tilt))) # Projected height of element at obstacle distance
+                                if H_eff < H_shade:
+                                    alpha_ovh = degrees(atan(H_shade / shade_obj["distance"])) # angle from element midpoint to top of obstacle
+                                    f_sky_rr = min(f_sky_rr, rarc_prop * 0.5 * (cos(radians(tilt)) - cos(radians(alpha_ovh))))
+                                    
+                                else:
+                                    f_sky_rr = 0.
                                     
                     else:
                         sys.exit("shading object type " + shade_obj["type"] + " not recognised")
