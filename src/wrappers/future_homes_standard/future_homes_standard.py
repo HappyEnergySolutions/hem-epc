@@ -21,6 +21,7 @@ from wrappers.future_homes_standard.FHS_HW_events import HW_event_adjust_allocat
 from copy import deepcopy
 from wrappers.future_homes_standard.FHS_appliance import FHS_appliance
 from core.units import W_per_kW, days_per_year
+from copy import deepcopy
 
 this_directory = os.path.dirname(os.path.relpath(__file__))
 FHSEMISFACTORS =  os.path.join(this_directory, "FHS_emisPEfactors_15-05-2024.csv")
@@ -52,7 +53,7 @@ total_steps = simtime.total_steps()
 HW_temperature = 52.0
 HW_setpoint_max = 60.0
 
-def apply_fhs_preprocessing(project_dict, is_FEE=False):
+def apply_fhs_preprocessing(project_dict, is_FEE=False, sim_settings = [False, False, False, None]):
     """ Apply assumptions and pre-processing steps for the Future Homes Standard """
     appliance_propensities_file = os.path.join(this_directory, 'appliance_propensities.csv')
     with open(appliance_propensities_file,'r') as appfile:
@@ -120,7 +121,9 @@ def apply_fhs_preprocessing(project_dict, is_FEE=False):
         calc_SFP_mech_vent(project_dict)
     if project_dict['InfiltrationVentilation'].get('MechanicalVentilation') is not None:
         create_MEV_pattern(project_dict)
-
+    if "loadshifting" in project_dict["Control"]:
+        #run project for 24 hours to obtain initial estimate for daily heating demand
+        sim_24h(project_dict, sim_settings)
     return project_dict
 
 def load_emisPE_factors():
@@ -1276,6 +1279,36 @@ def appliance_kWhcycle_loadingfactor(project_dict, appliancename, appliancemap):
     
     return kWhcycle, loadingfactor
 
+def sim_24h(project_dict, sim_settings = [False, False, False, None]):
+    
+    heat_balance, detailed_output_heating_cooling, use_fast_solver, tariff_data_filename = sim_settings
+    _24h_proj_dict = deepcopy(project_dict)
+    _24h_proj_dict["Control"]["loadshifting"]["heatcooldemand24hr"] = [0 for x in range(math.ceil(units.hours_per_day / simtime_step))]
+    _24h_proj_dict['SimulationTime']["start"] = simtime_start
+    _24h_proj_dict['SimulationTime']["end"] = simtime_start + units.hours_per_day
+    _24h_proj_dict['SimulationTime']["step"] = simtime_step
+    
+    project = project.Project(_24h_proj_dict, heat_balance, detailed_output_heating_cooling, use_fast_solver, tariff_data_filename)
+    # Run main simulation
+    timestep_array, results_totals, results_end_user, \
+        energy_import, energy_export, energy_generated_consumed, \
+        energy_to_storage, energy_from_storage, storage_from_grid, battery_state_of_charge, energy_diverted, betafactor, \
+        zone_dict, zone_list, hc_system_dict, hot_water_dict, \
+        heat_cop_dict, cool_cop_dict, dhw_cop_dict, \
+        ductwork_gains, heat_balance_dict, heat_source_wet_results_dict, \
+        heat_source_wet_results_annual_dict, \
+        emitters_output_dict, vent_output_list = project.run()
+    
+    #sum these lists together to get 24h demand buffer for loadshifting
+    hw_demand_dict = hot_water_dict["Hot water energy demand incl pipework_loss"]
+    space_heat_demand_dict = zone_dict['space heat demand']
+    space_cool_demand_dict = zone_dict['space cool demand'] # dicts with list for each zone
+    demandbuffer = [sum(x) for x in list(zip(*(\
+        list(hw_demand_dict.values())+ 
+        list(space_cool_demand_dict.values())+ 
+        list(space_heat_demand_dict.values())\
+        )))]
+    project_dict["Control"]["loadshifting"]["heatcooldemand24hr"] = demandbuffer
 
 # check whether the shower flowrate is not less than the minimum allowed    
 def check_shower_flowrate(project_dict):
@@ -1290,7 +1323,7 @@ def check_shower_flowrate(project_dict):
                 print("Invalid flow rate: {0} l/s in shower with name {1}".format(flowrate, name), 
                       file=sys.stderr)
                 return False
-    return True   
+    return True
         
 def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed_temps):
     

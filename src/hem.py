@@ -106,7 +106,7 @@ def run_project(
                                                    fhs_FEE_notA_assumptions,
                                                    fhs_FEE_notB_assumptions)
     if fhs_assumptions or fhs_notA_assumptions or fhs_notB_assumptions:
-        project_dict = apply_fhs_preprocessing(project_dict)
+        project_dict = apply_fhs_preprocessing(project_dict, sim_settings = [heat_balance, detailed_output_heating_cooling, use_fast_solver, tariff_data_filename])
     elif fhs_FEE_assumptions or fhs_FEE_notA_assumptions or fhs_FEE_notB_assumptions:
         project_dict = apply_fhs_FEE_preprocessing(project_dict)
 

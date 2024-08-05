@@ -254,7 +254,7 @@ class SetpointTimeControl:
 class SmartApplianceControl:
     """ An object for managing loadshifting appliances"""
 
-    def __init__(self, demand_timeseries, weight_timeseries, heatingdemand_24hr):
+    def __init__(self, demand_timeseries, weight_timeseries, heatcooldemand_24hr):
         """ Construct an OnOffTimeControl object
 
         Arguments:
@@ -264,19 +264,19 @@ class SmartApplianceControl:
         """
         self.__demandts = demand_timeseries
         self.__weightts = weight_timeseries
-        self.__heatingdemand_24hr = heatingdemand_24hr
+        self.__heatcooldemand_24hr = heatcooldemand_24hr
         
     def get_ts(self):
         return self.__demandts, self.__weightts
     
     def get_demand(self,idx):
-        return self.__demandts[idx] + self.__heatingdemand_24hr[idx % len(self.__heatingdemand_24hr)]
+        return self.__demandts[idx] + self.__heatcooldemand_24hr[idx % len(self.__heatcooldemand_24hr)]
     
     def add_demand(self,idx, demand):
         self.__demandts[idx] += demand
         
-    def set_heating_demand(self, idx, demand):
-        self.__heatingdemand_24hr[idx % len(self.__heatingdemand_24hr)] = demand
+    def set_heatcool_demand(self, idx, demand):
+        self.__heatcooldemand_24hr[idx % len(self.__heatcooldemand_24hr)] = demand
         
     def get_weight(self,idx):
         return self.__weightts[idx]

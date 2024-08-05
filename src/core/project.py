@@ -887,7 +887,7 @@ class Project:
         self.__controls["SmartApplianceControl"] = SmartApplianceControl(\
             proj_dict["Control"]["loadshifting"]["demand_timeseries"],
             proj_dict["Control"]["loadshifting"]["weight_timeseries"],
-            [0 for x in range(ceil(units.hours_per_day / self.__simtime.timestep()))])
+            proj_dict["Control"]["loadshifting"]["heatcooldemand24hr"])
         # Add internal gains from applicances to the internal gains dictionary and
         # create an energy supply connection for appliances
         for name, data in proj_dict['ApplianceGains'].items():
@@ -2759,7 +2759,7 @@ class Project:
                 space_heat_demand_total = sum(space_heat_demand_zone.values())
                 space_cool_demand_total = sum(space_cool_demand_zone.values())
                 
-                self.__controls["SmartApplianceControl"].set_heating_demand(t_idx,\
+                self.__controls["SmartApplianceControl"].set_heatcool_demand(t_idx,\
                     hw_energy_demand_incl_pipework_loss + space_heat_demand_total + space_cool_demand_total)
         zone_dict = {
             'internal gains': gains_internal_dict,
