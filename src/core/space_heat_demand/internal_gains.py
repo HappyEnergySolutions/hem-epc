@@ -112,29 +112,29 @@ class EventApplianceGains:
             self.__weight_timeseries = None
             self.__otherdemand_timeseries = None
         
-        self.__init_total_power_supply()
-
-            
-        
-    def __init_total_power_supply(self):
         #initialize list with standby power on all timesteps
         self.__total_power_supply = [self.__standby_power for x in range(\
                                 ceil(self.__simulation_time.total_steps()
                                      * self.__simulation_time.timestep()
                                      / self.__time_series_step))]
-        
-        #focus on 2 factors - per appliance shiftability
-        #and overall shifting
-        
-        
-        for eventdict in self.__usage_events:
+
+    def process_events(self):
+        #adds demand from events up to and including the current timestep 
+        #to the total annual demand. If there is loadshifting the demand of the event
+        #may occur in the future rather than at the time specified
+        for event_idx in range(len(self.__usage_events)):
+            if floor(self.__usage_events[0]["start"]) <= self.__simulation_time.current_hour():
+                eventdict = self.__usage_events.pop(0)
+            else:
+                #no events to process yet
+                break
             s, a = self.shift_event(eventdict, self.__otherdemand_timeseries, self.__weight_timeseries)
             for i, x in enumerate(a):
                 idx = floor(s + i) % len(self.__total_power_supply)
                 self.__total_power_supply[idx] += x
                 if self.__max_shift >= 0:
                     self.__smartcontrol.add_demand(idx, x)
-    
+
     def shift_event(self, eventdict, otherdemand_timeseries, weight_timeseries):
         #demand limit could also use ie a linear function instead of a hard limit...
         s, a = self.event_to_schedule(eventdict)
@@ -198,6 +198,8 @@ class EventApplianceGains:
 
     def total_internal_gain(self, zone_area):
         """ Return the total internal gain for the current timestep, in W """
+        #first process any usage events expected to occur within this timestep
+        self.process_events()
         # Forward elctricity demand (in kWh) to relevant EnergySupply object
         total_power_supplied = self.__total_power_supply[self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)] 
         total_power_supplied_zone = total_power_supplied * zone_area / self.__total_floor_area 
