@@ -255,6 +255,7 @@ class TestExternalConditions(unittest.TestCase):
         width = 2
         tilt = 90
         orientation = 180
+        f_sky = 0.5
 
         # Create shading objects with reveal
         shading_with_reveal = [{"type": "reveal", "depth": reveal_depth, "distance": reveal_distance}]
@@ -276,6 +277,7 @@ class TestExternalConditions(unittest.TestCase):
                     tilt,
                     orientation,
                     shading_with_reveal,
+                    f_sky
                     )
 
                 # Calculate shading factors with overhang and fins
@@ -286,6 +288,7 @@ class TestExternalConditions(unittest.TestCase):
                     tilt,
                     orientation,
                     shading_with_overhang_fin,
+                    f_sky
                     )
 
                 # Assert that shading factors are equal
