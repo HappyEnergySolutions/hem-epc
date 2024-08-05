@@ -1320,10 +1320,40 @@ def appliance_kWhcycle_loadingfactor(project_dict, appliancename, appliancemap):
     else:
         kWhcycle = None
     
-    #additionally, laundry appliances have variable load size,
-    #which affects the required number of uses to do all the occupants' laundry for the year
     if "Clothes" in appliancename:
+        #additionally, laundry appliances have variable load size,
+        #which affects the required number of uses to do all the occupants' laundry for the year
         loadingfactor = appliancemap[appliancename]["standard_load_kg"] / project_dict["Appliances"][appliancename]["kg_load"]
+        '''
+        Spin cycle from product information of washing machine:
+        Spin cycle: 800 to 1000 rpm: 70%
+        Spin cycle: 1000 to 1100 rpm: 60%
+        Spin cycle: 1400 to 1500 rpm: 50%
+        '''
+        
+        #Spin-drying efficiency classes (Europe):
+        spin_eff_class_to_res_moisture = {'A': 0.45,
+        'B': 0.54,
+        'C': 0.63,
+        'D': 0.72,
+        'E': 0.81,
+        'F': 0.90,
+        'G': 1.00}
+        if "Drying" in appliancename:
+            if "Clothes Washing" in project_dict["Appliances"].keys()\
+             and "spin_dry_efficiency_class" in project_dict["Appliances"]["Clothes Washing"]:
+                #in accordance with section 14 of Article 2 in EU regulation 2023/2533,
+                #  ‘eco programme’ means a programme which is able to dry cotton laundry 
+                #  from an initial moisture content of the load of 60 % 
+                #  down to a final moisture content of the load of 0 %;
+                residual_moisture_adjustment = (spin_eff_class_to_res_moisture[\
+                    project_dict["Appliances"]["Clothes Washing"]["spin_dry_efficiency_class"]\
+                    ]) / 0.6
+            else:
+                #if spin drying efficiency of clothes washing is not provided assume
+                #60% residual moisture, so no correction
+                residual_moisture_adjustment = 1.
+            loadingfactor = loadingfactor * residual_moisture_adjustment
     else:
         loadingfactor = 1.0
     
