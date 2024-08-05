@@ -1090,6 +1090,9 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
                 "Standby": app.standby_W
             }
             #if the appliance specifies load shifting, add it to the dict
+            #TODO - establish priority between appliances based on demand per cycle?
+            #naturally more efficient to prioritise larger uses
+            #or allow input file to determine this
             if "loadshifting" in project_dict["Appliances"][appliancename].keys():
                 project_dict['ApplianceGains'][appliancename].update({"loadshifting":project_dict["Appliances"][appliancename]["loadshifting"]})
                 #create year long cost profile
@@ -1103,6 +1106,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             else:
                 #only add demand from appliances that DO NOT have loadshifting to the demands
                 demand_scheds.update({appliancename:app.flatschedule})
+            
         else:
             #model as yearlong time series schedule of demand in W
             if "kWh_per_annum" in project_dict["Appliances"][appliancename]:
@@ -1131,10 +1135,14 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
     main_sched = [0 for x in range(sched_len)]
     for sched in demand_scheds.keys():
         main_sched = [main_sched[i] + demand_scheds[sched][i] for i in range(sched_len)]
-    
+    '''
     for appliancename in project_dict['ApplianceGains'].keys():
         if "loadshifting" in project_dict["ApplianceGains"][appliancename].keys():
             project_dict["Appliances"][appliancename]["loadshifting"]["demand_timeseries"] = main_sched
+    '''
+    project_dict["Control"]["loadshifting"] = {"type":"smartappliance",
+                                               "demand_timeseries":main_sched,
+                                               "weight_timeseries":schedule.expand_schedule(float, project_dict["Tariff"]["schedule"], "main", False)}
 
 def appliance_cooking_defaults(project_dict, N_occupants, TFA):
     #From the cooking energy supplies, need to find the associated fuel they use

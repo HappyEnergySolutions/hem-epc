@@ -891,6 +891,11 @@ class Project:
             energy_supply = self.__energy_supplies[data['EnergySupply']]
             # TODO Need to handle error if EnergySupply name is invalid.
             energy_supply_conn = energy_supply.connection(name)
+            
+            #todo: activate these in order of priority?
+            # make it so loadshifting is worked out as calculation is run
+            # and estimate heating loads by assuming it will be approx equal to yesterdays heat demand
+            # could run jan 1st in wrapper for 1 day without loadshifting to work out initial values?
             if "Events" in data.keys() and "Standby" in data.keys():
                 self.__internal_gains[name] = EventApplianceGains(
                                                  energy_supply_conn,
