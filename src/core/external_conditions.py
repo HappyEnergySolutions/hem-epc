@@ -1156,7 +1156,8 @@ class ExternalConditions:
                          and the shading overhang, q, in segment i, in m
         """
 
-        Hshade = max(0, Hk + Hkbase - Hovh + Lkovh * tan(radians(self.solar_altitude())))
+        current_hour = self.__simulation_time.current_hour()
+        Hshade = max(0, Hk + Hkbase - Hovh + Lkovh * tan(radians(self.__solar_altitude[current_hour])))
         return Hshade
 
     def direct_shading_reduction_factor(self, base_height, height, width, orientation, window_shading):
