@@ -32,7 +32,7 @@ from copy import deepcopy
 
 
 # Ensure numpy errors get raised properly
-np.seterr('raise')
+# np.seterr('raise')
 
 
 class CsvWriter:
