@@ -179,31 +179,9 @@ def calc_HTC_HLP(proj_dict: dict):
             data['threshold_charges'] = None
         if 'threshold_prices' not in data:
             data['threshold_prices'] = None
-        if 'ElectricBattery' in data:
-            electric_battery = ElectricBattery(
-                data['ElectricBattery']['capacity'],
-                data['ElectricBattery']['charge_discharge_efficiency_round_trip'],
-                data['ElectricBattery']['battery_age'],
-                data['ElectricBattery']['minimum_charge_rate_one_way_trip'],
-                data['ElectricBattery']['maximum_charge_rate_one_way_trip'],
-                data['ElectricBattery']['maximum_discharge_rate_one_way_trip'],
-                data['ElectricBattery']['battery_location'],
-                data['ElectricBattery']['grid_charging_possible'],
-                simtime,
-                external_conditions
-            )
-        else:
-            electric_battery = None
         energy_supplies[name] = EnergySupply(
             data['fuel'],
             simtime,
-            None,  # Tariff Data Filename is not needed here
-            data['tariff'],
-            data['threshold_charges'],
-            data['threshold_prices'],
-            electric_battery,
-            data.get('priority'),
-            data['is_export_capable']
         )
         # TODO Consider replacing fuel type string with fuel type object
 
