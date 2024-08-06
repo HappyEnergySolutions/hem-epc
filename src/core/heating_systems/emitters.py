@@ -49,10 +49,13 @@ class Emitters:
 
         Arguments:
         thermal_mass -- thermal mass of emitters, in kWh / K
-        c -- constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)
-        n -- exponent from characteristic equation of emitters (e.g. derived from BS EN 442 tests)
+        emitters -- list of each emiiter characteristics, i.e.
+                        c -- constant from characteristic equation of emitters
+                            (e.g. derived from BS EN 442 tests)
+                        n -- exponent from characteristic equation of emitters
+                            (e.g. derived from BS EN 442 tests)
+                        frac_convective -- convective fraction for heating
         temp_diff_emit_dsgn -- design temperature difference across the emitters, in deg C or K
-        frac_convective -- convective fraction for heating
         heat_source -- reference to an object representing the system (e.g.
                        boiler or heat pump) providing heat to the emitters
         zone -- reference to the Zone object representing the zone in which the
