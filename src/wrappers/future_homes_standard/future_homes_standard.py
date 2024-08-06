@@ -23,7 +23,7 @@ from wrappers.future_homes_standard.FHS_appliance import FHS_appliance
 from core.units import W_per_kW, days_per_year
 
 this_directory = os.path.dirname(os.path.relpath(__file__))
-FHSEMISFACTORS =  os.path.join(this_directory, "FHS_emisPEfactors_15-05-2024.csv")
+FHSEMISFACTORS =  os.path.join(this_directory, "FHS_emisPEfactors_05-08-2024.csv")
 FHSEMISFACTORS_ELEC =  os.path.join(this_directory, "DEMO_variable_grid_model.csv")
 emis_factor_name = 'Emissions Factor kgCO2e/kWh'
 emis_oos_factor_name = 'Emissions Factor kgCO2e/kWh including out-of-scope emissions'
