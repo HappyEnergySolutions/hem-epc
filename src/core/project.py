@@ -727,9 +727,7 @@ class Project:
             self.__controls,
         )
         self.__mech_vents = self.__ventilation.mech_vents()
-
-        self.__space_heating_ductwork_dict = {}
-        self.__space_heating_ductwork_dict = None
+        self.__space_heating_ductworks = self.__ventilation.space_heating_ductworks()
 
         if 'required_vent' in proj_dict['Control']:
             req_vent_dict = proj_dict['Control']['required_vent']
@@ -1719,11 +1717,11 @@ class Project:
 
     def __calc_internal_gains_ductwork(self):
         """ Calculate the losses/gains in the MVHR ductwork """
-        if self.__space_heating_ductwork_dict is None:
+        if self.__space_heating_ductworks is None:
             return 0.0
 
         internal_gains_ductwork_watts = 0.0
-        for mvhr_ductwork in self.__space_heating_ductwork_dict.values():
+        for mvhr_ductwork in self.__space_heating_ductworks:
             # assume MVHR unit is running 100% of the time
             for duct in mvhr_ductwork:
                 if duct.get_duct_type() in (DuctType.INTAKE, DuctType.EXHAUST):

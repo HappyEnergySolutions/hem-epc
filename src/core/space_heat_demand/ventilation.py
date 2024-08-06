@@ -1122,6 +1122,7 @@ class InfiltrationVentilation:
             combustion_appliances,
             ATDs,
             mech_vents,
+            space_heating_ductworks,
             detailed_output_heating_cooling,
             altitude,
             total_volume,
@@ -1140,6 +1141,7 @@ class InfiltrationVentilation:
             leaks -- required inputs for leaks
             ATDs -- list of air terminal devices
             mech_vents -- list of mech vents
+            space_heating_ductworks -- list of ductworks
             altitude -- altitude of dwelling above sea level (m)
             total_volume -- total zone volume
         """
@@ -1154,7 +1156,8 @@ class InfiltrationVentilation:
         self.__leaks = []
         self.__combustion_appliances = []
         self.__ATDs = []
-        self.__mech_vents = []
+        self.__mech_vents = mech_vents
+        self.__space_heating_ductworks = space_heating_ductworks
         for window in windows.values():
             self.__windows.append(window)
         for vent in vents.values():
@@ -1164,8 +1167,6 @@ class InfiltrationVentilation:
             self.__combustion_appliances.append(combustion_appliance)
         for ATD in ATDs.values():
             self.__ATDs.append(ATD)
-        for mech_vent in mech_vents.values():
-            self.__mech_vents.append(mech_vent)
         self.__detailed_output_heating_cooling = detailed_output_heating_cooling
         self.__ventilation_detailed_results = []
         self.__p_a_alt = adjust_air_density_for_altitude(altitude)
@@ -1188,6 +1189,10 @@ class InfiltrationVentilation:
     def mech_vents(self):
         """Return the list of mechanical ventilations."""
         return self.__mech_vents
+
+    def space_heating_ductworks(self):
+        """Return the list of ductworks."""
+        return self.__space_heating_ductworks
 
     def calculate_total_volume_air_flow_rate_in(self, qm_in, external_air_density):
         """Calculate total volume air flow rate entering ventilation zone 
@@ -1699,8 +1704,8 @@ def create_infiltration_ventilation(
                 sys.exit("Mechanical ventilation type not recognised")
 
             # TODO not all dwellings have mech vents - update to make mech vents optional
+            space_heating_ductwork_dict = {}
             if mech_vents_data['vent_type'] == "MVHR":
-                space_heating_ductwork_dict = {}
                 if mech_vents_name not in space_heating_ductwork_dict:
                     space_heating_ductwork_dict[mech_vents_name] = []
                 for ductwork_data in mech_vents_data["ductwork"]:
@@ -1741,7 +1746,8 @@ def create_infiltration_ventilation(
         leaks_dict,
         combustion_appliances_dict,
         atds_dict,
-        mech_vents_dict,
+        mech_vents_dict.values(),
+        space_heating_ductwork_dict.values(),
         detailed_output_heating_cooling,
         infiltration_ventilation_dict['altitude'],
         total_volume,
