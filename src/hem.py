@@ -123,14 +123,15 @@ def run_project(
         shutil.copy2(inp_filename, results_folder)
         return # Skip actual calculation if preproc only option has been selected
 
-    project = Project(project_dict, heat_balance, detailed_output_heating_cooling, use_fast_solver, tariff_data_filename)
-
     # Create a deep copy as init_resistance_or_uvalue() will add u_value & r_c
     # which will raise warning when called second time
     project_dict_copy = deepcopy(project_dict)
-    heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = calc_HTC_HLP(project_dict_copy)
+
+    project = Project(project_dict, heat_balance, detailed_output_heating_cooling, use_fast_solver, tariff_data_filename)
 
     # Calculate static parameters and output
+    heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = calc_HTC_HLP(project_dict_copy)
+
     heat_capacity_param = project.calc_HCP()
     heat_loss_form_factor = project.calc_HLFF()
     write_static_output_file(
