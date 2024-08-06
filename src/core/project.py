@@ -8,6 +8,7 @@ initialises the relevant objects in the core model.
 # Standard library imports
 import sys
 from math import ceil, floor
+from collections import OrderedDict
 
 # Local imports
 import core.units as units
@@ -872,7 +873,7 @@ class Project:
                 total_energy_supply.append(energy_data / self.__total_floor_area)
             return total_energy_supply
         
-        self.__internal_gains = {}
+        self.__internal_gains = OrderedDict()
         if 'InternalGains' in proj_dict:
             for name, data in proj_dict['InternalGains'].items():
                 self.__internal_gains[name] = InternalGains(
@@ -890,7 +891,7 @@ class Project:
             proj_dict["Control"]["loadshifting"]["heatcooldemand24hr"])
         # Add internal gains from applicances to the internal gains dictionary and
         # create an energy supply connection for appliances
-        for name, data in proj_dict['ApplianceGains'].items():
+        for name, data in sorted(proj_dict['ApplianceGains'].items(), key=lambda d: d[1]["priority"], reverse=True):
             energy_supply = self.__energy_supplies[data['EnergySupply']]
             # TODO Need to handle error if EnergySupply name is invalid.
             energy_supply_conn = energy_supply.connection(name)
@@ -2756,6 +2757,8 @@ class Project:
             for diverter in self.__diverters:
                 diverter.timestep_end()
             if "SmartApplianceControl" in self.__controls.keys():
+                #send water heating, space heating and cooling demand to smart control
+                #TODO - instead connect to energy supplies and apply relevant PE factors
                 space_heat_demand_total = sum(space_heat_demand_zone.values())
                 space_cool_demand_total = sum(space_cool_demand_zone.values())
                 
