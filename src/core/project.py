@@ -384,7 +384,6 @@ def calc_HTC_HLP(proj_dict: dict):
             R_w_arg=0,
             initial_p_z_ref_guess=0,
             reporting_flag='min',
-            volume=proj_dict_zone['volume'],
         )
 
         total_vent_heat_loss = calc_vent_heat_transfer_coeff(proj_dict_zone['volume'], air_changes_per_hour)

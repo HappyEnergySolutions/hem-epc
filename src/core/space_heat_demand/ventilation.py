@@ -14,15 +14,12 @@ import warnings
 import numpy as np
 
 # Local imports
-from core.units import seconds_per_hour, Celcius2Kelvin, litres_per_cubic_metre, \
-    W_per_kW, mm_per_m
+from core.units import seconds_per_hour, Celcius2Kelvin, litres_per_cubic_metre, W_per_kW, mm_per_m
 from core.simulation_time import SimulationTime
-from core.external_conditions import ExternalConditions
 from core.material_properties import AIR
-from cmath import pi
 
 # Local imports
-from core.ductwork import Ductwork, DuctType
+from core.ductwork import Ductwork
 
 # Define constants
 p_a_ref = AIR.density_kg_per_m3()
@@ -1516,7 +1513,7 @@ class InfiltrationVentilation:
         return self.__ventilation_detailed_results
 
     def calc_air_changes_per_hour(self, wind_speed, wind_direction, temp_int_air, temp_ext_air, R_w_arg,
-                                    initial_p_z_ref_guess, reporting_flag, volume):
+                                    initial_p_z_ref_guess, reporting_flag):
 
         internal_reference_pressure = self.calculate_internal_reference_pressure(
             initial_p_z_ref_guess,
@@ -1537,7 +1534,7 @@ class InfiltrationVentilation:
                                                 reporting_flag,
                                                 report_effective_flow_rate = True,
                                                 )
-        air_changes_per_hour = incoming_air_flow / volume
+        air_changes_per_hour = incoming_air_flow / self.total_volume
         return air_changes_per_hour
 
 def create_infiltration_ventilation(

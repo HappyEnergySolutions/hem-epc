@@ -10,7 +10,7 @@ based on BS EN ISO 52010-1:2017.
 
 # Standard library imports
 import sys
-from math import cos, sin, tan, pi, asin, acos, radians, degrees, exp, sqrt, floor
+from math import cos, sin, tan, pi, asin, acos, radians, degrees, exp, sqrt, floor, atan2
 from itertools import product
 from copy import deepcopy
 
@@ -350,8 +350,16 @@ class ExternalConditions:
 
     def wind_direction_annual(self) -> float:
         """ Return the average wind direction for the whole year """
-        assert len(self.__wind_directions) == 8760  # Only works if data for whole year has been provided
-        return np.average(self.__wind_directions)
+        assert len(self.__wind_speeds) == len(self.__wind_directions) == 8760  # Only works if data for whole year has been provided
+        x_total = y_total = 0
+        for wind_speed, wind_direction in zip(self.__wind_speeds,self.__wind_directions):
+            x_total += wind_speed * cos(radians(wind_direction))
+            y_total += wind_speed * sin(radians(wind_direction))
+        # Take average of x and y for each timestep and then convert back to angle:
+        x_average = x_total/len(self.__wind_directions)
+        y_average = y_total/len(self.__wind_directions)
+        wind_direction_average = degrees(atan2(y_average, x_average))
+        return wind_direction_average % 360
 
     def diffuse_horizontal_radiation(self):
         """ Return the diffuse_horizontal_radiation for the current timestep """
