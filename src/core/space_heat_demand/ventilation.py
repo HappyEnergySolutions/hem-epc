@@ -17,6 +17,7 @@ import numpy as np
 from core.units import seconds_per_hour, Celcius2Kelvin, litres_per_cubic_metre, W_per_kW, mm_per_m
 from core.simulation_time import SimulationTime
 from core.material_properties import AIR
+from core.space_heat_demand.building_element import BuildingElement, HeatFlowDirection
 
 # Local imports
 from core.ductwork import Ductwork
@@ -1539,16 +1540,80 @@ class InfiltrationVentilation:
 
 def create_infiltration_ventilation(
         infiltration_ventilation_dict: dict,
+        zones_dict: dict,
         simtime: SimulationTime,    
-        average_pitch,
-        windows_dict,
-        surface_area_facades,
-        surface_area_roof,
-        detailed_output_heating_cooling,
-        total_volume,
+        detailed_output_heating_cooling: bool,
         energy_supplies,
         controls,
 ):
+    windows_dict = {}
+    for zone in zones_dict.values():
+        for building_element_name, building_element in zone['BuildingElement'].items():
+            if building_element['type'] == 'BuildingElementTransparent':
+                # Check control for window open exists
+                if building_element.get('Control_WindowOpenable') is None:
+                    on_off_ctrl_obj = None
+                else:
+                    on_off_ctrl_obj = controls[building_element['Control_WindowOpenable']]
+                windows_dict[building_element_name] = Window(
+                    building_element['free_area_height'],
+                    building_element['mid_height'],
+                    building_element['max_window_open_area'],
+                    building_element['window_part_list'],
+                    building_element['orientation360'],
+                    building_element['pitch'],
+                    infiltration_ventilation_dict['altitude'],
+                    on_off_ctrl_obj,
+                )
+
+    pitches = []
+    areas = []
+    for zone in zones_dict.values():
+        for building_element_name, building_element in zone['BuildingElement'].items():
+            if building_element['type'] == 'BuildingElementOpaque':
+                if BuildingElement.pitch_class(building_element['pitch']) == \
+                        HeatFlowDirection.UPWARDS:
+                    pitches.append(building_element['pitch'])
+                    areas.append(building_element['area'])
+    # Work out the average pitch, weighted by area.
+    area_tot = sum(areas)
+    if len(pitches) > 0:
+        weighting = [x / area_tot for x in areas]
+        weighted_pitches = list(map(lambda x, y: x * y, weighting, pitches))
+        average_pitch = sum(weighted_pitches)
+    else:
+        # This case doesn't matter as if the area of roof = 0, the leakage coefficient = 0 anyway.
+        average_pitch = 0
+
+    surface_area_facades_list = []
+    surface_area_roof_list = []
+    for zone in zones_dict.values():
+        for building_element_name, building_element in zone['BuildingElement'].items():
+            # If wall
+            if BuildingElement.pitch_class(building_element['pitch']) == \
+                    HeatFlowDirection.HORIZONTAL:
+                if building_element['type'] == 'BuildingElementOpaque':
+                    surface_area_facades_list.append(building_element['area'])
+                elif building_element['type'] == 'BuildingElementTransparent':
+                    area = building_element['height'] * building_element['width']
+                    surface_area_facades_list.append(area)
+            # If roof:
+            if BuildingElement.pitch_class(building_element['pitch']) == \
+                    HeatFlowDirection.UPWARDS:
+                if building_element['type'] == 'BuildingElementOpaque':
+                    surface_area_roof_list.append(building_element['area'])
+                elif building_element['type'] == 'BuildingElementTransparent':
+                    area = building_element['height'] * building_element['width']
+                    surface_area_roof_list.append(area)
+
+    surface_area_facades = sum(surface_area_facades_list)
+    surface_area_roof = sum(surface_area_roof_list)
+
+    # Loop trough zones to sum up volume to avoid infiltration redundant input.
+    total_volume = 0
+    for zones, zone_data in zones_dict.items():
+        total_volume += zone_data['volume']
+
     vents_dict = {}
     for vent_name, vent_data in infiltration_ventilation_dict['Vents'].items():
         vents_dict[vent_name] = Vent(
