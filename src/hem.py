@@ -124,7 +124,7 @@ def run_project(
         return # Skip actual calculation if preproc only option has been selected
 
     project = Project(project_dict, heat_balance, detailed_output_heating_cooling, use_fast_solver, tariff_data_filename)
-    
+
     # Create a deep copy as init_resistance_or_uvalue() will add u_value & r_c
     # which will raise warning when called second time
     project_dict_copy = deepcopy(project_dict)
