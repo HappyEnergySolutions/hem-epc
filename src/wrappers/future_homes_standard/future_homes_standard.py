@@ -1318,20 +1318,14 @@ def appliance_kWhcycle_loadingfactor(project_dict, appliancename, appliancemap):
         kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_annum"]\
                     /project_dict["Appliances"][appliancename]["standard_use"]
     else:
-        kWhcycle = None
+        sys.exit(appliancename, "demand must be specified as one of 'kWh_per_cycle', 'kWh_per_100cycle' or 'kWh_per_annum'")
     
     if "Clothes" in appliancename:
         #additionally, laundry appliances have variable load size,
         #which affects the required number of uses to do all the occupants' laundry for the year
         loadingfactor = appliancemap[appliancename]["standard_load_kg"] / project_dict["Appliances"][appliancename]["kg_load"]
-        '''
-        Spin cycle from product information of washing machine:
-        Spin cycle: 800 to 1000 rpm: 70%
-        Spin cycle: 1000 to 1100 rpm: 60%
-        Spin cycle: 1400 to 1500 rpm: 50%
-        '''
         
-        #Spin-drying efficiency classes (Europe):
+        #EU Spin-drying efficiency classes and respective residual moisture contents
         spin_eff_class_to_res_moisture = {'A': 0.45,
         'B': 0.54,
         'C': 0.63,
@@ -1353,7 +1347,7 @@ def appliance_kWhcycle_loadingfactor(project_dict, appliancename, appliancemap):
                 #if spin drying efficiency of clothes washing is not provided assume
                 #60% residual moisture, so no correction
                 residual_moisture_adjustment = 1.
-            loadingfactor = loadingfactor * residual_moisture_adjustment
+            kWhcycle = kWhcycle * residual_moisture_adjustment
     else:
         loadingfactor = 1.0
     
