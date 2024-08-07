@@ -300,8 +300,8 @@ def write_static_output_file(
         writer.writerow(['Heat loss parameter', 'W / m2.K', heat_loss_param])
         writer.writerow(['Heat capacity parameter', 'kJ / m2.K', heat_capacity_param])
         writer.writerow(['Heat loss form factor', '', heat_loss_form_factor])
-        writer.writerow(['Internal air temperature', 'Celcius', temp_internal_air])
-        writer.writerow(['External air temperature', 'Celcius', temp_external_air])
+        writer.writerow(['Internal air temperature', 'Celsius', temp_internal_air])
+        writer.writerow(['External air temperature', 'Celsius', temp_external_air])
 
 def write_heat_balance_output_file(
         heat_balance_output_file,
