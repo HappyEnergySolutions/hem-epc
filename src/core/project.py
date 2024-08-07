@@ -1582,6 +1582,10 @@ class Project:
         HLFF = total_heat_loss_area / self.__total_floor_area
         return HLFF
 
+    def external_conditions(self):
+        """Return the external conditions object"""
+        return self.__external_conditions
+
     def temp_internal_air(self):
         # Initialise internal air temperature and total area of all zones
         internal_air_temperature = 0
