@@ -1574,7 +1574,7 @@ class Project:
         return HCP
 
     def calc_HLFF(self):
-        "Calculate the heat loss form factor, defined as exposed area / floor area"
+        """Calculate the heat loss form factor, defined as exposed area / floor area"""
 
         total_heat_loss_area = 0
         for z_name, zone in self.__zones.items():
@@ -1592,6 +1592,10 @@ class Project:
 
         internal_air_temperature /= self.__total_volume # average internal temperature
         return internal_air_temperature
+
+    def temp_external_air(self):
+        """Return the external air temperature"""
+        return self.__external_conditions.air_temp()
 
     def __pipework_losses_and_internal_gains_from_hw(
             self,

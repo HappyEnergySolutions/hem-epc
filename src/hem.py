@@ -140,6 +140,8 @@ def run_project(
         heat_loss_param,
         heat_capacity_param,
         heat_loss_form_factor,
+        project.temp_internal_air(),
+        project.temp_external_air()
         )
 
     # Run main simulation
@@ -287,6 +289,8 @@ def write_static_output_file(
         heat_loss_param,
         heat_capacity_param,
         heat_loss_form_factor,
+        temp_internal_air,
+        temp_external_air
         ):
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
@@ -295,7 +299,9 @@ def write_static_output_file(
         writer.writerow(['Heat transfer coefficient', 'W / K', heat_trans_coeff])
         writer.writerow(['Heat loss parameter', 'W / m2.K', heat_loss_param])
         writer.writerow(['Heat capacity parameter', 'kJ / m2.K', heat_capacity_param])
-        writer.writerow(['Heat loss form factor','',heat_loss_form_factor])
+        writer.writerow(['Heat loss form factor', '', heat_loss_form_factor])
+        writer.writerow(['Internal air temperature', 'oC', temp_internal_air])
+        writer.writerow(['External air temperature', 'oC', temp_external_air])
 
 def write_heat_balance_output_file(
         heat_balance_output_file,
