@@ -122,6 +122,8 @@ def apply_fhs_preprocessing(project_dict, is_FEE=False):
     if project_dict['InfiltrationVentilation'].get('MechanicalVentilation') is not None:
         create_MEV_pattern(project_dict)
 
+    project_dict["temp_internal_air_static_calcs"] = livingroom_setpoint_fhs
+
     return project_dict
 
 def load_emisPE_factors():
