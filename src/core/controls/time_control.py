@@ -39,16 +39,18 @@ class ToUChargeControl:
     """ An object to model a control that governs electrical charging of a heat storage device 
         that can respond to signals from the grid, for example when carbon intensity is low """
 
-    def __init__(self, schedule, simulation_time, start_day, time_series_step, charge_level):
+    def __init__(self, logic_type, schedule, simulation_time, start_day, time_series_step, charge_level):
         """ Construct a ToUChargeControl object
 
         Arguments:
+        logic_type       -- Logic type: Manual, Automatic, CELEC, HHRSH
         schedule         -- list of boolean values where true means "on" (one entry per hour)
         simulation_time  -- reference to SimulationTime object
         start_day        -- first day of the time series, day of the year, 0 to 365 (single value)
         time_series_step -- timestep of the time series data, in hours
         charge_level     -- Proportion of the charge targeted for each day
         """
+        self.__logic_type      = logic_type
         self.__schedule        = schedule
         self.__simulation_time = simulation_time
         self.__start_day = start_day

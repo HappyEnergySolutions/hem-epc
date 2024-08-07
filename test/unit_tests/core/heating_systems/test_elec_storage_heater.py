@@ -40,7 +40,7 @@ class TestElecStorageHeater(unittest.TestCase):
                                                 21.0, 21.0, 21.0, 21.0,
                                                 21.0, 21.0, 21.0, 21.0, 
                                                 15.0, 15.0, 15.0, 15.0], self.simtime, 0, 1)
-        self.charge_control   = ToUChargeControl([True, True, True, True, 
+        self.charge_control   = ToUChargeControl("Manual",[True, True, True, True, 
                                              True, True, True, True, 
                                              False, False, False, False,
                                              False, False, False, False, 

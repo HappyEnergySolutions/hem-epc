@@ -314,7 +314,8 @@ class TestHeatBattery(unittest.TestCase):
         self.sched      = expand_schedule(bool,
                                           {'main':[{'repeat': 1, 'value': False}]}, 
                                            "main", False)
-        self.ctrl       = ToUChargeControl( schedule=self.sched,
+        self.ctrl       = ToUChargeControl( "Manual",
+                                            schedule=self.sched,
                                             simulation_time=self.simtime,
                                             start_day= 0,
                                             time_series_step = 1,
@@ -403,6 +404,7 @@ class TestHeatBattery(unittest.TestCase):
         self.sched  = expand_schedule(bool, {'main':[{'repeat': 1, 'value': True}]}, 
                                       "main", False)
         self.ctrl   = ToUChargeControl(
+                                    "Manual",
                                     schedule=self.sched,
                                     simulation_time=self.simtime,
                                     start_day= 0,
@@ -432,7 +434,8 @@ class TestHeatBattery(unittest.TestCase):
         self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat":2},
                                                      {"value": True, "repeat": 1}]},
                                             "main", True)
-        self.ctrl   = ToUChargeControl( schedule=self.sched,
+        self.ctrl   = ToUChargeControl( "Manual",
+                                        schedule=self.sched,
                                         simulation_time=self.simtime,
                                         start_day= 0,
                                         time_series_step = 1,
@@ -466,7 +469,8 @@ class TestHeatBattery(unittest.TestCase):
         self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat": 1},
                                                       {"value": True, "repeat": 2}]},
                                              "main", True)
-        self.ctrl   = ToUChargeControl(schedule=self.sched,
+        self.ctrl   = ToUChargeControl("Manual",
+                                       schedule=self.sched,
                                        simulation_time=self.simtime,
                                        start_day= 0,
                                        time_series_step = 1,
@@ -524,7 +528,8 @@ class TestHeatBattery(unittest.TestCase):
         self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat": 1},
                                                       {"value": True, "repeat": 2}]},
                                              "main", True)
-        self.ctrl   = ToUChargeControl( schedule=self.sched,
+        self.ctrl   = ToUChargeControl( "Manual",
+                                        schedule=self.sched,
                                         simulation_time=self.simtime,
                                         start_day= 0,
                                         time_series_step = 1,
@@ -576,7 +581,8 @@ class TestHeatBattery(unittest.TestCase):
         self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat": 1},
                                                       {"value": True, "repeat": 1}]},
                                              "main", True)
-        self.ctrl   = ToUChargeControl( schedule=self.sched,
+        self.ctrl   = ToUChargeControl( "Manual",
+                                        schedule=self.sched,
                                         simulation_time=self.simtime,
                                         start_day= 0,
                                         time_series_step = 1,

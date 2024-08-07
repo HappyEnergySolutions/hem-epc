@@ -378,6 +378,12 @@ class Project:
             elif ctrl_type == 'ToUChargeControl':
                 sched = expand_schedule(bool, data['schedule'], "main", False)
 
+                # Checking the control logic from the json file and defaulting to manual when not
+                if 'logic_type' in data:
+                    logic_type = data['logic_type']
+                else:
+                    logic_type = "Manual"
+
                 # Simulating manual charge control
                 # Set charge_level to 1.0 (max) for each day of simulation (plus 1)
                 charge_level = [1.0] * ceil((self.__simtime.total_steps() * self.__simtime.timestep())/24 + 1)
@@ -392,6 +398,7 @@ class Project:
                         charge_level = [data['charge_level']] * ceil((self.__simtime.total_steps() * self.__simtime.timestep())/24 + 1)
 
                 ctrl = ToUChargeControl(
+                    logic_type,
                     schedule=sched,
                     simulation_time=self.__simtime,
                     start_day=data['start_day'],
