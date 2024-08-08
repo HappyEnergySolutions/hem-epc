@@ -14,7 +14,7 @@ test_setup()
 # Local imports
 from core.simulation_time import SimulationTime
 from core.controls.time_control import \
-    OnOffTimeControl, SetpointTimeControl, OnOffCostMinimisingTimeControl
+    OnOffTimeControl, SetpointTimeControl, OnOffCostMinimisingTimeControl, ToUChargeControl
 
 class Test_OnOffTimeControl(unittest.TestCase):
     """ Unit tests for OnOffTimeControl class """
@@ -191,3 +191,42 @@ class Test_SetpointTimeControl(unittest.TestCase):
                     results_advstart_minmax[t_idx],
                     "incorrect schedule returned for control with advanced start and min and max set",
                     )
+
+class Test_ToUChargeControl(unittest.TestCase):
+    """ Unit tests for ToUChargeControl class """
+
+    def setUp(self):
+        """ Create ToUChargeControl object to be tested """
+        self.simtime     = SimulationTime(0, 24, 1)
+        self.schedule    = [True, True, True, True, 
+                            True, True, True, True, 
+                            False, False, False, False,
+                            False, False, False, False, 
+                            True, True, True, True, 
+                            False, False, False, False]
+        self.charge_control   = ToUChargeControl("Automatic",
+                                                 self.schedule, 
+                                                 self.simtime, 
+                                                 0, 
+                                                 1, 
+                                                 [ 1.0, 0.8 ],
+                                                 15.5, 
+                                                 None)
+        
+    def test_is_on(self):
+        """ Test that ToUChargeControl object returns correct schedule"""
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(
+                    self.charge_control.is_on(),
+                    self.schedule[t_idx],
+                    "incorrect schedule returned",
+                    )
+
+    def test_temp_charge_cut_corr(self):
+        ''' Check correction of nominal/json temp_charge_cut with monthly table.
+            This function will most likely be superseded when the Electric Storage methodology 
+            is upgraded to consider more realistic manufacturers' controls and corresponding
+            unit_test will be deprecated.  '''
+    
+        self.assertAlmostEqual(self.charge_control.temp_charge_cut_corr(),15.5)

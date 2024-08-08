@@ -152,15 +152,7 @@ class TestElecStorageHeater(unittest.TestCase):
                                             power = 100.0,
                                             timestep = 1),
                                  0.2)
-    """ Move test to time_control
-    def test_temp_charge_cut_corr(self):
-        ''' Check correction of nominal/json temp_charge_cut with monthly table.
-            This function will most likely be superseded when the Electric Storage methodology 
-            is upgraded to consider more realistic manufacturers' controls and corresponding
-            unit_test will be deprecated.  '''
-    
-        self.assertAlmostEqual(self.elecstorageheater._ElecStorageHeater__temp_charge_cut_corr(),14.3)
-    """
+                
     def test_electric_charge(self):                
         '''  Check calculated power required for unit with internal air temp > coreccted temp_charge_cut'''
     

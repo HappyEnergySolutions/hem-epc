@@ -120,21 +120,10 @@
 			"time_series_step": 1,
 			"logic_type": "Automatic",
 			"charge_level": [ 1.0, 0.8 ],
-			"temp_charge_cut": 13.0,
+			"temp_charge_cut": 15.5,
 			"temp_charge_cut_delta": {
 			    "main": [
-			        {"value": -1.2, "repeat": 744},
-			        {"value": -0.6, "repeat": 672},
-			        {"value": 0.0, "repeat": 744},
-			        {"value": 0.6, "repeat": 720},
-			        {"value": 1.2, "repeat": 744},
-			        {"value": 1.2, "repeat": 720},
-			        {"value": 1.2, "repeat": 744},
-			        {"value": 1.2, "repeat": 744},
-			        {"value": 0.6, "repeat": 720},
-			        {"value": 0.0, "repeat": 744},
-			        {"value": -0.6, "repeat": 720},
-			        {"value": -1.2, "repeat": 744}
+			        {"value": -1.2, "repeat": 24}
 			    ]
 			},
 			"schedule": {
