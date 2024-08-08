@@ -174,7 +174,7 @@ class HeatNetworkServiceSpace(HeatNetworkService):
         self.__service_name = service_name
         self.__control = control
 
-    def demand_energy(self, energy_demand, temp_flow, temp_return):
+    def demand_energy(self, energy_demand, temp_flow, temp_return, update_heat_source_state=True):
         """ Demand energy (in kWh) from the heat network """
         if not self.is_on():
             return 0.0
@@ -182,6 +182,7 @@ class HeatNetworkServiceSpace(HeatNetworkService):
         return self._heat_network._HeatNetwork__demand_energy(
             self.__service_name,
             energy_demand,
+            update_heat_source_state,
             )
 
     def energy_output_max(self, temp_output, temp_return_feed):
@@ -316,18 +317,21 @@ class HeatNetwork:
             self,
             service_name,
             energy_output_required,
+            update_heat_source_state=True,
             ):
         """ Calculate energy required by heat network to satisfy demand for the service indicated."""
         energy_output_max = self.__energy_output_max(None)
         if energy_output_max == 0.0:
             return 0.0
         energy_output_provided = max(0.0, min(energy_output_required, energy_output_max))
-        self.__energy_supply_connections[service_name].demand_energy(energy_output_provided)
+        if update_heat_source_state == True:
+            self.__energy_supply_connections[service_name].demand_energy(energy_output_provided)
 
         time_available \
             = self.__simulation_time.timestep() - self.__total_time_running_current_timestep
-        self.__total_time_running_current_timestep \
-            += (energy_output_provided / energy_output_max) * time_available
+        if update_heat_source_state == True:
+            self.__total_time_running_current_timestep \
+                += (energy_output_provided / energy_output_max) * time_available
 
         return energy_output_provided
 
