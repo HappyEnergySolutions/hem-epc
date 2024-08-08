@@ -1,4 +1,5 @@
 {
+    "temp_internal_air_static_calcs": 20.0,
 	"PartGcompliance":true,
 	"PartO_active_cooling_required":true,
 	"GroundFloorArea" : 50,

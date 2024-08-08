@@ -7,11 +7,9 @@ for the Future Homes Standard.
 
 import math
 import sys
-import os
 import numpy as np
 from copy import deepcopy
 from core.project import calc_HTC_HLP
-from core.external_conditions import ExternalConditions
 from core.simulation_time import SimulationTime
 from core.space_heat_demand.building_element import BuildingElement, HeatFlowDirection
 from core.water_heat_demand.dhw_demand import DHWDemand
@@ -1090,7 +1088,7 @@ def calc_design_capacity(project_dict):
     # which will raise warning when called second time
     project_dict_copy = deepcopy(project_dict)
     # Calculate heat transfer coefficients and heat loss parameters
-    heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = calc_HTC_HLP(project_dict_copy['Zone'])
+    heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = calc_HTC_HLP(project_dict_copy)
 
     # Calculate design capacity   
     min_air_temp = min(project_dict['ExternalConditions']['air_temperatures'])
