@@ -161,9 +161,9 @@
 			"n": 1.2,
 			"temp_diff_emit_dsgn": 10.0,
 			"variable_flow": true,
-			"design_flow_rate": 0.2,
-			"min_flow_rate": 0.1,
-			"max_flow_rate": 0.5,
+			"design_flow_rate": 12,
+			"min_flow_rate": 3,
+			"max_flow_rate": 18,
 			"frac_convective": 0.4,
 			"HeatSource": {
 				"name": "HeatNetwork"

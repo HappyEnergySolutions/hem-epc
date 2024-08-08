@@ -86,9 +86,9 @@ class Emitters:
         self.__n = n
         self.__temp_diff_emit_dsgn = temp_diff_emit_dsgn
         self.__variable_flow = variable_flow
-        self.__design_flow_rate = design_flow_rate
-        self.__min_flow_rate = min_flow_rate
-        self.__max_flow_rate = max_flow_rate
+        self.__design_flow_rate = design_flow_rate/60  # l/min in input file, here converted to l/s
+        self.__min_flow_rate = min_flow_rate/60  # l/min in input file, here converted to l/s
+        self.__max_flow_rate = max_flow_rate/60  # l/min in input file, here converted to l/s
         self.__frac_convective = frac_convective
         self.__heat_source = heat_source
         self.__zone = zone
