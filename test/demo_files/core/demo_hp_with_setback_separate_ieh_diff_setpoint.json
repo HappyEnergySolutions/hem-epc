@@ -406,6 +406,10 @@
 			"c": 0.08,
 			"n": 1.2,
 			"temp_diff_emit_dsgn": 10.0,
+			"variable_flow": true,
+			"design_flow_rate": 12,
+			"min_flow_rate": 3,
+			"max_flow_rate": 18,
 			"frac_convective": 0.4,
 			"HeatSource": {
 				"name": "hp1",
@@ -426,6 +430,10 @@
 			"c": 0.08,
 			"n": 1.2,
 			"temp_diff_emit_dsgn": 10.0,
+			"variable_flow": true,
+			"design_flow_rate": 12,
+			"min_flow_rate": 3,
+			"max_flow_rate": 18,
 			"frac_convective": 0.4,
 			"HeatSource": {
 				"name": "hp2",
