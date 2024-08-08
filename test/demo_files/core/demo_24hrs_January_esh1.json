@@ -118,8 +118,25 @@
 			"type": "ToUChargeControl",
 			"start_day": 0,
 			"time_series_step": 1,
-			"logic_type": "Manual",
+			"logic_type": "Automatic",
 			"charge_level": [ 1.0, 0.8 ],
+			"temp_charge_cut": 13.0,
+			"temp_charge_cut_delta": {
+			    "main": [
+			        {"value": -1.2, "repeat": 744},
+			        {"value": -0.6, "repeat": 672},
+			        {"value": 0.0, "repeat": 744},
+			        {"value": 0.6, "repeat": 720},
+			        {"value": 1.2, "repeat": 744},
+			        {"value": 1.2, "repeat": 720},
+			        {"value": 1.2, "repeat": 744},
+			        {"value": 1.2, "repeat": 744},
+			        {"value": 0.6, "repeat": 720},
+			        {"value": 0.0, "repeat": 744},
+			        {"value": -0.6, "repeat": 720},
+			        {"value": -1.2, "repeat": 744}
+			    ]
+			},
 			"schedule": {
 				"main": [{"value": true, "repeat": 7}, {"value": false, "repeat": 5}, {"value": false, "repeat": 8}, {"value": false, "repeat": 4}]
 			}
@@ -227,7 +244,6 @@
 	"SpaceHeatSystem": {
 		"main": {
 			"type": "ElecStorageHeater",
-			"temp_charge_cut": 13.0,
 			"rated_power": 3.7,
 			"rated_power_instant": 1.5,
 			"air_flow_type": "fan-assisted",
@@ -278,20 +294,6 @@
 				[463.39, 2.53],
 				[584.73, 2.53],
 				[713.24, 0.03]
-			],
-			"temp_charge_cut_delta": [
-				-1.2,
-				-0.6,
-				0.0,
-				0.6,
-				1.2,
-				1.2,
-				1.2,
-				1.2,
-				0.6,
-				0.0,
-				-0.6,
-				-1.2
 			]
 		}
 	},

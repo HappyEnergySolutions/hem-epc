@@ -377,6 +377,10 @@ class Project:
                 )
             elif ctrl_type == 'ToUChargeControl':
                 sched = expand_schedule(bool, data['schedule'], "main", False)
+                if 'temp_charge_cut_delta' in data:
+                    temp_charge_cut_delta = expand_schedule(float, data['temp_charge_cut_delta'], "main", False)
+                else:
+                    temp_charge_cut_delta = None
 
                 # Checking the control logic from the json file and defaulting to manual when not
                 if 'logic_type' in data:
@@ -403,7 +407,9 @@ class Project:
                     simulation_time=self.__simtime,
                     start_day=data['start_day'],
                     time_series_step=data['time_series_step'],
-                    charge_level=charge_level
+                    charge_level=charge_level,
+                    temp_charge_cut=data.get('temp_charge_cut'),
+                    temp_charge_cut_delta=temp_charge_cut_delta
                 )
             elif ctrl_type == 'OnOffCostMinimisingTimeControl':
                 sched = expand_schedule(float, data['schedule'], "main", False)
@@ -1518,7 +1524,6 @@ class Project:
                     data['thermal_mass'],
                     data['frac_convective'],
                     data['U_ins'],
-                    data['temp_charge_cut'],
                     data['mass_core'],
                     data['c_pcore'],
                     data['temp_core_target'],
@@ -1534,8 +1539,7 @@ class Project:
                     ctrl,
                     charge_control,
                     data['labs_tests_400_no_fan'],
-                    data['labs_tests_400_fan'],
-                    data['temp_charge_cut_delta']
+                    data['labs_tests_400_fan']
                 )
             elif space_heater_type == 'WetDistribution':
                 energy_supply_conn_name = data['HeatSource']['name'] + '_space_heating: ' + name

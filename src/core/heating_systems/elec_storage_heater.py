@@ -48,7 +48,6 @@ class ElecStorageHeater:
         thermal_mass: float,
         frac_convective: float,
         U_ins: float,
-        temp_charge_cut: float,
         mass_core: float,
         c_pcore: float,
         temp_core_target: float,
@@ -64,8 +63,7 @@ class ElecStorageHeater:
         control: SetpointTimeControl,
         charge_control: ToUChargeControl,
         labs_tests_400_no_fan : float,
-        labs_tests_400_fan : float,
-        temp_charge_cut_delta : float        
+        labs_tests_400_fan : float
     ):
         """Construct an ElecStorageHeater object
 
@@ -79,7 +77,6 @@ class ElecStorageHeater:
         thermal_mass         -- thermal mass of emitters, in kWh / K
         frac_convective      -- convective fraction for heating (TODO: Check if necessary)
         U_ins                -- U-value insulation between core and case [W/m^2/K]
-        temp_charge_cut      -- Room temperature at which, if sensed during a charging hour, the heater won't charge
         mass_core            -- kg mass core material [kg]
         c_pcore              -- thermal capacity of core material [J/kg/K]
         temp_core_target     -- target temperature for the core material on charging mode
@@ -95,6 +92,8 @@ class ElecStorageHeater:
         energy_supply_conn   -- reference to EnergySupplyConnection object
         simulation_time      -- reference to SimulationTime object
         control              -- reference to a control object which must implement is_on() and setpnt() funcs
+        charge_control       -- reference to a ToUChargeControl object which must implement different logic types
+                                for charging the Electric Storage Heaters. 
         labs_tests_400_no_fan -- Contains 1. the temperature difference (deltaT) between the storage heater's core material 
                                 and the room air (with units K)  
                                 2.the heat loss parameter (with units W/K).
@@ -103,9 +102,6 @@ class ElecStorageHeater:
                                 and the room air (with units K)  
                                 2. the heat loss parameter (with units W/K).
                                 Air flow through the unit is fan assisted
-        temp_charge_cut_delta -- array with 12 monthly values for a temperature adjustment which is applied 
-                                 to the nominal internal air temperature above which the unit stops 
-                                 charging it's core with heat.                                         
         """
 
         self.__pwr_in: float = (rated_power * units.W_per_kW)
@@ -115,7 +111,6 @@ class ElecStorageHeater:
         self.__thermal_mass: float = thermal_mass
         self.__frac_convective: float = frac_convective
         self.__Uins: float = U_ins
-        self.__temp_charge_cut: float = temp_charge_cut
         self.__n_units: int = n_units
         self.__zone: Zone = zone
         self.__energy_supply_conn: EnergySupplyConnection = energy_supply_conn
@@ -167,7 +162,6 @@ class ElecStorageHeater:
         # and the fraction of air flow relating to the nominal as defined above on the second column
         self.labs_tests_400_no_fan = labs_tests_400_no_fan
         self.labs_tests_400_fan = labs_tests_400_fan
-        self.temp_charge_cut_delta = temp_charge_cut_delta
 
         # This represents the temperature difference between the core and the room on the first column
         # and the fraction of air flow relating to the nominal as defined above on the second column
@@ -206,19 +200,6 @@ class ElecStorageHeater:
         """
         return power / units.W_per_kW * timestep * self.__n_units
     
-    def __temp_charge_cut_corr(self) -> float:
-        """
-        Correct nominal/json temp_charge_cut with monthly table 
-        Arguments
-
-        returns -- temp_charge_cut (corrected)
-        """
-        temp_charge_cut_delta = self.temp_charge_cut_delta
-        current_month = self.__simtime.current_month()
-        temp_charge_cut = self.__temp_charge_cut + temp_charge_cut_delta[current_month]
-
-        return temp_charge_cut
-
     def __electric_charge(self, time: float, t_core: float) -> float:
         """
         Calculates power required for unit
@@ -228,21 +209,86 @@ class ElecStorageHeater:
 
         returns -- Power required in watts
         """
-
-        if self.temp_air >= self.__temp_charge_cut_corr():
-            return 0.0
+        # Initialising variables
+        pwr_required = 0.0
         
-        target_charge: float = self.__charge_control.target_charge()
-        if self.__charge_control.is_on() and t_core <= self.__t_core_target * target_charge:
-            pwr_required: float = (self.__t_core_target * target_charge - t_core) \
-                                  * self.__mass * self.__c_pcore / self.__simtime.timestep()
-            if pwr_required > self.__pwr_in:
-                return self.__pwr_in
-            else:
-                return pwr_required
-        else:
-            return 0.0
+        if self.__charge_control.logic_type() == "Manual":
+            # Implements the "Manual" control logic for ESH
+            # "Manual" control won't stop charging in the event of high room temperature unless
+            # the charge control logic below delivers a 0.0 power
+            # if self.temp_air >= self.__temp_charge_cut_corr():
+            #     return 0.0
+            # does not apply to "Manual" control.
+            target_charge: float = self.__charge_control.target_charge()
+            if self.__charge_control.is_on() and t_core <= self.__t_core_target * target_charge:
+                pwr_required: float = (self.__t_core_target * target_charge - t_core) \
+                                      * self.__mass * self.__c_pcore / self.__simtime.timestep()
+                
+            
+        elif self.__charge_control.logic_type() == "Automatic":
+            # Implements the "Automatic" control logic for ESH
+            # First there is a check on the temp charge cut applicable to Automatic control
+            # Automatic charge control can be achieved using internal thermostat(s) to
+            # control the extent of charging of the heaters. 
+            # Initial Automatic logic based on a cut off charging when room temperature 
+            # exceeds a cut off threshold defined in the charge_control.  
+            if self.temp_air >= self.__charge_control.temp_charge_cut_corr():
+                pass
+            else: 
+                # Availability of electricity to the heaters may be controlled by the electricity 
+                # supplier on the basis of daily weather predictions (see 24-hour tariff, 12.4.3); 
+                # this should be treated as automatic charge control.
+                # This is currently included by the schedule parameter in ToU object
+                
+                # TODO: Check and implement if external temperature sensors are also used for Automatic controls.
+            
+                target_charge: float = self.__charge_control.target_charge()
+                if self.__charge_control.is_on() and t_core <= self.__t_core_target * target_charge:
+                    pwr_required: float = (self.__t_core_target * target_charge - t_core) \
+                                          * self.__mass * self.__c_pcore / self.__simtime.timestep()
+            
+        elif self.__charge_control.logic_type() == "CELECT":
+            # Implements the "CELECT" control logic for ESH
+            # First there is a check on the temp charge cut applicable to CELECT control similar to Automatic
+            if self.temp_air >= self.__charge_control.temp_charge_cut_corr():
+                pass
+            else: 
+                # A CELECT-type controller has electronic sensors throughout the dwelling linked 
+                # to a central control device. It monitors the individual room sensors and optimises 
+                # the charging of all the storage heaters individually (and may select direct acting 
+                # heaters in preference to storage heaters).
+            
+                target_charge: float = self.__charge_control.target_charge()
+                if self.__charge_control.is_on() and t_core <= self.__t_core_target * target_charge:
+                    pwr_required: float = (self.__t_core_target * target_charge - t_core) \
+                                          * self.__mass * self.__c_pcore / self.__simtime.timestep()
+                        
+        elif self.__charge_control.logic_type() == "HHRSH":
+            # Implements the "HHRSH" control logic for ESH
+            # First there is a check on the temp charge cut applicable to HHRSH control similar to Automatic
+            if self.temp_air >= self.__charge_control.temp_charge_cut_corr():
+                pass
+            else: 
+                # A ‘high heat retention storage heater’ is one with heat retention not less 
+                # than 45% measured according to BS EN 60531. It incorporates a timer, electronic 
+                # room thermostat and fan to control the heat output. It is also able to estimate 
+                # the next day’s heating demand based on external temperature, room temperature 
+                # settings and heat demand periods. 
 
+            
+                target_charge: float = self.__charge_control.target_charge()
+                if self.__charge_control.is_on() and t_core <= self.__t_core_target * target_charge:
+                    pwr_required: float = (self.__t_core_target * target_charge - t_core) \
+                                          * self.__mass * self.__c_pcore / self.__simtime.timestep()
+                        
+        else:
+            sys.exit("Invalid logic type for ToU control assigned to ElectricStorageHeater.")
+
+        pwr_required = min(pwr_required, self.__pwr_in)            
+        #print(pwr_required)
+        
+        return pwr_required  
+      
     def __lab_test_ha(self, t_core_rm_diff: float) -> float:
         # labs_test for electric storage heater
         x: list = [row[0] for row in self.labs_tests]

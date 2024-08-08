@@ -315,12 +315,13 @@ class TestHeatBattery(unittest.TestCase):
                                           {'main':[{'repeat': 1, 'value': False}]}, 
                                            "main", False)
         self.ctrl       = ToUChargeControl( "Manual",
-                                            schedule=self.sched,
-                                            simulation_time=self.simtime,
-                                            start_day= 0,
-                                            time_series_step = 1,
-                                            charge_level = 0.2
-                                            ) 
+                                            self.sched,
+                                            self.simtime,
+                                            0,
+                                            1,
+                                            0.2,
+                                            None,
+                                            None)
 
         self.energysupply       = EnergySupply("mains_gas", self.simtime)
         self.energysupplyconn = self.energysupply.connection("WaterHeating")
@@ -404,13 +405,14 @@ class TestHeatBattery(unittest.TestCase):
         self.sched  = expand_schedule(bool, {'main':[{'repeat': 1, 'value': True}]}, 
                                       "main", False)
         self.ctrl   = ToUChargeControl(
-                                    "Manual",
-                                    schedule=self.sched,
-                                    simulation_time=self.simtime,
-                                    start_day= 0,
-                                    time_series_step = 1,
-                                    charge_level = [0.2,0.2]
-                                    )
+                                        "Manual",
+                                        self.sched,
+                                        self.simtime,
+                                        0,
+                                        1,
+                                        [0.2, 0.2],
+                                        None,
+                                        None)
         self.heatbattery = HeatBattery(
                             self.heat_dict,
                             self.ctrl,
@@ -435,11 +437,13 @@ class TestHeatBattery(unittest.TestCase):
                                                      {"value": True, "repeat": 1}]},
                                             "main", True)
         self.ctrl   = ToUChargeControl( "Manual",
-                                        schedule=self.sched,
-                                        simulation_time=self.simtime,
-                                        start_day= 0,
-                                        time_series_step = 1,
-                                        charge_level = [0.2 ,1]
+                                        self.sched,
+                                        self.simtime,
+                                        0,
+                                        1,
+                                        [0.2 ,1],
+                                        None,
+                                        None
                                       ) 
 
         self.heatbattery = HeatBattery(
@@ -470,11 +474,13 @@ class TestHeatBattery(unittest.TestCase):
                                                       {"value": True, "repeat": 2}]},
                                              "main", True)
         self.ctrl   = ToUChargeControl("Manual",
-                                       schedule=self.sched,
-                                       simulation_time=self.simtime,
-                                       start_day= 0,
-                                       time_series_step = 1,
-                                       charge_level = [0.2, 0.3]
+                                       self.sched,
+                                       self.simtime,
+                                       0,
+                                       1,
+                                       [0.2, 0.3],
+                                       None,
+                                       None
                                        ) 
 
         self.heatbattery = HeatBattery(
@@ -529,11 +535,13 @@ class TestHeatBattery(unittest.TestCase):
                                                       {"value": True, "repeat": 2}]},
                                              "main", True)
         self.ctrl   = ToUChargeControl( "Manual",
-                                        schedule=self.sched,
-                                        simulation_time=self.simtime,
-                                        start_day= 0,
-                                        time_series_step = 1,
-                                        charge_level = [1.0, 1.5]
+                                        self.sched,
+                                        self.simtime,
+                                        0,
+                                        1,
+                                        [1.0, 1.5],
+                                        None,
+                                        None
                                         ) 
 
         self.heatbattery = HeatBattery(
@@ -582,11 +590,13 @@ class TestHeatBattery(unittest.TestCase):
                                                       {"value": True, "repeat": 1}]},
                                              "main", True)
         self.ctrl   = ToUChargeControl( "Manual",
-                                        schedule=self.sched,
-                                        simulation_time=self.simtime,
-                                        start_day= 0,
-                                        time_series_step = 1,
-                                        charge_level = [1.5, 1.6]
+                                        self.sched,
+                                        self.simtime,
+                                        0,
+                                        1,
+                                        [1.5, 1.6],
+                                        None,
+                                        None
                                         )                                            
         self.heatbattery = HeatBattery(
                             self.heat_dict,

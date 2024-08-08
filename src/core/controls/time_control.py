@@ -39,16 +39,29 @@ class ToUChargeControl:
     """ An object to model a control that governs electrical charging of a heat storage device 
         that can respond to signals from the grid, for example when carbon intensity is low """
 
-    def __init__(self, logic_type, schedule, simulation_time, start_day, time_series_step, charge_level):
+    def __init__(self, 
+                 logic_type, 
+                 schedule, 
+                 simulation_time, 
+                 start_day, 
+                 time_series_step, 
+                 charge_level,
+                 temp_charge_cut,
+                 temp_charge_cut_delta 
+                 ):
         """ Construct a ToUChargeControl object
 
         Arguments:
-        logic_type       -- Logic type: Manual, Automatic, CELEC, HHRSH
+        logic_type       -- Logic type: Manual, Automatic, CELECT, HHRSH
         schedule         -- list of boolean values where true means "on" (one entry per hour)
         simulation_time  -- reference to SimulationTime object
         start_day        -- first day of the time series, day of the year, 0 to 365 (single value)
-        time_series_step -- timestep of the time series data, in hours
+        time_series_step -- timestep of the time series data, in hours__get_heat_cool_systems_for_zone
         charge_level     -- Proportion of the charge targeted for each day
+        temp_charge_cut  -- Room temperature at which, if sensed during a charging hour, the control stops charging
+        temp_charge_cut_delta -- array with values for a temperature adjustment which is applied 
+                                 to the nominal internal air temperature above which the control stops 
+                                 charging the device with heat.                                         
         """
         self.__logic_type      = logic_type
         self.__schedule        = schedule
@@ -56,6 +69,30 @@ class ToUChargeControl:
         self.__start_day = start_day
         self.__time_series_step = time_series_step
         self.__charge_level = charge_level
+        self.__temp_charge_cut = temp_charge_cut
+        self.__temp_charge_cut_delta = temp_charge_cut_delta
+
+        # Check definition is complete for chosen control logic
+        if self.__logic_type == "Manual":
+            pass
+        elif self.__logic_type == "Automatic":
+            if self.__temp_charge_cut is None:
+                sys.exit("Automatic ToUChargeControl definition is missing input parameters.")
+                
+        elif self.__logic_type == "CELECT":
+            if self.__temp_charge_cut is None:
+                sys.exit("CELECT ToUChargeControl definition is missing input parameters.")
+                
+        elif self.__logic_type == "HHRSH":
+            if self.__temp_charge_cut is None:
+                sys.exit("HHRSH ToUChargeControl definition is missing input parameters.")
+                
+        else:
+            sys.exit("Invalid logic type for ToU control.")
+
+    def logic_type(self):
+        """ Return the logic type for this control """
+        return self.__logic_type
 
     def is_on(self):
         """ Return true if control will allow system to run """
@@ -66,6 +103,22 @@ class ToUChargeControl:
         return self.__charge_level[
             self.__simulation_time.time_series_idx_days(self.__start_day, self.__time_series_step)
         ]
+
+    def temp_charge_cut_corr(self):
+        """
+        Correct nominal/json temp_charge_cut with monthly table 
+        Arguments
+
+        returns -- temp_charge_cut (corrected)
+        """
+        if self.__temp_charge_cut_delta is not None:
+            temp_charge_cut_delta = self.__temp_charge_cut_delta[self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)]
+        else:
+            temp_charge_cut_delta = 0.0
+            
+        temp_charge_cut = self.__temp_charge_cut + temp_charge_cut_delta
+
+        return temp_charge_cut
 
 
 class OnOffCostMinimisingTimeControl:

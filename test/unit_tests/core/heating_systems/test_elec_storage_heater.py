@@ -40,12 +40,13 @@ class TestElecStorageHeater(unittest.TestCase):
                                                 21.0, 21.0, 21.0, 21.0,
                                                 21.0, 21.0, 21.0, 21.0, 
                                                 15.0, 15.0, 15.0, 15.0], self.simtime, 0, 1)
-        self.charge_control   = ToUChargeControl("Manual",[True, True, True, True, 
+        self.charge_control   = ToUChargeControl("Automatic",[True, True, True, True, 
                                              True, True, True, True, 
                                              False, False, False, False,
                                              False, False, False, False, 
                                              True, True, True, True, 
-                                             False, False, False, False], self.simtime, 0, 1, [ 1.0, 0.8 ])
+                                             False, False, False, False], self.simtime, 0, 1, [ 1.0, 0.8 ],
+                                             15.5, None)
 
         self.data = {
                 "rated_power": 4.0,
@@ -55,7 +56,6 @@ class TestElecStorageHeater(unittest.TestCase):
                 "thermal_mass": 0.01278,
                 "frac_convective": 0.7,
                 "U_ins": 0.3,
-                "temp_charge_cut": 15.5,
                 "mass_core": 130.0,
                 "c_pcore": 920.0,
                 "temp_core_target": 450.0,
@@ -95,20 +95,7 @@ class TestElecStorageHeater(unittest.TestCase):
                     [463.39, 2.53],
                     [584.73, 2.53],
                     [713.24, 0.03]
-                ],
-                "temp_charge_cut_delta" : [ -1.2, 
-                                        -0.6, 
-                                         0.0, 
-                                         0.6,
-                                         1.2,
-                                         1.2,
-                                         1.2,
-                                         1.2,
-                                         0.6,
-                                         0.0,
-                                        -0.6,
-                                        -1.2
-                                     ]
+                ]
             }
 
         self.elecstorageheater = ElecStorageHeater(self.data['rated_power'],
@@ -118,7 +105,6 @@ class TestElecStorageHeater(unittest.TestCase):
                                                self.data['thermal_mass'],
                                                self.data['frac_convective'],
                                                self.data['U_ins'],
-                                               self.data['temp_charge_cut'],
                                                self.data['mass_core'],
                                                self.data['c_pcore'],
                                                self.data['temp_core_target'],
@@ -134,8 +120,7 @@ class TestElecStorageHeater(unittest.TestCase):
                                                self.control,
                                                self.charge_control,
                                                self.data['labs_tests_400_no_fan'],
-                                               self.data['labs_tests_400_fan'],
-                                               self.data['temp_charge_cut_delta']
+                                               self.data['labs_tests_400_fan']
                                                )
 
     def test_demand_energy(self):
@@ -167,7 +152,7 @@ class TestElecStorageHeater(unittest.TestCase):
                                             power = 100.0,
                                             timestep = 1),
                                  0.2)
-    
+    """ Move test to time_control
     def test_temp_charge_cut_corr(self):
         ''' Check correction of nominal/json temp_charge_cut with monthly table.
             This function will most likely be superseded when the Electric Storage methodology 
@@ -175,7 +160,7 @@ class TestElecStorageHeater(unittest.TestCase):
             unit_test will be deprecated.  '''
     
         self.assertAlmostEqual(self.elecstorageheater._ElecStorageHeater__temp_charge_cut_corr(),14.3)
-    
+    """
     def test_electric_charge(self):                
         '''  Check calculated power required for unit with internal air temp > coreccted temp_charge_cut'''
     
@@ -217,7 +202,6 @@ class TestElecStorageHeater(unittest.TestCase):
                                                self.data_temp_charge_cut['thermal_mass'],
                                                self.data_temp_charge_cut['frac_convective'],
                                                self.data_temp_charge_cut['U_ins'],
-                                               self.data_temp_charge_cut['temp_charge_cut'],
                                                self.data_temp_charge_cut['mass_core'],
                                                self.data_temp_charge_cut['c_pcore'],
                                                self.data_temp_charge_cut['temp_core_target'],
@@ -233,8 +217,7 @@ class TestElecStorageHeater(unittest.TestCase):
                                                self.control,
                                                self.charge_control,
                                                self.data['labs_tests_400_no_fan'],
-                                               self.data['labs_tests_400_fan'],
-                                               self.data['temp_charge_cut_delta'])
+                                               self.data['labs_tests_400_fan'])
     
     
         for t_idx, _, _ in self.simtime:
@@ -310,7 +293,6 @@ class TestElecStorageHeater(unittest.TestCase):
                                                self.data['thermal_mass'],
                                                self.data['frac_convective'],
                                                self.data['U_ins'],
-                                               self.data['temp_charge_cut'],
                                                self.data['mass_core'],
                                                self.data['c_pcore'],
                                                self.data['temp_core_target'],
@@ -326,8 +308,7 @@ class TestElecStorageHeater(unittest.TestCase):
                                                self.control,
                                                self.charge_control,
                                                self.data['labs_tests_400_no_fan'],
-                                               self.data['labs_tests_400_fan'],
-                                               self.data['temp_charge_cut_delta'])
+                                               self.data['labs_tests_400_fan'])
         self.elecstorageheater._ElecStorageHeater__return_q_released(new_temp_core_and_wall,
                                                                          q_released,
                                                                          q_dis,
