@@ -300,6 +300,7 @@ def write_static_output_file(
         writer.writerow(['Heat loss parameter', 'W / m2.K', heat_loss_param])
         writer.writerow(['Heat capacity parameter', 'kJ / m2.K', heat_capacity_param])
         writer.writerow(['Heat loss form factor', '', heat_loss_form_factor])
+        writer.writerow(['Assumptions used for HTC/HLP calculation:'])
         writer.writerow(['Internal air temperature', 'Celsius', temp_internal_air])
         writer.writerow(['External air temperature', 'Celsius', temp_external_air])
 
