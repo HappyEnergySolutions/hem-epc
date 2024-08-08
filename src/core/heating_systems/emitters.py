@@ -9,6 +9,10 @@ from scipy.integrate import solve_ivp
 
 #local imports
 import core.external_conditions as external_conditions
+from core.heating_systems.boiler import BoilerServiceSpace
+import core.heating_systems.heat_pump as HP_heat_source  # import statement to avoid circular imports
+from core.material_properties import WATER
+import core.units as units
 
 # Standard library inputs
 import sys
@@ -35,6 +39,10 @@ class Emitters:
             c,
             n,
             temp_diff_emit_dsgn,
+            variable_flow,
+            design_flow_rate,
+            min_flow_rate,
+            max_flow_rate,
             frac_convective,
             heat_source,
             zone,
@@ -52,6 +60,10 @@ class Emitters:
         c -- constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)
         n -- exponent from characteristic equation of emitters (e.g. derived from BS EN 442 tests)
         temp_diff_emit_dsgn -- design temperature difference across the emitters, in deg C or K
+        variable_flow -- the heat source can modulate flow rate.
+        design_flow_rate -- constant flow rate if the heat source can´t modulate flow rate.
+        min_flow_rate -- minimum flow rate allowed.
+        max_flow_rate -- maximum flow rate allowed.
         frac_convective -- convective fraction for heating
         heat_source -- reference to an object representing the system (e.g.
                        boiler or heat pump) providing heat to the emitters
@@ -71,6 +83,10 @@ class Emitters:
         self.__c = c
         self.__n = n
         self.__temp_diff_emit_dsgn = temp_diff_emit_dsgn
+        self.__variable_flow = variable_flow
+        self.__design_flow_rate = design_flow_rate
+        self.__min_flow_rate = min_flow_rate
+        self.__max_flow_rate = max_flow_rate
         self.__frac_convective = frac_convective
         self.__heat_source = heat_source
         self.__zone = zone
@@ -404,12 +420,22 @@ class Emitters:
         
     def demand_energy_flow_return(self, energy_demand,
                                    temp_flow_target, temp_return_target,
-                                   update_heat_source_state,
-                                   update_temp_emitter_prev):
-        """ Demand energy from emitters and calculate how much energy can be provided
+                                   update_heat_source_state = True,
+                                   update_temp_emitter_prev = True):
+        """ Demand energy from emitters and calculate how much energy can be provided.
+            This function is called in a loop inside each timestep, where the return temp
+            is recalculated in each iteration.
 
         Arguments:
         energy_demand -- in kWh
+        temp_flow_target -- flow temp in C
+        temp_return_target -- return temp in C
+        update_heat_source_state -- if False, when heat_source.demand_energy is called,
+                                    the heat source state does not change.
+        update_temp_emitter_prev -- if False, the emitter temperature is not
+                                     saved for next timestep.
+        
+        
         """
         timestep = self.__simtime.timestep()
         temp_rm_prev = self.__zone.temp_internal_air()
@@ -497,37 +523,87 @@ class Emitters:
         return energy_released_from_emitters
 
     def demand_energy(self, energy_demand):
+        """Energy released from emitters after doing a previous loop
+         that updates the return temperature.
+        """
         
-        temp_flow_target, temp_return_target = self.temp_flow_return()
-        print(temp_flow_target)
-        print(temp_return_target)
+        temp_flow_target, temp_return_target = self.temp_flow_return()  # 6/7th rule
         
-        update_heat_source_state = False
-        update_temp_emitter_prev = False  
-        results_energy_released_from_emitters = []
-        for _ in range(5):
+        if isinstance(self.__heat_source, (BoilerServiceSpace,
+                                            HP_heat_source.HeatPumpServiceSpace)): 
+            temp_return_target = self.return_temp_from_flow_rate(energy_demand, temp_flow_target, temp_return_target)
+        
+        energy_released_from_emitters = self.demand_energy_flow_return(energy_demand, temp_flow_target,
+                                        temp_return_target)       
+        
+        return energy_released_from_emitters
+    
+    def return_temp_from_flow_rate(self, energy_demand,
+                                    temp_flow_target, temp_return_target):
+        """Loop to calculate the return temperature from the flow temp.
+        
+        Arguments:
+        energy_demand -- in kWh
+        temp_flow_target -- flow temp in C
+        temp_return_target -- initial value is calculated from the 6/7th rule.
+                              Values for next iterations calculated from equation:
+                              flow_rate = heat_flow_rate / (specific heat * density * delta T)                    
+        """
+        update_heat_source_state = False  # heat source state not updated.
+        update_temp_emitter_prev = False  # emitter temperature is not updated for next time step.
+        shc = WATER.specific_heat_capacity() / units.J_per_kJ
+        den = WATER.density() * units.litres_per_cubic_metre
+        flr = self.__design_flow_rate / units.litres_per_cubic_metre
+        
+        # The heat source can modulate the flow rate.        
+        if self.__variable_flow:
+            # The return temperature is calculated from temp_diff_emit_dsgn (not the 6/7th rule).
+            temp_return_target = temp_flow_target - self.__temp_diff_emit_dsgn
+            energy_released_from_emitters = self.demand_energy_flow_return(energy_demand, temp_flow_target,
+                                temp_return_target,
+                                update_heat_source_state,
+                                update_temp_emitter_prev)
+            # The flow rate is calculated fromenergy_released_from_emitters and delta T.
+            flr = energy_released_from_emitters / (shc * den * self.__temp_diff_emit_dsgn) # m3/s
+            flow_rate = flr * units.litres_per_cubic_metre # l/s
+            
+            flow_rate_in_range = True
+            if flow_rate < self.__min_flow_rate:
+                flow_rate = self.__min_flow_rate # l/s
+                flr = flow_rate / units.litres_per_cubic_metre # m3/s
+                flow_rate_in_range = False
+
+            elif flow_rate > self.__max_flow_rate:
+                flow_rate = self.__max_flow_rate # l/s
+                flr = flow_rate / units.litres_per_cubic_metre # m3/s
+                flow_rate_in_range = False
+
+            if flow_rate_in_range: # The heat source can operate at this flow rate, so no need of loop.
+                return temp_return_target
+
+
+        # Loop when the flow rate is constant (design_flow_rate). The initial return temp is the 6/7th rule.
+        # Also, for the case of variable flow rate with flow rate out of the allowed range.
+        # In this case the initial return temp is calculated from the temp_diff_emit_dsgn.
+        diff_temps = 0.1
+        n_iter = 0
+        while diff_temps >= 0.1:
             energy_released_from_emitters = self.demand_energy_flow_return(energy_demand, temp_flow_target,
                                             temp_return_target,
                                             update_heat_source_state,
                                             update_temp_emitter_prev)
-            temp_return_target = -((energy_released_from_emitters / (4200*0.2*0.001)) - temp_flow_target)
-            results_energy_released_from_emitters.append(energy_released_from_emitters)
-        
-        print(results_energy_released_from_emitters)
-        update_heat_source_state=True
-        update_temp_emitter_prev = True
-        energy_released_from_emitters = self.demand_energy_flow_return(energy_demand, temp_flow_target,
-                                        temp_return_target,
-                                        update_heat_source_state,
-                                        update_temp_emitter_prev)
-    
+            power_released_from_emitters = energy_released_from_emitters / self.__simtime.timestep()
+            temp_return_target_prev = temp_return_target
+            temp_return_target = (-power_released_from_emitters / (shc*den*flr)) + temp_flow_target
+            diff_temps = abs(temp_return_target - temp_return_target_prev)
+            n_iter+=1
+            if n_iter == 5:
+                break
         
         
-        print(temp_flow_target)
-        print(temp_return_target)
-        print(f"{energy_released_from_emitters}\n")
-        return energy_released_from_emitters
-    
+        return temp_return_target
+            
+        
     def running_time_throughput_factor(
             self,
             energy_demand,

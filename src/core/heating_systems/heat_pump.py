@@ -19,7 +19,7 @@ from numpy.polynomial.polynomial import polyfit
 # Local imports
 from core.units import Celcius2Kelvin, Kelvin2Celcius, hours_per_day, W_per_kW, kJ_per_kWh, seconds_per_minute
 from core.heating_systems.boiler import BoilerServiceSpace, BoilerServiceWaterRegular
-from core.heating_systems.emitters import convert_flow_to_return_temp
+import core.heating_systems.emitters as emitters # import statement to avoid circular imports
 from core.schedule import expand_schedule
 from core.material_properties import WATER
 
@@ -367,7 +367,7 @@ class BufferTank:
                              / (self.__pump_fixed_flow_rate / seconds_per_minute)) / (self.__Cp * self.__rho * kJ_per_kWh)
                              
             deltaT_hp_to_buffer = emitters_data_for_buffer_tank['target_flow_temp'] - \
-                                  convert_flow_to_return_temp(emitters_data_for_buffer_tank['target_flow_temp'])
+                                  emitters.convert_flow_to_return_temp(emitters_data_for_buffer_tank['target_flow_temp'])
                                   
             # Consistent with the 6/7ths rule of thumb used in 'emitters.py' to get the return temperature.
             # In future, deltaT could be made an input - since it is set by system commissioner. 
@@ -409,7 +409,7 @@ class BufferTank:
                 new_temp_ave_buffer = self.__temp_ave_buffer - temp_loss
                 
             else:
-                new_temp_ave_buffer = convert_flow_to_return_temp(emitters_data_for_buffer_tank['design_flow_temp'])
+                new_temp_ave_buffer = emitters.convert_flow_to_return_temp(emitters_data_for_buffer_tank['design_flow_temp'])
                 
             self.__temp_ave_buffer = deepcopy(new_temp_ave_buffer)
             
@@ -1185,6 +1185,7 @@ class HeatPumpServiceSpace(HeatPumpService):
         energy_demand -- space heating energy demand, in kWh
         temp_flow -- flow temperature for emitters, in deg C
         temp_return -- return temperature for emitters, in deg C
+        update_heat_source_state -- if false the heat pump state does not change
         """
         service_on = self.is_on()
         if not service_on:
@@ -2523,8 +2524,7 @@ class HeatPump:
                         hybrid_service_bool,
                         time_elapsed_hp,
                         )
-            if self.__backup_ctrl == BackupCtrlType.SUBSTITUTE:
-                if update_heat_source_state==True:
+            if self.__backup_ctrl == BackupCtrlType.SUBSTITUTE and update_heat_source_state:
                     self.__total_time_running_current_timestep += time_running_boiler
         else:
             service_results['energy_output_delivered_boiler'] = 0.0
