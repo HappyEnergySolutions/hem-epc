@@ -1384,8 +1384,8 @@ class InfiltrationVentilation:
         p_z_ref -- internal reference pressure (Pa)
         wind_speed -- wind speed, in m/s
         wind_direction -- direction wind is blowing from, in clockwise degrees from North
-        temp_int_air -- temperature of air in the zone (K)
-        temp_ext_air -- temperature of external air (K)
+        temp_int_air -- temperature of air in the zone (Celsius)
+        temp_ext_air -- temperature of external air (Celsius)
         reporting_flag -- flag used to give more detailed ventilation outputs (None = no additional reporting)
 
         Key Variables:
@@ -1493,7 +1493,7 @@ class InfiltrationVentilation:
         if self.__detailed_output_heating_cooling:
             incoming_air_flow = convert_mass_flow_rate_to_volume_flow_rate(
                 qm_in,
-                temp_ext_air,
+                T_e,
                 self.__p_a_alt,
                 )
             air_changes_per_hour = incoming_air_flow / self.total_volume
