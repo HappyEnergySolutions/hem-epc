@@ -23,7 +23,7 @@ from wrappers.future_homes_standard.future_homes_standard import \
     simtime_start, simtime_end, simtime_step, HW_temperature, \
     energysupplyname_electricity, \
     create_hot_water_use_pattern, create_cold_water_feed_temps, \
-    create_window_opening_schedule
+    set_temp_internal_static_calcs
 from core.schedule import expand_events
 
 # Default names
@@ -1088,6 +1088,7 @@ def calc_design_capacity(project_dict):
     # which will raise warning when called second time
     project_dict_copy = deepcopy(project_dict)
     # Calculate heat transfer coefficients and heat loss parameters
+    set_temp_internal_static_calcs(project_dict_copy)
     heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = calc_HTC_HLP(project_dict_copy)
 
     # Calculate design capacity   

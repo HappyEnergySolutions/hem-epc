@@ -122,9 +122,12 @@ def apply_fhs_preprocessing(project_dict, is_FEE=False):
     if project_dict['InfiltrationVentilation'].get('MechanicalVentilation') is not None:
         create_MEV_pattern(project_dict)
 
-    project_dict["temp_internal_air_static_calcs"] = livingroom_setpoint_fhs
+    set_temp_internal_static_calcs(project_dict)
 
     return project_dict
+
+def set_temp_internal_static_calcs(project_dict):
+    project_dict["temp_internal_air_static_calcs"] = livingroom_setpoint_fhs
 
 def load_emisPE_factors():
     """ Load emissions factors and primary energy factors from data file """
