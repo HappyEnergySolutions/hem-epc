@@ -973,6 +973,12 @@ if __name__ == '__main__':
               'provided to facilitate verification and debugging of the '
               'optimised version')
         )
+    parser.add_argument(
+        '--display-inp-filename',
+        action='store_true',
+        default=False,
+        help=('display inp_filename for the json input file currently running')
+        )
     cli_args = parser.parse_args()
 
     inp_filenames = cli_args.input_file
@@ -989,6 +995,7 @@ if __name__ == '__main__':
     heat_balance = cli_args.heat_balance
     detailed_output_heating_cooling = cli_args.detailed_output_heating_cooling
     use_fast_solver = not cli_args.no_fast_solver
+    display_inp_filename = cli_args.display_inp_filename
 
     if epw_filename is not None:
         external_conditions_dict = weather_data_to_dict(epw_filename)
@@ -1001,6 +1008,8 @@ if __name__ == '__main__':
     if cli_args.parallel == 0:
         print('Running '+str(len(inp_filenames))+' cases in series')
         for inpfile in inp_filenames:
+            if cli_args.display_inp_filename:
+                print(inpfile)
             run_project(
                 inpfile,
                 external_conditions_dict,
