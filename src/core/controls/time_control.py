@@ -47,7 +47,9 @@ class ToUChargeControl:
                  time_series_step, 
                  charge_level,
                  temp_charge_cut,
-                 temp_charge_cut_delta 
+                 temp_charge_cut_delta,
+                 min_target_charge_factor,
+                 full_charge_temp_diff 
                  ):
         """ Construct a ToUChargeControl object
 
@@ -61,7 +63,9 @@ class ToUChargeControl:
         temp_charge_cut  -- Room temperature at which, if sensed during a charging hour, the control stops charging
         temp_charge_cut_delta -- array with values for a temperature adjustment which is applied 
                                  to the nominal internal air temperature above which the control stops 
-                                 charging the device with heat.                                         
+                                 charging the device with heat.
+        min_target_charge_factor --
+        full_charge_temp_diff    --                                                                 
         """
         self.__logic_type      = logic_type
         self.__schedule        = schedule
@@ -71,6 +75,8 @@ class ToUChargeControl:
         self.__charge_level = charge_level
         self.__temp_charge_cut = temp_charge_cut
         self.__temp_charge_cut_delta = temp_charge_cut_delta
+        self.__min_target_charge_factor = min_target_charge_factor
+        self.__full_charge_temp_diff = full_charge_temp_diff
 
         # Check definition is complete for chosen control logic
         if self.__logic_type == "Manual":
@@ -80,7 +86,9 @@ class ToUChargeControl:
                 sys.exit("Automatic ToUChargeControl definition is missing input parameters.")
                 
         elif self.__logic_type == "CELECT":
-            if self.__temp_charge_cut is None:
+            if self.__temp_charge_cut is None \
+            or self.__min_target_charge_factor is None \
+            or self.__full_charge_temp_diff is None:
                 sys.exit("CELECT ToUChargeControl definition is missing input parameters.")
                 
         elif self.__logic_type == "HHRSH":
@@ -98,11 +106,58 @@ class ToUChargeControl:
         """ Return true if control will allow system to run """
         return self.__schedule[self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)]
 
-    def target_charge(self):
+    def target_charge(self, temp_air=None):
         """ Return the charge level value from the list given in inputs; one value per day """
-        return self.__charge_level[
+
+        # If unit is off send 0.0 for target charge
+        if not self.is_on():
+            return 0.0
+
+        # Calculate target charge nominal when unit is on        
+        target_charge_nominal = self.__charge_level[
             self.__simulation_time.time_series_idx_days(self.__start_day, self.__time_series_step)
         ]
+        
+        if temp_air is None:
+            # "Manual" control won't stop charging in the event of high room temperature
+            # temp_air not provided for this logic
+            return target_charge_nominal
+        
+        """ Automatic, CELECT and HHRSH control include temperature charge cut logic """
+        temp_charge_cut = self.temp_charge_cut_corr()
+        
+        if temp_air >= temp_charge_cut:
+            # Control logic cut when temp_air is over temp_charge cut
+            return 0.0
+        
+        if self.__logic_type == "Automatic":
+            # Automatic charge control can be achieved using internal thermostat(s) to
+            # control the extent of charging of the heaters. All or nothing approach 
+            return target_charge_nominal
+        
+        elif self.__logic_type == "CELECT":
+            # A CELECT-type controller has electronic sensors throughout the dwelling linked 
+            # to a central control device. It monitors the individual room sensors and optimises 
+            # the charging of all the storage heaters individually (and may select direct acting 
+            # heaters in preference to storage heaters).
+        
+            # Initial CELECT-type logic based on a reduction of the target charge inversely 
+            # proportional to the room temperature to emulate more sophisticated central control
+            # with room sensors. Experimental.
+            
+            # Modulate the target charge based on room temperature
+            min_target_charge = self.__min_target_charge_factor * target_charge_nominal
+            target_charge = min_target_charge + (target_charge_nominal - min_target_charge) \
+                            * min((temp_charge_cut - temp_air) / self.__full_charge_temp_diff, 1.0)
+            return target_charge
+        
+        elif self.__logic_type == "HHRSH":
+            # A ‘high heat retention storage heater’ is one with heat retention not less 
+            # than 45% measured according to BS EN 60531. It incorporates a timer, electronic 
+            # room thermostat and fan to control the heat output. It is also able to estimate 
+            # the next day’s heating demand based on external temperature, room temperature 
+            # settings and heat demand periods. 
+            return target_charge_nominal
 
     def temp_charge_cut_corr(self):
         """

@@ -118,9 +118,9 @@
 			"type": "ToUChargeControl",
 			"start_day": 0,
 			"time_series_step": 1,
-			"logic_type": "Automatic",
+			"logic_type": "CELECT",
 			"charge_level": [ 1.0, 0.8 ],
-			"temp_charge_cut": 15.5,
+			"temp_charge_cut": 20.5,
 			"temp_charge_cut_delta": {
 			    "main": [
 			        {"value": -1.2, "repeat": 24}
@@ -128,7 +128,9 @@
 			},
 			"schedule": {
 				"main": [{"value": true, "repeat": 7}, {"value": false, "repeat": 5}, {"value": false, "repeat": 8}, {"value": false, "repeat": 4}]
-			}
+			},
+			"min_target_charge_factor": 0.8,
+			"full_charge_temp_diff": 10 
 		},
 		"main__hw timer__converted_from_OnOffTimeControl": {
 			"type": "SetpointTimeControl",

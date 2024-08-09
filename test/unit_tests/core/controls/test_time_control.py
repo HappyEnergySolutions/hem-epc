@@ -197,30 +197,74 @@ class Test_ToUChargeControl(unittest.TestCase):
 
     def setUp(self):
         """ Create ToUChargeControl object to be tested """
-        self.simtime     = SimulationTime(0, 24, 1)
+        self.simtime1     = SimulationTime(0, 24, 1)
+        self.simtime2     = SimulationTime(0, 24, 1)
         self.schedule    = [True, True, True, True, 
                             True, True, True, True, 
                             False, False, False, False,
                             False, False, False, False, 
                             True, True, True, True, 
                             False, False, False, False]
-        self.charge_control   = ToUChargeControl("Automatic",
+        self.charge_control1   = ToUChargeControl("Automatic",
                                                  self.schedule, 
-                                                 self.simtime, 
+                                                 self.simtime1, 
                                                  0, 
                                                  1, 
                                                  [ 1.0, 0.8 ],
-                                                 15.5, 
-                                                 None)
+                                                 15.5, None, 
+                                                 None, None)
+        self.charge_control2  = ToUChargeControl("Automatic",
+                                                 self.schedule, 
+                                                 self.simtime2, 
+                                                 0, 
+                                                 1, 
+                                                 [ 1.0, 0.8 ],
+                                                 15.5, None, 
+                                                 None, None)
         
     def test_is_on(self):
         """ Test that ToUChargeControl object returns correct schedule"""
-        for t_idx, _, _ in self.simtime:
+        for t_idx, _, _ in self.simtime1:
             with self.subTest(i=t_idx):
                 self.assertEqual(
-                    self.charge_control.is_on(),
+                    self.charge_control1.is_on(),
                     self.schedule[t_idx],
                     "incorrect schedule returned",
+                    )
+        
+    def test_target_charge(self):
+        """ Test that ToUChargeControl object returns correct schedule"""
+        # Expected results for the unit test
+        expected_target_charges_1 = [
+            1.0, 1.0, 1.0, 1.0, 
+            1.0, 1.0, 1.0, 1.0, 
+            0.0, 0.0, 0.0, 0.0, 
+            0.0, 0.0, 0.0, 0.0, 
+            1.0, 1.0, 1.0, 1.0, 
+            0.0, 0.0, 0.0, 0.0
+        ]
+        expected_target_charges_2 = [
+            0.0, 0.0, 0.0, 0.0, 
+            0.0, 0.0, 0.0, 0.0, 
+            0.0, 0.0, 0.0, 0.0, 
+            0.0, 0.0, 0.0, 0.0, 
+            0.0, 0.0, 0.0, 0.0, 
+            0.0, 0.0, 0.0, 0.0
+        ]
+        for t_idx, _, _ in self.simtime1:
+            with self.subTest(i=t_idx):
+                self.assertEqual(
+                    self.charge_control1.target_charge(12.5),
+                    expected_target_charges_1[t_idx],
+                    "incorrect target charge returned",
+                    )
+
+        for t_idx, _, _ in self.simtime2:
+            with self.subTest(i=t_idx):
+                self.assertEqual(
+                    self.charge_control2.target_charge(19.5),
+                    expected_target_charges_2[t_idx],
+                    "incorrect target charge returned",
                     )
 
     def test_temp_charge_cut_corr(self):
@@ -229,4 +273,4 @@ class Test_ToUChargeControl(unittest.TestCase):
             is upgraded to consider more realistic manufacturers' controls and corresponding
             unit_test will be deprecated.  '''
     
-        self.assertAlmostEqual(self.charge_control.temp_charge_cut_corr(),15.5)
+        self.assertAlmostEqual(self.charge_control1.temp_charge_cut_corr(),15.5)

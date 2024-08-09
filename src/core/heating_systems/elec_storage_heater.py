@@ -214,78 +214,48 @@ class ElecStorageHeater:
         
         if self.__charge_control.logic_type() == "Manual":
             # Implements the "Manual" control logic for ESH
-            # "Manual" control won't stop charging in the event of high room temperature unless
-            # the charge control logic below delivers a 0.0 power
-            # if self.temp_air >= self.__temp_charge_cut_corr():
-            #     return 0.0
-            # does not apply to "Manual" control.
             target_charge: float = self.__charge_control.target_charge()
-            if self.__charge_control.is_on() and t_core <= self.__t_core_target * target_charge:
-                pwr_required: float = (self.__t_core_target * target_charge - t_core) \
-                                      * self.__mass * self.__c_pcore / self.__simtime.timestep()
-                
             
         elif self.__charge_control.logic_type() == "Automatic":
             # Implements the "Automatic" control logic for ESH
-            # First there is a check on the temp charge cut applicable to Automatic control
             # Automatic charge control can be achieved using internal thermostat(s) to
             # control the extent of charging of the heaters. 
-            # Initial Automatic logic based on a cut off charging when room temperature 
-            # exceeds a cut off threshold defined in the charge_control.  
-            if self.temp_air >= self.__charge_control.temp_charge_cut_corr():
-                pass
-            else: 
-                # Availability of electricity to the heaters may be controlled by the electricity 
-                # supplier on the basis of daily weather predictions (see 24-hour tariff, 12.4.3); 
-                # this should be treated as automatic charge control.
-                # This is currently included by the schedule parameter in ToU object
-                
-                # TODO: Check and implement if external temperature sensors are also used for Automatic controls.
+            # Availability of electricity to the heaters may be controlled by the electricity 
+            # supplier on the basis of daily weather predictions (see 24-hour tariff, 12.4.3); 
+            # this should be treated as automatic charge control.
+            # This is currently included by the schedule parameter in ToU object
             
-                target_charge: float = self.__charge_control.target_charge()
-                if self.__charge_control.is_on() and t_core <= self.__t_core_target * target_charge:
-                    pwr_required: float = (self.__t_core_target * target_charge - t_core) \
-                                          * self.__mass * self.__c_pcore / self.__simtime.timestep()
+            # TODO: Check and implement if external temperature sensors are also used for Automatic controls.
+        
+            target_charge: float = self.__charge_control.target_charge(self.temp_air)
             
         elif self.__charge_control.logic_type() == "CELECT":
             # Implements the "CELECT" control logic for ESH
-            # First there is a check on the temp charge cut applicable to CELECT control similar to Automatic
-            if self.temp_air >= self.__charge_control.temp_charge_cut_corr():
-                pass
-            else: 
-                # A CELECT-type controller has electronic sensors throughout the dwelling linked 
-                # to a central control device. It monitors the individual room sensors and optimises 
-                # the charging of all the storage heaters individually (and may select direct acting 
-                # heaters in preference to storage heaters).
-            
-                target_charge: float = self.__charge_control.target_charge()
-                if self.__charge_control.is_on() and t_core <= self.__t_core_target * target_charge:
-                    pwr_required: float = (self.__t_core_target * target_charge - t_core) \
-                                          * self.__mass * self.__c_pcore / self.__simtime.timestep()
+            # A CELECT-type controller has electronic sensors throughout the dwelling linked 
+            # to a central control device. It monitors the individual room sensors and optimises 
+            # the charging of all the storage heaters individually (and may select direct acting 
+            # heaters in preference to storage heaters).
+        
+            target_charge = self.__charge_control.target_charge(self.temp_air)
                         
         elif self.__charge_control.logic_type() == "HHRSH":
             # Implements the "HHRSH" control logic for ESH
-            # First there is a check on the temp charge cut applicable to HHRSH control similar to Automatic
-            if self.temp_air >= self.__charge_control.temp_charge_cut_corr():
-                pass
-            else: 
-                # A ‘high heat retention storage heater’ is one with heat retention not less 
-                # than 45% measured according to BS EN 60531. It incorporates a timer, electronic 
-                # room thermostat and fan to control the heat output. It is also able to estimate 
-                # the next day’s heating demand based on external temperature, room temperature 
-                # settings and heat demand periods. 
-
-            
-                target_charge: float = self.__charge_control.target_charge()
-                if self.__charge_control.is_on() and t_core <= self.__t_core_target * target_charge:
-                    pwr_required: float = (self.__t_core_target * target_charge - t_core) \
-                                          * self.__mass * self.__c_pcore / self.__simtime.timestep()
+            # A ‘high heat retention storage heater’ is one with heat retention not less 
+            # than 45% measured according to BS EN 60531. It incorporates a timer, electronic 
+            # room thermostat and fan to control the heat output. It is also able to estimate 
+            # the next day’s heating demand based on external temperature, room temperature 
+            # settings and heat demand periods. 
+        
+            target_charge: float = self.__charge_control.target_charge(self.temp_air)
                         
         else:
             sys.exit("Invalid logic type for ToU control assigned to ElectricStorageHeater.")
 
-        pwr_required = min(pwr_required, self.__pwr_in)            
-        #print(pwr_required)
+        if t_core <= self.__t_core_target * target_charge:
+            pwr_required = (self.__t_core_target * target_charge - t_core) \
+                                  * self.__mass * self.__c_pcore / self.__simtime.timestep()
+                                  
+        pwr_required = min(pwr_required, self.__pwr_in)
         
         return pwr_required  
       
@@ -482,7 +452,7 @@ class ElecStorageHeater:
                                                 q_dis_modo="max")
 
         # If Q_released is not sufficient for zone demand, that's it
-        # unless there is instnat backup that can top up the energy provided
+        # unless there is instant backup that can top up the energy provided
         if q_released < energy_demand / timestep:
             if self.__pwr_instant > 0:
                 power_supplied_instant = min(energy_demand / timestep - q_released, self.__pwr_instant)
