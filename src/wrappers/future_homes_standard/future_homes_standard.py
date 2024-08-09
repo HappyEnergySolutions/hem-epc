@@ -1197,66 +1197,47 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
 def cooking_demand(project_dict, N_occupants):
     
     cookparams = {"Oven":
-     {"mean_annual_demand":285.14,
-      "mean_annual_events":441.11,
-      "mean_event_demand": 0.762,
+     {"median_annual_demand":307.47,
+      "median_annual_events":441.11,
+      "median_event_demand": 0.6884,
       "fuel": project_dict["EnergySupply"][project_dict["Appliances"]["Oven"]["Energysupply"]]["fuel"]\
             if "Oven" in project_dict["Appliances"] else None},
      "Hobs":
-     {"mean_annual_demand": 352.53,
-      "mean_annual_events":520.86,
-      "mean_event_demand":0.810,
+     {"median_annual_demand": 322.97,
+      "median_annual_events":418.13,
+      "median_event_demand":0.5982,
       "fuel":project_dict["EnergySupply"][project_dict["Appliances"]["Hobs"]["Energysupply"]]["fuel"]\
             if "Hobs" in project_dict["Appliances"] else None},
     "Microwave":
-     {"mean_annual_demand": 44.11,
-      "mean_annual_events":710.65,
-      "mean_event_demand":0.0772,
+     {"median_annual_demand": 44.99,
+      "median_annual_events":459.65,
+      "median_event_demand":0.0451,
       "fuel": "electricity" if "Microwave" in project_dict["Appliances"] else None},
     "Kettle":
-     {"mean_annual_demand": 173.03,
-      "mean_annual_events":1782.5,
-      "mean_event_demand":0.0985,
+     {"median_annual_demand": 158.19,
+      "median_annual_events":1676.4,
+      "median_event_demand":0.0939,
       "fuel": "electricity" if "Kettle" in project_dict["Appliances"] else None},
     }
     gastot = 0
     electot = 0
-    cookingfuels=[]
     for cook in cookparams.keys():
         if cookparams[cook]["fuel"] == "electricity":
-            cookingfuels.append(cookparams[cook]["fuel"])
-            electot += cookparams[cook]["mean_annual_demand"]
+            electot += cookparams[cook]["median_annual_demand"]
         elif cookparams[cook]["fuel"] == "mains_gas":
-            cookingfuels.append(cookparams[cook]["fuel"])
-            gastot += cookparams[cook]["mean_annual_demand"]
+            gastot += cookparams[cook]["median_annual_demand"]
     
     #top down cooking demand estimate based on analysis of EFUS 2017 monitoring data
-    if "electricity" in cookingfuels and "mains_gas" in cookingfuels:
-        EC1elec = 86
-        EC2elec = 49
-        EC1gas = 150
-        EC2gas = 86
-    elif "mains_gas" in cookingfuels:
-        EC1elec = 0
-        EC2elec = 0
-        EC1gas = 299
-        EC2gas = 171
-    elif "electricity" in cookingfuels:
-        EC1elec = 171
-        EC2elec = 98
-        EC1gas = 0
-        EC2gas = 0
-        
-    annual_cooking_elec_kWh = EC1elec + EC2elec * N_occupants
-    annual_cooking_gas_kWh = EC1gas + EC2gas * N_occupants
+    #and HES 2012
+    annual_cooking_elec_kWh = 448 * 0.8 + (171 + 98 * N_occupants) * 0.2
 
     for cook in cookparams.keys():
         #for each appliance, work out number of usage events based on
         #average HES annual demand and demand per cycle
         #do not consider gas and electricity separately for this purpose
-        demandprop = cookparams[cook]["mean_annual_demand"]/(electot + gastot)
-        annualkWh = demandprop * (annual_cooking_elec_kWh + annual_cooking_gas_kWh)
-        events = annualkWh / cookparams[cook]["mean_event_demand"]
+        demandprop = cookparams[cook]["median_annual_demand"]/(electot + gastot)
+        annualkWh = demandprop * annual_cooking_elec_kWh
+        events = annualkWh / cookparams[cook]["median_event_demand"]
         cookparams[cook]["eventcount"] = events
         
     return cookparams
