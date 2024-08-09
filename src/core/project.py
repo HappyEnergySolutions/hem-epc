@@ -411,8 +411,7 @@ class Project:
                     temp_charge_cut=data.get('temp_charge_cut'),
                     temp_charge_cut_delta=temp_charge_cut_delta,
                     min_target_charge_factor=data.get("min_target_charge_factor"),
-                    full_charge_temp_diff=data.get("full_charge_temp_diff"),
-                    hdh_ref=data.get("hdh_ref")
+                    full_charge_temp_diff=data.get("full_charge_temp_diff")
                 )
             elif ctrl_type == 'OnOffCostMinimisingTimeControl':
                 sched = expand_schedule(float, data['schedule'], "main", False)

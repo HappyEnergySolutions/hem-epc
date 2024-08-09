@@ -186,17 +186,16 @@ class ElecStorageHeater:
         self.__energy_in: float = 0.0
         
         # Relevant for HHRSH
-        #self.__last24h_energy_demand = deque([0.0] * 24, maxlen=24)
-        #self.__last24h_external_temp = deque([0.0] * 24, maxlen=24)
-        #self.__last24h_solar = deque([0.0] * 24, maxlen=24)
-        self.__next24h_external_temp = deque([0.0] * 24, maxlen=24)
+        self.__demand_met   = deque([800.0] * 24, maxlen=24)
+        self.__demand_unmet = deque([0.0] * 24, maxlen=24)
+        self.__past_ext_temp     = deque([0.0] * 24, maxlen=24)
+        #self.__past_solar = deque([0.0] * 24, maxlen=24)
+        self.__future_ext_temp     = deque([0.0] * 24, maxlen=24)
         for i in range(24):
-            self.__next24h_external_temp.append(self.__external_conditions.air_temp(i))
-        self.__next24h_solar = deque([0.0] * 24, maxlen=24)
-        self.__base_temp = 18.0
-        #self.__lastday_hdh = 1.0
-        self.__nextday_hdh = 1.0
-
+            self.__future_ext_temp.append(self.__external_conditions.air_temp(i))
+        #self.__future_solar = deque([0.0] * 24, maxlen=24)
+        self.__energy_to_store = 0.0
+        
     def temp_setpnt(self):
         return self.__control.setpnt()
 
@@ -220,7 +219,8 @@ class ElecStorageHeater:
     def __calculate_heating_degree_hours(self, temps):
         total_hdh = 0
         for temp in temps:
-            hdh = max(self.__base_temp - temp, 0)
+            # Note 18.0 degC hardcoded for degree hours calculation
+            hdh = max(18.0 - temp, 0)
             total_hdh += hdh
         return total_hdh
         
@@ -269,8 +269,10 @@ class ElecStorageHeater:
             # room thermostat and fan to control the heat output. It is also able to estimate 
             # the next day’s heating demand based on external temperature, room temperature 
             # settings and heat demand periods. 
-        
-            target_charge: float = self.__charge_control.target_charge(self.temp_air,self.__nextday_hdh)
+            target_charge_hhrsh = (self.__energy_to_store / (self.__mass * self.__c_pcore) + t_core) \
+                                 / self.__t_core_target
+            
+            target_charge: float = self.__charge_control.target_charge(self.temp_air,target_charge_hhrsh)
                         
         else:
             sys.exit("Invalid logic type for ToU control assigned to ElectricStorageHeater.")
@@ -280,7 +282,7 @@ class ElecStorageHeater:
                                   * self.__mass * self.__c_pcore / self.__simtime.timestep()
                                   
         pwr_required = min(pwr_required, self.__pwr_in)
-        
+
         return pwr_required  
       
     def __lab_test_ha(self, t_core_rm_diff: float) -> float:
@@ -420,6 +422,7 @@ class ElecStorageHeater:
             self.__calculate_sol_and_q_released(time_range=self.__time_range(),
                                                 temp_core_and_wall=self.__temp_core_and_wall(),
                                                 q_dis_modo=0)
+        #print(q_in)
         return q_released * self.__simtime.timestep() * self.__n_units / units.W_per_kW
 
     def __time_range(self) -> list:
@@ -441,16 +444,13 @@ class ElecStorageHeater:
         # Converting energy_demand from kWh to Wh and distributing it through all units
         energy_demand: float = energy_demand * units.W_per_kW / self.__n_units
         
-        # Preparing control parameter values for HHRSH
         if self.__charge_control.logic_type() == "HHRSH":
-            #self.__lastday_energy_demand = sum(self.__last24h_energy_demand)
-            #self.__lastday_hdh = self.__calculate_heating_degree_hours(self.__last24h_external_temp)
-            self.__nextday_hdh = self.__calculate_heating_degree_hours(self.__next24h_external_temp)
-            # Update rolling values for energy demand and external conditions 
-            #self.__last24h_energy_demand.append(energy_demand)
-            #self.__last24h_external_temp.append(self.__external_conditions.air_temp())
-            self.__next24h_external_temp.append(self.__external_conditions.air_temp(24))
-            #self.__last24h_solar.append(self.__external_conditions.direct_beam_radiation())
+            future_hdh = self.__calculate_heating_degree_hours(self.__future_ext_temp)
+            past_hdh = self.__calculate_heating_degree_hours(self.__past_ext_temp)
+            
+            self.__energy_to_store = future_hdh / past_hdh * ( sum(self.__demand_met) + sum(self.__demand_unmet) )
+            self.__future_ext_temp.append(self.__external_conditions.air_temp(24))
+            self.__past_ext_temp.append(self.__external_conditions.air_temp())
         
         #################################################
         # Step 1                                        #
@@ -467,6 +467,8 @@ class ElecStorageHeater:
 
         # if Q_released is more than what the zone wants, that's it
         if q_released >= energy_demand / timestep:
+            self.__demand_met.append(q_released)
+            self.__demand_unmet.append(0.0)
             # More energy than needed to be released. End of calculations.
             return self.__return_q_released(new_temp_core_and_wall=new_temp_core_and_wall,
                                             q_released=q_released,
@@ -487,6 +489,10 @@ class ElecStorageHeater:
         # If Q_released is not sufficient for zone demand, that's it
         # unless there is instant backup that can top up the energy provided
         if q_released < energy_demand / timestep:
+            # Calculate unmet demand from store for HHRSH calculation
+            self.__demand_met.append(q_released)
+            self.__demand_unmet.append(energy_demand / timestep - q_released)
+            
             if self.__pwr_instant > 0:
                 power_supplied_instant = min(energy_demand / timestep - q_released, self.__pwr_instant)
             else:
@@ -512,6 +518,9 @@ class ElecStorageHeater:
             self.__calculate_sol_and_q_released(time_range=time_range,
                                                 temp_core_and_wall=temp_core_and_wall,
                                                 q_dis_modo=q_dis)
+            
+        self.__demand_met.append(q_released)
+        self.__demand_unmet.append(0.0)
 
         return self.__return_q_released(new_temp_core_and_wall=new_temp_core_and_wall,
                                         q_released=q_released,

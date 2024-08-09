@@ -212,8 +212,7 @@ class Test_ToUChargeControl(unittest.TestCase):
                                                  1, 
                                                  [ 1.0, 0.8 ],
                                                  15.5, None, 
-                                                 None, None,
-                                                 None)
+                                                 None, None)
         self.charge_control2  = ToUChargeControl("Automatic",
                                                  self.schedule, 
                                                  self.simtime2, 
@@ -221,8 +220,7 @@ class Test_ToUChargeControl(unittest.TestCase):
                                                  1, 
                                                  [ 1.0, 0.8 ],
                                                  15.5, None, 
-                                                 None, None,
-                                                 None)
+                                                 None, None)
         
     def test_is_on(self):
         """ Test that ToUChargeControl object returns correct schedule"""

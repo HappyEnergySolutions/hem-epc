@@ -101,8 +101,7 @@ class TestElecStorageHeater(unittest.TestCase):
                                              True, True, True, True, 
                                              False, False, False, False], self.simtime, 0, 1, [ 1.0, 0.8 ],
                                              15.5, None,
-                                             None, None,
-                                             None)
+                                             None, None)
 
         self.data = {
                 "rated_power": 4.0,
