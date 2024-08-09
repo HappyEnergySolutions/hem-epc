@@ -862,8 +862,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
             None,
         )
         # TODO implement rest of external conditions in unit tests
-
-        self.be = BuildingElementTransparent(90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, ec)
+        self.be = BuildingElementTransparent(90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, None, ec, self.simtime)
 
     def test_no_of_nodes(self):
         """Test that number of nodes (total and inside) have been calculated correctly"""
@@ -912,7 +911,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
 
     def test_h_pli(self):
         """Test that correct h_pli list is returned when queried"""
-        self.assertEqual(self.be.h_pli, [2.5], "incorrect h_pli list returned")
+        self.assertEqual(self.be.h_pli, [2.5,0.0], "incorrect h_pli list returned")
 
     def test_k_pli(self):
         """Test that correct k_pli list is returned when queried"""
@@ -930,7 +929,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
 
     def test_fabric_heat_loss(self):
         """Test that correct fabric heat loss is returned when queried"""
-        self.assertAlmostEqual(self.be.fabric_heat_loss(), 8.16, 2, "incorrect fabric heat loss returned")
+        self.assertAlmostEqual(self.be.fabric_heat_loss(), 8.73, 2, "incorrect fabric heat loss returned")
 
     def test_heat_capacity(self):
         """Test that the correct heat capacity is returned when queried"""

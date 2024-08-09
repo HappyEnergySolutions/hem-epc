@@ -1,4 +1,5 @@
 {
+    "temp_internal_air_static_calcs": 20.0,
 	"SimulationTime": {
 		"start": 5088,
 		"end": 5112,
@@ -621,7 +622,8 @@
 				{"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
 				{"type": "sidefinright", "depth":0.25, "distance":0.1}
 			],
-			"inverter_peak_power": 2,
+			"inverter_peak_power_dc": 2,
+			"inverter_peak_power_ac": 1.4,
 			"inverter_is_inside": false,
 			"inverter_type": "optimised_inverter"
 		}

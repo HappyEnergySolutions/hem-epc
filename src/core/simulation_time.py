@@ -150,3 +150,7 @@ class SimulationTime:
         """ Return the hours upon which the current month starts and ends """
         month_idx = self.current_month()
         return self.__MONTH_START_END_HOUR[month_idx], self.__MONTH_START_END_HOUR[month_idx + 1]
+
+def create_simulation_time(simulation_time_dict: dict):
+    return SimulationTime(simulation_time_dict['start'], simulation_time_dict['end'], simulation_time_dict['step'])
+
