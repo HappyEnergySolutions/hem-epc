@@ -107,10 +107,38 @@ class Emitters:
         return self.__heat_source.in_required_period()
 
     def frac_convective(self):
-        frac_convective = []
+        frac_convective = [] # list to store values of convective fraction for emitters.
         for emitter in self.__emitters:
             frac_convective.append(emitter['frac_convective'])
-        return np.mean(frac_convective)
+
+        # weighted average for each emitter
+        power_total_weight = self.power_output_emitter_weight()
+
+        frac_convective_weighted = sum([power_total_weight[i] \
+                                        * frac_convective[i] \
+                                        for i in range(len(frac_convective))])
+        return frac_convective_weighted
+
+    def power_output_emitter_weight(self):
+        """ Weighted average of emitter power output """
+        # initialise
+        T_rm = 20 # assumed internal air temperature
+        power_total = 0
+        power_emitter = 0
+        power_total_list = []
+
+        # flow and return temperatures
+        flow_temp, return_temp = self.temp_flow_return()
+        T_E = (flow_temp + return_temp) / 2
+
+        # sum up power for all emitters
+        for emitter in self.__emitters:
+            power_emitter = emitter['c'] * max(0, (T_E - T_rm)) ** emitter['n']
+            power_total += power_emitter
+            power_total_list.append(power_emitter)
+
+        power_total_weight = [power_emitter / power_total for power_emitter in power_total_list]
+        return power_total_weight
 
     def temp_flow_return(self):
         """ Calculate flow and return temperature based on ecodesign control class """
