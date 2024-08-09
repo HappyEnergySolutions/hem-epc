@@ -49,7 +49,8 @@ class ToUChargeControl:
                  temp_charge_cut,
                  temp_charge_cut_delta,
                  min_target_charge_factor,
-                 full_charge_temp_diff 
+                 full_charge_temp_diff,
+                 hdh_ref 
                  ):
         """ Construct a ToUChargeControl object
 
@@ -65,7 +66,8 @@ class ToUChargeControl:
                                  to the nominal internal air temperature above which the control stops 
                                  charging the device with heat.
         min_target_charge_factor --
-        full_charge_temp_diff    --                                                                 
+        full_charge_temp_diff    --
+        hdh_ref                  --
         """
         self.__logic_type      = logic_type
         self.__schedule        = schedule
@@ -77,6 +79,7 @@ class ToUChargeControl:
         self.__temp_charge_cut_delta = temp_charge_cut_delta
         self.__min_target_charge_factor = min_target_charge_factor
         self.__full_charge_temp_diff = full_charge_temp_diff
+        self.__hdh_ref = hdh_ref
 
         # Check definition is complete for chosen control logic
         if self.__logic_type == "Manual":
@@ -92,8 +95,11 @@ class ToUChargeControl:
                 sys.exit("CELECT ToUChargeControl definition is missing input parameters.")
                 
         elif self.__logic_type == "HHRSH":
-            if self.__temp_charge_cut is None:
+            if self.__temp_charge_cut is None \
+            or self.__hdh_ref is None:
                 sys.exit("HHRSH ToUChargeControl definition is missing input parameters.")
+            if self.__hdh_ref == 0.0:
+                sys.exit("HHRSH ToUChargeControl definition for hdh_ref is invalid. 0.0 value not allowed.")
                 
         else:
             sys.exit("Invalid logic type for ToU control.")
@@ -106,7 +112,7 @@ class ToUChargeControl:
         """ Return true if control will allow system to run """
         return self.__schedule[self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)]
 
-    def target_charge(self, temp_air=None):
+    def target_charge(self, temp_air=None, nextday_hdh=None):
         """ Return the charge level value from the list given in inputs; one value per day """
 
         # If unit is off send 0.0 for target charge
@@ -157,7 +163,10 @@ class ToUChargeControl:
             # room thermostat and fan to control the heat output. It is also able to estimate 
             # the next day’s heating demand based on external temperature, room temperature 
             # settings and heat demand periods. 
-            return target_charge_nominal
+            
+            target_charge = min(1.0,target_charge_nominal * nextday_hdh / self.__hdh_ref)
+
+            return target_charge
 
     def temp_charge_cut_corr(self):
         """

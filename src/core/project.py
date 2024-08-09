@@ -411,7 +411,8 @@ class Project:
                     temp_charge_cut=data.get('temp_charge_cut'),
                     temp_charge_cut_delta=temp_charge_cut_delta,
                     min_target_charge_factor=data.get("min_target_charge_factor"),
-                    full_charge_temp_diff=data.get("full_charge_temp_diff")
+                    full_charge_temp_diff=data.get("full_charge_temp_diff"),
+                    hdh_ref=data.get("hdh_ref")
                 )
             elif ctrl_type == 'OnOffCostMinimisingTimeControl':
                 sched = expand_schedule(float, data['schedule'], "main", False)
@@ -1541,7 +1542,8 @@ class Project:
                     ctrl,
                     charge_control,
                     data['labs_tests_400_no_fan'],
-                    data['labs_tests_400_fan']
+                    data['labs_tests_400_fan'],
+                    self.__external_conditions,
                 )
             elif space_heater_type == 'WetDistribution':
                 energy_supply_conn_name = data['HeatSource']['name'] + '_space_heating: ' + name

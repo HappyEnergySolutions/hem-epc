@@ -321,7 +321,8 @@ class TestHeatBattery(unittest.TestCase):
                                             1,
                                             0.2,
                                             None, None,
-                                            None, None)
+                                            None, None,
+                                            None)
 
         self.energysupply       = EnergySupply("mains_gas", self.simtime)
         self.energysupplyconn = self.energysupply.connection("WaterHeating")
@@ -412,7 +413,8 @@ class TestHeatBattery(unittest.TestCase):
                                         1,
                                         [0.2, 0.2],
                                         None, None,
-                                        None, None)
+                                        None, None,
+                                        None)
         self.heatbattery = HeatBattery(
                             self.heat_dict,
                             self.ctrl,
@@ -443,7 +445,8 @@ class TestHeatBattery(unittest.TestCase):
                                         1,
                                         [0.2 ,1],
                                         None, None,
-                                        None, None)
+                                        None, None,
+                                        None)
 
         self.heatbattery = HeatBattery(
                             self.heat_dict,
@@ -479,7 +482,8 @@ class TestHeatBattery(unittest.TestCase):
                                        1,
                                        [0.2, 0.3],
                                        None, None,
-                                       None, None)
+                                       None, None,
+                                       None)
 
         self.heatbattery = HeatBattery(
                             self.heat_dict,
@@ -539,7 +543,8 @@ class TestHeatBattery(unittest.TestCase):
                                         1,
                                         [1.0, 1.5],
                                         None, None,
-                                        None, None)
+                                        None, None,
+                                        None)
 
         self.heatbattery = HeatBattery(
                             self.heat_dict,
@@ -593,7 +598,8 @@ class TestHeatBattery(unittest.TestCase):
                                         1,
                                         [1.5, 1.6],
                                         None, None,
-                                        None, None)
+                                        None, None,
+                                        None)
         self.heatbattery = HeatBattery(
                             self.heat_dict,
                             self.ctrl,

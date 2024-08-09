@@ -15,6 +15,7 @@ test_setup()
 
 # Local imports
 from core.simulation_time import SimulationTime
+from core.external_conditions import ExternalConditions
 from core.energy_supply.energy_supply import EnergySupplyConnection, EnergySupply
 from core.heating_systems.elec_storage_heater import ElecStorageHeater
 from core.controls.time_control import ToUChargeControl, SetpointTimeControl
@@ -34,6 +35,59 @@ class TestElecStorageHeater(unittest.TestCase):
         self.simtime     = SimulationTime(0, 24, 1)
         self.energysupply     = EnergySupply("electricity", self.simtime)
         self.energysupplyconn = self.energysupply.connection("main")
+        
+        self.airtemp = [2.2, 1.1, 1.5, 1.4, 2.0, 2.5, 2.3, 2.0, 2.3, 2.2, 3.2, 4.5, 4.5, 3.9, 4.3, 4.3, 3.6, 3.0, 2.7, 2.2, 2.1, 2.3, 1.9, 2.1, 1.8, 0.8, 0.9, 1.4, 2.0, 2.3, 3.1, 5.6, 6.2, 6.5, 6.5, 6.9, 7.6, 8.0, 8.2, 7.8, 7.3, 6.9, 6.7, 6.4, 6.3, 6.0, 5.9, 5.6]
+        self.windspeed = [3.9, 3.8, 3.9, 4.1, 3.8, 4.2, 4.3, 4.1, 3.9, 3.8, 3.9, 4.1, 3.8, 4.2, 4.3, 4.1, 3.9, 3.8, 3.9, 4.1, 3.8, 4.2, 4.3, 4.1]
+        self.wind_direction = [0] * 24  # Default placeholder, adjust as needed
+        self.ground_temp = [8.0, 8.7, 9.4, 10.1, 10.8, 10.5, 11.0, 12.7, 8.0, 8.7, 9.4, 10.1, 10.8, 10.5, 11.0, 12.7, 8.0, 8.7, 9.4, 10.1, 10.8, 10.5, 11.0, 12.7]
+        self.diffuse_horizontal_radiation = [0, 0, 0, 0, 0, 0, 0, 0, 52, 85, 95, 88, 80, 58, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        self.direct_beam_radiation = [0, 0, 0, 0, 0, 0, 0, 0, 169, 284, 328, 397, 354, 205, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        self.solar_reflectivity_of_ground = [0.2, 0.22, 0.2, 0.22, 0.247, 0.24, 0.26, 0.233, 0.287, 0.233, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.213, 0.227, 0.22, 0.24]
+        self.latitude = 51.383
+        self.longitude = -0.783
+        self.timezone = 0
+        self.start_day = 0
+        self.end_day = 0
+        self.time_series_step = 1
+        self.january_first = 1
+        self.daylight_savings = "not applicable"
+        self.leap_day_included = False
+        self.direct_beam_conversion_needed = False
+        self.shading_segments = [
+            {"number": 1, "start": 0, "end": 45},
+            {"number": 2, "start": 45, "end": 90},
+            {"number": 3, "start": 90, "end": 135},
+            {"number": 4, "start": 135, "end": 180, 
+             "shading": [
+                 {"type": "obstacle", "height": 10.5, "distance": 12}
+             ]},
+            {"number": 5, "start": 180, "end": 225},
+            {"number": 6, "start": 225, "end": 270},
+            {"number": 7, "start": 270, "end": 315},
+            {"number": 8, "start": 315, "end": 360}
+        ]
+        self.extcond = ExternalConditions(
+            self.simtime,
+            self.airtemp,
+            self.windspeed,
+            self.wind_direction,
+            self.diffuse_horizontal_radiation,
+            self.direct_beam_radiation,
+            self.solar_reflectivity_of_ground,
+            self.latitude,
+            self.longitude,
+            self.timezone,
+            self.start_day,
+            self.end_day,
+            self.time_series_step,
+            self.january_first,
+            self.daylight_savings,
+            self.leap_day_included,
+            self.direct_beam_conversion_needed,
+            self.shading_segments
+            )
+        
+        
         self.control          = SetpointTimeControl([15.0, 15.0, 15.0, 15.0, 
                                                 15.0, 15.0, 15.0, 21.0, 
                                                 21.0, 21.0, 21.0, 21.0, 
@@ -47,7 +101,8 @@ class TestElecStorageHeater(unittest.TestCase):
                                              True, True, True, True, 
                                              False, False, False, False], self.simtime, 0, 1, [ 1.0, 0.8 ],
                                              15.5, None,
-                                             None, None)
+                                             None, None,
+                                             None)
 
         self.data = {
                 "rated_power": 4.0,
@@ -121,7 +176,8 @@ class TestElecStorageHeater(unittest.TestCase):
                                                self.control,
                                                self.charge_control,
                                                self.data['labs_tests_400_no_fan'],
-                                               self.data['labs_tests_400_fan']
+                                               self.data['labs_tests_400_fan'],
+                                               self.extcond
                                                )
 
     def test_demand_energy(self):
@@ -210,7 +266,8 @@ class TestElecStorageHeater(unittest.TestCase):
                                                self.control,
                                                self.charge_control,
                                                self.data['labs_tests_400_no_fan'],
-                                               self.data['labs_tests_400_fan'])
+                                               self.data['labs_tests_400_fan'],
+                                               self.extcond)
     
     
         for t_idx, _, _ in self.simtime:
@@ -301,7 +358,8 @@ class TestElecStorageHeater(unittest.TestCase):
                                                self.control,
                                                self.charge_control,
                                                self.data['labs_tests_400_no_fan'],
-                                               self.data['labs_tests_400_fan'])
+                                               self.data['labs_tests_400_fan'],
+                                               self.extcond)
         self.elecstorageheater._ElecStorageHeater__return_q_released(new_temp_core_and_wall,
                                                                          q_released,
                                                                          q_dis,

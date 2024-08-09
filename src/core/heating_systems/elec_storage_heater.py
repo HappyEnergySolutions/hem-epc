@@ -12,6 +12,7 @@ import numpy as np
 from scipy.integrate._ivp.ivp import OdeResult
 import types
 from typing import Union
+from collections import deque
 
 # Local imports
 import core.units as units
@@ -63,7 +64,8 @@ class ElecStorageHeater:
         control: SetpointTimeControl,
         charge_control: ToUChargeControl,
         labs_tests_400_no_fan : float,
-        labs_tests_400_fan : float
+        labs_tests_400_fan : float,
+        ext_cond,
     ):
         """Construct an ElecStorageHeater object
 
@@ -102,6 +104,7 @@ class ElecStorageHeater:
                                 and the room air (with units K)  
                                 2. the heat loss parameter (with units W/K).
                                 Air flow through the unit is fan assisted
+        external_conditions -- reference to ExternalConditions object
         """
 
         self.__pwr_in: float = (rated_power * units.W_per_kW)
@@ -125,6 +128,8 @@ class ElecStorageHeater:
         self.__n: float = n_wall
         self.__thermal_mass_wall = thermal_mass_wall
         self.__fan_pwr = fan_pwr
+
+        self.__external_conditions = ext_cond
 
         # Power for driving fan
         # TODO: Modify fan energy calculation to SFP
@@ -179,6 +184,18 @@ class ElecStorageHeater:
 
         self.damper_fraction: float = 1.0
         self.__energy_in: float = 0.0
+        
+        # Relevant for HHRSH
+        #self.__last24h_energy_demand = deque([0.0] * 24, maxlen=24)
+        #self.__last24h_external_temp = deque([0.0] * 24, maxlen=24)
+        #self.__last24h_solar = deque([0.0] * 24, maxlen=24)
+        self.__next24h_external_temp = deque([0.0] * 24, maxlen=24)
+        for i in range(24):
+            self.__next24h_external_temp.append(self.__external_conditions.air_temp(i))
+        self.__next24h_solar = deque([0.0] * 24, maxlen=24)
+        self.__base_temp = 18.0
+        #self.__lastday_hdh = 1.0
+        self.__nextday_hdh = 1.0
 
     def temp_setpnt(self):
         return self.__control.setpnt()
@@ -200,6 +217,13 @@ class ElecStorageHeater:
         """
         return power / units.W_per_kW * timestep * self.__n_units
     
+    def __calculate_heating_degree_hours(self, temps):
+        total_hdh = 0
+        for temp in temps:
+            hdh = max(self.__base_temp - temp, 0)
+            total_hdh += hdh
+        return total_hdh
+        
     def __electric_charge(self, time: float, t_core: float) -> float:
         """
         Calculates power required for unit
@@ -246,7 +270,7 @@ class ElecStorageHeater:
             # the next day’s heating demand based on external temperature, room temperature 
             # settings and heat demand periods. 
         
-            target_charge: float = self.__charge_control.target_charge(self.temp_air)
+            target_charge: float = self.__charge_control.target_charge(self.temp_air,self.__nextday_hdh)
                         
         else:
             sys.exit("Invalid logic type for ToU control assigned to ElectricStorageHeater.")
@@ -392,7 +416,7 @@ class ElecStorageHeater:
 
     def energy_output_min(self) -> float:
         """ Calculate minimum possible energy output """
-        _, q_released, _, _ = \
+        _, q_released, _, q_in = \
             self.__calculate_sol_and_q_released(time_range=self.__time_range(),
                                                 temp_core_and_wall=self.__temp_core_and_wall(),
                                                 q_dis_modo=0)
@@ -408,17 +432,26 @@ class ElecStorageHeater:
         return [self.t_core, self.t_wall]
 
     def demand_energy(self, energy_demand: float) -> float:
-
         # Initialising Variables
         self.temp_air = self.__zone.temp_internal_air()
         timestep: float = self.__simtime.timestep()
         time_range: list = self.__time_range()
         temp_core_and_wall: list = self.__temp_core_and_wall()
-
+    
         # Converting energy_demand from kWh to Wh and distributing it through all units
         energy_demand: float = energy_demand * units.W_per_kW / self.__n_units
         
-
+        # Preparing control parameter values for HHRSH
+        if self.__charge_control.logic_type() == "HHRSH":
+            #self.__lastday_energy_demand = sum(self.__last24h_energy_demand)
+            #self.__lastday_hdh = self.__calculate_heating_degree_hours(self.__last24h_external_temp)
+            self.__nextday_hdh = self.__calculate_heating_degree_hours(self.__next24h_external_temp)
+            # Update rolling values for energy demand and external conditions 
+            #self.__last24h_energy_demand.append(energy_demand)
+            #self.__last24h_external_temp.append(self.__external_conditions.air_temp())
+            self.__next24h_external_temp.append(self.__external_conditions.air_temp(24))
+            #self.__last24h_solar.append(self.__external_conditions.direct_beam_radiation())
+        
         #################################################
         # Step 1                                        #
         #################################################
@@ -486,3 +519,5 @@ class ElecStorageHeater:
                                         q_in=q_in,
                                         timestep=timestep,
                                         time=time_range[1])
+        
+        
