@@ -275,6 +275,7 @@ class BoilerServiceWaterRegular(BoilerService):
             temp_return,
             hybrid_service_bool=False,
             time_elapsed_hp = None,
+            update_heat_source_state=True
             ):
         """ Demand energy (in kWh) from the boiler """
         service_on = self.is_on()
@@ -288,6 +289,7 @@ class BoilerServiceWaterRegular(BoilerService):
             temp_return,
             hybrid_service_bool,
             time_elapsed_hp,
+            update_heat_source_state
             )
 
 

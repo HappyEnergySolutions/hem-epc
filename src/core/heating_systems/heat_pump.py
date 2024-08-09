@@ -2514,6 +2514,7 @@ class HeatPump:
                         Kelvin2Celcius(temp_return_feed),
                         hybrid_service_bool,
                         time_elapsed_hp,
+                        update_heat_source_state,
                     )
             elif isinstance(hybrid_boiler_service, BoilerServiceSpace):
                 service_results['energy_output_delivered_boiler'], time_running_boiler = \
@@ -2523,6 +2524,7 @@ class HeatPump:
                         Kelvin2Celcius(temp_return_feed),
                         hybrid_service_bool,
                         time_elapsed_hp,
+                        update_heat_source_state,
                         )
             if self.__backup_ctrl == BackupCtrlType.SUBSTITUTE and update_heat_source_state:
                     self.__total_time_running_current_timestep += time_running_boiler
