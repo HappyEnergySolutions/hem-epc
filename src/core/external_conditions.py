@@ -301,7 +301,7 @@ class ExternalConditions:
         """ Return the external air temperature for the current timestep """
         idx = self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)+idx_offset
         if idx >= len(self.__air_temps):
-            idx = idx_offset
+            idx = idx - len(self.__air_temps)
         return self.__air_temps[idx]
 
     def air_temp_annual(self):

@@ -186,14 +186,15 @@ class ElecStorageHeater:
         self.__energy_in: float = 0.0
         
         # Relevant for HHRSH
-        self.__demand_met   = deque([800.0] * 24, maxlen=24)
-        self.__demand_unmet = deque([0.0] * 24, maxlen=24)
-        self.__past_ext_temp     = deque([0.0] * 24, maxlen=24)
-        #self.__past_solar = deque([0.0] * 24, maxlen=24)
-        self.__future_ext_temp     = deque([0.0] * 24, maxlen=24)
-        for i in range(24):
+        self.__steps_day = int(24 / self.__simtime.timestep())
+        self.__demand_met   = deque([800.0] * self.__steps_day, maxlen=self.__steps_day)
+        self.__demand_unmet = deque([0.0] * self.__steps_day, maxlen=self.__steps_day)
+        self.__past_ext_temp     = deque([0.0] * self.__steps_day, maxlen=self.__steps_day)
+        #self.__past_solar = deque([0.0] * self.__steps_day, maxlen=self.__steps_day)
+        self.__future_ext_temp     = deque([0.0] * self.__steps_day, maxlen=self.__steps_day)
+        for i in range(self.__steps_day):
             self.__future_ext_temp.append(self.__external_conditions.air_temp(i))
-        #self.__future_solar = deque([0.0] * 24, maxlen=24)
+        #self.__future_solar = deque([0.0] * self.__steps_day, maxlen=self.__steps_day)
         self.__energy_to_store = 0.0
         
     def temp_setpnt(self):
@@ -440,7 +441,7 @@ class ElecStorageHeater:
         timestep: float = self.__simtime.timestep()
         time_range: list = self.__time_range()
         temp_core_and_wall: list = self.__temp_core_and_wall()
-    
+        
         # Converting energy_demand from kWh to Wh and distributing it through all units
         energy_demand: float = energy_demand * units.W_per_kW / self.__n_units
         
@@ -449,7 +450,7 @@ class ElecStorageHeater:
             past_hdh = self.__calculate_heating_degree_hours(self.__past_ext_temp)
             
             self.__energy_to_store = future_hdh / past_hdh * ( sum(self.__demand_met) + sum(self.__demand_unmet) )
-            self.__future_ext_temp.append(self.__external_conditions.air_temp(24))
+            self.__future_ext_temp.append(self.__external_conditions.air_temp(self.__steps_day))
             self.__past_ext_temp.append(self.__external_conditions.air_temp())
         
         #################################################
