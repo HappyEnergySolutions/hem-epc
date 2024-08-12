@@ -363,12 +363,11 @@ def create_results_dictionary(
             # construct filepaths
             folder = os.path.join(os.path.join(results_folder_path,commit_id),f"{archetype}__results")
 
+            if not os.path.exists(folder):
+                os.sys.exit(f'Results folder missing for archetype {archetype} and commit_id {commit_id}.')
+            
             # read in results files and input json and add to archetype dictionary
             json_filepath = os.path.join(folder,f"{archetype}.json")
-            if not os.path.exists(json_filepath):
-                # if archetype isn't present for current commit_id, skip to next archetype
-                continue
-            
             input_dict = reformat_data.read_run_json(json_filepath)
         
             if os.path.exists(json_filepath.replace(".json","__core__results.csv")):
