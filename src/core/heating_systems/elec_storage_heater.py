@@ -62,7 +62,10 @@ class ElecStorageHeater:
         energy_supply_conn: EnergySupplyConnection,
         simulation_time: SimulationTime,
         control: SetpointTimeControl,
-        charge_control: ToUChargeControl
+        charge_control: ToUChargeControl,
+        labs_tests_400_no_fan : float,
+        labs_tests_400_fan : float,
+        temp_charge_cut_delta : float        
     ):
         """Construct an ElecStorageHeater object
 
@@ -92,6 +95,17 @@ class ElecStorageHeater:
         energy_supply_conn   -- reference to EnergySupplyConnection object
         simulation_time      -- reference to SimulationTime object
         control              -- reference to a control object which must implement is_on() and setpnt() funcs
+        labs_tests_400_no_fan -- Contains 1. the temperature difference (deltaT) between the storage heater's core material 
+                                and the room air (with units K)  
+                                2.the heat loss parameter (with units W/K).
+                                Air flow through the unit is not fan assisted(natural)  
+        labs_tests_400_fan    -- Contains 1. the temperature difference (deltaT) between the storage heater's core material 
+                                and the room air (with units K)  
+                                2. the heat loss parameter (with units W/K).
+                                Air flow through the unit is fan assisted
+        temp_charge_cut_delta -- array with 12 monthly values for a temperature adjustment which is applied 
+                                 to the nominal internal air temperature above which the unit stops 
+                                 charging it's core with heat.                                         
         """
 
         self.__pwr_in: float = (rated_power * units.W_per_kW)
@@ -151,60 +165,9 @@ class ElecStorageHeater:
         # labs_test for electric storage heater reaching 300 degC
         # This represents the temperature difference between the core and the room on the first column
         # and the fraction of air flow relating to the nominal as defined above on the second column
-        self.labs_tests_400: list = [
-            [85.07, 1.6],
-            [91.65, 1.6],
-            [98.73, 1.6],
-            [106.36, 1.6],
-            [114.57, 2.6],
-            [123.42, 2.62],
-            [133.25, 2.68],
-            [144.29, 2.75],
-            [156.79, 2.83],
-            [171.03, 2.92],
-            [187.41, 3.02],
-            [206.41, 3.13],
-            [228.63, 3.25],
-            [254.93, 3.4],
-            [286.52, 3.58],
-            [324.91, 3.77]
-        ]
-
-        self.labs_tests_400_fan: list = [
-            [0.0, 0.0],
-            [8.31, 3.1],
-            [21.1, 3.5],
-            [34.84, 3.8],
-            [49.84, 3.5],
-            [106.53, 4.53],
-            [235.47, 4.53],
-            [347.15, 3.53],
-            [463.39, 2.53],
-            [584.73, 2.53],
-            [713.24, 0.03]
-        ]
-        self.labs_tests_400_mod: list = [
-            [2.62, 4.02],
-            [3.49, 4.03],
-            [4.66, 4.02],
-            [6.22, 4.03],
-            [8.31, 4.03],
-            [11.1, 4.03],
-            [14.84, 4.03],
-            [19.84, 4.03],
-            [26.53, 4.03],
-            [35.47, 4.03],
-            [47.42, 4.03],
-            [63.39, 4.03],
-            [84.73, 4.03],
-            [113.24, 4.03],
-            [151.33, 4.03],
-            [202.2, 4.03],
-            [270.15, 6.03],
-            [470.15, 6.03],
-            [570.15, 6.03],
-            [670.15, 6.03]
-        ]
+        self.labs_tests_400_no_fan = labs_tests_400_no_fan
+        self.labs_tests_400_fan = labs_tests_400_fan
+        self.temp_charge_cut_delta = temp_charge_cut_delta
 
         # This represents the temperature difference between the core and the room on the first column
         # and the fraction of air flow relating to the nominal as defined above on the second column
@@ -212,7 +175,7 @@ class ElecStorageHeater:
         if self.__air_flow_type == AirFlowType.FAN_ASSISTED:
             self.labs_tests = self.labs_tests_400_fan
         elif self.__air_flow_type == AirFlowType.DAMPER_ONLY:
-            self.labs_tests = self.labs_tests_400
+            self.labs_tests = self.labs_tests_400_no_fan
         else:
             sys.exit('AirFlowType does not have characteristic data for EHS system')
 
@@ -250,7 +213,7 @@ class ElecStorageHeater:
 
         returns -- temp_charge_cut (corrected)
         """
-        temp_charge_cut_delta = [ -1.2, -0.6, 0.0, 0.6, 1.2, 1.2, 1.2, 1.2, 0.6, 0.0, -0.6, -1.2 ]
+        temp_charge_cut_delta = self.temp_charge_cut_delta
         current_month = self.__simtime.current_month()
         temp_charge_cut = self.__temp_charge_cut + temp_charge_cut_delta[current_month]
 

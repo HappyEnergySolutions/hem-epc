@@ -212,8 +212,9 @@ def interpolate_exhaust_air_heat_pump_test_data(
             # If we are not on the first iteration of the loop, check that same
             # design flow temps and test letters are present for this air flow
             # rate and the first one
-            assert set(fixed_temps_and_test_letters) \
-                == set(fixed_temps_and_test_letters_this)
+            if set(fixed_temps_and_test_letters) \
+                != set(fixed_temps_and_test_letters_this):
+                print("Warning: Different test points have been provided for different air flow rates")
 
     # Construct test data records interpolated by air flow rate
     air_flow_rates_ordered = sorted(test_data_by_air_flow_rate.keys())

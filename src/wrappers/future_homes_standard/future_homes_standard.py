@@ -23,7 +23,8 @@ from wrappers.future_homes_standard.FHS_appliance import FHS_appliance
 from core.units import W_per_kW, days_per_year
 
 this_directory = os.path.dirname(os.path.relpath(__file__))
-FHSEMISFACTORS =  os.path.join(this_directory, "FHS_emisPEfactors_15-05-2024.csv")
+FHSEMISFACTORS =  os.path.join(this_directory, "FHS_emisPEfactors_05-08-2024.csv")
+FHSEMISFACTORS_ELEC =  os.path.join(this_directory, "DEMO_variable_grid_model.csv")
 emis_factor_name = 'Emissions Factor kgCO2e/kWh'
 emis_oos_factor_name = 'Emissions Factor kgCO2e/kWh including out-of-scope emissions'
 PE_factor_name = 'Primary Energy Factor kWh/kWh delivered'
@@ -121,10 +122,16 @@ def apply_fhs_preprocessing(project_dict, is_FEE=False):
     if project_dict['InfiltrationVentilation'].get('MechanicalVentilation') is not None:
         create_MEV_pattern(project_dict)
 
+    set_temp_internal_static_calcs(project_dict)
+
     return project_dict
+
+def set_temp_internal_static_calcs(project_dict):
+    project_dict["temp_internal_air_static_calcs"] = livingroom_setpoint_fhs
 
 def load_emisPE_factors():
     """ Load emissions factors and primary energy factors from data file """
+    
     emisPE_factors = {}
     with open(FHSEMISFACTORS, 'r') as emisPE_factors_csv:
         emisPE_factors_reader = csv.DictReader(emisPE_factors_csv, delimiter=',')
@@ -139,6 +146,20 @@ def load_emisPE_factors():
 
     return emisPE_factors
 
+def load_emisPE_factors_elec():
+    """ Load emissions factors and primary energy factors from data file for electricity"""
+    emisPE_factors_elec = {}
+    with open(FHSEMISFACTORS_ELEC, 'r') as emisPE_factors_csv:
+        emisPE_factors_reader = csv.DictReader(emisPE_factors_csv, delimiter=',')        
+        for row in emisPE_factors_reader:
+            emisPE_factors_elec[row['Timestep']] = row    
+    return emisPE_factors_elec
+
+def apply_energy_factor_series(energy_data, factors):
+    if len(energy_data) != len(factors):
+        raise ValueError("Both energy_data and factors list must be of the same length.") 
+    return [energy * factor for energy, factor in zip(energy_data, factors)]
+
 def apply_fhs_postprocessing(
         project_dict,
         results_totals,
@@ -150,10 +171,11 @@ def apply_fhs_postprocessing(
         notional,
         ):
     """ Post-process core simulation outputs as required for Future Homes Standard """
-    no_of_timesteps = len(timestep_array)
 
+    no_of_timesteps = len(timestep_array)
     # Read factors from csv
     emisPE_factors = load_emisPE_factors()
+    emisPE_factors_elec = load_emisPE_factors_elec()
 
     # Add unmet demand to list of EnergySupply objects
     project_dict["EnergySupply"]['_unmet_demand'] = {"fuel": "unmet_demand"}
@@ -169,6 +191,7 @@ def apply_fhs_postprocessing(
     emis_results = {}
     emis_oos_results = {}
     PE_results = {}
+    
     for energy_supply in project_dict["EnergySupply"]:
         emis_results[energy_supply] = {}
         emis_oos_results[energy_supply] = {}
@@ -184,34 +207,59 @@ def apply_fhs_postprocessing(
                 = float(project_dict["EnergySupply"][energy_supply]["factor"][emis_oos_factor_name])
             PE_factor_import_export \
                 = float(project_dict["EnergySupply"][energy_supply]["factor"][PE_factor_name])
+        elif fuel_code == "electricity":
+            emis_factor_import_export \
+                = [float(value[emis_factor_name]) for value in emisPE_factors_elec.values()]
+            emis_oos_factor_import_export \
+                = [float(value[emis_oos_factor_name]) for value in emisPE_factors_elec.values()]
+            PE_factor_import_export \
+                = [float(value[PE_factor_name]) for value in emisPE_factors_elec.values()]
         else:
             emis_factor_import_export = float(emisPE_factors[fuel_code][emis_factor_name])
             emis_oos_factor_import_export = float(emisPE_factors[fuel_code][emis_oos_factor_name])
             PE_factor_import_export = float(emisPE_factors[fuel_code][PE_factor_name])
 
         # Calculate energy imported and associated emissions/PE
-        emis_results[energy_supply]['import'] = [
-            x * emis_factor_import_export for x in energy_import[energy_supply]
-            ]
-        emis_oos_results[energy_supply]['import'] = [
-            x * emis_oos_factor_import_export for x in energy_import[energy_supply]
-            ]
-        PE_results[energy_supply]['import'] = [
-            x * PE_factor_import_export for x in energy_import[energy_supply]
-            ]
+        if fuel_code == 'electricity':
+            emis_results[energy_supply]['import']       = apply_energy_factor_series(energy_import[energy_supply],
+                                                                                    emis_factor_import_export)
+            emis_oos_results[energy_supply]['import']   = apply_energy_factor_series(energy_import[energy_supply], 
+                                                                                    emis_oos_factor_import_export)
+            PE_results[energy_supply]['import']         = apply_energy_factor_series(energy_import[energy_supply], 
+                                                                                    PE_factor_import_export)
+
+        else:    
+            emis_results[energy_supply]['import'] = [
+                x * emis_factor_import_export for x in energy_import[energy_supply]
+                ]            
+            emis_oos_results[energy_supply]['import'] = [
+                x * emis_oos_factor_import_export for x in energy_import[energy_supply]
+                ]
+            PE_results[energy_supply]['import'] = [
+                x * PE_factor_import_export for x in energy_import[energy_supply]
+                ]
 
         # If there is any export, Calculate energy exported and associated emissions/PE
         # Note that by convention, exported energy is negative
         if sum(energy_export[energy_supply]) < 0:
-            emis_results[energy_supply]['export'] = [
-                x * emis_factor_import_export for x in energy_export[energy_supply]
-                ]
-            emis_oos_results[energy_supply]['export'] = [
-                x * emis_oos_factor_import_export for x in energy_export[energy_supply]
-                ]
-            PE_results[energy_supply]['export'] = [
-                x * PE_factor_import_export for x in energy_export[energy_supply]
-                ]
+            if fuel_code == 'electricity':
+                emis_results[energy_supply]['export']       = apply_energy_factor_series(energy_export[energy_supply], 
+                                                                                        emis_factor_import_export)
+                emis_oos_results[energy_supply]['export']   = apply_energy_factor_series(energy_export[energy_supply], 
+                                                                                        emis_oos_factor_import_export)
+                PE_results[energy_supply]['export']         = apply_energy_factor_series(energy_export[energy_supply], 
+                                                                                        PE_factor_import_export)
+
+            else: 
+                emis_results[energy_supply]['export'] = [
+                    x * emis_factor_import_export for x in energy_export[energy_supply]
+                    ]
+                emis_oos_results[energy_supply]['export'] = [
+                    x * emis_oos_factor_import_export for x in energy_export[energy_supply]
+                    ]
+                PE_results[energy_supply]['export'] = [
+                    x * PE_factor_import_export for x in energy_export[energy_supply]
+                    ]
         else:
             emis_results[energy_supply]['export'] = [0.0] * no_of_timesteps
             emis_oos_results[energy_supply]['export'] = [0.0] * no_of_timesteps
@@ -253,16 +301,24 @@ def apply_fhs_postprocessing(
             if end_user_name in (appl_obj_name, elec_cook_obj_name, gas_cook_obj_name):
                 for t_idx in range(0, no_of_timesteps):
                     energy_unregulated[t_idx] += end_user_energy[t_idx]
-
-        emis_results[energy_supply]['unregulated'] = [
-            x * emis_factor_import_export for x in energy_unregulated
-            ]
-        emis_oos_results[energy_supply]['unregulated'] = [
-            x * emis_oos_factor_import_export for x in energy_unregulated
-            ]
-        PE_results[energy_supply]['unregulated'] = [
-            x * PE_factor_import_export for x in energy_unregulated
-            ]
+                    
+        if fuel_code == 'electricity':
+            emis_results[energy_supply]['unregulated']      = apply_energy_factor_series(energy_unregulated, 
+                                                                                        emis_factor_import_export)
+            emis_oos_results[energy_supply]['unregulated']  = apply_energy_factor_series(energy_unregulated, 
+                                                                                        emis_oos_factor_import_export)
+            PE_results[energy_supply]['unregulated']        = apply_energy_factor_series(energy_unregulated, 
+                                                                                        PE_factor_import_export)
+        else:
+            emis_results[energy_supply]['unregulated'] = [
+                x * emis_factor_import_export for x in energy_unregulated
+                ]
+            emis_oos_results[energy_supply]['unregulated'] = [
+                x * emis_oos_factor_import_export for x in energy_unregulated
+                ]
+            PE_results[energy_supply]['unregulated'] = [
+                x * PE_factor_import_export for x in energy_unregulated
+                ]
 
         # Calculate total CO2/PE for each EnergySupply based on import and export,
         # subtracting unregulated
@@ -977,6 +1033,13 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "gains_frac": 1.0,
             "prof": flatEFUSprofile
         },
+        "Fridge-Freezer": {
+            "util_unit": 1,
+            "use": None,
+            "standby": 0,
+            "gains_frac": 1.0,
+            "prof": flatEFUSprofile
+        },
         "Otherdevices": {
             "util_unit": 1,
             "use": None,
@@ -1213,10 +1276,13 @@ def appliance_cooking_defaults(project_dict, N_occupants, TFA):
             "kg_load": 7.0
         },
         "Fridge":{
-            "kWh_per_annum" : 223.0
+            "kWh_per_annum" : 124.1
         },
         "Freezer":{
-            "kWh_per_annum" : 209.0
+            "kWh_per_annum" : 201.0
+        },
+        "Fridge-Freezer":{
+            "kWh_per_annum" : 223.0
         }
     }
     
@@ -1257,12 +1323,36 @@ def appliance_kWhcycle_loadingfactor(project_dict, appliancename, appliancemap):
         kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_annum"]\
                     /project_dict["Appliances"][appliancename]["standard_use"]
     else:
-        kWhcycle = None
+        sys.exit(appliancename, "demand must be specified as one of 'kWh_per_cycle', 'kWh_per_100cycle' or 'kWh_per_annum'")
     
-    #additionally, laundry appliances have variable load size,
-    #which affects the required number of uses to do all the occupants' laundry for the year
     if "Clothes" in appliancename:
+        #additionally, laundry appliances have variable load size,
+        #which affects the required number of uses to do all the occupants' laundry for the year
         loadingfactor = appliancemap[appliancename]["standard_load_kg"] / project_dict["Appliances"][appliancename]["kg_load"]
+        
+        #EU Spin-drying efficiency classes and respective residual moisture contents
+        spin_eff_class_to_res_moisture = {'A': 0.45,
+        'B': 0.54,
+        'C': 0.63,
+        'D': 0.72,
+        'E': 0.81,
+        'F': 0.90,
+        'G': 1.00}
+        if "Drying" in appliancename:
+            if "Clothes Washing" in project_dict["Appliances"].keys()\
+             and "spin_dry_efficiency_class" in project_dict["Appliances"]["Clothes Washing"]:
+                #in accordance with section 14 of Article 2 in EU regulation 2023/2533,
+                #  ‘eco programme’ means a programme which is able to dry cotton laundry 
+                #  from an initial moisture content of the load of 60 % 
+                #  down to a final moisture content of the load of 0 %;
+                residual_moisture_adjustment = (spin_eff_class_to_res_moisture[\
+                    project_dict["Appliances"]["Clothes Washing"]["spin_dry_efficiency_class"]\
+                    ]) / 0.6
+            else:
+                #if spin drying efficiency of clothes washing is not provided assume
+                #60% residual moisture, so no correction
+                residual_moisture_adjustment = 1.
+            kWhcycle = kWhcycle * residual_moisture_adjustment
     else:
         loadingfactor = 1.0
     
