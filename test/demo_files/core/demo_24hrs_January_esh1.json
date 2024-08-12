@@ -121,7 +121,22 @@
 			"start_day": 0,
 			"time_series_step": 1,
 			"logic_type": "HHRSH",
-			"charge_level": [ 1.0, 0.8 ],
+			"charge_level": {
+			    "main": [
+			        {"value": 1.0, "repeat": 31},
+			        {"value": 1.0, "repeat": 28},
+			        {"value": 0.9, "repeat": 31},
+			        {"value": 0.8, "repeat": 30},
+			        {"value": 0.7, "repeat": 31},
+			        {"value": 0.2, "repeat": 30},
+			        {"value": 0.0, "repeat": 31},
+			        {"value": 0.0, "repeat": 31},
+			        {"value": 0.2, "repeat": 30},
+			        {"value": 0.5, "repeat": 31},
+			        {"value": 0.9, "repeat": 30},
+			        {"value": 1.0, "repeat": 31}
+			    ]
+			},
 			"temp_charge_cut": 20.5,
 			"temp_charge_cut_delta": {
 			    "main": [

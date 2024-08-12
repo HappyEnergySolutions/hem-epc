@@ -394,12 +394,26 @@ class Project:
                 # If charge_level is present in the input file overwrite initial vector
                 # User can specify a vector with all days (plus 1), or as a single float value to be used for each day
                 if 'charge_level' in data:
-                    # If the input is a vector, use the vector
-                    if isinstance(data['charge_level'], (list, tuple)):
-                        charge_level=data['charge_level']
-                    # Else, if input is a single value, use that value for each day of simulation
+                    # Determine the required length for charge_level
+                    required_length = ceil((self.__simtime.total_steps() * self.__simtime.timestep())/24 + 1)
+                    
+                    # Check if the input is a schedule
+                    if isinstance(data['charge_level'], dict) and 'main' in data['charge_level']:
+                        # Process the schedule using the expand_schedule function
+                        charge_level = expand_schedule(float, data['charge_level'], "main", 1.0)
+                        
+                    # If the input is a list or tuple, use it directly
+                    elif isinstance(data['charge_level'], (list, tuple)):
+                        charge_level = data['charge_level']
+                
+                    # If the input is a single value, use that value for each day of simulation
                     else:
-                        charge_level = [data['charge_level']] * ceil((self.__simtime.total_steps() * self.__simtime.timestep())/24 + 1)
+                        charge_level = [data['charge_level']] * required_length
+                
+                    # Ensure charge_level has the required length by appending the last value as many times as necessary
+                    if len(charge_level) < required_length:
+                        charge_level.extend([charge_level[-1]] * (required_length - len(charge_level)))
+
 
                 ctrl = ToUChargeControl(
                     logic_type,
