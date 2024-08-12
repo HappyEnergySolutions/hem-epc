@@ -628,7 +628,8 @@ def create_all_results_df(
     # looping through commit ids using  model_version_summary as it's critical results from each commit are processed chronologically
     for index, model_version in model_version_summary.iterrows():
         commit_id = model_version['commit_id']
-        
+        if model_version["date"] > pd.to_datetime(["2024-07-17"]):
+            warnings.warn("The impact assessment tool was developed for compatibility with input and result files up to HEM v0.30.")
         # collect results for all the archetypes
         results_for_current_commit = pd.DataFrame(columns= ["archetype"]).set_index("archetype")
         for archetype, archetype_dict in results_dict[model_version['commit_id']].items():
