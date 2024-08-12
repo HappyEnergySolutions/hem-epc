@@ -270,10 +270,31 @@ class ElecStorageHeater:
             # room thermostat and fan to control the heat output. It is also able to estimate 
             # the next day’s heating demand based on external temperature, room temperature 
             # settings and heat demand periods. 
+            ratio_retention_24h = 0.55
+            energy_stored = ratio_retention_24h * self.__mass * self.__c_pcore * (t_core - 18.0) / 1000
+            energy_to_add = (1.0 / ratio_retention_24h) * ( self.__energy_to_store - energy_stored )
+            pwr_to_add = energy_to_add / self.__simtime.timestep()
+            pwr_max_add = (self.__t_core_target - t_core) \
+                                  * self.__mass * self.__c_pcore / self.__simtime.timestep()
+            pwr_to_add = max(0,min(pwr_to_add,pwr_max_add))
+            
+            target_charge: float = self.__charge_control.target_charge(self.temp_air,1.0)
+            
+            pwr_required = min(pwr_to_add * target_charge, self.__pwr_in)
+
+            """ Alternative method (deprecated)
             target_charge_hhrsh = (self.__energy_to_store / (self.__mass * self.__c_pcore) + t_core) \
                                  / self.__t_core_target
+            pwr_required_old = 0
+            if t_core <= self.__t_core_target * target_charge:
+                pwr_required_old = (self.__t_core_target * target_charge - t_core) \
+                                      * self.__mass * self.__c_pcore / self.__simtime.timestep()
+                                      
+            pwr_required_old = min(pwr_required_old, self.__pwr_in)
             
-            target_charge: float = self.__charge_control.target_charge(self.temp_air,target_charge_hhrsh)
+            print(pwr_required_old,"  ",pwr_required)
+            """
+            return pwr_required
                         
         else:
             sys.exit("Invalid logic type for ToU control assigned to ElectricStorageHeater.")
