@@ -1359,6 +1359,28 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
     #reduced by 30% to account for pipework losses present in the source data
     vol_HW_daily_average =  0.70 * 60.3 * N_occupants ** 0.71
     
+    # The hot water data set only included hot water use via the central hot water system
+    # Electric showers are common in the UK, sometimes in addition to a central shower.
+    # It is therefore very likely more showers were taken than are recorded in our main dataset.
+    # To attempt to correct for this additional shower events (and their equivalent volume)
+    # need to be added for use in generating the correct list of water use events.
+    # It was assumed that 30% of the homes had an additional electric shower and these were
+    # used half as often as showers from the central water heating system (due to lower flow).
+    # This would mean that about 15% of showers taken were missing from the data.
+    # The proportion of total hot water volume due to with showers in the original sample
+    # was 60.685%. Increasing this by 15%, then re-adding it to the non-shower total gives
+    # 109.10%. So we need to multiply the hot water use by 1.0910 to correct for the missing showers. 
+    # (Note that this is only being used to generate the correct events list so does not assume
+    # the dwelling being modelled actually has an electric shower, or a central shower. Allocation
+    # of events to the actual showers types present in the home is done later.) 
+    prop_with_elec_shower = 0.3 # 30% of homes had an additional electric shower
+    elec_shower_use_prop_of_main = 0.5 # they are used half as often as the main shower
+    correction_for_missing_elec_showers = 1 + prop_with_elec_shower * elec_shower_use_prop_of_main # 1.15
+    original_prop_hot_water_showers = 0.60685 # from original data set
+    uplifted_prop_hot_water_showers = original_prop_hot_water_showers * correction_for_missing_elec_showers
+    elec_shower_correction_factor = 1 - original_prop_hot_water_showers + uplifted_prop_hot_water_showers
+    vol_HW_daily_average *= elec_shower_correction_factor
+    
     HWeventgen = HW_events_generator(vol_HW_daily_average)
     ref_eventlist = HWeventgen.build_annual_HW_events(startmod)
     ref_HW_vol = 0
