@@ -1033,6 +1033,13 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "gains_frac": 1.0,
             "prof": flatEFUSprofile
         },
+        "Fridge-Freezer": {
+            "util_unit": 1,
+            "use": None,
+            "standby": 0,
+            "gains_frac": 1.0,
+            "prof": flatEFUSprofile
+        },
         "Otherdevices": {
             "util_unit": 1,
             "use": None,
@@ -1269,10 +1276,13 @@ def appliance_cooking_defaults(project_dict, N_occupants, TFA):
             "kg_load": 7.0
         },
         "Fridge":{
-            "kWh_per_annum" : 223.0
+            "kWh_per_annum" : 124.1
         },
         "Freezer":{
-            "kWh_per_annum" : 209.0
+            "kWh_per_annum" : 201.0
+        },
+        "Fridge-Freezer":{
+            "kWh_per_annum" : 223.0
         }
     }
     
@@ -1313,12 +1323,36 @@ def appliance_kWhcycle_loadingfactor(project_dict, appliancename, appliancemap):
         kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_annum"]\
                     /project_dict["Appliances"][appliancename]["standard_use"]
     else:
-        kWhcycle = None
+        sys.exit(appliancename, "demand must be specified as one of 'kWh_per_cycle', 'kWh_per_100cycle' or 'kWh_per_annum'")
     
-    #additionally, laundry appliances have variable load size,
-    #which affects the required number of uses to do all the occupants' laundry for the year
     if "Clothes" in appliancename:
+        #additionally, laundry appliances have variable load size,
+        #which affects the required number of uses to do all the occupants' laundry for the year
         loadingfactor = appliancemap[appliancename]["standard_load_kg"] / project_dict["Appliances"][appliancename]["kg_load"]
+        
+        #EU Spin-drying efficiency classes and respective residual moisture contents
+        spin_eff_class_to_res_moisture = {'A': 0.45,
+        'B': 0.54,
+        'C': 0.63,
+        'D': 0.72,
+        'E': 0.81,
+        'F': 0.90,
+        'G': 1.00}
+        if "Drying" in appliancename:
+            if "Clothes Washing" in project_dict["Appliances"].keys()\
+             and "spin_dry_efficiency_class" in project_dict["Appliances"]["Clothes Washing"]:
+                #in accordance with section 14 of Article 2 in EU regulation 2023/2533,
+                #  ‘eco programme’ means a programme which is able to dry cotton laundry 
+                #  from an initial moisture content of the load of 60 % 
+                #  down to a final moisture content of the load of 0 %;
+                residual_moisture_adjustment = (spin_eff_class_to_res_moisture[\
+                    project_dict["Appliances"]["Clothes Washing"]["spin_dry_efficiency_class"]\
+                    ]) / 0.6
+            else:
+                #if spin drying efficiency of clothes washing is not provided assume
+                #60% residual moisture, so no correction
+                residual_moisture_adjustment = 1.
+            kWhcycle = kWhcycle * residual_moisture_adjustment
     else:
         loadingfactor = 1.0
     
