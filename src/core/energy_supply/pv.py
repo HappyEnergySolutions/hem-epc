@@ -223,9 +223,19 @@ class PhotovoltaicSystem:
         # https://www.researchgate.net/publication/260286647_Performance_of_PV_inverters figure 9
         if ratio_of_rated_output == 0:
             inverter_dc_ac_efficiency = 0
+        #OLD
+        #else:
+            #inverter_dc_ac_efficiency = 0.92 * (math.tanh(4.67375 * ratio_of_rated_output) ** 0.137951)
         else:
-            inverter_dc_ac_efficiency = 0.92 * (math.tanh(4.67375 * ratio_of_rated_output) ** 0.137951)
-
+            """Empirical efficiency curve fit primarily based on SMA Sunny Boy inverters (largest market share 2018)
+            assisted with Sungrow and Huawei inverters (largest market share 2019)."""
+            #System of 3 equations to fit efficiency curve for Sunny Boy PV2AC Inverters
+            inverter_dc_ac_efficiency_1 = 97.2 * (1 - (0.18 / (1 + math.e ** (21 * ratio_of_rated_output) ) ) )
+            inverter_dc_ac_efficiency_2 = 0.5 * math.cos( math.pi * ratio_of_rated_output) + 96.9
+            inverter_dc_ac_efficiency_3 = 97.2 * math.tanh(30*ratio_of_rated_output)
+            inverter_dc_ac_efficiency = min(inverter_dc_ac_efficiency_1,
+                                            inverter_dc_ac_efficiency_2,
+                                            inverter_dc_ac_efficiency_3)
         # Calculate energy produced output taking into account peak power of inverter + array 
         # and inverter DC to AC efficiency
         energy_produced \
