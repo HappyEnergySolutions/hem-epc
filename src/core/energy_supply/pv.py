@@ -223,9 +223,6 @@ class PhotovoltaicSystem:
         # https://www.researchgate.net/publication/260286647_Performance_of_PV_inverters figure 9
         if ratio_of_rated_output == 0:
             inverter_dc_ac_efficiency = 0
-        #OLD
-        #else:
-            #inverter_dc_ac_efficiency = 0.92 * (math.tanh(4.67375 * ratio_of_rated_output) ** 0.137951)
         else:
             """Empirical efficiency curve fit primarily based on SMA Sunny Boy inverters (largest market share 2018)
             assisted with Sungrow and Huawei inverters (largest market share 2019)."""
