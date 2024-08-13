@@ -202,7 +202,8 @@ class TestZone(unittest.TestCase):
             leaks = self.leaks,
             combustion_appliances = {},
             ATDs = {},
-            mech_vents = {},
+            mech_vents = None,
+            space_heating_ductworks=None,
             detailed_output_heating_cooling = False,
             altitude = 30.0,
             total_volume = 250.0,
@@ -236,7 +237,7 @@ class TestZone(unittest.TestCase):
                                           ext_cond=extcond,
                                           simulation_time=self.simtime,
                                           )
-        be_transparent = BuildingElementTransparent(90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, extcond)
+        be_transparent = BuildingElementTransparent(90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4,False,None, extcond, self.simtime)
         be_ZTU = BuildingElementAdjacentZTU_Simple(30, 130, 0.50, 0.6, 18000.0, "E", extcond)
 
         # Put building element objects in a list that can be iterated over
@@ -279,7 +280,7 @@ class TestZone(unittest.TestCase):
         temp_int_surface = 19.0
 
         self.assertAlmostEqual(self.zone.total_fabric_heat_loss(),
-                               181.99557093947166,
+                               182.5659558784234,
                                2,
                                "incorrect total fabric heat loss returned")
 

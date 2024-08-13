@@ -1,4 +1,5 @@
 {
+    "temp_internal_air_static_calcs": 20.0,
 	"SimulationTime": {
 		"start": 0,
 		"end": 8,
@@ -99,7 +100,7 @@
 			"start_day": 0,
 			"time_series_step": 1,
 			"schedule":{
-				"main": [52.0, 52.0, 52.0, {"value": 52.0, "repeat": 5}]
+				"main": [{"value": 52.0, "repeat": 8}]
 			}
 		},
 		"setpoint_temp_max":{
