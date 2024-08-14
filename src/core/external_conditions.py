@@ -1361,17 +1361,18 @@ class ExternalConditions:
             finL_D_L_ls = [[0.0,1.0]] # [D,L] - L cannot be zero as this leads to divide-by-zero later on
             obs_H_L_ls = [[0.0,1.0,0.0]] # [H,L,Trans]
             
-            for shade_obj in window_shading:
-                if shade_obj["type"] == "overhang":
-                    ovh_D_L_ls.append([shade_obj["depth"],shade_obj["distance"]])
-                elif shade_obj["type"] == "sidefinright":
-                    finR_D_L_ls.append([shade_obj["depth"],shade_obj["distance"]])
-                elif shade_obj["type"] == "sidefinleft":
-                    finL_D_L_ls.append([shade_obj["depth"],shade_obj["distance"]])
-                elif shade_obj["type"] == "obstacle":
-                    obs_H_L_ls.append([shade_obj["height"],shade_obj["distance"],shade_obj["transparency"]])
-                else:
-                    sys.exit("shading object type " + shade_obj["type"] + " not recognised")
+            if window_shading:
+                for shade_obj in window_shading:
+                    if shade_obj["type"] == "overhang":
+                        ovh_D_L_ls.append([shade_obj["depth"],shade_obj["distance"]])
+                    elif shade_obj["type"] == "sidefinright":
+                        finR_D_L_ls.append([shade_obj["depth"],shade_obj["distance"]])
+                    elif shade_obj["type"] == "sidefinleft":
+                        finL_D_L_ls.append([shade_obj["depth"],shade_obj["distance"]])
+                    elif shade_obj["type"] == "obstacle":
+                        obs_H_L_ls.append([shade_obj["height"],shade_obj["distance"],shade_obj["transparency"]])
+                    else:
+                        sys.exit("shading object type " + shade_obj["type"] + " not recognised")
         
             #the default values should not be used if shading is specified
             if len(ovh_D_L_ls) >= 2:
