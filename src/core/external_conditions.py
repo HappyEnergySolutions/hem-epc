@@ -10,12 +10,16 @@ based on BS EN ISO 52010-1:2017.
 
 # Standard library imports
 import sys
-from math import cos, sin, tan, pi, asin, acos, radians, degrees, exp, sqrt, floor, atan
+from math import cos, sin, tan, pi, asin, acos, radians, degrees, exp, sqrt, floor, atan2, atan
 from itertools import product
 from copy import deepcopy
 
+# Third-party imports
+import numpy as np
+
 # Local imports
 import core.units as units
+from core.simulation_time import SimulationTime
 
 class ExternalConditions:
     """ An object to store and look up data on external conditions """
@@ -315,6 +319,16 @@ class ExternalConditions:
 
         return sum(air_temps_month) / len(air_temps_month)
 
+    def air_temp_annual_daily_average_min(self) -> float:
+        """ Return the minimum daily average air temperature for the whole year """
+        assert len(self.__air_temps) == 8760  # Only works if data for whole year has been provided
+        # Determine the air temperatures for each day
+        no_of_days = len(self.__air_temps)//units.hours_per_day
+        daily_averages = []
+        for i in range(no_of_days):
+            daily_averages.append(np.average(self.__air_temps[i*units.hours_per_day:(i+1)*units.hours_per_day]))
+        return min(daily_averages)
+
     def ground_temp(self):
         """ Return the external ground temperature for the current timestep """
         return self.__ground_temps[self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)]
@@ -333,6 +347,19 @@ class ExternalConditions:
     def wind_direction(self):
         """ Return the wind direction for the current timestep """
         return self.__wind_directions[self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)]
+
+    def wind_direction_annual(self) -> float:
+        """ Return the average wind direction for the whole year """
+        assert len(self.__wind_speeds) == len(self.__wind_directions) == 8760  # Only works if data for whole year has been provided
+        x_total = y_total = 0
+        for wind_speed, wind_direction in zip(self.__wind_speeds,self.__wind_directions):
+            x_total += wind_speed * cos(radians(wind_direction))
+            y_total += wind_speed * sin(radians(wind_direction))
+        # Take average of x and y for each timestep and then convert back to angle:
+        x_average = x_total/len(self.__wind_directions)
+        y_average = y_total/len(self.__wind_directions)
+        wind_direction_average = degrees(atan2(y_average, x_average))
+        return wind_direction_average % 360
 
     def diffuse_horizontal_radiation(self):
         """ Return the diffuse_horizontal_radiation for the current timestep """
@@ -1467,7 +1494,7 @@ class ExternalConditions:
                                   / view_factor_sky_no_obstacles
                                   
                 if view_factor_ground_no_obstacles == 0:
-                    # Dummy value to avoid infinite proportional increase from zero
+                    # Shading makes no difference if sky not visible (avoid divide-by-zero)
                     F_sh_ref_fins = 1.0
                 else:
                     F_sh_ref_fins = (1 - F_w_s) * (1 - F_w_sky) \
@@ -1486,7 +1513,7 @@ class ExternalConditions:
                 # the ground, presumably because this will not happen in the vast
                 # majority of cases
                 if view_factor_ground_no_obstacles == 0:
-                    # Dummy value to avoid infinite proportional increase from zero
+                    # Shading makes no difference if sky not visible (avoid divide-by-zero)
                     F_sh_ref_overhangs = 1.0
                 else:
                     F_sh_ref_overhangs = (1 - F_w_sky) \
