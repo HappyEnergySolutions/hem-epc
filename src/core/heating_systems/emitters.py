@@ -117,6 +117,9 @@ class Emitters:
             self.__c = self.__system_performance_factor * floor_area /1000
             self.__thermal_mass = self.__equivalent_specific_thermal_mass * floor_area / units.kJ_per_kWh
             if self.__frac_convective is None:
+                # A dwelling with a FEE in the range 50-100% of the TFEE will have a convective fraction 
+                # in the range 0.41 to 0.45 on the design day. So using mid-value of 0.43 for now. 
+                # In future we could explicitly calculate this - see below.
                 self.__frac_convective = 0.43
             
             # TODO Calculate floor surface temperature Tf,
