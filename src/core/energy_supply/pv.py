@@ -11,7 +11,7 @@ from math import cos, pi
 # Local imports
 import sys
 import core.units as units
-from core.space_heat_demand.building_element import projected_height
+from core.space_heat_demand.building_element import projected_height, sky_view_factor
 
 
 class PhotovoltaicSystem:
@@ -112,11 +112,6 @@ class PhotovoltaicSystem:
                 return min(1, d * x ** 2 + e * x + f)
         else:
             return None
-
-    def __sky_view_factor(self, pitch):
-        """ Calculate longwave sky view factor from pitch in degrees """
-        pitch_rads = pitch*pi/180
-        return 0.5 * (1 + cos(pitch_rads))
     
     def __init__(self, peak_power, ventilation_strategy, pitch, orientation,
                  base_height, height, width,
@@ -170,7 +165,7 @@ class PhotovoltaicSystem:
         self.__inverter_type = inverter_type
 
         # This is the f_sky value for an unshaded surface
-        self.f_sky = self.__sky_view_factor(pitch)
+        self.__f_sky = sky_view_factor(pitch)
 
     def inverter_is_inside(self):
         """ Return whether this unit is considered inside the building or not """
@@ -249,4 +244,4 @@ class PhotovoltaicSystem:
         """ return calculated shading factor """
         return self.__external_conditions.shading_reduction_factor_direct_diffuse( \
                 self.__base_height, self.__projected_height, self.__width, \
-                self.__pitch, self.__orientation, self.__shading, self.f_sky)
+                self.__pitch, self.__orientation, self.__shading, self.__f_sky)
