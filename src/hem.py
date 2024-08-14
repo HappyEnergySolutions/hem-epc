@@ -690,29 +690,29 @@ def write_core_output_file_summary(
             else:
                 elec_consumed+=sum(arr)
         
-        gen_to_consumption = sum(energy_generated_consumed[key])
+        #gen_to_consumption = sum(energy_generated_consumed[key])
         grid_to_consumption = sum(energy_import[key])
         generation_to_grid = abs(sum(energy_export[key]))
-        net_import = grid_to_consumption - generation_to_grid
+        #net_import = grid_to_consumption - generation_to_grid
         gen_to_storage = sum(energy_to_storage[key])
         storage_to_consumption = abs(sum(energy_from_storage[key]))
-        storage_energy_from_grid = abs(sum(storage_from_grid[key]))
+        #storage_energy_from_grid = abs(sum(storage_from_grid[key]))
         gen_to_diverter = sum(energy_diverted[key])
         if gen_to_storage > 0.0:
-            storage_eff = storage_to_consumption / ( gen_to_storage + storage_from_grid )
+            storage_eff = storage_to_consumption / ( gen_to_storage + sum(storage_from_grid[key]))
         else:
             storage_eff = 'DIV/0'
             
         stats[key] = {
                 'elec_generated': elec_generated,
                 'elec_consumed': elec_consumed,
-                'gen_to_consumption': gen_to_consumption,
+                'gen_to_consumption': sum(energy_generated_consumed[key]),
                 'grid_to_consumption': grid_to_consumption,
                 'generation_to_grid': generation_to_grid,
-                'net_import': net_import,
+                'net_import': grid_to_consumption - generation_to_grid,
                 'gen_to_storage': gen_to_storage,
                 'storage_to_consumption': storage_to_consumption,
-                'storage_from_grid': storage_energy_from_grid,
+                'storage_from_grid': abs(sum(storage_from_grid[key])),
                 'gen_to_diverter': gen_to_diverter,
                 'storage_eff': storage_eff
                 }
@@ -827,7 +827,7 @@ def write_core_output_file_summary(
         writer.writerow([])
         writer.writerow(['Energy Supply Summary'])
         writer.writerow(['','kWh','timestep','month','day','hour of day'])
-        writer.writerow(['Peak half-hour consumption',
+        writer.writerow(['Peak half-hour consumption(electricity)',
                          peak_elec_consumption,
                          index_peak_elec_consumption,
                          timestep_to_date[step_peak_elec_consumption]['month'],
