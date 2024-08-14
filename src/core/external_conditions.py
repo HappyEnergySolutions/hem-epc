@@ -1324,13 +1324,15 @@ class ExternalConditions:
 
         def arc_angle(arc_srt, arc_fsh):
             """ Returns angle ranges included in element shaded arc with 0/360 crossover"""
-            """ split plus total angle of arc """
+            """ split if required plus total angle of arc """
+            # Define front arc as single arc and split rear arc either side of 0/360 boundary
             if arc_srt < arc_fsh:
                 arc1 = [arc_srt, arc_fsh]
                 arc2 = [0.,0.]
                 deg_arc = arc_fsh - arc_srt
                 rarc1 = [arc_fsh, 360.]
                 rarc2 = [0.,arc_srt]
+            # Define rear arc as single arc and split from arc either side of 0/360 boundary
             else:
                 arc1 = [arc_srt, 360.]
                 arc2 = [0., arc_fsh]
@@ -1345,12 +1347,12 @@ class ExternalConditions:
         
         def seg_angle(seg_srt, seg_fsh):
             """ Returns angle ranges included in shading segment with 0/360 crossover"""
-            """ split plus total angle of segment """
+            """ split if required plus total angle of segment """
             if seg_srt < seg_fsh:
                 seg1 = [seg_srt, seg_fsh]
                 seg2 = [0.,0.]
                 deg_seg = seg_fsh - seg_srt
-            else:
+            else: # Treat as separate segments either side of 0/360 boundary
                 seg1 = [seg_srt, 360.]
                 seg2 = [0., seg_fsh]
                 deg_seg = (360. - seg_srt) + seg_fsh
