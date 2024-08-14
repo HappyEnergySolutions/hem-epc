@@ -287,8 +287,8 @@ class ElecStorageHeater:
                                           * self.__mass * self.__c_pcore / self.__simulation_time.timestep()
                     pwr_to_add = max(0,min(pwr_to_add,pwr_max_add))
         
-                    #target_charge: float = self.__charge_control.target_charge(self.temp_air)
-                    target_charge: float = self.__charge_control.target_charge(None)
+                    target_charge: float = self.__charge_control.target_charge(self.temp_air)
+                    #target_charge: float = self.__charge_control.target_charge(None)
                     
                     self.__pwr_required = pwr_to_add * target_charge
     
@@ -457,22 +457,14 @@ class ElecStorageHeater:
 
     def demand_energy(self, energy_demand: float) -> float:
         # Initialising Variables
-        #self.temp_air = self.__zone.temp_internal_air()
+        self.temp_air = self.__zone.temp_internal_air()
         timestep: float = self.__simulation_time.timestep()
         time_range: list = self.__time_range()
         temp_core_and_wall: list = self.__temp_core_and_wall()
         
         # Converting energy_demand from kWh to Wh and distributing it through all units
         energy_demand: float = energy_demand * units.W_per_kW / self.__n_units
-        """
-        if self.__charge_control.logic_type() == "HHRSH":
-            future_hdh = self.__calculate_heating_degree_hours(self.__future_ext_temp)
-            past_hdh = self.__calculate_heating_degree_hours(self.__past_ext_temp)
-            
-            self.__energy_to_store = future_hdh / past_hdh * ( sum(self.__demand_met) + sum(self.__demand_unmet) )
-            self.__future_ext_temp.append(self.__external_conditions.air_temp(self.__steps_day))
-            self.__past_ext_temp.append(self.__external_conditions.air_temp())
-        """
+
         #################################################
         # Step 1                                        #
         #################################################
