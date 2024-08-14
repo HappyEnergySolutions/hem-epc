@@ -8,6 +8,7 @@ This module provides objects to model time controls.
 import sys
 from heapq import nsmallest
 from math import ceil
+from collections import deque
 
 # Local imports
 import core.units as units
@@ -49,7 +50,8 @@ class ToUChargeControl:
                  temp_charge_cut,
                  temp_charge_cut_delta,
                  min_target_charge_factor,
-                 full_charge_temp_diff 
+                 full_charge_temp_diff,
+                 extcond, 
                  ):
         """ Construct a ToUChargeControl object
 
@@ -66,6 +68,7 @@ class ToUChargeControl:
                                  charging the device with heat.
         min_target_charge_factor --
         full_charge_temp_diff    --
+        extcond               -- reference to ExternalConditions object
         """
         self.__logic_type      = logic_type
         self.__schedule        = schedule
@@ -77,6 +80,8 @@ class ToUChargeControl:
         self.__temp_charge_cut_delta = temp_charge_cut_delta
         self.__min_target_charge_factor = min_target_charge_factor
         self.__full_charge_temp_diff = full_charge_temp_diff
+        
+        self.__external_conditions = extcond
 
         # Check definition is complete for chosen control logic
         if self.__logic_type == "Manual":
@@ -95,6 +100,16 @@ class ToUChargeControl:
             if self.__temp_charge_cut is None:
                 sys.exit("HHRSH ToUChargeControl definition is missing input parameters.")
                 
+            self.__steps_day = int(24 / self.__simulation_time.timestep())
+            self.__demand   = deque([None] * self.__steps_day, maxlen=self.__steps_day)
+            self.__past_ext_temp     = deque([None] * self.__steps_day, maxlen=self.__steps_day)
+            #self.__past_solar = deque([0.0] * self.__steps_day, maxlen=self.__steps_day)
+            self.__future_ext_temp     = deque([0.0] * self.__steps_day, maxlen=self.__steps_day)
+            for i in range(self.__steps_day):
+                self.__future_ext_temp.append(self.__external_conditions.air_temp(i))
+            #self.__future_solar = deque([0.0] * self.__steps_day, maxlen=self.__steps_day)
+            self.__energy_to_store = 0.0
+                
         else:
             sys.exit("Invalid logic type for ToU control.")
 
@@ -106,34 +121,36 @@ class ToUChargeControl:
         """ Return true if control will allow system to run """
         return self.__schedule[self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)]
 
-    def target_charge(self, temp_air=None, target_charge_hhrsh=None):
+    def target_charge(self, temp_air=None):
         """ Return the charge level value from the list given in inputs; one value per day """
 
-        # If unit is off send 0.0 for target charge
-        if not self.is_on():
-            return 0.0
-
-        # Calculate target charge nominal when unit is on        
-        target_charge_nominal = self.__charge_level[
-            self.__simulation_time.time_series_idx_days(self.__start_day, self.__time_series_step)
-        ]
+        # Calculate target charge nominal when unit is on
+        if self.is_on():
+            target_charge_nominal = self.__charge_level[
+                self.__simulation_time.time_series_idx_days(self.__start_day, self.__time_series_step)
+            ]
+        else:
+            # If unit is off send 0.0 for target charge
+            target_charge_nominal = 0.0
         
-        if temp_air is None:
-            # "Manual" control won't stop charging in the event of high room temperature
-            # temp_air not provided for this logic
-            return target_charge_nominal
+        if self.__logic_type == "Manual":
+            target_charge = target_charge_nominal
+        else:
+            """ Automatic, CELECT and HHRSH control include temperature charge cut logic """
+            temp_charge_cut = self.temp_charge_cut_corr()
         
-        """ Automatic, CELECT and HHRSH control include temperature charge cut logic """
-        temp_charge_cut = self.temp_charge_cut_corr()
-        
-        if temp_air >= temp_charge_cut:
+        if temp_air is not None and \
+           temp_air >= temp_charge_cut:
             # Control logic cut when temp_air is over temp_charge cut
-            return 0.0
+            target_charge_nominal = 0.0
         
         if self.__logic_type == "Automatic":
             # Automatic charge control can be achieved using internal thermostat(s) to
             # control the extent of charging of the heaters. All or nothing approach 
-            return target_charge_nominal
+            
+            # TODO: Controls can also be supplemented by an external weather sensor,
+            # which tends to act as a limiting device to prevent the storage heaters from overcharging.
+            target_charge = target_charge_nominal
         
         elif self.__logic_type == "CELECT":
             # A CELECT-type controller has electronic sensors throughout the dwelling linked 
@@ -149,7 +166,6 @@ class ToUChargeControl:
             min_target_charge = self.__min_target_charge_factor * target_charge_nominal
             target_charge = min_target_charge + (target_charge_nominal - min_target_charge) \
                             * min((temp_charge_cut - temp_air) / self.__full_charge_temp_diff, 1.0)
-            return target_charge
         
         elif self.__logic_type == "HHRSH":
             # A ‘high heat retention storage heater’ is one with heat retention not less 
@@ -157,10 +173,32 @@ class ToUChargeControl:
             # room thermostat and fan to control the heat output. It is also able to estimate 
             # the next day’s heating demand based on external temperature, room temperature 
             # settings and heat demand periods. 
-            
-            target_charge = min(1.0,target_charge_hhrsh)
 
-            return target_charge
+            target_charge = target_charge_nominal
+
+        return target_charge
+    
+    def energy_to_store(self, energy_demand):
+        """
+        Returns energy estimated to be stored for HHRSH in each timestep
+        """
+        self.__demand.append(energy_demand)
+        self.__future_ext_temp.append(self.__external_conditions.air_temp(self.__steps_day))
+        self.__past_ext_temp.append(self.__external_conditions.air_temp())
+
+        future_hdh = self.__calculate_heating_degree_hours(self.__future_ext_temp)
+        past_hdh = self.__calculate_heating_degree_hours(self.__past_ext_temp)
+        
+        if future_hdh is None or past_hdh is None:
+            self.__energy_to_store = None
+        else:
+            self.__energy_to_store = future_hdh / past_hdh * sum(self.__demand)
+        
+        # No energy can be added when control is off
+        if not self.is_on():
+            self.__energy_to_store = 0.0
+
+        return self.__energy_to_store
 
     def temp_charge_cut_corr(self):
         """
@@ -178,6 +216,15 @@ class ToUChargeControl:
 
         return temp_charge_cut
 
+    def __calculate_heating_degree_hours(self, temps):
+        total_hdh = 0
+        for temp in temps:
+            if temp is None:
+                return None
+            # Note 18.0 degC hardcoded for degree hours calculation
+            hdh = max(18.0 - temp, 0)
+            total_hdh += hdh
+        return total_hdh
 
 class OnOffCostMinimisingTimeControl:
 
