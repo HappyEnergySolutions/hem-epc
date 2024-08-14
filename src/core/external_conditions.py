@@ -1332,7 +1332,7 @@ class ExternalConditions:
                 deg_arc = arc_fsh - arc_srt
                 rarc1 = [arc_fsh, 360.]
                 rarc2 = [0.,arc_srt]
-            # Define rear arc as single arc and split from arc either side of 0/360 boundary
+            # Define rear arc as single arc and split front arc either side of 0/360 boundary
             else:
                 arc1 = [arc_srt, 360.]
                 arc2 = [0., arc_fsh]
