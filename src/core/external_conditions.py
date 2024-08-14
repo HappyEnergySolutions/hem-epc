@@ -1513,9 +1513,6 @@ class ExternalConditions:
                 # on the assumption that any ground reflected irradiance lost will be offset by 
                 # diffuse reflectance from the obstacle.                            
                 F_sh_ref_obs = 1.0
-                                       
-                if diffuse_irr_total == 0:
-                    sys.exit('Error: Zero diffuse radiation with non-zero direct radiation.')
     
                 # Keep the smallest of the three shading reduction factors as the
                 # diffuse or reflected shading factor. Also enforce that these cannot be
@@ -1526,6 +1523,9 @@ class ExternalConditions:
                 # F_sh_ref = max(0.0, min(F_sh_ref_setback, F_sh_ref_fins, F_sh_ref_overhangs))
                 F_sh_dif = max(0.0, min(F_sh_dif_fins, F_sh_dif_overhangs, F_sh_dif_obs))
                 F_sh_ref = max(0.0, min(F_sh_ref_fins, F_sh_ref_overhangs, F_sh_ref_obs))
+
+                if diffuse_irr_total == 0:
+                    sys.exit('Error: Zero diffuse radiation with non-zero direct radiation.')
                     
                 Fdiff = ( F_sh_dif * (diffuse_irr_sky + diffuse_irr_hor)
                         + F_sh_ref * diffuse_irr_ref
