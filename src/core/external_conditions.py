@@ -1317,9 +1317,6 @@ class ExternalConditions:
         # Any element height that projects above obstruction is consider unobstructed. The
         # shading angle to the sky is taken from the midpoint of the section of element
         # below the obstruction.
-
-        # Determine start and end orientations for potential forward shading by remote obstacles 
-        # 180deg arc assumed unless horizontal
         
         def interval_intersect(a,b):
             """ Returns intersection between element shaded arc and shading segment"""
@@ -1361,6 +1358,9 @@ class ExternalConditions:
             seg_ang = [seg1, seg2]
             
             return seg_ang, deg_seg
+
+        # Determine start and end orientations for potential forward shading arc by remote obstacles 
+        # 180deg arc assumed unless horizontal
         
         if tilt > 0.: # All non-horizontal elements
             orient360 = self.orientation360(orientation)
