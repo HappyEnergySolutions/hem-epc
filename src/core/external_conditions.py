@@ -1644,3 +1644,45 @@ class ExternalConditions:
         #Fshade = (Fdir * direct + diffuse) / (direct + diffuse)
 
         #return Fshade
+
+def init_orientation(orientation360):
+    """ Convert orientation from 0-360 (clockwise) to -180 to +180 (anticlockwise) """
+    return 180 - orientation360
+
+def create_external_conditions(external_conditions_dict: dict, simtime: SimulationTime):
+    # TODO Some inputs are not currently used, so set to None here rather
+    #      than requiring them in input file.
+    # TODO Read timezone from input file. For now, set timezone to 0 (GMT)
+    # Let direct beam conversion input be optional, this will be set if comes from weather file.
+    if external_conditions_dict["direct_beam_conversion_needed"]:
+        dir_beam_conversion = external_conditions_dict["direct_beam_conversion_needed"]
+    else:
+        dir_beam_conversion = False
+
+    def convert_shading(shading_segments):
+        """ Function to convert orientation from -180 to +180 (anticlockwise) to 0-360 (clockwise) """
+        for element in shading_segments:
+            element["start"] = init_orientation(element["start360"])
+            element["end"] = init_orientation(element["end360"])
+        return shading_segments
+
+    return ExternalConditions(
+        simtime,
+        external_conditions_dict['air_temperatures'],
+        external_conditions_dict['wind_speeds'],
+        external_conditions_dict['wind_directions'],
+        external_conditions_dict['diffuse_horizontal_radiation'],
+        external_conditions_dict['direct_beam_radiation'],
+        external_conditions_dict['solar_reflectivity_of_ground'],
+        external_conditions_dict['latitude'],
+        external_conditions_dict['longitude'],
+        0,  # external_conditions_dict['timezone'],
+        0,  # external_conditions_dict['start_day'],
+        365,  # external_conditions_dict['end_day'],
+        1,  # external_conditions_dict['time_series_step'],
+        None,  # external_conditions_dict['january_first'],
+        None,  # external_conditions_dict['daylight_savings'],
+        None,  # external_conditions_dict['leap_day_included'],
+        dir_beam_conversion,
+        convert_shading(external_conditions_dict['shading_segments']),
+    )
