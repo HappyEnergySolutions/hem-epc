@@ -1366,7 +1366,7 @@ class ExternalConditions:
             orient360 = self.orientation360(orientation)
             if orient360 >= 90. and orient360 <= 270.:
                 arc_srt = orient360 - 90. # Shaded arc start angle (clockwise)
-                arc_fsh = orient360 + 90. # Shased arc end angle (clockwise)
+                arc_fsh = orient360 + 90. # Shaded arc end angle (clockwise)
             elif orient360 < 90.:
                 arc_srt = orient360 + 270.
                 arc_fsh = orient360 + 90.
