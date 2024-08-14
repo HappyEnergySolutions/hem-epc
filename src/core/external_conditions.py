@@ -1494,7 +1494,7 @@ class ExternalConditions:
                                   / view_factor_sky_no_obstacles
                                   
                 if view_factor_ground_no_obstacles == 0:
-                    # Shading makes no difference if sky not visible (avoid divide-by-zero)
+                    # Shading makes no difference if ground not visible (avoid divide-by-zero)
                     F_sh_ref_fins = 1.0
                 else:
                     F_sh_ref_fins = (1 - F_w_s) * (1 - F_w_sky) \
@@ -1513,7 +1513,7 @@ class ExternalConditions:
                 # the ground, presumably because this will not happen in the vast
                 # majority of cases
                 if view_factor_ground_no_obstacles == 0:
-                    # Shading makes no difference if sky not visible (avoid divide-by-zero)
+                    # Shading makes no difference if ground not visible (avoid divide-by-zero)
                     F_sh_ref_overhangs = 1.0
                 else:
                     F_sh_ref_overhangs = (1 - F_w_sky) \
