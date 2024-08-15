@@ -427,6 +427,7 @@ class Project:
                     min_target_charge_factor=data.get("min_target_charge_factor"),
                     full_charge_temp_diff=data.get("full_charge_temp_diff"),
                     extcond=self.__external_conditions,
+                    external_sensor=data.get("external_sensor"),
                 )
             elif ctrl_type == 'OnOffCostMinimisingTimeControl':
                 sched = expand_schedule(float, data['schedule'], "main", False)

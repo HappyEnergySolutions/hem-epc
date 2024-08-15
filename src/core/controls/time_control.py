@@ -51,7 +51,8 @@ class ToUChargeControl:
                  temp_charge_cut_delta,
                  min_target_charge_factor,
                  full_charge_temp_diff,
-                 extcond, 
+                 extcond,
+                 external_sensor,
                  ):
         """ Construct a ToUChargeControl object
 
@@ -69,6 +70,8 @@ class ToUChargeControl:
         min_target_charge_factor --
         full_charge_temp_diff    --
         extcond               -- reference to ExternalConditions object
+        external_sensor       -- external weather sensor that acts as a limiting device to prevent storage
+                                 heaters from overcharging.
         """
         self.__logic_type      = logic_type
         self.__schedule        = schedule
@@ -82,6 +85,7 @@ class ToUChargeControl:
         self.__full_charge_temp_diff = full_charge_temp_diff
         
         self.__external_conditions = extcond
+        self.__external_sensor = external_sensor
 
         # Check definition is complete for chosen control logic
         if self.__logic_type == "Manual":
@@ -148,9 +152,14 @@ class ToUChargeControl:
             # Automatic charge control can be achieved using internal thermostat(s) to
             # control the extent of charging of the heaters. All or nothing approach 
             
-            # TODO: Controls can also be supplemented by an external weather sensor,
+            # Controls can also be supplemented by an external weather sensor,
             # which tends to act as a limiting device to prevent the storage heaters from overcharging.
-            target_charge = target_charge_nominal
+            if self.__external_sensor is not None:
+                limit = self.__get_limit_factor(self.__external_conditions.air_temp())
+                target_charge = target_charge_nominal * limit
+            else:
+                target_charge = target_charge_nominal
+            
         
         elif self.__logic_type == "CELECT":
             # A CELECT-type controller has electronic sensors throughout the dwelling linked 
@@ -226,6 +235,32 @@ class ToUChargeControl:
             total_hdh += hdh
         return total_hdh
 
+    def __get_limit_factor(self, external_temp):
+        correlation = self.__external_sensor["correlation"]
+
+        # Edge cases: If temperature is below the first point or above the last point
+        if external_temp <= correlation[0]["temperature"]:
+            return correlation[0]["max_charge"]
+        elif external_temp >= correlation[-1]["temperature"]:
+            return correlation[-1]["max_charge"]
+
+        # Linear interpolation
+        for i in range(1, len(correlation)):
+            temp_1 = correlation[i - 1]["temperature"]
+            max_charge_1 = correlation[i - 1]["max_charge"]
+            temp_2 = correlation[i]["temperature"]
+            max_charge_2 = correlation[i]["max_charge"]
+
+            if temp_1 <= external_temp <= temp_2 and \
+               temp_1 != temp_2:
+                # Perform linear interpolation
+                slope = (max_charge_2 - max_charge_1) / (temp_2 - temp_1)
+                limit = max_charge_1 + slope * (external_temp - temp_1)
+                return limit
+
+        # Default return if something goes wrong
+        return 1.0
+    
 class OnOffCostMinimisingTimeControl:
 
     def __init__(

@@ -120,8 +120,15 @@
 			"type": "ToUChargeControl",
 			"start_day": 0,
 			"time_series_step": 1,
-			"logic_type": "HHRSH",
-			"charge_level": {
+			"logic_type": "Automatic",
+			"charge_level": 1.0,
+			"external_sensor": {
+				"correlation": [
+					{"temperature": 0.0, "max_charge": 1.0},
+					{"temperature": 18.0, "max_charge": 0.0}
+				]
+			},
+			"charge_level_manual": {
 			    "main": [
 			        {"value": 1.0, "repeat": 31},
 			        {"value": 1.0, "repeat": 28},
