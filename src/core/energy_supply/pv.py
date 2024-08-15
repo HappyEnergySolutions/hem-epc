@@ -233,6 +233,7 @@ class PhotovoltaicSystem:
             inverter_dc_ac_efficiency = min(inverter_dc_ac_efficiency_1,
                                             inverter_dc_ac_efficiency_2,
                                             inverter_dc_ac_efficiency_3)
+            inverter_dc_ac_efficiency = inverter_dc_ac_efficiency / 100
         # Calculate energy produced output taking into account peak power of inverter + array 
         # and inverter DC to AC efficiency
         energy_produced \
