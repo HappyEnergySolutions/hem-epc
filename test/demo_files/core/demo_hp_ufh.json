@@ -1,4 +1,5 @@
 {
+    "temp_internal_air_static_calcs": 20.0,
 	"SimulationTime": {
 		"start": 0,
 		"end": 8,
@@ -316,9 +317,14 @@
 	"SpaceHeatSystem": {
 		"zone 1 ufh": {
 			"type": "WetDistribution",
-			"wet_emitter_type": "ufh",
-			"equivalent_specific_thermal_mass": 80,
-			"system_performance_factor": 5,
+			"emitters":[
+				{
+					"wet_emitter_type": "ufh",
+					"equivalent_specific_thermal_mass": 80,
+					"system_performance_factor": 5,
+					"emitter_floor_area": 80.0
+				}
+			],
 			"temp_diff_emit_dsgn": 10.0,
 			"HeatSource": {
 				"name": "hp",
@@ -335,11 +341,16 @@
 		},
 		"zone 2 ufh": {
 			"type": "WetDistribution",
-			"wet_emitter_type": "ufh",
-			"equivalent_specific_thermal_mass": 80,
-			"system_performance_factor": 5,
+			"emitters":[
+				{
+					"wet_emitter_type": "ufh",
+					"equivalent_specific_thermal_mass": 80,
+					"system_performance_factor": 5,
+					"frac_convective": 0.43,
+					"emitter_floor_area": 80.0
+				}
+			],
 			"temp_diff_emit_dsgn": 10.0,
-			"frac_convective": 0.43,
 			"HeatSource": {
 				"name": "hp",
 				"temp_flow_limit_upper": 65.0

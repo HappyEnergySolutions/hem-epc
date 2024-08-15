@@ -2,7 +2,7 @@
 
 import pandas as pd
 import json
-from .format_dates import convert_timestep_to_datetime
+from format_dates import convert_timestep_to_datetime
 
 
 def get_kwh_headings(project_dict, results_df):
@@ -72,13 +72,14 @@ def get_kwh_headings(project_dict, results_df):
     
     for app_name, app_dict in project_dict['ApplianceGains'].items():
         energy_supply = app_dict['EnergySupply']
-        if app_dict['type'] in ('cooking','Gas_Cooker','Gas_Oven','Microwave'):
+        if app_dict['type'] in ('cooking','Gas_Cooker','Gas_Oven','Microwave','Hobs','Oven'):
             headings_dict['Cooking Energy Use'].append(f'{energy_supply}: {app_name}')
         elif app_dict['type'] in ('appliances',
                                   'Clothes_drying',
                                   'Clothes_washing',
                                   'Dishwasher',
                                   'Fridge',
+                                  'Freezer',
                                   'Kettle',
                                   'Otherdevices'
                                   ):

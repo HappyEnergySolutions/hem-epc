@@ -696,7 +696,8 @@ class TestInfiltrationVentilation(unittest.TestCase):
                                                   leaks = self.leaks_dict,
                                                   combustion_appliances = self.combustion_appliances_dict,
                                                   ATDs = {},
-                                                  mech_vents = self.mechvent_dict,
+                                                  mech_vents = self.mechvent_dict.values(),
+                                                  space_heating_ductworks=None,
                                                   detailed_output_heating_cooling = False,
                                                   altitude = 0,
                                                   total_volume =250.0

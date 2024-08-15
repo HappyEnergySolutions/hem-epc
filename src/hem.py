@@ -31,6 +31,10 @@ from wrappers.future_homes_standard.future_homes_standard_notional import \
 from copy import deepcopy
 
 
+# Ensure numpy errors get raised properly
+# np.seterr('raise')
+
+
 class CsvWriter:
     def __init__(self,f):
         self.writer = csv.writer(f)
@@ -96,10 +100,7 @@ def run_project(
         shading_segments = project_dict["ExternalConditions"]["shading_segments"]
         project_dict["ExternalConditions"] = external_conditions_dict
         project_dict["ExternalConditions"]["shading_segments"] = shading_segments
-    # Create a deep copy as init_resistance_or_uvalue() will add u_value & r_c
-    # which will raise warning when called second time
-    project_dict_copy = deepcopy(project_dict)
-    
+
     # Apply required preprocessing steps, if any
     # TODO Implement notional runs (the below treats them the same as the
     #      equivalent non-notional runs)
@@ -122,9 +123,15 @@ def run_project(
         shutil.copy2(inp_filename, results_folder)
         return # Skip actual calculation if preproc only option has been selected
 
+    # Create a deep copy as init_resistance_or_uvalue() will add u_value & r_c
+    # which will raise warning when called second time
+    project_dict_copy = deepcopy(project_dict)
+
     project = Project(project_dict, heat_balance, detailed_output_heating_cooling, use_fast_solver, tariff_data_filename)
+
     # Calculate static parameters and output
-    heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = calc_HTC_HLP(project_dict_copy['Zone'])
+    heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = calc_HTC_HLP(project_dict_copy)
+
     heat_capacity_param = project.calc_HCP()
     heat_loss_form_factor = project.calc_HLFF()
     write_static_output_file(
@@ -133,6 +140,8 @@ def run_project(
         heat_loss_param,
         heat_capacity_param,
         heat_loss_form_factor,
+        temp_internal_air=project_dict["temp_internal_air_static_calcs"],
+        temp_external_air=project.external_conditions().air_temp_annual_daily_average_min()
         )
 
     # Run main simulation
@@ -280,6 +289,8 @@ def write_static_output_file(
         heat_loss_param,
         heat_capacity_param,
         heat_loss_form_factor,
+        temp_internal_air,
+        temp_external_air
         ):
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
@@ -288,7 +299,10 @@ def write_static_output_file(
         writer.writerow(['Heat transfer coefficient', 'W / K', heat_trans_coeff])
         writer.writerow(['Heat loss parameter', 'W / m2.K', heat_loss_param])
         writer.writerow(['Heat capacity parameter', 'kJ / m2.K', heat_capacity_param])
-        writer.writerow(['Heat loss form factor','',heat_loss_form_factor])
+        writer.writerow(['Heat loss form factor', '', heat_loss_form_factor])
+        writer.writerow(['Assumptions used for HTC/HLP calculation:'])
+        writer.writerow(['Internal air temperature', 'Celsius', temp_internal_air])
+        writer.writerow(['External air temperature', 'Celsius', temp_external_air])
 
 def write_heat_balance_output_file(
         heat_balance_output_file,
@@ -959,6 +973,12 @@ if __name__ == '__main__':
               'provided to facilitate verification and debugging of the '
               'optimised version')
         )
+    parser.add_argument(
+        '--display-inp-filename',
+        action='store_true',
+        default=False,
+        help=('display inp_filename for the json input file currently running')
+        )
     cli_args = parser.parse_args()
 
     inp_filenames = cli_args.input_file
@@ -975,6 +995,7 @@ if __name__ == '__main__':
     heat_balance = cli_args.heat_balance
     detailed_output_heating_cooling = cli_args.detailed_output_heating_cooling
     use_fast_solver = not cli_args.no_fast_solver
+    display_inp_filename = cli_args.display_inp_filename
 
     if epw_filename is not None:
         external_conditions_dict = weather_data_to_dict(epw_filename)
@@ -987,6 +1008,8 @@ if __name__ == '__main__':
     if cli_args.parallel == 0:
         print('Running '+str(len(inp_filenames))+' cases in series')
         for inpfile in inp_filenames:
+            if cli_args.display_inp_filename:
+                print(inpfile)
             run_project(
                 inpfile,
                 external_conditions_dict,

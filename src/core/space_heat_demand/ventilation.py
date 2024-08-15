@@ -14,12 +14,13 @@ import warnings
 import numpy as np
 
 # Local imports
-from core.units import seconds_per_hour, Celcius2Kelvin, litres_per_cubic_metre, \
-    W_per_kW
+from core.units import seconds_per_hour, Celcius2Kelvin, litres_per_cubic_metre, W_per_kW, mm_per_m
 from core.simulation_time import SimulationTime
-from core.external_conditions import ExternalConditions
 from core.material_properties import AIR
-from cmath import pi
+from core.space_heat_demand.building_element import BuildingElement, HeatFlowDirection
+
+# Local imports
+from core.ductwork import Ductwork
 
 # Define constants
 p_a_ref = AIR.density_kg_per_m3()
@@ -1121,6 +1122,7 @@ class InfiltrationVentilation:
             combustion_appliances,
             ATDs,
             mech_vents,
+            space_heating_ductworks,
             detailed_output_heating_cooling,
             altitude,
             total_volume,
@@ -1139,6 +1141,7 @@ class InfiltrationVentilation:
             leaks -- required inputs for leaks
             ATDs -- list of air terminal devices
             mech_vents -- list of mech vents
+            space_heating_ductworks -- list of ductworks
             altitude -- altitude of dwelling above sea level (m)
             total_volume -- total zone volume
         """
@@ -1153,7 +1156,8 @@ class InfiltrationVentilation:
         self.__leaks = []
         self.__combustion_appliances = []
         self.__ATDs = []
-        self.__mech_vents = []
+        self.__mech_vents = mech_vents
+        self.__space_heating_ductworks = space_heating_ductworks
         for window in windows.values():
             self.__windows.append(window)
         for vent in vents.values():
@@ -1163,8 +1167,6 @@ class InfiltrationVentilation:
             self.__combustion_appliances.append(combustion_appliance)
         for ATD in ATDs.values():
             self.__ATDs.append(ATD)
-        for mech_vent in mech_vents.values():
-            self.__mech_vents.append(mech_vent)
         self.__detailed_output_heating_cooling = detailed_output_heating_cooling
         self.__ventilation_detailed_results = []
         self.__p_a_alt = adjust_air_density_for_altitude(altitude)
@@ -1183,6 +1185,14 @@ class InfiltrationVentilation:
     #     # for the heat recovery effect using an "equivalent" flow rate of
     #     # external air, which is done elsewhere
     #     return self.__external_conditions.air_temp()
+
+    def mech_vents(self):
+        """Return the list of mechanical ventilations."""
+        return self.__mech_vents
+
+    def space_heating_ductworks(self):
+        """Return the list of ductworks."""
+        return self.__space_heating_ductworks
 
     def calculate_total_volume_air_flow_rate_in(self, qm_in, external_air_density):
         """Calculate total volume air flow rate entering ventilation zone 
@@ -1374,8 +1384,8 @@ class InfiltrationVentilation:
         p_z_ref -- internal reference pressure (Pa)
         wind_speed -- wind speed, in m/s
         wind_direction -- direction wind is blowing from, in clockwise degrees from North
-        temp_int_air -- temperature of air in the zone (K)
-        temp_ext_air -- temperature of external air (K)
+        temp_int_air -- temperature of air in the zone (Celsius)
+        temp_ext_air -- temperature of external air (Celsius)
         reporting_flag -- flag used to give more detailed ventilation outputs (None = no additional reporting)
 
         Key Variables:
@@ -1483,7 +1493,7 @@ class InfiltrationVentilation:
         if self.__detailed_output_heating_cooling:
             incoming_air_flow = convert_mass_flow_rate_to_volume_flow_rate(
                 qm_in,
-                temp_ext_air,
+                T_e,
                 self.__p_a_alt,
                 )
             air_changes_per_hour = incoming_air_flow / self.total_volume
@@ -1508,3 +1518,237 @@ class InfiltrationVentilation:
         """ Return the data dictionary containing detailed ventilation results"""
         return self.__ventilation_detailed_results
 
+    def calc_air_changes_per_hour(self, wind_speed, wind_direction, temp_int_air, temp_ext_air, R_w_arg,
+                                    initial_p_z_ref_guess, reporting_flag):
+
+        internal_reference_pressure = self.calculate_internal_reference_pressure(
+            initial_p_z_ref_guess,
+            wind_speed,
+            wind_direction,
+            temp_int_air,
+            temp_ext_air,
+            R_w_arg,
+        )
+
+        incoming_air_flow = self.incoming_air_flow(
+                                                internal_reference_pressure,
+                                                wind_speed,
+                                                wind_direction,
+                                                temp_int_air,
+                                                temp_ext_air,
+                                                R_w_arg,
+                                                reporting_flag,
+                                                report_effective_flow_rate = True,
+                                                )
+        air_changes_per_hour = incoming_air_flow / self.total_volume
+        return air_changes_per_hour
+
+def create_infiltration_ventilation(
+        infiltration_ventilation_dict: dict,
+        zones_dict: dict,
+        simtime: SimulationTime,    
+        detailed_output_heating_cooling: bool,
+        energy_supplies,
+        controls,
+):
+    windows_dict = {}
+    for zone in zones_dict.values():
+        for building_element_name, building_element in zone['BuildingElement'].items():
+            if building_element['type'] == 'BuildingElementTransparent':
+                # Check control for window open exists
+                if building_element.get('Control_WindowOpenable') is None:
+                    on_off_ctrl_obj = None
+                else:
+                    on_off_ctrl_obj = controls[building_element['Control_WindowOpenable']]
+                windows_dict[building_element_name] = Window(
+                    building_element['free_area_height'],
+                    building_element['mid_height'],
+                    building_element['max_window_open_area'],
+                    building_element['window_part_list'],
+                    building_element['orientation360'],
+                    building_element['pitch'],
+                    infiltration_ventilation_dict['altitude'],
+                    on_off_ctrl_obj,
+                )
+
+    pitches = []
+    areas = []
+    for zone in zones_dict.values():
+        for building_element_name, building_element in zone['BuildingElement'].items():
+            if building_element['type'] == 'BuildingElementOpaque':
+                if BuildingElement.pitch_class(building_element['pitch']) == \
+                        HeatFlowDirection.UPWARDS:
+                    pitches.append(building_element['pitch'])
+                    areas.append(building_element['area'])
+    # Work out the average pitch, weighted by area.
+    area_tot = sum(areas)
+    if len(pitches) > 0:
+        weighting = [x / area_tot for x in areas]
+        weighted_pitches = list(map(lambda x, y: x * y, weighting, pitches))
+        average_pitch = sum(weighted_pitches)
+    else:
+        # This case doesn't matter as if the area of roof = 0, the leakage coefficient = 0 anyway.
+        average_pitch = 0
+
+    surface_area_facades_list = []
+    surface_area_roof_list = []
+    for zone in zones_dict.values():
+        for building_element_name, building_element in zone['BuildingElement'].items():
+            # If wall
+            if BuildingElement.pitch_class(building_element['pitch']) == \
+                    HeatFlowDirection.HORIZONTAL:
+                if building_element['type'] == 'BuildingElementOpaque':
+                    surface_area_facades_list.append(building_element['area'])
+                elif building_element['type'] == 'BuildingElementTransparent':
+                    area = building_element['height'] * building_element['width']
+                    surface_area_facades_list.append(area)
+            # If roof:
+            if BuildingElement.pitch_class(building_element['pitch']) == \
+                    HeatFlowDirection.UPWARDS:
+                if building_element['type'] == 'BuildingElementOpaque':
+                    surface_area_roof_list.append(building_element['area'])
+                elif building_element['type'] == 'BuildingElementTransparent':
+                    area = building_element['height'] * building_element['width']
+                    surface_area_roof_list.append(area)
+
+    surface_area_facades = sum(surface_area_facades_list)
+    surface_area_roof = sum(surface_area_roof_list)
+
+    # Loop trough zones to sum up volume to avoid infiltration redundant input.
+    total_volume = 0
+    for zones, zone_data in zones_dict.items():
+        total_volume += zone_data['volume']
+
+    vents_dict = {}
+    for vent_name, vent_data in infiltration_ventilation_dict['Vents'].items():
+        vents_dict[vent_name] = Vent(
+            vent_data['mid_height_air_flow_path'],
+            vent_data['area_cm2'],
+            vent_data['pressure_difference_ref'],
+            vent_data['orientation360'],
+            vent_data['pitch'],
+            infiltration_ventilation_dict['altitude'],
+        )
+
+    leaks_dict = infiltration_ventilation_dict['Leaks']
+    leaks_dict['area_facades'] = surface_area_facades
+    leaks_dict['area_roof'] = surface_area_roof
+    leaks_dict['altitude'] = infiltration_ventilation_dict['altitude']
+
+    combustion_appliances_dict = {}
+    for combustion_appliances_name, combustion_appliances_data in infiltration_ventilation_dict[
+        'CombustionAppliances'].items():
+        combustion_appliances_dict[combustion_appliances_name] = CombustionAppliances(
+            combustion_appliances_data['supply_situation'],
+            combustion_appliances_data['exhaust_situation'],
+            combustion_appliances_data['fuel_type'],
+            combustion_appliances_data['appliance_type'],
+        )
+        
+    # Empty dictionary for air terminal devices until passive ducts work
+    atds_dict = {}
+    # if infiltration_ventilation.get('AirTerminalDevices') is not None:
+    #     for atd_name, atds_data in infiltration_ventilation['AirTerminalDevices'].items():
+    #         atds_dict[atd_name] = AirTerminalDevices(
+    #         atds_data['area_cm2'],
+    #         atds_data['pressure_difference_ref'],
+    #         )
+
+    mech_vents_dict = {}
+    # Check if Mechanical Ventilation exists
+    if infiltration_ventilation_dict.get('MechanicalVentilation') is not None:
+        for mech_vents_name, mech_vents_data in infiltration_ventilation_dict['MechanicalVentilation'].items():
+            # Assign the appropriate control object
+            if mech_vents_data.get('Control') is not None:
+                ctrl_intermittent_MEV = controls[mech_vents_data['Control']]
+            else:
+                ctrl_intermittent_MEV = None
+
+            energy_supply = energy_supplies[mech_vents_data['EnergySupply']]
+            # TODO Need to handle error if EnergySupply name is invalid.
+            energy_supply_conn = energy_supply.connection(mech_vents_name)
+
+            if mech_vents_data['vent_type'] == 'MVHR':
+                mech_vents_dict[mech_vents_name] = MechanicalVentilation(
+                    mech_vents_data['sup_air_flw_ctrl'],
+                    mech_vents_data['sup_air_temp_ctrl'],
+                    0,  # mech_vents_data['design_zone_cooling_covered_by_mech_vent'],
+                    0,  # mech_vents_data['design_zone_heating_covered_by_mech_vent'],
+                    mech_vents_data['vent_type'],
+                    mech_vents_data['SFP'],
+                    mech_vents_data['design_outdoor_air_flow_rate'],
+                    simtime,
+                    energy_supply_conn,
+                    total_volume,
+                    infiltration_ventilation_dict['altitude'],
+                    ctrl_intermittent_MEV=ctrl_intermittent_MEV,
+                    mvhr_eff=mech_vents_data['mvhr_eff'],
+                )
+            elif mech_vents_data['vent_type'] in (
+            "Intermittent MEV", "Centralised continuous MEV", "Decentralised continuous MEV"):
+                mech_vents_dict[mech_vents_name] = MechanicalVentilation(
+                    mech_vents_data['sup_air_flw_ctrl'],
+                    mech_vents_data['sup_air_temp_ctrl'],
+                    0,  # mech_vents_data['design_zone_cooling_covered_by_mech_vent'],
+                    0,  # mech_vents_data['design_zone_heating_covered_by_mech_vent'],
+                    mech_vents_data['vent_type'],
+                    mech_vents_data['SFP'],
+                    mech_vents_data['design_outdoor_air_flow_rate'],
+                    simtime,
+                    energy_supply_conn,
+                    total_volume,
+                    infiltration_ventilation_dict['altitude'],
+                    ctrl_intermittent_MEV,
+                )
+            else:
+                sys.exit("Mechanical ventilation type not recognised")
+
+            # TODO not all dwellings have mech vents - update to make mech vents optional
+            space_heating_ductwork_dict = {}
+            if mech_vents_data['vent_type'] == "MVHR":
+                if mech_vents_name not in space_heating_ductwork_dict:
+                    space_heating_ductwork_dict[mech_vents_name] = []
+                for ductwork_data in mech_vents_data["ductwork"]:
+                    if ductwork_data['cross_section_shape'] == 'circular':
+                        duct_perimeter = None
+                        internal_diameter = ductwork_data['internal_diameter_mm'] / mm_per_m
+                        external_diameter = ductwork_data['external_diameter_mm'] / mm_per_m
+                    elif ductwork_data['cross_section_shape'] == 'rectangular':
+                        duct_perimeter = ductwork_data['duct_perimeter_mm'] / mm_per_m
+                        internal_diameter = None
+                        external_diameter = None
+                    else:
+                        sys.exit("Duct shape not valid")
+
+                    ductwork = Ductwork(
+                        ductwork_data['cross_section_shape'],
+                        duct_perimeter,
+                        internal_diameter,
+                        external_diameter,
+                        ductwork_data['length'],
+                        ductwork_data['insulation_thermal_conductivity'],
+                        ductwork_data['insulation_thickness_mm'] / mm_per_m,
+                        ductwork_data['reflective'],
+                        ductwork_data['duct_type'],
+                        mech_vents_data['mvhr_location'],
+                        mech_vents_data['mvhr_eff'],
+                    )
+                    space_heating_ductwork_dict[mech_vents_name].append(ductwork)
+
+    return InfiltrationVentilation(
+        simtime,
+        infiltration_ventilation_dict['cross_vent_factor'],
+        infiltration_ventilation_dict['shield_class'],
+        infiltration_ventilation_dict['terrain_class'],
+        average_pitch,
+        windows_dict,
+        vents_dict,
+        leaks_dict,
+        combustion_appliances_dict,
+        atds_dict,
+        mech_vents_dict.values(),
+        space_heating_ductwork_dict.values(),
+        detailed_output_heating_cooling,
+        infiltration_ventilation_dict['altitude'],
+        total_volume,
+    )
