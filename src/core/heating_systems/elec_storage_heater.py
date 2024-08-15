@@ -287,8 +287,10 @@ class ElecStorageHeater:
                                           * self.__mass * self.__c_pcore / self.__simulation_time.timestep()
                     pwr_to_add = max(0,min(pwr_to_add,pwr_max_add))
         
-                    target_charge: float = self.__charge_control.target_charge(self.temp_air)
-                    #target_charge: float = self.__charge_control.target_charge(None)
+                    # Activate if decided that HHRSH has a room temperature cut off sensor for charging
+                    #target_charge: float = self.__charge_control.target_charge(self.temp_air)
+                    # Activate if decided that HHRSH does NOT have a room temperature cut off sensor for charging
+                    target_charge: float = self.__charge_control.target_charge(None)
                     
                     self.__pwr_required = pwr_to_add * target_charge
     
