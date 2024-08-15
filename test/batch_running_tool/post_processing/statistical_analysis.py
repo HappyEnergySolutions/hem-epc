@@ -37,8 +37,8 @@ from itertools import combinations, permutations
 import numpy as np
 from math import sqrt
 
-from .post_processing_tools import expand_results_df
-from .format_dates import convert_timestep_to_datetime, \
+from post_processing_tools import expand_results_df
+from format_dates import convert_timestep_to_datetime, \
     typical_winter_week, typical_summer_week, typical_transition_week
 
 

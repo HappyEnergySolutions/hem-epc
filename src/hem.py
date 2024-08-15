@@ -9,6 +9,7 @@ import argparse
 import csv
 import json
 import os
+import re
 import shutil
 from math import floor
 from typing import List
@@ -18,7 +19,7 @@ import numpy as np
 
 # Local imports
 import core.units as units
-from core.project import Project
+from core.project import Project, calc_HTC_HLP
 from read_CIBSE_weather_file import CIBSE_weather_data_to_dict
 from read_weather_file import weather_data_to_dict
 from wrappers.future_homes_standard.future_homes_standard import (
@@ -27,6 +28,11 @@ from wrappers.future_homes_standard.future_homes_standard_FEE import (
     apply_fhs_FEE_postprocessing, apply_fhs_FEE_preprocessing)
 from wrappers.future_homes_standard.future_homes_standard_notional import \
     apply_fhs_not_preprocessing
+from copy import deepcopy
+
+
+# Ensure numpy errors get raised properly
+# np.seterr('raise')
 
 
 class CsvWriter:
@@ -87,7 +93,7 @@ def run_project(
 
     with open(inp_filename) as json_file:
         project_dict = json.load(json_file)
-        
+
     if external_conditions_dict is not None:
         # Note: Shading segments are an assessor input regardless, so save them
         # before overwriting the ExternalConditions and re-insert after
@@ -117,10 +123,15 @@ def run_project(
         shutil.copy2(inp_filename, results_folder)
         return # Skip actual calculation if preproc only option has been selected
 
+    # Create a deep copy as init_resistance_or_uvalue() will add u_value & r_c
+    # which will raise warning when called second time
+    project_dict_copy = deepcopy(project_dict)
+
     project = Project(project_dict, heat_balance, detailed_output_heating_cooling, use_fast_solver, tariff_data_filename)
 
     # Calculate static parameters and output
-    heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = project.calc_HTC_HLP()
+    heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = calc_HTC_HLP(project_dict_copy)
+
     heat_capacity_param = project.calc_HCP()
     heat_loss_form_factor = project.calc_HLFF()
     write_static_output_file(
@@ -129,6 +140,8 @@ def run_project(
         heat_loss_param,
         heat_capacity_param,
         heat_loss_form_factor,
+        temp_internal_air=project_dict["temp_internal_air_static_calcs"],
+        temp_external_air=project.external_conditions().air_temp_annual_daily_average_min()
         )
 
     # Run main simulation
@@ -139,7 +152,7 @@ def run_project(
         heat_cop_dict, cool_cop_dict, dhw_cop_dict, \
         ductwork_gains, heat_balance_dict, heat_source_wet_results_dict, \
         heat_source_wet_results_annual_dict, \
-        emitters_output_dict, vent_output_list = project.run()
+        emitters_output_dict, vent_output_list, hot_water_source_results_dict = project.run()
 
     write_core_output_file(
         output_file_detailed,
@@ -195,7 +208,15 @@ def run_project(
         # Function call to write detailed ventilation results
         vent_output_file = output_file_name_stub + 'ventilation_results.csv'
         write_ventilation_detailed_output(vent_output_file, vent_output_list)
-        
+        for hot_water_source_name, hot_water_source_results in hot_water_source_results_dict.items():
+            hot_water_source_file \
+                = output_file_name_stub + 'results_hot_water_source_summary__' \
+                + re.sub(r' ', r'_', hot_water_source_name) + '.csv'
+            write_hot_water_source_summary_output_file(
+                hot_water_source_file,
+                hot_water_source_results,
+                )
+
     # Sum per-timestep figures as needed
     space_heat_demand_total = sum(sum(h_dem) for h_dem in zone_dict['space heat demand'].values())
     space_cool_demand_total = sum(sum(c_dem) for c_dem in zone_dict['space cool demand'].values())
@@ -268,6 +289,8 @@ def write_static_output_file(
         heat_loss_param,
         heat_capacity_param,
         heat_loss_form_factor,
+        temp_internal_air,
+        temp_external_air
         ):
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
@@ -276,7 +299,10 @@ def write_static_output_file(
         writer.writerow(['Heat transfer coefficient', 'W / K', heat_trans_coeff])
         writer.writerow(['Heat loss parameter', 'W / m2.K', heat_loss_param])
         writer.writerow(['Heat capacity parameter', 'kJ / m2.K', heat_capacity_param])
-        writer.writerow(['Heat loss form factor','',heat_loss_form_factor])
+        writer.writerow(['Heat loss form factor', '', heat_loss_form_factor])
+        writer.writerow(['Assumptions used for HTC/HLP calculation:'])
+        writer.writerow(['Internal air temperature', 'Celsius', temp_internal_air])
+        writer.writerow(['External air temperature', 'Celsius', temp_external_air])
 
 def write_heat_balance_output_file(
         heat_balance_output_file,
@@ -331,12 +357,12 @@ def write_heat_balance_output_file(
 def write_heat_source_wet_output_file(output_file, timestep_array, heat_source_wet_results):
 
     # Repeat column headings for each service
-    col_headings = ['Timestep count']
-    col_units_row = ['']
+    col_headings = ['Timestep']
+    col_units_row = ['count']
     columns = {}
     for service_name, service_results in heat_source_wet_results.items():
         columns[service_name] = [col for col in service_results.keys()]
-        col_headings += [col_heading for col_heading, _ in columns[service_name]]
+        col_headings += [f"{service_name}: {col_heading}" for col_heading, _ in columns[service_name]]
         col_units_row += [col_unit for _, col_unit in columns[service_name]]
 
     # Note: need to specify newline='' below, otherwise an extra carriage return
@@ -425,6 +451,15 @@ def write_ventilation_detailed_output(vent_output_file, vent_output_list):
         for ventilation_results in vent_output_list:
             writer.writerow(ventilation_results)            
         
+def write_hot_water_source_summary_output_file(output_file, hot_water_source_results):
+    # Note: need to specify newline='' below, otherwise an extra carriage return
+    # character is written when running on Windows
+    with open(output_file, 'w', newline='') as f:
+        writer = CsvWriter(f)
+
+        for row in hot_water_source_results:
+            writer.writerow(row)
+
 
 def write_core_output_file(
         output_file,
@@ -938,6 +973,12 @@ if __name__ == '__main__':
               'provided to facilitate verification and debugging of the '
               'optimised version')
         )
+    parser.add_argument(
+        '--display-inp-filename',
+        action='store_true',
+        default=False,
+        help=('display inp_filename for the json input file currently running')
+        )
     cli_args = parser.parse_args()
 
     inp_filenames = cli_args.input_file
@@ -954,6 +995,7 @@ if __name__ == '__main__':
     heat_balance = cli_args.heat_balance
     detailed_output_heating_cooling = cli_args.detailed_output_heating_cooling
     use_fast_solver = not cli_args.no_fast_solver
+    display_inp_filename = cli_args.display_inp_filename
 
     if epw_filename is not None:
         external_conditions_dict = weather_data_to_dict(epw_filename)
@@ -966,7 +1008,8 @@ if __name__ == '__main__':
     if cli_args.parallel == 0:
         print('Running '+str(len(inp_filenames))+' cases in series')
         for inpfile in inp_filenames:
-            #print(inpfile)
+            if cli_args.display_inp_filename:
+                print(inpfile)
             run_project(
                 inpfile,
                 external_conditions_dict,
@@ -980,7 +1023,7 @@ if __name__ == '__main__':
                 heat_balance,
                 detailed_output_heating_cooling,
                 use_fast_solver,
-                tariff_data_filename,
+                tariff_data_filename
                 )
     else:
         import multiprocessing as mp

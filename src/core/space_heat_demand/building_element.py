@@ -12,7 +12,7 @@ method described in BS EN ISO 52016-1:2017, section 6.5.6.
 
 # Standard library imports
 import sys
-from math import cos, sin, pi, radians, exp, log
+from math import cos, sin, pi, radians, exp, log, floor
 from enum import Enum, auto
 
 # Local imports
@@ -129,21 +129,22 @@ R_SI_UPWARDS = 1.0 / (H_RI + H_CI_UPWARDS)
 R_SI_DOWNWARDS = 1.0 / (H_RI + H_CI_DOWNWARDS)
 R_SE = 1.0 / (H_CE + H_RE)
 
+# From BR 443: The values under "horizontal" apply to heat flow
+# directions +/- 30 degrees from horizontal plane.
+PITCH_LIMIT_HORIZ_CEILING = 60.0
+PITCH_LIMIT_HORIZ_FLOOR = 120.0
+
 class HeatTransferInternal:
-    # From BR 443: The values under "horizontal" apply to heat flow
-    # directions +/- 30 degrees from horizontal plane.
-    _PITCH_LIMIT_HORIZ_CEILING = 60.0
-    _PITCH_LIMIT_HORIZ_FLOOR = 120.0
 
     def heat_flow_direction(self, temp_int_air, temp_int_surface):
         """ Determine direction of heat flow for a surface """
-        if self._pitch >= self._PITCH_LIMIT_HORIZ_CEILING \
-        and self._pitch <= self._PITCH_LIMIT_HORIZ_FLOOR:
+        if self._pitch >= PITCH_LIMIT_HORIZ_CEILING \
+        and self._pitch <= PITCH_LIMIT_HORIZ_FLOOR:
             return HeatFlowDirection.HORIZONTAL
         else:
             inwards_heat_flow = (temp_int_air < temp_int_surface)
-            is_floor = (self._pitch > self._PITCH_LIMIT_HORIZ_FLOOR)
-            is_ceiling = (self._pitch < self._PITCH_LIMIT_HORIZ_CEILING)
+            is_floor = (self._pitch > PITCH_LIMIT_HORIZ_FLOOR)
+            is_ceiling = (self._pitch < PITCH_LIMIT_HORIZ_CEILING)
             upwards_heat_flow \
                 = ( (is_floor and inwards_heat_flow)
                  or (is_ceiling and not inwards_heat_flow)
@@ -157,12 +158,12 @@ class HeatTransferInternal:
     def __r_si(cls, pitch):
         """ Return internal surface resistance, in m2 K / W """
         # TODO use is floor and is ceiling functions so determine R SI values
-        if pitch >= cls._PITCH_LIMIT_HORIZ_CEILING \
-        and pitch <= cls._PITCH_LIMIT_HORIZ_FLOOR:
+        if pitch >= PITCH_LIMIT_HORIZ_CEILING \
+        and pitch <= PITCH_LIMIT_HORIZ_FLOOR:
             return R_SI_HORIZONTAL
-        elif pitch < cls._PITCH_LIMIT_HORIZ_CEILING:
+        elif pitch < PITCH_LIMIT_HORIZ_CEILING:
             return R_SI_UPWARDS
-        elif pitch > cls._PITCH_LIMIT_HORIZ_FLOOR:
+        elif pitch > PITCH_LIMIT_HORIZ_FLOOR:
             return R_SI_DOWNWARDS
         else:
             sys.exit('Pitch class not recognised')
@@ -195,12 +196,12 @@ class HeatTransferInternal:
     def pitch_class(cls, pitch):
         """ Return whether element is horizontal upwards/downwards or vertical """
         # TODO use is floor and is ceiling functions so determine R SI values
-        if pitch >= cls._PITCH_LIMIT_HORIZ_CEILING \
-        and pitch <= cls._PITCH_LIMIT_HORIZ_FLOOR:
+        if pitch >= PITCH_LIMIT_HORIZ_CEILING \
+        and pitch <= PITCH_LIMIT_HORIZ_FLOOR:
             return HeatFlowDirection.HORIZONTAL
-        elif pitch < cls._PITCH_LIMIT_HORIZ_CEILING:
+        elif pitch < PITCH_LIMIT_HORIZ_CEILING:
             return HeatFlowDirection.UPWARDS
-        elif pitch > cls._PITCH_LIMIT_HORIZ_FLOOR:
+        elif pitch > PITCH_LIMIT_HORIZ_FLOOR:
             return HeatFlowDirection.DOWNWARDS
         else:
             sys.exit('Pitch class not recognised')
@@ -232,15 +233,20 @@ class HeatTransferThrough:
 
 
 class HeatTransferThrough2Nodes(HeatTransferThrough):
-    def __init__(self,r_c):
+    def __init__(self,r_c, r_c_t):
         super().__init__(r_c,0)
         # Calculate node conductances (h_pli) and node heat capacities (k_pli)
         # according to BS EN ISO 52016-1:2017, section 6.5.7.4
-        self.init_h_pli(r_c)
+        # r_c_t is delta_r for window treatment (curtains, blinds, etc.) as per
+        # BS EN 13125:2001
+        self.init_h_pli(r_c, r_c_t)
         self.init_k_pli()
 
-    def init_h_pli(self,r_c):
-        self.h_pli = [1.0 / r_c]
+    def init_h_pli(self,r_c,r_c_t):    
+        if r_c_t > 0.0:
+            self.h_pli = [1.0 / r_c, 1.0 / (r_c + r_c_t)]
+        else:
+            self.h_pli = [1.0 / r_c, 0.]
 
     def init_k_pli(self):
         self.k_pli = [0.0, 0.0]
@@ -782,6 +788,11 @@ class SolarRadiationInteraction:
         return 0
 
     @classmethod
+    def surf_irrad(self):
+        """ Return default of zero for surface irradiance """
+        return 0
+
+    @classmethod
     def shading_factors_direct_diffuse(self):
         """ Return default of one for shading factor (no shading) """
         return 1.0, 1.0
@@ -800,6 +811,26 @@ class SolarRadiationInteractionAbsorbed(SolarRadiationInteraction):
                 self._external_pitch, self._orientation, False)
 
 class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
+    def __init__(self, 
+                treatment, 
+                simtime, 
+                pitch,
+                orientation,
+                shading,
+                base_height,
+                projected_height,
+                width,
+                a_sol):
+        self.treatment = treatment
+        self._simtime = simtime
+        super().__init__(pitch,
+                orientation,
+                shading,
+                base_height,
+                projected_height,
+                width,
+                a_sol)
+        
     def convert_g_value(self):
         """return g_value corrected for angle of solar radiation"""
 
@@ -829,8 +860,72 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
         f_sh_dir, f_sh_dif = self.shading_factors_direct_diffuse()
         solar_gains = g_value * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir) \
                     * self.area * (1 - self._frame_area_fraction)
+        # Operation and control logic for window treatments (windows, blinds, etc.)
+        # as per Annex G and Tables B.23 and B.24 in BS EN ISO 52016-1:2017.
+        # 'Manual' modes for curtains/shutters also requires occupancy driver, however
+        # only time and solar based controls for now.
+        # 'trans_red' specific to selected treatment as per BS EN 13125:2001.
+        if self._treatment is not None:
+            current_hour = self._simtime.current_hour()
+            solar_angle = self._external_conditions.solar_angle_of_incidence(0,0)
+            hour_of_day = floor(current_hour % units.hours_per_day) # Current time in integer hours
+            for treatment in self._treatment:
+                waking_hour = treatment['waking_hour']
+                
+                if treatment['type'] == "curtains":
+                    if treatment['controls'] <= 1 and hour_of_day >= waking_hour and abs(solar_angle) < 90.\
+                        and treatment['state'] == 1: # Manual controls - open after sunrise, if occupied, but not during sleeping hours
+                        treatment['state'] = 0 # Open 
+                    elif treatment['controls'] >= 2 and abs(solar_angle) < 90. and treatment['state'] == 1: # Open at sunrise in auto modes
+                        treatment['state'] = 0 # Open                 
+                    elif treatment['state'] == 1: # Remain closed
+                        self.h_pli[0] = self.h_pli[1]
+                        solar_gains -= solar_gains * treatment['trans_red']
+                    elif abs(solar_angle) >= 90. and hour_of_day > waking_hour and treatment['state'] == 0: # Closed at sunset in all control scenarios
+                        self.h_pli[0] = self.h_pli[1]
+                        solar_gains -= solar_gains * treatment['trans_red']
+                        treatment['state'] = 1 # Closed
+                elif treatment['type'] == "blinds":
+                    if treatment['controls'] <= 1 and self.surf_irrad() > treatment["closing_irrad"]\
+                        and treatment['state'] == 0 and hour_of_day > waking_hour: # Closed above 300W/m2 in manual modes
+                        self.h_pli[0] = self.h_pli[1]
+                        solar_gains -= solar_gains * treatment['trans_red']
+                        treatment['state'] = 1 # Closed
+                        treatment['time'] = current_hour
+                    elif treatment['controls'] >= 2 and self.surf_irrad() > treatment["closing_irrad"]\
+                        and treatment['state'] == 0: # Closed above 200W/m2 in auto mode
+                        self.h_pli[0] = self.h_pli[1]
+                        solar_gains -= solar_gains * treatment['trans_red']
+                        treatment['state'] = 1 # Closed
+                        treatment['time'] = current_hour
+                    elif treatment['controls'] <= 1 and self.surf_irrad() < treatment["opening_irrad"]\
+                        and treatment['state'] == 1 and hour_of_day > waking_hour: # Open below 200W/m2 in manual modes
+                        treatment['state'] = 0 # Open
+                    elif treatment['controls'] >= 2 and self.surf_irrad() < treatment["opening_irrad"]\
+                        and treatment['state'] == 1 and current_hour - treatment['time'] >= treatment["opening_delay_hrs"]:
+                        # Open below 200W/m2 if closed for more than 2 hours in auto modes
+                        treatment['state'] = 0 # Open                      
+                    elif treatment['state'] == 1: # Remain closed
+                        self.h_pli[0] = self.h_pli[1]
+                        solar_gains -= solar_gains * treatment['trans_red']
+                else:
+                    sys.exit(
+                        "ERROR: Unknown window treatment type"
+                        )
 
         return solar_gains
+
+    def surf_irrad(self): # TODO: Can't be added to a super class as it handles to much
+        """ Return calculated surface irradiance for glare using pitch and orientation of element """
+
+        i_sol_dir, i_sol_dif, _ \
+            = self._external_conditions.calculated_direct_diffuse_total_irradiance(self._pitch, self._orientation)
+
+        f_sh_dir, f_sh_dif = self.shading_factors_direct_diffuse()
+                    
+        surf_irrad = i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir
+
+        return surf_irrad
 
     def shading_factors_direct_diffuse(self):
         """ return calculated shading factor """
@@ -1058,7 +1153,7 @@ class BuildingElementAdjacentZTU_Simple(BuildingElement,HeatTransferInternalComm
         HeatTransferThrough5Nodes.__init__(self,r_c,mass_distribution_class,k_m)
         HeatTransferOtherSideUnconditionedSpace.__init__(self,r_u=r_u)
         # Solar absorption coefficient at the external surface is zero
-        SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, shading=None, base_height=0, projected_height=0, width=0, a_sol=0)
+        SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None,shading=None, base_height=0, projected_height=0, width=0, a_sol=0)
 
 
 
@@ -1208,7 +1303,9 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
             height,
             width,
             shading,
+            treatment,
             ext_cond,
+            simtime,
             ):
         """ Construct a BuildingElementTransparent object
 
@@ -1227,6 +1324,7 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
         frame_area_fraction -- is the frame area fraction of window wi, ratio of the
                                projected frame area to the overall projected area of
                                the glazed element of the window
+        treatment -- is additional window elements such as curtain or blinds
         ext_cond -- reference to ExternalConditions object
 
         Other variables:
@@ -1245,16 +1343,38 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
 
         # Initialise the base BuildingElement class
         super().__init__(ext_cond, self._area, pitch)
-        HeatTransferThrough2Nodes.__init__(self, r_c)
+        
+        self.r_c_t = 0
+        
+        if treatment != None:
+            for t in treatment:
+                t['state'] = 0
+                t['time'] = simtime.current_hour()
+                self.r_c_t += t['delta_r']
+        self._treatment = treatment
+        
+        HeatTransferThrough2Nodes.__init__(self, r_c, self.r_c_t)
         HeatTransferOtherSideOutside.__init__(self, pitch=pitch)
-        SolarRadiationInteractionTransmitted.__init__(self,pitch,orientation,shading,base_height,projected_height(pitch, height),width,a_sol=0)
+        SolarRadiationInteractionTransmitted.__init__(self,
+                                                      treatment,
+                                                      simtime,
+                                                      pitch,
+                                                      orientation,
+                                                      shading,
+                                                      base_height,
+                                                      projected_height(pitch, height),
+                                                      width,
+                                                      a_sol=0)
 
     def fabric_heat_loss(self):
         """ Return the fabric heat loss for the building element """
-        # Effective window U-value includes assumed use of curtains/blinds, see
-        # SAP10.2 spec, paragraph 3.2
-        # TODO Confirm this is still the desired approach for SAP 11
-        r_curtains_blinds = 0.04
+        # Effective window U-value includes use of curtains/blinds,
+        # varies dynamically as per Annex G in BS EN ISO 52016-1:2017.
+        r_curtains_blinds = 0.0
+        if self._treatment!=None:
+            for treatment in self._treatment:
+                if treatment['state'] == 1: #blind/curtain closed
+                    r_curtains_blinds += treatment['delta_r']
         # Add standard surface resistances to resistance of construction when calculating U-value
         U_value = 1.0 / ((self._r_c + self.r_se() + self.r_si()) + r_curtains_blinds)
         return self._area * U_value

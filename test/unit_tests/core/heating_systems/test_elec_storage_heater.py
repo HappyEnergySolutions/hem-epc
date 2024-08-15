@@ -47,7 +47,8 @@ class TestElecStorageHeater(unittest.TestCase):
                                              True, True, True, True, 
                                              False, False, False, False], self.simtime, 0, 1, [ 1.0, 0.8 ])
 
-        self.data = {"rated_power": 4.0,
+        self.data = {
+                "rated_power": 4.0,
                 "rated_power_instant": 0.75,
                 "air_flow_type": "fan-assisted",
                 "temp_dis_safe": 60.0,
@@ -63,7 +64,52 @@ class TestElecStorageHeater(unittest.TestCase):
                 "n_wall": 0.9,
                 "thermal_mass_wall": 23.0,
                 "fan_pwr": 11.0,
-                "n_units": 2}
+                "n_units": 2,
+                "labs_tests_400_no_fan" :[
+                    [85.07, 1.6],
+                    [91.65, 1.6],
+                    [98.73, 1.6],
+                    [106.36, 1.6],
+                    [114.57, 2.6],
+                    [123.42, 2.62],
+                    [133.25, 2.68],
+                    [144.29, 2.75],
+                    [156.79, 2.83],
+                    [171.03, 2.92],
+                    [187.41, 3.02],
+                    [206.41, 3.13],
+                    [228.63, 3.25],
+                    [254.93, 3.4],
+                    [286.52, 3.58],
+                    [324.91, 3.77]
+                    ],
+                "labs_tests_400_fan" :[
+                    [0.0, 0.0],
+                    [8.31, 3.1],
+                    [21.1, 3.5],
+                    [34.84, 3.8],
+                    [49.84, 3.5],
+                    [106.53, 4.53],
+                    [235.47, 4.53],
+                    [347.15, 3.53],
+                    [463.39, 2.53],
+                    [584.73, 2.53],
+                    [713.24, 0.03]
+                ],
+                "temp_charge_cut_delta" : [ -1.2, 
+                                        -0.6, 
+                                         0.0, 
+                                         0.6,
+                                         1.2,
+                                         1.2,
+                                         1.2,
+                                         1.2,
+                                         0.6,
+                                         0.0,
+                                        -0.6,
+                                        -1.2
+                                     ]
+            }
 
         self.elecstorageheater = ElecStorageHeater(self.data['rated_power'],
                                                self.data['rated_power_instant'],
@@ -86,7 +132,11 @@ class TestElecStorageHeater(unittest.TestCase):
                                                self.energysupplyconn,
                                                self.simtime,
                                                self.control,
-                                               self.charge_control)
+                                               self.charge_control,
+                                               self.data['labs_tests_400_no_fan'],
+                                               self.data['labs_tests_400_fan'],
+                                               self.data['temp_charge_cut_delta']
+                                               )
 
     def test_demand_energy(self):
         """ Test that ElecStorageHeater object returns correct energy supplied """
@@ -181,7 +231,10 @@ class TestElecStorageHeater(unittest.TestCase):
                                                self.energysupplyconn,
                                                self.simtime,
                                                self.control,
-                                               self.charge_control)
+                                               self.charge_control,
+                                               self.data['labs_tests_400_no_fan'],
+                                               self.data['labs_tests_400_fan'],
+                                               self.data['temp_charge_cut_delta'])
     
     
         for t_idx, _, _ in self.simtime:
@@ -271,7 +324,10 @@ class TestElecStorageHeater(unittest.TestCase):
                                                self.energysupplyconn,
                                                self.simtime,
                                                self.control,
-                                               self.charge_control)
+                                               self.charge_control,
+                                               self.data['labs_tests_400_no_fan'],
+                                               self.data['labs_tests_400_fan'],
+                                               self.data['temp_charge_cut_delta'])
         self.elecstorageheater._ElecStorageHeater__return_q_released(new_temp_core_and_wall,
                                                                          q_released,
                                                                          q_dis,

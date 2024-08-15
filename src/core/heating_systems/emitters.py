@@ -6,10 +6,12 @@ This module provides objects to represent radiator and underfloor emitter system
 
 # Third-party imports
 from scipy.integrate import solve_ivp
+from scipy.optimize import fsolve
 
 #local imports
 import core.external_conditions as external_conditions
 import core.units as units
+
 # Standard library inputs
 import sys
 from enum import Enum,auto
@@ -35,41 +37,49 @@ class Emitters:
 
     def __init__(
             self,
-            wet_emitter_type,
-            n_units,
             thermal_mass,
-            c,
-            n,
+            emitters,
             temp_diff_emit_dsgn,
-            frac_convective,
             heat_source,
             zone,
             ext_cond,
             ecodesign_controller,
             design_flow_temp,
-            energy_supply_FC_conn,
             simulation_time,
+            energy_supply_FC_conn=None,
             output_detailed_results=False,
             with_buffer_tank=False, 
-            fancoil_test_data = None
             ):
         """ Construct an Emitters object
 
         Arguments:
-        wet_emitter_type -- type of emitter: radiator, underfloor heating, fancoil
-        n_units -- number of units install in zone 
         thermal_mass -- thermal mass of emitters, in kWh / K
-        c -- constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)
-        n -- exponent from characteristic equation of emitters (e.g. derived from BS EN 442 tests)
+        emitters -- list of each emiiter characteristics, i.e.
+                        wet_emitter_type -- type of emitter: radiator, ufh (under floor heating), fancoil
+                    For Radiators:
+                        c -- constant from characteristic equation of emitters
+                            (e.g. derived from BS EN 442 tests)
+                        n -- exponent from characteristic equation of emitters
+                            (e.g. derived from BS EN 442 tests)
+                        frac_convective -- convective fraction for heating
+                    For UFH:
+                        equivalent_specific_thermal_mass -- Equivalent thermal mass per m² of floor area for under-floor heating systems in kJ/m²K
+                                                            calculated according to BEAMA guidance
+                        system_performance_factor -- Heat output per m² of floor area for under-floor heating systems in W/m²K
+                                                    (i.e. Kh from EN1264)
+                        emitter_floor_area -- Floor area of UFH emitter
+                        frac_convective -- convective fraction for heating (optional)
+                    For Fancoils:
+                        n_units -- Number of units of this specification of fancoil in Zone
+                        fancoil_test_data -- Manufacturer's data for fancoil unit
         temp_diff_emit_dsgn -- design temperature difference across the emitters, in deg C or K
-        frac_convective -- convective fraction for heating
         heat_source -- reference to an object representing the system (e.g.
                        boiler or heat pump) providing heat to the emitters
         zone -- reference to the Zone object representing the zone in which the
                 emitters are located
+        simulation_time -- reference to SimulationTime object
         energy_supply_FC_conn   -- reference to EnergySupplyConnection object to capture fan energy 
                                    from Fancoil units.
-        simulation_time -- reference to SimulationTime object
         output_detailed_results -- flag to create detailed emitter output results
         with_buffer_tank -- True/False the emitters loop include a buffer tank (Only for HPs)
 
@@ -80,23 +90,16 @@ class Emitters:
         # TODO What if emitter system has several emitters with different specs?
         # TODO What if emitter system serves more than one zone? What would flow temp be?
         # TODO Is it possible to have both radiators and fancoils in the same zone?
-        self.__wet_emitter_type = wet_emitter_type
-        if n_units is not None:
-            self.__n_units = n_units
-        else:
-            self.__n_units = 1
         self.__thermal_mass = thermal_mass
-        self.__c = c
-        self.__n = n
+        self.__emitters = emitters
         self.__temp_diff_emit_dsgn = temp_diff_emit_dsgn
-        self.__frac_convective = frac_convective
         self.__heat_source = heat_source
         self.__zone = zone
-        self.__energy_supply_FC_conn = energy_supply_FC_conn
         self.__simtime = simulation_time
         self.__external_conditions = ext_cond
         self.__output_detailed_results = output_detailed_results
         self.__with_buffer_tank = with_buffer_tank
+        self.__energy_supply_FC_conn = energy_supply_FC_conn
 
         self.__design_flow_temp = design_flow_temp
         self.__ecodesign_control_class = Ecodesign_control_class.from_num(ecodesign_controller['ecodesign_control_class'])
@@ -117,12 +120,68 @@ class Emitters:
             self.__emitters_detailed_results = {}
         else:
             self.__emitters_detailed_results  = None
-            
-        if self.__wet_emitter_type == "fancoil":
-            # Attribute to hold fan coil manufacturer data.
-            self.__fancoil_temperature_data, \
-            self.__fancoil_fan_power_data = self.format_fancoil_manufacturer_data(fancoil_test_data)
-            
+        
+        # Pre-processing parameters for ufh and fancoils emitters
+        floor_area = self.__zone.area()
+        total_emitter_floor_area = 0.0
+        self.__fancoil = None
+        self.__flag_fancoil = False
+        number_of_elements = 0
+        for emitter in self.__emitters:
+            number_of_elements += 1
+            if emitter['wet_emitter_type'] == "radiator":
+                if self.__thermal_mass is None:
+                    sys.exit("Thermal Mass is required for Radiator type emitters.")
+            elif emitter['wet_emitter_type'] == "ufh":
+                emitter['n'] = 1
+                emitter['c'] = emitter['system_performance_factor'] * emitter['emitter_floor_area'] / units.W_per_kW
+                total_emitter_floor_area += emitter['emitter_floor_area']
+                # Assume thermal_mass input from assessor only includes radiators
+                if self.__thermal_mass is None:
+                    self.__thermal_mass = 0.0
+                self.__thermal_mass += emitter['equivalent_specific_thermal_mass'] * emitter['emitter_floor_area'] / units.kJ_per_kWh
+                if "frac_convective" not in emitter:
+                    # A dwelling with a FEE in the range 50-100% of the TFEE will have a convective fraction 
+                    # in the range 0.41 to 0.45 on the design day. So using mid-value of 0.43 for now. 
+                    # In future we could explicitly calculate this - see below.
+                    emitter['frac_convective'] = 0.43
+                
+                # TODO Calculate floor surface temperature Tf,
+                # and with the room air temperature, calculate the frac convective according
+                # the formula below.
+                #Ta = self.__zone.temp_internal_air()  # room_air_temp
+                #self.__frac_convective = ((8.92 * (Tf - Ta) ** 1.1 / (Tf - Ta)) - 5.5) / (8.92 * ( Tf - Ta ) ** 1.1 / ( Tf - Ta ))
+                
+            elif emitter['wet_emitter_type'] == "fancoil":
+                # Considering the big differences in the calculation for c, n type emitters (like Radiators and UFH)
+                # and fancoils that use a implicit (manufacturer data driven) approach, the initial implementation
+                # of several types of emitters does not allow for the mix of fancoils with other systems. This is 
+                # currently enforced through the following flag:
+                self.__flag_fancoil = True
+                
+                if "fancoil_test_data" not in emitter:
+                    sys.exit('Fancoil emitter type requires manufacturer data')
+                    
+                if "n_units" not in emitter:
+                    emitter['n_units'] = 1
+
+                # Attribute to hold fan coil manufacturer data.
+                emitter['temperature_data'], \
+                emitter['fan_power_data'] = self.format_fancoil_manufacturer_data(emitter['fancoil_test_data'])
+                
+                # Only one specification in initial implementation
+                self.__fancoil = emitter
+
+        # Final initialisation checks:
+        
+        # For area associated to UFH:
+        if total_emitter_floor_area > floor_area:
+            sys.exit("Total UFH area bigger than Zone area.")
+        
+        # For fancoils as unique emitters:
+        if self.__flag_fancoil and number_of_elements > 1:
+            sys.exit("Only one fancoil specification can be defined and it must be the sole emitter type for the zone.")
+        
     def temp_setpnt(self):
         return self.__heat_source.temp_setpnt()
 
@@ -130,7 +189,42 @@ class Emitters:
         return self.__heat_source.in_required_period()
 
     def frac_convective(self):
-        return self.__frac_convective
+        if self.__flag_fancoil:
+            return self.__fancoil['frac_convective']
+        
+        # For other systems
+        frac_convective = [] # list to store values of convective fraction for emitters.
+        for emitter in self.__emitters:
+            frac_convective.append(emitter['frac_convective'])
+
+        # weighted average for each emitter
+        power_total_weight = self.power_output_emitter_weight()
+
+        frac_convective_weighted = sum([power_total_weight[i] \
+                                        * frac_convective[i] \
+                                        for i in range(len(frac_convective))])
+        return frac_convective_weighted
+
+    def power_output_emitter_weight(self):
+        """ Weighted average of emitter power output """
+        # initialise
+        T_rm = 20 # assumed internal air temperature
+        power_total = 0
+        power_emitter = 0
+        power_total_list = []
+
+        # flow and return temperatures
+        flow_temp, return_temp = self.temp_flow_return()
+        T_E = (flow_temp + return_temp) / 2
+
+        # sum up power for all emitters
+        for emitter in self.__emitters:
+            power_emitter = emitter['c'] * max(0, (T_E - T_rm)) ** emitter['n']
+            power_total += power_emitter
+            power_total_list.append(power_emitter)
+
+        power_total_weight = [power_emitter / power_total for power_emitter in power_total_list]
+        return power_total_weight
 
     def temp_flow_return(self):
         """ Calculate flow and return temperature based on ecodesign control class """
@@ -195,7 +289,12 @@ class Emitters:
             T_rm is air temperature in the room/zone
             c and n are characteristic of the emitters (e.g. derived from BS EN 442 tests)
         """
-        return self.__c * max(0, (temp_emitter - temp_rm)) ** self.__n
+        # initialise the total required power output
+        power_total = 0
+        # sum up power for all emitters
+        for emitter in self.__emitters:
+            power_total += emitter['c'] * max(0, (temp_emitter - temp_rm)) ** emitter['n']
+        return power_total
 
     def temp_emitter_req(self, power_emitter_req, temp_rm):
         """ Calculate emitter temperature that gives required power output at given room temp
@@ -208,7 +307,17 @@ class Emitters:
             c and n are characteristic of the emitters (e.g. derived from BS EN 442 tests)
         Rearrange to solve for T_E
         """
-        return (power_emitter_req / self.__c) ** (1.0 / self.__n) + temp_rm
+
+        # consider multiple emitters and solve for T_E iteratively
+        func_temp_emitter_req = lambda T_E: (
+            (power_emitter_req - sum(emitter['c'] * (T_E - temp_rm) ** emitter['n'] for emitter in self.__emitters))
+            )
+        # solve for T_E using fsolve, temp_rm + 10 is inital guess for T_E
+        temp_emitter_req = fsolve(
+            func_temp_emitter_req,
+            temp_rm + 10,
+            )[0]
+        return temp_emitter_req
 
     def __func_temp_emitter_change_rate(self, power_input):
         """ Differential eqn for change rate of emitter temperature, to be solved iteratively
@@ -247,9 +356,9 @@ class Emitters:
         """
         # Apply min value of zero to temp_diff because the power law does not
         # work for negative temperature difference
-        return lambda t, temp_diff: (
-            (power_input - self.__c * max(0, temp_diff[0]) ** self.__n) / self.__thermal_mass,
-        )
+        # consider multiple emitters and solve for temp_diff iteratively
+        return lambda t, temp_diff:(
+            (power_input - sum(emitter['c'] * max(0, temp_diff[0]) ** emitter['n'] for emitter in self.__emitters)) / self.__thermal_mass)
 
     def temp_emitter(
             self,
@@ -432,10 +541,10 @@ class Emitters:
 
         # Calculate emitter temperature required
         power_emitter_req = energy_demand / timestep
-        if self.__wet_emitter_type == "fancoil":
+        if self.__flag_fancoil:
             temp_emitter_req = temp_emitter_max
             energy_req_to_warm_emitters = 0
-        else: # Radiator
+        else: # Radiator and/or UFH
             temp_emitter_req = self.temp_emitter_req(power_emitter_req, temp_rm_prev)
 
             # Calculate extra energy required for emitters to reach temp required
@@ -480,10 +589,10 @@ class Emitters:
                     temp_emitter_max,
                     temp_return
                     )
-        if self.__wet_emitter_type == "fancoil":
+        if self.__flag_fancoil:
             energy_req_from_heat_source_max = energy_req_from_heat_source
             temp_emitter_max_is_final_temp = True
-        else: #Radiators
+        else: #Radiators and/or UFH
             # Calculate time to reach max. emitter temp at max heat source output
             power_output_max_min  = energy_provided_by_heat_source_max_min / timestep
             temp_emitter, time_temp_emitter_max_reached = self.temp_emitter(
@@ -548,17 +657,17 @@ class Emitters:
         
         # If emitter type is fancoil then the enery_released is calculated different
         # to the default calculations (radiators).
-        if self.__wet_emitter_type == "fancoil":
+        if self.__flag_fancoil:
             delta_T_fancoil = temp_emitter_max - temp_rm_prev
             
-            power_req_from_FC = energy_demand / self.__n_units / timestep
+            power_req_from_FC = energy_demand / self.__fancoil['n_units'] / timestep
             power_req_from_heat_source, fan_power_single_unit = self.fancoil_output(
                 delta_T_fancoil,
-                self.__fancoil_temperature_data,
-                self.__fancoil_fan_power_data,
+                self.__fancoil['temperature_data'],
+                self.__fancoil['fan_power_data'],
                 power_req_from_FC)
-            power_req_from_heat_source = power_req_from_heat_source * self.__n_units
-            fan_power = fan_power_single_unit * self.__n_units
+            power_req_from_heat_source = power_req_from_heat_source * self.__fancoil['n_units']
+            fan_power = fan_power_single_unit * self.__fancoil['n_units']
             energy_demand = power_req_from_heat_source * timestep
             fan_energy_kWh = fan_power / units.W_per_kW * timestep
             self.__energy_supply_FC_conn.demand_energy(fan_energy_kWh)
@@ -576,7 +685,6 @@ class Emitters:
                         temp_emitter_max,
                         temp_return_target,
                         )
-
             # Catering for the possibility of a BufferTank in the emitters' loop
             if self.__with_buffer_tank:
                 # Call to HeatSourceServiceSpace with buffer_tank relevant data
@@ -593,7 +701,7 @@ class Emitters:
                     temp_return_target,
                     )
                 
-            energy_released_from_emitters = energy_provided_by_heat_source 
+            energy_released_from_emitters = energy_provided_by_heat_source
             
             #If detailed results flag is set populate dict with values 
             if self.__output_detailed_results:
@@ -604,7 +712,7 @@ class Emitters:
             
                 self.__emitters_detailed_results[self.__simtime.index()] = dr_list
         
-        else: # radiators
+        else: # radiators and/or ufh
             if energy_demand <= 0:
                 # Emitters cooling down or at steady-state with heating off
                 energy_req_from_heat_source = 0.0
@@ -721,9 +829,9 @@ class Emitters:
 
     def energy_output_min(self):
         """ Calculate minimum possible energy output """
-        if self.__wet_emitter_type == "fancoil":
+        if self.__flag_fancoil:
             energy_released_from_emitters = 0
-        else: #  radiators 
+        else: #  radiators and/or ufh 
             timestep = self.__simtime.timestep()
             temp_rm_prev = self.__zone.temp_internal_air()
     
