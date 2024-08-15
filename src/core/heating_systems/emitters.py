@@ -300,30 +300,38 @@ class Emitters:
 
     def format_fancoil_manufacturer_data(self, fancoil_test_data):
         """
-        Return the product data in a numpy array.
+        Return the product data in two numpy array.
+        power output in temperature_data
+        fan_power_data
         """
         # Extract fan speed data and fan power
         fan_speed_data = fancoil_test_data["fan_speed_data"]
-        fan_power_W = fancoil_test_data["fan_power_W"]        
+        fan_power_W = fancoil_test_data["fan_power_W"]
+        
         # Create a list to hold rows of the new array
         rows = []
+        
         # Add fan speed data rows
         for entry in fan_speed_data:
             row = [entry["temperature_diff"]] + [speed for speed in entry["power_output"]]
-            length = len(row)
             rows.append(row)
-        # Check all the fan speed lists are of same length
-        lists_length = False not in [len(i) == len(rows[0]) for i in rows]
-        if lists_length == False:
-            sys.exit("Fan speed lists of fancoil manufacturer data differ in length ")
-            
+        
+        # Check all the fan speed lists are of the same length
+        lists_length = all(len(i) == len(rows[0]) for i in rows)
+        if not lists_length:
+            sys.exit("Fan speed lists of fancoil manufacturer data differ in length")
+        
         # Prepare fan_power data
         fan_power_row = ["Fan power (W)"] + [power for power in fan_power_W]
-        #rows.append(fan_power_row)
+        
+        # Check if the length of fan power matches the number of power outputs
+        if len(fan_power_W) != len(rows[0]) - 1:  # Subtract 1 because of the "temperature_diff" column
+            sys.exit("Fan power data length does not match the length of fan speed data.")
+        
         # Convert to NumPy array
         temperature_data = np.array(rows)
         fan_power_data = np.array(fan_power_row)
-       
+        
         return temperature_data, fan_power_data
 
     def fancoil_output(self, delta_T_fancoil, temperature_data, fan_power_data, power_req_from_FC):
