@@ -699,8 +699,8 @@ class ExternalConditions:
                           surface normal, -180 to 180, in degrees;
 
         """
-
-        test_angle = self.solar_hour_angle() - orientation
+        current_hour = self.__simulation_time.current_hour()
+        test_angle = self.__solar_hour_angle[current_hour]- orientation
 
         if test_angle > 180:
             azimuth = -360 + test_angle
@@ -721,8 +721,8 @@ class ExternalConditions:
                           upwards facing, 0 to 180, in degrees;
 
         """
-
-        test_angle = tilt - self.solar_zenith_angle()
+        current_hour = self.__simulation_time.current_hour()
+        test_angle = tilt - self.__solar_zenith_angle[current_hour]
 
         if test_angle > 180:
             sun_surface_tilt = -360 + test_angle
