@@ -206,7 +206,7 @@ class PhotovoltaicSystem:
         #                    / reference_solar_irradiance
         # energy input in kWh; now need to calculate total energy produce taking into account inverter efficiency
         energy_input \
-            = solar_irradiation * self.__peak_power * self.__f_perf * inv_shad_inefficiency / 0.92 / ref_solar_irradiance 
+            = solar_irradiation * self.__peak_power * self.__f_perf * inv_shad_inefficiency / 0.972 / ref_solar_irradiance 
             # f_perf is divided by 0.92 to avoid double-applying the inverter efficiency, 
             # which is applied separately below via 'inverter_dc_ac_efficiency', since 
             # inverter efficiency was inherently included in the factors taken from
