@@ -182,6 +182,27 @@ class TestEmitters(unittest.TestCase):
         self.assertAlmostEqual(flow_temp, 55.0)
         self.assertAlmostEqual(return_temp, 47.14285714)
     
+        #Test with different control class and ufh
+        self.ecodesign_controller = {
+                "ecodesign_control_class": 4,
+                "min_outdoor_temp": -4,
+                "max_outdoor_temp": 20,
+                "min_flow_temp": 30}
+    
+        self.emitters = Emitters(0.14, [
+                                        {
+                                        "wet_emitter_type": "ufh",
+                                        "equivalent_specific_thermal_mass": 80,
+                                        "system_performance_factor": 5,
+                                        "emitter_floor_area": 80.0
+                                        }
+                                       ],
+                                       10.0, self.heat_source, self.zone, 
+                                       self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
+    
+        flow_temp,return_temp = self.emitters.temp_flow_return()
+        self.assertAlmostEqual(flow_temp, 55.0)
+        self.assertAlmostEqual(return_temp, 47.14285714)
     
     def test_temp_flow_return_invalid_value(self):
         # Use an invalid ecodesign_control_class value (e.g., 11)
@@ -214,6 +235,28 @@ class TestEmitters(unittest.TestCase):
         temp_emitter = 15.0
         temp_rm = 10.0        
         self.assertAlmostEqual(self.emitters.power_output_emitter(temp_emitter, temp_rm), 0.55189186)
+    
+    def test_power_output_emitter_ufh(self):
+        '''Test ufh emitter output at given emitter and room temp'''
+        self.ecodesign_controller = {
+                "ecodesign_control_class": 2,
+                "min_outdoor_temp": -4,
+                "max_outdoor_temp": 20,
+                "min_flow_temp": 30}
+    
+        self.emitters = Emitters(0.14, [
+                                        {
+                                        "wet_emitter_type": "ufh",
+                                        "equivalent_specific_thermal_mass": 80,
+                                        "system_performance_factor": 5,
+                                        "emitter_floor_area": 80.0
+                                        }
+                                       ],
+                                        10.0, self.heat_source, self.zone,
+                                        self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
+        temp_emitter = 15.0
+        temp_rm = 10.0        
+        self.assertAlmostEqual(self.emitters.power_output_emitter(temp_emitter, temp_rm), 2.0)
     
     def test_temp_emitter_req(self):
         ''' Test emitter temperature that gives required power output at given room temp'''
