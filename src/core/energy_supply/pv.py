@@ -206,7 +206,7 @@ class PhotovoltaicSystem:
         #                    / reference_solar_irradiance
         # energy input in kWh; now need to calculate total energy produce taking into account inverter efficiency
         energy_input \
-            = solar_irradiation * self.__peak_power * self.__f_perf * inv_shad_inefficiency / 0.92 / ref_solar_irradiance 
+            = solar_irradiation * self.__peak_power * self.__f_perf * inv_shad_inefficiency / 0.972 / ref_solar_irradiance 
             # f_perf is divided by 0.92 to avoid double-applying the inverter efficiency, 
             # which is applied separately below via 'inverter_dc_ac_efficiency', since 
             # inverter efficiency was inherently included in the factors taken from
@@ -224,8 +224,16 @@ class PhotovoltaicSystem:
         if ratio_of_rated_output == 0:
             inverter_dc_ac_efficiency = 0
         else:
-            inverter_dc_ac_efficiency = 0.92 * (math.tanh(4.67375 * ratio_of_rated_output) ** 0.137951)
-
+            """Empirical efficiency curve fit primarily based on SMA Sunny Boy inverters (largest market share 2018)
+            assisted with Sungrow and Huawei inverters (largest market share 2019)."""
+            #System of 3 equations to fit efficiency curve for Sunny Boy PV2AC Inverters
+            inverter_dc_ac_efficiency_1 = 97.2 * (1 - (0.18 / (1 + math.e ** (21 * ratio_of_rated_output) ) ) )
+            inverter_dc_ac_efficiency_2 = 0.5 * math.cos( math.pi * ratio_of_rated_output) + 96.9
+            inverter_dc_ac_efficiency_3 = 97.2 * math.tanh(30*ratio_of_rated_output)
+            inverter_dc_ac_efficiency = min(inverter_dc_ac_efficiency_1,
+                                            inverter_dc_ac_efficiency_2,
+                                            inverter_dc_ac_efficiency_3)
+            inverter_dc_ac_efficiency = inverter_dc_ac_efficiency / 100
         # Calculate energy produced output taking into account peak power of inverter + array 
         # and inverter DC to AC efficiency
         energy_produced \
