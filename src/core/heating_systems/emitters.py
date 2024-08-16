@@ -420,10 +420,12 @@ class Emitters:
             min(energy_req_from_heat_source, energy_req_from_heat_source_max), \
             temp_emitter_max_is_final_temp, emitters_data_for_buffer_tank
         
-    def demand_energy_flow_return(self, energy_demand,
-                                   temp_flow_target, temp_return_target,
-                                   update_heat_source_state = True,
-                                   update_temp_emitter_prev = True):
+    def demand_energy_flow_return(self, 
+                                  energy_demand,
+                                  temp_flow_target,
+                                  temp_return_target,
+                                  update_heat_source_state = True,
+                                  update_temp_emitter_prev = True):
         """ Demand energy from emitters and calculate how much energy can be provided.
             This function is called in a loop inside each timestep, where the return temp
             is recalculated in each iteration.
@@ -443,7 +445,6 @@ class Emitters:
         temp_rm_prev = self.__zone.temp_internal_air()
 
         # Calculate target flow and return temperature
-        #temp_flow_target, temp_return_target = self.temp_flow_return()
         temp_emitter_max = (temp_flow_target + temp_return_target) / 2.0
 
         self.__target_flow_temp = temp_flow_target
@@ -592,16 +593,17 @@ class Emitters:
         diff_temps = 0.1
         n_iter = 0
         while diff_temps >= 0.1:
-            energy_released_from_emitters = self.demand_energy_flow_return(energy_demand, temp_flow_target,
-                                            temp_return_target,
-                                            update_heat_source_state,
-                                            update_temp_emitter_prev)
+            energy_released_from_emitters = self.demand_energy_flow_return(energy_demand,
+                                                                           temp_flow_target,
+                                                                           temp_return_target,
+                                                                           update_heat_source_state,
+                                                                           update_temp_emitter_prev)
             power_released_from_emitters = energy_released_from_emitters / self.__simtime.timestep()
             temp_return_target_prev = temp_return_target
             temp_return_target = (-power_released_from_emitters / (shc*den*flr)) + temp_flow_target
             diff_temps = abs(temp_return_target - temp_return_target_prev)
             n_iter+=1
-            if n_iter == 5:
+            if n_iter == 5:  # It converges very quick, 5 looks enough.
                 break
         
         
