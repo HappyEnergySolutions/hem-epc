@@ -1241,7 +1241,7 @@ def cooking_demand(project_dict, N_occupants):
         #for each appliance, work out number of usage events based on
         #average HES annual demand and demand per cycle
         #do not consider gas and electricity separately for this purpose
-        demandprop = cookparams[cook]["median_annual_demand"]/(electot + gastot)
+        demandprop = cookparams[cook]["mean_annual_demand"]/(electot + gastot)
         annualkWh = demandprop * annual_cooking_elec_kWh
         events = annualkWh / cookparams[cook]["mean_event_demand"]
         cookparams[cook]["eventcount"] = events
