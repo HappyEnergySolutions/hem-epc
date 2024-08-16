@@ -193,7 +193,8 @@ class TestEmitters(unittest.TestCase):
                                         "wet_emitter_type": "ufh",
                                         "equivalent_specific_thermal_mass": 80,
                                         "system_performance_factor": 5,
-                                        "emitter_floor_area": 80.0
+                                        "emitter_floor_area": 80.0, 
+                                        "frac_convective": 0.43
                                         }
                                        ],
                                        10.0, self.heat_source, self.zone, 
@@ -248,7 +249,8 @@ class TestEmitters(unittest.TestCase):
                                         "wet_emitter_type": "ufh",
                                         "equivalent_specific_thermal_mass": 80,
                                         "system_performance_factor": 5,
-                                        "emitter_floor_area": 80.0
+                                        "emitter_floor_area": 80.0,
+                                        "frac_convective": 0.43
                                         }
                                        ],
                                         10.0, self.heat_source, self.zone,
