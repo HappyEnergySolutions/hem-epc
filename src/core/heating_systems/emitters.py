@@ -567,7 +567,8 @@ class Emitters:
                                 update_heat_source_state,
                                 update_temp_emitter_prev)
             # The flow rate is calculated from energy_released_from_emitters and delta T.
-            flr = energy_released_from_emitters / (shc * den * self.__temp_diff_emit_dsgn) # m3/s
+            power_released_from_emitters = energy_released_from_emitters / self.__simtime.timestep()
+            flr = power_released_from_emitters / (shc * den * self.__temp_diff_emit_dsgn) # m3/s
             flow_rate = flr * units.litres_per_cubic_metre # l/s
             
             flow_rate_in_range = True
