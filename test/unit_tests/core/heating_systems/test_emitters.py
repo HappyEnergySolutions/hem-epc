@@ -10,7 +10,6 @@ from unittest.mock import Mock
 
 # Set path to include modules to be tested (must be before local imports)
 from unit_tests.common import test_setup
-from pip._internal.self_outdated_check import _self_version_check_logic
 test_setup()
 
 # Local imports
