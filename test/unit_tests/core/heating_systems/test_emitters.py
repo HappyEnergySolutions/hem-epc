@@ -28,7 +28,7 @@ class TestEmitters(unittest.TestCase):
         class HeatSource:
             def energy_output_max(self, temp_flow, temp_return):
                 return 2.5
-            def demand_energy(self, energy_req_from_heating_system, temp_flow, temp_return):
+            def demand_energy(self, energy_req_from_heating_system, temp_flow, temp_return, update_heat_source_state=True):
                 return max(0, min(2.5, energy_req_from_heating_system))
             def running_time_throughput_factor(self,space_heat_running_time_cumulative,
                                                energy_req_from_heat_source,
@@ -100,6 +100,7 @@ class TestEmitters(unittest.TestCase):
                 "max_outdoor_temp": 20,
                 "min_flow_temp": 30}
 
+
         self.emitters = Emitters(0.14, 0.08, 1.2, 10.0, True, 12, 3, 18, 0.0, 0.4, self.heat_source, self.zone, 
                                  self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
     
@@ -141,6 +142,7 @@ class TestEmitters(unittest.TestCase):
                 "max_outdoor_temp": 15,
                 "min_flow_temp": 30}
     
+
         self.emitters = Emitters(0.14, 0.08, 1.2, 10.0, True, 12, 3, 18, 0.0, 0.4, self.heat_source, self.zone, 
                                  self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
     
@@ -171,6 +173,7 @@ class TestEmitters(unittest.TestCase):
                 "max_outdoor_temp": 20,
                 "min_flow_temp": 30}
         with self.assertRaises(SystemExit):
+
             self.emitters = Emitters(0.14, 0.08, 1.2, 10.0, True, 12, 3, 18, 0.0, 0.4, self.heat_source, self.zone, 
                                  self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
     
@@ -274,6 +277,7 @@ class TestEmitters(unittest.TestCase):
     def test_energy_output_min(self):
         mockzone = Mock()
         mockzone.temp_internal_air.return_value = 10.0
+        
         self.emitters = Emitters(0.14, 0.08, 1.2, 10.0, True, 12, 3, 18, 0.0, 0.4, self.heat_source, mockzone,
                                  self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
         self.assertAlmostEqual(self.emitters.energy_output_min(), 0.2780866841016483)

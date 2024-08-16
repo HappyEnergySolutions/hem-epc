@@ -88,9 +88,9 @@ class Emitters:
         self.__n = n
         self.__temp_diff_emit_dsgn = temp_diff_emit_dsgn
         self.__variable_flow = variable_flow
-        self.__design_flow_rate = design_flow_rate/60  # l/min in input file, here converted to l/s
-        self.__min_flow_rate = min_flow_rate/60  # l/min in input file, here converted to l/s
-        self.__max_flow_rate = max_flow_rate/60  # l/min in input file, here converted to l/s
+        self.__design_flow_rate = design_flow_rate/units.seconds_per_minute  # l/min in input file, here converted to l/s
+        self.__min_flow_rate = min_flow_rate/units.seconds_per_minute   # l/min in input file, here converted to l/s
+        self.__max_flow_rate = max_flow_rate/units.seconds_per_minute   # l/min in input file, here converted to l/s
         self.__frac_convective = frac_convective
         self.__bypass_percentage_recirculated = bypass_percentage_recirculated
         self.__heat_source = heat_source
@@ -423,12 +423,14 @@ class Emitters:
             min(energy_req_from_heat_source, energy_req_from_heat_source_max), \
             temp_emitter_max_is_final_temp, emitters_data_for_buffer_tank
         
-    def demand_energy_flow_return(self,
+    def demand_energy_flow_return(self, 
                                   energy_demand,
-                                  temp_flow_target, temp_return_target,
+                                  temp_flow_target,
+                                  temp_return_target,
                                   update_heat_source_state = True,
                                   update_temp_emitter_prev = True,
                                   blended_temp_flow = None):
+
         """ Demand energy from emitters and calculate how much energy can be provided.
             This function is called in a loop inside each timestep, where the return temp
             is recalculated in each iteration.
@@ -592,14 +594,13 @@ class Emitters:
             flow_rate_in_range = True
             if flow_rate < self.__min_flow_rate:
                 flow_rate = self.__min_flow_rate # l/s
-                flr = flow_rate / units.litres_per_cubic_metre # m3/s
                 flow_rate_in_range = False
 
             elif flow_rate > self.__max_flow_rate:
                 flow_rate = self.__max_flow_rate # l/s
-                flr = flow_rate / units.litres_per_cubic_metre # m3/s
                 flow_rate_in_range = False
 
+            flr = flow_rate / units.litres_per_cubic_metre # m3/s
             if flow_rate_in_range: # The heat source can operate at this flow rate, so no need of loop.          
                 # If there is bypass recirculated water, blended temp is calculated and return temp reduced accordingly.
                 blended_temp_flow_target= self.blended_temp(temp_flow_target,
@@ -685,7 +686,7 @@ class Emitters:
             temp_return_target = (-power_released_from_emitters / (shc*den*flr)) + temp_flow_target
             diff_temps = abs(temp_return_target - temp_return_target_prev)
             n_iter+=1
-            if n_iter == 5:
+            if n_iter == 5:  # It converges very quick, 5 looks enough.
                 break
         
         return temp_return_target
