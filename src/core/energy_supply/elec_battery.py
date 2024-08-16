@@ -51,6 +51,7 @@ class ElectricBattery:
         self.__max_capacity = self.__capacity * self.__state_of_health
         
         self.__one_way_battery_efficiency = self.__charge_discharge_efficiency ** 0.5
+        self.__reverse_one_way_battery_efficiency = 1/ self.__one_way_battery_efficiency
     
     # Equation for charge rate as function of state of charge (used for calculating the maximum charge rate)
     # We included this as a function in anticipation to the dependency between the charge/discharge rate with the
@@ -92,6 +93,10 @@ class ElectricBattery:
     def get_charge_efficiency(self):
         air_temp_capacity_factor = self.__limit_capacity_due_to_temp()
         return self.__one_way_battery_efficiency * self.__state_of_health * air_temp_capacity_factor
+    
+    def get_discharge_efficiency(self):
+        air_temp_capacity_factor = self.__limit_capacity_due_to_temp()
+        return self.__reverse_one_way_battery_efficiency * self.__state_of_health * air_temp_capacity_factor
 
     def is_grid_charging_possible(self):
         return(self.__grid_charging_possible)
@@ -151,8 +156,8 @@ class ElectricBattery:
         else:  # Discharging battery
             if charging_from_grid:
                 max_discharge = 0
-            else:    
-                max_discharge = self.__calculate_max_discharge(state_of_charge) # max charge energy the battery can supply in the timestep
+            else:
+                max_discharge = self.calculate_max_discharge(state_of_charge) # max charge energy the battery can supply in the timestep
             energy_available_to_charge_battery = \
                 max(-elec_demand, max_discharge) / self.__one_way_battery_efficiency \
                 * self.__state_of_health * air_temp_capacity_factor # reductions due to state of health (i.e age) and cold temperature applied here
@@ -209,7 +214,7 @@ class ElectricBattery:
 
         return max_charge, max_charge_rate
 
-    def __calculate_max_discharge(self, state_of_charge):
+    def calculate_max_discharge(self, state_of_charge):
         """ Calculate the maximum amount of discharge possible based on the current state of charge of the battery
         Arguments:
         state_of_charge -- the current state of charge (0 - 1) of the battery

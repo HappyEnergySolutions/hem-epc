@@ -1064,6 +1064,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
     appliance_cooking_defaults(project_dict, N_occupants, TFA)
     priority = {}
     demand_scheds = {}
+    weight_scheds = {}
     #loop through appliances in the assessment.
     for appliancename in project_dict["Appliances"]:
         #if it needs to be modelled per use
@@ -1095,9 +1096,13 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             }
             #if the appliance specifies load shifting, add it to the dict
             if "loadshifting" in project_dict["Appliances"][appliancename].keys():
-                #TODO - establish priority between appliances based on demand per cycle?
-                #naturally more efficient to prioritise larger uses
-                #or allow input file to determine this
+                
+                if project_dict["Appliances"][appliancename]["loadshifting"]["max_shift_hrs"] >= 24:
+                    #could instead change length of buffers/initial simulation match this, but unclear what benefit this would have
+                    sys.exit(appliancename + " max_shift_hrs too high, FHS wrapper cannot handle max shift >= 24 hours")
+                
+                #establish priority between appliances based on user defined priority,
+                #and failing that, demand per cycle
                 if "priority" in project_dict["Appliances"][appliancename]["loadshifting"]:
                     priority[appliancename] = [project_dict["Appliances"][appliancename]["loadshifting"]["priority"], kWhcycle]
                 else:
@@ -1110,11 +1115,13 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
                 #so the weight timeseries is generic.
                 #TODO - create weight timeseries as combination of PE, CO2, cost factors.
                 #could also multiply by propensity factor
-                weight_timeseries = schedule.expand_schedule(float, project_dict["Tariff"]["schedule"], "main", False)
+                
+                weight_timeseries = schedule.expand_schedule(float, project_dict[project_dict["Appliances"][appliancename]["loadshifting"]["weight"]]["schedule"], "main", False)
                 project_dict['ApplianceGains'][appliancename]["loadshifting"].update({
                         "weight_timeseries": weight_timeseries
                     }
                 )
+                weight_scheds.update({appliancename:weight_timeseries})
             else:
                 #only add demand from appliances that DO NOT have loadshifting to the demands
                 demand_scheds.update({appliancename:app.flatschedule})
@@ -1145,20 +1152,30 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
     
     #sum schedules for use with loadshifting
     #will this work with variable timestep?
+    
+    #TODO - weight timeseries is busted!
     sched_len = len(list(demand_scheds.values())[0])
-    main_sched = [0 for x in range(sched_len)]
+    main_demand_sched = {
+        energysupplyname:[0 for x in range(sched_len)]
+         for energysupplyname in [energysupplyname_gas, energysupplyname_electricity]
+    }
+    main_weight_sched = {
+        energysupplyname:[0 for x in range(sched_len)]
+         for energysupplyname in [energysupplyname_gas, energysupplyname_electricity]
+    }
     for sched in demand_scheds.keys():
-        main_sched = [main_sched[i] + demand_scheds[sched][i] for i in range(sched_len)]
-
+        energysupplyname = project_dict['ApplianceGains'][sched]["EnergySupply"]
+        main_demand_sched[energysupplyname] = [main_demand_sched[energysupplyname][i] + demand_scheds[sched][i] for i in range(sched_len)]
+    
+    for sched in weight_scheds.keys():
+        energysupplyname = project_dict['ApplianceGains'][sched]["EnergySupply"]
+        main_weight_sched[energysupplyname] = [main_weight_sched[energysupplyname][i] + weight_scheds[sched][i] for i in range(sched_len)]
+    
+    
     project_dict["Control"]["loadshifting"] = {
         "type":"smartappliance",
-        "demand_timeseries":main_sched,
-        "weight_timeseries":schedule.expand_schedule(
-            float, 
-            project_dict["Tariff"]["schedule"], 
-            "main", 
-            False
-        )
+        "demand_timeseries":main_demand_sched,
+        "weight_timeseries":main_weight_sched
     }
     
     #work out order in which to process loadshifting appliances
@@ -1317,7 +1334,18 @@ def sim_24h(project_dict, sim_settings = [False, False, False, None]):
     
     heat_balance, detailed_output_heating_cooling, use_fast_solver, tariff_data_filename = sim_settings
     _24h_proj_dict = deepcopy(project_dict)
-    _24h_proj_dict["Control"]["loadshifting"]["heatcooldemand24hr"] = [0 for x in range(math.ceil(units.hours_per_day / simtime_step))]
+    _24h_0s_by_supply = {energysupplyname_electricity:[0 for x in range(math.ceil(units.hours_per_day / simtime_step))],
+                                                                    energysupplyname_gas:[0 for x in range(math.ceil(units.hours_per_day / simtime_step))]}
+    
+    _24h_proj_dict["Control"]["loadshifting"]["non_appliance_demand_24hr"] = _24h_0s_by_supply
+    _24h_proj_dict["Control"]["loadshifting"]["battery24hr"] = {
+        "energy_into_battery_from_generation":_24h_0s_by_supply,
+        "energy_out_of_battery":_24h_0s_by_supply,
+        "energy_into_battery_from_grid":_24h_0s_by_supply,
+        "battery_state_of_charge":_24h_0s_by_supply
+        
+    }
+    
     _24h_proj_dict['SimulationTime']["start"] = simtime_start
     _24h_proj_dict['SimulationTime']["end"] = simtime_start + units.hours_per_day
     _24h_proj_dict['SimulationTime']["step"] = simtime_step
@@ -1333,16 +1361,23 @@ def sim_24h(project_dict, sim_settings = [False, False, False, None]):
         heat_source_wet_results_annual_dict, \
         emitters_output_dict, vent_output_list = proj.run()
     
-    #sum these lists together to get 24h demand buffer for loadshifting
-    hw_demand_dict = hot_water_dict["Hot water energy demand incl pipework_loss"]
-    space_heat_demand_dict = zone_dict['space heat demand']
-    space_cool_demand_dict = zone_dict['space cool demand'] # dicts with list for each zone
-    demandbuffer = [sum(x) for x in list(zip(*(\
-        list(hw_demand_dict.values())+ 
-        list(space_cool_demand_dict.values())+ 
-        list(space_heat_demand_dict.values())\
-        )))]
-    project_dict["Control"]["loadshifting"]["heatcooldemand24hr"] = demandbuffer
+    #sum results for electricity demand other than appliances to get 24h demand buffer for loadshifting
+    project_dict["Control"]["loadshifting"]["non_appliance_demand_24hr"] = {
+        energysupplyname_electricity:[sum(timestep) for timestep in zip(*[
+            user for (name,user) in results_end_user[energysupplyname_electricity].items()
+            if name not in project_dict["Appliances"].keys()
+        ])],
+        energysupplyname_gas:[0 for x in range(math.ceil(units.hours_per_day / simtime_step))]
+    }
+    
+    project_dict["Control"]["loadshifting"]["battery24hr"] = {
+                    "energy_into_battery_from_generation":energy_to_storage,
+                    "energy_out_of_battery":energy_from_storage,
+                    "energy_into_battery_from_grid":storage_from_grid,
+                    "battery_state_of_charge":battery_state_of_charge
+                    
+                }
+    
 
 # check whether the shower flowrate is not less than the minimum allowed    
 def check_shower_flowrate(project_dict):

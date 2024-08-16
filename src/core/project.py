@@ -888,7 +888,10 @@ class Project:
         self.__controls["SmartApplianceControl"] = SmartApplianceControl(\
             proj_dict["Control"]["loadshifting"]["demand_timeseries"],
             proj_dict["Control"]["loadshifting"]["weight_timeseries"],
-            proj_dict["Control"]["loadshifting"]["heatcooldemand24hr"])
+            proj_dict["Control"]["loadshifting"]["non_appliance_demand_24hr"],
+            proj_dict["Control"]["loadshifting"]["battery24hr"],
+            self.__energy_supplies,
+            proj_dict['ApplianceGains'])
         # Add internal gains from applicances to the internal gains dictionary and
         # create an energy supply connection for appliances
         for name, data in sorted(proj_dict['ApplianceGains'].items(), key=lambda d: d[1]["priority"], reverse=True):
@@ -896,10 +899,6 @@ class Project:
             # TODO Need to handle error if EnergySupply name is invalid.
             energy_supply_conn = energy_supply.connection(name)
             
-            #todo: activate these in order of priority?
-            # make it so loadshifting is worked out as calculation is run
-            # and estimate heating loads by assuming it will be approx equal to yesterdays heat demand
-            # could run jan 1st in wrapper for 1 day without loadshifting to work out initial values?
             if "Events" in data.keys() and "Standby" in data.keys():
                 self.__internal_gains[name] = EventApplianceGains(
                                                  energy_supply_conn,
@@ -2752,18 +2751,14 @@ class Project:
 
             for _, supply in self.__energy_supplies.items():
                 supply.calc_energy_import_export_betafactor()
-                supply.calc_energy_import_from_grid_to_battery()  
+                supply.calc_energy_import_from_grid_to_battery()
 
             for diverter in self.__diverters:
                 diverter.timestep_end()
+            
             if "SmartApplianceControl" in self.__controls.keys():
-                #send water heating, space heating and cooling demand to smart control
-                #TODO - instead connect to energy supplies and apply relevant PE factors
-                space_heat_demand_total = sum(space_heat_demand_zone.values())
-                space_cool_demand_total = sum(space_cool_demand_zone.values())
-                
-                self.__controls["SmartApplianceControl"].set_heatcool_demand(t_idx,\
-                    hw_energy_demand_incl_pipework_loss + space_heat_demand_total + space_cool_demand_total)
+                self.__controls["SmartApplianceControl"].update_demand_buffer(t_idx)
+        
         zone_dict = {
             'internal gains': gains_internal_dict,
             'solar gains': gains_solar_dict,

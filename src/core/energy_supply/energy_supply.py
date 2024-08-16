@@ -425,4 +425,29 @@ class EnergySupply:
     def fuel_type(self):
         return self.__fuel_type
     
+    def has_battery(self):
+        if self.__elec_battery is not None:
+            return True
+        return False
+    def get_battery_max_capacity(self):
+        if self.__elec_battery is not None:
+            return self.__elec_battery.get_max_capacity()
+        return None
+    def get_battery_charge_efficiency(self):
+        if self.__elec_battery is not None:
+            return self.__elec_battery.get_charge_efficiency()
+        return None
+    def get_battery_discharge_efficiency(self):
+        if self.__elec_battery is not None:
+            return self.__elec_battery.get_discharge_efficiency()
+        return None
+    def get_battery_max_discharge(self, charge):
+        if self.__elec_battery is not None:
+            return self.__elec_battery.calculate_max_discharge(charge)
+        return None
+    
+    def get_battery_available_charge(self):
+        if self.__elec_battery is not None:
+            return self.__elec_battery.get_state_of_charge() * self.__elec_battery.get_max_capacity()
+        return None
     
