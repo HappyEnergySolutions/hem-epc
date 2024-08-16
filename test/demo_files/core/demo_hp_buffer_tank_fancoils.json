@@ -307,7 +307,7 @@
 				{
 					"wet_emitter_type": "fancoil",
 					"n_units": 3,
-					"frac_convective": 0.4,
+					"frac_convective": 1.0,
 					"fancoil_test_data": {
 						"fan_speed_data": [
 							{
