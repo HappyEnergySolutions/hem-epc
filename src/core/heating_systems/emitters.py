@@ -86,9 +86,9 @@ class Emitters:
         self.__n = n
         self.__temp_diff_emit_dsgn = temp_diff_emit_dsgn
         self.__variable_flow = variable_flow
-        self.__design_flow_rate = design_flow_rate/60  # l/min in input file, here converted to l/s
-        self.__min_flow_rate = min_flow_rate/60  # l/min in input file, here converted to l/s
-        self.__max_flow_rate = max_flow_rate/60  # l/min in input file, here converted to l/s
+        self.__design_flow_rate = design_flow_rate/units.seconds_per_minute  # l/min in input file, here converted to l/s
+        self.__min_flow_rate = min_flow_rate/units.seconds_per_minute   # l/min in input file, here converted to l/s
+        self.__max_flow_rate = max_flow_rate/units.seconds_per_minute   # l/min in input file, here converted to l/s
         self.__frac_convective = frac_convective
         self.__heat_source = heat_source
         self.__zone = zone
@@ -575,14 +575,13 @@ class Emitters:
             flow_rate_in_range = True
             if flow_rate < self.__min_flow_rate:
                 flow_rate = self.__min_flow_rate # l/s
-                flr = flow_rate / units.litres_per_cubic_metre # m3/s
                 flow_rate_in_range = False
 
             elif flow_rate > self.__max_flow_rate:
                 flow_rate = self.__max_flow_rate # l/s
-                flr = flow_rate / units.litres_per_cubic_metre # m3/s
                 flow_rate_in_range = False
-
+            
+            flr = flow_rate / units.litres_per_cubic_metre # m3/s
             if flow_rate_in_range: # The heat source can operate at this flow rate, so no need of loop.
                 return temp_return_target
 
