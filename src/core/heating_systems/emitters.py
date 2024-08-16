@@ -112,7 +112,7 @@ class Emitters:
         total_emitter_floor_area = 0.0
         for emitter in self.__emitters:
             if emitter['wet_emitter_type'] == "ufh":
-                emitter['n'] = 1
+                emitter['n'] = 1 # For UFH, BE EN 1264 and 11855 define this as 1 under normal circumstances
                 emitter['c'] = emitter['system_performance_factor'] * emitter['emitter_floor_area'] / units.W_per_kW
                 total_emitter_floor_area += emitter['emitter_floor_area']
                 # Assume thermal_mass input from assessor only includes radiators
