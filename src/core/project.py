@@ -1400,7 +1400,7 @@ class Project:
                     # TODO Exit just the current case instead of whole program entirely?
 
                 space_heater = Emitters(
-                    data['thermal_mass'],
+                    data.get('thermal_mass'),  # if thermal mass does not exit in json file return None.
                     data['emitters'],
                     data['temp_diff_emit_dsgn'],
                     heat_source_service,

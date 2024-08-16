@@ -10,6 +10,7 @@ from scipy.optimize import fsolve
 
 #local imports
 import core.external_conditions as external_conditions
+import core.units as units
 
 # Standard library inputs
 import sys
@@ -50,11 +51,17 @@ class Emitters:
         Arguments:
         thermal_mass -- thermal mass of emitters, in kWh / K
         emitters -- list of each emiiter characteristics, i.e.
+                        wet_emitter_type -- type of emitter: radiator, ufh (under floor heating), fancoil
                         c -- constant from characteristic equation of emitters
                             (e.g. derived from BS EN 442 tests)
                         n -- exponent from characteristic equation of emitters
                             (e.g. derived from BS EN 442 tests)
                         frac_convective -- convective fraction for heating
+                        equivalent_specific_thermal_mass -- Equivalent thermal mass per m² of floor area for under-floor heating systems in kJ/m²K
+                                                            calculated according to BEAMA guidance
+                        system_performance_factor -- Heat output per m² of floor area for under-floor heating systems in W/m²K
+                                                    (i.e. Kh from EN1264)
+                        emitter_floor_area -- Floor area of UFH emitter
         temp_diff_emit_dsgn -- design temperature difference across the emitters, in deg C or K
         heat_source -- reference to an object representing the system (e.g.
                        boiler or heat pump) providing heat to the emitters
@@ -99,7 +106,31 @@ class Emitters:
             self.__emitters_detailed_results = {}
         else:
             self.__emitters_detailed_results  = None
-
+        
+        # Pre-processing ufh emitters
+        floor_area = self.__zone.area()
+        total_emitter_floor_area = 0.0
+        for emitter in self.__emitters:
+            if emitter['wet_emitter_type'] == "ufh":
+                emitter['n'] = 1 # For UFH, BS EN 1264 and 11855 define this as 1 under normal circumstances
+                emitter['c'] = emitter['system_performance_factor'] * emitter['emitter_floor_area'] / units.W_per_kW
+                total_emitter_floor_area += emitter['emitter_floor_area']
+                # Assume thermal_mass input from assessor only includes radiators
+                if self.__thermal_mass is None:
+                    self.__thermal_mass = 0.0
+                self.__thermal_mass += emitter['equivalent_specific_thermal_mass'] * emitter['emitter_floor_area'] / units.kJ_per_kWh
+                if "frac_convective" not in emitter:
+                    sys.exit("Frac convective expected.")
+                
+                # TODO Calculate floor surface temperature Tf,
+                # and with the room air temperature, calculate the frac convective according
+                # the formula below.
+                #Ta = self.__zone.temp_internal_air()  # room_air_temp
+                #self.__frac_convective = ((8.92 * (Tf - Ta) ** 1.1 / (Tf - Ta)) - 5.5) / (8.92 * ( Tf - Ta ) ** 1.1 / ( Tf - Ta ))
+        
+        if total_emitter_floor_area > floor_area:
+            sys.exit("Total UFH area bigger than Zone area.")
+        
     def temp_setpnt(self):
         return self.__heat_source.temp_setpnt()
 
