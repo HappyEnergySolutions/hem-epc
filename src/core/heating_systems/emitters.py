@@ -123,7 +123,7 @@ class Emitters:
                     # A dwelling with a FEE in the range 50-100% of the TFEE will have a convective fraction 
                     # in the range 0.41 to 0.45 on the design day. So using mid-value of 0.43 for now. 
                     # In future we could explicitly calculate this - see below.
-                    emitter['frac_convective'] = 0.43
+                    sys.exit("Frac convective expected.")
                 
                 # TODO Calculate floor surface temperature Tf,
                 # and with the room air temperature, calculate the frac convective according
