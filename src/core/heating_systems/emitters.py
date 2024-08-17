@@ -976,28 +976,30 @@ class Emitters:
         Arguments:
         energy_demand -- in kWh
         temp_flow_target -- flow temp in C
-        temp_return_target -- new value in each iteration.
+        temp_return_target -- initial guess for the return temperature.
         shc -- water specific heat capacity (kJ/KgC)
         den -- water density (kg/m3)
         flr -- flow rate (m3/s)
         update_heat_source_state --  if False then heat source state not updated.
         update_temp_emitter_prev --  if False then emitter temperature is not updated for next time step.              
         """
-    
+        
         def energy_difference(temp_return):
-            energy_released_from_emitters = self.demand_energy_flow_return(energy_demand,
-                                                                           temp_flow_target,
-                                                                           temp_return[0],
-                                                                           update_heat_source_state,
-                                                                           update_temp_emitter_prev)
+            energy_released_from_emitters = self.demand_energy_flow_return(
+                energy_demand,
+                temp_flow_target,
+                temp_return[0],  # Pass scalar value to avoid array depth issue
+                update_heat_source_state,
+                update_temp_emitter_prev
+            )
             power_released_from_emitters = energy_released_from_emitters / self.__simtime.timestep()
             calculated_power = shc * den * flr * (temp_flow_target - temp_return[0])
             return power_released_from_emitters + calculated_power  # Should be zero at the correct temp_return
         
         # Use fsolve to find the return temperature that makes energy_difference zero
         initial_guess = temp_return_target
-        temp_return_target = fsolve(energy_difference, initial_guess)[0]
-    
+        temp_return_target = fsolve(energy_difference, initial_guess, xtol=1e-2, maxfev=100)[0]  # Adjusted tolerance
+        
         return temp_return_target
 
     def running_time_throughput_factor(
