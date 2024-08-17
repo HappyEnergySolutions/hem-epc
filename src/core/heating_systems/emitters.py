@@ -158,10 +158,7 @@ class Emitters:
                     self.__thermal_mass = 0.0
                 self.__thermal_mass += emitter['equivalent_specific_thermal_mass'] * emitter['emitter_floor_area'] / units.kJ_per_kWh
                 if "frac_convective" not in emitter:
-                    # A dwelling with a FEE in the range 50-100% of the TFEE will have a convective fraction 
-                    # in the range 0.41 to 0.45 on the design day. So using mid-value of 0.43 for now. 
-                    # In future we could explicitly calculate this - see below.
-                    emitter['frac_convective'] = 0.43
+                    sys.exit("Frac convective expected.")
                 
                 # TODO Calculate floor surface temperature Tf,
                 # and with the room air temperature, calculate the frac convective according

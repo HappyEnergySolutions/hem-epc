@@ -11,7 +11,6 @@ from unittest.mock import Mock
 
 # Set path to include modules to be tested (must be before local imports)
 from unit_tests.common import test_setup
-from pip._internal.self_outdated_check import _self_version_check_logic
 test_setup()
 
 # Local imports
@@ -270,7 +269,8 @@ class TestEmitters(unittest.TestCase):
                                         "wet_emitter_type": "ufh",
                                         "equivalent_specific_thermal_mass": 80,
                                         "system_performance_factor": 5,
-                                        "emitter_floor_area": 80.0
+                                        "emitter_floor_area": 80.0, 
+                                        "frac_convective": 0.43
                                         }
                                        ],
                                        10.0, self.heat_source, self.zone, 
@@ -325,7 +325,8 @@ class TestEmitters(unittest.TestCase):
                                         "wet_emitter_type": "ufh",
                                         "equivalent_specific_thermal_mass": 80,
                                         "system_performance_factor": 5,
-                                        "emitter_floor_area": 80.0
+                                        "emitter_floor_area": 80.0,
+                                        "frac_convective": 0.43
                                         }
                                        ],
                                         10.0, self.heat_source, self.zone,

@@ -1015,6 +1015,12 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
         for month in range(len(units.days_in_month)):
             for day in range(units.days_in_month[month]):
                 flat_annual_propensities[key].extend(appliance_propensities[key]) 
+                
+    #add any missing required appliances to the assessment,
+    #get default demand figures for any unknown appliances
+    appliance_cooking_defaults(project_dict, N_occupants, TFA)
+    cookparams = cooking_demand(project_dict, N_occupants)
+    
     
     #todo - change to enum
     #todo - check appliances are named correctly and what to do if not?
@@ -1080,8 +1086,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "dur_devation": 0,
         },
         "Oven": {
-            "util_unit":N_occupants,
-            "use": 178,         #analysis of HES - see folder
+            "util_unit":1,
+            "use":  cookparams["Oven"]["eventcount"],         #analysis of HES - see folder
             "standby": 0.50,
             "gains_frac": 0.5,
             "prof": flat_annual_propensities['Cooking Electric Oven'],
@@ -1089,8 +1095,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "dur_devation": 0.7,
         },
         "Hobs": {
-            "util_unit":N_occupants,
-            "use": 235,         #analysis of HES - see folder
+            "util_unit":1,
+            "use": cookparams["Hobs"]["eventcount"],         #analysis of HES - see folder
             "standby": 0.50,
             "gains_frac": 0.5,
             "prof": flat_annual_propensities['Cooking Gas Cooker'],
@@ -1098,8 +1104,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "dur_devation": 0.7,
         },
         "Microwave": {
-            "util_unit":N_occupants,
-            "use": 315,         #analysis of HES - see folder
+            "util_unit":1,
+            "use": cookparams["Microwave"]["eventcount"],         #analysis of HES - see folder
             "standby": 0.50,
             "gains_frac": 1.,
             "prof": flat_annual_propensities['Cooking Microwave'],
@@ -1107,8 +1113,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "dur_devation": 0.3,
         },
         "Kettle": {
-            "util_unit":N_occupants,
-            "use": 921,         #analysis of HES - see folder
+            "util_unit":1,
+            "use":  cookparams["Kettle"]["eventcount"],         #analysis of HES - see folder
             "standby": 0.50,
             "gains_frac": 1.,
             "prof": flat_annual_propensities['Cooking Kettle'],
@@ -1118,10 +1124,6 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
     }
     
     
-    #add any missing required appliances to the assessment,
-    #get default demand figures for any unknown appliances
-    appliance_cooking_defaults(project_dict, N_occupants, TFA)
-    
     demand_scheds = {}
     #loop through appliances in the assessment.
     for appliancename in project_dict["Appliances"]:
@@ -1130,7 +1132,6 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             #value on energy label is defined differently between appliance types
             #todo - translation of efficiencies should be its own function
             kWhcycle, loadingfactor = appliance_kWhcycle_loadingfactor(project_dict, appliancename, appliancemap)
-            
             
             app = FHS_appliance(appliancemap[appliancename]["util_unit"], 
                                         appliancemap[appliancename]["use"] * loadingfactor,
@@ -1198,6 +1199,54 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
     for appliancename in project_dict['ApplianceGains'].keys():
         if "loadshifting" in project_dict["ApplianceGains"][appliancename].keys():
             project_dict["Appliances"][appliancename]["loadshifting"]["demand_timeseries"] = main_sched
+
+def cooking_demand(project_dict, N_occupants):
+    
+    cookparams = {"Oven":
+     {"mean_annual_demand":285.14,
+      "mean_annual_events":441.11,
+      "mean_event_demand": 0.762,
+      "fuel": project_dict["EnergySupply"][project_dict["Appliances"]["Oven"]["Energysupply"]]["fuel"]\
+            if "Oven" in project_dict["Appliances"] else None},
+     "Hobs":
+     {"mean_annual_demand": 352.53,
+      "mean_annual_events":520.86,
+      "mean_event_demand":0.810,
+      "fuel":project_dict["EnergySupply"][project_dict["Appliances"]["Hobs"]["Energysupply"]]["fuel"]\
+            if "Hobs" in project_dict["Appliances"] else None},
+    "Microwave":
+     {"mean_annual_demand": 44.11,
+      "mean_annual_events":710.65,
+      "mean_event_demand":0.0772,
+      "fuel": "electricity" if "Microwave" in project_dict["Appliances"] else None},
+    "Kettle":
+     {"mean_annual_demand": 173.03,
+      "mean_annual_events":1782.5,
+      "mean_event_demand":0.0985,
+      "fuel": "electricity" if "Kettle" in project_dict["Appliances"] else None},
+    }
+    gastot = 0
+    electot = 0
+    for cook in cookparams.keys():
+        if cookparams[cook]["fuel"] == "electricity":
+            electot += cookparams[cook]["mean_annual_demand"]
+        elif cookparams[cook]["fuel"] == "mains_gas":
+            gastot += cookparams[cook]["mean_annual_demand"]
+    
+    #top down cooking demand estimate based on analysis of EFUS 2017 electricity monitoring data
+    #and HES 2012
+    annual_cooking_elec_kWh = 448 * 0.8 + (171 + 98 * N_occupants) * 0.2
+
+    for cook in cookparams.keys():
+        #for each appliance, work out number of usage events based on
+        #average HES annual demand and demand per cycle
+        #do not consider gas and electricity separately for this purpose
+        demandprop = cookparams[cook]["mean_annual_demand"]/(electot + gastot)
+        annualkWh = demandprop * annual_cooking_elec_kWh
+        events = annualkWh / cookparams[cook]["mean_event_demand"]
+        cookparams[cook]["eventcount"] = events
+        
+    return cookparams
 
 def appliance_cooking_defaults(project_dict, N_occupants, TFA):
     #From the cooking energy supplies, need to find the associated fuel they use
