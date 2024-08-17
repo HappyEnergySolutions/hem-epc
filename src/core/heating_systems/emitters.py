@@ -960,7 +960,7 @@ class Emitters:
         the formula of final temperature of the water mixture T(final)=(m1*T1+m2*T2)/(m1+m2)
         """
         return (temp_flow_target + bypass_percentage_recirculated*temp_return_target)/(1+bypass_percentage_recirculated)
-    
+
     def updating_return_temp(self, 
                             energy_demand,
                             temp_flow_target,
@@ -970,9 +970,8 @@ class Emitters:
                             flr,
                             update_heat_source_state,
                             update_temp_emitter_prev):
-        """Loop to calculate the return temperature for a given flow temp.
-            The loop will stop when the energy released from emitters match the value calculated
-            from equation: flow_rate = heat_flow_rate / (specific heat * density * delta T)
+        """
+        Calculate the return temperature for a given flow temperature using fsolve.
         
         Arguments:
         energy_demand -- in kWh
@@ -984,25 +983,23 @@ class Emitters:
         update_heat_source_state --  if False then heat source state not updated.
         update_temp_emitter_prev --  if False then emitter temperature is not updated for next time step.              
         """
-        
-        diff_temps = 0.1
-        n_iter = 0
-        while diff_temps >= 0.1:
+    
+        def energy_difference(temp_return):
             energy_released_from_emitters = self.demand_energy_flow_return(energy_demand,
                                                                            temp_flow_target,
-                                                                           temp_return_target,
+                                                                           temp_return[0],
                                                                            update_heat_source_state,
                                                                            update_temp_emitter_prev)
             power_released_from_emitters = energy_released_from_emitters / self.__simtime.timestep()
-            temp_return_target_prev = temp_return_target
-            temp_return_target = (-power_released_from_emitters / (shc*den*flr)) + temp_flow_target
-            diff_temps = abs(temp_return_target - temp_return_target_prev)
-            n_iter+=1
-            if n_iter == 5:  # It converges very quick, 5 looks enough.
-                break
+            calculated_power = shc * den * flr * (temp_flow_target - temp_return[0])
+            return power_released_from_emitters + calculated_power  # Should be zero at the correct temp_return
         
+        # Use fsolve to find the return temperature that makes energy_difference zero
+        initial_guess = temp_return_target
+        temp_return_target = fsolve(energy_difference, initial_guess)[0]
+    
         return temp_return_target
-            
+
     def running_time_throughput_factor(
             self,
             energy_demand,
