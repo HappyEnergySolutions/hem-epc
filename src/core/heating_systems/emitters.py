@@ -9,10 +9,6 @@ from scipy.integrate import solve_ivp
 
 #local imports
 import core.external_conditions as external_conditions
-from core.heating_systems.boiler import BoilerServiceSpace
-from core.heating_systems.heat_network import HeatNetworkServiceSpace
-from core.heating_systems.heat_battery import HeatBatteryServiceSpace
-import core.heating_systems.heat_pump as HP_heat_source  # import statement to avoid circular imports
 from core.material_properties import WATER
 import core.units as units
 
@@ -531,11 +527,8 @@ class Emitters:
         """
         
         temp_flow_target, temp_return_target = self.temp_flow_return()  # 6/7th rule
-        if isinstance(self.__heat_source, (BoilerServiceSpace,
-                                            HP_heat_source.HeatPumpServiceSpace,
-                                            HeatNetworkServiceSpace,
-                                            HeatBatteryServiceSpace)): 
-            temp_return_target = self.return_temp_from_flow_rate(energy_demand, temp_flow_target, temp_return_target)
+
+        temp_return_target = self.return_temp_from_flow_rate(energy_demand, temp_flow_target, temp_return_target)
         
         energy_released_from_emitters = self.demand_energy_flow_return(energy_demand, temp_flow_target,
                                         temp_return_target)       
