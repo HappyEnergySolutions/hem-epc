@@ -6,6 +6,7 @@ This module contains unit tests for the Instant Electric Heater module
 
 # Standard library imports
 import unittest
+import numpy as np
 from unittest.mock import Mock
 
 # Set path to include modules to be tested (must be before local imports)
@@ -14,6 +15,7 @@ test_setup()
 
 # Local imports
 from core.simulation_time import SimulationTime
+from core.energy_supply.energy_supply import EnergySupplyConnection, EnergySupply
 from core.heating_systems.emitters import Emitters
 from core.external_conditions import ExternalConditions
 
@@ -113,13 +115,63 @@ class TestEmitters(unittest.TestCase):
                                  ],
                                  10.0,
                                  True, 
-                                 12, 
+                                 None, 
                                  3, 
                                  18,
                                  0.0, 
                                  self.heat_source,
                                  self.zone,
                                  self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
+        
+        self.energysupply     = EnergySupply("electricity", self.simtime)
+        self.energysupplyconn = self.energysupply.connection("main")
+        
+        self.fancoil = Emitters(None, [
+                                        {
+                                        "wet_emitter_type": "fancoil",
+                                        "n_units": 1,
+                                        "frac_convective": 0.4,
+                                        "fancoil_test_data": {
+                                            "fan_speed_data": [
+                                                {
+                                                "temperature_diff": 80.0,
+                                                "power_output": [2.7, 3.6, 5, 5.3, 6.2, 7.4]
+                                                },
+                                                {
+                                                "temperature_diff": 70.0,
+                                                "power_output": [2.3, 3.1, 4.2, 4.5, 5.3, 6.3]
+                                                },
+                                                {
+                                                "temperature_diff": 60.0,
+                                                "power_output": [1.9, 2.6, 3.5, 3.8, 4.4, 5.3]
+                                                },
+                                                {
+                                                "temperature_diff": 50.0,
+                                                "power_output": [1.5, 2, 2.8, 3, 3.5, 4.2]
+                                                },
+                                                {
+                                                "temperature_diff": 40.0,
+                                                "power_output": [1.1, 1.5, 2.05, 2.25, 2.6, 3.15]
+                                                },
+                                                {
+                                                "temperature_diff": 30.0,
+                                                "power_output": [0.7, 0.97, 1.32, 1.49, 1.7, 2.09]
+                                                },
+                                                {
+                                                "temperature_diff": 20.0,
+                                                "power_output": [0.3, 0.44, 0.59, 0.73, 0.8, 1.03]
+                                                },
+                                                {
+                                                "temperature_diff": 10.0,
+                                                "power_output": [0, 0, 0, 0, 0, 0]
+                                                }    
+                                            ],
+                                            "fan_power_W": [15, 19, 25, 33, 43, 56]
+                                            }
+                                        }
+                                       ],
+                                        10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
+                                        self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
     
     def test_demand_energy(self):
         """ Test that Emitter object returns correct energy supplied """
@@ -145,6 +197,30 @@ class TestEmitters(unittest.TestCase):
                     msg='incorrect emitter temperature calculated'
                     )
     
+    def test_demand_energy_fancoil(self):
+        """ Test that fancoil returns correct energy supplied """
+        energy_demand_list = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0]
+        energy_demand = 0.0
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                energy_demand += energy_demand_list[t_idx]
+                energy_provided = self.fancoil.demand_energy(energy_demand)
+                energy_demand -= energy_provided
+                self.assertAlmostEqual(
+                    energy_provided,
+                    [0.4344111968961948, 0.4344111968961948, 0.4344111968961948, 0.4344111968961948,
+                     0.3792927877524391, 0.3792927877524391, 0.3792927877524391, 0.3792927877524391]
+                    [t_idx],
+                    msg='incorrect energy provided by emitters',
+                    )
+                self.assertAlmostEqual(
+                    self.fancoil._Emitters__temp_emitter_prev,
+                    [20.0, 20.0, 20.0, 20.0,
+                     20.0, 20.0, 20.0, 20.0]
+                    [t_idx],
+                    msg='incorrect emitter temperature calculated'
+                    )
+    
     
     def test_temp_flow_return(self):
         ''' Test flow and return temperature based on ecodesign control class'''
@@ -162,7 +238,7 @@ class TestEmitters(unittest.TestCase):
         self.emitters = Emitters(0.14, [
                                         {"wet_emitter_type": "radiator", "c": 0.08, "n": 1.2, "frac_convective": 0.4}
                                        ],
-                                       10.0, True, 12, 3, 18, 0.0, self.heat_source, self.zone,
+                                       10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
                                        self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
     
         flow_temp,return_temp = self.emitters.temp_flow_return()
@@ -179,7 +255,7 @@ class TestEmitters(unittest.TestCase):
         self.emitters = Emitters(0.14, [
                                         {"wet_emitter_type": "radiator", "c": 0.08, "n": 1.2, "frac_convective": 0.4}
                                        ],
-                                       10.0, True, 12, 3, 18, 0.0, self.heat_source, self.zone, 
+                                       10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone, 
                                        self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
     
         flow_temp,return_temp = self.emitters.temp_flow_return()
@@ -202,7 +278,7 @@ class TestEmitters(unittest.TestCase):
                                         "frac_convective": 0.43
                                         }
                                        ],
-                                       10.0, True, 12, 3, 18, 0.0, self.heat_source, self.zone, 
+                                       10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone, 
                                        self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
     
         flow_temp,return_temp = self.emitters.temp_flow_return()
@@ -221,7 +297,7 @@ class TestEmitters(unittest.TestCase):
             self.emitters = Emitters(0.14, [
                                             {"wet_emitter_type": "radiator", "c": 0.08, "n": 1.2, "frac_convective": 0.4}
                                            ],
-                                           10.0, True, 12, 3, 18, 0.0, self.heat_source, self.zone,
+                                           10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
                                            self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
     
     
@@ -236,7 +312,7 @@ class TestEmitters(unittest.TestCase):
         self.emitters = Emitters(0.14, [
                                         {"wet_emitter_type": "radiator", "c": 0.08, "n": 1.2, "frac_convective": 0.4}
                                        ],
-                                        10.0, True, 12, 3, 18, 0.0, self.heat_source, self.zone,
+                                        10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
                                         self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
         temp_emitter = 15.0
         temp_rm = 10.0        
@@ -259,7 +335,7 @@ class TestEmitters(unittest.TestCase):
                                         "frac_convective": 0.43
                                         }
                                        ],
-                                        10.0, True, 12, 3, 18, 0.0, self.heat_source, self.zone,
+                                        10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
                                         self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
         temp_emitter = 15.0
         temp_rm = 10.0        
@@ -304,6 +380,48 @@ class TestEmitters(unittest.TestCase):
     
         self.assertAlmostEqual(temp_emitter, 25.0)
         self.assertAlmostEqual(time_temp_diff_max_reached, 1.29981138)
+    
+    def test_format_fancoil_manufacturer_data(self):
+        ''' Test the function accepts test data and 
+        returns fancoil manufacturer data in expected numpy format'''
+        test_data = {   
+            'fan_speed_data': [
+                {'temperature_diff': 80.0, 'power_output': [2.7, 3.6, 5, 5.3, 6.2, 7.4]},
+                {'temperature_diff': 70.0, 'power_output': [2.3, 3.1, 4.2, 4.5, 5.3, 6.3]}
+            ],
+            'fan_power_W': [15, 19, 25, 33, 43, 56]
+        }
+        
+        fc_temperature_data, fc_fan_power_data = self.emitters.format_fancoil_manufacturer_data(test_data)
+        
+        expected_temperature = np.array([
+            [80.0, 2.7, 3.6, 5.0, 5.3, 6.2, 7.4],
+            [70.0, 2.3, 3.1, 4.2, 4.5, 5.3, 6.3]
+        ])
+        
+        expected_fan_power = np.array([
+            ["Fan power (W)", 15, 19, 25, 33, 43, 56]
+        ])
+        
+        # Use np.testing.assert_array_equal for better diagnostics
+        np.testing.assert_array_equal(fc_temperature_data.astype(float), expected_temperature, 
+                                      err_msg="Temperature Arrays are not equal")
+        
+        # Reshape fc_fan_power_data to match the shape of expected_fan_power
+        np.testing.assert_array_equal(fc_fan_power_data.reshape(1, -1), expected_fan_power, 
+                                      err_msg="Fan power Arrays are not equal")
+        
+        # Test the function does a system exit if the fan_speeds list differ in length
+        test_data_invalid = {
+            'fan_speed_data': [
+                {'temperature_diff': 80.0, 'power_output': [2, 4, 6, 8, 9, 11]},
+                {'temperature_diff': 70.0, 'power_output': [2, 4, 6, 8, 9]}
+            ],
+            'fan_power_W': [15, 19, 25, 33, 43, 56]
+        }
+        
+        with self.assertRaises(SystemExit):    
+            self.emitters.format_fancoil_manufacturer_data(test_data_invalid)
     
     def test_energy_required_from_heat_source(self):
         
@@ -360,6 +478,6 @@ class TestEmitters(unittest.TestCase):
                                    "frac_convective": 0.4
                                   }
                                  ],
-                                 10.0, True, 12, 3, 18, 0.0, self.heat_source, mockzone,
+                                 10.0, True, None, 3, 18, 0.0, self.heat_source, mockzone,
                                  self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
         self.assertAlmostEqual(self.emitters.energy_output_min(), 0.2780866841016483)
