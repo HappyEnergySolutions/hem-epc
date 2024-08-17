@@ -23,7 +23,7 @@ from wrappers.future_homes_standard.FHS_appliance import FHS_appliance
 from core.units import W_per_kW, days_per_year
 
 this_directory = os.path.dirname(os.path.relpath(__file__))
-FHSEMISFACTORS =  os.path.join(this_directory, "FHS_emisPEfactors_15-05-2024.csv")
+FHSEMISFACTORS =  os.path.join(this_directory, "FHS_emisPEfactors_05-08-2024.csv")
 FHSEMISFACTORS_ELEC =  os.path.join(this_directory, "DEMO_variable_grid_model.csv")
 emis_factor_name = 'Emissions Factor kgCO2e/kWh'
 emis_oos_factor_name = 'Emissions Factor kgCO2e/kWh including out-of-scope emissions'
@@ -122,7 +122,12 @@ def apply_fhs_preprocessing(project_dict, is_FEE=False):
     if project_dict['InfiltrationVentilation'].get('MechanicalVentilation') is not None:
         create_MEV_pattern(project_dict)
 
+    set_temp_internal_static_calcs(project_dict)
+
     return project_dict
+
+def set_temp_internal_static_calcs(project_dict):
+    project_dict["temp_internal_air_static_calcs"] = livingroom_setpoint_fhs
 
 def load_emisPE_factors():
     """ Load emissions factors and primary energy factors from data file """
@@ -1010,6 +1015,12 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
         for month in range(len(units.days_in_month)):
             for day in range(units.days_in_month[month]):
                 flat_annual_propensities[key].extend(appliance_propensities[key]) 
+                
+    #add any missing required appliances to the assessment,
+    #get default demand figures for any unknown appliances
+    appliance_cooking_defaults(project_dict, N_occupants, TFA)
+    cookparams = cooking_demand(project_dict, N_occupants)
+    
     
     #todo - change to enum
     #todo - check appliances are named correctly and what to do if not?
@@ -1022,6 +1033,13 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "prof": flatEFUSprofile
         },
         "Freezer": {
+            "util_unit": 1,
+            "use": None,
+            "standby": 0,
+            "gains_frac": 1.0,
+            "prof": flatEFUSprofile
+        },
+        "Fridge-Freezer": {
             "util_unit": 1,
             "use": None,
             "standby": 0,
@@ -1068,8 +1086,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "dur_devation": 0,
         },
         "Oven": {
-            "util_unit":N_occupants,
-            "use": 178,         #analysis of HES - see folder
+            "util_unit":1,
+            "use":  cookparams["Oven"]["eventcount"],         #analysis of HES - see folder
             "standby": 0.50,
             "gains_frac": 0.5,
             "prof": flat_annual_propensities['Cooking Electric Oven'],
@@ -1077,8 +1095,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "dur_devation": 0.7,
         },
         "Hobs": {
-            "util_unit":N_occupants,
-            "use": 235,         #analysis of HES - see folder
+            "util_unit":1,
+            "use": cookparams["Hobs"]["eventcount"],         #analysis of HES - see folder
             "standby": 0.50,
             "gains_frac": 0.5,
             "prof": flat_annual_propensities['Cooking Gas Cooker'],
@@ -1086,8 +1104,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "dur_devation": 0.7,
         },
         "Microwave": {
-            "util_unit":N_occupants,
-            "use": 315,         #analysis of HES - see folder
+            "util_unit":1,
+            "use": cookparams["Microwave"]["eventcount"],         #analysis of HES - see folder
             "standby": 0.50,
             "gains_frac": 1.,
             "prof": flat_annual_propensities['Cooking Microwave'],
@@ -1095,8 +1113,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "dur_devation": 0.3,
         },
         "Kettle": {
-            "util_unit":N_occupants,
-            "use": 921,         #analysis of HES - see folder
+            "util_unit":1,
+            "use":  cookparams["Kettle"]["eventcount"],         #analysis of HES - see folder
             "standby": 0.50,
             "gains_frac": 1.,
             "prof": flat_annual_propensities['Cooking Kettle'],
@@ -1106,10 +1124,6 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
     }
     
     
-    #add any missing required appliances to the assessment,
-    #get default demand figures for any unknown appliances
-    appliance_cooking_defaults(project_dict, N_occupants, TFA)
-    
     demand_scheds = {}
     #loop through appliances in the assessment.
     for appliancename in project_dict["Appliances"]:
@@ -1118,7 +1132,6 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             #value on energy label is defined differently between appliance types
             #todo - translation of efficiencies should be its own function
             kWhcycle, loadingfactor = appliance_kWhcycle_loadingfactor(project_dict, appliancename, appliancemap)
-            
             
             app = FHS_appliance(appliancemap[appliancename]["util_unit"], 
                                         appliancemap[appliancename]["use"] * loadingfactor,
@@ -1186,6 +1199,54 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
     for appliancename in project_dict['ApplianceGains'].keys():
         if "loadshifting" in project_dict["ApplianceGains"][appliancename].keys():
             project_dict["Appliances"][appliancename]["loadshifting"]["demand_timeseries"] = main_sched
+
+def cooking_demand(project_dict, N_occupants):
+    
+    cookparams = {"Oven":
+     {"mean_annual_demand":285.14,
+      "mean_annual_events":441.11,
+      "mean_event_demand": 0.762,
+      "fuel": project_dict["EnergySupply"][project_dict["Appliances"]["Oven"]["Energysupply"]]["fuel"]\
+            if "Oven" in project_dict["Appliances"] else None},
+     "Hobs":
+     {"mean_annual_demand": 352.53,
+      "mean_annual_events":520.86,
+      "mean_event_demand":0.810,
+      "fuel":project_dict["EnergySupply"][project_dict["Appliances"]["Hobs"]["Energysupply"]]["fuel"]\
+            if "Hobs" in project_dict["Appliances"] else None},
+    "Microwave":
+     {"mean_annual_demand": 44.11,
+      "mean_annual_events":710.65,
+      "mean_event_demand":0.0772,
+      "fuel": "electricity" if "Microwave" in project_dict["Appliances"] else None},
+    "Kettle":
+     {"mean_annual_demand": 173.03,
+      "mean_annual_events":1782.5,
+      "mean_event_demand":0.0985,
+      "fuel": "electricity" if "Kettle" in project_dict["Appliances"] else None},
+    }
+    gastot = 0
+    electot = 0
+    for cook in cookparams.keys():
+        if cookparams[cook]["fuel"] == "electricity":
+            electot += cookparams[cook]["mean_annual_demand"]
+        elif cookparams[cook]["fuel"] == "mains_gas":
+            gastot += cookparams[cook]["mean_annual_demand"]
+    
+    #top down cooking demand estimate based on analysis of EFUS 2017 electricity monitoring data
+    #and HES 2012
+    annual_cooking_elec_kWh = 448 * 0.8 + (171 + 98 * N_occupants) * 0.2
+
+    for cook in cookparams.keys():
+        #for each appliance, work out number of usage events based on
+        #average HES annual demand and demand per cycle
+        #do not consider gas and electricity separately for this purpose
+        demandprop = cookparams[cook]["mean_annual_demand"]/(electot + gastot)
+        annualkWh = demandprop * annual_cooking_elec_kWh
+        events = annualkWh / cookparams[cook]["mean_event_demand"]
+        cookparams[cook]["eventcount"] = events
+        
+    return cookparams
 
 def appliance_cooking_defaults(project_dict, N_occupants, TFA):
     #From the cooking energy supplies, need to find the associated fuel they use
@@ -1264,10 +1325,13 @@ def appliance_cooking_defaults(project_dict, N_occupants, TFA):
             "kg_load": 7.0
         },
         "Fridge":{
-            "kWh_per_annum" : 223.0
+            "kWh_per_annum" : 124.1
         },
         "Freezer":{
-            "kWh_per_annum" : 209.0
+            "kWh_per_annum" : 201.0
+        },
+        "Fridge-Freezer":{
+            "kWh_per_annum" : 223.0
         }
     }
     
@@ -1308,12 +1372,36 @@ def appliance_kWhcycle_loadingfactor(project_dict, appliancename, appliancemap):
         kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_annum"]\
                     /project_dict["Appliances"][appliancename]["standard_use"]
     else:
-        kWhcycle = None
+        sys.exit(appliancename, "demand must be specified as one of 'kWh_per_cycle', 'kWh_per_100cycle' or 'kWh_per_annum'")
     
-    #additionally, laundry appliances have variable load size,
-    #which affects the required number of uses to do all the occupants' laundry for the year
     if "Clothes" in appliancename:
+        #additionally, laundry appliances have variable load size,
+        #which affects the required number of uses to do all the occupants' laundry for the year
         loadingfactor = appliancemap[appliancename]["standard_load_kg"] / project_dict["Appliances"][appliancename]["kg_load"]
+        
+        #EU Spin-drying efficiency classes and respective residual moisture contents
+        spin_eff_class_to_res_moisture = {'A': 0.45,
+        'B': 0.54,
+        'C': 0.63,
+        'D': 0.72,
+        'E': 0.81,
+        'F': 0.90,
+        'G': 1.00}
+        if "Drying" in appliancename:
+            if "Clothes Washing" in project_dict["Appliances"].keys()\
+             and "spin_dry_efficiency_class" in project_dict["Appliances"]["Clothes Washing"]:
+                #in accordance with section 14 of Article 2 in EU regulation 2023/2533,
+                #  ‘eco programme’ means a programme which is able to dry cotton laundry 
+                #  from an initial moisture content of the load of 60 % 
+                #  down to a final moisture content of the load of 0 %;
+                residual_moisture_adjustment = (spin_eff_class_to_res_moisture[\
+                    project_dict["Appliances"]["Clothes Washing"]["spin_dry_efficiency_class"]\
+                    ]) / 0.6
+            else:
+                #if spin drying efficiency of clothes washing is not provided assume
+                #60% residual moisture, so no correction
+                residual_moisture_adjustment = 1.
+            kWhcycle = kWhcycle * residual_moisture_adjustment
     else:
         loadingfactor = 1.0
     

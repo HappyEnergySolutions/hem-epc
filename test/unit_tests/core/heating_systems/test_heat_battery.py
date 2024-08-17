@@ -193,7 +193,8 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
                         self.service_name,
                         ServiceType.SPACE,
                         energy_demand,
-                        temp_return
+                        temp_return,
+                        True
                         )    
 
     @patch.object(HeatBatteryServiceSpace, 'is_on', return_value=False)

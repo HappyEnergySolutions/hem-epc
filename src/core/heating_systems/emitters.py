@@ -6,6 +6,7 @@ This module provides objects to represent radiator and underfloor emitter system
 
 # Third-party imports
 from scipy.integrate import solve_ivp
+from scipy.optimize import fsolve
 
 #local imports
 import core.external_conditions as external_conditions
@@ -16,6 +17,7 @@ import core.units as units
 import sys
 from enum import Enum,auto
 from numpy import interp
+import numpy as np
 
 def convert_flow_to_return_temp(flow_temp_celsius):
     """
@@ -34,15 +36,13 @@ class Emitters:
     def __init__(
             self,
             thermal_mass,
-            c,
-            n,
+            emitters,
             temp_diff_emit_dsgn,
             variable_flow,
             design_flow_rate,
             min_flow_rate,
             max_flow_rate,
             bypass_percentage_recirculated,
-            frac_convective,
             heat_source,
             zone,
             ext_cond,
@@ -56,15 +56,24 @@ class Emitters:
 
         Arguments:
         thermal_mass -- thermal mass of emitters, in kWh / K
-        c -- constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)
-        n -- exponent from characteristic equation of emitters (e.g. derived from BS EN 442 tests)
+        emitters -- list of each emiiter characteristics, i.e.
+                        wet_emitter_type -- type of emitter: radiator, ufh (under floor heating), fancoil
+                        c -- constant from characteristic equation of emitters
+                            (e.g. derived from BS EN 442 tests)
+                        n -- exponent from characteristic equation of emitters
+                            (e.g. derived from BS EN 442 tests)
+                        frac_convective -- convective fraction for heating
+                        equivalent_specific_thermal_mass -- Equivalent thermal mass per m² of floor area for under-floor heating systems in kJ/m²K
+                                                            calculated according to BEAMA guidance
+                        system_performance_factor -- Heat output per m² of floor area for under-floor heating systems in W/m²K
+                                                    (i.e. Kh from EN1264)
+                        emitter_floor_area -- Floor area of UFH emitter
         temp_diff_emit_dsgn -- design temperature difference across the emitters, in deg C or K
         variable_flow -- the heat source can modulate flow rate.
         design_flow_rate -- constant flow rate if the heat source can´t modulate flow rate.
         min_flow_rate -- minimum flow rate allowed.
         max_flow_rate -- maximum flow rate allowed.
         bypass_percentage_recirculated -- percentange of return back into flow water. 
-        frac_convective -- convective fraction for heating
         heat_source -- reference to an object representing the system (e.g.
                        boiler or heat pump) providing heat to the emitters
         zone -- reference to the Zone object representing the zone in which the
@@ -80,14 +89,12 @@ class Emitters:
         # TODO What if emitter system has several radiators with different specs?
         # TODO What if emitter system serves more than one zone? What would flow temp be?
         self.__thermal_mass = thermal_mass
-        self.__c = c
-        self.__n = n
+        self.__emitters = emitters
         self.__temp_diff_emit_dsgn = temp_diff_emit_dsgn
         self.__variable_flow = variable_flow
         self.__design_flow_rate = design_flow_rate/units.seconds_per_minute  # l/min in input file, here converted to l/s
         self.__min_flow_rate = min_flow_rate/units.seconds_per_minute   # l/min in input file, here converted to l/s
         self.__max_flow_rate = max_flow_rate/units.seconds_per_minute   # l/min in input file, here converted to l/s
-        self.__frac_convective = frac_convective
         self.__bypass_percentage_recirculated = bypass_percentage_recirculated
         self.__heat_source = heat_source
         self.__zone = zone
@@ -115,7 +122,31 @@ class Emitters:
             self.__emitters_detailed_results = {}
         else:
             self.__emitters_detailed_results  = None
-
+        
+        # Pre-processing ufh emitters
+        floor_area = self.__zone.area()
+        total_emitter_floor_area = 0.0
+        for emitter in self.__emitters:
+            if emitter['wet_emitter_type'] == "ufh":
+                emitter['n'] = 1 # For UFH, BS EN 1264 and 11855 define this as 1 under normal circumstances
+                emitter['c'] = emitter['system_performance_factor'] * emitter['emitter_floor_area'] / units.W_per_kW
+                total_emitter_floor_area += emitter['emitter_floor_area']
+                # Assume thermal_mass input from assessor only includes radiators
+                if self.__thermal_mass is None:
+                    self.__thermal_mass = 0.0
+                self.__thermal_mass += emitter['equivalent_specific_thermal_mass'] * emitter['emitter_floor_area'] / units.kJ_per_kWh
+                if "frac_convective" not in emitter:
+                    sys.exit("Frac convective expected.")
+                
+                # TODO Calculate floor surface temperature Tf,
+                # and with the room air temperature, calculate the frac convective according
+                # the formula below.
+                #Ta = self.__zone.temp_internal_air()  # room_air_temp
+                #self.__frac_convective = ((8.92 * (Tf - Ta) ** 1.1 / (Tf - Ta)) - 5.5) / (8.92 * ( Tf - Ta ) ** 1.1 / ( Tf - Ta ))
+        
+        if total_emitter_floor_area > floor_area:
+            sys.exit("Total UFH area bigger than Zone area.")
+        
     def temp_setpnt(self):
         return self.__heat_source.temp_setpnt()
 
@@ -123,7 +154,38 @@ class Emitters:
         return self.__heat_source.in_required_period()
 
     def frac_convective(self):
-        return self.__frac_convective
+        frac_convective = [] # list to store values of convective fraction for emitters.
+        for emitter in self.__emitters:
+            frac_convective.append(emitter['frac_convective'])
+
+        # weighted average for each emitter
+        power_total_weight = self.power_output_emitter_weight()
+
+        frac_convective_weighted = sum([power_total_weight[i] \
+                                        * frac_convective[i] \
+                                        for i in range(len(frac_convective))])
+        return frac_convective_weighted
+
+    def power_output_emitter_weight(self):
+        """ Weighted average of emitter power output """
+        # initialise
+        T_rm = 20 # assumed internal air temperature
+        power_total = 0
+        power_emitter = 0
+        power_total_list = []
+
+        # flow and return temperatures
+        flow_temp, return_temp = self.temp_flow_return()
+        T_E = (flow_temp + return_temp) / 2
+
+        # sum up power for all emitters
+        for emitter in self.__emitters:
+            power_emitter = emitter['c'] * max(0, (T_E - T_rm)) ** emitter['n']
+            power_total += power_emitter
+            power_total_list.append(power_emitter)
+
+        power_total_weight = [power_emitter / power_total for power_emitter in power_total_list]
+        return power_total_weight
 
     def temp_flow_return(self):
         """ Calculate flow and return temperature based on ecodesign control class """
@@ -188,7 +250,12 @@ class Emitters:
             T_rm is air temperature in the room/zone
             c and n are characteristic of the emitters (e.g. derived from BS EN 442 tests)
         """
-        return self.__c * max(0, (temp_emitter - temp_rm)) ** self.__n
+        # initialise the total required power output
+        power_total = 0
+        # sum up power for all emitters
+        for emitter in self.__emitters:
+            power_total += emitter['c'] * max(0, (temp_emitter - temp_rm)) ** emitter['n']
+        return power_total
 
     def temp_emitter_req(self, power_emitter_req, temp_rm):
         """ Calculate emitter temperature that gives required power output at given room temp
@@ -201,7 +268,17 @@ class Emitters:
             c and n are characteristic of the emitters (e.g. derived from BS EN 442 tests)
         Rearrange to solve for T_E
         """
-        return (power_emitter_req / self.__c) ** (1.0 / self.__n) + temp_rm
+
+        # consider multiple emitters and solve for T_E iteratively
+        func_temp_emitter_req = lambda T_E: (
+            (power_emitter_req - sum(emitter['c'] * (T_E - temp_rm) ** emitter['n'] for emitter in self.__emitters))
+            )
+        # solve for T_E using fsolve, temp_rm + 10 is inital guess for T_E
+        temp_emitter_req = fsolve(
+            func_temp_emitter_req,
+            temp_rm + 10,
+            )[0]
+        return temp_emitter_req
 
     def __func_temp_emitter_change_rate(self, power_input):
         """ Differential eqn for change rate of emitter temperature, to be solved iteratively
@@ -240,9 +317,9 @@ class Emitters:
         """
         # Apply min value of zero to temp_diff because the power law does not
         # work for negative temperature difference
-        return lambda t, temp_diff: (
-            (power_input - self.__c * max(0, temp_diff[0]) ** self.__n) / self.__thermal_mass,
-        )
+        # consider multiple emitters and solve for temp_diff iteratively
+        return lambda t, temp_diff:(
+            (power_input - sum(emitter['c'] * max(0, temp_diff[0]) ** emitter['n'] for emitter in self.__emitters)) / self.__thermal_mass)
 
     def temp_emitter(
             self,
