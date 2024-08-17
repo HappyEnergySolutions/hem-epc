@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 """
-This module provides objects to represent radiator and underfloor emitter systems.
+This module provides objects to represent radiator, underfloor and fancoil emitter systems.
 """
 
 # Third-party imports
@@ -32,6 +32,23 @@ def convert_flow_to_return_temp(flow_temp_celsius):
     """
     return (6.0 / 7.0) * flow_temp_celsius
 
+class WetEmitterType(Enum):
+    RADIATOR = auto()
+    UFH = auto()
+    FANCOIL = auto()
+
+    @classmethod
+    def from_string(cls, emitter_type_str):
+        emitter_type_map = {
+            "radiator": cls.RADIATOR,
+            "ufh": cls.UFH,
+            "fancoil": cls.FANCOIL
+        }
+        try:
+            return emitter_type_map[emitter_type_str.lower()]
+        except KeyError:
+            sys.exit(f"Unknown emitter type: {emitter_type_str}")
+    
 class Emitters:
 
     def __init__(
@@ -128,10 +145,11 @@ class Emitters:
         number_of_elements = 0
         for emitter in self.__emitters:
             number_of_elements += 1
-            if emitter['wet_emitter_type'] == "radiator":
+            emitter['wet_emitter_type'] = WetEmitterType.from_string(emitter['wet_emitter_type'])
+            if emitter['wet_emitter_type'] == WetEmitterType.RADIATOR:
                 if self.__thermal_mass is None:
                     sys.exit("Thermal Mass is required for Radiator type emitters.")
-            elif emitter['wet_emitter_type'] == "ufh":
+            elif emitter['wet_emitter_type'] == WetEmitterType.UFH:
                 emitter['n'] = 1
                 emitter['c'] = emitter['system_performance_factor'] * emitter['emitter_floor_area'] / units.W_per_kW
                 total_emitter_floor_area += emitter['emitter_floor_area']
@@ -151,7 +169,7 @@ class Emitters:
                 #Ta = self.__zone.temp_internal_air()  # room_air_temp
                 #self.__frac_convective = ((8.92 * (Tf - Ta) ** 1.1 / (Tf - Ta)) - 5.5) / (8.92 * ( Tf - Ta ) ** 1.1 / ( Tf - Ta ))
                 
-            elif emitter['wet_emitter_type'] == "fancoil":
+            elif emitter['wet_emitter_type'] == WetEmitterType.FANCOIL:
                 # Considering the big differences in the calculation for c, n type emitters (like Radiators and UFH)
                 # and fancoils that use a implicit (manufacturer data driven) approach, the initial implementation
                 # of several types of emitters does not allow for the mix of fancoils with other systems. This is 
@@ -170,6 +188,8 @@ class Emitters:
                 
                 # Only one specification in initial implementation
                 self.__fancoil = emitter
+            else:
+                sys.exit('Invalid wet_emitter_type.')
 
         # Final initialisation checks:
         
