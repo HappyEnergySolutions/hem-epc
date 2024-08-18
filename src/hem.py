@@ -67,6 +67,7 @@ def run_project(
         detailed_output_heating_cooling=False,
         use_fast_solver=False,
         tariff_data_filename=None,
+        display_progress_bar=False,
         ):
     file_name = os.path.splitext(os.path.basename(inp_filename))[0]
     file_path = os.path.splitext(os.path.abspath(inp_filename))[0]
@@ -127,7 +128,7 @@ def run_project(
     # which will raise warning when called second time
     project_dict_copy = deepcopy(project_dict)
 
-    project = Project(project_dict, heat_balance, detailed_output_heating_cooling, use_fast_solver, tariff_data_filename)
+    project = Project(project_dict, heat_balance, detailed_output_heating_cooling, use_fast_solver, tariff_data_filename, display_progress_bar)
 
     # Calculate static parameters and output
     heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = calc_HTC_HLP(project_dict_copy)
@@ -1020,7 +1021,8 @@ if __name__ == '__main__':
     detailed_output_heating_cooling = cli_args.detailed_output_heating_cooling
     use_fast_solver = not cli_args.no_fast_solver
     display_inp_filename = cli_args.display_inp_filename
-
+    display_progress_bar = cli_args.display_inp_filename
+    
     if epw_filename is not None:
         external_conditions_dict = weather_data_to_dict(epw_filename)
     elif cibse_weather_filename is not None:
@@ -1033,7 +1035,7 @@ if __name__ == '__main__':
         print('Running '+str(len(inp_filenames))+' cases in series')
         for inpfile in inp_filenames:
             if cli_args.display_inp_filename:
-                print(inpfile)
+                print("\n" + inpfile)
             run_project(
                 inpfile,
                 external_conditions_dict,
@@ -1047,7 +1049,8 @@ if __name__ == '__main__':
                 heat_balance,
                 detailed_output_heating_cooling,
                 use_fast_solver,
-                tariff_data_filename
+                tariff_data_filename,
+                display_progress_bar
                 )
     else:
         import multiprocessing as mp

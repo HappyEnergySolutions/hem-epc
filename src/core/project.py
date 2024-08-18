@@ -59,6 +59,12 @@ temp_setpnt_heat_none = Kelvin2Celcius(0.0)
 # Set cooling setpoint to Planck temperature to ensure no cooling demand
 temp_setpnt_cool_none = Kelvin2Celcius(1.4e32)
 
+def progress_bar(percentage):
+    bar_length = 40  # Length of the progress bar in characters
+    filled_length = int(bar_length * percentage // 100)
+    bar = '█' * filled_length + '-' * (bar_length - filled_length)
+    sys.stdout.write(f'\rProgress: |{bar}| {percentage:.2f}% Complete')
+    sys.stdout.flush()
 
 def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime):
     """ Parse dictionary of control data and return appropriate control object """
@@ -337,6 +343,7 @@ class Project:
             detailed_output_heating_cooling,
             use_fast_solver,
             tariff_data_filename,
+            display_progress_bar = False,
             ):
         """ Construct a Project object and the various components of the simulation
 
@@ -365,6 +372,7 @@ class Project:
         zones              -- dictionary of Zone objects with names as keys
         """
         self.__detailed_output_heating_cooling = detailed_output_heating_cooling
+        self.__display_progress_bar = display_progress_bar
 
         self.__simtime = create_simulation_time(proj_dict["SimulationTime"])
 
@@ -2536,6 +2544,9 @@ class Project:
 
         # Loop over each timestep
         for t_idx, t_current, delta_t_h in self.__simtime:
+            if self.__display_progress_bar:
+                progress_bar((t_idx + 1) / self.__simtime.total_steps() * 100)
+
             timestep_array.append(t_current)
             temp_hot_water = self.__hot_water_sources['hw cylinder'].get_temp_hot_water()
             temp_final_drawoff = temp_hot_water
