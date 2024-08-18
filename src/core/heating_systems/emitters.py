@@ -589,7 +589,7 @@ class Emitters:
             # Calculate extra energy required for emitters to reach temp required
             energy_req_to_warm_emitters \
                 = self.__thermal_mass * (temp_emitter_req - self.__temp_emitter_prev)
-
+                
         # Calculate energy input required to meet energy demand
         energy_req_from_heat_source = max(energy_req_to_warm_emitters + energy_demand, 0.0)
         # potential demand from buffer tank
@@ -712,11 +712,9 @@ class Emitters:
         
         emitters_data_for_buffer_tank = None
         
-        # If emitter type is fancoil then the enery_released is calculated different
-        # to the default calculations (radiators).
         if self.__flag_fancoil:
             delta_T_fancoil = temp_emitter_max - temp_rm_prev
-            
+            temp_emitter = "n/a"
             power_req_from_FC = energy_demand / self.__fancoil['n_units'] / timestep
             power_req_from_heat_source, fan_power_single_unit = self.fancoil_output(
                 delta_T_fancoil,
@@ -729,87 +727,49 @@ class Emitters:
             fan_energy_kWh = fan_power / units.W_per_kW * timestep
             self.__energy_supply_FC_conn.demand_energy(fan_energy_kWh)
 
-            if energy_demand <= 0:
-                energy_req_from_heat_source = 0.0
-                temp_emitter_max_is_final_temp = False
-            else:
-                energy_req_from_heat_source, temp_emitter_max_is_final_temp, \
-                    emitters_data_for_buffer_tank \
-                    = self.__energy_required_from_heat_source(
-                        energy_demand,
-                        timestep,
-                        temp_rm_prev,
-                        temp_emitter_max,
-                        temp_return_target,
-                        )
-            # Catering for the possibility of a BufferTank in the emitters' loop
-            if self.__with_buffer_tank:
-                # Call to HeatSourceServiceSpace with buffer_tank relevant data
-                energy_provided_by_heat_source = self.__heat_source.demand_energy(
-                    energy_req_from_heat_source,
-                    temp_flow_target,
+        if energy_demand <= 0:
+            # Emitters (radiators and ufh) cooling down or at steady-state with heating off
+            energy_req_from_heat_source = 0.0
+            temp_emitter_max_is_final_temp = False
+        else:
+            # Emitters (radiators and ufh) warming up or cooling down to a target temperature
+            energy_req_from_heat_source, temp_emitter_max_is_final_temp, \
+                emitters_data_for_buffer_tank \
+                = self.__energy_required_from_heat_source(
+                    energy_demand,
+                    timestep,
+                    temp_rm_prev,
+                    temp_emitter_max,
                     temp_return_target,
-                    emitters_data_for_buffer_tank,
-                    update_heat_source_state=update_heat_source_state,
                     )
-            else:
-                energy_provided_by_heat_source = self.__heat_source.demand_energy(
-                    energy_req_from_heat_source,
-                    temp_flow_target,
-                    temp_return_target,
-                    update_heat_source_state=update_heat_source_state,
-                    )
-                
-            energy_released_from_emitters = energy_provided_by_heat_source
-            
-            #If detailed results flag is set populate dict with values 
-            if self.__output_detailed_results:
-                   
-                dr_list = [self.__simtime.index(), energy_demand, 
-                           temp_emitter_max, energy_released_from_emitters, temp_flow_target, 
-                           temp_return_target, energy_req_from_heat_source]
-            
-                self.__emitters_detailed_results[self.__simtime.index()] = dr_list
+        # Get energy output of heat source (i.e. energy input to emitters)
+        # TODO Instead of passing temp_flow_req into heating system module,
+        #      calculate average flow temp achieved across timestep?
         
-        else: # radiators and/or ufh
-            if energy_demand <= 0:
-                # Emitters cooling down or at steady-state with heating off
-                energy_req_from_heat_source = 0.0
-                temp_emitter_max_is_final_temp = False
-            else:
-                # Emitters warming up or cooling down to a target temperature
-                energy_req_from_heat_source, temp_emitter_max_is_final_temp, \
-                    emitters_data_for_buffer_tank \
-                    = self.__energy_required_from_heat_source(
-                        energy_demand,
-                        timestep,
-                        temp_rm_prev,
-                        temp_emitter_max,
-                        temp_return_target,
-                        )
+        # Catering for the possibility of a BufferTank in the emitters' loop
+        if self.__with_buffer_tank:
+            # Call to HeatSourceServiceSpace with buffer_tank relevant data
+            energy_provided_by_heat_source = self.__heat_source.demand_energy(
+                energy_req_from_heat_source,
+                temp_flow_target,
+                temp_return_target,
+                emitters_data_for_buffer_tank,
+                update_heat_source_state=update_heat_source_state,
+                )
+        else:
+            energy_provided_by_heat_source = self.__heat_source.demand_energy(
+                energy_req_from_heat_source,
+                temp_flow_target,
+                temp_return_target,
+                update_heat_source_state=update_heat_source_state,
+                )
 
-            # Get energy output of heat source (i.e. energy input to emitters)
-            # TODO Instead of passing temp_flow_req into heating system module,
-            #      calculate average flow temp achieved across timestep?
-            
-            # Catering for the possibility of a BufferTank in the emitters' loop
-            if self.__with_buffer_tank:
-                # Call to HeatSourceServiceSpace with buffer_tank relevant data
-                energy_provided_by_heat_source = self.__heat_source.demand_energy(
-                    energy_req_from_heat_source,
-                    temp_flow_target,
-                    temp_return_target,
-                    emitters_data_for_buffer_tank,
-                    update_heat_source_state=update_heat_source_state,
-                    )
-            else:
-                energy_provided_by_heat_source = self.__heat_source.demand_energy(
-                    energy_req_from_heat_source,
-                    temp_flow_target,
-                    temp_return_target,
-                    update_heat_source_state=update_heat_source_state,
-                    )
-
+        energy_released_from_emitters = energy_provided_by_heat_source
+                
+        if self.__flag_fancoil:
+            # Nothing else to add to energy_released_from_emitters
+            pass
+        else: # radiators and ufh
             # Calculate emitter temperature achieved at end of timestep.
             # Do not allow emitter temp to rise above maximum
             # Do not allow emitter temp to fall below room temp
@@ -828,21 +788,20 @@ class Emitters:
 
             # Calculate emitter output achieved at end of timestep.
             energy_released_from_emitters \
-                = energy_provided_by_heat_source \
-                + self.__thermal_mass * (self.__temp_emitter_prev - temp_emitter)
+                += self.__thermal_mass * (self.__temp_emitter_prev - temp_emitter)
 
             # Save emitter temperature for next timestep
             if update_temp_emitter_prev:
                 self.__temp_emitter_prev = temp_emitter
-            
-            #If detailed results flag is set populate dict with values 
-            if self.__output_detailed_results:       
-              
-                dr_list = [self.__simtime.index(), energy_demand, energy_provided_by_heat_source, temp_emitter,
-                           temp_emitter_max, energy_released_from_emitters, temp_flow_target, 
-                           temp_return_target, temp_emitter_max_is_final_temp, energy_req_from_heat_source]
-            
-                self.__emitters_detailed_results[self.__simtime.index()] = dr_list
+        
+        #If detailed results flag is set populate dict with values 
+        if self.__output_detailed_results:
+               
+            dr_list = [self.__simtime.index(), energy_demand, energy_provided_by_heat_source, temp_emitter,
+                       temp_emitter_max, energy_released_from_emitters, temp_flow_target, 
+                       temp_return_target, temp_emitter_max_is_final_temp, energy_req_from_heat_source]
+        
+            self.__emitters_detailed_results[self.__simtime.index()] = dr_list
 
         return energy_released_from_emitters
 
@@ -1052,7 +1011,7 @@ class Emitters:
         else: #  radiators and/or ufh 
             timestep = self.__simtime.timestep()
             temp_rm_prev = self.__zone.temp_internal_air()
-
+    
             temp_emitter, _ = self.temp_emitter(
                 0.0,
                 timestep,
@@ -1061,7 +1020,7 @@ class Emitters:
                 0.0, # No energy input to emitters from heat source
                 )
             temp_emitter = max(temp_emitter, temp_rm_prev)
-
+    
             # Calculate emitter output achieved at end of timestep.
             energy_released_from_emitters \
                 = self.__thermal_mass * (self.__temp_emitter_prev - temp_emitter)
