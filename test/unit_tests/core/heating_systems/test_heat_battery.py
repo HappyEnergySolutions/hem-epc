@@ -314,14 +314,6 @@ class TestHeatBattery(unittest.TestCase):
         self.sched      = expand_schedule(bool,
                                           {'main':[{'repeat': 1, 'value': False}]}, 
                                            "main", False)
-        self.ctrl       = ToUChargeControl( "Manual",
-                                            self.sched,
-                                            self.simtime,
-                                            0,
-                                            1,
-                                            0.2,
-                                            None, None,
-                                            None, None)
 
         self.energysupply       = EnergySupply("mains_gas", self.simtime)
         self.energysupplyconn = self.energysupply.connection("WaterHeating")
@@ -366,6 +358,22 @@ class TestHeatBattery(unittest.TestCase):
             self.direct_beam_conversion_needed,
             self.shading_segments
         )
+        self.external_sensor = {
+                "correlation": [
+                    {"temperature": 0.0, "max_charge": 1.0},
+                    {"temperature": 10.0, "max_charge": 0.9},
+                    {"temperature": 18.0, "max_charge": 0.0}
+                ]
+            }
+        self.ctrl       = ToUChargeControl( "Manual",
+                                            self.sched,
+                                            self.simtime,
+                                            0,
+                                            1,
+                                            0.2,
+                                            None, None,
+                                            None, None,
+                                            self.extcond, self.external_sensor)
         self.heatbattery = HeatBattery(
                 self.heat_dict,
                 self.ctrl,
@@ -412,7 +420,8 @@ class TestHeatBattery(unittest.TestCase):
                                         1,
                                         [0.2, 0.2],
                                         None, None,
-                                        None, None)
+                                        None, None,
+                                        self.extcond, self.external_sensor)
         self.heatbattery = HeatBattery(
                             self.heat_dict,
                             self.ctrl,
@@ -443,7 +452,8 @@ class TestHeatBattery(unittest.TestCase):
                                         1,
                                         [0.2 ,1],
                                         None, None,
-                                        None, None)
+                                        None, None,
+                                        self.extcond, self.external_sensor)
 
         self.heatbattery = HeatBattery(
                             self.heat_dict,
@@ -479,7 +489,8 @@ class TestHeatBattery(unittest.TestCase):
                                        1,
                                        [0.2, 0.3],
                                        None, None,
-                                       None, None)
+                                       None, None,
+                                       self.extcond, self.external_sensor)
 
         self.heatbattery = HeatBattery(
                             self.heat_dict,
@@ -539,7 +550,8 @@ class TestHeatBattery(unittest.TestCase):
                                         1,
                                         [1.0, 1.5],
                                         None, None,
-                                        None, None)
+                                        None, None,
+                                        self.extcond, self.external_sensor)
 
         self.heatbattery = HeatBattery(
                             self.heat_dict,
@@ -593,7 +605,8 @@ class TestHeatBattery(unittest.TestCase):
                                         1,
                                         [1.5, 1.6],
                                         None, None,
-                                        None, None)
+                                        None, None,
+                                        self.extcond, self.external_sensor)
         self.heatbattery = HeatBattery(
                             self.heat_dict,
                             self.ctrl,

@@ -86,6 +86,13 @@ class TestElecStorageHeater(unittest.TestCase):
             self.direct_beam_conversion_needed,
             self.shading_segments
             )
+        self.external_sensor = {
+                "correlation": [
+                    {"temperature": 0.0, "max_charge": 1.0},
+                    {"temperature": 10.0, "max_charge": 0.9},
+                    {"temperature": 18.0, "max_charge": 0.0}
+                ]
+            }
         
         
         self.control          = SetpointTimeControl([15.0, 15.0, 15.0, 15.0, 
@@ -101,7 +108,8 @@ class TestElecStorageHeater(unittest.TestCase):
                                              True, True, True, True, 
                                              False, False, False, False], self.simtime, 0, 1, [ 1.0, 0.8 ],
                                              15.5, None,
-                                             None, None)
+                                             None, None,
+                                             self.extcond, self.external_sensor)
 
         self.data = {
                 "rated_power": 4.0,
