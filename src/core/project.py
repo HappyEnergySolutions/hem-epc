@@ -67,6 +67,110 @@ def progress_bar(percentage):
     sys.stdout.write(f'\rProgress: |{bar}| {percentage:.2f}% Complete')
     sys.stdout.flush()
 
+def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime,extcond):
+    """ Parse dictionary of control data and return appropriate control object """
+    ctrl_type = data['type']
+    if ctrl_type == 'OnOffTimeControl':
+        sched = expand_schedule(bool, data['schedule'], "main", False)
+        ctrl = OnOffTimeControl(
+            schedule=sched,
+            simulation_time=simtime,
+            start_day=data['start_day'],
+            time_series_step=data['time_series_step']
+        )
+    elif ctrl_type == 'SetpointTimeControl':
+        sched = expand_schedule(float, data['schedule'], "main", True)
+
+        setpoint_min = None
+        setpoint_max = None
+        default_to_max = None
+        advanced_start = 0.0
+        if 'setpoint_min' in data:
+            setpoint_min = data['setpoint_min']
+        if 'setpoint_max' in data:
+            setpoint_max = data['setpoint_max']
+        if 'default_to_max' in data:
+            default_to_max = data['default_to_max']
+        if 'advanced_start' in data:
+            advanced_start = data['advanced_start']
+
+        ctrl = SetpointTimeControl(
+            schedule=sched,
+            simulation_time=simtime,
+            start_day=data['start_day'],
+            time_series_step=data['time_series_step'],
+            setpoint_min=setpoint_min,
+            setpoint_max=setpoint_max,
+            default_to_max=default_to_max,
+            duration_advanced_start=advanced_start,
+        )
+    elif ctrl_type == 'ToUChargeControl':
+        sched = expand_schedule(bool, data['schedule'], "main", False)
+        if 'temp_charge_cut_delta' in data:
+            temp_charge_cut_delta = expand_schedule(float, data['temp_charge_cut_delta'], "main", False)
+        else:
+            temp_charge_cut_delta = None
+
+        # Checking the control logic from the json file and defaulting to manual when not
+        if 'logic_type' in data:
+            logic_type = data['logic_type']
+        else:
+            logic_type = "Manual"
+
+        # Simulating manual charge control
+        # Set charge_level to 1.0 (max) for each day of simulation (plus 1)
+        charge_level = [1.0] * ceil((simtime.total_steps() * simtime.timestep()) / 24 + 1)
+        # If charge_level is present in the input file overwrite initial vector
+        # User can specify a vector with all days (plus 1), or as a single float value to be used for each day
+        if 'charge_level' in data:
+            # Determine the required length for charge_level
+            required_length = ceil((simtime.total_steps() * simtime.timestep())/24 + 1)
+            
+            # Check if the input is a schedule
+            if isinstance(data['charge_level'], dict) and 'main' in data['charge_level']:
+                # Process the schedule using the expand_schedule function
+                charge_level = expand_schedule(float, data['charge_level'], "main", 1.0)
+                
+            # If the input is a list or tuple, use it directly
+            elif isinstance(data['charge_level'], (list, tuple)):
+                charge_level = data['charge_level']
+        
+            # If the input is a single value, use that value for each day of simulation
+            else:
+                charge_level = [data['charge_level']] * required_length
+        
+            # Ensure charge_level has the required length by appending the last value as many times as necessary
+            if len(charge_level) < required_length:
+                charge_level.extend([charge_level[-1]] * (required_length - len(charge_level)))
+
+        ctrl = ToUChargeControl(
+            logic_type,
+            schedule=sched,
+            simulation_time=simtime,
+            start_day=data['start_day'],
+            time_series_step=data['time_series_step'],
+            charge_level=charge_level,
+            temp_charge_cut=data.get('temp_charge_cut'),
+            temp_charge_cut_delta=temp_charge_cut_delta,
+            min_target_charge_factor=data.get("min_target_charge_factor"),
+            full_charge_temp_diff=data.get("full_charge_temp_diff"),
+            extcond=extcond,
+            external_sensor=data.get("external_sensor"),
+        )
+    elif ctrl_type == 'OnOffCostMinimisingTimeControl':
+        sched = expand_schedule(float, data['schedule'], "main", False)
+        ctrl = OnOffCostMinimisingTimeControl(
+            sched,
+            simtime,
+            data['start_day'],
+            data['time_series_step'],
+            data['time_on_daily'],
+        )
+    else:
+        sys.exit(name + ': control type (' + ctrl_type + ') not recognised.')
+        # TODO Exit just the current case instead of whole program entirely?
+    return ctrl
+
 def init_resistance_or_uvalue(name, data):
     """ Return thermal resistance of construction (r_c) based on alternative inputs
 
@@ -348,114 +452,9 @@ class Project:
             if 'diverter' in data:
                 diverters[name] = data['diverter']
 
-        def dict_to_ctrl(name, data):
-            """ Parse dictionary of control data and return appropriate control object """
-            ctrl_type = data['type']
-            if ctrl_type == 'OnOffTimeControl':
-                sched = expand_schedule(bool, data['schedule'], "main", False)
-                ctrl = OnOffTimeControl(
-                    schedule=sched,
-                    simulation_time=self.__simtime,
-                    start_day=data['start_day'],
-                    time_series_step=data['time_series_step']
-                )
-            elif ctrl_type == 'SetpointTimeControl':
-                sched = expand_schedule(float, data['schedule'], "main", True)
-
-                setpoint_min = None
-                setpoint_max = None
-                default_to_max = None
-                advanced_start = 0.0
-                if 'setpoint_min' in data:
-                    setpoint_min = data['setpoint_min']
-                if 'setpoint_max' in data:
-                    setpoint_max = data['setpoint_max']
-                if 'default_to_max' in data:
-                    default_to_max = data['default_to_max']
-                if 'advanced_start' in data:
-                    advanced_start = data['advanced_start']
-
-                ctrl = SetpointTimeControl(
-                    schedule=sched,
-                    simulation_time=self.__simtime,
-                    start_day=data['start_day'],
-                    time_series_step=data['time_series_step'],
-                    setpoint_min=setpoint_min,
-                    setpoint_max=setpoint_max,
-                    default_to_max=default_to_max,
-                    duration_advanced_start=advanced_start,
-                )
-            elif ctrl_type == 'ToUChargeControl':
-                sched = expand_schedule(bool, data['schedule'], "main", False)
-                if 'temp_charge_cut_delta' in data:
-                    temp_charge_cut_delta = expand_schedule(float, data['temp_charge_cut_delta'], "main", False)
-                else:
-                    temp_charge_cut_delta = None
-
-                # Checking the control logic from the json file and defaulting to manual when not
-                if 'logic_type' in data:
-                    logic_type = data['logic_type']
-                else:
-                    logic_type = "Manual"
-
-                # Simulating manual charge control
-                # Set charge_level to 1.0 (max) for each day of simulation (plus 1)
-                charge_level = [1.0] * ceil((self.__simtime.total_steps() * self.__simtime.timestep())/24 + 1)
-                # If charge_level is present in the input file overwrite initial vector
-                # User can specify a vector with all days (plus 1), or as a single float value to be used for each day
-                if 'charge_level' in data:
-                    # Determine the required length for charge_level
-                    required_length = ceil((self.__simtime.total_steps() * self.__simtime.timestep())/24 + 1)
-                    
-                    # Check if the input is a schedule
-                    if isinstance(data['charge_level'], dict) and 'main' in data['charge_level']:
-                        # Process the schedule using the expand_schedule function
-                        charge_level = expand_schedule(float, data['charge_level'], "main", 1.0)
-                        
-                    # If the input is a list or tuple, use it directly
-                    elif isinstance(data['charge_level'], (list, tuple)):
-                        charge_level = data['charge_level']
-                
-                    # If the input is a single value, use that value for each day of simulation
-                    else:
-                        charge_level = [data['charge_level']] * required_length
-                
-                    # Ensure charge_level has the required length by appending the last value as many times as necessary
-                    if len(charge_level) < required_length:
-                        charge_level.extend([charge_level[-1]] * (required_length - len(charge_level)))
-
-
-                ctrl = ToUChargeControl(
-                    logic_type,
-                    schedule=sched,
-                    simulation_time=self.__simtime,
-                    start_day=data['start_day'],
-                    time_series_step=data['time_series_step'],
-                    charge_level=charge_level,
-                    temp_charge_cut=data.get('temp_charge_cut'),
-                    temp_charge_cut_delta=temp_charge_cut_delta,
-                    min_target_charge_factor=data.get("min_target_charge_factor"),
-                    full_charge_temp_diff=data.get("full_charge_temp_diff"),
-                    extcond=self.__external_conditions,
-                    external_sensor=data.get("external_sensor"),
-                )
-            elif ctrl_type == 'OnOffCostMinimisingTimeControl':
-                sched = expand_schedule(float, data['schedule'], "main", False)
-                ctrl = OnOffCostMinimisingTimeControl(
-                    sched,
-                    self.__simtime,
-                    data['start_day'],
-                    data['time_series_step'],
-                    data['time_on_daily'],
-                    )
-            else:
-                sys.exit(name + ': control type (' + ctrl_type + ') not recognised.')
-                # TODO Exit just the current case instead of whole program entirely?
-            return ctrl
-
         self.__controls = {}
         for name, data in proj_dict['Control'].items():
-            self.__controls[name] = dict_to_ctrl(name, data)
+            self.__controls[name] = dict_to_ctrl(name, data, self.__simtime, self.__external_conditions)
 
         def dict_to_wwhrs(name, data):
             """ Parse dictionary of WWHRS source data and return approprate WWHRS source object """
