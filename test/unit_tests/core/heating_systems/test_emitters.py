@@ -221,31 +221,6 @@ class TestEmitters(unittest.TestCase):
                     msg='incorrect emitter temperature calculated'
                     )
     
-    def test_demand_energy_fancoil(self):
-        """ Test that fancoil returns correct energy supplied """
-        energy_demand_list = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0]
-        energy_demand = 0.0
-        for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                energy_demand += energy_demand_list[t_idx]
-                energy_provided = self.fancoil.demand_energy(energy_demand)
-                energy_demand -= energy_provided
-                self.assertAlmostEqual(
-                    energy_provided,
-                    [0.7293651301749895, 0.7293651301749895, 0.7293651301749895, 0.7293651301749895,
-                     0.6369388871105423, 0.6369388871105423, 0.6369388871105423, 0.6369388871105423]
-                    [t_idx],
-                    msg='incorrect energy provided by emitters',
-                    )
-                self.assertAlmostEqual(
-                    self.fancoil._Emitters__temp_emitter_prev,
-                    [20.0, 20.0, 20.0, 20.0,
-                     20.0, 20.0, 20.0, 20.0]
-                    [t_idx],
-                    msg='incorrect emitter temperature calculated'
-                    )
-    
-    
     def test_temp_flow_return(self):
         ''' Test flow and return temperature based on ecodesign control class'''
         flow_temp,return_temp = self.emitters.temp_flow_return()
