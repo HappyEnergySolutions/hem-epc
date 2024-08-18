@@ -1,4 +1,5 @@
 {
+    "temp_internal_air_static_calcs": 20.0,
 	"SimulationTime": {
 		"start": 5088,
 		"end": 5112,
@@ -400,10 +401,15 @@
 		"main": {
 			"type": "WetDistribution",
 			"thermal_mass": 0.14,
-			"c": 0.08,
-			"n": 1.2,
+			"emitters":[
+				{
+					"wet_emitter_type": "radiator",
+					"c": 0.08,
+					"n": 1.2,
+					"frac_convective": 0.4
+				}
+			],
 			"temp_diff_emit_dsgn": 10.0,
-			"frac_convective": 0.4,
 			"HeatSource": {
 				"name": "hp",
 				"temp_flow_limit_upper": 65.0

@@ -16,6 +16,8 @@ this_dir = os.getcwd()
 proj_path = this_dir.split('test')[0]
 src_path = os.path.join(proj_path, 'src')
 sys.path.append(os.path.abspath(src_path))
+post_proc_path = os.path.join(this_dir,'post_processing')
+sys.path.append(os.path.abspath(post_proc_path))
 
 # Local imports
 from read_weather_file import weather_data_to_dict

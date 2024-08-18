@@ -15,5 +15,7 @@
 build_directory/
 
 # Ignore calculation results
-test/batch_running_tool/**/*__results/*
-test/demo_files/**/*__results/*
+/**/*__results/*
+
+# Ignore jupyter notebook checkpoint files
+/**/.ipynb_checkpoints/
