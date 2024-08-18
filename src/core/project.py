@@ -401,12 +401,8 @@ class Project:
         """
         self.__detailed_output_heating_cooling = detailed_output_heating_cooling
         self.__display_progress_bar = display_progress_bar
-        
-        self.__simtime = SimulationTime(
-            proj_dict['SimulationTime']['start'],
-            proj_dict['SimulationTime']['end'],
-            proj_dict['SimulationTime']['step'],
-            )
+
+        self.__simtime = create_simulation_time(proj_dict["SimulationTime"])
 
         self.__external_conditions = create_external_conditions(proj_dict["ExternalConditions"], self.__simtime)
 
