@@ -66,6 +66,7 @@ class ElecStorageHeater:
         charge_control: ToUChargeControl,
         labs_tests_400_no_fan : float,
         labs_tests_400_fan : float,
+        heat_retention_ratio,
         ext_cond,
     ):
         """Construct an ElecStorageHeater object
@@ -105,6 +106,7 @@ class ElecStorageHeater:
                                 and the room air (with units K)  
                                 2. the heat loss parameter (with units W/K).
                                 Air flow through the unit is fan assisted
+        heat_retention_ratio  -- Heat retention ratio
         extcond               -- reference to ExternalConditions object
         """
 
@@ -168,7 +170,7 @@ class ElecStorageHeater:
         # and the fraction of air flow relating to the nominal as defined above on the second column
         self.labs_tests_400_no_fan = labs_tests_400_no_fan
         self.labs_tests_400_fan = labs_tests_400_fan
-
+        self.heat_retention_ratio = heat_retention_ratio
         # This represents the temperature difference between the core and the room on the first column
         # and the fraction of air flow relating to the nominal as defined above on the second column
         self.labs_tests: list
@@ -279,9 +281,10 @@ class ElecStorageHeater:
                     energy_to_store = self.__pwr_in * 24
                 
                 if energy_to_store > 0:
-                    ratio_retention_24h = 0.55
-                    energy_stored = ratio_retention_24h * self.__mass * self.__c_pcore * (t_core - 18.0) / 1000
-                    energy_to_add = (1.0 / ratio_retention_24h) * ( energy_to_store - energy_stored )
+                    if self.heat_retention_ratio is None:
+                        sys.exit("Heat retention ratio is required for HHRSH.")
+                    energy_stored = self.heat_retention_ratio * self.__mass * self.__c_pcore * (t_core - 18.0) / 1000
+                    energy_to_add = (1.0 / self.heat_retention_ratio) * ( energy_to_store - energy_stored )
                     pwr_to_add = energy_to_add / self.__simulation_time.timestep()
                     pwr_max_add = (self.__t_core_target - t_core) \
                                           * self.__mass * self.__c_pcore / self.__simulation_time.timestep()

@@ -184,6 +184,7 @@ class TestElecStorageHeater(unittest.TestCase):
                                                self.charge_control,
                                                self.data['labs_tests_400_no_fan'],
                                                self.data['labs_tests_400_fan'],
+                                               None,
                                                self.extcond
                                                )
 
@@ -274,6 +275,7 @@ class TestElecStorageHeater(unittest.TestCase):
                                                self.charge_control,
                                                self.data['labs_tests_400_no_fan'],
                                                self.data['labs_tests_400_fan'],
+                                               None,
                                                self.extcond)
     
     
@@ -366,6 +368,7 @@ class TestElecStorageHeater(unittest.TestCase):
                                                self.charge_control,
                                                self.data['labs_tests_400_no_fan'],
                                                self.data['labs_tests_400_fan'],
+                                               None,
                                                self.extcond)
         self.elecstorageheater._ElecStorageHeater__return_q_released(new_temp_core_and_wall,
                                                                          q_released,

@@ -63,7 +63,7 @@ def progress_bar(percentage):
     bar_length = 40  # Length of the progress bar in characters
     filled_length = int(bar_length * percentage // 100)
     bar = '█' * filled_length + '-' * (bar_length - filled_length)
-    sys.stdout.write(f'\rProgress: |{bar}| {percentage:.2f}% Complete')
+    sys.stdout.write(f'\rProgress: |{bar}| {percentage:.2f}% Complete. ')
     sys.stdout.flush()
 
 def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime,extcond):
@@ -1390,6 +1390,7 @@ class Project:
                     charge_control,
                     data['labs_tests_400_no_fan'],
                     data['labs_tests_400_fan'],
+                    data.get('heat_retention_ratio'),
                     self.__external_conditions,
                 )
             elif space_heater_type == 'WetDistribution':
