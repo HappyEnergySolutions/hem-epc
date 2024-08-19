@@ -857,8 +857,8 @@ class Emitters:
                                                                            update_temp_emitter_prev)
             # The flow rate is calculated from energy_released_from_emitters and delta T.
             power_released_from_emitters = energy_released_from_emitters / self.__simtime.timestep()
-            flr = power_released_from_emitters / (shc * den * self.__temp_diff_emit_dsgn) # m3/s
-            flow_rate = flr * units.litres_per_cubic_metre # l/s
+            flow_rate_m3s = power_released_from_emitters / (shc * den * self.__temp_diff_emit_dsgn) # m3/s
+            flow_rate = flow_rate_m3s * units.litres_per_cubic_metre # l/s
             
             flow_rate_in_range = True
             if flow_rate < self.__min_flow_rate:
@@ -869,7 +869,7 @@ class Emitters:
                 flow_rate = self.__max_flow_rate # l/s
                 flow_rate_in_range = False
 
-            flr = flow_rate / units.litres_per_cubic_metre # m3/s
+            flow_rate_m3s = flow_rate / units.litres_per_cubic_metre # m3/s
             if flow_rate_in_range: # The heat source can operate at this flow rate, so no need of loop.          
                 # If there is bypass recirculated water, blended temp is calculated and return temp reduced accordingly.
                 blended_temp_flow_target= self.blended_temp(temp_flow_target,
@@ -878,7 +878,7 @@ class Emitters:
                 temp_return_target = temp_return_target - abs(blended_temp_flow_target-temp_flow_target)
                 return temp_return_target, blended_temp_flow_target
         else:
-            flr = self.__design_flow_rate / units.litres_per_cubic_metre
+            flow_rate_m3s = self.__design_flow_rate / units.litres_per_cubic_metre
 
         # Loop when the flow rate is constant (design_flow_rate). The initial return temp is the 6/7th rule.
         # Also, for the case of variable flow rate with flow rate out of the allowed range.
@@ -888,7 +888,7 @@ class Emitters:
                                                        temp_return_target,
                                                        shc,
                                                        den,
-                                                       flr,
+                                                       flow_rate_m3s,
                                                        update_heat_source_state,
                                                        update_temp_emitter_prev)
         
@@ -905,7 +905,7 @@ class Emitters:
                                                            temp_return_target,
                                                            shc,
                                                            den,
-                                                           flr,
+                                                           flow_rate_m3s,
                                                            update_heat_source_state,
                                                            update_temp_emitter_prev)
         
@@ -926,7 +926,7 @@ class Emitters:
                             temp_return_target,
                             shc,
                             den,
-                            flr,
+                            flow_rate_m3s,
                             update_heat_source_state,
                             update_temp_emitter_prev):
         """
@@ -938,7 +938,7 @@ class Emitters:
         temp_return_target -- initial guess for the return temperature.
         shc -- water specific heat capacity (kJ/KgC)
         den -- water density (kg/m3)
-        flr -- flow rate (m3/s)
+        flow_rate_m3s -- flow rate (m3/s)
         update_heat_source_state --  if False then heat source state not updated.
         update_temp_emitter_prev --  if False then emitter temperature is not updated for next time step.              
         """
@@ -952,7 +952,7 @@ class Emitters:
                 update_temp_emitter_prev
             )
             power_released_from_emitters = energy_released_from_emitters / self.__simtime.timestep()
-            calculated_power = shc * den * flr * (temp_flow_target - temp_return[0])
+            calculated_power = shc * den * flow_rate_m3s * (temp_flow_target - temp_return[0])
             return power_released_from_emitters + calculated_power  # Should be zero at the correct temp_return
         
         # Use fsolve to find the return temperature that makes energy_difference zero
