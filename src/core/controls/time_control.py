@@ -326,7 +326,7 @@ class SmartApplianceControl:
             #TODO - it is possible to apply a weighting factor to energy generated in the dwelling here
             #to make it more or less preferable to use it immediately or export/charge battery
             self.__heatcooldemand_24hr[name][idx_24hr]\
-                = sum(user[idx] for (name,user) in supply.results_by_end_user().items() if name not in self.__appliances.keys())
+                = sum(user for (name,user) in supply.results_by_end_user_single_step(idx).items() if name not in self.__appliances.keys())
             
             #print(name,supply.results_total()[idx])
             if supply.has_battery():
@@ -334,7 +334,7 @@ class SmartApplianceControl:
                 chargeeff = supply.get_battery_charge_efficiency()
                 #print(self.__batteries[name]["battery_state_of_charge"][idx_24hr],charge)
                 self.__batteries[name]["battery_state_of_charge"][idx_24hr] = charge * chargeeff
-        
+                print(self.__heatcooldemand_24hr[name][idx_24hr], self.__batteries[name]["battery_state_of_charge"][idx_24hr])
         
     def get_weight(self,idx, energysupply):
         return self.__weightts[energysupply][idx]

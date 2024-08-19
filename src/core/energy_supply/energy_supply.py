@@ -214,7 +214,23 @@ class EnergySupply:
                 all_results_by_end_user[user_name] = np.array(demand[1]) + np.array(energy_out[1])
 
         return all_results_by_end_user
+    
+    def results_by_end_user_single_step(self, t_idx):
+        """ Return the demand from each end user on this energy source for each timestep.
 
+        Returns dictionary of lists, where dictionary keys are names of end users.
+        """
+
+        all_results_by_end_user = {}
+        for user_name in self.__demand_by_end_user.keys():
+            if user_name in self.__energy_out_by_end_user.keys():
+                all_results_by_end_user[user_name] = self.__demand_by_end_user[user_name][t_idx]\
+                     + self.__energy_out_by_end_user[user_name][t_idx]
+            else:
+                all_results_by_end_user[user_name] = self.__demand_by_end_user[user_name][t_idx]
+
+        return all_results_by_end_user
+    
     def get_energy_import(self):
         return self.__demand_not_met
 
