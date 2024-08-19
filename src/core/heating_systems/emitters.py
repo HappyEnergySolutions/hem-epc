@@ -132,6 +132,9 @@ class Emitters:
                 sys.exit("design_flow_rate is required if variable_flow is False.")
             else:
                 self.__design_flow_rate = design_flow_rate/units.seconds_per_minute  # l/min in input file, here converted to l/s
+                # For buffer tank calculations
+                self.__min_flow_rate = self.__design_flow_rate
+                self.__max_flow_rate = self.__design_flow_rate
         self.__bypass_percentage_recirculated = bypass_percentage_recirculated
         self.__heat_source = heat_source
         self.__zone = zone
@@ -617,6 +620,10 @@ class Emitters:
                     'design_flow_temp':self.__design_flow_temp,
                     'target_flow_temp':self.__target_flow_temp,
                     'temp_rm_prev':temp_rm_prev,
+                    'variable_flow':self.__variable_flow,
+                    'min_flow_rate':self.__min_flow_rate,
+                    'max_flow_rate':self.__max_flow_rate,
+                    'temp_diff_emit_dsgn':self.__temp_diff_emit_dsgn
                     }
                 
                 energy_provided_by_heat_source_max_min, emitters_data_for_buffer_tank = self.__heat_source.energy_output_max(

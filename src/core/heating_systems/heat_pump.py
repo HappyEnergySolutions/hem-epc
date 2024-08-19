@@ -366,20 +366,37 @@ class BufferTank:
             deltaT_buffer = (emitters_data_for_buffer_tank['power_req_from_buffer_tank'] \
                              / (self.__pump_fixed_flow_rate / seconds_per_minute)) / (self.__Cp * self.__rho * kJ_per_kWh)
                              
-            deltaT_hp_to_buffer = emitters_data_for_buffer_tank['target_flow_temp'] - \
-                                  convert_flow_to_return_temp(emitters_data_for_buffer_tank['target_flow_temp'])
-                                  
-            # Consistent with the 6/7ths rule of thumb used in 'emitters.py' to get the return temperature.
-            # In future, deltaT could be made an input - since it is set by system commissioner. 
-            # 1/7 gives values in the range 5-10K, which is consistent with MCS best practice guidance:
-            # https://mcscertified.com/wp-content/uploads/2020/07/Heat-Pump-Guide.pdf#:~:text=URL%3A%20https%3A%2F%2Fmcscertified.com%2Fwp
-            # 'target_flow_temp' is from the emitters calculation, but is a figure per zone. 
-            # But this should be looked at again if the there is an update to zoning made later.
             buffer_flow_temp = temp_emitter_req + 0.5 * deltaT_buffer
             buffer_return_temp = temp_emitter_req - 0.5 * deltaT_buffer
             theoretical_hp_return_temp = buffer_return_temp
-            theoretical_hp_flow_temp = theoretical_hp_return_temp + deltaT_hp_to_buffer
-        
+
+            flag = True
+            if emitters_data_for_buffer_tank['variable_flow']:
+                deltaT_hp_to_buffer = emitters_data_for_buffer_tank['temp_diff_emit_dsgn']
+                theoretical_hp_flow_temp = theoretical_hp_return_temp + deltaT_hp_to_buffer
+                hp_flow = (emitters_data_for_buffer_tank['power_req_from_buffer_tank'] + \
+                           heat_loss_buffer_kWh / self.__simulation_time.timestep()) / (deltaT_hp_to_buffer * self.__Cp * self.__rho * kJ_per_kWh)
+                if hp_flow > emitters_data_for_buffer_tank['max_flow_rate']:
+                    hp_flow = emitters_data_for_buffer_tank['max_flow_rate']
+                elif hp_flow < emitters_data_for_buffer_tank['min_flow_rate']:
+                    hp_flow = emitters_data_for_buffer_tank['min_flow_rate']
+                else:
+                    flag = False
+            else:
+                hp_flow = emitters_data_for_buffer_tank['min_flow_rate']
+                
+            if flag:
+                theoretical_hp_flow_temp = theoretical_hp_return_temp \
+                    + ((emitters_data_for_buffer_tank['power_req_from_buffer_tank'] + \
+                       heat_loss_buffer_kWh / self.__simulation_time.timestep()) \
+                       / (hp_flow)) \
+                       / (self.__Cp * self.__rho * kJ_per_kWh)
+                       
+            # We are currently assuming that, by design, buffer tanks always work with fix pumps on the 
+            # tank-emitter side with higher flow than the flow in the hp-tank side. 
+            if hp_flow >= self.__pump_fixed_flow_rate / seconds_per_minute:
+                sys.exit("HP-buffer tank flow > than buffer tank-emitter flow. Calculation aborted")
+
             flow_temp_increase_due_to_buffer = max(0,theoretical_hp_flow_temp - buffer_flow_temp)
             # TODO Consider circumstances where the flow rate on the hp-buffer loop exceed the flow rate in the 
             #      buffer-emitter loop. We think in this circumstances the flow temperature would match rather than
