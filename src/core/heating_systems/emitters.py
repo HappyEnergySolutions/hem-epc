@@ -168,7 +168,14 @@ class Emitters:
             power_total += power_emitter
             power_total_list.append(power_emitter)
 
-        power_total_weight = [power_emitter / power_total for power_emitter in power_total_list]
+        if sum(power_total_list) <= 0.0:
+            # If there is no power output from any emitters at the assumed
+            # temperature difference, apply equal weighting to all emitters
+            power_total_weight = [1.0 / len(self.__emitters)] * len(self.__emitters)
+        else:
+            power_total_weight = [power_emitter / power_total for power_emitter in power_total_list]
+        if round(sum(power_total_weight),6) != 1.0:
+            sys.exit(sum(power_total_weight))
         return power_total_weight
 
     def temp_flow_return(self):
