@@ -1459,7 +1459,7 @@ class ExternalConditions:
             if "shading" in segment.keys():
                 for shade_obj in segment["shading"]:
                     if shade_obj["type"] == "obstacle":
-                        H_shade = shade_obj["height"] - base_height # height of shading object relative to element base
+                        H_shade = max(0., shade_obj["height"] - base_height) # height of shading object relative to element base
 
                         if f_sky == 1.: # Horizontal Element (tilt = 0)
                             alpha_obst = degrees(atan(H_shade / shade_obj["distance"])) # angle between midpoint of shaded section and obstacle
@@ -1471,7 +1471,7 @@ class ExternalConditions:
                                 P_above = H_above / height # proportion of element above obstacle
                                 alpha_obst = degrees(atan((H_shade - (min(height, H_shade) / 2.)) / shade_obj["distance"])) # angle between midpoint of shaded section and obstacle
                                 # Determine if obstacle gives largest reduction to the segment f_sky contribution
-                                f_sky_ft = min(f_sky_ft, (f_sky_seg_front * (P_above + cos(radians(alpha_obst)) * (1. - P_above))))
+                                f_sky_ft =  min(f_sky_ft, max(0., f_sky_seg_front - 0.5 * arc_prop * (1. - cos(radians(alpha_obst))) * (1. - P_above)))
                                 
                             if f_sky_seg_rear > 0.:
                                 # Determine if potential for shading from obstacles to rear of tilted surface exist                       
@@ -1481,7 +1481,7 @@ class ExternalConditions:
                                     f_sky_rr = min(f_sky_rr, rarc_prop * 0.5 * cos(radians(alpha_obst)))
 
                     elif shade_obj["type"] == "overhang":
-                        H_shade = shade_obj["height"] - base_height # base height of overhang object relative to element base
+                        H_shade = max(0., shade_obj["height"] - base_height) # base height of overhang object relative to element base
                         
                         if f_sky == 1.: # Horizontal Element (tilt = 0)
                             alpha_ovh = degrees(atan(H_shade / shade_obj["distance"])) # angle between midpoint of shaded section and obstacle
@@ -1489,15 +1489,15 @@ class ExternalConditions:
                             
                         elif f_sky > 0.:
                             if f_sky_seg_front > 0.:
-                                H_below = min(height, H_shade) # height element is above obstacle (zero if not)
-                                P_below = H_below / height # proportion of element above obstacle
-                                alpha_ovh = degrees(atan((H_shade - (min(height, H_shade) / 2.)) / shade_obj["distance"])) # angle between midpoint of shaded section and obstacle
-                                # Determine if obstacle gives largest reduction to the segment f_sky contribution
-                                f_sky_ft = min(f_sky_ft, (f_sky_seg_front * (1. - cos(radians(alpha_ovh))) * P_below))
+                                H_below = min(height, H_shade) # height element is below overhang (zero if not)
+                                P_below = H_below / height # proportion of element below overhang
+                                alpha_ovh = degrees(atan((H_shade - (min(height, H_shade) / 2.)) / shade_obj["distance"])) # angle between midpoint of shaded section and overhang
+                                # Determine if overhang gives largest reduction to the segment f_sky contribution
+                                f_sky_ft = min(f_sky_ft, 0.5 * arc_prop * (1. - cos(radians(alpha_ovh))) * P_below)
                                 
                             if f_sky_seg_rear > 0.:
-                                # Determine if potential for shading from obstacles to rear of tilted surface exist                       
-                                H_eff = height + (shade_obj["distance"] * tan(radians(tilt))) # Projected height of element at obstacle distance
+                                # Determine if potential for shading from overhangs to rear of tilted surface exist                       
+                                H_eff = height + (shade_obj["distance"] * tan(radians(tilt))) # Projected height of element at overhang distance
                                 if H_eff < H_shade:
                                     alpha_ovh = degrees(atan(H_shade / shade_obj["distance"])) # angle from element midpoint to top of obstacle
                                     f_sky_rr = min(f_sky_rr, rarc_prop * 0.5 * (cos(radians(tilt)) - cos(radians(alpha_ovh))))
