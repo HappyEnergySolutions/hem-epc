@@ -190,6 +190,7 @@ class EnergySupply:
         Note: this is energy generated so it is subtracted from demand.
         Treat as negative
         """
+        #print(end_user_name, amount_produced)
         #energy produced in kWh as 'negative demand'
         amount_produced = amount_produced * -1
         self.__demand_energy(end_user_name, amount_produced)
@@ -216,9 +217,9 @@ class EnergySupply:
         return all_results_by_end_user
     
     def results_by_end_user_single_step(self, t_idx):
-        """ Return the demand from each end user on this energy source for each timestep.
-
-        Returns dictionary of lists, where dictionary keys are names of end users.
+        """ 
+        Return the demand from each end user on this energy source for this timestep.
+        Returns dictionary of floats, where dictionary keys are names of end users.
         """
 
         all_results_by_end_user = {}
@@ -287,33 +288,36 @@ class EnergySupply:
             return False, threshold_charge, False
             
     def calc_energy_import_from_grid_to_battery(self):
-        if self.__elec_battery is not None and self.__elec_battery.is_grid_charging_possible():
+        if self.__elec_battery is not None:
             t_idx = self.__simulation_time.index()
-            
-            # Current conditions of the battery
-            current_charge = self.__elec_battery.get_state_of_charge()
-            max_capacity = self.__elec_battery.get_max_capacity()
-
-            # Initialising conditions
-            elec_demand = 0.0
-            energy_accepted = 0.0
-            
-            charging_condition, threshold_charge, __ = self.is_charging_from_grid()
-            if charging_condition:
-                # Create max elec_demand from grid to complete battery charging if battery conditions allow
-                elec_demand = -max_capacity * (threshold_charge - current_charge) / self.__elec_battery.get_charge_efficiency()
-                # Attempt charging battery and retrieving energy_accepted
-                energy_accepted = -self.__elec_battery.charge_discharge_battery(elec_demand)
-                self.__energy_into_battery_from_grid[t_idx] = energy_accepted
+            if self.__elec_battery.is_grid_charging_possible():
                 
-                # Informing EnergyImport of imported electricity
-                self.__demand_not_met[t_idx] += energy_accepted
+                # Current conditions of the battery
+                current_charge = self.__elec_battery.get_state_of_charge()
+                max_capacity = self.__elec_battery.get_max_capacity()
                 
-            # Battery charging from grid happens at the end of the timestep so
-            # reset time charging, etc:
+                # Initialising conditions
+                elec_demand = 0.0
+                energy_accepted = 0.0
+                
+                charging_condition, threshold_charge, __ = self.is_charging_from_grid()
+                if charging_condition:
+                    # Create max elec_demand from grid to complete battery charging if battery conditions allow
+                    elec_demand = -max_capacity * (threshold_charge - current_charge) / self.__elec_battery.get_charge_efficiency()
+                    # Attempt charging battery and retrieving energy_accepted
+                    energy_accepted = -self.__elec_battery.charge_discharge_battery(elec_demand)
+                    self.__energy_into_battery_from_grid[t_idx] = energy_accepted
+                    
+                    # Informing EnergyImport of imported electricity
+                    self.__demand_not_met[t_idx] += energy_accepted
+                    
+                #this function is called at the end of the timestep so
+                # reset time charging, etc:
+                self.__elec_battery.timestep_end()
+                self.__battery_state_of_charge[t_idx] = self.__elec_battery.get_state_of_charge()
+                return energy_accepted
             self.__elec_battery.timestep_end()
             self.__battery_state_of_charge[t_idx] = self.__elec_battery.get_state_of_charge()
-            return energy_accepted
 
     def calc_energy_import_export_betafactor(self):
         """
