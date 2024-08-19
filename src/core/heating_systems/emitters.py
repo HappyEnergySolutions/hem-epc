@@ -175,7 +175,7 @@ class Emitters:
         else:
             power_total_weight = [power_emitter / power_total for power_emitter in power_total_list]
         if round(sum(power_total_weight),6) != 1.0:
-            sys.exit(sum(power_total_weight))
+            sys.exit("ERROR: Sum of emitter weightings should equal 1.0, not " + str(sum(power_total_weight)))
         return power_total_weight
 
     def temp_flow_return(self):
