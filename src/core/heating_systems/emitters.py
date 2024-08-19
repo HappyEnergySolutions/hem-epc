@@ -964,7 +964,7 @@ class Emitters:
             )
             power_released_from_emitters = energy_released_from_emitters / self.__simtime.timestep()
             calculated_power = shc * den * flow_rate_m3s * (temp_flow_target - temp_return[0])
-            return power_released_from_emitters + calculated_power  # Should be zero at the correct temp_return
+            return power_released_from_emitters - calculated_power  # Should be zero at the correct temp_return
         
         # Use fsolve to find the return temperature that makes energy_difference zero
         initial_guess = temp_return_target
