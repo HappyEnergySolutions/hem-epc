@@ -822,7 +822,10 @@ class Emitters:
         energy_released_from_emitters = self.demand_energy_flow_return(energy_demand,
                                                                        temp_flow_target,
                                                                        temp_return_target,
-                                                                       blended_temp_flow = blended_temp_flow)       
+                                                                       update_heat_source_state = True,
+                                                                       update_temp_emitter_prev = True,
+                                                                       blended_temp_flow = blended_temp_flow,
+                                                                       )       
                
         return energy_released_from_emitters
     
