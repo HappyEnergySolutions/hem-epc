@@ -7,6 +7,8 @@ This module provides objects to represent radiator, underfloor and fancoil emitt
 # Third-party imports
 from scipy.integrate import solve_ivp
 from scipy.optimize import fsolve
+from scipy.interpolate import make_interp_spline
+import numpy as np
 
 #local imports
 import core.external_conditions as external_conditions
@@ -16,9 +18,8 @@ import core.units as units
 # Standard library inputs
 import sys
 from enum import Enum,auto
-from numpy import interp
-from scipy.interpolate import make_interp_spline
-import numpy as np
+
+
 
 def convert_flow_to_return_temp(flow_temp_celsius):
     """
@@ -697,7 +698,7 @@ class Emitters:
                                     the heat source state does not change.
         update_temp_emitter_prev -- if False, the emitter temperature is not
                                      saved for next timestep.
-        blended_temp_flow -- temp when there is there is bypass recirculated water.
+        blended_temp_flow -- temp when there is bypass recirculated water.
                             If no recirculated water, the it will be equal to the flow temp.
         """
         timestep = self.__simtime.timestep()
