@@ -316,6 +316,7 @@ class Emitters:
         else:
             sys.exit('Ecodesign control class ('+ str(self.__ecodesign_control_class) + ') not valid')
 
+        # Needed for initialisation (initial guess) of flow and return temperatures
         return_temp = convert_flow_to_return_temp(flow_temp)
         if flow_temp >= 70.0:
             return_temp = 60.0

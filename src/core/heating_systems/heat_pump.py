@@ -19,7 +19,6 @@ from numpy.polynomial.polynomial import polyfit
 # Local imports
 from core.units import Celcius2Kelvin, Kelvin2Celcius, hours_per_day, W_per_kW, kJ_per_kWh, seconds_per_minute
 from core.heating_systems.boiler import BoilerServiceSpace, BoilerServiceWaterRegular
-from core.heating_systems.emitters import convert_flow_to_return_temp
 from core.schedule import expand_schedule
 from core.material_properties import WATER
 
