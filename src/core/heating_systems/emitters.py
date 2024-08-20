@@ -804,7 +804,7 @@ class Emitters:
                 self.__temp_emitter_prev = temp_emitter
         
         #If detailed results flag is set populate dict with values 
-        if self.__output_detailed_results:
+        if self.__output_detailed_results and update_heat_source_state:
                
             dr_list = [self.__simtime.index(), energy_demand, energy_provided_by_heat_source, temp_emitter,
                        temp_emitter_max, energy_released_from_emitters, temp_flow_target, 
