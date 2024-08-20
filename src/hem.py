@@ -67,6 +67,7 @@ def run_project(
         detailed_output_heating_cooling=False,
         use_fast_solver=False,
         tariff_data_filename=None,
+        display_progress=False,
         ):
     file_name = os.path.splitext(os.path.basename(inp_filename))[0]
     file_path = os.path.splitext(os.path.abspath(inp_filename))[0]
@@ -127,7 +128,7 @@ def run_project(
     # which will raise warning when called second time
     project_dict_copy = deepcopy(project_dict)
 
-    project = Project(project_dict, heat_balance, detailed_output_heating_cooling, use_fast_solver, tariff_data_filename)
+    project = Project(project_dict, heat_balance, detailed_output_heating_cooling, use_fast_solver, tariff_data_filename, display_progress)
 
     # Calculate static parameters and output
     heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = calc_HTC_HLP(project_dict_copy)
@@ -998,10 +999,10 @@ if __name__ == '__main__':
               'optimised version')
         )
     parser.add_argument(
-        '--display-inp-filename',
+        '--display-progress',
         action='store_true',
         default=False,
-        help=('display inp_filename for the json input file currently running')
+        help=('display progress for the json input file currently running')
         )
     cli_args = parser.parse_args()
 
@@ -1019,8 +1020,8 @@ if __name__ == '__main__':
     heat_balance = cli_args.heat_balance
     detailed_output_heating_cooling = cli_args.detailed_output_heating_cooling
     use_fast_solver = not cli_args.no_fast_solver
-    display_inp_filename = cli_args.display_inp_filename
-
+    display_progress = cli_args.display_progress
+    
     if epw_filename is not None:
         external_conditions_dict = weather_data_to_dict(epw_filename)
     elif cibse_weather_filename is not None:
@@ -1032,7 +1033,7 @@ if __name__ == '__main__':
     if cli_args.parallel == 0:
         print('Running '+str(len(inp_filenames))+' cases in series')
         for inpfile in inp_filenames:
-            if cli_args.display_inp_filename:
+            if cli_args.display_progress:
                 print(inpfile)
             run_project(
                 inpfile,
@@ -1047,7 +1048,8 @@ if __name__ == '__main__':
                 heat_balance,
                 detailed_output_heating_cooling,
                 use_fast_solver,
-                tariff_data_filename
+                tariff_data_filename,
+                display_progress
                 )
     else:
         import multiprocessing as mp
