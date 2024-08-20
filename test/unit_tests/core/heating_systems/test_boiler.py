@@ -769,14 +769,14 @@ class TestBoiler(unittest.TestCase):
         
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.assertAlmostEqual(self.boiler._Boiler__time_available(),
+                self.assertAlmostEqual(self.boiler._Boiler__time_available(0.0),
                                        [1.0, 1.0][t_idx])
                 
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.assertAlmostEqual(self.boiler._Boiler__time_available(time_elapsed_hp = 1),
-                                       [0.0, 0.0][t_idx])
+                self.assertAlmostEqual(self.boiler._Boiler__time_available(0.2, time_elapsed_hp = 0.5),
+                                       [0.4, 0.4][t_idx])
                 
     def test_demand_energy(self):
         #Test with different values of  service types and hybrid_service_bool 

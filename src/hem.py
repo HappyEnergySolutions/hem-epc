@@ -407,11 +407,12 @@ def write_emitters_detailed_output_file(results_folder,emitters_detailed_output,
 
         with open(specific_file_name, 'w', newline='') as f:
             writer = CsvWriter(f)
-            headings = ['timestep','demand_energy','energy_provided_by_heat_source',
+            headings = ['timestep','demand_energy','temp_emitter_req',
+                        'time_before_heating_start','energy_provided_by_heat_source',
                         'temp_emitter','temp_emitter_max','energy_released_from_emitters',
                         'temp_flow_target','temp_return_target',
                         'temp_emitter_max_is_final_temp','energy_req_from_heat_source']
-            units_row = ['[count]','[kWh]','[kWh]','[Celsius]','[Celsius]','[kWh]','[Celsius]',
+            units_row = ['[count]','[kWh]','[Celsius]','[hours]','[kWh]','[Celsius]','[Celsius]','[kWh]','[Celsius]',
                          '[Celsius]','[Boolean]','[kWh]']
             writer.writerow(headings)
             writer.writerow(units_row)
