@@ -1398,6 +1398,14 @@ class Project:
                 else:
                     sys.exit(name + ': HeatSource type not recognised')
                     # TODO Exit just the current case instead of whole program entirely?
+                
+                energy_supply_FC = data.get('EnergySupply')
+                if energy_supply_FC is not None:
+                    energy_supply = self.__energy_supplies[energy_supply_FC]
+                    energy_supply_FC_conn_name = 'FC_fan ' + name
+                    energy_supply_FC_conn = energy_supply.connection(energy_supply_FC_conn_name)
+                else:
+                    energy_supply_FC_conn = None
 
                 space_heater = Emitters(
                     data.get('thermal_mass'),  # if thermal mass does not exit in json file return None.
@@ -1409,9 +1417,11 @@ class Project:
                     data['ecodesign_controller'],
                     data['design_flow_temp'],
                     self.__simtime,
+                    energy_supply_FC_conn,
                     self.__detailed_output_heating_cooling,
-                    with_buffer_tank
+                    with_buffer_tank,
                     )
+                
             elif space_heater_type == 'WarmAir':
                 energy_supply_conn_name = data['HeatSource']['name'] + '_space_heating: ' + name
                 heat_source = self.__heat_sources_wet[data['HeatSource']['name']]

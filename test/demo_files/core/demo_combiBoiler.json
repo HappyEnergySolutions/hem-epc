@@ -165,6 +165,7 @@
 	"SpaceHeatSystem": {
 		"main": {
 			"type": "WetDistribution",
+			"wet_emitter_type": "radiators",
 			"thermal_mass": 0.14,
 			"emitters":[
 				{
