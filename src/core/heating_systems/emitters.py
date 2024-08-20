@@ -162,19 +162,22 @@ class Emitters:
         flow_temp, return_temp = self.temp_flow_return()
         T_E = (flow_temp + return_temp) / 2
 
-        # sum up power for all emitters
-        for emitter in self.__emitters:
-            power_emitter = emitter['c'] * max(0, (T_E - T_rm)) ** emitter['n']
-            power_total += power_emitter
-            power_total_list.append(power_emitter)
+        if T_E > T_rm:
+            # sum up power for all emitters
+            for emitter in self.__emitters:
+                power_emitter = emitter['c'] * (T_E - T_rm) ** emitter['n']
+                power_total += power_emitter
+                power_total_list.append(power_emitter)
 
-        if sum(power_total_list) <= 0.0:
+            power_total_weight = [power_emitter / power_total for power_emitter in power_total_list]
+
+        else:
             # If there is no power output from any emitters at the assumed
             # temperature difference, apply equal weighting to all emitters
             power_total_weight = [1.0 / len(self.__emitters)] * len(self.__emitters)
-        else:
-            power_total_weight = [power_emitter / power_total for power_emitter in power_total_list]
+
         if round(sum(power_total_weight),6) != 1.0:
+            # If this error is triggered, then there is probably an error in the code above
             sys.exit("ERROR: Sum of emitter weightings should equal 1.0, not " + str(sum(power_total_weight)))
         return power_total_weight
 
