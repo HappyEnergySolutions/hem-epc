@@ -190,7 +190,6 @@ class EnergySupply:
         Note: this is energy generated so it is subtracted from demand.
         Treat as negative
         """
-        #print(end_user_name, amount_produced)
         #energy produced in kWh as 'negative demand'
         amount_produced = amount_produced * -1
         self.__demand_energy(end_user_name, amount_produced)

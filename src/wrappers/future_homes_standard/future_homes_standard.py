@@ -1153,7 +1153,6 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
     #sum schedules for use with loadshifting
     #will this work with variable timestep?
     
-    #TODO - weight timeseries is busted!
     sched_len = len(list(demand_scheds.values())[0])
     main_demand_sched = {
         energysupplyname:[0 for x in range(sched_len)]
@@ -1165,7 +1164,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
     }
     for sched in demand_scheds.keys():
         energysupplyname = project_dict['ApplianceGains'][sched]["EnergySupply"]
-        main_demand_sched[energysupplyname] = [main_demand_sched[energysupplyname][i] + demand_scheds[sched][i] for i in range(sched_len)]
+        #sum and covert to kWh per timestep
+        main_demand_sched[energysupplyname] = [main_demand_sched[energysupplyname][i] + (demand_scheds[sched][i]/ units.W_per_kW * simtime_step) for i in range(sched_len)]
     
     for sched in weight_scheds.keys():
         energysupplyname = project_dict['ApplianceGains'][sched]["EnergySupply"]
@@ -1175,7 +1175,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
     project_dict["Control"]["loadshifting"] = {
         "type":"smartappliance",
         "demand_timeseries":main_demand_sched,
-        "weight_timeseries":main_weight_sched
+        "weight_timeseries":main_weight_sched,
+        "time_series_step": 1,
     }
     
     #work out order in which to process loadshifting appliances

@@ -888,6 +888,8 @@ class Project:
         self.__controls["SmartApplianceControl"] = SmartApplianceControl(\
             proj_dict["Control"]["loadshifting"]["demand_timeseries"],
             proj_dict["Control"]["loadshifting"]["weight_timeseries"],
+            proj_dict["Control"]["loadshifting"]["time_series_step"],
+            self.__simtime,
             proj_dict["Control"]["loadshifting"]["non_appliance_demand_24hr"],
             proj_dict["Control"]["loadshifting"]["battery24hr"],
             self.__energy_supplies,

@@ -7,7 +7,7 @@ This module provides objects to model time controls.
 # Standard library imports
 import sys
 from heapq import nsmallest
-from math import ceil
+from math import ceil, floor
 
 # Local imports
 import core.units as units
@@ -254,12 +254,14 @@ class SetpointTimeControl:
 class SmartApplianceControl:
     """ An object for managing loadshifting appliances"""
 
-    def __init__(self, demand_timeseries, weight_timeseries, heatcooldemand_24hr,battery_24hr, energysupplies, appliances):
+    def __init__(self, demand_timeseries, weight_timeseries,timeseries_step,simulation_time, non_appliance_demand_24hr,battery_24hr, energysupplies, appliances):
         """ Construct a SmartApplianceControl object
 
         Arguments:
         demand_timeseries - 
         weight_timeseries - 
+        timeseries_step - 
+        simulation_time
         heatingdemand_24hr - 
         battery_24hr - 
         energysupplies - 
@@ -279,63 +281,72 @@ class SmartApplianceControl:
         
         self.__demandts = demand_timeseries
         self.__weightts = weight_timeseries
-        self.__heatcooldemand_24hr = heatcooldemand_24hr
+        self.__ts_step = timeseries_step
+        self.__simtime = simulation_time
+        self.__ts_step_ratio = simulation_time.timestep() / timeseries_step
+        self.__non_appliance_demand_24hr = non_appliance_demand_24hr
         self.__appliances = appliances
         
+    def ts_step(self,t_idx):
+        return floor(self.__ts_step_ratio * t_idx)
+    
     def get_ts(self, energysupply):
         return self.__demandts[energysupply], self.__weightts[energysupply]
     
-    def get_demand(self,idx,energysupply):
+    def get_demand(self,t_idx,energysupply):
         #NB no longer actually returns demand from static timeseries
-        idx_24hr = idx % len(self.__heatcooldemand_24hr)
+        idx_24hr = t_idx % len(self.__non_appliance_demand_24hr)
         if energysupply in self.__batteries:
-            return self.__demandts[energysupply][idx]\
-                + self.__heatcooldemand_24hr[energysupply][idx_24hr]\
+            return self.__demandts[energysupply][self.ts_step(t_idx)]\
+                + self.__non_appliance_demand_24hr[energysupply][idx_24hr]\
                 - self.__batteries[energysupply]["battery_state_of_charge"][idx_24hr]
-        return self.__demandts[energysupply][idx]\
-            + self.__heatcooldemand_24hr[energysupply][idx_24hr]
+        return self.__demandts[energysupply][self.ts_step(t_idx)]\
+            + self.__non_appliance_demand_24hr[energysupply][idx_24hr]
     
-    def add_appliance_demand(self,idx, demand,energysupply):
-        self.__demandts[energysupply][idx] += demand
+    def add_appliance_demand(self,t_idx, demand,energysupply):
+        self.__demandts[energysupply][self.ts_step(t_idx)] += demand
         if energysupply in self.__batteries:
             #if we expect there will be charge in the battery when this demand occurs, assume
             #the battery supplies as much of it as possible
-            idx_24hr = idx % len(self.__heatcooldemand_24hr)
+            idx_24hr = t_idx % len(self.__non_appliance_demand_24hr)
             max_capacity = self.__energy_supplies[energysupply].get_battery_max_capacity()
             #max_discharge is a linear function however states it requires input as a 0-1 proportion of total,
             #so divide and then multiply by max capacity in case of future changes
-            maxdischarge = self.__energy_supplies[energysupply].\
+            maxdischarge = - self.__energy_supplies[energysupply].\
                 get_battery_max_discharge(self.__batteries[energysupply]["battery_state_of_charge"][idx_24hr]\
                                           / max_capacity) * max_capacity
             #the maths here follows charge_discharge_battery() in ElectricBattery
             dischargeeff = self.__energy_supplies[energysupply].get_battery_discharge_efficiency()
-            charge_utilised = - max(self.__batteries[energysupply]["battery_state_of_charge"][idx_24hr] - min(maxdischarge,demand) * dischargeeff, 0)
+            charge_utilised = min(
+                max(self.__batteries[energysupply]["battery_state_of_charge"][idx_24hr],0),
+                min(maxdischarge,demand) * dischargeeff
+            )
             #now subtract charge_utilised from the charge stored at every step in the buffer of battery charge.
             #if the battery is already expected to empty at a later time, this will result in the buffer
             #reporting negative charge stored in the battery during the times it is expected to be empty
             #and appliance preferentially not being used at those times
-            self.__batteries[energysupply]["battery_state_of_charge"] = [charge - charge_utilised for charge in self.__batteries[energysupply]["battery_state_of_charge"]]
-        
-    def update_demand_buffer(self,idx):
-        idx_24hr = idx % len(self.__heatcooldemand_24hr)
+            self.__batteries[energysupply]["battery_state_of_charge"] = [
+                charge - charge_utilised for charge in self.__batteries[energysupply]["battery_state_of_charge"]
+            ]
+
+    def update_demand_buffer(self,t_idx):
+        idx_24hr = t_idx % len(self.__non_appliance_demand_24hr)
         for name, supply in self.__energy_supplies.items():
             #total up results for this energy supply but exclude demand from appliances
             #(the demand for which we already know accurately in advance
             #energy generated is negative and if the generation exceeds demand for a given timestep, the total
             #will be negative, and appliance usage events will preferentially be scheduled at that time
             #TODO - it is possible to apply a weighting factor to energy generated in the dwelling here
+            #(users for whom demand is negative)
             #to make it more or less preferable to use it immediately or export/charge battery
-            self.__heatcooldemand_24hr[name][idx_24hr]\
-                = sum(user for (name,user) in supply.results_by_end_user_single_step(idx).items() if name not in self.__appliances.keys())
+            self.__non_appliance_demand_24hr[name][idx_24hr]\
+                = sum(user for (name,user) in supply.results_by_end_user_single_step(t_idx).items() if name not in self.__appliances.keys())
             
-            #print(name,supply.results_total()[idx])
             if supply.has_battery():
                 charge = supply.get_battery_available_charge()
                 chargeeff = supply.get_battery_charge_efficiency()
-                #print(self.__batteries[name]["battery_state_of_charge"][idx_24hr],charge)
                 self.__batteries[name]["battery_state_of_charge"][idx_24hr] = charge * chargeeff
-                print(self.__heatcooldemand_24hr[name][idx_24hr], self.__batteries[name]["battery_state_of_charge"][idx_24hr])
         
-    def get_weight(self,idx, energysupply):
-        return self.__weightts[energysupply][idx]
+    def get_weight(self,t_idx, energysupply):
+        return self.__weightts[energysupply][self.ts_step(t_idx)]
 
