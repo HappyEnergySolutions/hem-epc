@@ -59,13 +59,16 @@ temp_setpnt_heat_none = Kelvin2Celcius(0.0)
 # Set cooling setpoint to Planck temperature to ensure no cooling demand
 temp_setpnt_cool_none = Kelvin2Celcius(1.4e32)
 
-def progress_bar(percentage):
+def progress_bar(t_idx, total_steps):
     bar_length = 40  # Length of the progress bar in characters
+    percentage = (t_idx + 1) / total_steps * 100
     filled_length = int(bar_length * percentage // 100)
     bar = '█' * filled_length + '-' * (bar_length - filled_length)
-    sys.stdout.write(f'\rProgress: |{bar}| {percentage:.2f}% Complete. ')
+    
+    # Display the progress bar and the timesteps completed vs total
+    sys.stdout.write(f'\rProgress: |{bar}| {percentage:.2f}% Complete - Timesteps completed: {t_idx + 1} / {total_steps}')
     sys.stdout.flush()
-
+    
 def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime,extcond):
     """ Parse dictionary of control data and return appropriate control object """
     ctrl_type = data['type']
@@ -371,7 +374,7 @@ class Project:
             detailed_output_heating_cooling,
             use_fast_solver,
             tariff_data_filename,
-            display_progress_bar = False,
+            display_progress = False,
             ):
         """ Construct a Project object and the various components of the simulation
 
@@ -385,6 +388,7 @@ class Project:
         use_fast_solver -- flag to indicate whether to use the optimised solver (results
                            may differ slightly due to reordering of floating-point ops)
         tariff_data_filename -- relative path to tariff data file
+        display_progress -- flag to show progress bar when running the calculation.
 
         Other (self.__) variables:
         simtime            -- SimulationTime object for this Project
@@ -400,7 +404,7 @@ class Project:
         zones              -- dictionary of Zone objects with names as keys
         """
         self.__detailed_output_heating_cooling = detailed_output_heating_cooling
-        self.__display_progress_bar = display_progress_bar
+        self.__display_progress = display_progress
 
         self.__simtime = create_simulation_time(proj_dict["SimulationTime"])
 
@@ -1434,6 +1438,14 @@ class Project:
                 else:
                     sys.exit(name + ': HeatSource type not recognised')
                     # TODO Exit just the current case instead of whole program entirely?
+                
+                energy_supply_FC = data.get('EnergySupply')
+                if energy_supply_FC is not None:
+                    energy_supply = self.__energy_supplies[energy_supply_FC]
+                    energy_supply_FC_conn_name = 'FC_fan ' + name
+                    energy_supply_FC_conn = energy_supply.connection(energy_supply_FC_conn_name)
+                else:
+                    energy_supply_FC_conn = None
 
                 space_heater = Emitters(
                     data.get('thermal_mass'),  # if thermal mass does not exit in json file return None.
@@ -1445,9 +1457,11 @@ class Project:
                     data['ecodesign_controller'],
                     data['design_flow_temp'],
                     self.__simtime,
+                    energy_supply_FC_conn,
                     self.__detailed_output_heating_cooling,
-                    with_buffer_tank
+                    with_buffer_tank,
                     )
+                
             elif space_heater_type == 'WarmAir':
                 energy_supply_conn_name = data['HeatSource']['name'] + '_space_heating: ' + name
                 heat_source = self.__heat_sources_wet[data['HeatSource']['name']]
@@ -2572,9 +2586,6 @@ class Project:
 
         # Loop over each timestep
         for t_idx, t_current, delta_t_h in self.__simtime:
-            if self.__display_progress_bar:
-                progress_bar((t_idx + 1) / self.__simtime.total_steps() * 100)
-
             timestep_array.append(t_current)
             temp_hot_water = self.__hot_water_sources['hw cylinder'].get_temp_hot_water()
             temp_final_drawoff = temp_hot_water
@@ -2719,6 +2730,11 @@ class Project:
 
             for diverter in self.__diverters:
                 diverter.timestep_end()
+                
+            if self.__display_progress:
+                progress_bar(t_idx, self.__simtime.total_steps())
+                if t_idx + 1 == self.__simtime.total_steps():
+                    print("\n")
           
         zone_dict = {
             'internal gains': gains_internal_dict,
