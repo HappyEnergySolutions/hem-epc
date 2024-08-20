@@ -327,6 +327,9 @@ class BufferTank:
         else:
             self.__detailed_results = None
 
+        # Initialisation of buffer tank temperature needed in case No power required by emitters in first step
+        self.__temp_ave_buffer = 18
+
     def update_buffer_loss(self,buffer_loss):
         self.__track_buffer_loss = deepcopy(buffer_loss)
 
@@ -421,12 +424,9 @@ class BufferTank:
             # call to calculate cool down losses
             heat_loss_buffer_kWh = self.thermal_losses(self.__temp_ave_buffer,temp_rm_prev)
             heat_capacity_buffer = self.__volume * (self.__rho * self.__Cp * kJ_per_kWh)
-            if self.__temp_ave_buffer is not None:
-                temp_loss = heat_loss_buffer_kWh / (heat_capacity_buffer / kJ_per_kWh)
-                new_temp_ave_buffer = self.__temp_ave_buffer - temp_loss
-                
-            else:
-                new_temp_ave_buffer = convert_flow_to_return_temp(emitters_data_for_buffer_tank['design_flow_temp'])
+            
+            temp_loss = heat_loss_buffer_kWh / (heat_capacity_buffer / kJ_per_kWh)
+            new_temp_ave_buffer = self.__temp_ave_buffer - temp_loss
                 
             self.__temp_ave_buffer = deepcopy(new_temp_ave_buffer)
             
