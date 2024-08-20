@@ -973,7 +973,11 @@ class TestExternalConditions(unittest.TestCase):
                         {'sky': 27.570058662939754, 'circumsolar': 2.4299413370602463, 'horiz': 0.0, 'ground_refl': 0.0})][t_idx]
            
                 for actual_value, expected_value in zip(actual_result, expected_result):
-                    self.assertAlmostEqual(actual_value, expected_value)
+                    if isinstance(actual_value, dict) and isinstance(expected_value, dict):
+                        for key in expected_value:
+                            self.assertAlmostEqual(actual_value[key], expected_value[key])
+                    else:
+                        self.assertAlmostEqual(actual_value, expected_value)
 
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
@@ -999,7 +1003,11 @@ class TestExternalConditions(unittest.TestCase):
                       {'sky': 13.785029331469877, 'circumsolar': 0.0, 'horiz': 0.29974480735462805, 'ground_refl': 3.157938399377642})][t_idx]
 
                 for actual_value, expected_value in zip(actual_result, expected_result):
-                    self.assertAlmostEqual(actual_value, expected_value)
+                    if isinstance(actual_value, dict) and isinstance(expected_value, dict):
+                        for key in expected_value:
+                            self.assertAlmostEqual(actual_value[key], expected_value[key])
+                    else:
+                        self.assertAlmostEqual(actual_value, expected_value)
                     
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
@@ -1025,7 +1033,11 @@ class TestExternalConditions(unittest.TestCase):
                         {'sky': 0.0, 'circumsolar': 0.0, 'horiz': 3.670815188878853e-17, 'ground_refl': 6.315876798755285})][t_idx]
                 
                 for actual_value, expected_value in zip(actual_result, expected_result):
-                    self.assertAlmostEqual(actual_value, expected_value)
+                    if isinstance(actual_value, dict) and isinstance(expected_value, dict):
+                        for key in expected_value:
+                            self.assertAlmostEqual(actual_value[key], expected_value[key])
+                    else:
+                        self.assertAlmostEqual(actual_value, expected_value)
                     
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
@@ -1415,16 +1427,18 @@ class TestExternalConditions(unittest.TestCase):
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.assertAlmostEqual(self.extcond.shading_reduction_factor_direct_diffuse(base_height, 
+                actual_result = self.extcond.shading_reduction_factor_direct_diffuse(base_height, 
                                                            height, 
                                                            width, 
                                                            tilt,
                                                            orientation, 
-                                                           window_shading_val),
-                [(0.0, 0.0),(1.0, 0.5905238865770632),(0.0, 0.5905238865770632),
-                 (0.0, 0.5905238865770632),(0.0, 0.5905238865770632),(1.0, 0.5905238865770632),
-                 (1.0, 0.5905238865770632),(1.0, 0.5905238865770631)][t_idx]
-             )
+                                                           window_shading_val)
+                expected_result = [(0.0, 0.0),(1.0, 0.5905238865770632),(0.0, 0.5905238865770632),
+                    (0.0, 0.5905238865770632),(0.0, 0.5905238865770632),(1.0, 0.5905238865770632),
+                    (1.0, 0.5905238865770632),(1.0, 0.5905238865770631)][t_idx]
+                
+                for actual_value, expected_value in zip(actual_result, expected_result):
+                    self.assertAlmostEqual(actual_value, expected_value) 
     
         # Test with different combination of tilt , orientation with and without shading
     
@@ -1437,16 +1451,19 @@ class TestExternalConditions(unittest.TestCase):
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.assertAlmostEqual(self.extcond.shading_reduction_factor_direct_diffuse(base_height, 
+                actual_result = self.extcond.shading_reduction_factor_direct_diffuse(base_height, 
                                                            height, 
                                                            width, 
                                                            tilt,
                                                            orientation, 
-                                                           window_shading),
-                        [(0.0, 0.0),(1.0, 1.0000000000000062),(1.0, 1.0000000000000002),
+                                                           window_shading)
+                
+                expected_result = [(0.0, 0.0),(1.0, 1.0000000000000062),(1.0, 1.0000000000000002),
                          (1.0, 1.0000000000000002),(1.0, 1.0000000000000002),(1.0, 1.0),
                          (1.0, 1.0),(1.0, 1.0)][t_idx]
-                    )
+                                                                    
+                for actual_value, expected_value in zip(actual_result, expected_result):
+                    self.assertAlmostEqual(actual_value, expected_value) 
     
         window_shading_val =  [{'type': 'overhang', 'depth': 0.5, 'distance': 0.5}, 
                           {'type': 'sidefinleft', 'depth': 0.25, 'distance': 0.1}, 
@@ -1456,17 +1473,19 @@ class TestExternalConditions(unittest.TestCase):
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.assertAlmostEqual(self.extcond.shading_reduction_factor_direct_diffuse(base_height, 
+                actual_result = self.extcond.shading_reduction_factor_direct_diffuse(base_height, 
                                                            height, 
                                                            width, 
                                                            tilt,
                                                            orientation, 
-                                                           window_shading_val),
-                        [(0.0, 0.0),(1.0, 0.5905238865770648),(1.0, 0.5905238865770633),
-                         (1.0, 0.5905238865770633),(1.0, 0.5905238865770633),
-                         (1.0, 0.5905238865770632),(1.0, 0.5905238865770633),
-                         (1.0, 0.5905238865770632)][t_idx]            
-                     )
+                                                           window_shading_val)
+                expected_result =  [(0.0, 0.0),(1.0, 0.5905238865770648),(1.0, 0.5905238865770633),
+                                    (1.0, 0.5905238865770633),(1.0, 0.5905238865770633),
+                                    (1.0, 0.5905238865770632),(1.0, 0.5905238865770633),
+                                    (1.0, 0.5905238865770632)][t_idx]    
+                                
+                for actual_value, expected_value in zip(actual_result, expected_result):
+                    self.assertAlmostEqual(actual_value, expected_value) 
     
         base_height = 1
         height =   1.25
@@ -1477,25 +1496,30 @@ class TestExternalConditions(unittest.TestCase):
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.assertAlmostEqual(self.extcond.shading_reduction_factor_direct_diffuse(base_height, 
+                actual_result = self.extcond.shading_reduction_factor_direct_diffuse(base_height, 
                                                            height, 
                                                            width, 
                                                            tilt,
                                                            orientation, 
-                                                           window_shading),
-                        [(0.0, 0.0),(1.0, 1.0),(1.0, 1.0),(1.0, 1.0),
-                         (1.0, 1.0),(1.0, 1.0),(1.0, 1.0),(1.0, 1.0)][t_idx]
-                    )
+                                                           window_shading)
+                expected_result = [(0.0, 0.0),(1.0, 1.0),(1.0, 1.0),(1.0, 1.0),
+                                   (1.0, 1.0),(1.0, 1.0),(1.0, 1.0),(1.0, 1.0)][t_idx]
+                                   
+                for actual_value, expected_value in zip(actual_result, expected_result):
+                    self.assertAlmostEqual(actual_value, expected_value) 
+                    
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.assertAlmostEqual(self.extcond.shading_reduction_factor_direct_diffuse(base_height, 
+                actual_result = self.extcond.shading_reduction_factor_direct_diffuse(base_height, 
                                                            height, 
                                                            width, 
                                                            tilt,
                                                            orientation, 
-                                                           window_shading_val),
-                        [(0.0, 0.0),(1.0, 0.5905238865770632),(1.0, 0.5905238865770632),
-                         (1.0, 0.5905238865770632),(1.0, 0.5905238865770632),(1.0, 0.5905238865770632),
-                         (1.0, 0.5905238865770632),(1.0, 0.5905238865770632)][t_idx]            
-                     )
+                                                           window_shading_val)
+                expected_result = [(0.0, 0.0),(1.0, 0.5905238865770632),(1.0, 0.5905238865770632),
+                                   (1.0, 0.5905238865770632),(1.0, 0.5905238865770632),(1.0, 0.5905238865770632),
+                                   (1.0, 0.5905238865770632),(1.0, 0.5905238865770632)][t_idx]            
+                     
+                for actual_value, expected_value in zip(actual_result, expected_result):
+                    self.assertAlmostEqual(actual_value, expected_value)                
