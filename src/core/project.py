@@ -886,7 +886,7 @@ class Project:
         #setup smart control for loadshifting
         #TODO - provide initial SH demand for smart control in inputs
         self.__controls["SmartApplianceControl"] = SmartApplianceControl(\
-            proj_dict["Control"]["loadshifting"]["demand_timeseries"],
+            proj_dict["Control"]["loadshifting"]["power_timeseries"],
             proj_dict["Control"]["loadshifting"]["weight_timeseries"],
             proj_dict["Control"]["loadshifting"]["time_series_step"],
             self.__simtime,
