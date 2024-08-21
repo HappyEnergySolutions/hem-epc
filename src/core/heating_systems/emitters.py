@@ -819,7 +819,9 @@ class Emitters:
          that updates the return temperature.
         """
         
-        temp_flow_target, temp_return_target = self.temp_flow_return()  # 6/7th rule
+        # ecodesign controls to determine flow temperature,
+        # and 6/7th rule to calculate the initial return temperature
+        temp_flow_target, temp_return_target = self.temp_flow_return()  
 
         temp_return_target, blended_temp_flow = self.return_temp_from_flow_rate(energy_demand,
                                                                                     temp_flow_target,
@@ -855,8 +857,8 @@ class Emitters:
         """
         update_heat_source_state = False  # heat source state not updated.
         update_temp_emitter_prev = False  # emitter temperature is not updated for next time step.
-        shc = WATER.specific_heat_capacity() / units.J_per_kJ
-        den = WATER.density() * units.litres_per_cubic_metre
+        specific_heat_capacity = WATER.specific_heat_capacity() / units.J_per_kJ
+        density = WATER.density() * units.litres_per_cubic_metre
         
         # The heat source can modulate the flow rate.        
         if self.__variable_flow:
@@ -869,7 +871,7 @@ class Emitters:
                                                                            update_temp_emitter_prev)
             # The flow rate is calculated from energy_released_from_emitters and delta T.
             power_released_from_emitters = energy_released_from_emitters / self.__simtime.timestep()
-            flow_rate_m3s = power_released_from_emitters / (shc * den * self.__temp_diff_emit_dsgn) # m3/s
+            flow_rate_m3s = power_released_from_emitters / (specific_heat_capacity * density * self.__temp_diff_emit_dsgn) # m3/s
             flow_rate = flow_rate_m3s * units.litres_per_cubic_metre # l/s
             
             flow_rate_in_range = True
@@ -895,11 +897,11 @@ class Emitters:
         # Loop when the flow rate is constant (design_flow_rate). The initial return temp is the 6/7th rule.
         # Also, for the case of variable flow rate with flow rate out of the allowed range.
         # In this case the initial return temp is calculated from the temp_diff_emit_dsgn.
-        temp_return_target = self.updating_return_temp(energy_demand,
+        temp_return_target = self.update_return_temp(energy_demand,
                                                        temp_flow_target,
                                                        temp_return_target,
-                                                       shc,
-                                                       den,
+                                                       specific_heat_capacity,
+                                                       density,
                                                        flow_rate_m3s,
                                                        update_heat_source_state,
                                                        update_temp_emitter_prev)
@@ -912,11 +914,11 @@ class Emitters:
         
         if self.__bypass_percentage_recirculated > 0:
             # Loop again but this time using blended temp and initial reduced return temp.
-            temp_return_target = self.updating_return_temp(energy_demand,
+            temp_return_target = self.update_return_temp(energy_demand,
                                                            blended_temp_flow_target,
                                                            temp_return_target,
-                                                           shc,
-                                                           den,
+                                                           specific_heat_capacity,
+                                                           density,
                                                            flow_rate_m3s,
                                                            update_heat_source_state,
                                                            update_temp_emitter_prev)
@@ -932,12 +934,12 @@ class Emitters:
         """
         return (temp_flow_target + bypass_percentage_recirculated*temp_return_target)/(1+bypass_percentage_recirculated)
 
-    def updating_return_temp(self, 
+    def update_return_temp(self, 
                             energy_demand,
                             temp_flow_target,
                             temp_return_target,
-                            shc,
-                            den,
+                            specific_heat_capacity,
+                            density,
                             flow_rate_m3s,
                             update_heat_source_state,
                             update_temp_emitter_prev):
@@ -948,8 +950,8 @@ class Emitters:
         energy_demand -- in kWh
         temp_flow_target -- flow temp in C
         temp_return_target -- initial guess for the return temperature.
-        shc -- water specific heat capacity (kJ/KgC)
-        den -- water density (kg/m3)
+        specific_heat_capacity -- water specific heat capacity (kJ/KgC)
+        density -- water density (kg/m3)
         flow_rate_m3s -- flow rate (m3/s)
         update_heat_source_state --  if False then heat source state not updated.
         update_temp_emitter_prev --  if False then emitter temperature is not updated for next time step.              
@@ -964,7 +966,7 @@ class Emitters:
                 update_temp_emitter_prev
             )
             power_released_from_emitters = energy_released_from_emitters / self.__simtime.timestep()
-            calculated_power = shc * den * flow_rate_m3s * (temp_flow_target - temp_return[0])
+            calculated_power = specific_heat_capacity * density * flow_rate_m3s * (temp_flow_target - temp_return[0])
             return power_released_from_emitters - calculated_power  # Should be zero at the correct temp_return
         
         # Use fsolve to find the return temperature that makes energy_difference zero
