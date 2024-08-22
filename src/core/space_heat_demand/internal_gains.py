@@ -146,11 +146,11 @@ class EventApplianceGains:
     def __process_event(self, eventdict):
         start_idx, power_list_over_timesteps = self.__event_to_schedule(eventdict)
         if self.__max_shift >= 0:
-            start_shift = self.__shift_iterative(start_idx, power_list_over_timesteps)
+            start_shift = self.__shift_iterative(start_idx, power_list_over_timesteps, eventdict)
             return start_idx + start_shift, power_list_over_timesteps
         return start_idx, power_list_over_timesteps
     
-    def __shift_iterative(self, start_idx, power_list_over_timesteps):
+    def __shift_iterative(self, start_idx, power_list_over_timesteps, eventdict):
         """ 
         shifts an event forward in time one timestep at a time,
         until either the total weighted demand on that timestep is below demandlimit
@@ -164,7 +164,7 @@ class EventApplianceGains:
                 t_idx = min(start_idx + i + start_shift, self.__simulation_time.total_steps() - 1)
                 series_idx = floor(t_idx * self.__simulation_time.timestep() / self.__time_series_step)
                 
-                if self.__total_power_supply[t_idx] >= power:
+                if self.__total_power_supply[t_idx] >= eventdict["demand_W"]:
                     #the appliance is already turned on for the entire timestep
                     #cannot put an event here
                     #put arbitrarily high demand at this position so it is not picked
@@ -173,7 +173,6 @@ class EventApplianceGains:
                 otherdemand = self.__smartcontrol.get_demand(t_idx,self.__energy_supply_name)
                 newdemand = power / units.W_per_kW * self.__simulation_time.timestep()#
                 pos_list[start_shift] += (newdemand + otherdemand) * self.__weight_timeseries[series_idx]
-            
             if self.__demand_limit > 0 and pos_list[start_shift] < self.__demand_limit:
                 #good enough, no need to look further
                 return start_shift

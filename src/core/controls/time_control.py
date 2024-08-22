@@ -287,6 +287,7 @@ class SmartApplianceControl:
         self.__simtime = simulation_time
         self.__ts_step_ratio = simulation_time.timestep() / timeseries_step
         self.__non_appliance_demand_24hr = non_appliance_demand_24hr
+        self.__buffer_length = len(list(non_appliance_demand_24hr.values())[0])
         self.__appliances = appliances
         
     def ts_step(self,t_idx):
@@ -301,7 +302,7 @@ class SmartApplianceControl:
         #returns the sum of the anticipated appliance demand,
         #the demand buffer, and the (negative) battery charge
         
-        idx_24hr = t_idx % len(self.__non_appliance_demand_24hr)
+        idx_24hr = t_idx % self.__buffer_length
         if energysupply in self.__batteries:
             return self.get_ts_demand(energysupply, t_idx)\
                 + self.__non_appliance_demand_24hr[energysupply][idx_24hr]\
@@ -318,7 +319,7 @@ class SmartApplianceControl:
         if energysupply in self.__batteries:
             #if we expect there will be charge in the battery when this demand occurs, assume
             #the battery supplies as much of it as possible
-            idx_24hr = t_idx % len(self.__non_appliance_demand_24hr)
+            idx_24hr = t_idx % self.__buffer_length
             max_capacity = self.__energy_supplies[energysupply].get_battery_max_capacity()
             #max_discharge is a linear function however states it requires input as a 0-1 proportion of total,
             #so divide and then multiply by max capacity in case of future changes
@@ -340,7 +341,7 @@ class SmartApplianceControl:
             ]
 
     def update_demand_buffer(self,t_idx):
-        idx_24hr = t_idx % len(self.__non_appliance_demand_24hr)
+        idx_24hr = t_idx % self.__buffer_length
         for name, supply in self.__energy_supplies.items():
             #total up results for this energy supply but exclude demand from appliances
             #(the demand for which we already know accurately in advance
