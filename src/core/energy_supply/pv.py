@@ -5,7 +5,7 @@ This module contains objects that represent photovoltaic systems.
 """
 
 # Standard library imports
-from numpy import math
+import numpy as np
 
 # Local imports
 import sys
@@ -227,9 +227,9 @@ class PhotovoltaicSystem:
             """Empirical efficiency curve fit primarily based on SMA Sunny Boy inverters (largest market share 2018)
             assisted with Sungrow and Huawei inverters (largest market share 2019)."""
             #System of 3 equations to fit efficiency curve for Sunny Boy PV2AC Inverters
-            inverter_dc_ac_efficiency_1 = 97.2 * (1 - (0.18 / (1 + math.e ** (21 * ratio_of_rated_output) ) ) )
-            inverter_dc_ac_efficiency_2 = 0.5 * math.cos( math.pi * ratio_of_rated_output) + 96.9
-            inverter_dc_ac_efficiency_3 = 97.2 * math.tanh(30*ratio_of_rated_output)
+            inverter_dc_ac_efficiency_1 = 97.2 * (1 - (0.18 / (1 + np.e ** (21 * ratio_of_rated_output) ) ) )
+            inverter_dc_ac_efficiency_2 = 0.5 * np.cos( np.pi * ratio_of_rated_output) + 96.9
+            inverter_dc_ac_efficiency_3 = 97.2 * np.tanh(30*ratio_of_rated_output)
             inverter_dc_ac_efficiency = min(inverter_dc_ac_efficiency_1,
                                             inverter_dc_ac_efficiency_2,
                                             inverter_dc_ac_efficiency_3)
