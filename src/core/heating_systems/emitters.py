@@ -68,7 +68,7 @@ class Emitters:
             ecodesign_controller,
             design_flow_temp,
             simulation_time,
-            energy_supply_FC_conn=None,
+            energy_supply_fan_coil_conn=None,
             output_detailed_results=False,
             with_buffer_tank=False, 
             ):
@@ -105,7 +105,7 @@ class Emitters:
         zone -- reference to the Zone object representing the zone in which the
                 emitters are located
         simulation_time -- reference to SimulationTime object
-        energy_supply_FC_conn   -- reference to EnergySupplyConnection object to capture fan energy 
+        energy_supply_fan_coil_conn   -- reference to EnergySupplyConnection object to capture fan energy 
                                    from Fancoil units.
         output_detailed_results -- flag to create detailed emitter output results
         with_buffer_tank -- True/False the emitters loop include a buffer tank (Only for HPs)
@@ -142,7 +142,7 @@ class Emitters:
         self.__external_conditions = ext_cond
         self.__output_detailed_results = output_detailed_results
         self.__with_buffer_tank = with_buffer_tank
-        self.__energy_supply_FC_conn = energy_supply_FC_conn
+        self.__energy_supply_fan_coil_conn = energy_supply_fan_coil_conn
 
         self.__design_flow_temp = design_flow_temp
         self.__ecodesign_control_class = Ecodesign_control_class.from_num(ecodesign_controller['ecodesign_control_class'])
@@ -487,7 +487,7 @@ class Emitters:
         
         return temperature_data, fan_power_data
 
-    def fancoil_output(self, delta_T_fancoil, temperature_data, fan_power_data, power_req_from_FC):
+    def fancoil_output(self, delta_T_fancoil, temperature_data, fan_power_data, power_req_from_fan_coil):
         """
         Calculate the power output (kW) from fan coil manufacturer data.
         For a given delta T, interpolate values for each fan speed column, and
@@ -499,7 +499,7 @@ class Emitters:
         and room air temp.
         temperature_data (array): product data relating to temperature diff from manufacturer.
         fan_power_data (array): product data relating to fan power from manufacturer
-        power_req_from_FC (float): in kW.
+        power_req_from_fan_coil (float): in kW.
         
         Returns:
         Tuple containing the actual power output and fan power.
@@ -529,7 +529,7 @@ class Emitters:
             interpolated_outputs.append(interpolated_output_value)
             
         fancoil_max_output = max(interpolated_outputs)
-        actual_output = min(power_req_from_FC, fancoil_max_output)
+        actual_output = min(power_req_from_fan_coil, fancoil_max_output)
         
         # Interpolate/extrapolate fan power value for the actual output 
         if actual_output <= 0:
@@ -724,17 +724,17 @@ class Emitters:
         if self.__flag_fancoil:
             delta_T_fancoil = temp_emitter_max - temp_rm_prev
             temp_emitter = "n/a"
-            power_req_from_FC = energy_demand / self.__fancoil['n_units'] / timestep
+            power_req_from_fan_coil = energy_demand / self.__fancoil['n_units'] / timestep
             power_req_from_heat_source, fan_power_single_unit = self.fancoil_output(
                 delta_T_fancoil,
                 self.__fancoil['temperature_data'],
                 self.__fancoil['fan_power_data'],
-                power_req_from_FC)
+                power_req_from_fan_coil)
             power_req_from_heat_source = power_req_from_heat_source * self.__fancoil['n_units']
             fan_power = fan_power_single_unit * self.__fancoil['n_units']
             energy_demand = power_req_from_heat_source * timestep
             fan_energy_kWh = fan_power / units.W_per_kW * timestep
-            self.__energy_supply_FC_conn.demand_energy(fan_energy_kWh)
+            self.__energy_supply_fan_coil_conn.demand_energy(fan_energy_kWh)
 
         if energy_demand <= 0:
             # Emitters (radiators and ufh) cooling down or at steady-state with heating off
