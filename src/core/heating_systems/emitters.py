@@ -869,28 +869,33 @@ class Emitters:
                                                                            temp_return_target,
                                                                            update_heat_source_state,
                                                                            update_temp_emitter_prev)
-            # The flow rate is calculated from energy_released_from_emitters and delta T.
-            power_released_from_emitters = energy_released_from_emitters / self.__simtime.timestep()
-            flow_rate_m3s = power_released_from_emitters / (specific_heat_capacity * density * self.__temp_diff_emit_dsgn) # m3/s
-            flow_rate = flow_rate_m3s * units.litres_per_cubic_metre # l/s
-            
-            flow_rate_in_range = True
-            if flow_rate < self.__min_flow_rate:
-                flow_rate = self.__min_flow_rate # l/s
-                flow_rate_in_range = False
-
-            elif flow_rate > self.__max_flow_rate:
-                flow_rate = self.__max_flow_rate # l/s
-                flow_rate_in_range = False
-
-            flow_rate_m3s = flow_rate / units.litres_per_cubic_metre # m3/s
-            if flow_rate_in_range: # The heat source can operate at this flow rate, so no need of loop.          
-                # If there is bypass recirculated water, blended temp is calculated and return temp reduced accordingly.
-                blended_temp_flow_target= self.blended_temp(temp_flow_target,
-                                                            temp_return_target,
-                                                            self.__bypass_percentage_recirculated)
-                temp_return_target = temp_return_target - abs(blended_temp_flow_target-temp_flow_target)
+            if energy_released_from_emitters < 0:
+                temp_return_target = temp_flow_target
+                blended_temp_flow_target = temp_flow_target
                 return temp_return_target, blended_temp_flow_target
+            else:
+                # The flow rate is calculated from energy_released_from_emitters and delta T.
+                power_released_from_emitters = energy_released_from_emitters / self.__simtime.timestep()
+                flow_rate_m3s = power_released_from_emitters / (specific_heat_capacity * density * self.__temp_diff_emit_dsgn) # m3/s
+                flow_rate = flow_rate_m3s * units.litres_per_cubic_metre # l/s
+                
+                flow_rate_in_range = True
+                if flow_rate < self.__min_flow_rate:
+                    flow_rate = self.__min_flow_rate # l/s
+                    flow_rate_in_range = False
+    
+                elif flow_rate > self.__max_flow_rate:
+                    flow_rate = self.__max_flow_rate # l/s
+                    flow_rate_in_range = False
+    
+                flow_rate_m3s = flow_rate / units.litres_per_cubic_metre # m3/s
+                if flow_rate_in_range: # The heat source can operate at this flow rate, so no need of loop.          
+                    # If there is bypass recirculated water, blended temp is calculated and return temp reduced accordingly.
+                    blended_temp_flow_target= self.blended_temp(temp_flow_target,
+                                                                temp_return_target,
+                                                                self.__bypass_percentage_recirculated)
+                    temp_return_target = temp_return_target - abs(blended_temp_flow_target-temp_flow_target)
+                    return temp_return_target, blended_temp_flow_target
         else:
             flow_rate_m3s = self.__design_flow_rate / units.litres_per_cubic_metre
 
@@ -973,6 +978,8 @@ class Emitters:
         initial_guess = temp_return_target
         temp_return_target = fsolve(energy_difference, initial_guess, xtol=1e-2, maxfev=100)[0]  # Adjusted tolerance
         
+        if temp_return_target > temp_flow_target:  # This happens when energy_released_from_emitters < 0
+            temp_return_target = temp_flow_target
         return temp_return_target
 
     def running_time_throughput_factor(
