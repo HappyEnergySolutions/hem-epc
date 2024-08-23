@@ -67,6 +67,7 @@ def run_project(
         detailed_output_heating_cooling=False,
         use_fast_solver=False,
         tariff_data_filename=None,
+        display_progress=False,
         ):
     file_name = os.path.splitext(os.path.basename(inp_filename))[0]
     file_path = os.path.splitext(os.path.abspath(inp_filename))[0]
@@ -127,7 +128,7 @@ def run_project(
     # which will raise warning when called second time
     project_dict_copy = deepcopy(project_dict)
 
-    project = Project(project_dict, heat_balance, detailed_output_heating_cooling, use_fast_solver, tariff_data_filename)
+    project = Project(project_dict, heat_balance, detailed_output_heating_cooling, use_fast_solver, tariff_data_filename, display_progress)
 
     # Calculate static parameters and output
     heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = calc_HTC_HLP(project_dict_copy)
@@ -693,37 +694,54 @@ def write_core_output_file_summary(
         dhw_cop_dict,
         daily_hw_demand_75th_percentile,
         ):
-    # Electricity breakdown
-    elec_generated = 0
-    elec_consumed = 0
-    for end_use, arr in results_end_user['mains elec'].items():
-        if sum(arr)<0:
-            elec_generated+=abs(sum(arr))
+    stats = {}
+    # Energy Supply breakdown for all EnergySupply objects  
+    for key, value in results_end_user.items():  
+        elec_generated = 0
+        elec_consumed = 0
+        for end_use, arr in results_end_user[key].items():
+            if sum(arr)<0:
+                elec_generated+=abs(sum(arr))
+            else:
+                elec_consumed+=sum(arr)
+        
+        grid_to_consumption = sum(energy_import[key])
+        generation_to_grid = abs(sum(energy_export[key]))
+        gen_to_storage = sum(energy_to_storage[key])
+        storage_to_consumption = abs(sum(energy_from_storage[key]))
+        gen_to_diverter = sum(energy_diverted[key])
+        if gen_to_storage > 0.0:
+            storage_eff = storage_to_consumption / ( gen_to_storage + sum(storage_from_grid[key]))
         else:
-            elec_consumed+=sum(arr)
-    
-    gen_to_consumption = sum(energy_generated_consumed['mains elec'])
-    grid_to_consumption = sum(energy_import['mains elec'])
-    generation_to_grid = abs(sum(energy_export['mains elec']))
-    net_import = grid_to_consumption - generation_to_grid
-    gen_to_storage = sum(energy_to_storage['mains elec'])
-    storage_to_consumption = abs(sum(energy_from_storage['mains elec']))
-    storage_from_grid = abs(sum(storage_from_grid['mains elec']))
-    gen_to_diverter = sum(energy_diverted['mains elec'])
-    if gen_to_storage > 0.0:
-        storage_eff = storage_to_consumption / ( gen_to_storage + storage_from_grid )
-    else:
-        storage_eff = 'DIV/0'
+            storage_eff = 'DIV/0'
+            
+        stats[key] = {
+                'elec_generated': elec_generated,
+                'elec_consumed': elec_consumed,
+                'gen_to_consumption': sum(energy_generated_consumed[key]),
+                'grid_to_consumption': grid_to_consumption,
+                'generation_to_grid': generation_to_grid,
+                'net_import': grid_to_consumption - generation_to_grid,
+                'gen_to_storage': gen_to_storage,
+                'storage_to_consumption': storage_to_consumption,
+                'storage_from_grid': abs(sum(storage_from_grid[key])),
+                'gen_to_diverter': gen_to_diverter,
+                'storage_eff': storage_eff
+                }
 
     #get peak electrcitiy consumption, and when it happens
     start_timestep=project_dict['SimulationTime']['start']
     stepping = project_dict['SimulationTime']['step']
+    # Get Energy Supply objects with fuel type 'electricity'
+    electricity_keys = [key for key, value in project_dict['EnergySupply'].items() 
+                        if value['fuel'] == 'electricity']    
     # Calculate net import by adding gross import and export figures. Add
     # because export figures are already negative
     net_import_per_timestep = [
-        energy_import['mains elec'][i] + energy_export['mains elec'][i]
-        for i in range(len(timestep_array))
-        ]
+                sum(energy_import[key][i] + energy_export[key][i] 
+                    for key in electricity_keys)
+                    for i in range(len(timestep_array))
+                ]    
     peak_elec_consumption = max(net_import_per_timestep)
     index_peak_elec_consumption = net_import_per_timestep.index(peak_elec_consumption)
     #must reflect hour or half hour in the year (hour 0 to hour 8759)
@@ -819,31 +837,38 @@ def write_core_output_file_summary(
         writer.writerow(['Space heat demand', 'kWh/m2', space_heat_demand_total/total_floor_area])
         writer.writerow(['Space cool demand', 'kWh/m2', space_cool_demand_total/total_floor_area])
         writer.writerow([])
-        writer.writerow(['Electricity Summary'])
+        writer.writerow(['Energy Supply Summary'])
         writer.writerow(['','kWh','timestep','month','day','hour of day'])
-        writer.writerow(['Peak half-hour consumption',
+        writer.writerow(['Peak half-hour consumption (electricity)',
                          peak_elec_consumption,
                          index_peak_elec_consumption,
                          timestep_to_date[step_peak_elec_consumption]['month'],
                          timestep_to_date[step_peak_elec_consumption]['day'],
                          timestep_to_date[step_peak_elec_consumption]['hour']
                          ])
-        writer.writerow(['','','Total'])
-        writer.writerow(['Consumption','kWh',elec_consumed])
-        writer.writerow(['Generation','kWh',elec_generated])
-        writer.writerow([
-            'Generation to consumption (immediate excl. diverter)',
-            'kWh',
-            gen_to_consumption,
-            ])
-        writer.writerow(['Generation to storage', 'kWh', gen_to_storage])
-        writer.writerow(['Generation to diverter', 'kWh', gen_to_diverter])
-        writer.writerow(['Generation to grid (export)','kWh',generation_to_grid])
-        writer.writerow(['Storage to consumption', 'kWh', storage_to_consumption])
-        writer.writerow(['Grid to storage', 'kWh', storage_from_grid])
-        writer.writerow(['Grid to consumption (import)','kWh',grid_to_consumption])
-        writer.writerow(['Net import','kWh',net_import])
-        writer.writerow(['Storage round-trip efficiency', 'ratio', storage_eff])
+        writer.writerow([])
+        header_row = ['', 'Total' ]
+        for key in stats:
+            header_row.append(key)
+        writer.writerow(header_row)
+        fields = [
+                ('Consumption', 'kWh', 'elec_consumed'),
+                ('Generation', 'kWh', 'elec_generated'),
+                ('Generation to consumption (immediate excl. diverter)', 'kWh', 'gen_to_consumption'),
+                ('Generation to storage', 'kWh', 'gen_to_storage'),
+                ('Generation to diverter', 'kWh', 'gen_to_diverter'),
+                ('Generation to grid (export)', 'kWh', 'generation_to_grid'),
+                ('Storage to consumption', 'kWh', 'storage_to_consumption'),
+                ('Grid to storage', 'kWh', 'storage_from_grid'),
+                ('Grid to consumption (import)', 'kWh', 'grid_to_consumption'),
+                ('Net import', 'kWh', 'net_import'),
+                ('Storage round-trip efficiency', 'ratio', 'storage_eff')
+                ]
+        for field in fields:
+            row = [field[0], field[1]]
+            for key in stats:
+                row.append(stats[key][field[2]])
+            writer.writerow(row)
         writer.writerow([])
         writer.writerow(['Delivered Energy Summary'])
         writer.writerow(delivered_energy_rows_title)
@@ -974,10 +999,10 @@ if __name__ == '__main__':
               'optimised version')
         )
     parser.add_argument(
-        '--display-inp-filename',
+        '--display-progress',
         action='store_true',
         default=False,
-        help=('display inp_filename for the json input file currently running')
+        help=('display progress for the json input file currently running')
         )
     cli_args = parser.parse_args()
 
@@ -995,8 +1020,8 @@ if __name__ == '__main__':
     heat_balance = cli_args.heat_balance
     detailed_output_heating_cooling = cli_args.detailed_output_heating_cooling
     use_fast_solver = not cli_args.no_fast_solver
-    display_inp_filename = cli_args.display_inp_filename
-
+    display_progress = cli_args.display_progress
+    
     if epw_filename is not None:
         external_conditions_dict = weather_data_to_dict(epw_filename)
     elif cibse_weather_filename is not None:
@@ -1008,7 +1033,7 @@ if __name__ == '__main__':
     if cli_args.parallel == 0:
         print('Running '+str(len(inp_filenames))+' cases in series')
         for inpfile in inp_filenames:
-            if cli_args.display_inp_filename:
+            if cli_args.display_progress:
                 print(inpfile)
             run_project(
                 inpfile,
@@ -1023,7 +1048,8 @@ if __name__ == '__main__':
                 heat_balance,
                 detailed_output_heating_cooling,
                 use_fast_solver,
-                tariff_data_filename
+                tariff_data_filename,
+                display_progress
                 )
     else:
         import multiprocessing as mp

@@ -1655,6 +1655,7 @@ def create_infiltration_ventilation(
     #         )
 
     mech_vents_dict = {}
+    space_heating_ductwork_dict = {}
     # Check if Mechanical Ventilation exists
     if infiltration_ventilation_dict.get('MechanicalVentilation') is not None:
         for mech_vents_name, mech_vents_data in infiltration_ventilation_dict['MechanicalVentilation'].items():
@@ -1704,7 +1705,6 @@ def create_infiltration_ventilation(
                 sys.exit("Mechanical ventilation type not recognised")
 
             # TODO not all dwellings have mech vents - update to make mech vents optional
-            space_heating_ductwork_dict = {}
             if mech_vents_data['vent_type'] == "MVHR":
                 if mech_vents_name not in space_heating_ductwork_dict:
                     space_heating_ductwork_dict[mech_vents_name] = []
