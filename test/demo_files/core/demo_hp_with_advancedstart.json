@@ -1,4 +1,5 @@
 {
+    "temp_internal_air_static_calcs": 20.0,
 	"SimulationTime": {
 		"start": 0,
 		"end": 8,
@@ -312,10 +313,14 @@
 		"zone 1 radiators": {
 			"type": "WetDistribution",
 			"thermal_mass": 0.14,
-			"c": 0.08,
-			"n": 1.2,
+			"emitters":[
+				{
+					"c": 0.08,
+					"n": 1.2,
+					"frac_convective": 0.4
+				}
+			],
 			"temp_diff_emit_dsgn": 10.0,
-			"frac_convective": 0.4,
 			"HeatSource": {
 				"name": "hp",
 				"temp_flow_limit_upper": 65.0
@@ -332,10 +337,19 @@
 		"zone 2 radiators": {
 			"type": "WetDistribution",
 			"thermal_mass": 0.14,
-			"c": 0.08,
-			"n": 1.2,
+			"emitters":[
+				{
+					"c": 0.08,
+					"n": 1.2,
+					"frac_convective": 0.4
+				},
+				{
+					"c": 0.1,
+					"n": 1.3,
+					"frac_convective": 0.4
+				}
+			],
 			"temp_diff_emit_dsgn": 10.0,
-			"frac_convective": 0.4,
 			"HeatSource": {
 				"name": "hp",
 				"temp_flow_limit_upper": 65.0
