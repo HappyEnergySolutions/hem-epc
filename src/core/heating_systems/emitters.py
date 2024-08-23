@@ -135,7 +135,15 @@ class Emitters:
                 # For buffer tank calculations
                 self.__min_flow_rate = self.__design_flow_rate
                 self.__max_flow_rate = self.__design_flow_rate
-        self.__bypass_percentage_recirculated = bypass_percentage_recirculated
+        
+        if bypass_percentage_recirculated is None:
+            self.__bypass_percentage_recirculated = 0.0
+        else:
+            if  0 <= bypass_percentage_recirculated <= 1:
+                self.__bypass_percentage_recirculated = bypass_percentage_recirculated
+            else:
+                sys.exit("bypass_percentage_recirculated must be a value between 0 and 1.")
+        
         self.__heat_source = heat_source
         self.__zone = zone
         self.__simtime = simulation_time
