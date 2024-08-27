@@ -450,19 +450,20 @@ class TestEmitters(unittest.TestCase):
                     )
 
         
-    def test_running_time_throughput_factor(self):
-        ''' Test appropriate heat source function and arguments are called to calculate throughput factor''' 
-        #Check for conditionals when energy demand is greater than 0.0
-        msg = self.emitters.running_time_throughput_factor(energy_demand = 0.5,
-                                                           space_heat_running_time_cumulative =  5)
-    
-        self.assertEqual('Heat source throughput function called with 2.5', msg)
-    
-        #Check for conditionals when energy demand is lesser than 0.0 
-        msg = self.emitters.running_time_throughput_factor(energy_demand = -1,
-                                                           space_heat_running_time_cumulative =  5)
-    
-        self.assertEqual('Heat source throughput function called with 0.0', msg)
+    # Currently this function is not used in emitter.py
+    # def test_running_time_throughput_factor(self):
+    #     ''' Test appropriate heat source function and arguments are called to calculate throughput factor''' 
+    #     #Check for conditionals when energy demand is greater than 0.0
+    #     msg = self.emitters.running_time_throughput_factor(energy_demand = 0.5,
+    #                                                        space_heat_running_time_cumulative =  5)
+    #
+    #     self.assertEqual('Heat source throughput function called with 2.5', msg)
+    #
+    #     #Check for conditionals when energy demand is lesser than 0.0 
+    #     msg = self.emitters.running_time_throughput_factor(energy_demand = -1,
+    #                                                        space_heat_running_time_cumulative =  5)
+    #
+    #     self.assertEqual('Heat source throughput function called with 0.0', msg)
 
     def test_energy_output_min(self):
         mockzone = Mock()
