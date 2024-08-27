@@ -1,4 +1,5 @@
 {
+    "temp_internal_air_static_calcs": 20.0,
 	"SimulationTime": {
 		"start": 5088,
 		"end": 5112,
@@ -97,35 +98,14 @@
 				"minimum_charge_rate_one_way_trip": 0.001,
 				"maximum_charge_rate_one_way_trip": 1.5,
 				"maximum_discharge_rate_one_way_trip": 1.25,
-				"battery_location": "inside"
+				"battery_location": "inside",
+				"grid_charging_possible": false
 			},
 			"priority":["ElectricBattery","diverter"],
 			"is_export_capable": true
 		}
 	},
 	"Control": {
-		"hw timer": {
-			"type": "OnOffTimeControl",
-			"start_day": 212,
-			"time_series_step": 1,
-			"schedule": {
-				"main": [
-					{"value": true, "repeat": 7},
-					{"value": true, "repeat": 2},
-					{"value": true, "repeat": 7},
-					{"value": true, "repeat": 7},
-					{"value": true, "repeat": 1}
-					]
-			}
-		},
-		"always off": {
-			"type": "OnOffTimeControl",
-			"start_day": 212,
-			"time_series_step": 1,
-			"schedule": {
-				"main": [{"value": false, "repeat": 24}]
-			}
-		},
 		"space heat main ctrl": {
 			"type": "SetpointTimeControl",
 			"start_day": 212,
@@ -140,6 +120,30 @@
 			"time_series_step": 1,
 			"schedule": {
 				"main": [{"value": 25.0, "repeat": 24}]
+			}
+		},
+		"always_off":{
+			"type": "SetpointTimeControl",
+			"start_day": 212,
+			"time_series_step": 1,
+			"schedule":{
+				"main": [{"value": null, "repeat": 24}]
+			}
+		},
+		"min_temp":{
+			"type": "SetpointTimeControl",
+			"start_day": 212,
+			"time_series_step": 1,
+			"schedule":{
+				"main": [{"value": 52.0, "repeat": 24}]
+			}
+		},
+		"setpoint_temp_max":{
+			"type": "SetpointTimeControl",
+			"start_day": 212,
+			"time_series_step": 1,
+			"schedule":{
+				"main": [{"value": 55.0, "repeat": 24}]
 			}
 		}
 	},
@@ -274,15 +278,15 @@
 			"type": "StorageTank",
 			"volume": 80.0,
 			"daily_losses": 1.68,
-			"min_temp": 52.0,
-			"setpoint_temp": 55.0,
+			"init_temp": 55.0,
 			"ColdWaterSource": "mains water",
 			"HeatSource": {
 				"immersion": {
 					"type": "ImmersionHeater",
 					"power": 3.0,
 					"EnergySupply": "mains elec",
-					"Control": "always off",
+					"Controlmin": "always_off",
+					"Controlmax": "setpoint_temp_max",
 					"heater_position": 0.0,
 					"thermostat_position": 0.0
 				},
@@ -291,7 +295,8 @@
 					"name": "hp",
 					"temp_flow_limit_upper": 65,
 					"EnergySupply": "mains elec",
-					"Control": "hw timer",
+					"Controlmin": "min_temp",
+					"Controlmax": "setpoint_temp_max",
 					"heater_position": 0.5,
 					"thermostat_position": 0.66
 				}
@@ -395,11 +400,17 @@
 	"SpaceHeatSystem": {
 		"main": {
 			"type": "WetDistribution",
+			"wet_emitter_type": "radiator",
 			"thermal_mass": 0.14,
-			"c": 0.08,
-			"n": 1.2,
+			"emitters":[
+				{
+					"wet_emitter_type": "radiator",
+					"c": 0.08,
+					"n": 1.2,
+					"frac_convective": 0.4
+				}
+			],
 			"temp_diff_emit_dsgn": 10.0,
-			"frac_convective": 0.4,
 			"HeatSource": {
 				"name": "hp",
 				"temp_flow_limit_upper": 65.0
@@ -617,7 +628,8 @@
 				{"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
 				{"type": "sidefinright", "depth":0.25, "distance":0.1}
 			],
-			"inverter_peak_power": 2,
+			"inverter_peak_power_dc": 2,
+			"inverter_peak_power_ac": 1.4,
 			"inverter_is_inside": false,
 			"inverter_type": "optimised_inverter"
 		}

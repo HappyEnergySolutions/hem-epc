@@ -212,8 +212,9 @@ def interpolate_exhaust_air_heat_pump_test_data(
             # If we are not on the first iteration of the loop, check that same
             # design flow temps and test letters are present for this air flow
             # rate and the first one
-            assert set(fixed_temps_and_test_letters) \
-                == set(fixed_temps_and_test_letters_this)
+            if set(fixed_temps_and_test_letters) \
+                != set(fixed_temps_and_test_letters_this):
+                print("Warning: Different test points have been provided for different air flow rates")
 
     # Construct test data records interpolated by air flow rate
     air_flow_rates_ordered = sorted(test_data_by_air_flow_rate.keys())
@@ -1038,10 +1039,10 @@ class HeatPumpServiceWater(HeatPumpService):
             self,
             heat_pump,
             service_name,
-            temp_hot_water,
             temp_limit_upper,
             cold_feed,
-            control=None,
+            controlmin=None,
+            controlmax=None,
             boiler_service_water_regular=None,
             ):
         """ Construct a BoilerServiceWater object
@@ -1049,20 +1050,25 @@ class HeatPumpServiceWater(HeatPumpService):
         Arguments:
         heat_pump -- reference to the HeatPump object providing the service
         service_name -- name of the service demanding energy from the heat pump
-        temp_hot_water -- temperature of the hot water to be provided, in deg C
         temp_limit_upper -- upper operating limit for temperature, in deg C
         cold_feed -- reference to ColdWaterSource object
-        control -- reference to a control object which must implement is_on() func
+        controlmin            -- reference to a control object which must select current
+                                the minimum timestep temperature
+        controlmax            -- reference to a control object which must select current
+                                the maximum timestep temperature
         boiler_service_water_regular -- reference to the BoilerServiceWaterRegular
             object that is backing up or supplementing the heat pump service
         """
-        super().__init__(heat_pump, service_name, control)
+        super().__init__(heat_pump, service_name, controlmin)
 
-        self.__temp_hot_water = Celcius2Kelvin(temp_hot_water)
-        # TODO Should temp_return_feed be calculated per timestep?
+        self.__controlmin = controlmin
+        self.__controlmax = controlmax
         self.__temp_limit_upper = Celcius2Kelvin(temp_limit_upper)
         self.__cold_feed = cold_feed
         self.__hybrid_boiler_service = boiler_service_water_regular
+
+    def temp_setpnt(self):
+        return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
     def energy_output_max(self, temp_return):
         """ Calculate the maximum energy output of the HP, accounting for time
@@ -1072,8 +1078,10 @@ class HeatPumpServiceWater(HeatPumpService):
         if not self.is_on():
             return 0.0
 
+        temp_hot_water = Celcius2Kelvin(self.__controlmax.setpnt())
+
         return self._HeatPumpService__hp._HeatPump__energy_output_max(
-            self.__temp_hot_water,
+            temp_hot_water,
             temp_return_K,
             self.__hybrid_boiler_service,
             self.__SERVICE_TYPE,
@@ -1088,11 +1096,13 @@ class HeatPumpServiceWater(HeatPumpService):
         if not service_on:
             energy_demand = 0.0
 
+        temp_hot_water = Celcius2Kelvin(self.__controlmax.setpnt())
+
         return self._HeatPumpService__hp._HeatPump__demand_energy(
             self._HeatPumpService__service_name,
             self.__SERVICE_TYPE,
             energy_demand,
-            self.__temp_hot_water,
+            temp_hot_water,
             temp_return_K,
             self.__temp_limit_upper,
             self.__TIME_CONSTANT_WATER,
@@ -1298,6 +1308,9 @@ class HeatPumpServiceSpaceWarmAir(HeatPumpServiceSpace):
             control,
             volume_heated,
             )
+
+    def energy_output_min(self):
+        return 0.0
 
     def demand_energy(self, energy_demand):
         """ Demand energy (in kWh) from the heat pump
@@ -1624,28 +1637,30 @@ class HeatPump:
     def create_service_hot_water(
             self,
             service_name,
-            temp_hot_water,
             temp_limit_upper,
             cold_feed,
-            control=None,
+            controlmin=None,
+            controlmax=None
             ):
         """ Return a HeatPumpServiceWater object and create an EnergySupplyConnection for it
 
         Arguments:
         service_name -- name of the service demanding energy from the boiler
-        temp_hot_water -- temperature of the hot water to be provided, in deg C
         temp_limit_upper -- upper operating limit for temperature, in deg C
         cold_feed -- reference to ColdWaterSource object
-        control -- reference to a control object which must implement is_on() func
+        controlmin            -- reference to a control object which must select current
+                                the minimum timestep temperature
+        controlmax            -- reference to a control object which must select current
+                                the maximum timestep temperature
         """
         self.__create_service_connection(service_name)
 
         if self.__boiler is not None:
             boiler_service = self.__boiler.create_service_hot_water_regular(
                 service_name,
-                temp_hot_water,
                 cold_feed,
-                control
+                controlmin,
+                controlmax
                 )
         else:
             boiler_service = None
@@ -1653,10 +1668,10 @@ class HeatPump:
         return HeatPumpServiceWater(
             self,
             service_name,
-            temp_hot_water,
             temp_limit_upper,
             cold_feed,
-            control,
+            controlmin,
+            controlmax,
             boiler_service,
             )
 
@@ -2877,7 +2892,8 @@ class HeatPump_HWOnly:
             daily_losses_declared,
             energy_supply_conn,
             simulation_time,
-            control=None,
+            controlmin=None,
+            controlmax=None,
             ):
         """ Construct a HeatPump_HWOnly object
 
@@ -2907,13 +2923,15 @@ class HeatPump_HWOnly:
         daily_losses_declared -- standing heat loss in kWh/day
         energy_supply_conn -- reference to EnergySupplyConnection object
         simulation_time -- reference to SimulationTime object
-        control -- reference to a control object which must implement is_on() func
+        controlmin            -- reference to a control object which must select current
+                                the minimum timestep temperature
+        controlmax            -- reference to a control object which must select current
+                                the maximum timestep temperature
         """
 
         self.__pwr = power_max
         self.__energy_supply_conn = energy_supply_conn
         self.__simulation_time = simulation_time
-        self.__control = control
         self.__tank_volume = tank_volume
         self.__daily_losses = daily_losses
         self.__heat_exchanger_surface_area = heat_exchanger_surface_area
@@ -2922,6 +2940,8 @@ class HeatPump_HWOnly:
         self.__heat_exchanger_surface_area_declared = heat_exchanger_surface_area_declared
         self.__daily_losses_declared = daily_losses_declared
         self.__vol_daily_average = vol_daily_average
+        self.__controlmin = controlmin
+        self.__controlmax = controlmax
 
         def init_efficiency_tapping_profile(
                 cop_dhw,
@@ -2995,12 +3015,15 @@ class HeatPump_HWOnly:
 
         return self.__initial_efficiency * in_use_factor_mismatch
 
+    def temp_setpnt(self):
+        return self.__controlmin.setpnt(), self.__controlmax.setpnt()
+
     def demand_energy(self, energy_demand, temp_return):
         """ Demand energy (in kWh) from the heat pump """
         # Account for time control where present. If no control present, assume
         # system is always active (except for basic thermostatic control, which
         # is implicit in demand calculation).
-        if self.__control is None or self.__control.is_on():
+        if self.__controlmin is None or self.__controlmin.is_on():
             # Energy that heater is able to supply is limited by power rating
             energy_supplied = min(energy_demand, self.__pwr * self.__simulation_time.timestep())
         else:
@@ -3016,7 +3039,7 @@ class HeatPump_HWOnly:
         # Account for time control where present. If no control present, assume
         # system is always active (except for basic thermostatic control, which
         # is implicit in demand calculation).
-        if self.__control is None or self.__control.is_on():
+        if self.__controlmin is None or self.__controlmin.is_on():
             # Energy that heater is able to supply is limited by power rating
             energy_max = self.__pwr * self.__simulation_time.timestep()
         else:

@@ -70,10 +70,10 @@ class HeatBatteryServiceWaterRegular(HeatBatteryService):
                  heat_battery,
                  heat_battery_data,
                  service_name,
-                 temp_hot_water,
                  cold_feed,
                  simulation_time,
-                 control=None,
+                 controlmin=None,
+                 controlmax=None
                 ):
         """ Construct a HeatBatteryServiceWaterRegular object
 
@@ -81,18 +81,24 @@ class HeatBatteryServiceWaterRegular(HeatBatteryService):
         heat_battery       -- reference to the Heat Battery object providing the service
         heat_battery_data  -- regular heat battery heating properties
         service_name       -- name of the service demanding energy from the heat_battery_data
-        temp_hot_water     -- temperature of the hot water to be provided, in deg C
         cold_feed          -- reference to ColdWaterSource object
         simulation_time    -- reference to SimulationTime object
-        control -- reference to a control object which must implement is_on() func
+        controlmin            -- reference to a control object which must select current
+                                the minimum timestep temperature
+        controlmax            -- reference to a control object which must select current
+                                the maximum timestep temperature
         """
-        super().__init__(heat_battery, service_name, control)
+        super().__init__(heat_battery, service_name, controlmin)
         
-        self.__temp_hot_water = temp_hot_water
         self.__cold_feed = cold_feed
         self.__service_name = service_name
         self.__simulation_time = simulation_time
+        self.__controlmin = controlmin
+        self.__controlmax = controlmax
 
+
+    def temp_setpnt(self):
+        return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
     def demand_energy(self, energy_demand, temp_return):
         """ Demand energy (in kWh) from the heat_battery """
@@ -113,7 +119,7 @@ class HeatBatteryServiceWaterRegular(HeatBatteryService):
         if not service_on:
             return 0.0
 
-        return self._heat_battery._HeatBattery__energy_output_max(self.__temp_hot_water)
+        return self._heat_battery._HeatBattery__energy_output_max(self.__controlmax.setpnt())
 
 class HeatBatteryServiceSpace(HeatBatteryService):
     """ An object to represent a space heating service provided by a heat_battery to e.g. radiators.
@@ -184,7 +190,7 @@ class HeatBattery:
                 energy_supply,
                 energy_supply_conn,
                 simulation_time,
-                ext_cond 
+                ext_cond,
                 ):
         
         """Construct a HeatBattery object
@@ -240,74 +246,12 @@ class HeatBattery:
 
         # Charge level x losses
         # each as a proportion of the maximum as specified in inputs
-        self.labs_tests_rated_output: list = [
-            [0.0, 0],
-            [0.08, 0.00],
-            [0.16, 0.03],
-            [0.17, 0.05],
-            [0.19, 0.10],
-            [0.21, 0.15],
-            [0.23, 0.21],
-            [0.25, 0.23],
-            [0.28, 0.26],
-            [0.31, 0.29],
-            [0.34, 0.32],
-            [0.38, 0.36],
-            [0.42, 0.41],
-            [0.47, 0.45],
-            [0.52, 0.51],
-            [0.58, 0.57],
-            [0.64, 0.64],
-            [0.72, 0.71],
-            [0.8, 0.8],
-            [0.89, 0.89],
-            [1.0, 1.0]
-        ]
-
-
-        self.labs_tests_rated_output_enhanced: list = [
-            [0.0, 0.0],
-            [0.101, 0.0],
-            [0.12, 0.18],
-            [0.144, 0.235],
-            [0.175, 0.313],
-            [0.215, 0.391],
-            [0.266, 0.486],
-            [0.328, 0.607],
-            [0.406, 0.728],
-            [0.494, 0.795],
-            [0.587, 0.825],
-            [0.683, 0.875],
-            [0.781, 0.906],
-            [0.891, 0.953],
-            [0.981, 0.992],
-            [1.0, 1.0]
-        ]
+        self.labs_tests_rated_output = heat_battery_dict['labs_tests_rated_output']
+        self.labs_tests_rated_output_enhanced = heat_battery_dict['labs_tests_rated_output_enhanced']
         
         # Charge level x losses
         # each as a proportion of the maximum as specified in inputs
-        self.labs_tests_losses: list = [
-            [0.0, 0],
-            [0.16, 0.13],
-            [0.17, 0.15],
-            [0.19, 0.17],
-            [0.21, 0.18],
-            [0.23, 0.21],
-            [0.25, 0.23],
-            [0.28, 0.26],
-            [0.31, 0.29],
-            [0.34, 0.32],
-            [0.38, 0.36],
-            [0.42, 0.41],
-            [0.47, 0.45],
-            [0.52, 0.51],
-            [0.58, 0.57],
-            [0.64, 0.64],
-            [0.72, 0.71],
-            [0.8, 0.8],
-            [0.89, 0.89],
-            [1.0, 1.0]
-        ]
+        self.labs_tests_losses = heat_battery_dict['labs_tests_losses']
     
     def __create_service_connection(self, service_name):
         #Create an EnergySupplyConnection for the service name given 
@@ -324,18 +268,20 @@ class HeatBattery:
             self,
             heat_battery_data,
             service_name,
-            temp_hot_water,
             cold_feed,
-            control=None,
+            controlmin=None,
+            controlmax=None,
             ):
             """ Return a HeatBatteryServiceWaterRegular object and create an EnergySupplyConnection for it
 
             Arguments:
             service_name     -- name of the service demanding energy from the heat battery
-            temp_hot_water   -- temperature of the hot water to be provided, in deg C
             temp_limit_upper -- upper operating limit for temperature, in deg C
             cold_feed        -- reference to ColdWaterSource object
-            control          -- reference to a control object which must implement is_on() func
+            controlmin       -- reference to a control object which must select current
+                                the minimum timestep temperature
+            controlmax       -- reference to a control object which must select current
+                                the maximum timestep temperature
             """
             
             self.__create_service_connection(service_name)
@@ -343,10 +289,10 @@ class HeatBattery:
                 self,
                 heat_battery_data,
                 service_name,
-                temp_hot_water,
                 cold_feed,
                 self.__simulation_time,
-                control,
+                controlmin,
+                controlmax,
                 )
 
     def create_service_space_heating(

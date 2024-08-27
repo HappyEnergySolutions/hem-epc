@@ -16,3 +16,6 @@ build_directory/
 
 # Ignore calculation results
 /**/*__results/*
+
+# Ignore jupyter notebook checkpoint files
+/**/.ipynb_checkpoints/

@@ -7,12 +7,12 @@ initialises the relevant objects in the core model.
 
 # Standard library imports
 import sys
-from math import ceil, floor
+from math import ceil
 
 # Local imports
 import core.units as units
-from core.simulation_time import SimulationTime
-from core.external_conditions import ExternalConditions
+from core.simulation_time import SimulationTime, create_simulation_time
+from core.external_conditions import ExternalConditions, create_external_conditions, init_orientation
 from core.schedule import expand_schedule, expand_events
 from core.ductwork import Ductwork, DuctType
 from core.controls.time_control import \
@@ -31,15 +31,17 @@ from core.heating_systems.elec_storage_heater import ElecStorageHeater
 from core.heating_systems.boiler import Boiler, BoilerServiceWaterCombi
 from core.heating_systems.heat_battery import HeatBattery
 from core.heating_systems.heat_network import HeatNetwork
-from core.space_heat_demand.zone import Zone
+from core.space_heat_demand.zone import Zone, calc_vent_heat_transfer_coeff
 from core.space_heat_demand.building_element import \
     BuildingElementOpaque, BuildingElementTransparent, BuildingElementGround, \
     BuildingElementAdjacentZTC, BuildingElementAdjacentZTU_Simple, \
-    BuildingElement, HeatFlowDirection
+    BuildingElement, HeatFlowDirection, H_CE, H_RE, \
+    R_SI_HORIZONTAL, R_SI_UPWARDS, R_SI_DOWNWARDS,\
+    PITCH_LIMIT_HORIZ_CEILING, PITCH_LIMIT_HORIZ_FLOOR
 from core.space_heat_demand.ventilation import \
     InfiltrationVentilation, Window, Leaks, \
     MechanicalVentilation, AirTerminalDevices, Vent, CombustionAppliances,\
-    air_change_rate_to_flow_rate
+    air_change_rate_to_flow_rate, create_infiltration_ventilation
 from core.space_heat_demand.thermal_bridge import \
     ThermalBridgeLinear, ThermalBridgePoint
 from core.water_heat_demand.cold_water_source import ColdWaterSource
@@ -50,11 +52,287 @@ import core.heating_systems.wwhrs as wwhrs
 from core.heating_systems.point_of_use import PointOfUse
 from core.units import Kelvin2Celcius, seconds_per_hour
 
+
 # Constants
 # Set heating setpoint to absolute zero to ensure no heating demand
 temp_setpnt_heat_none = Kelvin2Celcius(0.0)
 # Set cooling setpoint to Planck temperature to ensure no cooling demand
 temp_setpnt_cool_none = Kelvin2Celcius(1.4e32)
+
+def progress_bar(t_idx, total_steps):
+    bar_length = 40  # Length of the progress bar in characters
+    percentage = (t_idx + 1) / total_steps * 100
+    filled_length = int(bar_length * percentage // 100)
+    bar = '█' * filled_length + '-' * (bar_length - filled_length)
+    
+    # Display the progress bar and the timesteps completed vs total
+    sys.stdout.write(f'\rProgress: |{bar}| {percentage:.2f}% Complete - Timesteps completed: {t_idx + 1} / {total_steps}')
+    sys.stdout.flush()
+    
+def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime):
+    """ Parse dictionary of control data and return appropriate control object """
+    ctrl_type = data['type']
+    if ctrl_type == 'OnOffTimeControl':
+        sched = expand_schedule(bool, data['schedule'], "main", False)
+        ctrl = OnOffTimeControl(
+            schedule=sched,
+            simulation_time=simtime,
+            start_day=data['start_day'],
+            time_series_step=data['time_series_step']
+        )
+    elif ctrl_type == 'SetpointTimeControl':
+        sched = expand_schedule(float, data['schedule'], "main", True)
+
+        setpoint_min = None
+        setpoint_max = None
+        default_to_max = None
+        advanced_start = 0.0
+        if 'setpoint_min' in data:
+            setpoint_min = data['setpoint_min']
+        if 'setpoint_max' in data:
+            setpoint_max = data['setpoint_max']
+        if 'default_to_max' in data:
+            default_to_max = data['default_to_max']
+        if 'advanced_start' in data:
+            advanced_start = data['advanced_start']
+
+        ctrl = SetpointTimeControl(
+            schedule=sched,
+            simulation_time=simtime,
+            start_day=data['start_day'],
+            time_series_step=data['time_series_step'],
+            setpoint_min=setpoint_min,
+            setpoint_max=setpoint_max,
+            default_to_max=default_to_max,
+            duration_advanced_start=advanced_start,
+        )
+    elif ctrl_type == 'ToUChargeControl':
+        sched = expand_schedule(bool, data['schedule'], "main", False)
+
+        # Simulating manual charge control
+        # Set charge_level to 1.0 (max) for each day of simulation (plus 1)
+        charge_level = [1.0] * ceil((simtime.total_steps() * simtime.timestep()) / 24 + 1)
+        # If charge_level is present in the input file overwrite initial vector
+        # User can specify a vector with all days (plus 1), or as a single float value to be used for each day
+        if 'charge_level' in data:
+            # If the input is a vector, use the vector
+            if isinstance(data['charge_level'], (list, tuple)):
+                charge_level = data['charge_level']
+            # Else, if input is a single value, use that value for each day of simulation
+            else:
+                charge_level = [data['charge_level']] * ceil(
+                    (simtime.total_steps() * simtime.timestep()) / 24 + 1)
+
+        ctrl = ToUChargeControl(
+            schedule=sched,
+            simulation_time=simtime,
+            start_day=data['start_day'],
+            time_series_step=data['time_series_step'],
+            charge_level=charge_level
+        )
+    elif ctrl_type == 'OnOffCostMinimisingTimeControl':
+        sched = expand_schedule(float, data['schedule'], "main", False)
+        ctrl = OnOffCostMinimisingTimeControl(
+            sched,
+            simtime,
+            data['start_day'],
+            data['time_series_step'],
+            data['time_on_daily'],
+        )
+    else:
+        sys.exit(name + ': control type (' + ctrl_type + ') not recognised.')
+        # TODO Exit just the current case instead of whole program entirely?
+    return ctrl
+
+
+def init_resistance_or_uvalue(name, data):
+    """ Return thermal resistance of construction (r_c) based on alternative inputs
+
+    User will either provide r_c directly or provide u_value which needs to be converted
+    """
+    # If r_c has been provided directly, then use it, and print warning if
+    # u_value has been provided in addition
+    if 'r_c' in data.keys():
+        if 'u_value' in data.keys():
+            print( 'Warning: For BuildingElement input object "' \
+                 + name + '" both r_c and u_value have been provided. ' \
+                 + 'The value for r_c will be used.' \
+                 )
+        return data['r_c']
+    # If only u_value has been provided, use it to calculate r_c
+    else:
+        if 'u_value' in data.keys():
+            return BuildingElement.convert_uvalue_to_resistance(data['u_value'], data['pitch'])
+        else:
+            sys.exit( 'Error: For BuildingElement input object "' \
+                    + name + '" neither r_c nor u_value have been provided.' \
+                    )
+
+
+def calc_HTC_HLP(proj_dict: dict):
+    """ Calculate heat transfer coefficient (HTC) and heat loss parameter (HLP)
+    according to the SAP10.2 specification """
+
+    simtime = create_simulation_time(proj_dict["SimulationTime"])
+
+    external_conditions = create_external_conditions(proj_dict["ExternalConditions"], simtime)
+
+    energy_supplies = {}
+    energy_supply_unmet_demand = EnergySupply('unmet_demand', simtime)
+    energy_supplies['_unmet_demand'] = energy_supply_unmet_demand
+    diverters = {}
+    for name, data in proj_dict['EnergySupply'].items():
+        if 'tariff' not in data:
+            data['tariff'] = None
+        if 'threshold_charges' not in data:
+            data['threshold_charges'] = None
+        if 'threshold_prices' not in data:
+            data['threshold_prices'] = None
+        energy_supplies[name] = EnergySupply(
+            data['fuel'],
+            simtime,
+        )
+        # TODO Consider replacing fuel type string with fuel type object
+
+        if 'diverter' in data:
+            diverters[name] = data['diverter']
+
+    controls = {}
+    for name, data in proj_dict['Control'].items():
+        controls[name] = dict_to_ctrl(name, data, simtime)
+
+    ventilation = create_infiltration_ventilation(
+        proj_dict["InfiltrationVentilation"],
+        proj_dict["Zone"],
+        simtime,
+        False,
+        energy_supplies,
+        controls,
+    )
+
+    HTC_dict  = {}
+    HLP_dict  = {}
+    zone_area = {}
+
+    def calc_heatloss(name, data):
+
+        building_element_type = data['type']
+        # Calculate r_c from u_value if only the latter has been provided
+        data['r_c'] = init_resistance_or_uvalue(name, data)
+
+        if data['pitch'] >= PITCH_LIMIT_HORIZ_CEILING \
+                and data['pitch'] <= PITCH_LIMIT_HORIZ_FLOOR:
+            data['r_si'] =  R_SI_HORIZONTAL
+        elif data['pitch'] < PITCH_LIMIT_HORIZ_CEILING:
+            data['r_si'] = R_SI_UPWARDS
+        elif data['pitch'] > PITCH_LIMIT_HORIZ_FLOOR:
+            data['r_si'] = R_SI_DOWNWARDS
+        else:
+            sys.exit('Pitch class not recognised')
+
+        data['r_se'] = 1.0 / (H_CE + H_RE)
+
+        if building_element_type == 'BuildingElementOpaque':
+            U_value = 1.0 / (data['r_c'] + data['r_se'] + data['r_si'])
+            fabric_heat_loss =  data['area'] * U_value
+
+        elif building_element_type == 'BuildingElementTransparent':
+            r_curtains_blinds = 0.04
+            U_value = 1.0 / (data['r_c'] + data['r_se'] + data['r_si'] + r_curtains_blinds)
+            data['area'] = data['height'] * data['width']
+            fabric_heat_loss =  data['area'] * U_value
+
+        elif building_element_type == 'BuildingElementGround':
+            fabric_heat_loss = data['area'] * data['u_value']
+
+        elif building_element_type == 'BuildingElementAdjacentZTC':
+            fabric_heat_loss = 0.0
+
+        elif building_element_type == 'BuildingElementAdjacentZTU_Simple':
+            U_value = 1.0 / (data['r_c'] + data['r_se'] + data['r_si'])
+            fabric_heat_loss = data['area'] * U_value
+        else:
+            sys.exit( name + ': building element type ('
+                    + building_element_type + ') not recognised.' )
+
+        return fabric_heat_loss
+
+    def calc_heat_transfer_coeff(data: dict):
+        # If data is for individual thermal bridges, initialise the relevant
+        # objects and return a list of them. Otherwise, just use the overall
+        # figure given.
+        thermal_bridging = 0.0
+        if isinstance(data, dict):
+            for tb_name, tb_data in data.items():
+                tb_type = tb_data['type']
+                if tb_type == 'ThermalBridgeLinear':
+                    heat_trans_coeff =  tb_data['linear_thermal_transmittance'] * tb_data['length']
+                elif tb_type == 'ThermalBridgePoint':
+                    heat_trans_coeff = tb_data['heat_transfer_coeff']
+                else:
+                    sys.exit( tb_name + ': thermal bridge type ('
+                            + tb_type + ') not recognised.' )
+                    # TODO Exit just the current case instead of whole program entirely?
+                thermal_bridging += heat_trans_coeff
+        else:
+            thermal_bridging = data
+
+        return thermal_bridging
+
+    def calc_HTC(proj_dict_zone: dict):
+
+        total_fabric_heat_loss = 0.0
+        tb_heat_trans_coeff = 0.0
+        total_vent_heat_loss = 0.0
+        total_floor_area = 0.0
+
+        wind_speed = external_conditions.wind_speed_annual()
+        wind_direction = external_conditions.wind_direction_annual()
+        temp_int_air = proj_dict["temp_internal_air_static_calcs"]
+        temp_ext_air = external_conditions.air_temp_annual_daily_average_min()
+
+        air_changes_per_hour = ventilation.calc_air_changes_per_hour(
+            wind_speed=wind_speed,
+            wind_direction=wind_direction,
+            temp_int_air=temp_int_air,
+            temp_ext_air=temp_ext_air,
+            R_w_arg=0,
+            initial_p_z_ref_guess=0,
+            reporting_flag='min',
+        )
+
+        total_vent_heat_loss = calc_vent_heat_transfer_coeff(proj_dict_zone['volume'], air_changes_per_hour)
+
+        #Calculate fabric heat loss and total floor area
+        building_elements_HTC = []
+        for building_element_name, building_element_data in proj_dict_zone["BuildingElement"].items():
+            building_elements_HTC.append(calc_heatloss(building_element_name, building_element_data))
+        total_fabric_heat_loss = sum(building_elements_HTC)
+
+        # Read in thermal bridging data
+        tb_heat_trans_coeff = calc_heat_transfer_coeff(proj_dict_zone["ThermalBridging"])
+
+        return total_fabric_heat_loss, tb_heat_trans_coeff, total_vent_heat_loss
+
+    # Calculate the total fabric heat loss, total heat capacity, total ventilation heat
+    # loss and total heat transfer coeffient for thermal bridges across all zones
+    for z_name, zone in proj_dict["Zone"].items():
+        fabric_heat_loss, thermal_bridges, vent_heat_loss = calc_HTC(zone)
+        # Calculate the heat transfer coefficent (HTC), in W / K
+        # TODO check ventilation losses are correct
+        HTC = fabric_heat_loss + thermal_bridges + vent_heat_loss
+        # Calculate the HLP, in W / m2 K
+        HLP = HTC / zone['area']
+        HTC_dict[z_name]  = HTC
+        HLP_dict[z_name]  = HLP
+        zone_area[z_name] = zone['area']
+
+    total_HTC = sum(HTC_dict.values())
+    total_floor_area = sum(zone_area.values())
+    total_HLP = total_HTC / total_floor_area
+
+    return total_HTC, total_HLP, HTC_dict, HLP_dict
+
 
 class Project:
     """ An object to represent the overall model to be simulated """
@@ -67,6 +345,8 @@ class Project:
             print_heat_balance,
             detailed_output_heating_cooling,
             use_fast_solver,
+            tariff_data_filename,
+            display_progress = False,
             ):
         """ Construct a Project object and the various components of the simulation
 
@@ -79,6 +359,8 @@ class Project:
                                            provided for heating and cooling (where possible)
         use_fast_solver -- flag to indicate whether to use the optimised solver (results
                            may differ slightly due to reordering of floating-point ops)
+        tariff_data_filename -- relative path to tariff data file
+        display_progress -- flag to show progress bar when running the calculation.
 
         Other (self.__) variables:
         simtime            -- SimulationTime object for this Project
@@ -94,49 +376,11 @@ class Project:
         zones              -- dictionary of Zone objects with names as keys
         """
         self.__detailed_output_heating_cooling = detailed_output_heating_cooling
+        self.__display_progress = display_progress
 
-        self.__simtime = SimulationTime(
-            proj_dict['SimulationTime']['start'],
-            proj_dict['SimulationTime']['end'],
-            proj_dict['SimulationTime']['step'],
-            )
+        self.__simtime = create_simulation_time(proj_dict["SimulationTime"])
 
-        # TODO Some inputs are not currently used, so set to None here rather
-        #      than requiring them in input file.
-        # TODO Read timezone from input file. For now, set timezone to 0 (GMT)
-        # Let direct beam conversion input be optional, this will be set if comes from weather file.
-        if proj_dict['ExternalConditions']['direct_beam_conversion_needed']:
-            dir_beam_conversion = proj_dict['ExternalConditions']['direct_beam_conversion_needed']
-        else:
-            dir_beam_conversion = False
-
-        def convert_shading(shading_segments):
-            """ Function to convert orientation from -180 to +180 (anticlockwise) to 0-360 (clockwise) """
-            for element in shading_segments:
-                element["start"] = self.__init_orientation(element["start360"])
-                element["end"] = self.__init_orientation(element["end360"])
-            return shading_segments
-
-        self.__external_conditions = ExternalConditions(
-            self.__simtime,
-            proj_dict['ExternalConditions']['air_temperatures'],
-            proj_dict['ExternalConditions']['wind_speeds'],
-            proj_dict['ExternalConditions']['wind_directions'],
-            proj_dict['ExternalConditions']['diffuse_horizontal_radiation'],
-            proj_dict['ExternalConditions']['direct_beam_radiation'],
-            proj_dict['ExternalConditions']['solar_reflectivity_of_ground'],
-            proj_dict['ExternalConditions']['latitude'],
-            proj_dict['ExternalConditions']['longitude'],
-            0, #proj_dict['ExternalConditions']['timezone'],
-            0, #proj_dict['ExternalConditions']['start_day'],
-            365, #proj_dict['ExternalConditions']['end_day'],
-            1, #proj_dict['ExternalConditions']['time_series_step'],
-            None, #proj_dict['ExternalConditions']['january_first'],
-            None, #proj_dict['ExternalConditions']['daylight_savings'],
-            None, #proj_dict['ExternalConditions']['leap_day_included'],
-            dir_beam_conversion,
-            convert_shading(proj_dict['ExternalConditions']['shading_segments']),
-            )
+        self.__external_conditions = create_external_conditions(proj_dict["ExternalConditions"], self.__simtime)
 
         if 'flat' in proj_dict['General']['build_type']:
             storey_of_dwelling = proj_dict['General']['storey_of_dwelling']
@@ -158,6 +402,12 @@ class Project:
         self.__energy_supplies['_unmet_demand'] = energy_supply_unmet_demand
         diverters = {}
         for name, data in proj_dict['EnergySupply'].items():
+            if 'tariff' not in data:
+                data['tariff'] = None
+            if 'threshold_charges' not in data:
+                data['threshold_charges'] = None
+            if 'threshold_prices' not in data:
+                data['threshold_prices'] = None
             if 'ElectricBattery' in data:
                 electric_battery = ElectricBattery(
                     data['ElectricBattery']['capacity'],
@@ -167,6 +417,7 @@ class Project:
                     data['ElectricBattery']['maximum_charge_rate_one_way_trip'],
                     data['ElectricBattery']['maximum_discharge_rate_one_way_trip'],
                     data['ElectricBattery']['battery_location'],
+                    data['ElectricBattery']['grid_charging_possible'],
                     self.__simtime,
                     self.__external_conditions
                 )
@@ -175,6 +426,10 @@ class Project:
             self.__energy_supplies[name] = EnergySupply(
                 data['fuel'],
                 self.__simtime,
+                tariff_data_filename,
+                data['tariff'],
+                data['threshold_charges'],
+                data['threshold_prices'],
                 electric_battery,
                 data.get('priority'),
                 data['is_export_capable']
@@ -184,83 +439,9 @@ class Project:
             if 'diverter' in data:
                 diverters[name] = data['diverter']
 
-        def dict_to_ctrl(name, data):
-            """ Parse dictionary of control data and return appropriate control object """
-            ctrl_type = data['type']
-            if ctrl_type == 'OnOffTimeControl':
-                sched = expand_schedule(bool, data['schedule'], "main", False)
-                ctrl = OnOffTimeControl(
-                    schedule=sched,
-                    simulation_time=self.__simtime,
-                    start_day=data['start_day'],
-                    time_series_step=data['time_series_step']
-                )
-            elif ctrl_type == 'SetpointTimeControl':
-                sched = expand_schedule(float, data['schedule'], "main", True)
-
-                setpoint_min = None
-                setpoint_max = None
-                default_to_max = None
-                advanced_start = 0.0
-                if 'setpoint_min' in data:
-                    setpoint_min = data['setpoint_min']
-                if 'setpoint_max' in data:
-                    setpoint_max = data['setpoint_max']
-                if 'default_to_max' in data:
-                    default_to_max = data['default_to_max']
-                if 'advanced_start' in data:
-                    advanced_start = data['advanced_start']
-
-                ctrl = SetpointTimeControl(
-                    schedule=sched,
-                    simulation_time=self.__simtime,
-                    start_day=data['start_day'],
-                    time_series_step=data['time_series_step'],
-                    setpoint_min=setpoint_min,
-                    setpoint_max=setpoint_max,
-                    default_to_max=default_to_max,
-                    duration_advanced_start=advanced_start,
-                )
-            elif ctrl_type == 'ToUChargeControl':
-                sched = expand_schedule(bool, data['schedule'], "main", False)
-
-                # Simulating manual charge control
-                # Set charge_level to 1.0 (max) for each day of simulation (plus 1)
-                charge_level = [1.0] * ceil((self.__simtime.total_steps() * self.__simtime.timestep())/24 + 1)
-                # If charge_level is present in the input file overwrite initial vector
-                # User can specify a vector with all days (plus 1), or as a single float value to be used for each day
-                if 'charge_level' in data:
-                    # If the input is a vector, use the vector
-                    if isinstance(data['charge_level'], (list, tuple)):
-                        charge_level=data['charge_level']
-                    # Else, if input is a single value, use that value for each day of simulation
-                    else:
-                        charge_level = [data['charge_level']] * ceil((self.__simtime.total_steps() * self.__simtime.timestep())/24 + 1)
-
-                ctrl = ToUChargeControl(
-                    schedule=sched,
-                    simulation_time=self.__simtime,
-                    start_day=data['start_day'],
-                    time_series_step=data['time_series_step'],
-                    charge_level=charge_level
-                )
-            elif ctrl_type == 'OnOffCostMinimisingTimeControl':
-                sched = expand_schedule(float, data['schedule'], "main", False)
-                ctrl = OnOffCostMinimisingTimeControl(
-                    sched,
-                    self.__simtime,
-                    data['start_day'],
-                    data['time_series_step'],
-                    data['time_on_daily'],
-                    )
-            else:
-                sys.exit(name + ': control type (' + ctrl_type + ') not recognised.')
-                # TODO Exit just the current case instead of whole program entirely?
-            return ctrl
-
         self.__controls = {}
         for name, data in proj_dict['Control'].items():
-            self.__controls[name] = dict_to_ctrl(name, data)
+            self.__controls[name] = dict_to_ctrl(name, data, self.__simtime)
 
         def dict_to_wwhrs(name, data):
             """ Parse dictionary of WWHRS source data and return approprate WWHRS source object """
@@ -365,11 +546,11 @@ class Project:
             building_element_type = data['type']
 
             # Calculate r_c from u_value if only the latter has been provided
-            data['r_c'] = self.__init_resistance_or_uvalue(name, data)
+            data['r_c'] = init_resistance_or_uvalue(name, data)
 
             if building_element_type == 'BuildingElementOpaque':
 
-                if data['pitch'] < BuildingElement._BuildingElement__PITCH_LIMIT_HORIZ_CEILING:
+                if data['pitch'] < PITCH_LIMIT_HORIZ_CEILING:
                     is_unheated_pitched_roof = data['is_unheated_pitched_roof']
                 else:
                     is_unheated_pitched_roof = False
@@ -382,7 +563,7 @@ class Project:
                     data['r_c'],
                     data['k_m'],
                     data['mass_distribution_class'],
-                    self.__init_orientation(data['orientation360']),
+                    init_orientation(data['orientation360']),
                     data['base_height'],
                     data['height'],
                     data['width'],
@@ -392,14 +573,16 @@ class Project:
                 building_element = BuildingElementTransparent(
                     data['pitch'],
                     data['r_c'],
-                    self.__init_orientation(data['orientation360']),
+                    init_orientation(data['orientation360']),
                     data['g_value'],
                     data['frame_area_fraction'],
                     data['base_height'],
                     data['height'],
                     data['width'],
                     data['shading'],
+                    data['treatment'] if 'treatment' in data.keys() else None,
                     self.__external_conditions,
+                    self.__simtime
                     )
             elif building_element_type == 'BuildingElementGround':
                 if data['floor_type'] == 'Slab_no_edge_insulation':
@@ -520,215 +703,22 @@ class Project:
                 # TODO Exit just the current case instead of whole program entirely?
             return building_element
 
-        windows_dict = {}
-        for zone in proj_dict['Zone'].values():
-            for building_element_name, building_element in zone['BuildingElement'].items():
-                if building_element['type'] == 'BuildingElementTransparent':
-                    #Check control for window open exists
-                    if building_element.get('Control_WindowOpenable') is None:
-                        on_off_ctrl_obj = None
-                    else:
-                        on_off_ctrl_obj = self.__controls[building_element['Control_WindowOpenable']]
-                    windows_dict[building_element_name] = Window(
-                        self.__external_conditions,
-                        building_element['free_area_height'],
-                        building_element['mid_height'],
-                        building_element['max_window_open_area'],
-                        building_element['window_part_list'],
-                        building_element['orientation360'],
-                        building_element['pitch'],
-                        proj_dict['InfiltrationVentilation']['altitude'],
-                        on_off_ctrl_obj,
-                    )
-
-        f_cross = proj_dict['InfiltrationVentilation']['cross_vent_factor']
-        shield_class = proj_dict['InfiltrationVentilation']['shield_class']
-        terrain_class = proj_dict['InfiltrationVentilation']['terrain_class']
-        altitude = proj_dict['InfiltrationVentilation']['altitude']
         if proj_dict['InfiltrationVentilation'].get('Control_WindowAdjust') is not None:
             self.__control_WindowAdjust = self.__controls[proj_dict['InfiltrationVentilation']['Control_WindowAdjust']]
         else:
             self.__control_WindowAdjust = None
-        
-        vents_dict = {}
-        for vent_name, vent_data in proj_dict['InfiltrationVentilation']['Vents'].items():
-            vents_dict[vent_name] = Vent(
-                self.__external_conditions,
-                vent_data['mid_height_air_flow_path'],
-                vent_data['area_cm2'],
-                vent_data['pressure_difference_ref'],
-                vent_data['orientation360'],
-                vent_data['pitch'],
-                proj_dict['InfiltrationVentilation']['altitude'],
-            )
 
-        pitches = []
-        areas = []
-        for zone in proj_dict['Zone'].values():
-                for building_element_name, building_element in zone['BuildingElement'].items():
-                    if building_element['type'] == 'BuildingElementOpaque':
-                        if BuildingElement.pitch_class(building_element['pitch']) == \
-                            HeatFlowDirection.UPWARDS:
-                            pitches.append(building_element['pitch'])
-                            areas.append(building_element['area'])
-        #Work out the average pitch, weighted by area.
-        area_tot = sum(areas)
-        if len(pitches) > 0:
-            weighting = [x/area_tot for x in areas]
-            weighted_pitches = list(map(lambda x,y: x * y, weighting, pitches))
-            average_pitch = sum(weighted_pitches)
-        else:
-            #This case doesn't matter as if the area of roof = 0, the leakage coefficient = 0 anyway.
-            average_pitch = 0
-
-        surface_area_facades_list = []
-        surface_area_roof_list = []
-        for zone in proj_dict['Zone'].values():
-            for building_element_name, building_element in zone['BuildingElement'].items():
-                #If wall
-                if BuildingElement.pitch_class(building_element['pitch']) == \
-                    HeatFlowDirection.HORIZONTAL:
-                    if building_element['type'] == 'BuildingElementOpaque':
-                        surface_area_facades_list.append(building_element['area'])
-                    elif building_element['type'] == 'BuildingElementTransparent':
-                        area = building_element['height'] * building_element['width']
-                        surface_area_facades_list.append(area)
-                #If roof:
-                if BuildingElement.pitch_class(building_element['pitch']) == \
-                    HeatFlowDirection.UPWARDS:
-                    if building_element['type'] == 'BuildingElementOpaque':
-                        surface_area_roof_list.append(building_element['area'])
-                    elif building_element['type'] == 'BuildingElementTransparent':
-                        area = building_element['height'] * building_element['width']
-                        surface_area_roof_list.append(area)
-
-        surface_area_facades = sum(surface_area_facades_list)
-        surface_area_roof = sum(surface_area_roof_list)
-
-        leaks_dict = proj_dict['InfiltrationVentilation']['Leaks']
-        leaks_dict['area_facades'] = surface_area_facades
-        leaks_dict['area_roof'] = surface_area_roof
-        leaks_dict['altitude'] = proj_dict['InfiltrationVentilation']['altitude']
-
-        # Empty dictionary for air terminal devices until passive ducts work
-        atds_dict = {}
-        # if proj_dict['InfiltrationVentilation'].get('AirTerminalDevices') is not None:
-        #     for atd_name, atds_data in proj_dict['InfiltrationVentilation']['AirTerminalDevices'].items():
-        #         atds_dict[atd_name] = AirTerminalDevices(
-        #         atds_data['area_cm2'],
-        #         atds_data['pressure_difference_ref'],
-        #         )
-
-        self.__mech_vents_dict = {}
-        self.__space_heating_ductwork_dict = {}
-        self.__space_heating_ductwork_dict = None
-        # Check if Mechanical Ventilation exists
-        if proj_dict['InfiltrationVentilation'].get('MechanicalVentilation') is not None:
-            for mech_vents_name, mech_vents_data in proj_dict['InfiltrationVentilation']['MechanicalVentilation'].items():
-                # Assign the appropriate control object
-                if mech_vents_data.get('Control') is not None:
-                    ctrl_intermittent_MEV = self.__controls[mech_vents_data['Control']]
-                else:
-                    ctrl_intermittent_MEV = None
-    
-                energy_supply = self.__energy_supplies[mech_vents_data['EnergySupply']]
-                # TODO Need to handle error if EnergySupply name is invalid.
-                energy_supply_conn = energy_supply.connection(mech_vents_name)
-
-                if mech_vents_data['vent_type'] == 'MVHR':
-                    self.__mech_vents_dict[mech_vents_name] = MechanicalVentilation(
-                        self.__external_conditions,
-                        mech_vents_data['sup_air_flw_ctrl'],
-                        mech_vents_data['sup_air_temp_ctrl'],
-                        0, #mech_vents_data['design_zone_cooling_covered_by_mech_vent'],
-                        0, #mech_vents_data['design_zone_heating_covered_by_mech_vent'],
-                        mech_vents_data['vent_type'],
-                        mech_vents_data['SFP'],
-                        mech_vents_data['design_outdoor_air_flow_rate'],
-                        self.__simtime,
-                        energy_supply_conn,
-                        total_volume,
-                        proj_dict['InfiltrationVentilation']['altitude'],
-                        ctrl_intermittent_MEV = ctrl_intermittent_MEV,
-                        mvhr_eff = mech_vents_data['mvhr_eff'],
-                    )
-                elif mech_vents_data['vent_type'] in ("Intermittent MEV", "Centralised continuous MEV", "Decentralised continuous MEV"):
-                    self.__mech_vents_dict[mech_vents_name] = MechanicalVentilation(
-                        self.__external_conditions,
-                        mech_vents_data['sup_air_flw_ctrl'],
-                        mech_vents_data['sup_air_temp_ctrl'],
-                        0, #mech_vents_data['design_zone_cooling_covered_by_mech_vent'],
-                        0, #mech_vents_data['design_zone_heating_covered_by_mech_vent'],
-                        mech_vents_data['vent_type'],
-                        mech_vents_data['SFP'],
-                        mech_vents_data['design_outdoor_air_flow_rate'],
-                        self.__simtime,
-                        energy_supply_conn,
-                        total_volume,
-                        proj_dict['InfiltrationVentilation']['altitude'],
-                        ctrl_intermittent_MEV,
-                    )
-                else:
-                    sys.exit("Mechanical ventilation type not recognised")
-
-                # TODO not all dwellings have mech vents - update to make mech vents optional
-                if mech_vents_data['vent_type'] == "MVHR":
-                    self.__space_heating_ductwork_dict = {}
-                    if mech_vents_name not in self.__space_heating_ductwork_dict:
-                        self.__space_heating_ductwork_dict[mech_vents_name] = []
-                    for ductwork_data in mech_vents_data["ductwork"]:
-                        if ductwork_data['cross_section_shape'] == 'circular':
-                            duct_perimeter = None
-                            internal_diameter = ductwork_data['internal_diameter_mm'] / units.mm_per_m
-                            external_diameter = ductwork_data['external_diameter_mm'] / units.mm_per_m
-                        elif ductwork_data['cross_section_shape'] == 'rectangular':
-                            duct_perimeter = ductwork_data['duct_perimeter_mm'] / units.mm_per_m
-                            internal_diameter = None
-                            external_diameter = None
-                        else:
-                            sys.exit("Duct shape not valid")
-
-                        ductwork = Ductwork(
-                            ductwork_data['cross_section_shape'],
-                            duct_perimeter,
-                            internal_diameter,
-                            external_diameter,
-                            ductwork_data['length'],
-                            ductwork_data['insulation_thermal_conductivity'],
-                            ductwork_data['insulation_thickness_mm'] / units.mm_per_m,
-                            ductwork_data['reflective'],
-                            ductwork_data['duct_type'],
-                            mech_vents_data['mvhr_location'],
-                            mech_vents_data['mvhr_eff'],
-                            )
-                        self.__space_heating_ductwork_dict[mech_vents_name].append(ductwork)
-
-        combustion_appliances_dict = {}
-        for combustion_appliances_name, combustion_appliances_data in proj_dict['InfiltrationVentilation']['CombustionAppliances'].items():
-            combustion_appliances_dict[combustion_appliances_name] = CombustionAppliances(
-                combustion_appliances_data['supply_situation'],
-                combustion_appliances_data['exhaust_situation'],
-                combustion_appliances_data['fuel_type'],
-                combustion_appliances_data['appliance_type'],
-            )
-        self.__ventilation = InfiltrationVentilation(
-            self.__external_conditions,
+        self.__ventilation = create_infiltration_ventilation(
+            proj_dict["InfiltrationVentilation"],
+            proj_dict["Zone"],
             self.__simtime,
-            f_cross,
-            shield_class,
-            terrain_class,
-            average_pitch,
-            windows_dict,
-            vents_dict,
-            leaks_dict,
-            combustion_appliances_dict,
-            atds_dict,
-            self.__mech_vents_dict,
             self.__detailed_output_heating_cooling,
-            altitude,
-            total_volume,
-            )
-        
+            self.__energy_supplies,
+            self.__controls,
+        )
+        self.__mech_vents = self.__ventilation.mech_vents()
+        self.__space_heating_ductworks = self.__ventilation.space_heating_ductworks()
+
         if 'required_vent' in proj_dict['Control']:
             req_vent_dict = proj_dict['Control']['required_vent']
             self.__sched_req_vent = expand_schedule(float, req_vent_dict['schedule'], "main", True)
@@ -775,22 +765,40 @@ class Project:
             # Record which heating and cooling system this zone is heated/cooled by (if applicable)
             if 'SpaceHeatSystem' in data:
                 # Check that no heating system has been assigned to more than one zone
-                # TODO Adapt this check to work for multiple systems per zone
-                if data['SpaceHeatSystem'] in self.__heat_system_name_for_zone.values():
-                    sys.exit('Invalid input: SpaceHeatSystem (' + data['SpaceHeatSystem'] 
-                           + ') has been assigned to more than one Zone')
+                # Each zone has a list of heating systems associated with it. This
+                # compares the list for the zone currently being processed with the
+                # lists for zones that have already been processed.
+                if not isinstance(data['SpaceHeatSystem'], list):
+                    data['SpaceHeatSystem'] = [data['SpaceHeatSystem']]
+                if len(data['SpaceHeatSystem']) != len(set(data['SpaceHeatSystem'])):
+                    sys.exit('Invalid input: duplicate entry in SpaceHeatSystem list for Zone "'
+                            + str(name) + '"')
+                for zone_h_name in self.__heat_system_name_for_zone.values():
+                    h_overassigned = set(data['SpaceHeatSystem']).intersection(zone_h_name)
+                    if h_overassigned:
+                        sys.exit('Invalid input: SpaceHeatSystem (' + str(h_overassigned)
+                                + ') has been assigned to more than one Zone')
                 self.__heat_system_name_for_zone[name] = data['SpaceHeatSystem']
             else:
-                self.__heat_system_name_for_zone[name] = None
+                self.__heat_system_name_for_zone[name] = [None]
             if 'SpaceCoolSystem' in data:
                 # Check that no cooling system has been assigned to more than one zone
-                # TODO Adapt this check to work for multiple systems per zone
-                if data['SpaceCoolSystem'] in self.__cool_system_name_for_zone.values():
-                    sys.exit('Invalid input: SpaceCoolSystem (' + data['SpaceCoolSystem'] 
-                           + ') has been assigned to more than one Zone')
+                # Each zone has a list of cooling systems associated with it. This
+                # compares the list for the zone currently being processed with the
+                # lists for zones that have already been processed.
+                if not isinstance(data['SpaceCoolSystem'], list):
+                    data['SpaceCoolSystem'] = [data['SpaceCoolSystem']]
+                if len(data['SpaceCoolSystem']) != len(set(data['SpaceCoolSystem'])):
+                    sys.exit('Invalid input: duplicate entry in SpaceCoolSystem list for Zone "'
+                            + str(name) + '"')
+                for zone_c_name in self.__cool_system_name_for_zone.values():
+                    c_overassigned = set(data['SpaceCoolSystem']).intersection(zone_c_name)
+                    if c_overassigned:
+                        sys.exit('Invalid input: SpaceCoolSystem (' + str(c_overassigned)
+                                + ') has been assigned to more than one Zone')
                 self.__cool_system_name_for_zone[name] = data['SpaceCoolSystem']
             else:
-                self.__cool_system_name_for_zone[name] = None
+                self.__cool_system_name_for_zone[name] = [None]
 
             # Read in building elements and add to list
             building_elements = []
@@ -802,6 +810,10 @@ class Project:
             # Read in thermal bridging data
             thermal_bridging = dict_to_thermal_bridging(data['ThermalBridging'])
 
+            # Default setpoint basis to 'operative' if not provided in input
+            if not 'temp_setpnt_basis' in data:
+                data['temp_setpnt_basis'] = "operative"
+
             return Zone(
                 data['area'],
                 data['volume'],
@@ -810,6 +822,7 @@ class Project:
                 self.__ventilation,
                 self.__external_conditions.air_temp(),
                 data['temp_setpnt_init'],
+                data['temp_setpnt_basis'],
                 self.__control_WindowAdjust,
                 print_heat_balance = print_heat_balance,
                 use_fast_solver = use_fast_solver,
@@ -817,7 +830,8 @@ class Project:
 
         self.__zones = {}
         self.__energy_supply_conn_unmet_demand_zone = {}
-        for name, data in proj_dict['Zone'].items():
+        
+        for name, data in proj_dict['Zone'].items():    
             self.__zones[name] = dict_to_zone(name, data)
             self.__energy_supply_conn_unmet_demand_zone[name] \
                 = self.__energy_supplies['_unmet_demand'].connection(name)
@@ -877,8 +891,8 @@ class Project:
             if heat_source_type == 'HeatPump':
                 if SourceType.is_exhaust_air(data['source_type']):
                     # Check that ventilation system exists and  is compatible with exhaust air HP
-                    if self.__mech_vents_dict is not None:
-                        for mech_vent in self.__mech_vents_dict.values():
+                    if self.__mech_vents is not None:
+                        for mech_vent in self.__mech_vents:
                             if mech_vent.vent_type == 'Intermittent MEV' or mech_vent.vent_type == 'Decentralised continuous MEV':
                                 sys.exit('Exhaust air heat pump does not work with Intermittent MEV or Decentralised continuous MEV.')
                             else:
@@ -994,7 +1008,7 @@ class Project:
                     energy_supply,
                     energy_supply_conn,
                     self.__simtime,
-                    self.__external_conditions,
+                    self.__external_conditions,                                       
                     )
                 self.__timestep_end_calcs.append(heat_source)
             else:
@@ -1016,19 +1030,19 @@ class Project:
                 name,
                 data,
                 cold_water_source,
-                temp_setpoint,
                 volume,
                 daily_losses,
                 heat_exchanger_surface_area=None,
                 ):
             """ Parse dictionary of heat source data and return approprate heat source object """
-            if 'Control' in data.keys():
-                ctrl = self.__controls[data['Control']]
-                # TODO Need to handle error if Control name is invalid.
-            else:
-                ctrl = None
-
             heat_source_type = data['type']
+            if heat_source_type == 'SolarThermalSystem':
+                ctrlmax = self.__controls[data['Controlmax']]
+            else:
+                ctrlmin = self.__controls[data['Controlmin']]
+                ctrlmax = self.__controls[data['Controlmax']]
+                # TODO Need to handle error if Control name is invalid.
+            
             if heat_source_type == 'ImmersionHeater':
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
@@ -1039,7 +1053,8 @@ class Project:
                     data['power'],
                     energy_supply_conn,
                     self.__simtime,
-                    ctrl,
+                    ctrlmin,
+                    ctrlmax
                     )
             elif heat_source_type == 'SolarThermalSystem':
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
@@ -1060,11 +1075,12 @@ class Project:
                     data['power_pump_control'],
                     energy_supply_conn,
                     data['tilt'],
-                    self.__init_orientation(data['orientation360']),
+                    init_orientation(data['orientation360']),
                     data['solar_loop_piping_hlc'],
                     self.__external_conditions,
                     self.__simtime,
                     self,
+                    ctrlmax,
                     )
                 
             elif heat_source_type == 'HeatSourceWet':
@@ -1074,32 +1090,32 @@ class Project:
                 if isinstance(heat_source_wet, HeatPump):
                     heat_source = heat_source_wet.create_service_hot_water(
                         energy_supply_conn_name,
-                        temp_setpoint,
                         data['temp_flow_limit_upper'],
                         cold_water_source,
-                        ctrl,
+                        ctrlmin,
+                        ctrlmax
                         )
                 elif isinstance(heat_source_wet, Boiler):
                     heat_source = heat_source_wet.create_service_hot_water_regular(
                         energy_supply_conn_name,
-                        temp_setpoint,
                         cold_water_source,
-                        ctrl,
+                        ctrlmin,
+                        ctrlmax
                         )
                 elif isinstance(heat_source_wet, HeatNetwork):
                     # Add heat network hot water service for feeding hot water cylinder
                     heat_source = heat_source_wet.create_service_hot_water_storage(
                         energy_supply_conn_name,
-                        temp_setpoint,
-                        ctrl,
+                        ctrlmin,
+                        ctrlmax
                         )
                 elif isinstance(heat_source_wet, HeatBattery):
                     heat_source = heat_source_wet.create_service_hot_water_regular(
                         data,
                         energy_supply_conn_name,
-                        temp_setpoint,
                         cold_water_source,
-                        ctrl,
+                        ctrlmin,
+                        ctrlmax
                         )
                 else:
                     sys.exit(name + ': HeatSource type not recognised')
@@ -1123,7 +1139,8 @@ class Project:
                     data['daily_losses_declared'],
                     energy_supply_conn,
                     self.__simtime,
-                    ctrl,
+                    ctrlmin,
+                    ctrlmax
                     )
             else:
                 sys.exit(name + ': heat source type (' + heat_source_type + ') not recognised.')
@@ -1139,14 +1156,16 @@ class Project:
 
             hw_source_type = data['type']
             if hw_source_type == 'StorageTank':
-                cold_water_source = self.__cold_water_sources[data['ColdWaterSource']]
-                # TODO Need to handle error if ColdWaterSource name is invalid.
-                # TODO assuming here there is only one WWHRS
-                if self.__wwhrs is not None:
-                    for wwhrs_name in self.__wwhrs:
-                        if isinstance(self.__wwhrs[wwhrs_name], wwhrs.WWHRS_InstantaneousSystemC) \
-                        or isinstance(self.__wwhrs[wwhrs_name], wwhrs.WWHRS_InstantaneousSystemA):
-                            cold_water_source = self.__wwhrs[wwhrs_name]
+                # Try to get the cold water source from the available sources
+                cold_water_source = (
+                    self.__cold_water_sources.get(data['ColdWaterSource']) or
+                    self.__pre_heated_water_sources.get(data['ColdWaterSource']) or
+                    self.__wwhrs.get(data['ColdWaterSource'])
+                )
+            
+                # Check if a valid cold water source was found
+                if cold_water_source is None:
+                    sys.exit("Invalid cold water source for Storage Tank.")
 
                 if 'primary_pipework' in data:
                     primary_pipework_lst = data['primary_pipework']
@@ -1171,54 +1190,57 @@ class Project:
                     else:
                         heat_exchanger_surface_area = None
 
-                    heat_source, conn_name = dict_to_heat_source(
-                        heat_source_name,
-                        heat_source_data,
-                        cold_water_source,
-                        data['setpoint_temp'],
-                        data['volume'],
-                        data['daily_losses'],
-                        heat_exchanger_surface_area,
-                        )
-                    heat_source_dict[heat_source] = heat_source_data['heater_position'], \
-                                                    heat_source_data['thermostat_position']
-                    energy_supply_conn_names.append(conn_name)
-                    heat_source_names_dict[heat_source_name] = heat_source
+                heat_source_dict= {}
+                heat_source_names_dict = {}
+                # With pre-heated tanks we allow now tanks not to have a heat source as the 'cold' feed
+                # coudl be a pre-heated source or wwhr that might be enough
+                if 'HeatSource' in data:
+                    for heat_source_name, heat_source_data in data['HeatSource'].items():
 
-                if 'Control_hold_at_setpnt' in data:
-                    ctrl_hold_at_setpnt = self.__controls[data['Control_hold_at_setpnt']]
-                else:
-                    ctrl_hold_at_setpnt = None
+                        heat_source, conn_name = dict_to_heat_source(
+                            heat_source_name,
+                            heat_source_data,
+                            cold_water_source,
+                            data['volume'],
+                            data['daily_losses'],
+                            heat_exchanger_surface_area,
+                            )
+                        heat_source_dict[heat_source] = heat_source_data['heater_position'], \
+                                                        heat_source_data['thermostat_position']
+                        energy_supply_conn_names.append(conn_name)
+                        heat_source_names_dict[heat_source_name] = heat_source
 
                 hw_source = StorageTank(
                     data['volume'],
                     data['daily_losses'],
-                    data['min_temp'],
-                    data['setpoint_temp'],
+                    data['init_temp'],
                     cold_water_source,
                     self.__simtime,
                     heat_source_dict,
                     self,
                     self.__external_conditions,
+                    self.__detailed_output_heating_cooling,
                     24,
                     primary_pipework_lst,
                     energy_supply_unmet_demand.connection(name),
-                    ctrl_hold_at_setpnt
-                    )
+                )
                 energy_supply_conn_names.append(name)
 
-                for heat_source_name, heat_source_data in data['HeatSource'].items():
-                    energy_supply_name = heat_source_data['EnergySupply']
-                    if energy_supply_name in diverters \
-                    and diverters[energy_supply_name]['StorageTank'] == name \
-                    and diverters[energy_supply_name]['HeatSource'] == heat_source_name:
-                        energy_supply = self.__energy_supplies[heat_source_data['EnergySupply']]
-                        pv_diverter = PVDiverter(
-                            hw_source,
-                            heat_source_names_dict[heat_source_name],
-                            )
-                        energy_supply.connect_diverter(pv_diverter)
-                        self.__diverters.append(pv_diverter)
+                # With pre-heated tanks we allow now tanks not to have a heat source as the 'cold' feed
+                # coudl be a pre-heated source or wwhr that might be enough
+                if 'HeatSource' in data:
+                    for heat_source_name, heat_source_data in data['HeatSource'].items():
+                        energy_supply_name = heat_source_data['EnergySupply']
+                        if energy_supply_name in diverters \
+                        and diverters[energy_supply_name]['StorageTank'] == name \
+                        and diverters[energy_supply_name]['HeatSource'] == heat_source_name:
+                            energy_supply = self.__energy_supplies[heat_source_data['EnergySupply']]
+                            pv_diverter = PVDiverter(
+                                hw_source,
+                                heat_source_names_dict[heat_source_name],
+                                )
+                            energy_supply.connect_diverter(pv_diverter)
+                            self.__diverters.append(pv_diverter)
 
             elif hw_source_type == 'CombiBoiler':
                 energy_supply_conn_name = data['HeatSourceWet'] + '_water_heating'
@@ -1262,8 +1284,19 @@ class Project:
                 # TODO Exit just the current case instead of whole program entirely?
             return hw_source, energy_supply_conn_names
 
-        self.__hot_water_sources = {}
+        # Connection for pre-heated and hot water sources
         self.__energy_supply_conn_names_for_hot_water_source = {}
+        # Processing Pre-heated sources.
+        if 'PreHeatedWaterSource' in proj_dict:
+            self.__pre_heated_water_sources = {}
+            for name, data in proj_dict['PreHeatedWaterSource'].items():
+                self.__pre_heated_water_sources[name], \
+                    self.__energy_supply_conn_names_for_hot_water_source[name] \
+                        = dict_to_hot_water_source(name, data)
+        else:
+            self.__pre_heated_water_sources = None
+                
+        self.__hot_water_sources = {}
         for name, data in proj_dict['HotWaterSource'].items():
             self.__hot_water_sources[name], \
                 self.__energy_supply_conn_names_for_hot_water_source[name] \
@@ -1332,6 +1365,9 @@ class Project:
                     self.__simtime,
                     ctrl,
                     charge_control,
+                    data['labs_tests_400_no_fan'],
+                    data['labs_tests_400_fan'],
+                    data['temp_charge_cut_delta']
                 )
             elif space_heater_type == 'WetDistribution':
                 energy_supply_conn_name = data['HeatSource']['name'] + '_space_heating: ' + name
@@ -1374,22 +1410,30 @@ class Project:
                 else:
                     sys.exit(name + ': HeatSource type not recognised')
                     # TODO Exit just the current case instead of whole program entirely?
+                
+                energy_supply_FC = data.get('EnergySupply')
+                if energy_supply_FC is not None:
+                    energy_supply = self.__energy_supplies[energy_supply_FC]
+                    energy_supply_FC_conn_name = 'FC_fan ' + name
+                    energy_supply_FC_conn = energy_supply.connection(energy_supply_FC_conn_name)
+                else:
+                    energy_supply_FC_conn = None
 
                 space_heater = Emitters(
-                    data['thermal_mass'],
-                    data['c'],
-                    data['n'],
+                    data.get('thermal_mass'),  # if thermal mass does not exit in json file return None.
+                    data['emitters'],
                     data['temp_diff_emit_dsgn'],
-                    data['frac_convective'],
                     heat_source_service,
                     self.__zones[data['Zone']],
                     self.__external_conditions,
                     data['ecodesign_controller'],
                     data['design_flow_temp'],
                     self.__simtime,
+                    energy_supply_FC_conn,
                     self.__detailed_output_heating_cooling,
-                    with_buffer_tank
+                    with_buffer_tank,
                     )
+                
             elif space_heater_type == 'WarmAir':
                 energy_supply_conn_name = data['HeatSource']['name'] + '_space_heating: ' + name
                 heat_source = self.__heat_sources_wet[data['HeatSource']['name']]
@@ -1422,14 +1466,18 @@ class Project:
         if 'SpaceHeatSystem' in proj_dict:
             for name, data in proj_dict['SpaceHeatSystem'].items():
                 # Only initialise systems that are actually used
-                # TODO Adapt check to work with multiple systems per zone
-                if name not in self.__heat_system_name_for_zone.values():
-                    # TODO Add warning message here. Not adding now because it may break web interface
-                    pass
-                else:
+                h_found = False
+                for zone_h_names in self.__heat_system_name_for_zone.values():
+                    if name in zone_h_names:
+                        h_found = True
+                        break
+                if h_found:
                     self.__space_heat_systems[name], \
                         self.__energy_supply_conn_name_for_space_heat_system[name] \
                         = dict_to_space_heat_system(name, data)
+                else:
+                    print('Warning: SpaceHeatSystem "' + str(name)
+                         + '" has been defined but is not assigned to any Zone')
 
         def dict_to_space_cool_system(name, data):
             if 'Control' in data.keys():
@@ -1465,13 +1513,18 @@ class Project:
         if 'SpaceCoolSystem' in proj_dict:
             for name, data in proj_dict['SpaceCoolSystem'].items():
                 # Only initialise systems that are actually used
-                if name not in self.__cool_system_name_for_zone.values():
-                    # TODO Add warning message here. Not adding now because it may break web interface
-                    pass
-                else:
+                c_found = False
+                for zone_c_names in self.__cool_system_name_for_zone.values():
+                    if name in zone_c_names:
+                        c_found = True
+                        break
+                if c_found:
                     self.__space_cool_systems[name], \
                         self.__energy_supply_conn_name_for_space_cool_system[name] \
                         = dict_to_space_cool_system(name, data)
+                else:
+                    print('Warning: SpaceCoolSystem "' + str(name)
+                         + '" has been defined but is not assigned to any Zone')
 
         def dict_to_on_site_generation(name, data):
             """ Parse dictionary of on site generation data and
@@ -1487,7 +1540,7 @@ class Project:
                     data['peak_power'],
                     data['ventilation_strategy'],
                     data['pitch'],
-                    self.__init_orientation(data['orientation360']),
+                    init_orientation(data['orientation360']),
                     data['base_height'], 
                     data['height'],
                     data['width'],
@@ -1495,7 +1548,8 @@ class Project:
                     energy_supply_conn,
                     self.__simtime,
                     data["shading"],
-                    data['inverter_peak_power'],
+                    data['inverter_peak_power_dc'],
+                    data['inverter_peak_power_ac'],
                     data['inverter_is_inside'],
                     data['inverter_type'],
                     )
@@ -1511,73 +1565,17 @@ class Project:
             for name, data in proj_dict['OnSiteGeneration'].items():
                 self.__on_site_generation[name] = dict_to_on_site_generation(name, data)
 
-    def __init_resistance_or_uvalue(self, name, data):
-        """ Return thermal resistance of construction (r_c) based on alternative inputs
-
-        User will either provide r_c directly or provide u_value which needs to be converted
-        """
-        # If r_c has been provided directly, then use it, and print warning if
-        # u_value has been provided in addition
-        if 'r_c' in data.keys():
-            if 'u_value' in data.keys():
-                print( 'Warning: For BuildingElement input object "' \
-                     + name + '" both r_c and u_value have been provided. ' \
-                     + 'The value for r_c will be used.' \
-                     )
-            return data['r_c']
-        # If only u_value has been provided, use it to calculate r_c
-        else:
-            if 'u_value' in data.keys():
-                return BuildingElement.convert_uvalue_to_resistance(data['u_value'], data['pitch'])
-            else:
-                sys.exit( 'Error: For BuildingElement input object "' \
-                        + name + '" neither r_c nor u_value have been provided.' \
-                        )
-
-    def __init_orientation(self, orientation360):
-        """ Convert orientation from 0-360 (clockwise) to -180 to +180 (anticlockwise) """
-        return 180 - orientation360
-
     def total_floor_area(self):
         return self.__total_floor_area
 
     def __total_volume_heated_by_system(self, heat_system_name):
-        # TODO Adapt if condition to work with multiple systems per zone
         return sum(
             zone.volume()
             for z_name, zone in self.__zones.items()
-            if self.__heat_system_name_for_zone[z_name] == heat_system_name
+            if heat_system_name in self.__heat_system_name_for_zone[z_name]
             )
-
-    def calc_HTC_HLP(self):
-        """ Calculate heat transfer coefficient (HTC) and heat loss parameter (HLP)
-        according to the SAP10.2 specification """
-
-        HTC_dict = {}
-        HLP_dict = {}
-
-        # Calculate the total fabric heat loss, total heat capacity, total ventilation heat
-        # loss and total heat transfer coeffient for thermal bridges across all zones
-        for z_name, zone in self.__zones.items():
-            fabric_heat_loss = zone.total_fabric_heat_loss()
-            thermal_bridges = zone.total_thermal_bridges()
-            vent_heat_loss = zone.total_vent_heat_loss()
-
-            # Calculate the heat transfer coefficent (HTC), in W / K
-            # TODO check ventilation losses are correct
-            HTC = fabric_heat_loss + thermal_bridges + vent_heat_loss
-
-            # Calculate the HLP, in W / m2 K
-            HLP = HTC / zone.area()
-
-            HTC_dict[z_name] = HTC
-            HLP_dict[z_name] = HLP
-
-        total_HTC = sum(HTC_dict.values())
-        total_HLP = total_HTC / self.__total_floor_area
-        
-        return total_HTC, total_HLP, HTC_dict, HLP_dict
-
+    
+    
     def calc_HCP(self):
         """ Calculate the total heat capacity normalised for floor area """
         # TODO party walls and solid doors should be exluded according to SAP spec - if party walls are
@@ -1596,13 +1594,17 @@ class Project:
         return HCP
 
     def calc_HLFF(self):
-        "Calculate the heat loss form factor, defined as exposed area / floor area"
+        """Calculate the heat loss form factor, defined as exposed area / floor area"""
 
         total_heat_loss_area = 0
         for z_name, zone in self.__zones.items():
             total_heat_loss_area += zone.total_heat_loss_area()
         HLFF = total_heat_loss_area / self.__total_floor_area
         return HLFF
+
+    def external_conditions(self):
+        """Return the external conditions object"""
+        return self.__external_conditions
 
     def temp_internal_air(self):
         # Initialise internal air temperature and total area of all zones
@@ -1614,6 +1616,10 @@ class Project:
 
         internal_air_temperature /= self.__total_volume # average internal temperature
         return internal_air_temperature
+
+    def temp_external_air(self):
+        """Return the external air temperature"""
+        return self.__external_conditions.air_temp()
 
     def __pipework_losses_and_internal_gains_from_hw(
             self,
@@ -1718,11 +1724,11 @@ class Project:
 
     def __calc_internal_gains_ductwork(self):
         """ Calculate the losses/gains in the MVHR ductwork """
-        if self.__space_heating_ductwork_dict is None:
+        if self.__space_heating_ductworks is None:
             return 0.0
 
         internal_gains_ductwork_watts = 0.0
-        for mvhr_ductwork in self.__space_heating_ductwork_dict.values():
+        for mvhr_ductwork in self.__space_heating_ductworks:
             # assume MVHR unit is running 100% of the time
             for duct in mvhr_ductwork:
                 if duct.get_duct_type() in (DuctType.INTAKE, DuctType.EXHAUST):
@@ -1753,28 +1759,27 @@ class Project:
 
         # Add gains from ventilation fans (also calculates elec demand from fans)
         # TODO Remove the branch on the type of ventilation (find a better way)
-        if self.__mech_vents_dict is not None:
-            for mech_vent in self.__mech_vents_dict.values():
+        if self.__mech_vents is not None:
+            for mech_vent in self.__mech_vents:
                 gains_internal_zone += mech_vent.fans(zone.volume(), self.__total_volume)
                 gains_internal_zone += internal_gains_ductwork_per_m3 * zone.volume()
         return gains_internal_zone
 
     def __get_heat_cool_systems_for_zone(self, z_name):
         """ Look up relevant heating and cooling systems for the specified zone """
-        # TODO For now, the existing single system inputs are each added to a
-        #      list. This will eventually need to handle a list being specified
-        #      in the inputs.
-        h_name_list = [self.__heat_system_name_for_zone[z_name]]
-        c_name_list = [self.__cool_system_name_for_zone[z_name]]
-
         temp_setpnt_heat_system, temp_setpnt_cool_system, \
             frac_convective_heat_system, frac_convective_cool_system \
-            = self.__get_setpoints_and_convective_fractions(h_name_list, c_name_list)
+            = self.__get_setpoints_and_convective_fractions(
+                self.__heat_system_name_for_zone[z_name],
+                self.__cool_system_name_for_zone[z_name],
+                )
 
         # Sort heating and cooling systems by setpoint (highest first for
         # heating, lowest first for cooling)
-        # TODO In the event of two systems having the same setpoint, make
-        #      sure the one listed first by the user takes priority
+        # Note: In the event of two systems having the same setpoint, the one
+        #       listed first by the user takes priority. According to the Python
+        #       documentation, "sorts are guaranteed to be stable", so this is
+        #       the standard behaviour anyway.
         h_name_list_sorted \
             = sorted(temp_setpnt_heat_system, key=lambda x: temp_setpnt_heat_system[x], reverse=True)
         c_name_list_sorted \
@@ -1822,7 +1827,7 @@ class Project:
             = sum(hc_output_radiative.values()) * units.W_per_kW / delta_t_h
         return gains_heat_cool_convective, gains_heat_cool_radiative
     
-    def __calc_air_changes_per_hour(self, temp_int_air, R_w_arg, intial_p_z_ref_guess, reporting_flag):
+    def __calc_air_changes_per_hour(self, wind_speed, wind_direction, temp_int_air, temp_ext_air, R_w_arg, initial_p_z_ref_guess, reporting_flag):
         """Calculate the incoming air changes per hour
            intial_p_z_ref_guess is used for calculation in first timestep.
            Later timesteps use the previous timesteps p_z_ref of max and min ACH ,respective to calc.
@@ -1833,26 +1838,69 @@ class Project:
         """
         if self.__initial_loop:
             self.__internal_pressure_window[reporting_flag] = self.__ventilation.calculate_internal_reference_pressure(
-                                                           intial_p_z_ref_guess,
+                                                           initial_p_z_ref_guess,
+                                                           wind_speed,
+                                                           wind_direction,
                                                            temp_int_air,
+                                                           temp_ext_air,
                                                            R_w_arg,
                                                            )
         else:
             self.__internal_pressure_window[reporting_flag] = self.__ventilation.calculate_internal_reference_pressure(
                                                            self.__internal_pressure_window[reporting_flag],
+                                                           wind_speed,
+                                                           wind_direction,
                                                            temp_int_air,
+                                                           temp_ext_air,
                                                            R_w_arg,
-                                                           )    
-            
+                                                           )
+
         incoming_air_flow = self.__ventilation.incoming_air_flow(
                                                     self.__internal_pressure_window[reporting_flag],
+                                                    wind_speed,
+                                                    wind_direction,
                                                     temp_int_air,
+                                                    temp_ext_air,
                                                     R_w_arg,
                                                     reporting_flag,
                                                     report_effective_flow_rate = True,
                                                     )
         air_changes_per_hour = incoming_air_flow / self.__total_volume
         return air_changes_per_hour
+
+    def __heat_cool_system_output_min(
+            self,
+            h_name_list_sorted_zone,
+            c_name_list_sorted_zone,
+            frac_convective_heat_zone_system,
+            frac_convective_cool_zone_system,
+            z_name,
+            ):
+        """ Get minimum output for each heating/cooling system in the specified zone """
+        h_output_min = {
+            h_name:self.__space_heat_systems[h_name].energy_output_min()
+            for h_name in h_name_list_sorted_zone[z_name]
+            if h_name is not None
+            }
+        c_output_min = {
+            c_name:self.__space_cool_systems[c_name].energy_output_min()
+            for c_name in c_name_list_sorted_zone[z_name]
+            if c_name is not None
+            }
+        hc_output_min = {**h_output_min, **c_output_min, None: 0.0}
+        frac_convective_system = {
+            **frac_convective_heat_zone_system[z_name],
+            **frac_convective_cool_zone_system[z_name],
+            }
+        hc_output_convective = {
+            hc_name:hc_output_min[hc_name] * frac_convective_system[hc_name]
+            for hc_name in h_name_list_sorted_zone[z_name] + c_name_list_sorted_zone[z_name]
+            }
+        hc_output_radiative = {
+            hc_name:hc_output_min[hc_name] - hc_output_convective[hc_name]
+            for hc_name in h_name_list_sorted_zone[z_name] + c_name_list_sorted_zone[z_name]
+            }
+        return hc_output_convective, hc_output_radiative, hc_output_min
 
     def __calc_space_heating(self, delta_t_h: float, gains_internal_dhw: float):
         """ Calculate space heating demand, heating system output and temperatures
@@ -1861,8 +1909,11 @@ class Project:
         delta_t_h -- calculation timestep, in hours
         gains_internal_dhw -- internal gains from hot water system for this timestep, in W
         """
-        temp_ext_air = self.__external_conditions.air_temp()
+        wind_speed = self.__external_conditions.wind_speed()
+        wind_direction = self.__external_conditions.wind_direction()
         temp_int_air = self.temp_internal_air()
+        temp_ext_air = self.__external_conditions.air_temp()
+
         # Calculate timestep in seconds
         delta_t = delta_t_h * units.seconds_per_hour
 
@@ -1873,17 +1924,23 @@ class Project:
 
         # Windows shut
         ach_windows_shut = self.__calc_air_changes_per_hour(
+            wind_speed,
+            wind_direction,
             temp_int_air,
+            temp_ext_air,
             R_w_arg = 0,
-            intial_p_z_ref_guess = 0,
+            initial_p_z_ref_guess = 0,
             reporting_flag = 'min',
             )
 
         #Windows fully open
         ach_windows_open = self.__calc_air_changes_per_hour(
+            wind_speed,
+            wind_direction,
             temp_int_air,
+            temp_ext_air,
             R_w_arg = 1,
-            intial_p_z_ref_guess = 0,
+            initial_p_z_ref_guess = 0,
             reporting_flag = 'max',
             )
 
@@ -1914,14 +1971,12 @@ class Project:
         operative_temp = {}
         space_heat_demand_zone = {}
         space_cool_demand_zone = {}
-        space_heat_demand_system = {}
-        space_cool_demand_system = {}
         space_heat_provided_system = {}
         space_cool_provided_system = {}
         heat_balance_dict = {}
 
         #Average supply temperature 
-        avg_air_supply_temp = self.__ventilation.temp_supply()
+        avg_air_supply_temp = self.__external_conditions.air_temp()
 
         for z_name, zone in self.__zones.items():
             # Calculate internal and solar gains
@@ -2018,15 +2073,15 @@ class Project:
             # Check for name clash between heating and cooling systems
             if set(h_name_list_sorted_zone[z_name]).intersection(c_name_list_sorted_zone[z_name]):
                 sys.exit('All heating and cooling systems must have unique names')
-            # TODO Populate the lists below with minimum output of each heating and cooling system
-            hc_output_convective = {
-                hc_name: 0.0
-                for hc_name in h_name_list_sorted_zone[z_name] + c_name_list_sorted_zone[z_name]
-                }
-            hc_output_radiative = {
-                hc_name: 0.0
-                for hc_name in h_name_list_sorted_zone[z_name] + c_name_list_sorted_zone[z_name]
-                }
+            # Initialise system outputs to minimum output for each heating and cooling system
+            hc_output_convective, hc_output_radiative, hc_output_min \
+                = self.__heat_cool_system_output_min(
+                    h_name_list_sorted_zone,
+                    c_name_list_sorted_zone,
+                    frac_convective_heat_zone_system,
+                    frac_convective_cool_zone_system,
+                    z_name,
+                    )
 
             space_heat_demand_zone_system \
                 = {h_name: 0.0 for h_name in h_name_list_sorted_zone[z_name]}
@@ -2053,8 +2108,6 @@ class Project:
                 # output from systems (either output already calculated for
                 # higher-priority systems, or min output of current or
                 # lower-priority systems).
-                # TODO This doesn't yet handle minimum output from current or
-                #      lower-priority systems
                 gains_heat_cool_convective, gains_heat_cool_radiative \
                     = self.__gains_heat_cool(delta_t_h, hc_output_convective, hc_output_radiative)
                 if gains_heat_cool_convective == 0.0 and gains_heat_cool_radiative == 0.0:
@@ -2079,6 +2132,17 @@ class Project:
                             gains_heat_cool_radiative = gains_heat_cool_radiative,
                             ach_cooling = ach_cooling,
                             )
+                    # Space heating/cooling demand calculated above already assumes
+                    # minimum output from all systems, so we need to add this on
+                    # for the current system. If minimum output is enough to meet
+                    # demand, then demand calculated above will be zero. This is
+                    # okay because calling the demand_energy function for the
+                    # heating/cooling system later with an input of zero will still
+                    # result in the minimum output being provided.
+                    if space_heat_demand_zone_system[h_name] > 0.0:
+                        space_heat_demand_zone_system[h_name] += hc_output_min[h_name]
+                    elif space_cool_demand_zone_system[c_name] < 0.0:
+                        space_cool_demand_zone_system[c_name] += hc_output_min[c_name]
 
                 # If any heating systems potentially require overventilation,
                 # calculate running time and throughput factor for current service
@@ -2091,6 +2155,9 @@ class Project:
                 #      none of these have been implemented yet. Calculations
                 #      using throughput factor have been removed to simplify
                 #      ventilation calculations
+                # TODO Note that the commented-out code below has not been
+                #      updated to account for minimum output in the case of
+                #      multiple heating/cooling systems.
                 '''
                 if h_name in self.__heat_system_names_requiring_overvent:
                     time_running_space, throughput_factor_zone \
@@ -2280,23 +2347,18 @@ class Project:
             operative_temp[z_name] = zone.temp_operative()
 
             for h_name in h_name_list_sorted_zone[z_name]:
-                if h_name not in space_heat_demand_system.keys():
-                    space_heat_demand_system[h_name] = 0.0
+                if h_name not in space_heat_provided_system.keys():
                     space_heat_provided_system[h_name] = 0.0
-                space_heat_demand_system[h_name] += space_heat_demand_zone_system[h_name]
                 space_heat_provided_system[h_name] += space_heat_provided_zone_system[h_name]
             for c_name in c_name_list_sorted_zone[z_name]:
-                if c_name not in space_cool_demand_system.keys():
-                    space_cool_demand_system[c_name] = 0.0
+                if c_name not in space_cool_provided_system.keys():
                     space_cool_provided_system[c_name] = 0.0
-                space_cool_demand_system[c_name] += space_cool_demand_zone_system[c_name]
                 space_cool_provided_system[c_name] += space_cool_provided_zone_system[c_name]
 
         return \
             gains_internal_zone, gains_solar_zone, \
             operative_temp, internal_air_temp, \
             space_heat_demand_zone, space_cool_demand_zone, \
-            space_heat_demand_system, space_cool_demand_system, \
             space_heat_provided_system, space_cool_provided_system, \
             internal_gains_ductwork, heat_balance_dict
 
@@ -2442,8 +2504,6 @@ class Project:
         internal_air_temp_dict = {}
         space_heat_demand_dict = {}
         space_cool_demand_dict = {}
-        space_heat_demand_system_dict = {}
-        space_cool_demand_system_dict = {}
         space_heat_provided_dict = {}
         space_cool_provided_dict = {}
         zone_list = []
@@ -2462,6 +2522,7 @@ class Project:
         heat_source_wet_results_annual_dict = {}
         emitters_output_dict = {}
         vent_output_list = []
+        hot_water_source_results_dict = {}
 
         for z_name in self.__zones.keys():
             gains_internal_dict[z_name] = []
@@ -2474,13 +2535,13 @@ class Project:
             for hb_name in heat_balance_all_dict.keys():
                 heat_balance_all_dict[hb_name][z_name] = {}
 
-        for z_name, h_name in self.__heat_system_name_for_zone.items():
-            space_heat_demand_system_dict[h_name] = []
-            space_heat_provided_dict[h_name] = []
+        for z_name, z_h_names in self.__heat_system_name_for_zone.items():
+            for h_name in z_h_names:
+                space_heat_provided_dict[h_name] = []
 
-        for z_name, c_name in self.__cool_system_name_for_zone.items():
-            space_cool_demand_system_dict[c_name] = []
-            space_cool_provided_dict[c_name] = []
+        for z_name, z_c_names in self.__cool_system_name_for_zone.items():
+            for c_name in z_c_names:
+                space_cool_provided_dict[c_name] = []
 
         hot_water_demand_dict['demand'] = []
         hot_water_energy_demand_dict['energy_demand'] = []
@@ -2505,6 +2566,13 @@ class Project:
                 hw_energy_demand, usage_events, vol_hot_water_equiv_elec_shower \
                 = self.__dhw_demand.hot_water_demand(t_idx, temp_hot_water)
 
+            # Running heat sources of pre-heated tanks and updating thermal losses, etc. 
+            if self.__pre_heated_water_sources is not None:
+                for name, storage_tank in self.__pre_heated_water_sources.items():
+                    hw_energy_output, unmet_energy, temp_final_drawoff, temp_average_drawoff, \
+                        volume_water_remove_from_tank \
+                        = storage_tank.demand_hot_water(None)
+            
             # TODO Remove hard-coding of hot water source name
             # TODO Reporting of the hot water energy output assumes that there
             #      is only one water heating system. If the model changes in
@@ -2575,7 +2643,6 @@ class Project:
             gains_internal_zone, gains_solar_zone, \
                 operative_temp, internal_air_temp, \
                 space_heat_demand_zone, space_cool_demand_zone, \
-                space_heat_demand_system, space_cool_demand_system, \
                 space_heat_provided, space_cool_provided, \
                 ductwork_gains, heat_balance_dict \
                 = self.__calc_space_heating(delta_t_h, gains_internal_dhw)
@@ -2602,12 +2669,6 @@ class Project:
 
             for z_name, demand in space_cool_demand_zone.items():
                 space_cool_demand_dict[z_name].append(demand)
-
-            for h_name, demand in space_heat_demand_system.items():
-                space_heat_demand_system_dict[h_name].append(demand)
-
-            for c_name, demand in space_cool_demand_system.items():
-                space_cool_demand_system_dict[c_name].append(demand)
 
             for h_name, output in space_heat_provided.items():
                 space_heat_provided_dict[h_name].append(output)
@@ -2637,10 +2698,16 @@ class Project:
 
             for _, supply in self.__energy_supplies.items():
                 supply.calc_energy_import_export_betafactor()
+                supply.calc_energy_import_from_grid_to_battery()  
 
             for diverter in self.__diverters:
                 diverter.timestep_end()
-
+                
+            if self.__display_progress:
+                progress_bar(t_idx, self.__simtime.total_steps())
+                if t_idx + 1 == self.__simtime.total_steps():
+                    print("\n")
+          
         zone_dict = {
             'internal gains': gains_internal_dict,
             'solar gains': gains_solar_dict,
@@ -2650,9 +2717,7 @@ class Project:
             'space cool demand': space_cool_demand_dict,
             }
         hc_system_dict = {
-            'Heating system': space_heat_demand_system_dict,
             'Heating system output': space_heat_provided_dict,
-            'Cooling system': space_cool_demand_system_dict,            
             'Cooling system output': space_cool_provided_dict,
             }
         hot_water_dict = {
@@ -2674,22 +2739,24 @@ class Project:
         #      need to be revised to handle that scenario.
         if self.__detailed_output_heating_cooling:
             for name, heat_source_wet in self.__heat_sources_wet.items():
-                if  hasattr(heat_source_wet, "output_detailed_results") \
-                and callable(heat_source_wet.output_detailed_results):
+                if hasattr(heat_source_wet, "output_detailed_results") and callable(heat_source_wet.output_detailed_results):
                     heat_source_wet_results_dict[name], heat_source_wet_results_annual_dict[name] \
-                        = heat_source_wet.output_detailed_results(
-                            hot_water_energy_output_dict['energy_output']
-                            )
+                        = heat_source_wet.output_detailed_results(hot_water_energy_output_dict['energy_output'])
+
             # Emitter detailed output results are stored with respect to heat_system_name
             for heat_system_name, heat_system in self.__space_heat_systems.items():
-                if hasattr(heat_system, 'output_emitter_results') \
-                and callable(heat_system.output_emitter_results): 
+                if hasattr(heat_system, 'output_emitter_results') and callable(heat_system.output_emitter_results):
                     emitters_output_dict[heat_system_name] = heat_system.output_emitter_results()
 
             # Detailed ventilation results collected from ventilation class function      
-            if hasattr(self.__ventilation, 'output_vent_results') \
-                and callable(self.__ventilation.output_vent_results): 
-                    vent_output_list = self.__ventilation.output_vent_results()
+            if hasattr(self.__ventilation, 'output_vent_results') and callable(self.__ventilation.output_vent_results):
+                vent_output_list = self.__ventilation.output_vent_results()
+
+            if self.__hot_water_sources:
+                for name, hot_water_source in self.__hot_water_sources.items():
+                    # Detailed output results collected from storage tank class function
+                    if hasattr(hot_water_source, 'output_results') and callable(hot_water_source.output_results):
+                        hot_water_source_results_dict[name] = hot_water_source.output_results()
 
         # Return results from all energy supplies
         results_totals = {}
@@ -2699,6 +2766,8 @@ class Project:
         energy_generated_consumed = {}
         energy_to_storage = {}
         energy_from_storage = {}
+        storage_from_grid = {}
+        battery_state_of_charge = {}
         energy_diverted = {}
         betafactor = {}
         for name, supply in self.__energy_supplies.items():
@@ -2707,7 +2776,7 @@ class Project:
             energy_import[name] = supply.get_energy_import()
             energy_export[name] = supply.get_energy_export()
             energy_generated_consumed[name] = supply.get_energy_generated_consumed()
-            energy_to_storage[name], energy_from_storage[name] = supply.get_energy_to_from_battery()
+            energy_to_storage[name], energy_from_storage[name], storage_from_grid[name], battery_state_of_charge[name] = supply.get_energy_to_from_battery()
             energy_diverted[name] = supply.get_energy_diverted()
             betafactor[name] = supply.get_beta_factor()
 
@@ -2731,12 +2800,12 @@ class Project:
         return \
             timestep_array, results_totals, results_end_user, \
             energy_import, energy_export, energy_generated_consumed, \
-            energy_to_storage, energy_from_storage, energy_diverted, betafactor, \
+            energy_to_storage, energy_from_storage, storage_from_grid, battery_state_of_charge, energy_diverted, betafactor, \
             zone_dict, zone_list, hc_system_dict, hot_water_dict, \
             heat_cop_dict, cool_cop_dict, dhw_cop_dict, \
             ductwork_gains_dict, heat_balance_all_dict, \
             heat_source_wet_results_dict, heat_source_wet_results_annual_dict, \
-            emitters_output_dict, vent_output_list
+            emitters_output_dict, vent_output_list, hot_water_source_results_dict
 
     def __heat_cool_cop(
             self,
@@ -2771,4 +2840,3 @@ class Project:
                 cop_dict[hc_name] = 'DIV/0'
 
         return cop_dict
-

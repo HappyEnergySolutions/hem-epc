@@ -1,4 +1,5 @@
 {
+    "temp_internal_air_static_calcs": 20.0,
 	"SimulationTime": {
 		"start": 0,
 		"end": 24,
@@ -90,13 +91,24 @@
 		}
 	},
 	"Control": {
-		"hw timer": {
-			"type": "OnOffTimeControl",
+		"min_temp":{
+			"type": "SetpointTimeControl",
 			"start_day": 0,
 			"time_series_step": 1,
-			"schedule": {
-				"main": [false, false, false, false, false, false, false, false, true, true, true, true, 
-				         true, true, true, true, true, true, true, true, false, false, false, false]
+			"schedule":{
+				"main": [
+					{"value": null, "repeat": 8},
+					{"value": 52.0, "repeat": 12},
+					{"value": null, "repeat": 4}
+				]
+			}
+		},
+		"setpoint_temp_max":{
+			"type": "SetpointTimeControl",
+			"start_day": 0,
+			"time_series_step": 1,
+			"schedule":{
+				"main": [{"value": 55.0, "repeat": 24}]
 			}
 		},
 		"esh_charge_control": {
@@ -124,15 +136,15 @@
 			"type": "StorageTank",
 			"volume": 80.0,
 			"daily_losses": 1.68,
-			"min_temp": 52.0,
-			"setpoint_temp": 55.0,
+			"init_temp": 55.0,
 			"ColdWaterSource": "mains water",
 			"HeatSource": {
 				"immersion": {
 					"type": "ImmersionHeater",
 					"power": 3.0,
 					"EnergySupply": "mains elec",
-					"Control": "hw timer",
+					"Controlmin": "min_temp",
+					"Controlmax": "setpoint_temp_max",
 					"heater_position": 0.1,
 					"thermostat_position": 0.33
 				}
@@ -233,7 +245,52 @@
 			"EnergySupply": "mains elec",
 			"Control": "main__hw timer__converted_from_OnOffTimeControl",
 			"ControlCharger": "esh_charge_control",
-			"Zone": "zone 1"
+			"Zone": "zone 1",
+			"labs_tests_400_no_fan": [
+				[85.07, 1.6],
+				[91.65, 1.6],
+				[98.73, 1.6],
+				[106.36, 1.6],
+				[114.57, 2.6],
+				[123.42, 2.62],
+				[133.25, 2.68],
+				[144.29, 2.75],
+				[156.79, 2.83],
+				[171.03, 2.92],
+				[187.41, 3.02],
+				[206.41, 3.13],
+				[228.63, 3.25],
+				[254.93, 3.4],
+				[286.52, 3.58],
+				[324.91, 3.77]
+			],
+			"labs_tests_400_fan": [
+				[0.0, 0.0],
+				[8.31, 3.1],
+				[21.1, 3.5],
+				[34.84, 3.8],
+				[49.84, 3.5],
+				[106.53, 4.53],
+				[235.47, 4.53],
+				[347.15, 3.53],
+				[463.39, 2.53],
+				[584.73, 2.53],
+				[713.24, 0.03]
+			],
+			"temp_charge_cut_delta": [
+				-1.2,
+				-0.6,
+				0.0,
+				0.6,
+				1.2,
+				1.2,
+				1.2,
+				1.2,
+				0.6,
+				0.0,
+				-0.6,
+				-1.2
+			]
 		}
 	},
 	"General": {
@@ -424,7 +481,8 @@
 			"width":1,
 			"EnergySupply": "mains elec",
 			"shading": [],
-			"inverter_peak_power": 2,
+			"inverter_peak_power_dc": 2,
+			"inverter_peak_power_ac": 1.4,
 			"inverter_is_inside": false,
 			"inverter_type": "optimised_inverter"
 		}
