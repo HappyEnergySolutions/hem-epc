@@ -990,45 +990,47 @@ class Emitters:
         if temp_return_target > temp_flow_target:  # This happens when energy_released_from_emitters < 0
             temp_return_target = temp_flow_target
         return temp_return_target
-
-    def running_time_throughput_factor(
-            self,
-            energy_demand,
-            space_heat_running_time_cumulative,
-            ):
-        """ Return the cumulative running time and throughput factor for the heat source
-
-        Arguments:
-        energy_demand -- in kWh
-        space_heat_running_time_cumulative
-            -- running time spent on higher-priority space heating services
-        """
-        timestep = self.__simtime.timestep()
-        temp_rm_prev = self.__zone.temp_internal_air()
-
-        # Calculate target flow and return temperature
-        temp_flow_target, temp_return_target = self.temp_flow_return()
-        temp_emitter_max = (temp_flow_target + temp_return_target) / 2.0
-
-        if energy_demand <= 0:
-            # Emitters cooling down or at steady-state with heating off
-            energy_req_from_heat_source = 0.0
-        else:
-            # Emitters warming up or cooling down to a target temperature
-            energy_req_from_heat_source, _, _ \
-                = self.__energy_required_from_heat_source(
-                    energy_demand,
-                    timestep,
-                    temp_rm_prev,
-                    temp_emitter_max,
-                    temp_return_target,
-                    )
-        return self.__heat_source.running_time_throughput_factor(
-            space_heat_running_time_cumulative,
-            energy_req_from_heat_source,
-            temp_flow_target,
-            temp_return_target,
-            )
+    
+    # TODO: the changes required to this function should be much the same as the ones
+    #       that were made to the demand_energy function and demand_energy_flow_return.
+    # def running_time_throughput_factor(
+    #         self,
+    #         energy_demand,
+    #         space_heat_running_time_cumulative,
+    #         ):
+    #     """ Return the cumulative running time and throughput factor for the heat source
+    #
+    #     Arguments:
+    #     energy_demand -- in kWh
+    #     space_heat_running_time_cumulative
+    #         -- running time spent on higher-priority space heating services
+    #     """
+    #     timestep = self.__simtime.timestep()
+    #     temp_rm_prev = self.__zone.temp_internal_air()
+    #
+    #     # Calculate target flow and return temperature
+    #     temp_flow_target, temp_return_target = self.temp_flow_return()
+    #     temp_emitter_max = (temp_flow_target + temp_return_target) / 2.0
+    #
+    #     if energy_demand <= 0:
+    #         # Emitters cooling down or at steady-state with heating off
+    #         energy_req_from_heat_source = 0.0
+    #     else:
+    #         # Emitters warming up or cooling down to a target temperature
+    #         energy_req_from_heat_source, _, _ \
+    #             = self.__energy_required_from_heat_source(
+    #                 energy_demand,
+    #                 timestep,
+    #                 temp_rm_prev,
+    #                 temp_emitter_max,
+    #                 temp_return_target,
+    #                 )
+    #     return self.__heat_source.running_time_throughput_factor(
+    #         space_heat_running_time_cumulative,
+    #         energy_req_from_heat_source,
+    #         temp_flow_target,
+    #         temp_return_target,
+    #         )
             
     def output_emitter_results(self):
         ''' Return the data dictionary containing detailed emitter results'''
