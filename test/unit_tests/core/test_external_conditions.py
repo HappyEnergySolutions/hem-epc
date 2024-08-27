@@ -1458,8 +1458,8 @@ class TestExternalConditions(unittest.TestCase):
                                                            orientation, 
                                                            window_shading)
                 
-                expected_result = [(0.0, 0.0),(1.0, 1.0000000000000062),(1.0, 1.0000000000000002),
-                         (1.0, 1.0000000000000002),(1.0, 1.0000000000000002),(1.0, 1.0),
+                expected_result = [(0.0, 0.0),(1.0, 1.0),(1.0, 1.0),
+                         (1.0, 1.0),(1.0, 1.0),(1.0, 1.0),
                          (1.0, 1.0),(1.0, 1.0)][t_idx]
                                                                     
                 for actual_value, expected_value in zip(actual_result, expected_result):
