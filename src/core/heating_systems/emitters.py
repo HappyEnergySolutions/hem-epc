@@ -612,12 +612,7 @@ class Emitters:
         # === Limit energy to account for maximum emitter temperature ===
         emitters_data_for_buffer_tank = None
         
-        if self.__temp_emitter_prev > temp_emitter_max:
-            # If emitters are already above max. temp for this timestep,
-            # then heat source should provide no energy until emitter temp
-            # falls to maximum
-            energy_provided_by_heat_source_max_min = 0.0
-        else:
+        if self.__flag_fancoil or self.__temp_emitter_prev <= temp_emitter_max:
             # If emitters are below max. temp for this timestep, then max energy
             # required from heat source will depend on maximum warm-up rate,
             # which depends on the maximum energy output from the heat source
@@ -645,6 +640,12 @@ class Emitters:
                     temp_emitter_max,
                     temp_return
                     )
+        else:
+            # If emitters are already above max. temp for this timestep,
+            # then heat source should provide no energy until emitter temp
+            # falls to maximum
+            energy_provided_by_heat_source_max_min = 0.0
+        
         if self.__flag_fancoil:
             energy_req_from_heat_source_max = energy_req_from_heat_source
             temp_emitter_max_is_final_temp = True
