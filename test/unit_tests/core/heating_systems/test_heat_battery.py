@@ -214,11 +214,15 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
         ''' Test maximum energy output function is called with correct arguments'''
         temp_output = 70
         temp_return_feed = 40 
+        time_start = 0.1
         # Call the method under test
-        result = self.heat_battery_space.energy_output_max(temp_output,
-                                                           temp_return_feed)
+        result = self.heat_battery_space.energy_output_max(
+            temp_output,
+            temp_return_feed,
+            time_start,
+            )
         # Check if the heat battery's __energy_output_max method was called correctly
-        self.heat_battery._HeatBattery__energy_output_max.assert_called_once_with(temp_output)
+        self.heat_battery._HeatBattery__energy_output_max.assert_called_once_with(temp_output, time_start)
 
     @patch.object(HeatBatteryServiceSpace, 'is_on', return_value=False)
     def test_energy_output_max_service_off(self, mock_is_on):

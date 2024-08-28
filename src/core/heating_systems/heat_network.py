@@ -174,7 +174,7 @@ class HeatNetworkServiceSpace(HeatNetworkService):
         self.__service_name = service_name
         self.__control = control
 
-    def demand_energy(self, energy_demand, temp_flow, temp_return):
+    def demand_energy(self, energy_demand, temp_flow, temp_return, time_start=0.0):
         """ Demand energy (in kWh) from the heat network """
         if not self.is_on():
             return 0.0
@@ -182,14 +182,15 @@ class HeatNetworkServiceSpace(HeatNetworkService):
         return self._heat_network._HeatNetwork__demand_energy(
             self.__service_name,
             energy_demand,
+            time_start,
             )
 
-    def energy_output_max(self, temp_output, temp_return_feed):
+    def energy_output_max(self, temp_output, temp_return_feed, time_start=0.0):
         """ Calculate the maximum energy output of the heat network"""
         if not self.is_on():
             return 0.0
 
-        return self._heat_network._HeatNetwork__energy_output_max(temp_output)
+        return self._heat_network._HeatNetwork__energy_output_max(temp_output, time_start)
 
     def temp_setpnt(self):
         return self.__control.setpnt()
@@ -302,20 +303,31 @@ class HeatNetwork:
 
         return HeatNetworkServiceSpace(self, service_name, control)
 
-    def __energy_output_max(self, temp_output):
+    def __energy_output_max(self, temp_output, time_start=0.0):
         """ Calculate the maximum energy output of the heat network, accounting
             for time spent on higher-priority services.
 
         Note: Call via a HeatNetworkService object, not directly.
         """
         timestep = self.__simulation_time.timestep()
-        time_available = timestep - self.__total_time_running_current_timestep
+        time_available = self.__time_available(time_start, timestep)
         return self.__power_max * time_available
+
+    def __time_available(self, time_start, timestep):
+        """ Calculate time available for the current service """
+        # Assumes that time spent on other services is evenly spread throughout
+        # the timestep so the adjustment for start time below is a proportional
+        # reduction of the overall time available, not simply a subtraction
+        time_available \
+            = (timestep - self.__total_time_running_current_timestep) \
+            * (1.0 - time_start / timestep)
+        return time_available
 
     def __demand_energy(
             self,
             service_name,
             energy_output_required,
+            time_start=0.0,
             ):
         """ Calculate energy required by heat network to satisfy demand for the service indicated."""
         energy_output_max = self.__energy_output_max(None)
@@ -325,7 +337,7 @@ class HeatNetwork:
         self.__energy_supply_connections[service_name].demand_energy(energy_output_provided)
 
         time_available \
-            = self.__simulation_time.timestep() - self.__total_time_running_current_timestep
+            = self.__time_available(time_start, self.__simulation_time.timestep())
         self.__total_time_running_current_timestep \
             += (energy_output_provided / energy_output_max) * time_available
 
