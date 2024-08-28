@@ -1886,8 +1886,8 @@ class HeatPump:
             if 'flow_temp_increase_due_to_buffer' in buffer_tank_results[-1]:
                 flow_temp_increase_due_to_buffer = buffer_tank_results[-1]['flow_temp_increase_due_to_buffer']
                 temp_output += flow_temp_increase_due_to_buffer
-            if 'heat_loss_buffer_kWh' in buffer_tank_results:
-                heat_loss_buffer_kWh = self.__buffer_tank.get_buffer_loss() + buffer_tank_results['heat_loss_buffer_kWh']
+            if 'heat_loss_buffer_kWh' in buffer_tank_results[-1]:
+                heat_loss_buffer_kWh = self.__buffer_tank.get_buffer_loss() + buffer_tank_results[-1]['heat_loss_buffer_kWh']
                 
             emitters_data_for_buffer_tank['results'] = buffer_tank_results[-1]
 
