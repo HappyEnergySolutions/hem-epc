@@ -626,6 +626,11 @@ class Emitters:
 
             # After this time, energy output is amount needed to maintain
             # emitter temp (based on emitter output at constant emitter temp)
+            # Note: the time at steady state in the equation below is the time
+            #       remaining after the heating start and warmup/cooldown period
+            #       and equals either:
+            #       - zero, when time_temp_emitter_max_reached is None
+            #       - (timestep - time_temp_emitter_max_reached), for other cases
             energy_req_from_heat_source_after_temp_emitter_max_reached \
                 = self.power_output_emitter(temp_emitter, temp_rm_prev) \
                 * (timestep - time_heating_start - time_in_warmup_cooldown_phase)
