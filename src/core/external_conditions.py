@@ -1278,7 +1278,7 @@ class ExternalConditions:
 
         # The height of the remaining sunlit area on the shaded surface from 
         # all obstacles and all overhangs
-        Hk_sun = max(0, height - (Hk_obst + Hk_ovh)) + (min(Hk_obst, height - Hk_ovh) * Hshade_trans)
+        Hk_sun = max(0, height - (Hk_obst + Hk_ovh))
 
         # The width of the shade on the shaded surface from all right side fins 
         # is the largest of all, with as maximum value the width of the shaded object
