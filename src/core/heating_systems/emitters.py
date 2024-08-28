@@ -571,8 +571,13 @@ class Emitters:
             # which depends on the maximum energy output from the heat source
             if self.__with_buffer_tank:
                 # Call to HeatSourceServiceSpace with buffer_tank relevant data
-                power_req_from_buffer_tank \
-                    = energy_req_from_buffer_tank / (timestep - time_heating_start)
+                if (timestep - time_heating_start) <= 0.0:
+                    # If there is no time remaining in the timestep, then there
+                    # is no power requirement (and we need to avoid div-by-zero)
+                    power_req_from_buffer_tank = 0.0
+                else:
+                    power_req_from_buffer_tank \
+                        = energy_req_from_buffer_tank / (timestep - time_heating_start)
                 emitters_data_for_buffer_tank = {
                     'temp_emitter_req':temp_emitter_req,
                     'power_req_from_buffer_tank': power_req_from_buffer_tank,
