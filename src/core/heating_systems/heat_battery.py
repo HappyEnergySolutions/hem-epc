@@ -146,7 +146,7 @@ class HeatBatteryServiceSpace(HeatBatteryService):
     def in_required_period(self):
         return self.__control.in_required_period()
 
-    def demand_energy(self, energy_demand, temp_flow, temp_return, update_heat_source_state=True):
+    def demand_energy(self, energy_demand, temp_flow, temp_return, time_start=0.0, update_heat_source_state=True):
         """ Demand energy (in kWh) from the heat battery """
         if not self.is_on():
             return 0.0
@@ -159,12 +159,12 @@ class HeatBatteryServiceSpace(HeatBatteryService):
             update_heat_source_state,
             )
 
-    def energy_output_max(self, temp_output, temp_return_feed):
+    def energy_output_max(self, temp_output, temp_return_feed, time_start=0.0):
         """ Calculate the maximum energy output of the heat battery"""
         if not self.is_on():
             return 0.0
 
-        return self._heat_battery._HeatBattery__energy_output_max(temp_output)
+        return self._heat_battery._HeatBattery__energy_output_max(temp_output, time_start)
 
 class HeatBattery:
     """ Class to represent hydronic Heat Batteries that are electrically charged """
@@ -378,12 +378,23 @@ class HeatBattery:
         # self.__max_output = max_output
         self.__flag_first_call = False
 
+    def __time_available(self, time_start, timestep):
+        """ Calculate time available for the current service """
+        # Assumes that time spent on other services is evenly spread throughout
+        # the timestep so the adjustment for start time below is a proportional
+        # reduction of the overall time available, not simply a subtraction
+        time_available \
+            = (timestep - self.__total_time_running_current_timestep) \
+            * (1.0 - time_start / timestep)
+        return time_available
+
     def __demand_energy(
             self,
             service_name,
             service_type,
             energy_output_required,
             temp_return_feed,
+            time_start=0.0,
             update_heat_source_state=True
             ):
 
@@ -391,6 +402,7 @@ class HeatBattery:
         #outside_temp = self.__external_conditions.air_temp()
         #self.temp_air = self.__zone.temp_internal_air()
         timestep: float = self.__simulation_time.timestep()
+        time_available = self.__time_available(time_start, timestep)
         # TODO verify use of day and hour in multi-day runs
         charge_level: float = self.__charge_level
 
@@ -407,7 +419,7 @@ class HeatBattery:
         energy_demand: float = energy_output_required / self.__n_units
 
         # Create power variables and assign the values just calculated at average of timestep
-        E_out = min( energy_demand, self.__Q_out_ts * (timestep - self.__total_time_running_current_timestep) ) #kWh
+        E_out = min( energy_demand, self.__Q_out_ts * time_available ) #kWh
         if self.__Q_out_ts > 0:
             time_running_current_service = E_out / self.__Q_out_ts
         else:
@@ -431,7 +443,7 @@ class HeatBattery:
         
         energy_output_provided = E_out #kWh
         
-        if update_heat_source_state==True:
+        if update_heat_source_state:
             # self.__charge_level is set to updated charge level 
             self.__charge_level = charge_level
     
@@ -528,7 +540,12 @@ class HeatBattery:
         self.__total_time_running_current_timestep = 0.0
         self.__service_results = []
 
-    def __energy_output_max(self, temp_output):
+    def __energy_output_max(self, temp_output, time_start=0.0):
+        # TODO Account for time_start in this function. This would require the
+        #      function to account for the time available in the first place,
+        #      which it appears not to do at the moment (this is a pre-existing
+        #      bug from before the time_start input was added which has not yet
+        #      been addressed)
         timestep = self.__simulation_time.timestep()
         current_hour: int = self.__simulation_time.current_hour()
         time_range = (current_hour)*self.__time_unit

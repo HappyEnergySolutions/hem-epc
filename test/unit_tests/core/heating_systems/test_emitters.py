@@ -28,16 +28,22 @@ class TestEmitters(unittest.TestCase):
 
         # Create simple HeatSource object implementing required interface to run tests
         class HeatSource:
-            def energy_output_max(self, temp_flow, temp_return):
+            def energy_output_max(self, temp_flow, temp_return, time_start):
                 return 2.5
-            def demand_energy(self, energy_req_from_heating_system, temp_flow, temp_return, update_heat_source_state=True):
+            def demand_energy(self, energy_req_from_heating_system, temp_flow, temp_return, time_start, update_heat_source_state=True):
                 return max(0, min(2.5, energy_req_from_heating_system))
             def running_time_throughput_factor(self,space_heat_running_time_cumulative,
                                                energy_req_from_heat_source,
                                                temp_flow_target,
                                                temp_return_target,
+                                               time_start,
                                                ):
-                return 'Heat source throughput function called with ' + str(energy_req_from_heat_source)
+                return 'Heat source throughput function called with ' \
+                    + str(space_heat_running_time_cumulative) + ', ' \
+                    + str(energy_req_from_heat_source) + ', ' \
+                    + str(temp_flow_target) + ', ' \
+                    + str(temp_return_target) + ', ' \
+                    + str(time_start)
             
         self.heat_source = HeatSource()
 
@@ -426,15 +432,22 @@ class TestEmitters(unittest.TestCase):
         
         energy_demand_list = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
         energy_demand = 0.0
+        timestep = 1.0
+        temp_rm_prev = 10.0
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 energy_demand += energy_demand_list[t_idx]
+                power_emitter_req = energy_demand / timestep
+                temp_emitter_req = self.emitters.temp_emitter_req(power_emitter_req, temp_rm_prev)
                 energy_req, temp_emitter_max_is_final_temp, __ = self.emitters._Emitters__energy_required_from_heat_source(
                                                                         energy_demand,
-                                                                        timestep = 1,
-                                                                        temp_rm_prev = 10,
+                                                                        timestep = timestep,
+                                                                        temp_rm_prev = temp_rm_prev,
                                                                         temp_emitter_max = 25,
-                                                                        temp_return = 30
+                                                                        temp_return = 30,
+                                                                        time_heating_start = 0,
+                                                                        temp_emitter_heating_start = self.emitters._Emitters__temp_emitter_prev,
+                                                                        temp_emitter_req = temp_emitter_req,
                                                                         )
 
             self.assertAlmostEqual(
@@ -450,20 +463,19 @@ class TestEmitters(unittest.TestCase):
                     )
 
         
-    # Currently this function is not used in emitter.py
     # def test_running_time_throughput_factor(self):
     #     ''' Test appropriate heat source function and arguments are called to calculate throughput factor''' 
     #     #Check for conditionals when energy demand is greater than 0.0
     #     msg = self.emitters.running_time_throughput_factor(energy_demand = 0.5,
     #                                                        space_heat_running_time_cumulative =  5)
     #
-    #     self.assertEqual('Heat source throughput function called with 2.5', msg)
+    #     self.assertEqual('Heat source throughput function called with 5, 2.5, 50.833333333333336, 43.57142857142857, 0.0', msg)
     #
-    #     #Check for conditionals when energy demand is lesser than 0.0 
-    #     msg = self.emitters.running_time_throughput_factor(energy_demand = -1,
+    #     #Check for conditionals when energy demand is 0.0 
+    #     msg = self.emitters.running_time_throughput_factor(energy_demand = 0.0,
     #                                                        space_heat_running_time_cumulative =  5)
     #
-    #     self.assertEqual('Heat source throughput function called with 0.0', msg)
+    #     self.assertEqual('Heat source throughput function called with 5, 0.0, 50.833333333333336, 43.57142857142857, 0.0', msg)
 
     def test_energy_output_min(self):
         mockzone = Mock()

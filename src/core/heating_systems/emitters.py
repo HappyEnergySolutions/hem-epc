@@ -4,12 +4,6 @@
 This module provides objects to represent radiator, underfloor and fancoil emitter systems.
 """
 
-# Third-party imports
-from scipy.integrate import solve_ivp
-from scipy.optimize import fsolve
-from scipy.interpolate import make_interp_spline
-import numpy as np
-
 #local imports
 import core.external_conditions as external_conditions
 from core.material_properties import WATER
@@ -19,7 +13,12 @@ import core.units as units
 import sys
 from enum import Enum,auto
 
-
+# Third-party imports
+from scipy.integrate import solve_ivp
+from scipy.optimize import fsolve
+from scipy.interpolate import make_interp_spline
+from numpy import interp, ndarray
+import numpy as np
 
 def convert_flow_to_return_temp(flow_temp_celsius):
     """
@@ -268,13 +267,23 @@ class Emitters:
         flow_temp, return_temp = self.temp_flow_return()
         T_E = (flow_temp + return_temp) / 2
 
-        # sum up power for all emitters
-        for emitter in self.__emitters:
-            power_emitter = emitter['c'] * max(0, (T_E - T_rm)) ** emitter['n']
-            power_total += power_emitter
-            power_total_list.append(power_emitter)
+        if T_E > T_rm:
+            # sum up power for all emitters
+            for emitter in self.__emitters:
+                power_emitter = emitter['c'] * (T_E - T_rm) ** emitter['n']
+                power_total += power_emitter
+                power_total_list.append(power_emitter)
 
-        power_total_weight = [power_emitter / power_total for power_emitter in power_total_list]
+            power_total_weight = [power_emitter / power_total for power_emitter in power_total_list]
+
+        else:
+            # If there is no power output from any emitters at the assumed
+            # temperature difference, apply equal weighting to all emitters
+            power_total_weight = [1.0 / len(self.__emitters)] * len(self.__emitters)
+
+        if round(sum(power_total_weight),6) != 1.0:
+            # If this error is triggered, then there is probably an error in the code above
+            sys.exit("ERROR: Sum of emitter weightings should equal 1.0, not " + str(sum(power_total_weight)))
         return power_total_weight
 
     def temp_flow_return(self):
@@ -556,55 +565,29 @@ class Emitters:
 
     def __energy_required_from_heat_source(
             self,
-            energy_demand,
+            energy_demand_heating_period,
+            time_heating_start,
             timestep,
             temp_rm_prev,
+            temp_emitter_heating_start,
+            temp_emitter_req,
             temp_emitter_max,
             temp_return,
             ):
         # When there is some demand, calculate max. emitter temperature
         # achievable and emitter temperature required, and base calculation
         # on the lower of the two.
-        # TODO The final calculation of emitter temperature below assumes
-        #      constant power output from heating source over the timestep.
-        #      It does not account for:
-        #      - overshoot/undershoot and then stabilisation of emitter temp.
-        #        This leads to emitter temp at end of timestep not exactly
-        #        matching temp_emitter_target.
-        #          - On warm-up, calculate max. temp achievable, then cap at target
-        #            and record time this is reached, then assume target temp is
-        #            maintained? Would there be an overshoot to make up for
-        #            underheating during warm-up?
-        #          - On cool-down to lower target temp, calculate lowest temp achieveable,
-        #            with target temp as floor and record time this is reached, then
-        #            assume target temp is maintained? Would there be an undershoot
-        #            to make up for overheating during cool-down?
-        #      - other services being served by heat source (e.g. DHW) as a
-        #        higher priority. This may cause intermittent operation or
-        #        delayed start which could cause the emitters to cool
-        #        through part of the timestep. We could assume that all the
-        #        time spent on higher priority services is at the start of
-        #        the timestep and run solve_ivp for time periods 0 to
-        #        higher service running time (with no heat input) and higher
-        #        service running time to timestep end (with heat input). However,
-        #        this may not be realistic where there are multiple space
-        #        heating services which in reality would be running at the same
-        #        time.
 
-        # Calculate emitter temperature required
-        power_emitter_req = energy_demand / timestep
+        # Calculate extra energy required for emitters to reach temp required
         if self.__flag_fancoil:
-            temp_emitter_req = temp_emitter_max
-            energy_req_to_warm_emitters = 0
-        else: # Radiator and/or UFH
-            temp_emitter_req = self.temp_emitter_req(power_emitter_req, temp_rm_prev)
-
-            # Calculate extra energy required for emitters to reach temp required
+            energy_req_to_warm_emitters = 0.0
+        else:
             energy_req_to_warm_emitters \
-                = self.__thermal_mass * (temp_emitter_req - self.__temp_emitter_prev)
-                
+                = self.__thermal_mass * (temp_emitter_req - temp_emitter_heating_start)
+
         # Calculate energy input required to meet energy demand
-        energy_req_from_heat_source = max(energy_req_to_warm_emitters + energy_demand, 0.0)
+        energy_req_from_heat_source \
+            = max(energy_req_to_warm_emitters + energy_demand_heating_period, 0.0)
         # potential demand from buffer tank
 
         energy_req_from_buffer_tank = energy_req_from_heat_source
@@ -612,15 +595,22 @@ class Emitters:
         # === Limit energy to account for maximum emitter temperature ===
         emitters_data_for_buffer_tank = None
         
-        if self.__flag_fancoil or self.__temp_emitter_prev <= temp_emitter_max:
+        if self.__flag_fancoil or temp_emitter_heating_start <= temp_emitter_max:
             # If emitters are below max. temp for this timestep, then max energy
             # required from heat source will depend on maximum warm-up rate,
             # which depends on the maximum energy output from the heat source
             if self.__with_buffer_tank:
                 # Call to HeatSourceServiceSpace with buffer_tank relevant data
+                if (timestep - time_heating_start) <= 0.0:
+                    # If there is no time remaining in the timestep, then there
+                    # is no power requirement (and we need to avoid div-by-zero)
+                    power_req_from_buffer_tank = 0.0
+                else:
+                    power_req_from_buffer_tank \
+                        = energy_req_from_buffer_tank / (timestep - time_heating_start)
                 emitters_data_for_buffer_tank = {
                     'temp_emitter_req':temp_emitter_req,
-                    'power_req_from_buffer_tank':energy_req_from_buffer_tank / timestep,
+                    'power_req_from_buffer_tank': power_req_from_buffer_tank,
                     'design_flow_temp':self.__design_flow_temp,
                     'target_flow_temp':self.__target_flow_temp,
                     'temp_rm_prev':temp_rm_prev,
@@ -633,12 +623,14 @@ class Emitters:
                 energy_provided_by_heat_source_max_min, emitters_data_for_buffer_tank = self.__heat_source.energy_output_max(
                     temp_emitter_max,
                     temp_return,
-                    emitters_data_for_buffer_tank
+                    time_start = time_heating_start,
+                    emitters_data_for_buffer_tank = emitters_data_for_buffer_tank,
                     )
             else:
                 energy_provided_by_heat_source_max_min = self.__heat_source.energy_output_max(
                     temp_emitter_max,
-                    temp_return
+                    temp_return,
+                    time_start = time_heating_start,
                     )
         else:
             # If emitters are already above max. temp for this timestep,
@@ -653,18 +645,18 @@ class Emitters:
             # Calculate time to reach max. emitter temp at max heat source output
             power_output_max_min  = energy_provided_by_heat_source_max_min / timestep
             temp_emitter, time_temp_emitter_max_reached = self.temp_emitter(
-                0.0,
+                time_heating_start,
                 timestep,
-                self.__temp_emitter_prev,
+                temp_emitter_heating_start,
                 temp_rm_prev,
                 power_output_max_min,
                 temp_emitter_max,
                 )
             if time_temp_emitter_max_reached is None:
-                time_in_warmup_cooldown_phase = timestep
+                time_in_warmup_cooldown_phase = timestep - time_heating_start
                 temp_emitter_max_reached = False
             else:
-                time_in_warmup_cooldown_phase = time_temp_emitter_max_reached
+                time_in_warmup_cooldown_phase = time_temp_emitter_max_reached - time_heating_start
                 temp_emitter_max_reached = True
 
             # Before this time, energy output from heat source is maximum
@@ -673,9 +665,14 @@ class Emitters:
 
             # After this time, energy output is amount needed to maintain
             # emitter temp (based on emitter output at constant emitter temp)
+            # Note: the time at steady state in the equation below is the time
+            #       remaining after the heating start and warmup/cooldown period
+            #       and equals either:
+            #       - zero, when time_temp_emitter_max_reached is None
+            #       - (timestep - time_temp_emitter_max_reached), for other cases
             energy_req_from_heat_source_after_temp_emitter_max_reached \
                 = self.power_output_emitter(temp_emitter, temp_rm_prev) \
-                * (timestep - time_in_warmup_cooldown_phase)
+                * (timestep - time_heating_start - time_in_warmup_cooldown_phase)
 
             # Total energy input req from heat source is therefore sum of energy
             # output required before and after max emitter temp reached
@@ -694,6 +691,63 @@ class Emitters:
         return \
             min(energy_req_from_heat_source, energy_req_from_heat_source_max), \
             temp_emitter_max_is_final_temp, emitters_data_for_buffer_tank
+
+    def __energy_surplus_during_cooldown(self, time_cooldown, timestep, energy_demand, temp_rm_prev):
+        # Handle "DeprecationWarning: Conversion of an array with ndim > 0 to a
+        # scalar is deprecated, and will error in future. Ensure you extract a
+        # single element from your array before performing this operation.
+        # (Deprecated NumPy 1.25.)". The fsolve function which calls this one
+        # iteratively seems to provide the iterated argument as a single-element
+        # ndarray, which seems to trigger an incompatibility with the underlying
+        # numpy functions.
+        if isinstance(time_cooldown, ndarray) and len(time_cooldown) == 1:
+            time_cooldown = time_cooldown[0]
+
+        # Calculate emitter temperature after specified time with no heat input
+        temp_emitter_no_heat_input, _ = self.temp_emitter(
+            0.0,
+            time_cooldown,
+            self.__temp_emitter_prev,
+            temp_rm_prev,
+            0.0, # No heat from heat source during initial cool-down
+            )
+        energy_released_from_emitters \
+            = self.__thermal_mass * (self.__temp_emitter_prev - temp_emitter_no_heat_input)
+        energy_demand_cooldown = energy_demand * time_cooldown / timestep
+
+        return energy_released_from_emitters - energy_demand_cooldown
+
+    def __calc_emitter_cooldown(self, energy_demand, temp_emitter_req, temp_rm_prev, timestep):
+        """ Calculate emitter cooling time and emitter temperature at this time """
+        if self.__temp_emitter_prev < temp_emitter_req:
+            # If emitters are below target temperature, then heat source starts
+            # from start of timestep
+            time_heating_start = 0.0
+            temp_emitter_heating_start = self.__temp_emitter_prev
+        else:
+            # Calculate time that emitters are cooling down (accounting for
+            # undershoot), during which the heat source does not provide any
+            # heat, by iterating to find the end time which leads to the heat
+            # output matching the energy demand accumulated so far during the
+            # timestep
+            # TODO Is there a more efficient way to do this than iterating?
+            time_cooldown = fsolve(
+                self.__energy_surplus_during_cooldown,
+                timestep / 2.0, # Starting guess: middle of timestep
+                (timestep, energy_demand, temp_rm_prev),
+                )[0]
+
+            # Limit cooldown time to be within timestep
+            time_heating_start = max(0.0, min(time_cooldown, timestep))
+            # Calculate emitter temperature at heating start time
+            temp_emitter_heating_start, _ = self.temp_emitter(
+                0.0,
+                time_heating_start,
+                self.__temp_emitter_prev,
+                temp_rm_prev,
+                0.0, # No heat from heat source during initial cool-down
+                )
+        return time_heating_start, temp_emitter_heating_start
         
     def demand_energy_flow_return(self, 
                                   energy_demand,
@@ -726,6 +780,13 @@ class Emitters:
         if blended_temp_flow:
             temp_emitter_max = (blended_temp_flow + temp_return_target) / 2.0
 
+        # Calculate emitter temperature required
+        power_emitter_req = energy_demand / timestep
+        if self.__flag_fancoil:
+            temp_emitter_req = temp_emitter_max
+        else:
+            temp_emitter_req = self.temp_emitter_req(power_emitter_req, temp_rm_prev)
+
         self.__target_flow_temp = temp_flow_target
         
         emitters_data_for_buffer_tank = None
@@ -747,19 +808,36 @@ class Emitters:
 
         if energy_demand <= 0:
             # Emitters (radiators and ufh) cooling down or at steady-state with heating off
+            time_heating_start = 0.0
+            temp_emitter_heating_start = self.__temp_emitter_prev
             energy_req_from_heat_source = 0.0
             temp_emitter_max_is_final_temp = False
         else:
-            # Emitters (radiators and ufh) warming up or cooling down to a target temperature
+            # Emitters (radiators and ufh) warming up or cooling down to a target temperature:
+            # - First we calculate the time taken for the emitters to cool
+            #   before the heating system activates, and the temperature that
+            #   the emitters reach at this time. Note that the emitters will
+            #   cool to below the target temperature so that the total heat
+            #   output in this cooling period matches the demand accumulated so
+            #   far in the timestep (assumed to be proportional to the fraction
+            #   of the timestep that has elapsed)
+            # - Then, we calculate the energy required from the heat source in
+            #   the remaining part of the timestep
+            time_heating_start, temp_emitter_heating_start \
+                = self.__calc_emitter_cooldown(energy_demand, temp_emitter_req, temp_rm_prev, timestep)
             energy_req_from_heat_source, temp_emitter_max_is_final_temp, \
                 emitters_data_for_buffer_tank \
                 = self.__energy_required_from_heat_source(
-                    energy_demand,
+                    energy_demand * (1.0 - time_heating_start / timestep),
+                    time_heating_start,
                     timestep,
                     temp_rm_prev,
+                    temp_emitter_heating_start,
+                    temp_emitter_req,
                     temp_emitter_max,
                     temp_return_target,
                     )
+
         # Get energy output of heat source (i.e. energy input to emitters)
         # TODO Instead of passing temp_flow_req into heating system module,
         #      calculate average flow temp achieved across timestep?
@@ -771,7 +849,8 @@ class Emitters:
                 energy_req_from_heat_source,
                 temp_flow_target,
                 temp_return_target,
-                emitters_data_for_buffer_tank,
+                time_start = time_heating_start,
+                emitters_data_for_buffer_tank = emitters_data_for_buffer_tank,
                 update_heat_source_state=update_heat_source_state,
                 )
         else:
@@ -779,34 +858,40 @@ class Emitters:
                 energy_req_from_heat_source,
                 temp_flow_target,
                 temp_return_target,
+                time_start = time_heating_start,
                 update_heat_source_state=update_heat_source_state,
                 )
-
-        energy_released_from_emitters = energy_provided_by_heat_source
-                
+            
         if self.__flag_fancoil:
-            # Nothing else to add to energy_released_from_emitters
-            pass
-        else: # radiators and ufh
+            energy_released_from_emitters = energy_provided_by_heat_source
+        else:
             # Calculate emitter temperature achieved at end of timestep.
             # Do not allow emitter temp to rise above maximum
             # Do not allow emitter temp to fall below room temp
             if temp_emitter_max_is_final_temp:
                 temp_emitter = temp_emitter_max
             else:
-                power_provided_by_heat_source = energy_provided_by_heat_source / timestep
-                temp_emitter, _ = self.temp_emitter(
-                    0.0,
+                power_provided_by_heat_source \
+                    = energy_provided_by_heat_source / (timestep - time_heating_start)
+                temp_emitter, time_temp_target_reached = self.temp_emitter(
+                    time_heating_start,
                     timestep,
-                    self.__temp_emitter_prev,
+                    temp_emitter_heating_start,
                     temp_rm_prev,
                     power_provided_by_heat_source,
+                    temp_emitter_req,
                     )
+                # If target emitter temperature is reached on warm-up, assume that
+                # this is maintained to the end of the timestep. This accounts for
+                # overshoot and stabilisation without having to model it explicitly
+                if temp_emitter_heating_start < temp_emitter_req and time_temp_target_reached is not None:
+                    temp_emitter = temp_emitter_req
             temp_emitter = max(temp_emitter, temp_rm_prev)
 
             # Calculate emitter output achieved at end of timestep.
             energy_released_from_emitters \
-                += self.__thermal_mass * (self.__temp_emitter_prev - temp_emitter)
+                = energy_provided_by_heat_source \
+                + self.__thermal_mass * (self.__temp_emitter_prev - temp_emitter)
 
             # Save emitter temperature for next timestep
             if update_temp_emitter_prev:
@@ -814,8 +899,9 @@ class Emitters:
         
         #If detailed results flag is set populate dict with values 
         if self.__output_detailed_results and update_heat_source_state:
-               
-            dr_list = [self.__simtime.index(), energy_demand, energy_provided_by_heat_source, temp_emitter,
+
+            dr_list = [self.__simtime.index(), energy_demand, temp_emitter_req,
+                       time_heating_start, energy_provided_by_heat_source, temp_emitter,
                        temp_emitter_max, energy_released_from_emitters, temp_flow_target, 
                        temp_return_target, temp_emitter_max_is_final_temp, energy_req_from_heat_source]
         
@@ -905,6 +991,7 @@ class Emitters:
                                                                 self.__bypass_percentage_recirculated)
                     temp_return_target = temp_return_target - abs(blended_temp_flow_target-temp_flow_target)
                     return temp_return_target, blended_temp_flow_target
+
         else:
             flow_rate_m3s = self.__design_flow_rate / units.litres_per_cubic_metre
 
@@ -978,6 +1065,7 @@ class Emitters:
                 temp_return[0],  # Pass scalar value to avoid array depth issue
                 update_heat_source_state,
                 update_temp_emitter_prev
+
             )
             power_released_from_emitters = energy_released_from_emitters / self.__simtime.timestep()
             calculated_power = specific_heat_capacity * density * flow_rate_m3s * (temp_flow_target - temp_return[0])
@@ -1012,16 +1100,36 @@ class Emitters:
     #     temp_flow_target, temp_return_target = self.temp_flow_return()
     #     temp_emitter_max = (temp_flow_target + temp_return_target) / 2.0
     #
+    #     # Calculate emitter temperature required
+    #     power_emitter_req = energy_demand / timestep
+    #     temp_emitter_req = self.temp_emitter_req(power_emitter_req, temp_rm_prev)
+    #
     #     if energy_demand <= 0:
     #         # Emitters cooling down or at steady-state with heating off
+    #         time_heating_start = 0.0
+    #         temp_emitter_heating_start = self.__temp_emitter_prev
     #         energy_req_from_heat_source = 0.0
     #     else:
-    #         # Emitters warming up or cooling down to a target temperature
+    #         # Emitters warming up or cooling down to a target temperature:
+    #         # - First we calculate the time taken for the emitters to cool
+    #         #   before the heating system activates, and the temperature that
+    #         #   the emitters reach at this time. Note that the emitters will
+    #         #   cool to below the target temperature so that the total heat
+    #         #   output in this cooling period matches the demand accumulated so
+    #         #   far in the timestep (assumed to be proportional to the fraction
+    #         #   of the timestep that has elapsed)
+    #         # - Then, we calculate the energy required from the heat source in
+    #         #   the remaining part of the timestep
+    #         time_heating_start, temp_emitter_heating_start \
+    #             = self.__calc_emitter_cooldown(energy_demand, temp_emitter_req, temp_rm_prev, timestep)
     #         energy_req_from_heat_source, _, _ \
     #             = self.__energy_required_from_heat_source(
-    #                 energy_demand,
+    #                 energy_demand * (1.0 - time_heating_start / timestep),
+    #                 time_heating_start,
     #                 timestep,
     #                 temp_rm_prev,
+    #                 temp_emitter_heating_start,
+    #                 temp_emitter_req,
     #                 temp_emitter_max,
     #                 temp_return_target,
     #                 )
@@ -1030,6 +1138,7 @@ class Emitters:
     #         energy_req_from_heat_source,
     #         temp_flow_target,
     #         temp_return_target,
+    #         time_heating_start,
     #         )
             
     def output_emitter_results(self):

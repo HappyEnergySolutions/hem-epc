@@ -1505,11 +1505,17 @@ class TestHeatPump(unittest.TestCase):
         temp_output =  300.0
         temp_return_feed = 290.0 
         time_available = 1.0
-        
-        self.assertAlmostEqual(self.heat_pump._HeatPump__backup_energy_output_max(temp_output,
-                                                                                  temp_return_feed,
-                                                                                  time_available),
-                                 3.0)
+        time_start = 0.0
+
+        self.assertAlmostEqual(
+            self.heat_pump._HeatPump__backup_energy_output_max(
+                temp_output,
+                temp_return_feed,
+                time_available,
+                time_start
+                ),
+            3.0,
+            )
         
         # With substitute backup control
         self.energy_supply_conn_name_auxiliary = 'HeatPump_auxiliary: exhaust_backup_energy' 
@@ -1520,10 +1526,15 @@ class TestHeatPump(unittest.TestCase):
                                  self.extcond,
                                  self.number_of_zones,
                                  throughput_exhaust_air = 101)
-        self.assertAlmostEqual(self.heat_pump._HeatPump__backup_energy_output_max(temp_output,
-                                                                                  temp_return_feed,
-                                                                                  time_available),
-                                3.0)
+        self.assertAlmostEqual(
+            self.heat_pump._HeatPump__backup_energy_output_max(
+                temp_output,
+                temp_return_feed,
+                time_available,
+                time_start,
+                ),
+            3.0,
+            )
         
         #With a hybrid boiler
         self.energy_supply_conn_name_auxiliary = 'HeatPump_auxiliary: hybrid_boiler'
@@ -1547,13 +1558,17 @@ class TestHeatPump(unittest.TestCase):
                                  self.extcond,
                                  self.number_of_zones,
                                  boiler = self.boiler)
-        self.assertAlmostEqual(self.heat_pump_with_boiler._HeatPump__backup_energy_output_max(temp_output,
-                                                                                  temp_return_feed,
-                                                                                  time_available,
-                                                                                  self.boilerservicespace),
-                                24.0)
-        
-        
+        self.assertAlmostEqual(
+            self.heat_pump_with_boiler._HeatPump__backup_energy_output_max(
+                temp_output,
+                temp_return_feed,
+                time_available,
+                time_start,
+                self.boilerservicespace,
+                ),
+            24.0,
+            )
+
     def test_energy_output_max(self):
         ''' Check the maximum energy output'''
         temp_output = 300.0
@@ -1779,14 +1794,19 @@ class TestHeatPump(unittest.TestCase):
         time_available = 1.0
         temp_return_feed = 315.0
         hybrid_boiler_service =  None
-        
-        self.assertFalse(self.heat_pump._HeatPump__inadequate_capacity(energy_output_required,
-                                                                             thermal_capacity_op_cond,
-                                                                             temp_output,
-                                                                             time_available,
-                                                                             temp_return_feed,
-                                                                             hybrid_boiler_service)) 
-           
+        time_start = 0.0
+
+        self.assertFalse(
+            self.heat_pump._HeatPump__inadequate_capacity(
+                energy_output_required,
+                thermal_capacity_op_cond,
+                temp_output,
+                time_available,
+                temp_return_feed,
+                time_start,
+                hybrid_boiler_service,
+                )
+            )
 
     @patch.object(HeatPump, '_HeatPump__backup_heater_delay_time_elapsed', return_value=True)
     @patch.object(HeatPump, '_HeatPump__backup_energy_output_max', return_value=5.0)
@@ -1802,12 +1822,13 @@ class TestHeatPump(unittest.TestCase):
             thermal_capacity_op_cond= 1.0,
             temp_output=343,
             time_available=2,
+            time_start=0.0,
             temp_return_feed=313,
             hybrid_boiler_service=None
         )
         self.assertTrue(result)
         mock_backup_heater_delay_time_elapsed.assert_called_once()
-        mock_backup_energy_output_max.assert_called_once_with(343, 313, 2, None)
+        mock_backup_energy_output_max.assert_called_once_with(343, 313, 2, 0.0, None)
 
     @patch.object(HeatPump, '_HeatPump__backup_heater_delay_time_elapsed', return_value=True)
     @patch.object(HeatPump, '_HeatPump__backup_energy_output_max', return_value=5.0)
@@ -1820,11 +1841,12 @@ class TestHeatPump(unittest.TestCase):
             temp_output=343,
             temp_return_feed=313,
             time_available=2,
+            time_start=0.0,
             hybrid_boiler_service=None
         )
         self.assertTrue(result)
         mock_backup_heater_delay_time_elapsed.assert_called_once()
-        mock_backup_energy_output_max.assert_called_once_with(343, 313, 2, None)
+        mock_backup_energy_output_max.assert_called_once_with(343, 313, 2, 0.0, None)
 
     @patch.object(HeatPump, '_HeatPump__backup_heater_delay_time_elapsed', return_value=False)
     @patch.object(HeatPump, '_HeatPump__backup_energy_output_max', return_value=5.0)
@@ -1837,6 +1859,7 @@ class TestHeatPump(unittest.TestCase):
             temp_output=343,
             temp_return_feed=313,
             time_available=2,
+            time_start=0.0,
             hybrid_boiler_service=None
         )
         self.assertFalse(result)
@@ -1854,11 +1877,12 @@ class TestHeatPump(unittest.TestCase):
             temp_output=343,
             temp_return_feed=313,
             time_available=2,
+            time_start=0.0,
             hybrid_boiler_service=None
         )
         self.assertFalse(result)
         mock_backup_heater_delay_time_elapsed.assert_called_once()
-        mock_backup_energy_output_max.assert_called_once_with(343, 313, 2, None)
+        mock_backup_energy_output_max.assert_called_once_with(343, 313, 2, 0.0, None)
         
     def test_is_heat_pump_cost_effective_equal_cost(self):
 
@@ -1899,14 +1923,19 @@ class TestHeatPump(unittest.TestCase):
         temp_output = 320.0
         time_available = 1.0
         temp_return_feed = 320.0
-        
-        
-        self.assertFalse(self.heat_pump._HeatPump__use_backup_heater_only(cop_op_cond,
-                                                                          energy_output_required,
-                                                                          thermal_capacity_op_cond,
-                                                                          temp_output,
-                                                                          time_available,
-                                                                          temp_return_feed))
+        time_start = 0.0
+
+        self.assertFalse(
+            self.heat_pump._HeatPump__use_backup_heater_only(
+                cop_op_cond,
+                energy_output_required,
+                thermal_capacity_op_cond,
+                temp_output,
+                time_available,
+                time_start,
+                temp_return_feed,
+                )
+            )
         
         self.cost_schedule_hybrid_hp = {'cost_schedule_start_day': 0, 
                                    'cost_schedule_time_series_step': 1,
@@ -1925,14 +1954,19 @@ class TestHeatPump(unittest.TestCase):
                                                      self.number_of_zones,
                                                      cost_schedule_hybrid_hp = self.cost_schedule_hybrid_hp)
 
-        self.assertTrue(self.heat_pump_with_cost_schedule._HeatPump__use_backup_heater_only(cop_op_cond,
-                                                                          energy_output_required,
-                                                                          thermal_capacity_op_cond,
-                                                                          temp_output,
-                                                                          time_available,
-                                                                          temp_return_feed,
-                                                                          boiler_eff = 3.0))
-        
+        self.assertTrue(
+            self.heat_pump_with_cost_schedule._HeatPump__use_backup_heater_only(
+                cop_op_cond,
+                energy_output_required,
+                thermal_capacity_op_cond,
+                temp_output,
+                time_available,
+                time_start,
+                temp_return_feed,
+                boiler_eff = 3.0,
+                )
+            )
+
     def test_run_demand_energy_calc(self):
     
         # Test with hybrid_boiler_service and boiler_eff

@@ -1176,7 +1176,13 @@ class HeatPumpServiceSpace(HeatPumpService):
     def in_required_period(self):
         return self._HeatPumpService__control.in_required_period()
     
-    def energy_output_max(self, temp_output, temp_return_feed, emitters_data_for_buffer_tank=None):
+    def energy_output_max(
+            self,
+            temp_output,
+            temp_return_feed,
+            time_start=0.0,
+            emitters_data_for_buffer_tank=None,
+            ):
         """ Calculate the maximum energy output of the HP, accounting for time
             spent on higher-priority services
         """
@@ -1190,11 +1196,19 @@ class HeatPumpServiceSpace(HeatPumpService):
             self.__hybrid_boiler_service,
             self.__SERVICE_TYPE,
             temp_spread_correction = self.temp_spread_correction,
+            time_start=0.0,
             emitters_data_for_buffer_tank = emitters_data_for_buffer_tank,
             service_name = self._HeatPumpService__service_name
             )
     
-    def demand_energy(self, energy_demand, temp_flow, temp_return, emitters_data_for_buffer_tank=None, update_heat_source_state=True):
+    def demand_energy(
+            self,
+            energy_demand,
+            temp_flow,
+            temp_return,
+            time_start=0.0,
+            emitters_data_for_buffer_tank=None,
+            update_heat_source_state=True):
         """ Demand energy (in kWh) from the heat pump
 
         Arguments:
@@ -1217,6 +1231,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             self.__TIME_CONSTANT_SPACE[self._HeatPumpService__hp._HeatPump__sink_type],
             service_on,
             temp_spread_correction = self.temp_spread_correction,
+            time_start=0.0,
             hybrid_boiler_service = self.__hybrid_boiler_service,
             emitters_data_for_buffer_tank = emitters_data_for_buffer_tank,
             update_heat_source_state = update_heat_source_state
@@ -1228,6 +1243,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             energy_demand,
             temp_flow,
             temp_return,
+            time_start=0.0,
             ):
         """ Return the cumulative running time and throughput factor (exhaust air HPs only) """
         service_on = self.is_on()
@@ -1246,6 +1262,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             service_on,
             self.__volume_heated,
             temp_spread_correction = self.temp_spread_correction,
+            time_start=0.0,
             )
 
     def temp_spread_correction(self, temp_output, temp_source):
@@ -1842,6 +1859,7 @@ class HeatPump:
             temp_output,
             temp_return_feed,
             time_available,
+            time_start,
             hybrid_boiler_service=None,
             ):
 
@@ -1859,13 +1877,14 @@ class HeatPump:
             if isinstance(hybrid_boiler_service, BoilerServiceWaterRegular):
                 energy_output_max = hybrid_boiler_service.energy_output_max(
                     Kelvin2Celcius(temp_return_feed),
-                    time_elapsed_hp,
+                    time_elapsed_hp=time_elapsed_hp,
                     )
             elif isinstance(hybrid_boiler_service, BoilerServiceSpace):
                 energy_output_max = hybrid_boiler_service.energy_output_max(
                     Kelvin2Celcius(temp_output),
                     Kelvin2Celcius(temp_return_feed),
-                    time_elapsed_hp,
+                    time_start=time_start,
+                    time_elapsed_hp=time_elapsed_hp,
                     )
 
         else:
@@ -1880,6 +1899,7 @@ class HeatPump:
             hybrid_boiler_service,
             service_type=None,
             temp_spread_correction=1.0,
+            time_start=0.0,
             emitters_data_for_buffer_tank=None,
             service_name=None,
             ): 
@@ -1889,7 +1909,7 @@ class HeatPump:
         Note: Call via a HeatPumpService object, not directly.
         """
         timestep = self.__simulation_time.timestep()
-        time_available = timestep - self.__total_time_running_current_timestep
+        time_available = self.__time_available(time_start, timestep)
         temp_source = self.__get_temp_source()
 
         # If there is buffer tank, energy output max will be affected by the temperature lift required
@@ -1904,8 +1924,8 @@ class HeatPump:
             if 'flow_temp_increase_due_to_buffer' in buffer_tank_results[-1]:
                 flow_temp_increase_due_to_buffer = buffer_tank_results[-1]['flow_temp_increase_due_to_buffer']
                 temp_output += flow_temp_increase_due_to_buffer
-            if 'heat_loss_buffer_kWh' in buffer_tank_results:
-                heat_loss_buffer_kWh = self.__buffer_tank.get_buffer_loss() + buffer_tank_results['heat_loss_buffer_kWh']
+            if 'heat_loss_buffer_kWh' in buffer_tank_results[-1]:
+                heat_loss_buffer_kWh = self.__buffer_tank.get_buffer_loss() + buffer_tank_results[-1]['heat_loss_buffer_kWh']
                 
             emitters_data_for_buffer_tank['results'] = buffer_tank_results[-1]
 
@@ -1920,13 +1940,15 @@ class HeatPump:
                 temp_output,
                 temp_return_feed,
                 time_available,
+                time_start,
                 hybrid_boiler_service,
                 )
             boiler_eff = self.__boiler.calc_boiler_eff(
                 service_type,
                 Kelvin2Celcius(temp_return_feed),
                 energy_output_max_boiler,
-                timestep
+                time_start,
+                timestep,
                 )
             hp_cost_effective = self.__is_heat_pump_cost_effective(cop_op_cond, boiler_eff)
         else:
@@ -1937,6 +1959,7 @@ class HeatPump:
                 temp_output,
                 temp_return_feed,
                 time_available,
+                time_start,
                 hybrid_boiler_service,
                 )
         else:
@@ -1953,6 +1976,7 @@ class HeatPump:
                     temp_output,
                     temp_return_feed,
                     time_available,
+                    time_start,
                     hybrid_boiler_service,
                     )
                 energy_max = (power_max_HP * time_available) + energy_max_backup
@@ -1961,6 +1985,7 @@ class HeatPump:
                     temp_output,
                     temp_return_feed,
                     time_available,
+                    time_start,
                     hybrid_boiler_service,
                     )
                 energy_max = max(power_max_HP * time_available, energy_max_backup)
@@ -2099,6 +2124,7 @@ class HeatPump:
             thermal_capacity_op_cond,
             temp_output,
             time_available,
+            time_start,
             temp_return_feed,
             hybrid_boiler_service,
             ):
@@ -2114,6 +2140,7 @@ class HeatPump:
                 temp_output,
                 temp_return_feed,
                 time_available,
+                time_start,
                 hybrid_boiler_service,
                 )
 
@@ -2152,6 +2179,7 @@ class HeatPump:
             thermal_capacity_op_cond,
             temp_output,
             time_available,
+            time_start,
             temp_return_feed,
             hybrid_boiler_service=None,
             boiler_eff=None,
@@ -2164,6 +2192,7 @@ class HeatPump:
                 thermal_capacity_op_cond,
                 temp_output,
                 time_available,
+                time_start,
                 temp_return_feed,
                 hybrid_boiler_service,
                 )
@@ -2181,6 +2210,16 @@ class HeatPump:
                 or hp_not_cost_effective
                 )
 
+    def __time_available(self, time_start, timestep, additional_time_unavailable=0.0):
+        """ Calculate time available for the current service """
+        # Assumes that time spent on other services is evenly spread throughout
+        # the timestep so the adjustment for start time below is a proportional
+        # reduction of the overall time available, not simply a subtraction
+        time_available \
+            = (timestep - self.__total_time_running_current_timestep - additional_time_unavailable) \
+            * (1.0 - time_start / timestep)
+        return time_available
+
     def __run_demand_energy_calc(
             self,
             service_name,
@@ -2196,6 +2235,7 @@ class HeatPump:
             hybrid_boiler_service=None,
             boiler_eff = None,
             additional_time_unavailable=0.0,
+            time_start=0.0,
             emitters_data_for_buffer_tank=None
             ):
         """ Calculate energy required by heat pump to satisfy demand for the service indicated.
@@ -2211,6 +2251,14 @@ class HeatPump:
               variable contains the time already committed to other services
               where the running time has not been added to
               self.__total_time_running_current_timestep
+        Note: The optional variable time_start is used to account for situations
+              where the service cannot start at the beginning of the timestep
+              (e.g. due to emitters having to cool down before the service can
+              run). This is then used to decrease the time available proportionally,
+              which assumes that the timing of other services is randomly
+              distributed, neither coinciding perfectly with the time that the
+              current service is running or the time it is not running. This
+              variable is relative to the beginning of the timestep
         """
         flow_temp_increase_due_to_buffer = 0.0    
         power_buffer_tank_pump = 0.0
@@ -2260,7 +2308,7 @@ class HeatPump:
 
         # Calculate running time of HP
         time_required = energy_output_limited / thermal_capacity_op_cond
-        time_available = timestep - self.__total_time_running_current_timestep - additional_time_unavailable
+        time_available = self.__time_available(time_start, timestep, additional_time_unavailable)
         time_running_current_service = min(time_required, time_available)
 
         # Calculate load ratio
@@ -2321,6 +2369,7 @@ class HeatPump:
                 service_type,
                 Kelvin2Celcius(temp_return_feed),
                 energy_output_required,
+                time_start,
                 timestep
                 )
 
@@ -2330,6 +2379,7 @@ class HeatPump:
             thermal_capacity_op_cond,
             temp_output,
             time_available,
+            time_start,
             temp_return_feed,
             hybrid_boiler_service,
             boiler_eff,
@@ -2390,6 +2440,7 @@ class HeatPump:
                         temp_output,
                         temp_return_feed,
                         time_available,
+                        time_start,
                         hybrid_boiler_service,
                         )
             energy_delivered_backup = max(
@@ -2484,6 +2535,7 @@ class HeatPump:
             service_on, # bool - is service allowed to run?
             temp_spread_correction=1.0,
             temp_used_for_scaling=None,
+            time_start=0.0,
             hybrid_boiler_service = None,
             emitters_data_for_buffer_tank=None,
             update_heat_source_state=True
@@ -2504,6 +2556,7 @@ class HeatPump:
                 temp_spread_correction = temp_spread_correction,
                 temp_used_for_scaling = temp_used_for_scaling,
                 hybrid_boiler_service = hybrid_boiler_service,
+                time_start = time_start,
                 emitters_data_for_buffer_tank = emitters_data_for_buffer_tank
                 )
 
@@ -2530,7 +2583,7 @@ class HeatPump:
                         Kelvin2Celcius(temp_return_feed),
                         hybrid_service_bool,
                         time_elapsed_hp,
-                        update_heat_source_state,
+                        update_heat_source_state=update_heat_source_state,
                     )
             elif isinstance(hybrid_boiler_service, BoilerServiceSpace):
                 service_results['energy_output_delivered_boiler'], time_running_boiler = \
@@ -2538,9 +2591,10 @@ class HeatPump:
                         service_results['energy_output_required_boiler'],
                         Kelvin2Celcius(temp_output),
                         Kelvin2Celcius(temp_return_feed),
-                        hybrid_service_bool,
-                        time_elapsed_hp,
-                        update_heat_source_state,
+                        time_start=time_start,
+                        hybrid_service_bool=hybrid_service_bool,
+                        time_elapsed_hp=time_elapsed_hp,
+                        update_heat_source_state=update_heat_source_state,
                         )
             if self.__backup_ctrl == BackupCtrlType.SUBSTITUTE and update_heat_source_state:
                     self.__total_time_running_current_timestep += time_running_boiler
@@ -2548,7 +2602,7 @@ class HeatPump:
             service_results['energy_output_delivered_boiler'] = 0.0
 
         # Save results that are needed later (in the timestep_end function)
-        if update_heat_source_state==True:
+        if update_heat_source_state:
             self.__service_results.append(service_results)
             self.__total_time_running_current_timestep \
                 += service_results['time_running']
@@ -2572,6 +2626,7 @@ class HeatPump:
             service_on,
             volume_heated_by_service,
             temp_spread_correction,
+            time_start=0.0,
             ):
         """ Return the cumulative running time and throughput factor (exhaust air HPs only) """
 
@@ -2588,6 +2643,7 @@ class HeatPump:
                 service_on,
                 temp_spread_correction,
                 additional_time_unavailable=space_heat_running_time_cumulative,
+                time_start=time_start,
                 )
 
         throughput_factor = self.__calc_throughput_factor(service_results['time_running'])
