@@ -163,10 +163,10 @@ class ChargeControl:
             """ automatic, celect and hhrsh control include temperature charge cut logic """
             temp_charge_cut = self.temp_charge_cut_corr()
         
-        if temp_air is not None and \
-           temp_air >= temp_charge_cut:
-            # Control logic cut when temp_air is over temp_charge cut
-            target_charge_nominal = 0.0
+            if temp_air is not None and \
+               temp_air >= temp_charge_cut:
+                # Control logic cut when temp_air is over temp_charge cut
+                target_charge_nominal = 0.0
         
         if logic_type == LogicType.AUTOMATIC:
             # Automatic charge control can be achieved using internal thermostat(s) to
