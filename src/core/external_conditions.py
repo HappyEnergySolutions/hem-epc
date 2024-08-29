@@ -1497,7 +1497,9 @@ class ExternalConditions:
                                 H_eff = height + (shade_obj["distance"] * tan(radians(tilt))) # Projected height of element at obstacle distance
                                 if H_eff < H_shade:
                                     alpha_obst = degrees(atan(H_shade / shade_obj["distance"])) # angle from element midpoint to top of obstacle
-                                    f_sky_rr = min(f_sky_rr, rarc_prop * 0.5 * cos(radians(alpha_obst)))
+                                    # Determine new rear sky view factor directly from shading angle (alpha_obst) using standard 0.5 x cos(angle) method
+                                    # as shadng is now determined by this angle not the tilt angle which is smaller
+                                    f_sky_rr = min(f_sky_rr, rarc_prop * 0.5 * cos(radians(alpha_obst))) 
 
                     elif shade_obj["type"] == "overhang":
                         H_shade = max(0., shade_obj["height"] - base_height) # base height of overhang object relative to element base
