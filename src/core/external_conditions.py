@@ -1237,6 +1237,9 @@ class ExternalConditions:
             azimuth = self.__solar_azimuth_angle[current_hour]
             # if there is then loop through all objects and calc shading heights/widths
             for shade_obj in window_shading:
+                if shade_obj["type"] =="obstacle":
+                    # For nearby obstacles, skip this loop. These will be dealt with later
+                    continue
                 depth = shade_obj["depth"]
                 distance = shade_obj["distance"]
                 if shade_obj["type"] == "overhang":
@@ -1263,8 +1266,6 @@ class ExternalConditions:
                         new_finLshade = depth * tan(radians(azimuth - orientation)) \
                                         - distance
                     WfinL = max(WfinL, new_finLshade)
-                elif shade_obj["type"] =="obstacle":
-                    pass
                 else:
                     sys.exit("shading object type " + shade_obj["type"] + " not recognised")
 

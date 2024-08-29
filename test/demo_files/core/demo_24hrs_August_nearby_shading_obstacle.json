@@ -377,7 +377,7 @@
 						{"type": "overhang", "depth": 0.5, "distance": 0.5},
 						{"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
 						{"type": "sidefinright", "depth":0.25, "distance":0.1},
-						{"type": "obstacle", "depth": 0.0, "height":50.0, "distance":1.5, "transparency":0.5} 
+						{"type": "obstacle", "height":50.0, "distance":1.5, "transparency":0.5} 
 					]
 				},
 				"ground":{
