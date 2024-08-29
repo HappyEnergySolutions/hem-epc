@@ -1575,7 +1575,7 @@ class ExternalConditions:
         beta = radians(tilt)
 
         if not window_shading:
-            Fdiff = 1.
+            Fdiff_list = [1.]
             
         else:
             #create lists of diffuse shading factors to keep the largest one
