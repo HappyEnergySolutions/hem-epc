@@ -146,7 +146,7 @@ class HeatBatteryServiceSpace(HeatBatteryService):
     def in_required_period(self):
         return self.__control.in_required_period()
 
-    def demand_energy(self, energy_demand, temp_flow, temp_return):
+    def demand_energy(self, energy_demand, temp_flow, temp_return, time_start=0.0):
         """ Demand energy (in kWh) from the heat battery """
         if not self.is_on():
             return 0.0
@@ -158,12 +158,12 @@ class HeatBatteryServiceSpace(HeatBatteryService):
             temp_return
             )
 
-    def energy_output_max(self, temp_output, temp_return_feed):
+    def energy_output_max(self, temp_output, temp_return_feed, time_start=0.0):
         """ Calculate the maximum energy output of the heat battery"""
         if not self.is_on():
             return 0.0
 
-        return self._heat_battery._HeatBattery__energy_output_max(temp_output)
+        return self._heat_battery._HeatBattery__energy_output_max(temp_output, time_start)
 
 class HeatBattery:
     """ Class to represent hydronic Heat Batteries that are electrically charged """
@@ -190,7 +190,7 @@ class HeatBattery:
                 energy_supply,
                 energy_supply_conn,
                 simulation_time,
-                ext_cond 
+                ext_cond,
                 ):
         
         """Construct a HeatBattery object
@@ -246,74 +246,12 @@ class HeatBattery:
 
         # Charge level x losses
         # each as a proportion of the maximum as specified in inputs
-        self.labs_tests_rated_output: list = [
-            [0.0, 0],
-            [0.08, 0.00],
-            [0.16, 0.03],
-            [0.17, 0.05],
-            [0.19, 0.10],
-            [0.21, 0.15],
-            [0.23, 0.21],
-            [0.25, 0.23],
-            [0.28, 0.26],
-            [0.31, 0.29],
-            [0.34, 0.32],
-            [0.38, 0.36],
-            [0.42, 0.41],
-            [0.47, 0.45],
-            [0.52, 0.51],
-            [0.58, 0.57],
-            [0.64, 0.64],
-            [0.72, 0.71],
-            [0.8, 0.8],
-            [0.89, 0.89],
-            [1.0, 1.0]
-        ]
-
-
-        self.labs_tests_rated_output_enhanced: list = [
-            [0.0, 0.0],
-            [0.101, 0.0],
-            [0.12, 0.18],
-            [0.144, 0.235],
-            [0.175, 0.313],
-            [0.215, 0.391],
-            [0.266, 0.486],
-            [0.328, 0.607],
-            [0.406, 0.728],
-            [0.494, 0.795],
-            [0.587, 0.825],
-            [0.683, 0.875],
-            [0.781, 0.906],
-            [0.891, 0.953],
-            [0.981, 0.992],
-            [1.0, 1.0]
-        ]
+        self.labs_tests_rated_output = heat_battery_dict['labs_tests_rated_output']
+        self.labs_tests_rated_output_enhanced = heat_battery_dict['labs_tests_rated_output_enhanced']
         
         # Charge level x losses
         # each as a proportion of the maximum as specified in inputs
-        self.labs_tests_losses: list = [
-            [0.0, 0],
-            [0.16, 0.13],
-            [0.17, 0.15],
-            [0.19, 0.17],
-            [0.21, 0.18],
-            [0.23, 0.21],
-            [0.25, 0.23],
-            [0.28, 0.26],
-            [0.31, 0.29],
-            [0.34, 0.32],
-            [0.38, 0.36],
-            [0.42, 0.41],
-            [0.47, 0.45],
-            [0.52, 0.51],
-            [0.58, 0.57],
-            [0.64, 0.64],
-            [0.72, 0.71],
-            [0.8, 0.8],
-            [0.89, 0.89],
-            [1.0, 1.0]
-        ]
+        self.labs_tests_losses = heat_battery_dict['labs_tests_losses']
     
     def __create_service_connection(self, service_name):
         #Create an EnergySupplyConnection for the service name given 
@@ -439,18 +377,30 @@ class HeatBattery:
         # self.__max_output = max_output
         self.__flag_first_call = False
 
+    def __time_available(self, time_start, timestep):
+        """ Calculate time available for the current service """
+        # Assumes that time spent on other services is evenly spread throughout
+        # the timestep so the adjustment for start time below is a proportional
+        # reduction of the overall time available, not simply a subtraction
+        time_available \
+            = (timestep - self.__total_time_running_current_timestep) \
+            * (1.0 - time_start / timestep)
+        return time_available
+
     def __demand_energy(
             self,
             service_name,
             service_type,
             energy_output_required,
-            temp_return_feed
+            temp_return_feed,
+            time_start=0.0,
             ):
 
         # Initialising Variables
         #outside_temp = self.__external_conditions.air_temp()
         #self.temp_air = self.__zone.temp_internal_air()
         timestep: float = self.__simulation_time.timestep()
+        time_available = self.__time_available(time_start, timestep)
         # TODO verify use of day and hour in multi-day runs
         charge_level: float = self.__charge_level
 
@@ -467,7 +417,7 @@ class HeatBattery:
         energy_demand: float = energy_output_required / self.__n_units
 
         # Create power variables and assign the values just calculated at average of timestep
-        E_out = min( energy_demand, self.__Q_out_ts * (timestep - self.__total_time_running_current_timestep) ) #kWh
+        E_out = min( energy_demand, self.__Q_out_ts * time_available ) #kWh
         if self.__Q_out_ts > 0:
             time_running_current_service = E_out / self.__Q_out_ts
         else:
@@ -587,7 +537,12 @@ class HeatBattery:
         self.__total_time_running_current_timestep = 0.0
         self.__service_results = []
 
-    def __energy_output_max(self, temp_output):
+    def __energy_output_max(self, temp_output, time_start=0.0):
+        # TODO Account for time_start in this function. This would require the
+        #      function to account for the time available in the first place,
+        #      which it appears not to do at the moment (this is a pre-existing
+        #      bug from before the time_start input was added which has not yet
+        #      been addressed)
         timestep = self.__simulation_time.timestep()
         current_hour: int = self.__simulation_time.current_hour()
         time_range = (current_hour)*self.__time_unit

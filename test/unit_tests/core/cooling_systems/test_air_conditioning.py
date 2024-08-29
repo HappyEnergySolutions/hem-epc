@@ -43,6 +43,10 @@ class TestAirConditioning(unittest.TestCase):
                     [20.0, 25.0, 0.0, 10.0][t_idx],
                     "incorrect delivered energy demand returned",
                     )
+
+    def test_energy_output_min(self):
+        self.assertEqual(self.aircon.energy_output_min(), 0.0)
+
     def test_temp_setpnt(self):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):

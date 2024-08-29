@@ -139,7 +139,8 @@
 				"minimum_charge_rate_one_way_trip": 0.001,
 				"maximum_charge_rate_one_way_trip": 1.5,
 				"maximum_discharge_rate_one_way_trip": 1.25,
-				"battery_location": "inside"
+				"battery_location": "inside",
+				"grid_charging_possible": false
 			},
 			"is_export_capable": true
 		},
@@ -160,7 +161,8 @@
 			"width":1,
 			"EnergySupply": "mains elec",
 			"shading": [],
-			"inverter_peak_power":3.5,
+			"inverter_peak_power_dc": 3.5,
+			"inverter_peak_power_ac": 2.4,
 			"inverter_is_inside": false,
 			"inverter_type": "optimised_inverter"
 		}
@@ -461,7 +463,9 @@
 						{"type": "overhang", "depth": 0.5, "distance": 0.5},
 						{"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
 						{"type": "sidefinright", "depth":0.25, "distance":0.1}
-					]
+					],
+					"treatment":
+						[{"type":"blinds", "controls":0, "delta_r":0.05, "trans_red":0.5}]
 				},
 				"window 1":{
 					"type": "BuildingElementTransparent",
@@ -486,7 +490,10 @@
 						{"type": "overhang", "depth": 0.5, "distance": 0.5},
 						{"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
 						{"type": "sidefinright", "depth":0.25, "distance":0.1}
-					]
+					],
+					"treatment":
+						[{"type":"blinds", "controls":0, "delta_r":0.05, "trans_red":0.5},
+                        {"type":"curtains", "controls":2, "delta_r":0.05, "trans_red":0.8}]
 				},
 				"ground":{
 					"type": "BuildingElementGround",
@@ -577,7 +584,9 @@
 						{"type": "overhang", "depth": 0.5, "distance": 0.5},
 						{"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
 						{"type": "sidefinright", "depth":0.25, "distance":0.1}
-					]
+					],
+					"treatment":
+						[{"type":"blinds", "controls":0, "delta_r":0.05, "trans_red":0.5}]
 				},
 				"window 1":{
 					"type": "BuildingElementTransparent",
@@ -602,7 +611,10 @@
 						{"type": "overhang", "depth": 0.5, "distance": 0.5},
 						{"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
 						{"type": "sidefinright", "depth":0.25, "distance":0.1}
-					]
+					],
+					"treatment":
+						[{"type":"blinds", "controls":0, "delta_r":0.05, "trans_red":0.5},
+                        {"type":"curtains", "controls":2, "delta_r":0.05, "trans_red":0.8}]
 				}
 			},
 			"ThermalBridging": 1.0

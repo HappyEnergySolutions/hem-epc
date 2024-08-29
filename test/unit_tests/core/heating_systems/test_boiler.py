@@ -627,11 +627,22 @@ class TestBoiler(unittest.TestCase):
         self.service_name = 'service_hot_water_regular'
         self.coldfeed = ColdWaterSource([1.0, 1.2], self.simtime, 0, 1)
         self.temp_hot_water = 50
-        self.control = None
+        self.controlmin = SetpointTimeControl(
+                               [None, None],
+                               self.simtime,
+                               0,
+                               1
+                               )
+        self.controlmax = SetpointTimeControl(
+                               [None, None],
+                               self.simtime,
+                               0,
+                               1
+                               )
         boiler_hotwater_regular = self.boiler.create_service_hot_water_regular(self.service_name,
-                                                self.temp_hot_water,
                                                 self.coldfeed,
-                                                self.control,
+                                                self.controlmin,
+                                                self.controlmax,
                                                 )
         
         self.assertTrue(isinstance(boiler_hotwater_regular, 
@@ -758,14 +769,14 @@ class TestBoiler(unittest.TestCase):
         
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.assertAlmostEqual(self.boiler._Boiler__time_available(),
+                self.assertAlmostEqual(self.boiler._Boiler__time_available(0.0),
                                        [1.0, 1.0][t_idx])
                 
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.assertAlmostEqual(self.boiler._Boiler__time_available(time_elapsed_hp = 1),
-                                       [0.0, 0.0][t_idx])
+                self.assertAlmostEqual(self.boiler._Boiler__time_available(0.2, time_elapsed_hp = 0.5),
+                                       [0.4, 0.4][t_idx])
                 
     def test_demand_energy(self):
         #Test with different values of  service types and hybrid_service_bool 

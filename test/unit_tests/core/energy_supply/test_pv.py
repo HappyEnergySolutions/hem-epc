@@ -101,6 +101,7 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                 self.simtime,
                 [],
                 2.5,
+                0.05,
                 False,
                 "optimised_inverter",
                 )
@@ -121,6 +122,7 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                  {"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
                  {"type": "sidefinright", "depth":0.25, "distance":0.1}],
                  2.5,
+                 0.02,
                 True,
                 "string_inverter",
                 )
@@ -152,8 +154,8 @@ class TestPhotovoltaicSystem(unittest.TestCase):
             generated kWh
             Note: produced energy stored as a negative demand"""
         expected_results = [
-            -0.006675561797598833, -0.01815144206200631, -0.030430978364590064, -0.035557634328444936,
-            -0.03882148986837187, -0.024015115809396782, -0.01564400848639307, -0.015966846590241886
+            -0.0015507260447403823, -0.008732593505451556, -0.02, -0.02,
+            -0.02, -0.013971934370722397, -0.006779589823217942, -0.007020372160065822
         ]
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):

@@ -721,6 +721,7 @@ class ExternalConditions:
                           upwards facing, 0 to 180, in degrees;
 
         """
+
         current_hour = self.__simulation_time.current_hour()
         test_angle = tilt - self.__solar_zenith_angle[current_hour]
 
@@ -1205,6 +1206,7 @@ class ExternalConditions:
 
         # start with default assumption of no shading
         Hshade_obst = 0
+        Hshade_trans = 0
         Hshade_ovh = 0
         WfinR = 0
         WfinL = 0
@@ -1264,8 +1266,10 @@ class ExternalConditions:
                         new_finLshade = depth * tan(radians(azimuth - orientation)) \
                                         - distance
                     WfinL = max(WfinL, new_finLshade)
+                elif shade_obj["type"] =="obstacle":
+                    pass
                 else:
-                    sys.exit("shading object type" + shade_obj["type"] + "not recognised")
+                    sys.exit("shading object type " + shade_obj["type"] + " not recognised")
 
         # The height of the shade on the shaded surface from all obstacles is the 
         # largest of all, with as maximum value the height of the shaded object
@@ -1294,6 +1298,21 @@ class ExternalConditions:
         # And then the direct shading reduction factor of the shaded surface for 
         # obstacles, overhangs and side fins
         Fdir = (Hk_sun * Wk_sun) / (height * width)
+
+        if window_shading:
+            for shade_obj in window_shading:
+                if shade_obj["type"] =="obstacle":
+                 
+                    new_shade_height = self.obstacle_shading_height \
+                    (base_height, shade_obj["height"], shade_obj["distance"])
+  
+                    new_shade_trans = shade_obj["transparency"]  
+                    
+                    # Repeat Fdir assessment for each near obstacle to find largest shading effect
+                    Hk_obst = min(height, new_shade_height)
+                    Hk_sun = max(0, height - (Hk_obst + Hk_ovh)) + (min(Hk_obst, height - Hk_ovh) * new_shade_trans)
+
+                    Fdir = min(Fdir, (Hk_sun * Wk_sun) / (height * width))
 
         return Fdir
 
@@ -1555,147 +1574,182 @@ class ExternalConditions:
         #      F_w_sky when alpha = 0
         beta = radians(tilt)
 
-        #create lists of diffuse shading factors to keep the largest one
-        #in case there are multiple shading objects
-        Fdiff_list = []
+        if not window_shading:
+            Fdiff = 1.
+            
+        else:
+            #create lists of diffuse shading factors to keep the largest one
+            #in case there are multiple shading objects
+            Fdiff_list = []
 
-        # Unpack window shading details
-        ovh_D_L_ls = [[0.0,1.0]] # [D,L] - L cannot be zero as this leads to divide-by-zero later on
-        finR_D_L_ls = [[0.0,1.0]] # [D,L] - L cannot be zero as this leads to divide-by-zero later on
-        finL_D_L_ls = [[0.0,1.0]] # [D,L] - L cannot be zero as this leads to divide-by-zero later on
-
-        if window_shading:
-            for shade_obj in window_shading:
-                if shade_obj["type"] == "overhang":
-                    ovh_D_L_ls.append([shade_obj["depth"],shade_obj["distance"]])
-                elif shade_obj["type"] == "sidefinright":
-                    finR_D_L_ls.append([shade_obj["depth"],shade_obj["distance"]])
-                elif shade_obj["type"] == "sidefinleft":
-                    finL_D_L_ls.append([shade_obj["depth"],shade_obj["distance"]])
-                else:
-                    sys.exit("shading object type" + shade_obj["type"] + "not recognised")
+            # Unpack window shading details
+            ovh_D_L_ls = [[0.0,1.0]] # [D,L] - L cannot be zero as this leads to divide-by-zero later on
+            finR_D_L_ls = [[0.0,1.0]] # [D,L] - L cannot be zero as this leads to divide-by-zero later on
+            finL_D_L_ls = [[0.0,1.0]] # [D,L] - L cannot be zero as this leads to divide-by-zero later on
+            obs_H_L_ls = [[0.0,1.0,0.0]] # [H,L,Trans]
+            
+            if window_shading:
+                for shade_obj in window_shading:
+                    if shade_obj["type"] == "overhang":
+                        ovh_D_L_ls.append([shade_obj["depth"],shade_obj["distance"]])
+                    elif shade_obj["type"] == "sidefinright":
+                        finR_D_L_ls.append([shade_obj["depth"],shade_obj["distance"]])
+                    elif shade_obj["type"] == "sidefinleft":
+                        finL_D_L_ls.append([shade_obj["depth"],shade_obj["distance"]])
+                    elif shade_obj["type"] == "obstacle":
+                        obs_H_L_ls.append([shade_obj["height"],shade_obj["distance"],shade_obj["transparency"]])
+                    else:
+                        sys.exit("shading object type " + shade_obj["type"] + " not recognised")
         
-        #the default values should not be used if shading is specified
-        if len(ovh_D_L_ls) >= 2:
-            ovh_D_L_ls.pop(0)
-        if len(finR_D_L_ls) >= 2:
-            finR_D_L_ls.pop(0)
-        if len(finL_D_L_ls) >= 2:
-            finL_D_L_ls.pop(0)
-
-        #perform the diff shading calculation for each comination of overhangs and fins
-        for ovh_D_L,finR_D_L,finL_D_L in product(ovh_D_L_ls,finR_D_L_ls,finL_D_L_ls):
-            D_ovh = ovh_D_L[0]
-            L_ovh = ovh_D_L[1]
-            D_finL = finL_D_L[0]
-            L_finL = finL_D_L[1]
-            D_finR = finR_D_L[0]
-            L_finR = finR_D_L[1]
-            # Calculate required geometric ratios
-            # Note: PD CEN ISO/TR 52016-2:2017 Section F.6.3 refers to ISO 52016-1:2017
-            #       Section F.5.5.1.6 for the definition of P1 and P2. However, this
-            #       section does not exist. Therefore, these definitions have been
-            #       taken from Section F.3.5.1.2 instead, also supported by Table F.6
-            #       in PD CEN ISO/TR 52016-2:2017. These sources define P1 and P2
-            #       differently for fins and for overhangs so it is assumed that
-            #       should also apply here.
-            P1_ovh = D_ovh / height
-            P2_ovh = L_ovh / height
-            P1_finL = D_finL / width
-            P2_finL = L_finL / width
-            P1_finR = D_finR / width
-            P2_finR = L_finR / width
-
-            # Calculate view factors (eqns F.15 to F.18) required for eqns F.9 to F.14
-            # Note: The equations in the standard refer to P1 and P2, but as per the
-            #       comment above, there are different definitions of these for fins
-            #       and for overhangs. The decision on which ones to use for each of
-            #       the equations below has been made depending on which of the
-            #       subsequent equations the resulting variables are used in (e.g.
-            #       F_w_s is used to calculate F_sh_dif_fins so we use P1 and P2 for
-            #       fins).
-            # Note: For F_w_r, we could set P1 equal to P1 for fins and P2 equal to
-            #       P1 (not P2) for overhangs, as this appears to be consistent with
-            #       example in Table F.6
-            # F_w_r = 1 - exp(-0.8632 * (P1_fin + P1_ovh))
-            # Note: Formula in standard for view factor to fins seems to assume that
-            #       fins are the same on each side. Therefore, here we take the
-            #       average of this view factor calculated with the dimensions of
-            #       each fin.
-            F_w_s \
-                = ( 0.6514 * (1 - (P2_finL / sqrt(P1_finL * P1_finL + P2_finL * P2_finL)))
-                  + 0.6514 * (1 - (P2_finR / sqrt(P1_finR * P1_finR + P2_finR * P2_finR)))
-                  ) \
-                / 2
-            F_w_o = 0.3282 * (1 - (P2_ovh / sqrt(P1_ovh * P1_ovh + P2_ovh * P2_ovh)))
-            F_w_sky = (1 - sin(alpha + beta - radians(90))) / 2
-
-            # Calculate denominators of eqns F.9 to F.14
-            view_factor_sky_no_obstacles = (1 + cos(beta)) / 2
-            view_factor_ground_no_obstacles = (1 - cos(beta)) / 2
-
-            # Setback and remote obstacles (eqns F.9 and F.10): Top half of each eqn
-            # is view factor to sky (F.9) or ground (F.10) with setback and distant
-            # obstacles
-            # TODO Uncomment these lines when definitions of P1 and P2 in formula
-            #      for F_w_r have been confirmed.
-            # if view_factor_sky_no_obstacles == 0:
-            #     # Shading makes no difference if sky not visible (avoid divide-by-zero)
-            #     F_sh_dif_setback = 1.0
-            # else:
-            #     F_sh_dif_setback = (1 - F_w_r) * F_w_sky \
-            #                      / view_factor_sky_no_obstacles
-            # if view_factor_ground_no_obstacles == 0:
-            #     # Shading makes no difference if ground not visible (avoid divide-by-zero)
-            #     F_sh_ref_setback = 1.0
-            # else:
-            #     F_sh_ref_setback = (1 - F_w_r) * (1 - F_w_sky) \
-            #                      / view_factor_ground_no_obstacles
-
-            # Fins and remote obstacles (eqns F.11 and F.12): Top half of each eqn
-            # is view factor to sky (F.11) or ground (F.12) with fins and distant
-            # obstacles
-            if view_factor_sky_no_obstacles == 0:
-                # Shading makes no difference if sky not visible (avoid divide-by-zero)
-                F_sh_dif_fins = 1.0
-            else:
-                F_sh_dif_fins = (1 - F_w_s) * F_w_sky \
-                              / view_factor_sky_no_obstacles
-            if view_factor_ground_no_obstacles == 0:
-                # Shading makes no difference if ground not visible (avoid divide-by-zero)
-                F_sh_ref_fins = 1.0
-            else:
-                F_sh_ref_fins = (1 - F_w_s) * (1 - F_w_sky) \
-                              / view_factor_ground_no_obstacles
-
-            # Overhangs and remote obstacles (eqns F.13 and F.14)
-            # Top half of eqn F.13 is view factor to sky with overhangs
-            if view_factor_sky_no_obstacles == 0:
-                # Shading makes no difference if sky not visible (avoid divide-by-zero)
-                F_sh_dif_overhangs = 1.0
-            else:
-                F_sh_dif_overhangs = (F_w_sky - F_w_o) \
-                                   / view_factor_sky_no_obstacles
-            # Top half of eqn F.14 is view factor to ground with distant obstacles,
-            # but does not account for overhangs blocking any part of the view of
-            # the ground, presumably because this will not happen in the vast
-            # majority of cases
-            if view_factor_ground_no_obstacles == 0:
-                # Shading makes no difference if ground not visible (avoid divide-by-zero)
-                F_sh_ref_overhangs = 1.0
-            else:
-                F_sh_ref_overhangs = (1 - F_w_sky) \
-                                   / view_factor_ground_no_obstacles
-
-            # Keep the smallest of the three shading reduction factors as the
-            # diffuse or reflected shading factor. Also enforce that these cannot be
-            # negative (which may happen with some extreme tilt values)
-            # TODO Add setback shading factors to the arguments to min function when
-            #      definitions of P1 and P2 in formula for F_w_r have been confirmed.
-            # F_sh_dif = max(0.0, min(F_sh_dif_setback, F_sh_dif_fins, F_sh_dif_overhangs))
-            # F_sh_ref = max(0.0, min(F_sh_ref_setback, F_sh_ref_fins, F_sh_ref_overhangs))
-            F_sh_dif = max(0.0, min(F_sh_dif_fins, F_sh_dif_overhangs))
-            F_sh_ref = max(0.0, min(F_sh_ref_fins, F_sh_ref_overhangs))
+            #the default values should not be used if shading is specified
+            if len(ovh_D_L_ls) >= 2:
+                ovh_D_L_ls.pop(0)
+            if len(finR_D_L_ls) >= 2:
+                finR_D_L_ls.pop(0)
+            if len(finL_D_L_ls) >= 2:
+                finL_D_L_ls.pop(0)
+            if len(obs_H_L_ls) >= 2:
+                obs_H_L_ls.pop(0)
+    
+            #perform the diff shading calculation for each comination of overhangs, fins and obstacles
+            for ovh_D_L,finR_D_L,finL_D_L,obs_H_L in product(ovh_D_L_ls,finR_D_L_ls,finL_D_L_ls,obs_H_L_ls):
+                D_ovh = ovh_D_L[0]
+                L_ovh = ovh_D_L[1]
+                D_finL = finL_D_L[0]
+                L_finL = finL_D_L[1]
+                D_finR = finR_D_L[0]
+                L_finR = finR_D_L[1]
+                H_obs = obs_H_L[0]
+                L_obs = obs_H_L[1]
+                T_obs = obs_H_L[2]
+                # Calculate required geometric ratios
+                # Note: PD CEN ISO/TR 52016-2:2017 Section F.6.3 refers to ISO 52016-1:2017
+                #       Section F.5.5.1.6 for the definition of P1 and P2. However, this
+                #       section does not exist. Therefore, these definitions have been
+                #       taken from Section F.3.5.1.2 instead, also supported by Table F.6
+                #       in PD CEN ISO/TR 52016-2:2017. These sources define P1 and P2
+                #       differently for fins and for overhangs so it is assumed that
+                #       should also apply here.
+                P1_ovh = D_ovh / height
+                P2_ovh = L_ovh / height
+                P1_finL = D_finL / width
+                P2_finL = L_finL / width
+                P1_finR = D_finR / width
+                P2_finR = L_finR / width
+    
+                # Calculate view factors (eqns F.15 to F.18) required for eqns F.9 to F.14
+                # Note: The equations in the standard refer to P1 and P2, but as per the
+                #       comment above, there are different definitions of these for fins
+                #       and for overhangs. The decision on which ones to use for each of
+                #       the equations below has been made depending on which of the
+                #       subsequent equations the resulting variables are used in (e.g.
+                #       F_w_s is used to calculate F_sh_dif_fins so we use P1 and P2 for
+                #       fins).
+                # Note: For F_w_r, we could set P1 equal to P1 for fins and P2 equal to
+                #       P1 (not P2) for overhangs, as this appears to be consistent with
+                #       example in Table F.6
+                # F_w_r = 1 - exp(-0.8632 * (P1_fin + P1_ovh))
+                # Note: Formula in standard for view factor to fins seems to assume that
+                #       fins are the same on each side. Therefore, here we take the
+                #       average of this view factor calculated with the dimensions of
+                #       each fin.
+                F_w_s \
+                    = ( 0.6514 * (1 - (P2_finL / sqrt(P1_finL * P1_finL + P2_finL * P2_finL)))
+                      + 0.6514 * (1 - (P2_finR / sqrt(P1_finR * P1_finR + P2_finR * P2_finR)))
+                      ) \
+                    / 2
+                F_w_o = 0.3282 * (1 - (P2_ovh / sqrt(P1_ovh * P1_ovh + P2_ovh * P2_ovh)))
+                F_w_sky = (1 - sin(alpha + beta - radians(90))) / 2
+    
+                # Calculate denominators of eqns F.9 to F.14
+                view_factor_sky_no_obstacles = (1 + cos(beta)) / 2
+                view_factor_ground_no_obstacles = (1 - cos(beta)) / 2
+    
+                # Setback and remote obstacles (eqns F.9 and F.10): Top half of each eqn
+                # is view factor to sky (F.9) or ground (F.10) with setback and distant
+                # obstacles
+                # TODO Uncomment these lines when definitions of P1 and P2 in formula
+                #      for F_w_r have been confirmed.
+                # if view_factor_sky_no_obstacles == 0:
+                #     # Shading makes no difference if sky not visible (avoid divide-by-zero)
+                #     F_sh_dif_setback = 1.0
+                # else:
+                #     F_sh_dif_setback = (1 - F_w_r) * F_w_sky \
+                #                      / view_factor_sky_no_obstacles
+                # if view_factor_ground_no_obstacles == 0:
+                #     # Shading makes no difference if ground not visible (avoid divide-by-zero)
+                #     F_sh_ref_setback = 1.0
+                # else:
+                #     F_sh_ref_setback = (1 - F_w_r) * (1 - F_w_sky) \
+                #                      / view_factor_ground_no_obstacles
+    
+                # Fins and remote obstacles (eqns F.11 and F.12): Top half of each eqn
+                # is view factor to sky (F.11) or ground (F.12) with fins and distant
+                # obstacles
+                if view_factor_sky_no_obstacles == 0:
+                    # Shading makes no difference if sky not visible (avoid divide-by-zero)
+                    F_sh_dif_fins = 1.0
+                else:
+                    F_sh_dif_fins = (1 - F_w_s) * F_w_sky \
+                                  / view_factor_sky_no_obstacles
+                                  
+                if view_factor_ground_no_obstacles == 0:
+                    # Shading makes no difference if ground not visible (avoid divide-by-zero)
+                    F_sh_ref_fins = 1.0
+                else:
+                    F_sh_ref_fins = (1 - F_w_s) * (1 - F_w_sky) \
+                                  / view_factor_ground_no_obstacles
+    
+                # Overhangs and remote obstacles (eqns F.13 and F.14)
+                # Top half of eqn F.13 is view factor to sky with overhangs
+                if view_factor_sky_no_obstacles == 0:
+                    # Shading makes no difference if sky not visible (avoid divide-by-zero)
+                    F_sh_dif_overhangs = 1.0
+                else:
+                    F_sh_dif_overhangs = (F_w_sky - F_w_o) \
+                                       / view_factor_sky_no_obstacles
+                # Top half of eqn F.14 is view factor to ground with distant obstacles,
+                # but does not account for overhangs blocking any part of the view of
+                # the ground, presumably because this will not happen in the vast
+                # majority of cases
+                if view_factor_ground_no_obstacles == 0:
+                    # Shading makes no difference if ground not visible (avoid divide-by-zero)
+                    F_sh_ref_overhangs = 1.0
+                else:
+                    F_sh_ref_overhangs = (1 - F_w_sky) \
+                                       / view_factor_ground_no_obstacles
+                                       
+                # Obstacles adjacent to surface (e.g. balcony rails, garden walls). Not explicitly
+                # covered by 52016-1 or -2, therefore derived from first principles and general
+                # method basis.
+                net_shade_height = H_obs - base_height
+                if view_factor_sky_no_obstacles == 0 or net_shade_height <= 0.:
+                    # Shading makes no difference if sky not visible (avoid divide-by-zero)
+                    F_sh_dif_obs = 1.0
+                else:
+                    height_above_obstacle = max(0., height - net_shade_height) # height of element above obstacle
+                    prop_above_obstacle = height_above_obstacle / height # proportion of element above obstacle
+                    angle_obst = degrees(atan((net_shade_height / 2.) / L_obs)) # angle between midpoint of shaded section and top of obstacle
+                    F_w_ob = min(view_factor_sky_no_obstacles, ((1. - sin(radians(90. - angle_obst))) * 0.5)) * (1. - prop_above_obstacle) * (1. - T_obs) # Sky view factor reduction
+                    F_sh_dif_obs = (view_factor_sky_no_obstacles - F_w_ob) \
+                                       / view_factor_sky_no_obstacles
+                                       
+                # The impact of obstacles on ground reflected irradiance is difficult to calculate
+                # as there is no defined reference ground distance to determine shading impact.
+                # A reflected shading reduction factor of 1 is therefore assumed for obstacles
+                # on the assumption that any ground reflected irradiance lost will be offset by 
+                # diffuse reflectance from the obstacle.                            
+                F_sh_ref_obs = 1.0
+    
+                # Keep the smallest of the three shading reduction factors as the
+                # diffuse or reflected shading factor. Also enforce that these cannot be
+                # negative (which may happen with some extreme tilt values)
+                # TODO Add setback shading factors to the arguments to min function when
+                #      definitions of P1 and P2 in formula for F_w_r have been confirmed.
+                # F_sh_dif = max(0.0, min(F_sh_dif_setback, F_sh_dif_fins, F_sh_dif_overhangs))
+                # F_sh_ref = max(0.0, min(F_sh_ref_setback, F_sh_ref_fins, F_sh_ref_overhangs))
+                F_sh_dif = max(0.0, min(F_sh_dif_fins, F_sh_dif_overhangs, F_sh_dif_obs))
+                F_sh_ref = max(0.0, min(F_sh_ref_fins, F_sh_ref_overhangs, F_sh_ref_obs))
 
             if diffuse_irr_total == 0:
                 sys.exit('Error: Zero diffuse radiation with non-zero direct radiation.')

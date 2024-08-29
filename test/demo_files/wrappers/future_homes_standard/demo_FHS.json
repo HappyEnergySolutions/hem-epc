@@ -93,6 +93,9 @@
 	"EnergySupply": {
 		"mains elec": {
 			"fuel": "electricity",
+			"threshold_charges": [0.8, 0.8, 0.7, 0.4, 0.0, 0.0, 0.0, 0.2, 0.5, 0.7, 0.8, 0.8],
+			"threshold_prices": [20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0],
+			"tariff": "Variable Time of Day Tariff",
 			"ElectricBattery": {
 				"capacity": 2,
 				"charge_discharge_efficiency_round_trip": 0.8,
@@ -100,7 +103,8 @@
 				"minimum_charge_rate_one_way_trip": 0.001,
 				"maximum_charge_rate_one_way_trip": 1.5,
 				"maximum_discharge_rate_one_way_trip": 1.25,
-				"battery_location": "inside"
+				"battery_location": "inside",
+				"grid_charging_possible": true
 			},
 			"is_export_capable": true
 		},
@@ -121,7 +125,8 @@
 			"width":1,
 			"EnergySupply": "mains elec",
 			"shading": [],
-			"inverter_peak_power":3.5,
+			"inverter_peak_power_dc": 3.5,
+			"inverter_peak_power_ac": 2.4,
 			"inverter_is_inside": false,
 			"inverter_type": "optimised_inverter"
 		}
