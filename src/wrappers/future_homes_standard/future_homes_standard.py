@@ -1130,12 +1130,12 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
     
     #add any missing required appliances to the assessment,
     #get default demand figures for any unknown appliances
-    appliance_cooking_defaults(project_dict, N_occupants, TFA)
     priority = {}
     power_scheds = {}
     weight_scheds = {}
     #loop through appliances in the assessment.
     for appliancename in project_dict["Appliances"]:
+        print(appliancename)
         #if it needs to be modelled per use
         if isinstance(appliancemap[appliancename]["use"], int) or isinstance(appliancemap[appliancename]["use"], float):
             #value on energy label is defined differently between appliance types
