@@ -279,8 +279,7 @@ class ChargeControl:
                 limit = max_charge_1 + slope * (external_temp - temp_1)
                 return limit
 
-        # Default return if something goes wrong
-        #return 1.0
+        # Controlled system exit if something goes wrong
         sys.exit("Calculation of limiting factor linked to external sensor for automatic control failed.")
     
 class OnOffCostMinimisingTimeControl:

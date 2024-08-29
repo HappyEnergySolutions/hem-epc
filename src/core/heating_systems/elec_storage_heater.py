@@ -276,7 +276,7 @@ class ElecStorageHeater:
                 if energy_to_store > 0:
                     if self.heat_retention_ratio is None:
                         sys.exit("Heat retention ratio is required for HHRSH.")
-                    energy_stored = self.heat_retention_ratio * self.__mass * self.__c_pcore * (t_core - 18.0) / units.W_per_kW
+                    energy_stored = self.heat_retention_ratio * self.__mass * self.__c_pcore * (t_core - self.temp_air) / units.W_per_kW
                     energy_to_add = (1.0 / self.heat_retention_ratio) * ( energy_to_store - energy_stored )
                     pwr_to_add = energy_to_add / self.__simulation_time.timestep()
                     pwr_max_add = (self.__t_core_target - t_core) \
