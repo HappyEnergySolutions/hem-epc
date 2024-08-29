@@ -183,6 +183,8 @@ class ElecStorageHeater:
         # Initial conditions
         self.t_core: float = 200.0 # self.__zone.temp_internal_air()
         self.t_wall: float = 50.0 #self.__zone.temp_internal_air()
+        # TODO: Consider this initial conditions as part of conversations with manufacturers
+        #       relating to the improvement of the ESH methodology.
 
         self.damper_fraction: float = 1.0
         self.__energy_in: float = 0.0
