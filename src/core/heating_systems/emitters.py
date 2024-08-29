@@ -907,7 +907,7 @@ class Emitters:
         
             self.__emitters_detailed_results[self.__simtime.index()] = dr_list
 
-        return energy_released_from_emitters
+        return energy_released_from_emitters, energy_req_from_heat_source
 
     def demand_energy(self, energy_demand):
         """Energy released from emitters after doing a previous loop
@@ -918,13 +918,13 @@ class Emitters:
         # and 6/7th rule to calculate the initial return temperature
         temp_flow_target, temp_return_target = self.temp_flow_return()  
 
-        temp_return_target, blended_temp_flow = self.return_temp_from_flow_rate(energy_demand,
+        temp_return_target, blended_temp_flow, flow_rate_m3s = self.return_temp_from_flow_rate(energy_demand,
                                                                                     temp_flow_target,
                                                                                     temp_return_target)
         
         # Last call to demand_energy_flow_return that updates the heat source state and other internal variables
         # before going to the next timestep.
-        energy_released_from_emitters = self.demand_energy_flow_return(energy_demand,
+        energy_released_from_emitters, __ = self.demand_energy_flow_return(energy_demand,
                                                                        temp_flow_target,
                                                                        temp_return_target,
                                                                        update_heat_source_state = True,
@@ -959,7 +959,7 @@ class Emitters:
         if self.__variable_flow:
             # The return temperature is calculated from temp_diff_emit_dsgn (not the 6/7th rule).
             temp_return_target = temp_flow_target - self.__temp_diff_emit_dsgn
-            energy_released_from_emitters = self.demand_energy_flow_return(energy_demand,
+            energy_released_from_emitters, energy_required_from_heat_source = self.demand_energy_flow_return(energy_demand,
                                                                            temp_flow_target,
                                                                            temp_return_target,
                                                                            update_heat_source_state,
@@ -967,33 +967,50 @@ class Emitters:
             if energy_released_from_emitters < 0:
                 temp_return_target = temp_flow_target
                 blended_temp_flow_target = temp_flow_target
-                return temp_return_target, blended_temp_flow_target
+                return temp_return_target, blended_temp_flow_target, 0
             else:
-                # The flow rate is calculated from energy_released_from_emitters and delta T.
-                power_released_from_emitters = energy_released_from_emitters / self.__simtime.timestep()
-                flow_rate_m3s = power_released_from_emitters / (specific_heat_capacity * density * self.__temp_diff_emit_dsgn) # m3/s
-                flow_rate = flow_rate_m3s * units.litres_per_cubic_metre # l/s
-                
-                flow_rate_in_range = True
-                if flow_rate < self.__min_flow_rate:
-                    flow_rate = self.__min_flow_rate # l/s
-                    flow_rate_in_range = False
+                if energy_required_from_heat_source <= 0:
+                    # There is no flow when heat source is not required.
+                    temp_return_target = temp_flow_target
+                    blended_temp_flow_target = temp_flow_target
+                    return temp_return_target, blended_temp_flow_target, 0
+                else:
+                    # The flow rate is calculated from energy_released_from_emitters and delta T.
+                    power_released_from_emitters = energy_released_from_emitters / self.__simtime.timestep()
+                    flow_rate_m3s = power_released_from_emitters / (specific_heat_capacity * density * self.__temp_diff_emit_dsgn) # m3/s
+                    flow_rate = flow_rate_m3s * units.litres_per_cubic_metre # l/s
+                    
+                    flow_rate_in_range = True
+                    if flow_rate < self.__min_flow_rate:
+                        flow_rate = self.__min_flow_rate # l/s
+                        flow_rate_in_range = False
+        
+                    elif flow_rate > self.__max_flow_rate:
+                        flow_rate = self.__max_flow_rate # l/s
+                        flow_rate_in_range = False
     
-                elif flow_rate > self.__max_flow_rate:
-                    flow_rate = self.__max_flow_rate # l/s
-                    flow_rate_in_range = False
-    
-                flow_rate_m3s = flow_rate / units.litres_per_cubic_metre # m3/s
-                if flow_rate_in_range: # The heat source can operate at this flow rate, so no need of loop.          
-                    # If there is bypass recirculated water, blended temp is calculated and return temp reduced accordingly.
-                    blended_temp_flow_target= self.blended_temp(temp_flow_target,
-                                                                temp_return_target,
-                                                                self.__bypass_percentage_recirculated)
-                    temp_return_target = temp_return_target - abs(blended_temp_flow_target-temp_flow_target)
-                    return temp_return_target, blended_temp_flow_target
+                    flow_rate_m3s = flow_rate / units.litres_per_cubic_metre # m3/s
+                    if flow_rate_in_range: # The heat source can operate at this flow rate, so no need of loop.          
+                        # If there is bypass recirculated water, blended temp is calculated and return temp reduced accordingly.
+                        blended_temp_flow_target= self.blended_temp(temp_flow_target,
+                                                                    temp_return_target,
+                                                                    self.__bypass_percentage_recirculated)
+                        temp_return_target = temp_return_target - abs(blended_temp_flow_target-temp_flow_target)
+                        return temp_return_target, blended_temp_flow_target, flow_rate_m3s
 
         else:
-            flow_rate_m3s = self.__design_flow_rate / units.litres_per_cubic_metre
+            energy_released_from_emitters, energy_required_from_heat_source = self.demand_energy_flow_return(energy_demand,
+                                                                           temp_flow_target,
+                                                                           temp_return_target,
+                                                                           update_heat_source_state,
+                                                                           update_temp_emitter_prev)
+            if energy_required_from_heat_source <= 0:
+                # There is no flow when heat source is not required.
+                temp_return_target = temp_flow_target
+                blended_temp_flow_target = temp_flow_target
+                return temp_return_target, blended_temp_flow_target, 0
+            else:
+                flow_rate_m3s = self.__design_flow_rate / units.litres_per_cubic_metre
 
         # Loop when the flow rate is constant (design_flow_rate). The initial return temp is the 6/7th rule.
         # Also, for the case of variable flow rate with flow rate out of the allowed range.
@@ -1024,7 +1041,7 @@ class Emitters:
                                                            update_heat_source_state,
                                                            update_temp_emitter_prev)
         
-        return temp_return_target, blended_temp_flow_target
+        return temp_return_target, blended_temp_flow_target, flow_rate_m3s
     
     def blended_temp (self,
                       temp_flow_target,
@@ -1059,7 +1076,7 @@ class Emitters:
         """
         
         def energy_difference(temp_return):
-            energy_released_from_emitters = self.demand_energy_flow_return(
+            energy_released_from_emitters, __ = self.demand_energy_flow_return(
                 energy_demand,
                 temp_flow_target,
                 temp_return[0],  # Pass scalar value to avoid array depth issue
