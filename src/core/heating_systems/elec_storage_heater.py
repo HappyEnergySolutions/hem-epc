@@ -211,15 +211,7 @@ class ElecStorageHeater:
         returns -- Energy in kWh
         """
         return power / units.W_per_kW * timestep * self.__n_units
-    
-    def __calculate_heating_degree_hours(self, temps):
-        total_hdh = 0
-        for temp in temps:
-            # Note 18.0 degC hardcoded for degree hours calculation
-            hdh = max(18.0 - temp, 0)
-            total_hdh += hdh
-        return total_hdh
-        
+
     def __electric_charge(self, time: float, t_core: float) -> float:
         """
         Calculates power required for unit

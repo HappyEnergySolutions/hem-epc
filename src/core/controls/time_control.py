@@ -89,8 +89,6 @@ class ChargeControl:
         temp_charge_cut_delta -- array with values for a temperature adjustment which is applied 
                                  to the nominal internal air temperature above which the control stops 
                                  charging the device with heat.
-        min_target_charge_factor --
-        full_charge_temp_diff    --
         extcond               -- reference to ExternalConditions object
         external_sensor       -- external weather sensor that acts as a limiting device to prevent storage
                                  heaters from overcharging.
@@ -118,9 +116,7 @@ class ChargeControl:
                 sys.exit("automatic ChargeControl definition is missing input parameters.")
                 
         elif logic_type == LogicType.CELECT:
-            if self.__temp_charge_cut is None \
-            or self.__min_target_charge_factor is None \
-            or self.__full_charge_temp_diff is None:
+            if self.__temp_charge_cut is None:
                 sys.exit("celect ChargeControl definition is missing input parameters.")
                 
         elif logic_type == LogicType.HHRSH:
@@ -183,22 +179,23 @@ class ChargeControl:
                 target_charge = target_charge_nominal * limit
             else:
                 target_charge = target_charge_nominal
-            
-        
+
         elif logic_type == LogicType.CELECT:
             # A CELECT-type controller has electronic sensors throughout the dwelling linked 
             # to a central control device. It monitors the individual room sensors and optimises 
             # the charging of all the storage heaters individually (and may select direct acting 
             # heaters in preference to storage heaters).
         
-            # Initial CELECT-type logic based on a reduction of the target charge inversely 
-            # proportional to the room temperature to emulate more sophisticated central control
-            # with room sensors. Experimental.
+            # Initial CELECT-type logic based on AUTOMATIC until additional literature for  
+            # CELECT types is identified
             
-            # Modulate the target charge based on room temperature
-            min_target_charge = self.__min_target_charge_factor * target_charge_nominal
-            target_charge = min_target_charge + (target_charge_nominal - min_target_charge) \
-                            * min((temp_charge_cut - temp_air) / self.__full_charge_temp_diff, 1.0)
+            # Controls can also be supplemented by an external weather sensor,
+            # which tends to act as a limiting device to prevent the storage heaters from overcharging.
+            if self.__external_sensor is not None:
+                limit = self.__get_limit_factor(self.__external_conditions.air_temp())
+                target_charge = target_charge_nominal * limit
+            else:
+                target_charge = target_charge_nominal
         
         elif logic_type == LogicType.HHRSH:
             # A ‘high heat retention storage heater’ is one with heat retention not less 
