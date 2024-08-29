@@ -1369,6 +1369,7 @@ class TestExternalConditions(unittest.TestCase):
         diffuse_breakdown = {'sky': 12.0, 'circumsolar': 0.0, 'horiz': -2.0164780331874668, 'ground_refl': 2.4}
         tilt = 90
         height = 1.25
+        base_height = 1.
         width = 4 
         window_shading = [{'type': 'overhang', 'depth': 0.5, 'distance': 0.5},
                           {'type': 'sidefinleft', 'depth': 0.25, 'distance': 0.1}, 
@@ -1379,6 +1380,7 @@ class TestExternalConditions(unittest.TestCase):
                     self.assertAlmostEqual(self.extcond.diffuse_shading_reduction_factor(diffuse_breakdown,
                                                                                    tilt,
                                                                                    height,
+                                                                                   base_height,
                                                                                    width,
                                                                                    window_shading),
                         [0.5905238865770632,0.5905238865770632, 0.5905238865770632, 0.5905238865770632,
@@ -1393,6 +1395,7 @@ class TestExternalConditions(unittest.TestCase):
                 self.assertAlmostEqual(self.extcond.diffuse_shading_reduction_factor(diffuse_breakdown,
                                                                                    tilt,
                                                                                    height,
+                                                                                   base_height,
                                                                                    width,
                                                                                    window_shading),
                         [1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0][t_idx]
@@ -1458,8 +1461,8 @@ class TestExternalConditions(unittest.TestCase):
                                                            orientation, 
                                                            window_shading)
                 
-                expected_result = [(0.0, 0.0),(1.0, 1.0000000000000062),(1.0, 1.0000000000000002),
-                         (1.0, 1.0000000000000002),(1.0, 1.0000000000000002),(1.0, 1.0),
+                expected_result = [(0.0, 0.0),(1.0, 1.0),(1.0, 1.0),
+                         (1.0, 1.0),(1.0, 1.0),(1.0, 1.0),
                          (1.0, 1.0),(1.0, 1.0)][t_idx]
                                                                     
                 for actual_value, expected_value in zip(actual_result, expected_result):
