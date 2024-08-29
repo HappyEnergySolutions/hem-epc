@@ -36,7 +36,7 @@ class OnOffTimeControl:
         return self.__schedule[self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)]
 
 
-class ToUChargeControl:
+class ChargeControl:
     """ An object to model a control that governs electrical charging of a heat storage device 
         that can respond to signals from the grid, for example when carbon intensity is low """
 
@@ -54,7 +54,7 @@ class ToUChargeControl:
                  extcond,
                  external_sensor,
                  ):
-        """ Construct a ToUChargeControl object
+        """ Construct a ChargeControl object
 
         Arguments:
         logic_type       -- Logic type: Manual, Automatic, CELECT, HHRSH
@@ -92,17 +92,17 @@ class ToUChargeControl:
             pass
         elif self.__logic_type == "Automatic":
             if self.__temp_charge_cut is None:
-                sys.exit("Automatic ToUChargeControl definition is missing input parameters.")
+                sys.exit("Automatic ChargeControl definition is missing input parameters.")
                 
         elif self.__logic_type == "CELECT":
             if self.__temp_charge_cut is None \
             or self.__min_target_charge_factor is None \
             or self.__full_charge_temp_diff is None:
-                sys.exit("CELECT ToUChargeControl definition is missing input parameters.")
+                sys.exit("CELECT ChargeControl definition is missing input parameters.")
                 
         elif self.__logic_type == "HHRSH":
             if self.__temp_charge_cut is None:
-                sys.exit("HHRSH ToUChargeControl definition is missing input parameters.")
+                sys.exit("HHRSH ChargeControl definition is missing input parameters.")
                 
             self.__steps_day = int(24 / self.__simulation_time.timestep())
             self.__demand   = deque([None] * self.__steps_day, maxlen=self.__steps_day)

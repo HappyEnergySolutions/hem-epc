@@ -116,7 +116,7 @@
 			}
 		},
 		"hb_charge_control": {
-			"type": "ToUChargeControl",
+			"type": "ChargeControl",
 			"start_day": 0,
 			"time_series_step": 1,
 			"charge_level": 0.2,

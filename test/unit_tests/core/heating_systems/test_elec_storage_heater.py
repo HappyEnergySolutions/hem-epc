@@ -18,7 +18,7 @@ from core.simulation_time import SimulationTime
 from core.external_conditions import ExternalConditions
 from core.energy_supply.energy_supply import EnergySupplyConnection, EnergySupply
 from core.heating_systems.elec_storage_heater import ElecStorageHeater
-from core.controls.time_control import ToUChargeControl, SetpointTimeControl
+from core.controls.time_control import ChargeControl, SetpointTimeControl
 
 class TestElecStorageHeater(unittest.TestCase):
     """ Unit tests for ElecStorageHeater class """
@@ -101,7 +101,7 @@ class TestElecStorageHeater(unittest.TestCase):
                                                 21.0, 21.0, 21.0, 21.0,
                                                 21.0, 21.0, 21.0, 21.0, 
                                                 15.0, 15.0, 15.0, 15.0], self.simtime, 0, 1)
-        self.charge_control   = ToUChargeControl("Automatic",[True, True, True, True, 
+        self.charge_control   = ChargeControl("Automatic",[True, True, True, True, 
                                              True, True, True, True, 
                                              False, False, False, False,
                                              False, False, False, False, 

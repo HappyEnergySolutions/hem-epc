@@ -20,7 +20,7 @@ import core.units as units
 from core.space_heat_demand.zone import Zone
 from core.energy_supply.energy_supply import EnergySupplyConnection
 from core.simulation_time import SimulationTime
-from core.controls.time_control import ToUChargeControl, SetpointTimeControl
+from core.controls.time_control import ChargeControl, SetpointTimeControl
 
 
 class AirFlowType(Enum):
@@ -63,7 +63,7 @@ class ElecStorageHeater:
         energy_supply_conn: EnergySupplyConnection,
         simulation_time: SimulationTime,
         control: SetpointTimeControl,
-        charge_control: ToUChargeControl,
+        charge_control: ChargeControl,
         labs_tests_400_no_fan : float,
         labs_tests_400_fan : float,
         heat_retention_ratio,
@@ -96,7 +96,7 @@ class ElecStorageHeater:
         energy_supply_conn   -- reference to EnergySupplyConnection object
         simulation_time      -- reference to SimulationTime object
         control              -- reference to a control object which must implement is_on() and setpnt() funcs
-        charge_control       -- reference to a ToUChargeControl object which must implement different logic types
+        charge_control       -- reference to a ChargeControl object which must implement different logic types
                                 for charging the Electric Storage Heaters. 
         labs_tests_400_no_fan -- Contains 1. the temperature difference (deltaT) between the storage heater's core material 
                                 and the room air (with units K)  
@@ -122,7 +122,7 @@ class ElecStorageHeater:
         self.__energy_supply_conn: EnergySupplyConnection = energy_supply_conn
         self.__simulation_time: SimulationTime = simulation_time
         self.__control: SetpointTimeControl = control
-        self.__charge_control: ToUChargeControl = charge_control
+        self.__charge_control: ChargeControl = charge_control
         self.__mass: float = mass_core  # 180.0  # kg of core
         self.__c_pcore: float = c_pcore  # 920.0  # J/kg/K core material specific heat
         self.__t_core_target: float = temp_core_target

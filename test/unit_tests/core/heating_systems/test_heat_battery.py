@@ -18,7 +18,7 @@ from core.simulation_time import SimulationTime
 from core.external_conditions import ExternalConditions
 from core.heating_systems.heat_battery import *
 from core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
-from core.controls.time_control import SetpointTimeControl,ToUChargeControl
+from core.controls.time_control import SetpointTimeControl,ChargeControl
 
 def contains_value(dicts, key, value):
     '''Function to determine the list of dict has a specific value'''    
@@ -365,7 +365,7 @@ class TestHeatBattery(unittest.TestCase):
                     {"temperature": 18.0, "max_charge": 0.0}
                 ]
             }
-        self.ctrl       = ToUChargeControl( "Manual",
+        self.ctrl       = ChargeControl( "Manual",
                                             self.sched,
                                             self.simtime,
                                             0,
@@ -412,7 +412,7 @@ class TestHeatBattery(unittest.TestCase):
 
         self.sched  = expand_schedule(bool, {'main':[{'repeat': 1, 'value': True}]}, 
                                       "main", False)
-        self.ctrl   = ToUChargeControl(
+        self.ctrl   = ChargeControl(
                                         "Manual",
                                         self.sched,
                                         self.simtime,
@@ -445,7 +445,7 @@ class TestHeatBattery(unittest.TestCase):
         self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat":2},
                                                      {"value": True, "repeat": 1}]},
                                             "main", True)
-        self.ctrl   = ToUChargeControl( "Manual",
+        self.ctrl   = ChargeControl( "Manual",
                                         self.sched,
                                         self.simtime,
                                         0,
@@ -482,7 +482,7 @@ class TestHeatBattery(unittest.TestCase):
         self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat": 1},
                                                       {"value": True, "repeat": 2}]},
                                              "main", True)
-        self.ctrl   = ToUChargeControl("Manual",
+        self.ctrl   = ChargeControl("Manual",
                                        self.sched,
                                        self.simtime,
                                        0,
@@ -543,7 +543,7 @@ class TestHeatBattery(unittest.TestCase):
         self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat": 1},
                                                       {"value": True, "repeat": 2}]},
                                              "main", True)
-        self.ctrl   = ToUChargeControl( "Manual",
+        self.ctrl   = ChargeControl( "Manual",
                                         self.sched,
                                         self.simtime,
                                         0,
@@ -598,7 +598,7 @@ class TestHeatBattery(unittest.TestCase):
         self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat": 1},
                                                       {"value": True, "repeat": 1}]},
                                              "main", True)
-        self.ctrl   = ToUChargeControl( "Manual",
+        self.ctrl   = ChargeControl( "Manual",
                                         self.sched,
                                         self.simtime,
                                         0,

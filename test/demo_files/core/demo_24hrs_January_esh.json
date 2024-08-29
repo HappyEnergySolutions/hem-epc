@@ -118,7 +118,7 @@
 			}
 		},
 		"esh_charge_control": {
-			"type": "ToUChargeControl",
+			"type": "ChargeControl",
 			"start_day": 0,
 			"time_series_step": 1,
 			"logic_type": "Automatic",

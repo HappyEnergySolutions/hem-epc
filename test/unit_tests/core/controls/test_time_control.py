@@ -15,7 +15,7 @@ test_setup()
 from core.simulation_time import SimulationTime
 from core.external_conditions import ExternalConditions
 from core.controls.time_control import \
-    OnOffTimeControl, SetpointTimeControl, OnOffCostMinimisingTimeControl, ToUChargeControl
+    OnOffTimeControl, SetpointTimeControl, OnOffCostMinimisingTimeControl, ChargeControl
 
 class Test_OnOffTimeControl(unittest.TestCase):
     """ Unit tests for OnOffTimeControl class """
@@ -193,11 +193,11 @@ class Test_SetpointTimeControl(unittest.TestCase):
                     "incorrect schedule returned for control with advanced start and min and max set",
                     )
 
-class Test_ToUChargeControl(unittest.TestCase):
-    """ Unit tests for ToUChargeControl class """
+class Test_ChargeControl(unittest.TestCase):
+    """ Unit tests for ChargeControl class """
 
     def setUp(self):
-        """ Create ToUChargeControl object to be tested """
+        """ Create ChargeControl object to be tested """
         self.simtime1     = SimulationTime(0, 24, 1)
         self.simtime2     = SimulationTime(0, 24, 1)
         self.schedule    = [True, True, True, True, 
@@ -293,7 +293,7 @@ class Test_ToUChargeControl(unittest.TestCase):
                     {"temperature": 18.0, "max_charge": 0.0}
                 ]
             }
-        self.charge_control1   = ToUChargeControl("Automatic",
+        self.charge_control1   = ChargeControl("Automatic",
                                                  self.schedule, 
                                                  self.simtime1, 
                                                  0, 
@@ -303,7 +303,7 @@ class Test_ToUChargeControl(unittest.TestCase):
                                                  None, None,
                                                  self.external_conditions1,
                                                  self.external_sensor)
-        self.charge_control2  = ToUChargeControl("Automatic",
+        self.charge_control2  = ChargeControl("Automatic",
                                                  self.schedule, 
                                                  self.simtime2, 
                                                  0, 
@@ -315,7 +315,7 @@ class Test_ToUChargeControl(unittest.TestCase):
                                                  self.external_sensor)
         
     def test_is_on(self):
-        """ Test that ToUChargeControl object returns correct schedule"""
+        """ Test that ChargeControl object returns correct schedule"""
         for t_idx, _, _ in self.simtime1:
             with self.subTest(i=t_idx):
                 self.assertEqual(
@@ -325,7 +325,7 @@ class Test_ToUChargeControl(unittest.TestCase):
                     )
         
     def test_target_charge(self):
-        """ Test that ToUChargeControl object returns correct schedule"""
+        """ Test that ChargeControl object returns correct schedule"""
         # Expected results for the unit test
         expected_target_charges_1 = [
             0.0, 1.0, 0.99, 0.98, 

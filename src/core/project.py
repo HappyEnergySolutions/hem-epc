@@ -16,7 +16,7 @@ from core.external_conditions import ExternalConditions, create_external_conditi
 from core.schedule import expand_schedule, expand_events
 from core.ductwork import Ductwork, DuctType
 from core.controls.time_control import \
-    OnOffTimeControl, SetpointTimeControl, ToUChargeControl, \
+    OnOffTimeControl, SetpointTimeControl, ChargeControl, \
     OnOffCostMinimisingTimeControl
 from core.cooling_systems.air_conditioning import AirConditioning
 from core.energy_supply.energy_supply import EnergySupply
@@ -106,7 +106,7 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime,extcond):
             default_to_max=default_to_max,
             duration_advanced_start=advanced_start,
         )
-    elif ctrl_type == 'ToUChargeControl':
+    elif ctrl_type == 'ChargeControl':
         sched = expand_schedule(bool, data['schedule'], "main", False)
         if 'temp_charge_cut_delta' in data:
             temp_charge_cut_delta = expand_schedule(float, data['temp_charge_cut_delta'], "main", False)
@@ -145,7 +145,7 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime,extcond):
             if len(charge_level) < required_length:
                 charge_level.extend([charge_level[-1]] * (required_length - len(charge_level)))
 
-        ctrl = ToUChargeControl(
+        ctrl = ChargeControl(
             logic_type,
             schedule=sched,
             simulation_time=simtime,
@@ -1029,7 +1029,7 @@ class Project:
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
                 energy_supply_conn = energy_supply.connection(name)
-                charge_control: ToUChargeControl = self.__controls[data['ControlCharge']]
+                charge_control: ChargeControl = self.__controls[data['ControlCharge']]
                 heat_source = HeatBattery(
                     data,
                     charge_control,
