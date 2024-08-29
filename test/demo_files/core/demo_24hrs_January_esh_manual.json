@@ -116,7 +116,23 @@
 			"start_day": 0,
 			"time_series_step": 1,
 			"logic_type": "Manual",
-			"charge_level": [ 1.0, 0.8 ],
+			"charge_level": {
+			    "main": [
+			        {"value": 1.0, "repeat": 31},
+			        {"value": 1.0, "repeat": 28},
+			        {"value": 0.9, "repeat": 31},
+			        {"value": 0.8, "repeat": 30},
+			        {"value": 0.7, "repeat": 31},
+			        {"value": 0.2, "repeat": 30},
+			        {"value": 0.0, "repeat": 31},
+			        {"value": 0.0, "repeat": 31},
+			        {"value": 0.2, "repeat": 30},
+			        {"value": 0.5, "repeat": 31},
+			        {"value": 0.9, "repeat": 30},
+			        {"value": 1.0, "repeat": 31},
+			        {"value": 1.0, "repeat": 1}
+			    ]
+			},
 			"schedule": {
 				"main": [{"value": true, "repeat": 7}, {"value": false, "repeat": 5}, {"value": false, "repeat": 5}, {"value": true, "repeat": 7}]
 			}
@@ -276,20 +292,6 @@
 				[463.39, 2.53],
 				[584.73, 2.53],
 				[713.24, 0.03]
-			],
-			"temp_charge_cut_delta": [
-				-1.2,
-				-0.6,
-				0.0,
-				0.6,
-				1.2,
-				1.2,
-				1.2,
-				1.2,
-				0.6,
-				0.0,
-				-0.6,
-				-1.2
 			]
 		}
 	},

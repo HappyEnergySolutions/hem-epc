@@ -130,22 +130,6 @@
 					{"temperature": 18.0, "max_charge": 0.0}
 				]
 			},
-			"charge_level_manual": {
-			    "main": [
-			        {"value": 1.0, "repeat": 31},
-			        {"value": 1.0, "repeat": 28},
-			        {"value": 0.9, "repeat": 31},
-			        {"value": 0.8, "repeat": 30},
-			        {"value": 0.7, "repeat": 31},
-			        {"value": 0.2, "repeat": 30},
-			        {"value": 0.0, "repeat": 31},
-			        {"value": 0.0, "repeat": 31},
-			        {"value": 0.2, "repeat": 30},
-			        {"value": 0.5, "repeat": 31},
-			        {"value": 0.9, "repeat": 30},
-			        {"value": 1.0, "repeat": 31}
-			    ]
-			},
 			"temp_charge_cut": 20.5,
 			"temp_charge_cut_delta": {
 			    "main": [
@@ -154,9 +138,7 @@
 			},
 			"schedule": {
 				"main": [{"value": true, "repeat": 7}, {"value": false, "repeat": 5}, {"value": false, "repeat": 8}, {"value": false, "repeat": 4}]
-			},
-			"min_target_charge_factor": 0.8,
-			"full_charge_temp_diff": 10
+			}
 		},
 		"main__hw timer__converted_from_OnOffTimeControl": {
 			"type": "SetpointTimeControl",
