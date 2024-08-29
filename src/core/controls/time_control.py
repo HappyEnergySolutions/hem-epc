@@ -9,10 +9,32 @@ import sys
 from heapq import nsmallest
 from math import ceil
 from collections import deque
+from enum import Enum, auto
 
 # Local imports
 import core.units as units
 
+
+class LogicType(Enum):
+    MANUAL = auto()
+    AUTOMATIC = auto()
+    CELECT = auto()
+    HHRSH = auto()
+
+    @classmethod
+    def from_string(cls, strval):
+        strval = strval.lower()
+        if strval == 'manual':
+            return cls.MANUAL
+        elif strval == 'automatic':
+            return cls.AUTOMATIC
+        elif strval == 'celect':
+            return cls.CELECT
+        elif strval == 'hhrsh':
+            return cls.HHRSH
+        else:
+            sys.exit(f'LogicType ({strval}) not valid.')
+            # TODO Exit just the current case instead of whole program entirely?
 
 class OnOffTimeControl:
     """ An object to model a time-only control with on/off (not modulating) operation """
@@ -57,7 +79,7 @@ class ChargeControl:
         """ Construct a ChargeControl object
 
         Arguments:
-        logic_type       -- Logic type: Manual, Automatic, CELECT, HHRSH
+        logic_type       -- Logic type: manual, automatic, celect, hhrsh
         schedule         -- list of boolean values where true means "on" (one entry per hour)
         simulation_time  -- reference to SimulationTime object
         start_day        -- first day of the time series, day of the year, 0 to 365 (single value)
@@ -88,21 +110,22 @@ class ChargeControl:
         self.__external_sensor = external_sensor
 
         # Check definition is complete for chosen control logic
-        if self.__logic_type == "Manual":
+        logic_type = LogicType.from_string(self.__logic_type)
+        if logic_type == LogicType.MANUAL:
             pass
-        elif self.__logic_type == "Automatic":
+        elif logic_type == LogicType.AUTOMATIC:
             if self.__temp_charge_cut is None:
-                sys.exit("Automatic ChargeControl definition is missing input parameters.")
+                sys.exit("automatic ChargeControl definition is missing input parameters.")
                 
-        elif self.__logic_type == "CELECT":
+        elif logic_type == LogicType.CELECT:
             if self.__temp_charge_cut is None \
             or self.__min_target_charge_factor is None \
             or self.__full_charge_temp_diff is None:
-                sys.exit("CELECT ChargeControl definition is missing input parameters.")
+                sys.exit("celect ChargeControl definition is missing input parameters.")
                 
-        elif self.__logic_type == "HHRSH":
+        elif logic_type == LogicType.HHRSH:
             if self.__temp_charge_cut is None:
-                sys.exit("HHRSH ChargeControl definition is missing input parameters.")
+                sys.exit("hhrsh ChargeControl definition is missing input parameters.")
                 
             self.__steps_day = int(24 / self.__simulation_time.timestep())
             self.__demand   = deque([None] * self.__steps_day, maxlen=self.__steps_day)
@@ -115,7 +138,7 @@ class ChargeControl:
             self.__energy_to_store = 0.0
                 
         else:
-            sys.exit("Invalid logic type for ToU control.")
+            sys.exit("Invalid logic type for charge control.")
 
     def logic_type(self):
         """ Return the logic type for this control """
@@ -137,10 +160,12 @@ class ChargeControl:
             # If unit is off send 0.0 for target charge
             target_charge_nominal = 0.0
         
-        if self.__logic_type == "Manual":
+        logic_type = LogicType.from_string(self.__logic_type)
+        
+        if logic_type == LogicType.MANUAL:
             target_charge = target_charge_nominal
         else:
-            """ Automatic, CELECT and HHRSH control include temperature charge cut logic """
+            """ automatic, celect and hhrsh control include temperature charge cut logic """
             temp_charge_cut = self.temp_charge_cut_corr()
         
         if temp_air is not None and \
@@ -148,7 +173,7 @@ class ChargeControl:
             # Control logic cut when temp_air is over temp_charge cut
             target_charge_nominal = 0.0
         
-        if self.__logic_type == "Automatic":
+        if logic_type == LogicType.AUTOMATIC:
             # Automatic charge control can be achieved using internal thermostat(s) to
             # control the extent of charging of the heaters. All or nothing approach 
             
@@ -161,7 +186,7 @@ class ChargeControl:
                 target_charge = target_charge_nominal
             
         
-        elif self.__logic_type == "CELECT":
+        elif logic_type == LogicType.CELECT:
             # A CELECT-type controller has electronic sensors throughout the dwelling linked 
             # to a central control device. It monitors the individual room sensors and optimises 
             # the charging of all the storage heaters individually (and may select direct acting 
@@ -176,7 +201,7 @@ class ChargeControl:
             target_charge = min_target_charge + (target_charge_nominal - min_target_charge) \
                             * min((temp_charge_cut - temp_air) / self.__full_charge_temp_diff, 1.0)
         
-        elif self.__logic_type == "HHRSH":
+        elif logic_type == LogicType.HHRSH:
             # A ‘high heat retention storage heater’ is one with heat retention not less 
             # than 45% measured according to BS EN 60531. It incorporates a timer, electronic 
             # room thermostat and fan to control the heat output. It is also able to estimate 

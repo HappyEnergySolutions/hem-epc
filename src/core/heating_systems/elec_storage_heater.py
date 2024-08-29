@@ -20,7 +20,7 @@ import core.units as units
 from core.space_heat_demand.zone import Zone
 from core.energy_supply.energy_supply import EnergySupplyConnection
 from core.simulation_time import SimulationTime
-from core.controls.time_control import ChargeControl, SetpointTimeControl
+from core.controls.time_control import LogicType, ChargeControl, SetpointTimeControl
 
 
 class AirFlowType(Enum):
@@ -36,7 +36,6 @@ class AirFlowType(Enum):
         else:
             sys.exit('AirFlowType (' + str(strval) + ') not valid.')
             # TODO Exit just the current case instead of whole program entirely?
-
 
 class ElecStorageHeater:
     """ Class to represent electric storage heaters """
@@ -239,11 +238,13 @@ class ElecStorageHeater:
             # Initialising variables
             self.__pwr_required = 0.0
             
-            if self.__charge_control.logic_type() == "Manual":
+            logic_type = LogicType.from_string(self.__charge_control.logic_type())
+            
+            if logic_type == LogicType.MANUAL:
                 # Implements the "Manual" control logic for ESH
                 target_charge: float = self.__charge_control.target_charge()
                 
-            elif self.__charge_control.logic_type() == "Automatic":
+            elif logic_type == LogicType.AUTOMATIC:
                 # Implements the "Automatic" control logic for ESH
                 # Automatic charge control can be achieved using internal thermostat(s) to
                 # control the extent of charging of the heaters. 
@@ -256,7 +257,7 @@ class ElecStorageHeater:
             
                 target_charge: float = self.__charge_control.target_charge(self.temp_air)
                 
-            elif self.__charge_control.logic_type() == "CELECT":
+            elif logic_type == LogicType.CELECT:
                 # Implements the "CELECT" control logic for ESH
                 # A CELECT-type controller has electronic sensors throughout the dwelling linked 
                 # to a central control device. It monitors the individual room sensors and optimises 
@@ -265,7 +266,7 @@ class ElecStorageHeater:
             
                 target_charge = self.__charge_control.target_charge(self.temp_air)
                             
-            elif self.__charge_control.logic_type() == "HHRSH":
+            elif logic_type == LogicType.HHRSH:
                 # Implements the "HHRSH" control logic for ESH
                 # A ‘high heat retention storage heater’ is one with heat retention not less 
                 # than 45% measured according to BS EN 60531. It incorporates a timer, electronic 
@@ -306,8 +307,6 @@ class ElecStorageHeater:
                                       * self.__mass * self.__c_pcore / self.__simulation_time.timestep()
                                       
             self.__pwr_required = min(self.__pwr_required, self.__pwr_in)
-    
-            #print(self.__pwr_required)
         
         return self.__pwr_required
       
