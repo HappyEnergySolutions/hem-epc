@@ -290,12 +290,30 @@ def calc_HTC_HLP(proj_dict: dict):
         wind_direction = external_conditions.wind_direction_annual()
         temp_int_air = proj_dict["temp_internal_air_static_calcs"]
         temp_ext_air = external_conditions.air_temp_annual_daily_average_min()
+        ach_min = proj_dict['InfiltrationVentilation'].get('ach_min_static_calcs')
+        ach_max = proj_dict['InfiltrationVentilation'].get('ach_max_static_calcs')
+        initial_R_v_arg = proj_dict['InfiltrationVentilation'].get('vent_opening_ratio_init', 1)
+
+        # Adjust vent position if required to attempt to meet min or max ach
+        R_v_arg = ventilation.find_R_v_arg_within_bounds(
+            ach_min,
+            ach_max,
+            initial_R_v_arg,
+            wind_speed,
+            wind_direction,
+            temp_int_air,
+            temp_ext_air,
+            R_w_arg = 0,
+            initial_p_z_ref_guess = 0,
+            reporting_flag = None,
+            )
 
         air_changes_per_hour = ventilation.calc_air_changes_per_hour(
-            wind_speed=wind_speed,
-            wind_direction=wind_direction,
-            temp_int_air=temp_int_air,
-            temp_ext_air=temp_ext_air,
+            wind_speed,
+            wind_direction,
+            temp_int_air,
+            temp_ext_air,
+            R_v_arg,
             R_w_arg=0,
             initial_p_z_ref_guess=0,
             reporting_flag='min',
@@ -707,6 +725,15 @@ class Project:
             self.__control_WindowAdjust = self.__controls[proj_dict['InfiltrationVentilation']['Control_WindowAdjust']]
         else:
             self.__control_WindowAdjust = None
+        if proj_dict['InfiltrationVentilation'].get('Control_VentAdjustMin') is not None:
+            self.__control_VentAdjustMin = self.__controls[proj_dict['InfiltrationVentilation'].get('Control_VentAdjustMin')]
+        else:
+            self.__control_VentAdjustMin = None
+        if proj_dict['InfiltrationVentilation'].get('Control_VentAdjustMax') is not None:
+            self.__control_VentAdjustMax = self.__controls[proj_dict['InfiltrationVentilation'].get('Control_VentAdjustMax')]
+        else:
+            self.__control_VentAdjustMax = None
+        self.__R_v_arg = proj_dict['InfiltrationVentilation'].get('vent_opening_ratio_init', 1) #Default to 1 if not specified
 
         self.__ventilation = create_infiltration_ventilation(
             proj_dict["InfiltrationVentilation"],
@@ -1827,7 +1854,7 @@ class Project:
             = sum(hc_output_radiative.values()) * units.W_per_kW / delta_t_h
         return gains_heat_cool_convective, gains_heat_cool_radiative
     
-    def __calc_air_changes_per_hour(self, wind_speed, wind_direction, temp_int_air, temp_ext_air, R_w_arg, initial_p_z_ref_guess, reporting_flag):
+    def __calc_air_changes_per_hour(self, wind_speed, wind_direction, temp_int_air, temp_ext_air, R_v_arg, R_w_arg, initial_p_z_ref_guess, reporting_flag):
         """Calculate the incoming air changes per hour
            intial_p_z_ref_guess is used for calculation in first timestep.
            Later timesteps use the previous timesteps p_z_ref of max and min ACH ,respective to calc.
@@ -1843,6 +1870,7 @@ class Project:
                                                            wind_direction,
                                                            temp_int_air,
                                                            temp_ext_air,
+                                                           R_v_arg,
                                                            R_w_arg,
                                                            )
         else:
@@ -1852,6 +1880,7 @@ class Project:
                                                            wind_direction,
                                                            temp_int_air,
                                                            temp_ext_air,
+                                                           R_v_arg,
                                                            R_w_arg,
                                                            )
 
@@ -1861,6 +1890,7 @@ class Project:
                                                     wind_direction,
                                                     temp_int_air,
                                                     temp_ext_air,
+                                                    R_v_arg,
                                                     R_w_arg,
                                                     reporting_flag,
                                                     report_effective_flow_rate = True,
@@ -1913,6 +1943,14 @@ class Project:
         wind_direction = self.__external_conditions.wind_direction()
         temp_int_air = self.temp_internal_air()
         temp_ext_air = self.__external_conditions.air_temp()
+        if self.__control_VentAdjustMin is not None:
+            ach_min = self.__control_VentAdjustMin.setpnt()
+        else:
+            ach_min = None
+        if self.__control_VentAdjustMax is not None:
+            ach_max = self.__control_VentAdjustMax.setpnt()
+        else:
+            ach_max = None
 
         # Calculate timestep in seconds
         delta_t = delta_t_h * units.seconds_per_hour
@@ -1922,12 +1960,27 @@ class Project:
 
         internal_gains_buffer_tank = self.__calc_internal_gains_buffer_tank()
 
+        # Adjust vent position if required to attempt to meet min or max ach
+        self.__R_v_arg = self.__ventilation.find_R_v_arg_within_bounds(
+            ach_min,
+            ach_max,
+            self.__R_v_arg,
+            wind_speed,
+            wind_direction,
+            temp_int_air,
+            temp_ext_air,
+            R_w_arg = 0,
+            initial_p_z_ref_guess = 0,
+            reporting_flag = None,
+            )
+
         # Windows shut
         ach_windows_shut = self.__calc_air_changes_per_hour(
             wind_speed,
             wind_direction,
             temp_int_air,
             temp_ext_air,
+            self.__R_v_arg,
             R_w_arg = 0,
             initial_p_z_ref_guess = 0,
             reporting_flag = 'min',
@@ -1939,6 +1992,7 @@ class Project:
             wind_direction,
             temp_int_air,
             temp_ext_air,
+            self.__R_v_arg,
             R_w_arg = 1,
             initial_p_z_ref_guess = 0,
             reporting_flag = 'max',

@@ -7,11 +7,11 @@ The calculations are based on Method 1 of BS EN 16798-7.
 
 # Standard library imports
 import sys
-from scipy.optimize import fsolve, root_scalar
 import warnings
 
 # Third-party imports
 import numpy as np
+from scipy.optimize import fsolve, root_scalar, minimize_scalar
 
 # Local imports
 from core.units import seconds_per_hour, Celcius2Kelvin, litres_per_cubic_metre, W_per_kW, mm_per_m
@@ -542,17 +542,24 @@ class Vent:
         self.__altitude = altitude
         self.__n_vent = 0.5 # Flow exponent for vents based on Section B.3.2.2 from BS EN 16798-7
         self.__C_D_vent = 0.6 # Discharge coefficient of vents based on B.3.2.1 from BS EN 16798-7
-        self.__C_vent_path = self.calculate_flow_coeff_for_vent()
         self.__p_a_alt = adjust_air_density_for_altitude(altitude)
 
-    def calculate_flow_coeff_for_vent(self):
-        """The airflow coefficient of the vent calculated from equivalent area A_vent_i
+    def calculate_vent_opening_free_area(self, R_v_arg):
+        """The vent opening free area A_vent for a vent 
+        Arguments:
+        R_v_arg -- ratio of vent opening (0-1)
+        """
+        return R_v_arg * self.__A_vent
+
+    def calculate_flow_coeff_for_vent(self, R_v_arg):
+        """The airflow coefficient of the vent calculated from equivalent area A_vent
         according to EN 13141-1 and EN 13141-2. 
         Based on Equation 59 from BS EN 16798-7.
         """
         #NOTE: The standard does not define what the below 3600 and 10000 are.
+        A_vent = self.calculate_vent_opening_free_area(R_v_arg)
         C_vent_path = (3600/10000) \
-                    * self.__C_D_vent * self.__A_vent \
+                    * self.__C_D_vent * A_vent \
                     * (2/p_a_ref)**0.5 * (1/self.__delta_p_vent_ref)**(self.__n_vent - 0.5)
         return C_vent_path
 
@@ -592,7 +599,7 @@ class Vent:
                      ** self.__n_vent
         return qv_vent_path
 
-    def calculate_flow_from_internal_p(self, wind_direction, u_site, T_e, T_z, p_z_ref, f_cross, shield_class):
+    def calculate_flow_from_internal_p(self, wind_direction, u_site, T_e, T_z, p_z_ref, f_cross, shield_class, R_v_arg):
         """Calculate the airflow through vents from internal pressure
 
         Arguments:
@@ -614,13 +621,13 @@ class Vent:
             self.__orientation,
             self.__pitch,
             )
-
+        C_vent_path = self.calculate_flow_coeff_for_vent(R_v_arg)
         # Calculate airflow through each vent
         air_flow = self.calculate_ventilation_through_vents_using_internal_p(
             u_site,
             T_e,
             T_z,
-            self.__C_vent_path ,
+            C_vent_path,
             C_p_path,
             p_z_ref,
             )
@@ -1277,7 +1284,7 @@ class InfiltrationVentilation:
 
         #TODO include delta_p_dpu and delta_p_cowl in the return.
         return delta_p_ATD - p_z_ref - h_pdu_stack * g * (external_air_density - zone_air_density)
-    
+
     def calculate_internal_reference_pressure(
                                             self,
                                             initial_p_z_ref_guess,
@@ -1285,6 +1292,7 @@ class InfiltrationVentilation:
                                             wind_direction,
                                             temp_int_air,
                                             temp_ext_air,
+                                            R_v_arg,
                                             R_w_arg = None,
                                             ):
         """The root scalar function will iterate until it finds a value of p_z_ref 
@@ -1301,9 +1309,9 @@ class InfiltrationVentilation:
                     warnings.filterwarnings('error',category=RuntimeWarning)
                     sol = root_scalar(
                         self.implicit_mass_balance_for_internal_reference_pressure,
+                        args=(wind_speed, wind_direction, temp_int_air, temp_ext_air, R_v_arg, R_w_arg),
+                        method='brentq',
                         bracket=[initial_p_z_ref_guess - interval_expansion, initial_p_z_ref_guess + interval_expansion],
-                        args=(wind_speed, wind_direction, temp_int_air, temp_ext_air, R_w_arg),
-                        method='brentq'
                         )
                 p_z_ref = sol.root
                 return p_z_ref
@@ -1313,7 +1321,7 @@ class InfiltrationVentilation:
             except RuntimeWarning as e:
                 continue
             except Exception as e:
-                sys.exit("Solver failed: " +str(e))
+                sys.exit("Mass balance solver failed: " +str(e))
 
     def implicit_mass_balance_for_internal_reference_pressure(
             self,
@@ -1322,6 +1330,7 @@ class InfiltrationVentilation:
             wind_direction,
             temp_int_air,
             temp_ext_air,
+            R_v_arg,
             R_w_arg_min_max,
             flag = None,
             ):
@@ -1332,6 +1341,7 @@ class InfiltrationVentilation:
             wind_direction,
             temp_int_air,
             temp_ext_air,
+            R_v_arg,
             R_w_arg_min_max,
             flag,
             )
@@ -1344,6 +1354,7 @@ class InfiltrationVentilation:
             wind_direction,
             temp_int_air,
             temp_ext_air,
+            R_v_arg,
             R_w_arg_min_max,
             reporting_flag = None,
             report_effective_flow_rate = False,
@@ -1356,6 +1367,7 @@ class InfiltrationVentilation:
                 wind_direction,
                 temp_int_air,
                 temp_ext_air,
+                R_v_arg,
                 R_w_arg_min_max,
                 reporting_flag,
                 )
@@ -1374,6 +1386,7 @@ class InfiltrationVentilation:
             wind_direction,
             temp_int_air,
             temp_ext_air,
+            R_v_arg,
             R_w_arg_min_max,
             reporting_flag = None,
             ):
@@ -1418,13 +1431,12 @@ class InfiltrationVentilation:
         qm_SUP_to_vent_zone = 0
         qm_ETA_from_vent_zone = 0
         qm_in_effective_heat_recovery_saving_total = 0.0
-
         for window in self.__windows:
             qm_in, qm_out = window.calculate_flow_from_internal_p(wind_direction, u_site, T_e, T_z, p_z_ref, self.__f_cross, self.__shield_class, R_w_arg_min_max)
             qm_in_through_window_opening += qm_in
             qm_out_through_window_opening += qm_out
         for vent in self.__vents:
-            qm_in, qm_out = vent.calculate_flow_from_internal_p(wind_direction, u_site, T_e, T_z, p_z_ref, self.__f_cross, self.__shield_class)
+            qm_in, qm_out = vent.calculate_flow_from_internal_p(wind_direction, u_site, T_e, T_z, p_z_ref, self.__f_cross, self.__shield_class, R_v_arg)
             qm_in_through_vents += qm_in
             qm_out_through_vents += qm_out
         for leak in self.__leaks:
@@ -1488,7 +1500,7 @@ class InfiltrationVentilation:
             + qm_out_through_comb \
             + qm_out_through_passive_hybrid_ducts \
             + qm_ETA_from_vent_zone
-        
+
         # Output detailed ventilation file
         if self.__detailed_output_heating_cooling:
             incoming_air_flow = convert_mass_flow_rate_to_volume_flow_rate(
@@ -1500,7 +1512,7 @@ class InfiltrationVentilation:
 
             if reporting_flag is not None:
                 self.__ventilation_detailed_results.append(
-                    [self.__simulation_time.index(), reporting_flag,
+                    [self.__simulation_time.index(), reporting_flag, R_v_arg,
                      incoming_air_flow, self.total_volume, air_changes_per_hour,
                      temp_int_air,p_z_ref,
                      qm_in_through_window_opening, qm_out_through_window_opening,
@@ -1518,8 +1530,17 @@ class InfiltrationVentilation:
         """ Return the data dictionary containing detailed ventilation results"""
         return self.__ventilation_detailed_results
 
-    def calc_air_changes_per_hour(self, wind_speed, wind_direction, temp_int_air, temp_ext_air, R_w_arg,
-                                    initial_p_z_ref_guess, reporting_flag):
+    def calc_air_changes_per_hour(
+            self,
+            wind_speed,
+            wind_direction,
+            temp_int_air,
+            temp_ext_air,
+            R_v_arg,
+            R_w_arg,
+            initial_p_z_ref_guess,
+            reporting_flag=None,
+            ):
 
         internal_reference_pressure = self.calculate_internal_reference_pressure(
             initial_p_z_ref_guess,
@@ -1527,6 +1548,7 @@ class InfiltrationVentilation:
             wind_direction,
             temp_int_air,
             temp_ext_air,
+            R_v_arg,
             R_w_arg,
         )
 
@@ -1536,12 +1558,176 @@ class InfiltrationVentilation:
                                                 wind_direction,
                                                 temp_int_air,
                                                 temp_ext_air,
+                                                R_v_arg,
                                                 R_w_arg,
                                                 reporting_flag,
                                                 report_effective_flow_rate = True,
                                                 )
         air_changes_per_hour = incoming_air_flow / self.total_volume
         return air_changes_per_hour
+
+
+    def calc_diff_ach_target(
+            self,
+            R_v_arg: float,
+            wind_speed: float,
+            wind_direction: float,
+            temp_int_air: float,
+            temp_ext_air: float,
+            ach_target: float,
+            R_w_arg: float,
+            initial_p_z_ref_guess: float,
+            reporting_flag=None,
+            ) -> float:
+        """
+        Calculates the difference between the target air changes per hour (ACH) and the current ACH.
+
+        Arguments:
+            R_v_arg -- Current vent position, where 0 means vents are fully closed and 1 means vents are fully open.
+            wind_speed -- Speed of the wind.
+            wind_direction -- Direction of the wind.
+            temp_int_air -- Interior air temperature.
+            temp_ext_air -- Exterior air temperature.
+            ach_target -- The desired target ACH value that needs to be achieved.
+            R_w_arg -- Parameter related to the wind or building ventilation.
+            initial_p_z_ref_guess --Initial guess for reference pressure.
+            reporting_flag -- Flag indicating whether to report detailed output
+
+        Returns:
+            The adjusted absolute difference between the calculated ACH and the target ACH.
+                   The difference is rounded to the 10th decimal place and a small gradient adjustment is applied
+                   to help avoid numerical issues and local minima.
+        """
+        ach = self.calc_air_changes_per_hour(
+                wind_speed,
+                wind_direction,
+                temp_int_air,
+                temp_ext_air,
+                R_v_arg,
+                R_w_arg,
+                initial_p_z_ref_guess,
+                reporting_flag,
+                )
+        # To avoid the solver finding local minimums & numerically stagnating:
+        # 1. The residuals of this function (ach- ach_target) are rounded to the 10th decimal place
+        # 2. A very small gradient (1e-10 * R_v_arg) is added to the residuals to slightly 'tilt' 
+        #    the surface of the function towards higher R_v_arg values. This is because it can be flat
+        #    at low R_v_arg values when flow is dominated by other components.
+        ach_diff_adjusted = round(abs(ach - ach_target),10) - (1e-10 * R_v_arg)
+        return ach_diff_adjusted
+
+    def find_R_v_arg_within_bounds(
+            self,
+            ach_min: float,
+            ach_max: float,
+            initial_R_v_arg: float,
+            wind_speed: float,
+            wind_direction: float,
+            temp_int_air: float,
+            temp_ext_air: float,
+            R_w_arg: float,
+            initial_p_z_ref_guess: float,
+            reporting_flag,
+            ) -> float:
+        """
+        Determines the optimal vent position (R_v_arg) to achieve a desired air 
+        changes per hour (ACH) within specified bounds.
+
+        Arguments:
+            ach_min -- Minimum ACH limit.
+            ach_max -- Maximum ACH limit.
+            initial_R_v_arg -- Initial vent position, 0 = vents closed and 1 = vents fully open.
+            wind_speed -- Speed of the wind.
+            wind_direction -- Direction of the wind.
+            temp_int_air -- Interior air temperature.
+            temp_ext_air -- Exterior air temperature.
+            R_w_arg -- Parameter related to the wind or building ventilation.
+            initial_p_z_ref_guess -- Initial guess for reference pressure.
+            reporting_flag -- Flag indicating whether to report detailed output.
+
+        Returns:
+            The optimal vent position (R_v_arg) that brings the ACH within the specified bounds.
+        """
+        # First, check if the vent position from previous timestep gives an ach within bounds
+        initial_ach = self.calc_air_changes_per_hour(
+                wind_speed,
+                wind_direction,
+                temp_int_air,
+                temp_ext_air,
+                initial_R_v_arg,
+                R_w_arg,
+                initial_p_z_ref_guess,
+                reporting_flag,
+                )
+        
+        # Determine if initial_ach is within the bounds
+        if ach_min is not None and ach_max is not None:
+            if ach_min > ach_max:
+                sys.exit('ERROR: Max ach limit is below the min ach limit for vent opening.')
+            if ach_min <= initial_ach <= ach_max:
+                return initial_R_v_arg
+
+        ach_target = None
+        # Check extremes with fully open or closed vents
+        if ach_min is not None and initial_ach < ach_min:
+            # If initial ACH is less than ach_min, check ach with vents fully open
+            ach_vent_open = self.calc_air_changes_per_hour(
+                wind_speed,
+                wind_direction,
+                temp_int_air,
+                temp_ext_air,
+                1, # vents fully open
+                R_w_arg,
+                initial_p_z_ref_guess,
+                reporting_flag,
+                )
+            if ach_vent_open < ach_min:
+                # If the maximum achievable ACH with vents fully open is less than ach_min
+                return 1.0
+
+            # If current ACH is too low but ACH with vents fully open is higher than the threshold, set ach_target to ach_min
+            ach_target = ach_min
+
+        if ach_max is not None and initial_ach > ach_max:
+            ach_vent_closed = self.calc_air_changes_per_hour(
+                wind_speed,
+                wind_direction,
+                temp_int_air,
+                temp_ext_air,
+                0, # vents fully closed
+                R_w_arg,
+                initial_p_z_ref_guess,
+                reporting_flag,
+                )
+            if ach_vent_closed > ach_max:
+                # If the minimum achievable ACH with vents fully closed is less than ach_max
+                return 0
+
+            # If current ACH is too high but ACH with vents fully closed is lower than the threshold, set ach_target to ach_max
+            ach_target = ach_max
+
+        # If ach_target is still None, no need for further adjustment
+        if ach_target is None:
+            return initial_R_v_arg
+
+        # With ach_target set to either ach_min or ach_max, run the minimize_scalar solver
+        try:
+            with warnings.catch_warnings():
+                warnings.filterwarnings('error', category=RuntimeWarning)
+                result = minimize_scalar(
+                    self.calc_diff_ach_target,
+                    args=(wind_speed, wind_direction, temp_int_air, temp_ext_air,
+                       ach_target, R_w_arg, initial_p_z_ref_guess, reporting_flag),
+                    bounds=(0,1),
+                    method='bounded',
+                    options={'xatol': 1e-10},
+                )
+            R_v_arg_solution = max(0.0, min(1.0, result.x))
+
+            return R_v_arg_solution
+
+        except Exception as e:
+            print('Vent opening ratio solver failed:' +str(e))
 
 def create_infiltration_ventilation(
         infiltration_ventilation_dict: dict,
