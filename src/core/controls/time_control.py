@@ -127,16 +127,15 @@ class ChargeControl:
             if self.__temp_charge_cut is None:
                 sys.exit("hhrsh ChargeControl definition is missing input parameters.")
                 
-            self.__steps_day = int(24 / self.__simulation_time.timestep())
+            self.__steps_day = int(units.hours_per_day / self.__simulation_time.timestep())
             self.__demand   = deque([None] * self.__steps_day, maxlen=self.__steps_day)
             self.__past_ext_temp     = deque([None] * self.__steps_day, maxlen=self.__steps_day)
-            #self.__past_solar = deque([0.0] * self.__steps_day, maxlen=self.__steps_day)
             self.__future_ext_temp     = deque([0.0] * self.__steps_day, maxlen=self.__steps_day)
             for i in range(self.__steps_day):
                 self.__future_ext_temp.append(self.__external_conditions.air_temp(i))
-            #self.__future_solar = deque([0.0] * self.__steps_day, maxlen=self.__steps_day)
             self.__energy_to_store = 0.0
-                
+
+            # TODO: Consider adding solar data for HHRSH logic in addition to heating degree hours.
         else:
             sys.exit("Invalid logic type for charge control.")
 
@@ -284,7 +283,8 @@ class ChargeControl:
                 return limit
 
         # Default return if something goes wrong
-        return 1.0
+        #return 1.0
+        sys.exit("Calculation of limiting factor linked to external sensor for automatic control failed.")
     
 class OnOffCostMinimisingTimeControl:
 

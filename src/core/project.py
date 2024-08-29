@@ -69,7 +69,7 @@ def progress_bar(t_idx, total_steps):
     sys.stdout.write(f'\rProgress: |{bar}| {percentage:.2f}% Complete - Timesteps completed: {t_idx + 1} / {total_steps}')
     sys.stdout.flush()
     
-def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime,extcond):
+def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond):
     """ Parse dictionary of control data and return appropriate control object """
     ctrl_type = data['type']
     if ctrl_type == 'OnOffTimeControl':
@@ -113,7 +113,6 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime,extcond):
         else:
             temp_charge_cut_delta = None
 
-        # Checking the control logic from the json file and defaulting to manual when not
         if 'logic_type' in data:
             logic_type = data['logic_type']
         else:
@@ -121,12 +120,12 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime,extcond):
 
         # Simulating manual charge control
         # Set charge_level to 1.0 (max) for each day of simulation (plus 1)
-        charge_level = [1.0] * ceil((simtime.total_steps() * simtime.timestep()) / 24 + 1)
+        charge_level = [1.0] * ceil((simtime.total_steps() * simtime.timestep()) / units.hours_per_day + 1)
         # If charge_level is present in the input file overwrite initial vector
         # User can specify a vector with all days (plus 1), or as a single float value to be used for each day
         if 'charge_level' in data:
             # Determine the required length for charge_level
-            required_length = ceil((simtime.total_steps() * simtime.timestep())/24 + 1)
+            required_length = ceil((simtime.total_steps() * simtime.timestep())/units.hours_per_day + 1)
             
             # Check if the input is a schedule
             if isinstance(data['charge_level'], dict) and 'main' in data['charge_level']:

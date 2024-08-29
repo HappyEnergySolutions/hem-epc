@@ -279,12 +279,12 @@ class ElecStorageHeater:
                 # None means not enough past data to do the calculation (Initial 24h of the calculation)
                 # We go for a full load of the hhrsh
                 if energy_to_store is None:
-                    energy_to_store = self.__pwr_in * 24
+                    energy_to_store = self.__pwr_in * units.hours_per_day
                 
                 if energy_to_store > 0:
                     if self.heat_retention_ratio is None:
                         sys.exit("Heat retention ratio is required for HHRSH.")
-                    energy_stored = self.heat_retention_ratio * self.__mass * self.__c_pcore * (t_core - 18.0) / 1000
+                    energy_stored = self.heat_retention_ratio * self.__mass * self.__c_pcore * (t_core - 18.0) / units.W_per_kW
                     energy_to_add = (1.0 / self.heat_retention_ratio) * ( energy_to_store - energy_stored )
                     pwr_to_add = energy_to_add / self.__simulation_time.timestep()
                     pwr_max_add = (self.__t_core_target - t_core) \
@@ -301,7 +301,7 @@ class ElecStorageHeater:
             else:
                 sys.exit("Invalid logic type for ToU control assigned to ElectricStorageHeater.")
     
-            if self.__charge_control.logic_type() != "HHRSH" and \
+            if logic_type != LogicType.HHRSH and \
                t_core <= self.__t_core_target * target_charge:
                 self.__pwr_required = (self.__t_core_target * target_charge - t_core) \
                                       * self.__mass * self.__c_pcore / self.__simulation_time.timestep()
@@ -447,13 +447,13 @@ class ElecStorageHeater:
             self.__calculate_sol_and_q_released(time_range=self.__time_range(),
                                                 temp_core_and_wall=self.__temp_core_and_wall(),
                                                 q_dis_modo=0)
-        #print(q_in)
+
         return q_released * self.__simulation_time.timestep() * self.__n_units / units.W_per_kW
 
     def __time_range(self) -> list:
         timestep: float = self.__simulation_time.timestep()
         current_hour: int = self.__simulation_time.current_hour()
-        self.__time_unit: float = 3600 * timestep
+        self.__time_unit: float = units.seconds_per_hour * timestep
         return [current_hour * self.__time_unit, (current_hour + 1) * self.__time_unit]
 
     def __temp_core_and_wall(self) -> list:
