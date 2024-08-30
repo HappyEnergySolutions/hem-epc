@@ -17,7 +17,7 @@ import numpy as np
 #from core.space_heat_demand.zone import Zone
 #from core.energy_supply.energy_supply import EnergySupplyConnection
 from core.simulation_time import SimulationTime
-from core.controls.time_control import ToUChargeControl
+from core.controls.time_control import ChargeControl
 #from core.controls.time_control import SetpointTimeControl
 #from core.material_properties import WATER
 from pickle import TRUE
@@ -230,7 +230,7 @@ class HeatBattery:
         self.__power_standby = heat_battery_dict["electricity_standby"]
 
         self.__n_units: int = heat_battery_dict["number_of_units"]
-        self.__charge_control: ToUChargeControl = charge_control
+        self.__charge_control: ChargeControl = charge_control
         self.__service_results = []
         
         self.__time_unit: float = 3600

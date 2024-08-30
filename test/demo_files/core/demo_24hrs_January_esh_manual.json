@@ -6,7 +6,7 @@
 		"step": 1
 	},
 	"ExternalConditions": {
-		"air_temperatures": [-5.0, -5.0, -5.0, -5.0, -5.0, -5.0, -5.0, -5.0, -5.0, -5.0, -5.0, -5.0, -5.0, -5.0, -5.0, -5.0, -5.0, -5.0, -5.0, -5.0, -5.0, -5.0, -5.0, -5.0],
+		"air_temperatures": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
 		"wind_speeds": [3.9, 3.8, 3.9, 4.1, 3.8, 4.2, 4.3, 4.1, 3.9, 3.8, 3.9, 4.1, 3.8, 4.2, 4.3, 4.1, 3.9, 3.8, 3.9, 4.1, 3.8, 4.2, 4.3, 4.1],
 		"ground_temperatures": [8.0, 8.7, 9.4, 10.1, 10.8, 10.5, 11.0, 12.7, 8.0, 8.7, 9.4, 10.1, 10.8, 10.5, 11.0, 12.7, 8.0, 8.7, 9.4, 10.1, 10.8, 10.5, 11.0, 12.7],
 		"diffuse_horizontal_radiation": [0, 0, 0, 0, 0, 0, 0, 0, 52, 85, 95, 88, 80, 58, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -91,20 +91,16 @@
 		}
 	},
 	"Control": {
-		"hw timer": {
-			"type": "OnOffTimeControl",
-			"start_day": 0,
-			"time_series_step": 1,
-			"schedule": {
-				"main": [{"value": true, "repeat": 24}]
-			}
-		},
 		"min_temp":{
 			"type": "SetpointTimeControl",
 			"start_day": 0,
 			"time_series_step": 1,
 			"schedule":{
-				"main": [{"value": 52.0, "repeat": 24}]
+				"main": [
+					{"value": null, "repeat": 8},
+					{"value": 52.0, "repeat": 12},
+					{"value": null, "repeat": 4}
+				]
 			}
 		},
 		"setpoint_temp_max":{
@@ -112,17 +108,33 @@
 			"start_day": 0,
 			"time_series_step": 1,
 			"schedule":{
-				"main": [{"value": 60.0, "repeat": 24}]
+				"main": [{"value": 55.0, "repeat": 24}]
 			}
 		},
 		"esh_charge_control": {
-			"type": "ToUChargeControl",
+			"type": "ChargeControl",
 			"start_day": 0,
 			"time_series_step": 1,
 			"logic_type": "Manual",
-			"charge_level": [ 1.0, 0.8 ],
+			"charge_level": {
+			    "main": [
+			        {"value": 1.0, "repeat": 31},
+			        {"value": 1.0, "repeat": 28},
+			        {"value": 0.9, "repeat": 31},
+			        {"value": 0.8, "repeat": 30},
+			        {"value": 0.7, "repeat": 31},
+			        {"value": 0.2, "repeat": 30},
+			        {"value": 0.0, "repeat": 31},
+			        {"value": 0.0, "repeat": 31},
+			        {"value": 0.2, "repeat": 30},
+			        {"value": 0.5, "repeat": 31},
+			        {"value": 0.9, "repeat": 30},
+			        {"value": 1.0, "repeat": 31},
+			        {"value": 1.0, "repeat": 1}
+			    ]
+			},
 			"schedule": {
-				"main": [{"value": true, "repeat": 7}, {"value": false, "repeat": 5}, {"value": false, "repeat": 8}, {"value": false, "repeat": 4}]
+				"main": [{"value": true, "repeat": 7}, {"value": false, "repeat": 5}, {"value": false, "repeat": 5}, {"value": true, "repeat": 7}]
 			}
 		},
 		"main__hw timer__converted_from_OnOffTimeControl": {
@@ -130,7 +142,8 @@
 			"start_day": 0,
 			"time_series_step": 1,
 			"schedule": {
-				"main": [{"value": 5.0, "repeat": 7}, {"value": 21.0, "repeat": 13}, {"value": 5.0, "repeat": 4}]
+				"main": [2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 21.0, 21.0, 21.0, 21.0, 21.0, 
+                         21.0, 21.0, 21.0, 21.0,21.0, 21.0, 21.0, 21.0, 12.0, 12.0, 12.0, 12.0]
 			}
 		}
 	},
@@ -139,17 +152,17 @@
 			"type": "StorageTank",
 			"volume": 80.0,
 			"daily_losses": 1.68,
+			"init_temp": 55.0,
 			"ColdWaterSource": "mains water",
-			"init_temp": 60.0,
 			"HeatSource": {
 				"immersion": {
 					"type": "ImmersionHeater",
 					"power": 3.0,
-					"thermostat_position": 0.0,
-					"heater_position": 0.0,
 					"EnergySupply": "mains elec",
 					"Controlmin": "min_temp",
-					"Controlmax": "setpoint_temp_max"
+					"Controlmax": "setpoint_temp_max",
+					"heater_position": 0.1,
+					"thermostat_position": 0.33
 				}
 			}
 		}
@@ -184,23 +197,23 @@
 		"Distribution": [
 			{
 				"location": "internal",
-				"internal_diameter_mm": 21,
-				"length": 12.0
+				"internal_diameter_mm": 18,
+				"length": 1.0
 			},
 			{
 				"location": "internal",
+				"internal_diameter_mm": 18,
+				"length": 2.0
+			},
+			{
+				"location": "external",
 				"internal_diameter_mm": 26,
-				"length": 3.0
+				"length": 5.0
 			},
 			{
 				"location": "external",
-				"internal_diameter_mm": 19,
+				"internal_diameter_mm": 23,
 				"length": 7.0
-			},
-			{
-				"location": "external",
-				"internal_diameter_mm": 32,
-				"length": 9.0
 			}
 		]
 	},
@@ -229,16 +242,16 @@
 		"main": {
 			"type": "ElecStorageHeater",
 			"temp_charge_cut": 13.0,
-			"rated_power": 3.7,
-			"rated_power_instant": 1.5,
+			"rated_power": 5.0,
+			"rated_power_instant": 0.75,
 			"air_flow_type": "fan-assisted",
-			"temp_dis_safe": 160.0,
+			"temp_dis_safe": 60.0,
 			"thermal_mass": 0.01278,
 			"frac_convective": 0.7,
-			"U_ins": 0.2,
-			"mass_core": 140.0,
+			"U_ins": 0.3,
+			"mass_core": 130.0,
 			"c_pcore": 920.0,
-			"temp_core_target": 650.0,
+			"temp_core_target": 500.0,
 			"A_core": 4.0,
 			"c_wall": 8.0,
 			"n_wall": 0.9,
@@ -279,20 +292,6 @@
 				[463.39, 2.53],
 				[584.73, 2.53],
 				[713.24, 0.03]
-			],
-			"temp_charge_cut_delta": [
-				-1.2,
-				-0.6,
-				0.0,
-				0.6,
-				1.2,
-				1.2,
-				1.2,
-				1.2,
-				0.6,
-				0.0,
-				-0.6,
-				-1.2
 			]
 		}
 	},
@@ -358,7 +357,7 @@
 				"wall 0": {
 					"type": "BuildingElementOpaque",
 					"a_sol": 0.6,
-					"r_c": 0.7,
+					"r_c": 1.7,
 					"k_m": 19000,
 					"mass_distribution_class": "IE",
 					"pitch": 90,
@@ -371,7 +370,7 @@
 				"wall 1":{
 					"type": "BuildingElementOpaque",
 					"a_sol": 0.61,
-					"r_c": 0.71,
+					"r_c": 1.71,
 					"k_m": 19100,
 					"mass_distribution_class": "M",
 					"pitch": 90,
@@ -384,7 +383,7 @@
 				"wall 2": {
 					"type": "BuildingElementOpaque",
 					"a_sol": 0.62,
-					"r_c": 0.72,
+					"r_c": 1.72,
 					"k_m": 19200,
 					"mass_distribution_class": "E",
 					"pitch": 90,
@@ -397,7 +396,7 @@
 				"wall 3":{
 					"type": "BuildingElementOpaque",
 					"a_sol": 0.63,
-					"r_c": 0.73,
+					"r_c": 1.73,
 					"k_m": 19300,
 					"mass_distribution_class": "I",
 					"pitch": 90,
@@ -436,7 +435,7 @@
 					"total_area": 15.0,
 					"area": 15.0,
 					"pitch": 180.0,
-					"u_value": 1.4,
+					"u_value": 0.4,
 					"r_f": 0.2,
 					"k_m": 19300,
 					"mass_distribution_class": "D",
@@ -449,7 +448,7 @@
 					"type": "BuildingElementAdjacentZTC",
 					"area": 20.0,
 					"pitch": 0.0,
-					"r_c": 0.74,
+					"r_c": 1.74,
 					"k_m": 19400,
 					"mass_distribution_class": "I"
 				}

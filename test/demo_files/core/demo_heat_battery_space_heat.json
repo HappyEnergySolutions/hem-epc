@@ -108,7 +108,7 @@
 			}
 		},
 		"heat battery charge control": {
-			"type": "ToUChargeControl",
+			"type": "ChargeControl",
 			"start_day": 0,
 			"time_series_step": 1,
 			"target_charge": 1.0,

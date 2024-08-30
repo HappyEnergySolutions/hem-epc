@@ -18,7 +18,7 @@ from core.simulation_time import SimulationTime
 from core.external_conditions import ExternalConditions
 from core.heating_systems.heat_battery import *
 from core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
-from core.controls.time_control import SetpointTimeControl,ToUChargeControl
+from core.controls.time_control import SetpointTimeControl,ChargeControl
 
 def contains_value(dicts, key, value):
     '''Function to determine the list of dict has a specific value'''    
@@ -320,12 +320,6 @@ class TestHeatBattery(unittest.TestCase):
         self.sched      = expand_schedule(bool,
                                           {'main':[{'repeat': 1, 'value': False}]}, 
                                            "main", False)
-        self.ctrl       = ToUChargeControl( schedule=self.sched,
-                                            simulation_time=self.simtime,
-                                            start_day= 0,
-                                            time_series_step = 1,
-                                            charge_level = 0.2
-                                            ) 
 
         self.energysupply       = EnergySupply("mains_gas", self.simtime)
         self.energysupplyconn = self.energysupply.connection("WaterHeating")
@@ -370,6 +364,22 @@ class TestHeatBattery(unittest.TestCase):
             self.direct_beam_conversion_needed,
             self.shading_segments
         )
+        self.external_sensor = {
+                "correlation": [
+                    {"temperature": 0.0, "max_charge": 1.0},
+                    {"temperature": 10.0, "max_charge": 0.9},
+                    {"temperature": 18.0, "max_charge": 0.0}
+                ]
+            }
+        self.ctrl       = ChargeControl( "Manual",
+                                            self.sched,
+                                            self.simtime,
+                                            0,
+                                            1,
+                                            0.2,
+                                            None, None,
+                                            None, None,
+                                            self.extcond, self.external_sensor)
         self.heatbattery = HeatBattery(
                 self.heat_dict,
                 self.ctrl,
@@ -408,13 +418,16 @@ class TestHeatBattery(unittest.TestCase):
 
         self.sched  = expand_schedule(bool, {'main':[{'repeat': 1, 'value': True}]}, 
                                       "main", False)
-        self.ctrl   = ToUChargeControl(
-                                    schedule=self.sched,
-                                    simulation_time=self.simtime,
-                                    start_day= 0,
-                                    time_series_step = 1,
-                                    charge_level = [0.2,0.2]
-                                    )
+        self.ctrl   = ChargeControl(
+                                        "Manual",
+                                        self.sched,
+                                        self.simtime,
+                                        0,
+                                        1,
+                                        [0.2, 0.2],
+                                        None, None,
+                                        None, None,
+                                        self.extcond, self.external_sensor)
         self.heatbattery = HeatBattery(
                             self.heat_dict,
                             self.ctrl,
@@ -438,12 +451,15 @@ class TestHeatBattery(unittest.TestCase):
         self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat":2},
                                                      {"value": True, "repeat": 1}]},
                                             "main", True)
-        self.ctrl   = ToUChargeControl( schedule=self.sched,
-                                        simulation_time=self.simtime,
-                                        start_day= 0,
-                                        time_series_step = 1,
-                                        charge_level = [0.2 ,1]
-                                      ) 
+        self.ctrl   = ChargeControl( "Manual",
+                                        self.sched,
+                                        self.simtime,
+                                        0,
+                                        1,
+                                        [0.2 ,1],
+                                        None, None,
+                                        None, None,
+                                        self.extcond, self.external_sensor)
 
         self.heatbattery = HeatBattery(
                             self.heat_dict,
@@ -472,12 +488,15 @@ class TestHeatBattery(unittest.TestCase):
         self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat": 1},
                                                       {"value": True, "repeat": 2}]},
                                              "main", True)
-        self.ctrl   = ToUChargeControl(schedule=self.sched,
-                                       simulation_time=self.simtime,
-                                       start_day= 0,
-                                       time_series_step = 1,
-                                       charge_level = [0.2, 0.3]
-                                       ) 
+        self.ctrl   = ChargeControl("Manual",
+                                       self.sched,
+                                       self.simtime,
+                                       0,
+                                       1,
+                                       [0.2, 0.3],
+                                       None, None,
+                                       None, None,
+                                       self.extcond, self.external_sensor)
 
         self.heatbattery = HeatBattery(
                             self.heat_dict,
@@ -530,12 +549,15 @@ class TestHeatBattery(unittest.TestCase):
         self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat": 1},
                                                       {"value": True, "repeat": 2}]},
                                              "main", True)
-        self.ctrl   = ToUChargeControl( schedule=self.sched,
-                                        simulation_time=self.simtime,
-                                        start_day= 0,
-                                        time_series_step = 1,
-                                        charge_level = [1.0, 1.5]
-                                        ) 
+        self.ctrl   = ChargeControl( "Manual",
+                                        self.sched,
+                                        self.simtime,
+                                        0,
+                                        1,
+                                        [1.0, 1.5],
+                                        None, None,
+                                        None, None,
+                                        self.extcond, self.external_sensor)
 
         self.heatbattery = HeatBattery(
                             self.heat_dict,
@@ -582,12 +604,15 @@ class TestHeatBattery(unittest.TestCase):
         self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat": 1},
                                                       {"value": True, "repeat": 1}]},
                                              "main", True)
-        self.ctrl   = ToUChargeControl( schedule=self.sched,
-                                        simulation_time=self.simtime,
-                                        start_day= 0,
-                                        time_series_step = 1,
-                                        charge_level = [1.5, 1.6]
-                                        )                                            
+        self.ctrl   = ChargeControl( "Manual",
+                                        self.sched,
+                                        self.simtime,
+                                        0,
+                                        1,
+                                        [1.5, 1.6],
+                                        None, None,
+                                        None, None,
+                                        self.extcond, self.external_sensor)
         self.heatbattery = HeatBattery(
                             self.heat_dict,
                             self.ctrl,
