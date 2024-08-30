@@ -163,6 +163,12 @@ class Zone:
         self.__temp_setpnt_basis = temp_setpnt_basis
 
         self.__init_node_temps(temp_ext_air_init, temp_setpnt_init)
+        
+        self.__temp_setpnt_init = temp_setpnt_init
+        
+    def setpnt_init(self):
+        """ Return temp_setpnt_init """
+        return self.__temp_setpnt_init
 
     @cython.cfunc
     def __init_node_temps(self, temp_ext_air_init: cython.double, temp_setpnt_init: cython.double) -> cython.void:

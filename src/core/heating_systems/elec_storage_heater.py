@@ -194,6 +194,9 @@ class ElecStorageHeater:
         self.__demand_unmet = 0.0
         self.__prev_timestep = -1
         
+        # Zone initial set point
+        self.__zone_setpnt_init = self.__zone.setpnt_init()
+        
     def temp_setpnt(self):
         return self.__control.setpnt()
 
@@ -268,7 +271,7 @@ class ElecStorageHeater:
                 # the next day’s heating demand based on external temperature, room temperature 
                 # settings and heat demand periods. 
     
-                energy_to_store = self.__charge_control.energy_to_store(self.__demand_met + self.__demand_unmet)
+                energy_to_store = self.__charge_control.energy_to_store(self.__demand_met + self.__demand_unmet, self.__zone_setpnt_init)
 
                 # None means not enough past data to do the calculation (Initial 24h of the calculation)
                 # We go for a full load of the hhrsh

@@ -208,7 +208,7 @@ class ChargeControl:
 
         return target_charge
     
-    def energy_to_store(self, energy_demand):
+    def energy_to_store(self, energy_demand, base_temp):
         """
         Returns energy estimated to be stored for HHRSH in each timestep
         """
@@ -216,8 +216,8 @@ class ChargeControl:
         self.__future_ext_temp.append(self.__external_conditions.air_temp(self.__steps_day))
         self.__past_ext_temp.append(self.__external_conditions.air_temp())
 
-        future_hdh = self.__calculate_heating_degree_hours(self.__future_ext_temp)
-        past_hdh = self.__calculate_heating_degree_hours(self.__past_ext_temp)
+        future_hdh = self.__calculate_heating_degree_hours(self.__future_ext_temp, base_temp)
+        past_hdh = self.__calculate_heating_degree_hours(self.__past_ext_temp, base_temp)
         
         if future_hdh is None or past_hdh is None:
             self.__energy_to_store = None
@@ -246,13 +246,13 @@ class ChargeControl:
 
         return temp_charge_cut
 
-    def __calculate_heating_degree_hours(self, temps):
+    def __calculate_heating_degree_hours(self, temps, base_temp):
         total_hdh = 0
         for temp in temps:
             if temp is None:
                 return None
-            # Note 18.0 degC hardcoded for degree hours calculation
-            hdh = max(18.0 - temp, 0)
+
+            hdh = max(base_temp - temp, 0)
             total_hdh += hdh
         return total_hdh
 
