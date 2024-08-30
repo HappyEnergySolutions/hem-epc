@@ -275,6 +275,7 @@ class BoilerServiceWaterRegular(BoilerService):
             temp_return,
             hybrid_service_bool=False,
             time_elapsed_hp = None,
+            update_heat_source_state=True
             ):
         """ Demand energy (in kWh) from the boiler """
         service_on = self.is_on()
@@ -288,6 +289,7 @@ class BoilerServiceWaterRegular(BoilerService):
             temp_return,
             hybrid_service_bool = hybrid_service_bool,
             time_elapsed_hp = time_elapsed_hp,
+            update_heat_source_state = update_heat_source_state
             )
 
 
@@ -335,6 +337,7 @@ class BoilerServiceSpace(BoilerService):
             time_start=0.0,
             hybrid_service_bool=False,
             time_elapsed_hp = None,
+            update_heat_source_state=True,
             ):
         """ Demand energy (in kWh) from the boiler """
         if not self.is_on():
@@ -353,6 +356,7 @@ class BoilerServiceSpace(BoilerService):
             time_start,
             hybrid_service_bool,
             time_elapsed_hp,
+            update_heat_source_state,
             )
 
     def energy_output_max(self, temp_output, temp_return_feed, time_start, time_elapsed_hp = None):
@@ -663,6 +667,7 @@ class Boiler:
             time_start=0.0,
             hybrid_service_bool = False,
             time_elapsed_hp = None,
+            update_heat_source_state=True
             ):
         """ Calculate energy required by boiler to satisfy demand for the service indicated."""
         # Account for time control where present. If no control present, assume
@@ -694,8 +699,9 @@ class Boiler:
         current_boiler_power = self.__calc_current_boiler_power(energy_output_provided, time_available)
 
         fuel_demand = energy_output_provided / blr_eff_final
-
-        self.__energy_supply_connections[service_name].demand_energy(fuel_demand)
+        
+        if update_heat_source_state:
+            self.__energy_supply_connections[service_name].demand_energy(fuel_demand)
 
         # Calculate running time of Boiler
         if current_boiler_power <= 0.0:
@@ -705,15 +711,16 @@ class Boiler:
                 energy_output_provided / current_boiler_power,
                 time_available
                 )
-        self.__total_time_running_current_timestep += time_running_current_service
-        
-        # Save results that are needed later (in the timestep_end function)
-        self.__service_results.append({
-            'service_name': service_name,
-            'time_running': time_running_current_service,
-            'current_boiler_power': current_boiler_power
-            })
-        
+        if update_heat_source_state:
+            self.__total_time_running_current_timestep += time_running_current_service
+            
+            # Save results that are needed later (in the timestep_end function)
+            self.__service_results.append({
+                'service_name': service_name,
+                'time_running': time_running_current_service,
+                'current_boiler_power': current_boiler_power
+                })
+            
         if hybrid_service_bool:
             return energy_output_provided, time_running_current_service
         else:

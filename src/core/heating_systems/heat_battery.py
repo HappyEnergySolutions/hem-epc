@@ -146,7 +146,7 @@ class HeatBatteryServiceSpace(HeatBatteryService):
     def in_required_period(self):
         return self.__control.in_required_period()
 
-    def demand_energy(self, energy_demand, temp_flow, temp_return, time_start=0.0):
+    def demand_energy(self, energy_demand, temp_flow, temp_return, time_start=0.0, update_heat_source_state=True):
         """ Demand energy (in kWh) from the heat battery """
         if not self.is_on():
             return 0.0
@@ -155,7 +155,8 @@ class HeatBatteryServiceSpace(HeatBatteryService):
             self.__service_name,
             ServiceType.SPACE,
             energy_demand,
-            temp_return
+            temp_return,
+            update_heat_source_state,
             )
 
     def energy_output_max(self, temp_output, temp_return_feed, time_start=0.0):
@@ -394,6 +395,7 @@ class HeatBattery:
             energy_output_required,
             temp_return_feed,
             time_start=0.0,
+            update_heat_source_state=True
             ):
 
         # Initialising Variables
@@ -441,20 +443,21 @@ class HeatBattery:
         
         energy_output_provided = E_out #kWh
         
-        # self.__charge_level is set to updated charge level 
-        self.__charge_level = charge_level
-
-        self.__energy_supply_conn.demand_energy(E_in * self.__n_units)
-        self.__energy_supply_connections[service_name].energy_out(E_out * self.__n_units)
-
-        self.__total_time_running_current_timestep += time_running_current_service
+        if update_heat_source_state:
+            # self.__charge_level is set to updated charge level 
+            self.__charge_level = charge_level
     
-        # Save results that are needed later (in the timestep_end function)
-        self.__service_results.append({
-            'service_name': service_name,
-            'time_running': time_running_current_service,
-            'current_hb_power': self.__Q_out_ts
-            })
+            self.__energy_supply_conn.demand_energy(E_in * self.__n_units)
+            self.__energy_supply_connections[service_name].energy_out(E_out * self.__n_units)
+    
+            self.__total_time_running_current_timestep += time_running_current_service
+        
+            # Save results that are needed later (in the timestep_end function)
+            self.__service_results.append({
+                'service_name': service_name,
+                'time_running': time_running_current_service,
+                'current_hb_power': self.__Q_out_ts
+                })
         
         return energy_output_provided
 

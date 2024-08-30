@@ -19,7 +19,6 @@ from numpy.polynomial.polynomial import polyfit
 # Local imports
 from core.units import Celcius2Kelvin, Kelvin2Celcius, hours_per_day, W_per_kW, kJ_per_kWh, seconds_per_minute
 from core.heating_systems.boiler import BoilerServiceSpace, BoilerServiceWaterRegular
-from core.heating_systems.emitters import convert_flow_to_return_temp
 from core.schedule import expand_schedule
 from core.material_properties import WATER
 
@@ -327,6 +326,9 @@ class BufferTank:
         else:
             self.__detailed_results = None
 
+        # Initialisation of buffer tank temperature needed in case No power required by emitters in first step
+        self.__temp_ave_buffer = 18
+
     def update_buffer_loss(self,buffer_loss):
         self.__track_buffer_loss = deepcopy(buffer_loss)
 
@@ -366,20 +368,37 @@ class BufferTank:
             deltaT_buffer = (emitters_data_for_buffer_tank['power_req_from_buffer_tank'] \
                              / (self.__pump_fixed_flow_rate / seconds_per_minute)) / (self.__Cp * self.__rho * kJ_per_kWh)
                              
-            deltaT_hp_to_buffer = emitters_data_for_buffer_tank['target_flow_temp'] - \
-                                  convert_flow_to_return_temp(emitters_data_for_buffer_tank['target_flow_temp'])
-                                  
-            # Consistent with the 6/7ths rule of thumb used in 'emitters.py' to get the return temperature.
-            # In future, deltaT could be made an input - since it is set by system commissioner. 
-            # 1/7 gives values in the range 5-10K, which is consistent with MCS best practice guidance:
-            # https://mcscertified.com/wp-content/uploads/2020/07/Heat-Pump-Guide.pdf#:~:text=URL%3A%20https%3A%2F%2Fmcscertified.com%2Fwp
-            # 'target_flow_temp' is from the emitters calculation, but is a figure per zone. 
-            # But this should be looked at again if the there is an update to zoning made later.
             buffer_flow_temp = temp_emitter_req + 0.5 * deltaT_buffer
             buffer_return_temp = temp_emitter_req - 0.5 * deltaT_buffer
             theoretical_hp_return_temp = buffer_return_temp
-            theoretical_hp_flow_temp = theoretical_hp_return_temp + deltaT_hp_to_buffer
-        
+
+            flag = True
+            if emitters_data_for_buffer_tank['variable_flow']:
+                deltaT_hp_to_buffer = emitters_data_for_buffer_tank['temp_diff_emit_dsgn']
+                theoretical_hp_flow_temp = theoretical_hp_return_temp + deltaT_hp_to_buffer
+                hp_flow = (emitters_data_for_buffer_tank['power_req_from_buffer_tank'] + \
+                           heat_loss_buffer_kWh / self.__simulation_time.timestep()) / (deltaT_hp_to_buffer * self.__Cp * self.__rho * kJ_per_kWh)
+                if hp_flow > emitters_data_for_buffer_tank['max_flow_rate']:
+                    hp_flow = emitters_data_for_buffer_tank['max_flow_rate']
+                elif hp_flow < emitters_data_for_buffer_tank['min_flow_rate']:
+                    hp_flow = emitters_data_for_buffer_tank['min_flow_rate']
+                else:
+                    flag = False
+            else:
+                hp_flow = emitters_data_for_buffer_tank['min_flow_rate']
+                
+            if flag:
+                theoretical_hp_flow_temp = theoretical_hp_return_temp \
+                    + ((emitters_data_for_buffer_tank['power_req_from_buffer_tank'] + \
+                       heat_loss_buffer_kWh / self.__simulation_time.timestep()) \
+                       / (hp_flow)) \
+                       / (self.__Cp * self.__rho * kJ_per_kWh)
+                       
+            # We are currently assuming that, by design, buffer tanks always work with fix pumps on the 
+            # tank-emitter side with higher flow than the flow in the hp-tank side. 
+            if hp_flow >= self.__pump_fixed_flow_rate / seconds_per_minute:
+                sys.exit("HP-buffer tank flow > than buffer tank-emitter flow. Calculation aborted")
+
             flow_temp_increase_due_to_buffer = max(0,theoretical_hp_flow_temp - buffer_flow_temp)
             # TODO Consider circumstances where the flow rate on the hp-buffer loop exceed the flow rate in the 
             #      buffer-emitter loop. We think in this circumstances the flow temperature would match rather than
@@ -404,12 +423,9 @@ class BufferTank:
             # call to calculate cool down losses
             heat_loss_buffer_kWh = self.thermal_losses(self.__temp_ave_buffer,temp_rm_prev)
             heat_capacity_buffer = self.__volume * (self.__rho * self.__Cp * kJ_per_kWh)
-            if self.__temp_ave_buffer is not None:
-                temp_loss = heat_loss_buffer_kWh / (heat_capacity_buffer / kJ_per_kWh)
-                new_temp_ave_buffer = self.__temp_ave_buffer - temp_loss
-                
-            else:
-                new_temp_ave_buffer = convert_flow_to_return_temp(emitters_data_for_buffer_tank['design_flow_temp'])
+            
+            temp_loss = heat_loss_buffer_kWh / (heat_capacity_buffer / kJ_per_kWh)
+            new_temp_ave_buffer = self.__temp_ave_buffer - temp_loss
                 
             self.__temp_ave_buffer = deepcopy(new_temp_ave_buffer)
             
@@ -1191,13 +1207,15 @@ class HeatPumpServiceSpace(HeatPumpService):
             temp_flow,
             temp_return,
             time_start=0.0,
-            emitters_data_for_buffer_tank=None):
+            emitters_data_for_buffer_tank=None,
+            update_heat_source_state=True):
         """ Demand energy (in kWh) from the heat pump
 
         Arguments:
         energy_demand -- space heating energy demand, in kWh
         temp_flow -- flow temperature for emitters, in deg C
         temp_return -- return temperature for emitters, in deg C
+        update_heat_source_state -- if false the heat pump state does not change
         """
         service_on = self.is_on()
         if not service_on:
@@ -1215,7 +1233,8 @@ class HeatPumpServiceSpace(HeatPumpService):
             temp_spread_correction = self.temp_spread_correction,
             time_start=0.0,
             hybrid_boiler_service = self.__hybrid_boiler_service,
-            emitters_data_for_buffer_tank = emitters_data_for_buffer_tank, 
+            emitters_data_for_buffer_tank = emitters_data_for_buffer_tank,
+            update_heat_source_state = update_heat_source_state
             )
 
     def running_time_throughput_factor(
@@ -2518,7 +2537,8 @@ class HeatPump:
             temp_used_for_scaling=None,
             time_start=0.0,
             hybrid_boiler_service = None,
-            emitters_data_for_buffer_tank=None
+            emitters_data_for_buffer_tank=None,
+            update_heat_source_state=True
             ):
         """ Calculate energy required by heat pump to satisfy demand for the service indicated.
 
@@ -2561,8 +2581,9 @@ class HeatPump:
                     hybrid_boiler_service.demand_energy(
                         service_results['energy_output_required_boiler'],
                         Kelvin2Celcius(temp_return_feed),
-                        hybrid_service_bool=hybrid_service_bool,
-                        time_elapsed_hp=time_elapsed_hp,
+                        hybrid_service_bool,
+                        time_elapsed_hp,
+                        update_heat_source_state=update_heat_source_state,
                     )
             elif isinstance(hybrid_boiler_service, BoilerServiceSpace):
                 service_results['energy_output_delivered_boiler'], time_running_boiler = \
@@ -2573,21 +2594,23 @@ class HeatPump:
                         time_start=time_start,
                         hybrid_service_bool=hybrid_service_bool,
                         time_elapsed_hp=time_elapsed_hp,
+                        update_heat_source_state=update_heat_source_state,
                         )
-            if self.__backup_ctrl == BackupCtrlType.SUBSTITUTE:
-                self.__total_time_running_current_timestep += time_running_boiler
+            if self.__backup_ctrl == BackupCtrlType.SUBSTITUTE and update_heat_source_state:
+                    self.__total_time_running_current_timestep += time_running_boiler
         else:
             service_results['energy_output_delivered_boiler'] = 0.0
 
         # Save results that are needed later (in the timestep_end function)
-        self.__service_results.append(service_results)
-        self.__total_time_running_current_timestep \
-            += service_results['time_running']
+        if update_heat_source_state:
+            self.__service_results.append(service_results)
+            self.__total_time_running_current_timestep \
+                += service_results['time_running']
 
-        # Feed/return results to other modules
-        self.__energy_supply_connections[service_name].demand_energy(
-            service_results['energy_input_total']
-            )
+            # Feed/return results to other modules
+            self.__energy_supply_connections[service_name].demand_energy(
+                service_results['energy_input_total']
+                )
         return service_results['energy_delivered_total'] + service_results['energy_output_delivered_boiler']
 
     def __running_time_throughput_factor(

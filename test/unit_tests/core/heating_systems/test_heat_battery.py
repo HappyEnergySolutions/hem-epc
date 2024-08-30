@@ -189,11 +189,13 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
                                                        temp_flow, 
                                                        temp_return)
         # Check if the heat battery's demand_energy method was called correctly
+        update_heat_source_state = True
         self.heat_battery._HeatBattery__demand_energy.assert_called_once_with(
                         self.service_name,
                         ServiceType.SPACE,
                         energy_demand,
-                        temp_return
+                        temp_return,
+                        update_heat_source_state
                         )    
 
     @patch.object(HeatBatteryServiceSpace, 'is_on', return_value=False)

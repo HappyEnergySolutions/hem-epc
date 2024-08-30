@@ -349,6 +349,8 @@
 			],
 			"EnergySupply": "mains elec",
 			"temp_diff_emit_dsgn": 10.0,
+			"variable_flow": false,
+			"design_flow_rate": 12,
 			"HeatSource": {
 				"name": "hp",
 				"temp_flow_limit_upper": 65.0
@@ -374,6 +376,8 @@
 				}
 			],
 			"temp_diff_emit_dsgn": 10.0,
+			"variable_flow": false,
+			"design_flow_rate": 12,
 			"HeatSource": {
 				"name": "hp",
 				"temp_flow_limit_upper": 65.0
