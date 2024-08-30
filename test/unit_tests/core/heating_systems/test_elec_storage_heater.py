@@ -29,6 +29,9 @@ class TestElecStorageHeater(unittest.TestCase):
         class Zone:
             def temp_internal_air(self):
                 return 20.0
+            
+            def setpnt_init(self):
+                return 21.0 
 
         self.zone = Zone()
 
