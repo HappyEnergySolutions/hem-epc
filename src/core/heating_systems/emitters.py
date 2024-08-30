@@ -807,24 +807,30 @@ class Emitters:
             self.__energy_supply_fan_coil_conn.demand_energy(fan_energy_kWh)
 
         if energy_demand <= 0:
-            # Emitters (radiators and ufh) cooling down or at steady-state with heating off
+            # Emitters (radiators and ufh) cooling down or (also for fancoils) at steady-state with heating off
             time_heating_start = 0.0
             temp_emitter_heating_start = self.__temp_emitter_prev
             energy_req_from_heat_source = 0.0
             temp_emitter_max_is_final_temp = False
         else:
-            # Emitters (radiators and ufh) warming up or cooling down to a target temperature:
-            # - First we calculate the time taken for the emitters to cool
-            #   before the heating system activates, and the temperature that
-            #   the emitters reach at this time. Note that the emitters will
-            #   cool to below the target temperature so that the total heat
-            #   output in this cooling period matches the demand accumulated so
-            #   far in the timestep (assumed to be proportional to the fraction
-            #   of the timestep that has elapsed)
-            # - Then, we calculate the energy required from the heat source in
-            #   the remaining part of the timestep
-            time_heating_start, temp_emitter_heating_start \
-                = self.__calc_emitter_cooldown(energy_demand, temp_emitter_req, temp_rm_prev, timestep)
+            if self.__flag_fancoil:
+                # Emitters (fancoils) don't have a warming up or cooling down period:
+                time_heating_start = 0.0
+                temp_emitter_heating_start = self.__temp_emitter_prev
+            else:
+                # Emitters (radiators and ufh) warming up or cooling down to a target temperature:
+                # - First we calculate the time taken for the emitters to cool
+                #   before the heating system activates, and the temperature that
+                #   the emitters reach at this time. Note that the emitters will
+                #   cool to below the target temperature so that the total heat
+                #   output in this cooling period matches the demand accumulated so
+                #   far in the timestep (assumed to be proportional to the fraction
+                #   of the timestep that has elapsed)
+                time_heating_start, temp_emitter_heating_start \
+                     = self.__calc_emitter_cooldown(energy_demand, temp_emitter_req, temp_rm_prev, timestep)
+                     
+            #   Then, we calculate the energy required from the heat source in
+            #   the remaining part of the timestep - (full timestep for fancoils)
             energy_req_from_heat_source, temp_emitter_max_is_final_temp, \
                 emitters_data_for_buffer_tank \
                 = self.__energy_required_from_heat_source(
