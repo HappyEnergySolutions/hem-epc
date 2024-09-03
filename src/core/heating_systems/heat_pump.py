@@ -1591,16 +1591,16 @@ class HeatPump:
 
         if self.__modulating_ctrl:
             if self.__sink_type == SinkType.AIR:
-                self.__temp_min_modulation_rate_low = 20.0
+                self.__temp_min_modulation_rate_low = Celcius2Kelvin(20.0)
                 self.__min_modulation_rate_low = float(hp_dict['min_modulation_rate_20'])
             elif self.__sink_type in (SinkType.WATER, SinkType.GLYCOL25):
-                self.__temp_min_modulation_rate_low = 35.0
+                self.__temp_min_modulation_rate_low = Celcius2Kelvin(35.0)
                 self.__min_modulation_rate_low = float(hp_dict['min_modulation_rate_35'])
             else:
                 sys.exit('Sink type not recognised')
 
             if 55.0 in self.__test_data._HeatPumpTestData__dsgn_flow_temps:
-                self.__temp_min_modulation_rate_high = 55.0
+                self.__temp_min_modulation_rate_high = Celcius2Kelvin(55.0)
                 self.__min_modulation_rate_55 = float(hp_dict['min_modulation_rate_55'])
 
         # If detailed results are to be output, initialise list
@@ -2315,25 +2315,11 @@ class HeatPump:
         load_ratio = time_running_current_service / timestep
         if self.__modulating_ctrl:
             if 55.0 in self.__test_data._HeatPumpTestData__dsgn_flow_temps:
-                load_ratio_continuous_min \
-                    = ( min(
-                            max(temp_output, self.__temp_min_modulation_rate_low),
-                            self.__temp_min_modulation_rate_high
-                            )
-                      - self.__temp_min_modulation_rate_low
-                      ) \
-                    / (self.__temp_min_modulation_rate_high - self.__temp_min_modulation_rate_low) \
-                    * self.__min_modulation_rate_low \
-                    + ( 1.0 
-                      - ( min(
-                              max(temp_output, self.__temp_min_modulation_rate_low),
-                              self.__temp_min_modulation_rate_high
-                          )
-                        - self.__temp_min_modulation_rate_low
-                        )
-                      ) \
-                    / (self.__temp_min_modulation_rate_high - self.__temp_min_modulation_rate_low) \
-                    * self.__min_modulation_rate_55
+                load_ratio_continuous_min = np.interp(
+                    temp_output,
+                    [self.__temp_min_modulation_rate_low, self.__temp_min_modulation_rate_high],
+                    [self.__min_modulation_rate_low, self.__min_modulation_rate_55],
+                    )
             else:
                 load_ratio_continuous_min = self.__min_modulation_rate_low
         else:
