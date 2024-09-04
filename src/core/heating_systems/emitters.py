@@ -16,7 +16,7 @@ from enum import Enum,auto
 
 # Third-party imports
 from scipy.integrate import solve_ivp
-from scipy.optimize import fsolve
+from scipy.optimize import fsolve, root
 from scipy.interpolate import make_interp_spline
 from numpy import interp, ndarray
 import numpy as np
@@ -745,11 +745,17 @@ class Emitters:
             try:
                 with warnings.catch_warnings():
                     warnings.filterwarnings('error', category=RuntimeWarning)
-                    time_cooldown = fsolve(
+                    # The starting guess below is the end of the timestep rather
+                    # than the start because at the start of the timestep the
+                    # function being solved will effectively be 0 minus 0, which
+                    # is not the result we are seeking (unless no other exists)
+                    result = root(
                         self.__energy_surplus_during_cooldown,
-                        timestep / 2.0, # Starting guess: middle of timestep
+                        timestep, # Starting guess: end of timestep
                         (timestep, energy_demand, temp_rm_prev),
-                        )[0]
+                        tol=1e-8, # Required to avoid oversensitivty causing failure to solve
+                        )
+                    time_cooldown = result.x[0]
             except Exception as e:
                 sys.exit("\n", str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno)
 
