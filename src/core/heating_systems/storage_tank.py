@@ -253,9 +253,8 @@ class StorageTank:
             for i, Q_ls_n in enumerate(Q_ls_n_this_heat_source):
                 self.__Q_ls_n_prev_heat_source[i] += Q_ls_n
 
-            #Trigger heating to stop when setpoint is reached
-            if temp_s8_n[thermostat_layer] >= setpntmax:
-                self.__heating_active[heat_source] = False
+            #Trigger heating to stop
+            self._determine_heat_source_switch_off(temp_s8_n, heat_source, heater_layer, thermostat_layer)
 
         #print interim steps to output file for investigation
         self.testoutput(
@@ -542,22 +541,16 @@ class StorageTank:
             # back the storage tank....
             energy_potential = heat_source.energy_output_max(self, temp_s3_n)
         else:
-            #No demand from heat source if the temperature of the tank at the 
-            #thermostat position is below the set point
-            #Trigger heating to start when temperature falls below the minimum
-            
-            setpntmin, setpntmax = heat_source.temp_setpnt()
-            
-            if setpntmin is not None and temp_s3_n[thermostat_layer] <= setpntmin:
-                self.__heating_active[heat_source] = True
 
+            self._determine_heat_source_switch_on(temp_s3_n, heat_source, heater_layer, thermostat_layer)
+            temp_flow = self._temp_flow(heat_source)
             if self.__heating_active[heat_source]:
-                energy_potential = heat_source.energy_output_max(setpntmax)
+                energy_potential = heat_source.energy_output_max(temp_flow)
 
                 # TODO Consolidate checks for systems with/without primary pipework
                 if type(heat_source) not in (ImmersionHeater,):
                     primary_pipework_losses_kWh, _ \
-                        = self.__primary_pipework_losses(energy_potential, setpntmax)
+                        = self.__primary_pipework_losses(energy_potential, temp_flow)
                     energy_potential -= primary_pipework_losses_kWh
 
             else:
@@ -574,7 +567,7 @@ class StorageTank:
             heater_layer,
             Q_ls_n_prev_heat_source,
             ):
-        _, setpntmax = heat_source.temp_setpnt()
+        temp_flow = self._temp_flow(heat_source)
         
         Q_s6, temp_s6_n = self.energy_input(temp_s3_n, Q_x_in_n)
 
@@ -588,7 +581,7 @@ class StorageTank:
             Q_h_sto_s7,
             heater_layer,
             Q_ls_n_prev_heat_source,
-            setpntmax,
+            temp_flow,
             )
 
         #TODO 6.4.3.11 Heat exchanger
@@ -713,7 +706,7 @@ class StorageTank:
     def heat_source_output(self, heat_source, input_energy_adj):
         # function that also calculates pipework loss before sending on the demand energy 
         # if immersion heater, no pipework losses
-        _, setpnt_max = heat_source.temp_setpnt()
+        temp_flow = self._temp_flow(heat_source)
         
         if isinstance(heat_source, ImmersionHeater):
             return(heat_source.demand_energy(input_energy_adj))
@@ -721,9 +714,9 @@ class StorageTank:
             return(heat_source.demand_energy(input_energy_adj))
         else:
             primary_pipework_losses_kWh, primary_gains \
-                = self.__primary_pipework_losses(input_energy_adj, setpnt_max)
+                = self.__primary_pipework_losses(input_energy_adj, temp_flow)
             input_energy_adj += primary_pipework_losses_kWh
-            heat_source_output = heat_source.demand_energy(input_energy_adj, setpnt_max) - primary_pipework_losses_kWh
+            heat_source_output = heat_source.demand_energy(input_energy_adj, temp_flow) - primary_pipework_losses_kWh
             # Save input energy for next timestep
             self.__input_energy_adj_prev_timestep = input_energy_adj
             # Save primary gains for internal gains calculation
@@ -731,6 +724,31 @@ class StorageTank:
 
             # TODO - how are these gains reflected in the calculations? allocation by zone?
             return(heat_source_output)
+
+    def _retrieve_setpnt(self, heat_source):
+        #No demand from heat source if the temperature of the tank at the 
+        #thermostat position is below the set point
+        #Trigger heating to start when temperature falls below the minimum
+        setpntmin, setpntmax = heat_source.temp_setpnt()
+        return setpntmin, setpntmax
+    
+    def _determine_heat_source_switch_on(self, temp_s3_n, heat_source, heater_layer, thermostat_layer):
+        #TODO - update for smarthot water tank to use SOC instead. - take out all areas where temp_setpnt functions is used and deals with systems switches on and off needs to be taken out into separate function - write as soc.
+        # look at heating ssystems that doesn't use if conditions implement like this.
+        # l205-217 separate function and call new function. in the new smart control object [same inputs ]
+        # TODO remove unused parameters
+        setpntmin, setpntmax = self._retrieve_setpnt(heat_source)
+        if setpntmin is not None and temp_s3_n[thermostat_layer] <= setpntmin:
+            self.__heating_active[heat_source] = True
+    
+    def _determine_heat_source_switch_off(self, temp_s8_n, heat_source, heater_layer, thermostat_layer):
+        _, setpntmax = self._retrieve_setpnt(heat_source)
+        if temp_s8_n[thermostat_layer] >= setpntmax:
+            self.__heating_active[heat_source] = False
+   
+    def _temp_flow(self, heat_source):
+        _, setpntmax = self._retrieve_setpnt(heat_source)
+        return setpntmax
 
     def temp_surrounding_primary_pipework(self, pipework_data):
         location = pipework_data.get_location()
