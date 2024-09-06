@@ -127,9 +127,17 @@ class TestFunctions(unittest.TestCase):
         self.assertEqual(ter_class_to_roughness_coeff('Urban'), 0.8)
 
     def test_orientation_difference(self):
+        # Test simple cases
         self.assertEqual(orientation_difference(0, 90), 90)
-        self.assertEqual(orientation_difference(0, 450), 90)  # 450 - 360 = 90
-        self.assertEqual(orientation_difference(180, 540), 360)
+        self.assertEqual(orientation_difference(100, 90), 10)
+        # Test handling of out of range input
+        self.assertRaises(ValueError, orientation_difference, 0, 450)
+        self.assertRaises(ValueError, orientation_difference, 540, 180)
+        self.assertRaises(ValueError, orientation_difference, 90, -290)
+        self.assertRaises(ValueError, orientation_difference, -90, 90)
+        # Test cases where shortest angle crosses North
+        self.assertEqual(orientation_difference(0, 310), 50)
+        self.assertEqual(orientation_difference(300, 10), 70)
 
     def test_get_facade_direction(self):
         self.assertEqual(get_facade_direction(True, 0, 5, 0), "Roof10")
