@@ -217,10 +217,12 @@ def wind_speed_at_zone_level(C_rgh_site, u_10, C_top_site=1, C_rgh_met=1, C_top_
 #     return u_10_site
 
 def orientation_difference(orientation1, orientation2):
-    """Determine orientation of other windows relative to largest"""
+    """ Determine difference between two bearings, taking shortest route around circle """
+    if not 0 <= orientation1 <= 360 or not 0 <= orientation2 <= 360:
+        raise ValueError("Orientations must be in the range 0-360")
     op_rel_orientation = abs(orientation1 - orientation2)
-    if op_rel_orientation > 360:
-        op_rel_orientation -= 360
+    if op_rel_orientation > 180:
+        op_rel_orientation = 360 - op_rel_orientation
     return op_rel_orientation
 
 def get_facade_direction(f_cross, orientation, pitch, wind_direction):
