@@ -145,9 +145,11 @@ class TestFunctions(unittest.TestCase):
         self.assertEqual(get_facade_direction(True, 0, 45, 0), "Roof30")
         self.assertEqual(get_facade_direction(True, 0, 70, 0), "Windward")
         self.assertEqual(get_facade_direction(True, 180, 70, 0), "Leeward")
+        self.assertEqual(get_facade_direction(True, 90, 70, 0), "Neither")
         self.assertEqual(get_facade_direction(False, 0, 45, 0), "Roof")
         self.assertEqual(get_facade_direction(False, 0, 70, 0), "Windward")
         self.assertEqual(get_facade_direction(False, 180, 70, 0), "Leeward")
+        self.assertEqual(get_facade_direction(False, 270, 70, 0), "Neither")
 
         with self.assertRaises(SystemExit):
             get_facade_direction("invalid", 0, 45, 0)
@@ -160,8 +162,10 @@ class TestFunctions(unittest.TestCase):
         self.assertAlmostEqual(get_C_p_path(True, "Normal", 30, 0, orientation=0, pitch=70), 0.45)
         self.assertAlmostEqual(get_C_p_path(True, "Shielded", 30, 0, orientation=0, pitch=70), 0.25)
         self.assertAlmostEqual(get_C_p_path(True, "Open", 60, 0, orientation=0, pitch=70), 0.80)
+        self.assertAlmostEqual(get_C_p_path(True, "Normal", 30, 90, orientation=0, pitch=70), 0.00)
         self.assertAlmostEqual(get_C_p_path(False, "Normal", 10, 0, orientation=0, pitch=70), 0.05)
         self.assertAlmostEqual(get_C_p_path(False, "Normal", 10, 0, orientation=0, pitch=45), 0.00)
+        self.assertAlmostEqual(get_C_p_path(False, "Normal", 15, 270, orientation=10, pitch=90), 0.00)
 
         with self.assertRaises(SystemExit):
             get_C_p_path(True, "Normal", 10, 0)
