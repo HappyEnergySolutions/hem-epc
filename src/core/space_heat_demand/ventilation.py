@@ -1312,6 +1312,8 @@ class InfiltrationVentilation:
             except ValueError as e:
                 if str(e) == "f(a) and f(b) must have different signs":
                     continue
+                # For other ValueError exceptions, re-raise
+                raise
             except RuntimeWarning as e:
                 continue
             except Exception as e:
