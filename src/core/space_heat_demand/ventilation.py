@@ -243,8 +243,10 @@ def get_facade_direction(f_cross, orientation, pitch, wind_direction):
             facade_direction = "Roof30"
         else:
             orientation_diff = orientation_difference(orientation, wind_direction)
-            if orientation_diff < 90:
+            if orientation_diff <= 60:
                 facade_direction = "Windward"
+            elif orientation_diff < 120:
+                facade_direction = "Neither"
             else:
                 facade_direction = "Leeward"
     elif f_cross == False:
@@ -252,8 +254,10 @@ def get_facade_direction(f_cross, orientation, pitch, wind_direction):
             facade_direction = "Roof"
         else:
             orientation_diff = orientation_difference(orientation, wind_direction)
-            if orientation_diff < 90:
+            if orientation_diff <= 60:
                 facade_direction = "Windward"
+            elif orientation_diff < 120:
+                facade_direction = "Neither"
             else:
                 facade_direction = "Leeward"
     else:
@@ -287,23 +291,23 @@ def get_C_p_path(f_cross,
     if f_cross == True:
         if h_path < 15:
             if shield_class == "Open":
-                C_p = {"Windward": 0.50, "Leeward": -0.70, "Roof10": -0.70, "Roof10_30": -0.60, "Roof30": -0.20}
+                C_p = {"Windward": 0.50, "Leeward": -0.70, "Neither": 0.0, "Roof10": -0.70, "Roof10_30": -0.60, "Roof30": -0.20}
             elif shield_class == "Normal":
-                C_p = {"Windward": 0.25, "Leeward": -0.50, "Roof10": -0.60, "Roof10_30": -0.50, "Roof30": -0.20}
+                C_p = {"Windward": 0.25, "Leeward": -0.50, "Neither": 0.0, "Roof10": -0.60, "Roof10_30": -0.50, "Roof30": -0.20}
             elif shield_class == "Shielded":
-                C_p = {"Windward": 0.05, "Leeward": -0.30, "Roof10": -0.50, "Roof10_30": -0.40, "Roof30": -0.20}
+                C_p = {"Windward": 0.05, "Leeward": -0.30, "Neither": 0.0, "Roof10": -0.50, "Roof10_30": -0.40, "Roof30": -0.20}
         elif 15 <= h_path < 50:
             if shield_class == "Open":
-                C_p = {"Windward": 0.65, "Leeward": -0.70, "Roof10": -0.70, "Roof10_30": -0.60, "Roof30": -0.20}
+                C_p = {"Windward": 0.65, "Leeward": -0.70, "Neither": 0.0, "Roof10": -0.70, "Roof10_30": -0.60, "Roof30": -0.20}
             elif shield_class == "Normal":
-                C_p = {"Windward": 0.45, "Leeward": -0.50, "Roof10": -0.60, "Roof10_30": -0.50, "Roof30": -0.20}
+                C_p = {"Windward": 0.45, "Leeward": -0.50, "Neither": 0.0, "Roof10": -0.60, "Roof10_30": -0.50, "Roof30": -0.20}
             elif shield_class == "Shielded":
-                C_p = {"Windward": 0.25, "Leeward": -0.30, "Roof10": -0.50, "Roof10_30": -0.40, "Roof30": -0.20}
+                C_p = {"Windward": 0.25, "Leeward": -0.30, "Neither": 0.0, "Roof10": -0.50, "Roof10_30": -0.40, "Roof30": -0.20}
         elif h_path >= 50:
             if shield_class == "Open":
-                C_p = {"Windward": 0.80, "Leeward": -0.70, "Roof10": -0.70, "Roof10_30": -0.60, "Roof30": -0.20}
+                C_p = {"Windward": 0.80, "Leeward": -0.70, "Neither": 0.0, "Roof10": -0.70, "Roof10_30": -0.60, "Roof30": -0.20}
     elif f_cross == False:
-        C_p = {"Windward": 0.05, "Leeward": -0.05, "Roof": 0}
+        C_p = {"Windward": 0.05, "Leeward": -0.05, "Neither": 0.0, "Roof": 0}
     else:
         sys.exit('f_cross should be set to True or False')
     return C_p[facade_direction]
