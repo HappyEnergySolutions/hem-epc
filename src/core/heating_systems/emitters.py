@@ -8,6 +8,7 @@ This module provides objects to represent radiator, underfloor and fancoil emitt
 import core.external_conditions as external_conditions
 from core.material_properties import WATER
 import core.units as units
+import warnings
 
 # Standard library inputs
 import sys
@@ -15,7 +16,7 @@ from enum import Enum,auto
 
 # Third-party imports
 from scipy.integrate import solve_ivp
-from scipy.optimize import fsolve
+from scipy.optimize import fsolve, root
 from scipy.interpolate import make_interp_spline
 from numpy import interp, ndarray
 import numpy as np
@@ -374,10 +375,15 @@ class Emitters:
             (power_emitter_req - sum(emitter['c'] * (T_E - temp_rm) ** emitter['n'] for emitter in self.__emitters))
             )
         # solve for T_E using fsolve, temp_rm + 10 is inital guess for T_E
-        temp_emitter_req = fsolve(
-            func_temp_emitter_req,
-            temp_rm + 10,
-            )[0]
+        try:
+            with warnings.catch_warnings():
+                warnings.filterwarnings('error', category=RuntimeWarning)
+                temp_emitter_req = fsolve(
+                    func_temp_emitter_req,
+                    temp_rm + 10,
+                    )[0]
+        except Exception as e:
+            sys.exit("\n", str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno)
         return temp_emitter_req
 
     def __func_temp_emitter_change_rate(self, power_input):
@@ -449,12 +455,17 @@ class Emitters:
         # Get function representing change rate equation and solve iteratively
         func_temp_emitter_change_rate \
             = self.__func_temp_emitter_change_rate(power_input)
-        temp_diff_emitter_rm_results = solve_ivp(
-            func_temp_emitter_change_rate,
-            (time_start, time_end),
-            (temp_diff_start,),
-            events=events,
-            )
+        try:
+            with warnings.catch_warnings():
+                warnings.filterwarnings('error', category=RuntimeWarning)
+                temp_diff_emitter_rm_results = solve_ivp(
+                    func_temp_emitter_change_rate,
+                    (time_start, time_end),
+                    (temp_diff_start,),
+                    events=events,
+                    )
+        except Exception as e:
+            sys.exit("\n", str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno)
 
         # Get time at which emitters reach max. temp
         time_temp_diff_max_reached = None
@@ -731,11 +742,22 @@ class Emitters:
             # output matching the energy demand accumulated so far during the
             # timestep
             # TODO Is there a more efficient way to do this than iterating?
-            time_cooldown = fsolve(
-                self.__energy_surplus_during_cooldown,
-                timestep / 2.0, # Starting guess: middle of timestep
-                (timestep, energy_demand, temp_rm_prev),
-                )[0]
+            try:
+                with warnings.catch_warnings():
+                    warnings.filterwarnings('error', category=RuntimeWarning)
+                    # The starting guess below is the end of the timestep rather
+                    # than the start because at the start of the timestep the
+                    # function being solved will effectively be 0 minus 0, which
+                    # is not the result we are seeking (unless no other exists)
+                    result = root(
+                        self.__energy_surplus_during_cooldown,
+                        timestep, # Starting guess: end of timestep
+                        (timestep, energy_demand, temp_rm_prev),
+                        tol=1e-8, # Required to avoid oversensitivty causing failure to solve
+                        )
+                    time_cooldown = result.x[0]
+            except Exception as e:
+                sys.exit("\n", str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno)
 
             # Limit cooldown time to be within timestep
             time_heating_start = max(0.0, min(time_cooldown, timestep))
@@ -1093,7 +1115,12 @@ class Emitters:
         
         # Use fsolve to find the return temperature that makes energy_difference zero
         initial_guess = temp_return_target
-        temp_return_target = fsolve(energy_difference, initial_guess, xtol=1e-2, maxfev=100)[0]  # Adjusted tolerance
+        try:
+            with warnings.catch_warnings():
+                warnings.filterwarnings('error', category=RuntimeWarning)
+                temp_return_target = fsolve(energy_difference, initial_guess, xtol=1e-2, maxfev=100)[0]  # Adjusted tolerance
+        except Exception as e:
+            sys.exit("\n", str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno)
         
         if temp_return_target > temp_flow_target:  # This happens when energy_released_from_emitters < 0
             temp_return_target = temp_flow_target

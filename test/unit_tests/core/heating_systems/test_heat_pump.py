@@ -926,7 +926,56 @@ class TestHeatPump(unittest.TestCase):
                                                     'design_flow_temp': 35, 
                                                     'temp_outlet': 34, 
                                                     'temp_source': 0, 
-                                                    'temp_test': -7}
+                                                    'temp_test': -7},
+                                                   {"test_letter": "A",
+                                                    "capacity": 8.8,
+                                                    "cop": 3.2,
+                                                    "degradation_coeff": 0.90,
+                                                    "design_flow_temp": 55,
+                                                    "temp_outlet": 52,
+                                                    "temp_source": 0,
+                                                    "temp_test": -7
+                                                   },
+                                                   {
+                                                    "test_letter": "B",
+                                                    "capacity": 8.6,
+                                                    "cop": 3.6,
+                                                    "degradation_coeff": 0.90,
+                                                    "design_flow_temp": 55,
+                                                    "temp_outlet": 42,
+                                                    "temp_source": 0,
+                                                    "temp_test": 2
+                                                   },
+                                                   {
+                                                    "test_letter": "C",
+                                                    "capacity": 8.5,
+                                                    "cop": 3.9,
+                                                    "degradation_coeff": 0.98,
+                                                    "design_flow_temp": 55,
+                                                    "temp_outlet": 36,
+                                                    "temp_source": 0,
+                                                    "temp_test": 7
+                                                   },
+                                                   {
+                                                    "test_letter": "D",
+                                                    "capacity": 8.5,
+                                                    "cop": 4.3,
+                                                    "degradation_coeff": 0.98,
+                                                    "design_flow_temp": 55,
+                                                    "temp_outlet": 30,
+                                                    "temp_source": 0,
+                                                    "temp_test": 12
+                                                   },
+                                                   {
+                                                    "test_letter": "F",
+                                                    "capacity": 8.8,
+                                                    "cop": 3.2,
+                                                    "degradation_coeff": 0.90,
+                                                    "design_flow_temp": 55,
+                                                    "temp_outlet": 52,
+                                                    "temp_source": 0,
+                                                    "temp_test": -7
+                                                   }
                                                   ]
                                    }
         self.simtime        = SimulationTime(0, 2, 1)
@@ -1621,7 +1670,7 @@ class TestHeatPump(unittest.TestCase):
                                                               temp_output, # Kelvin
                                                               temp_source, # Kelvin
                                                               temp_spread_correction)
-        self.assertAlmostEqual(cop_op_cond, 3.6209597192830136)
+        self.assertAlmostEqual(cop_op_cond, 3.5280895101045804)
         self.assertAlmostEqual(deg_coeff_op_cond, 0.9)
         
         # Check with sink type 'AIR'
@@ -2000,8 +2049,8 @@ class TestHeatPump(unittest.TestCase):
                                                           service_name = 'service_boilerspace',
                                                           service_type = ServiceType.WATER,
                                                           energy_output_required = 1.0,
-                                                          temp_output = 330.0, # Kelvin
-                                                          temp_return_feed =330.0, # Kelvin
+                                                          temp_output = 320.0, # Kelvin
+                                                          temp_return_feed =310.0, # Kelvin
                                                           temp_limit_upper= 340.0, # Kelvin
                                                           time_constant_for_service = 1560,
                                                           service_on = True, # bool - is service allowed to run?
@@ -2012,28 +2061,28 @@ class TestHeatPump(unittest.TestCase):
                                                           additional_time_unavailable=0.0,
                                                           ),
                  [{'service_name': 'service_boilerspace', 'service_type': ServiceType.WATER,
-                  'service_on': True,'energy_output_required': 1.0, 'temp_output': 330.0, 
-                  'temp_source': 273.15,'cop_op_cond': 2.955763623095467,
-                  'thermal_capacity_op_cond': 6.773123981338176,'time_running': 0.1476423586450323,
-                  'deg_coeff_op_cond': 0.9,'compressor_power_min_load': 0.8020240099530431,
-                  'load_ratio_continuous_min': 0.35, 'load_ratio': 0.1476423586450323, 
+                  'service_on': True,'energy_output_required': 1.0, 'temp_output': 320.0,
+                  'temp_source': 273.15,'cop_op_cond': 3.421525960735136,
+                  'thermal_capacity_op_cond': 8.496784419801095,'time_running': 0.11769158196712368,
+                  'deg_coeff_op_cond': 0.9,'compressor_power_min_load': 0.9427348564305363,
+                  'load_ratio_continuous_min': 0.37962500000000005, 'load_ratio': 0.11769158196712368,
                   'use_backup_heater_only': False, 'hp_operating_in_onoff_mode': True,
-                  'energy_input_HP_divisor': 1.0, 'energy_input_HP': 0.3396593649678288,
+                  'energy_input_HP_divisor': 1.0, 'energy_input_HP': 0.2933012160291478,
                   'energy_delivered_HP': 1.0, 'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0,
-                  'energy_input_total': 0.3433504239339546, 'energy_delivered_total': 1.0,
-                  'energy_heating_circ_pump': 0.0022146353796754846, 'energy_source_circ_pump': 0.0014764235864503231, 
+                  'energy_input_total': 0.2962435055783259, 'energy_delivered_total': 1.0,
+                  'energy_heating_circ_pump': 0.001765373729506855, 'energy_source_circ_pump': 0.0011769158196712369,
                   'energy_output_required_boiler': 0.0, 'energy_heating_warm_air_fan': 0},
                  {'service_name': 'service_boilerspace', 'service_type': ServiceType.WATER,
-                  'service_on': True, 'energy_output_required': 1.0, 'temp_output': 330.0, 
-                  'temp_source': 275.65, 'cop_op_cond': 3.091723311370327, 
-                  'thermal_capacity_op_cond': 6.9608039370972525, 'time_running': 0.1436615668300253,
-                  'deg_coeff_op_cond': 0.9, 'compressor_power_min_load': 0.7880011024997639,
-                  'load_ratio_continuous_min': 0.35, 'load_ratio': 0.1436615668300253,
+                  'service_on': True, 'energy_output_required': 1.0, 'temp_output': 320.0,
+                  'temp_source': 275.65, 'cop_op_cond': 3.566917590730002,
+                  'thermal_capacity_op_cond': 8.732226164023768, 'time_running': 0.11451833486859722,
+                  'deg_coeff_op_cond': 0.9, 'compressor_power_min_load': 0.9293658384855156,
+                  'load_ratio_continuous_min': 0.37962500000000005, 'load_ratio': 0.11451833486859722,
                   'use_backup_heater_only': False, 'hp_operating_in_onoff_mode': True,
-                  'energy_input_HP_divisor': 1.0, 'energy_input_HP': 0.32469405583692273,
+                  'energy_input_HP_divisor': 1.0, 'energy_input_HP': 0.2813226530644977,
                   'energy_delivered_HP': 1.0, 'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0,
-                  'energy_input_total': 0.3282855950076734, 'energy_delivered_total': 1.0,
-                  'energy_heating_circ_pump': 0.002154923502450379, 'energy_source_circ_pump': 0.0014366156683002528,
+                  'energy_input_total': 0.2841856114362126, 'energy_delivered_total': 1.0,
+                  'energy_heating_circ_pump': 0.0017177750230289582, 'energy_source_circ_pump': 0.0011451833486859722,
                   'energy_output_required_boiler': 0.0, 'energy_heating_warm_air_fan': 0}][t_idx]
                  )                                                                               
     
@@ -2058,27 +2107,27 @@ class TestHeatPump(unittest.TestCase):
                                                           ),
                     [{'service_name': 'service_no_boiler', 'service_type': ServiceType.WATER,'service_on': True,
                       'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 273.15,
-                      'cop_op_cond': 2.955763623095467, 'thermal_capacity_op_cond': 6.773123981338176, 
-                      'time_running': 0.1476423586450323, 'deg_coeff_op_cond': 0.9, 
-                      'compressor_power_min_load': 0.8020240099530431, 'load_ratio_continuous_min': 0.35, 
-                      'load_ratio': 0.1476423586450323, 'use_backup_heater_only': False, 
+                      'cop_op_cond': 2.9706605881515196, 'thermal_capacity_op_cond': 8.417674488123662,
+                      'time_running': 0.11879765621857688, 'deg_coeff_op_cond': 0.9,
+                      'compressor_power_min_load': 1.133441433423604, 'load_ratio_continuous_min': 0.4,
+                      'load_ratio': 0.11879765621857688, 'use_backup_heater_only': False,
                       'hp_operating_in_onoff_mode': True, 'energy_input_HP_divisor': 1.0, 
-                      'energy_input_HP': 0.3396593649678288, 'energy_delivered_HP': 1.0, 
+                      'energy_input_HP': 0.33789047423833063, 'energy_delivered_HP': 0.9999999999999999,
                       'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0, 
-                      'energy_input_total': 0.3433504239339546, 'energy_delivered_total': 1.0, 
-                      'energy_heating_circ_pump': 0.0022146353796754846, 'energy_source_circ_pump': 0.0014764235864503231, 
+                      'energy_input_total': 0.34086041564379504, 'energy_delivered_total': 0.9999999999999999,
+                      'energy_heating_circ_pump': 0.001781964843278653, 'energy_source_circ_pump': 0.0011879765621857687,
                       'energy_output_required_boiler': 0.0, 'energy_heating_warm_air_fan': 0},
                       {'service_name': 'service_no_boiler', 'service_type': ServiceType.WATER, 'service_on': True, 
                        'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 275.65, 
-                       'cop_op_cond': 3.091723311370327, 'thermal_capacity_op_cond': 6.9608039370972525, 
-                       'time_running': 0.1436615668300253, 'deg_coeff_op_cond': 0.9, 
-                       'compressor_power_min_load': 0.7880011024997639, 'load_ratio_continuous_min': 0.35, 
-                       'load_ratio': 0.1436615668300253, 'use_backup_heater_only': False, 
+                       'cop_op_cond': 3.107305509409639, 'thermal_capacity_op_cond': 8.650924134797519,
+                       'time_running': 0.11559458670751663, 'deg_coeff_op_cond': 0.9,
+                       'compressor_power_min_load': 1.1136238916450953, 'load_ratio_continuous_min': 0.4,
+                       'load_ratio': 0.11559458670751663, 'use_backup_heater_only': False,
                        'hp_operating_in_onoff_mode': True, 'energy_input_HP_divisor': 1.0, 
-                       'energy_input_HP': 0.32469405583692273, 'energy_delivered_HP': 1.0, 
+                       'energy_input_HP': 0.3230032839688935, 'energy_delivered_HP': 1.0,
                        'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0, 
-                       'energy_input_total': 0.3282855950076734, 'energy_delivered_total': 1.0, 
-                       'energy_heating_circ_pump': 0.002154923502450379, 'energy_source_circ_pump': 0.0014366156683002528, 
+                       'energy_input_total': 0.3258931486365814, 'energy_delivered_total': 1.0,
+                       'energy_heating_circ_pump': 0.0017339188006127494, 'energy_source_circ_pump': 0.0011559458670751662,
                        'energy_output_required_boiler': 0.0, 'energy_heating_warm_air_fan': 0}][t_idx]
                  )
     
@@ -2217,17 +2266,17 @@ class TestHeatPump(unittest.TestCase):
                                                           additional_time_unavailable=0.0,
                                                           ),
                              [{'service_name': 'service_erengy_output_required', 'service_type': ServiceType.WATER, 'service_on': False, 
-                               'energy_output_required': 50, 'temp_output': 330.0, 'temp_source': 273.15, 'cop_op_cond': 2.955763623095467, 
-                               'thermal_capacity_op_cond': 6.773123981338176, 'time_running': 0.0, 'deg_coeff_op_cond': 0.9, 
-                               'compressor_power_min_load': 0.8020240099530431, 'load_ratio_continuous_min': 0.35, 'load_ratio': 1.0, 
+                               'energy_output_required': 50.0, 'temp_output': 330.0, 'temp_source': 273.15, 'cop_op_cond': 2.9706605881515196,
+                               'thermal_capacity_op_cond': 8.417674488123662, 'time_running': 0.0, 'deg_coeff_op_cond': 0.9,
+                               'compressor_power_min_load': 1.133441433423604, 'load_ratio_continuous_min': 0.4, 'load_ratio': 1.0,
                                'use_backup_heater_only': False, 'hp_operating_in_onoff_mode': False, 'energy_input_HP_divisor': None, 
                                'energy_input_HP': 0.0, 'energy_delivered_HP': 0.0, 'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0, 
                                'energy_input_total': 0.0, 'energy_delivered_total': 0.0, 'energy_heating_circ_pump': 0.0, 
                                'energy_source_circ_pump': 0.0, 'energy_output_required_boiler': 0.0, 'energy_heating_warm_air_fan': 0},
                               {'service_name': 'service_erengy_output_required', 'service_type': ServiceType.WATER, 'service_on': False, 
-                               'energy_output_required': 50, 'temp_output': 330.0, 'temp_source': 275.65, 'cop_op_cond': 3.091723311370327, 
-                               'thermal_capacity_op_cond': 6.9608039370972525, 'time_running': 0.0, 'deg_coeff_op_cond': 0.9, 
-                               'compressor_power_min_load': 0.7880011024997639, 'load_ratio_continuous_min': 0.35, 'load_ratio': 1.0, 
+                               'energy_output_required': 50.0, 'temp_output': 330.0, 'temp_source': 275.65, 'cop_op_cond': 3.107305509409639,
+                               'thermal_capacity_op_cond': 8.650924134797519, 'time_running': 0.0, 'deg_coeff_op_cond': 0.9,
+                               'compressor_power_min_load': 1.1136238916450953, 'load_ratio_continuous_min': 0.4, 'load_ratio': 1.0,
                                'use_backup_heater_only': False, 'hp_operating_in_onoff_mode': False, 'energy_input_HP_divisor': None, 
                                'energy_input_HP': 0.0, 'energy_delivered_HP': 0.0, 'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0, 
                                'energy_input_total': 0.0, 'energy_delivered_total': 0.0, 'energy_heating_circ_pump': 0.0, 
@@ -2278,17 +2327,17 @@ class TestHeatPump(unittest.TestCase):
                                                         additional_time_unavailable=0.0,
                                                         ),
                             [{'service_name': 'service_boilerspace_service_off', 'service_type': ServiceType.WATER, 'service_on': False,
-                               'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 273.15, 'cop_op_cond': 2.955763623095467, 
-                               'thermal_capacity_op_cond': 6.773123981338176, 'time_running': 0.0, 'deg_coeff_op_cond': 0.9, 
-                               'compressor_power_min_load': 0.8020240099530431, 'load_ratio_continuous_min': 0.35, 'load_ratio': 0.1476423586450323, 
+                               'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 273.15, 'cop_op_cond': 2.9706605881515196,
+                               'thermal_capacity_op_cond': 8.417674488123662, 'time_running': 0.0, 'deg_coeff_op_cond': 0.9,
+                               'compressor_power_min_load': 1.133441433423604, 'load_ratio_continuous_min': 0.4, 'load_ratio': 0.11879765621857688,
                                'use_backup_heater_only': False, 'hp_operating_in_onoff_mode': True, 'energy_input_HP_divisor': None, 
                                'energy_input_HP': 0.0, 'energy_delivered_HP': 0.0, 'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0, 
                                'energy_input_total': 0.0, 'energy_delivered_total': 0.0, 'energy_heating_circ_pump': 0.0, 
                                'energy_source_circ_pump': 0.0, 'energy_output_required_boiler': 0.0, 'energy_heating_warm_air_fan': 0},
                              {'service_name': 'service_boilerspace_service_off', 'service_type': ServiceType.WATER, 'service_on': False,
-                               'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 275.65, 'cop_op_cond': 3.091723311370327, 
-                               'thermal_capacity_op_cond': 6.9608039370972525, 'time_running': 0.0, 'deg_coeff_op_cond': 0.9, 
-                               'compressor_power_min_load': 0.7880011024997639, 'load_ratio_continuous_min': 0.35, 'load_ratio': 0.1436615668300253, 
+                               'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 275.65, 'cop_op_cond': 3.107305509409639,
+                               'thermal_capacity_op_cond': 8.650924134797519, 'time_running': 0.0, 'deg_coeff_op_cond': 0.9,
+                               'compressor_power_min_load': 1.1136238916450953, 'load_ratio_continuous_min': 0.4, 'load_ratio': 0.11559458670751663,
                                'use_backup_heater_only': False, 'hp_operating_in_onoff_mode': True, 'energy_input_HP_divisor': None, 
                                'energy_input_HP': 0.0, 'energy_delivered_HP': 0.0, 'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0, 
                                'energy_input_total': 0.0, 'energy_delivered_total': 0.0, 'energy_heating_circ_pump': 0.0, 
@@ -2457,28 +2506,28 @@ class TestHeatPump(unittest.TestCase):
         self.assertEqual(self.heat_pump_with_boiler._HeatPump__service_results,
                                  [{'service_name': 'service_boiler_demand_energy', 'service_type': ServiceType.WATER, 
                                    'service_on': True, 'energy_output_required': 1.0, 'temp_output': 330.0, 
-                                   'temp_source': 273.15, 'cop_op_cond': 2.955763623095467,
-                                   'thermal_capacity_op_cond': 6.773123981338176, 'time_running': 0.1476423586450323, 
-                                   'deg_coeff_op_cond': 0.9, 'compressor_power_min_load': 0.8020240099530431, 
-                                   'load_ratio_continuous_min': 0.35, 'load_ratio': 0.1476423586450323, 
+                                   'temp_source': 273.15, 'cop_op_cond': 2.9706605881515196,
+                                   'thermal_capacity_op_cond': 8.417674488123662, 'time_running': 0.11879765621857688,
+                                   'deg_coeff_op_cond': 0.9, 'compressor_power_min_load': 1.133441433423604,
+                                   'load_ratio_continuous_min': 0.4, 'load_ratio': 0.11879765621857688,
                                    'use_backup_heater_only': False, 'hp_operating_in_onoff_mode': True, 
-                                   'energy_input_HP_divisor': 1.0, 'energy_input_HP': 0.3396593649678288, 
-                                   'energy_delivered_HP': 1.0, 'energy_input_backup': 0.0, 
-                                   'energy_delivered_backup': 0.0, 'energy_input_total': 0.3433504239339546, 
-                                   'energy_delivered_total': 1.0, 'energy_heating_circ_pump': 0.0022146353796754846, 
-                                   'energy_source_circ_pump': 0.0014764235864503231, 'energy_output_required_boiler': 0.0, 
+                                   'energy_input_HP_divisor': 1.0, 'energy_input_HP': 0.33789047423833063,
+                                   'energy_delivered_HP': 0.9999999999999999, 'energy_input_backup': 0.0,
+                                   'energy_delivered_backup': 0.0, 'energy_input_total': 0.34086041564379504,
+                                   'energy_delivered_total': 0.9999999999999999, 'energy_heating_circ_pump': 0.001781964843278653,
+                                   'energy_source_circ_pump': 0.0011879765621857687, 'energy_output_required_boiler': 0.0,
                                    'energy_heating_warm_air_fan': 0, 'energy_output_delivered_boiler': 0.0},
                                  {'service_name': 'service_boiler_demand_energy', 'service_type': ServiceType.WATER, 
                                   'service_on': True, 'energy_output_required': 1.0, 'temp_output': 330.0, 
-                                  'temp_source': 275.65, 'cop_op_cond': 3.091723311370327, 
-                                  'thermal_capacity_op_cond': 6.9608039370972525, 'time_running': 0.1436615668300253, 
-                                  'deg_coeff_op_cond': 0.9, 'compressor_power_min_load': 0.7880011024997639, 
-                                  'load_ratio_continuous_min': 0.35, 'load_ratio': 0.1436615668300253, 
+                                  'temp_source': 275.65, 'cop_op_cond': 3.107305509409639,
+                                  'thermal_capacity_op_cond': 8.650924134797519, 'time_running': 0.11559458670751663,
+                                  'deg_coeff_op_cond': 0.9, 'compressor_power_min_load': 1.1136238916450953,
+                                  'load_ratio_continuous_min': 0.4, 'load_ratio': 0.11559458670751663,
                                   'use_backup_heater_only': False, 'hp_operating_in_onoff_mode': True, 
-                                  'energy_input_HP_divisor': 1.0, 'energy_input_HP': 0.32469405583692273, 
+                                  'energy_input_HP_divisor': 1.0, 'energy_input_HP': 0.3230032839688935,
                                   'energy_delivered_HP': 1.0, 'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0, 
-                                  'energy_input_total': 0.3282855950076734, 'energy_delivered_total': 1.0, 
-                                  'energy_heating_circ_pump': 0.002154923502450379, 'energy_source_circ_pump': 0.0014366156683002528, 
+                                  'energy_input_total': 0.3258931486365814, 'energy_delivered_total': 1.0,
+                                  'energy_heating_circ_pump': 0.0017339188006127494, 'energy_source_circ_pump': 0.0011559458670751662,
                                   'energy_output_required_boiler': 0.0, 'energy_heating_warm_air_fan': 0,
                                    'energy_output_delivered_boiler': 0.0}])
         
@@ -2537,16 +2586,16 @@ class TestHeatPump(unittest.TestCase):
                                                           temp_used_for_scaling = None,
                                                           hybrid_boiler_service = None,
                                                           )
-        self.assertEqual(self.heat_pump._HeatPump__service_results[0]['energy_input_HP'], 0.3396593649678288)
-        self.assertEqual(self.heat_pump._HeatPump__service_results[0]['energy_input_total'], 0.3433504239339546)
+        self.assertEqual(self.heat_pump._HeatPump__service_results[0]['energy_input_HP'], 0.33789047423833063)
+        self.assertEqual(self.heat_pump._HeatPump__service_results[0]['energy_input_total'], 0.34086041564379504)
 
         self.heat_pump._HeatPump__calc_ancillary_energy(timestep= 1,
                                                         time_remaining_current_timestep = 0.5)
         
 
         # Check if the energy_input_HP and energy_input_total were updated correctly
-        self.assertEqual(self.heat_pump._HeatPump__service_results[0]['energy_input_HP'], 0.3575707814758846)
-        self.assertEqual(self.heat_pump._HeatPump__service_results[0]['energy_input_total'], 0.36126184044201043 )
+        self.assertEqual(self.heat_pump._HeatPump__service_results[0]['energy_input_HP'], 0.39541428732143846)
+        self.assertEqual(self.heat_pump._HeatPump__service_results[0]['energy_input_total'], 0.3983842287269028)
         
     def test_calc_auxiliary_energy(self):
         
@@ -2621,17 +2670,16 @@ class TestHeatPump(unittest.TestCase):
                                                 hybrid_boiler_service = None,
                                                 )
 
-        self.assertAlmostEqual(self.heat_pump._HeatPump__total_time_running_current_timestep,
-                                0.7382117932251615 )
+        self.assertAlmostEqual(self.heat_pump._HeatPump__total_time_running_current_timestep, 0.5939882810928845)
         self.assertEqual(self.heat_pump._HeatPump__service_results,
                          [{'service_name': 'servicetimestep_demand_energy','service_type': ServiceType.WATER, 'service_on': True, 
-                          'energy_output_required': 5.0, 'temp_output': 330.0, 'temp_source': 273.15, 'cop_op_cond': 2.955763623095467, 
-                          'thermal_capacity_op_cond': 6.773123981338176, 'time_running': 0.7382117932251615, 'deg_coeff_op_cond': 0.9, 
-                          'compressor_power_min_load': 0.8020240099530431, 'load_ratio_continuous_min': 0.35, 'load_ratio': 0.7382117932251615, 
+                          'energy_output_required': 5.0, 'temp_output': 330.0, 'temp_source': 273.15, 'cop_op_cond': 2.9706605881515196,
+                          'thermal_capacity_op_cond': 8.417674488123662, 'time_running': 0.5939882810928845, 'deg_coeff_op_cond': 0.9,
+                          'compressor_power_min_load': 1.133441433423604, 'load_ratio_continuous_min': 0.4, 'load_ratio': 0.5939882810928845,
                           'use_backup_heater_only': False, 'hp_operating_in_onoff_mode': False, 'energy_input_HP_divisor': None, 
-                          'energy_input_HP': 1.6916102359916307, 'energy_delivered_HP': 5.0, 'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0, 
-                          'energy_input_total': 1.7100655308222596, 'energy_delivered_total': 5.0, 'energy_heating_circ_pump': 0.011073176898377422, 
-                          'energy_source_circ_pump': 0.007382117932251615, 'energy_output_required_boiler': 0.0, 'energy_heating_warm_air_fan': 0,
+                          'energy_input_HP': 1.6831273218968539, 'energy_delivered_HP': 5.0, 'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0,
+                          'energy_input_total': 1.697977028924176, 'energy_delivered_total': 5.0, 'energy_heating_circ_pump': 0.008909824216393266,
+                          'energy_source_circ_pump': 0.005939882810928845, 'energy_output_required_boiler': 0.0, 'energy_heating_warm_air_fan': 0,
                           'energy_output_delivered_boiler': 0.0}])
         
         # Call the method under test

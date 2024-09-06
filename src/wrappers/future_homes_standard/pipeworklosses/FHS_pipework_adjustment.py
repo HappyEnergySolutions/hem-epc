@@ -102,6 +102,18 @@ with open(decileeventsfile,'r') as eventsfile:
             #reallocate bath big to shower
             if tname == "3_bath_big":
                 t["simple_labels2_based_on_900k_sample"] = "2b_shower_big"
+            
+            if "shower" in t["simple_labels2_based_on_900k_sample"]:
+                # The hot water data set only included hot water use via the central hot water system
+                # Electric showers are common in the UK, sometimes in addition to a central shower.
+                # It is therefore very likely more showers were taken than are recorded in our main dataset.
+                # To attempt to correct for this additional shower events (and their equivalent volume)
+                # need to be added for use in generating the correct list of water use events.
+                # It was assumed that 30% of the homes had an additional electric shower and these were
+                # used half as often as showers from the central water heating system (due to lower flow).
+                # This would mean that about 15% of showers taken were missing from the data.
+                #increase number of showers taken by 15% to reflect this
+                t["event_count"] = str(float(t["event_count"]) * 1.15)
 
 headers = row.keys()
 with open(str(ploss) + "pipeworkloss_day_of_week_events_by_decile.csv",'w', newline = '') as outfile:
