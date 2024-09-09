@@ -541,12 +541,13 @@ class HeatBattery:
         self.__service_results = []
 
     def __energy_output_max(self, temp_output, time_start=0.0):
-        # TODO Account for time_start in this function. This would require the
-        #      function to account for the time available in the first place,
-        #      which it appears not to do at the moment (this is a pre-existing
-        #      bug from before the time_start input was added which has not yet
-        #      been addressed)
+        """ Calculate the maximum energy output of the heat battery, accounting
+            for time spent on higher-priority services.
+
+        Note: Call via a HeatBatteryService object, not directly.
+        """
         timestep = self.__simulation_time.timestep()
+        time_available = self.__time_available(time_start, timestep)
         current_hour: int = self.__simulation_time.current_hour()
         time_range = (current_hour)*self.__time_unit
 
@@ -561,10 +562,10 @@ class HeatBattery:
             if charge_level_qin > target_charge:
                 charge_level_qin = target_charge
 
-        # Estimating output rate at average of capacity in timestep
+        # Estimating output rate at average of capacity in time_available
         max_output = self.__lab_test_rated_output(charge_level_qin)
-        delta_charge_level = ( max_output ) * timestep / self.__heat_storage_capacity
-        max_output = self.__lab_test_rated_output(charge_level_qin - delta_charge_level / 2) * timestep
+        delta_charge_level = ( max_output ) * time_available / self.__heat_storage_capacity
+        max_output = self.__lab_test_rated_output(charge_level_qin - delta_charge_level / 2) * time_available
         
         return max_output
     
