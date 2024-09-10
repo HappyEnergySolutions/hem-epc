@@ -1,4 +1,5 @@
 {
+    "temp_internal_air_static_calcs": 20.0,
 	"SimulationTime": {
 		"start": 5088,
 		"end": 5112,
@@ -399,11 +400,20 @@
 	"SpaceHeatSystem": {
 		"main": {
 			"type": "WetDistribution",
+			"wet_emitter_type": "radiator",
 			"thermal_mass": 0.14,
-			"c": 0.08,
-			"n": 1.2,
+			"emitters":[
+				{
+					"wet_emitter_type": "radiator",
+					"c": 0.08,
+					"n": 1.2,
+					"frac_convective": 0.4
+				}
+			],
 			"temp_diff_emit_dsgn": 10.0,
-			"frac_convective": 0.4,
+			"variable_flow": true,
+			"min_flow_rate": 3,
+			"max_flow_rate": 18,
 			"HeatSource": {
 				"name": "hp",
 				"temp_flow_limit_upper": 65.0
@@ -621,7 +631,8 @@
 				{"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
 				{"type": "sidefinright", "depth":0.25, "distance":0.1}
 			],
-			"inverter_peak_power": 2,
+			"inverter_peak_power_dc": 2,
+			"inverter_peak_power_ac": 1.4,
 			"inverter_is_inside": false,
 			"inverter_type": "optimised_inverter"
 		}

@@ -122,7 +122,8 @@
 			"width":1,
 			"EnergySupply": "mains elec",
 			"shading": [],
-			"inverter_peak_power":3.5,
+			"inverter_peak_power_dc": 3.5,
+			"inverter_peak_power_ac": 2.4,
 			"inverter_is_inside": false,
 			"inverter_type": "optimised_inverter"
 		}
@@ -436,7 +437,7 @@
 					"type": "BuildingElementTransparent",
 					"r_c": 0.4,
 					"pitch": 90,
-					"orientation360": -90,
+					"orientation360": 270,
 					"g_value": 0.75,
 					"frame_area_fraction": 0.25,
 					"base_height": 1,
@@ -552,7 +553,7 @@
 					"type": "BuildingElementTransparent",
 					"r_c": 0.4,
 					"pitch": 90,
-					"orientation360": -90,
+					"orientation360": 270,
 					"g_value": 0.75,
 					"frame_area_fraction": 0.25,
 					"base_height": 1,

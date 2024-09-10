@@ -28,14 +28,14 @@ class Test_BufferTank(unittest.TestCase):
         """ Test the buffer loss over the simulation time """
         # emitters data needed to run buffer tank calculations
         emitters_data_for_buffer_tank = [
-            {'temp_emitter_req': 42.13174056962889, 'power_req_from_buffer_tank': 5.946508651743687, 'design_flow_temp': 55, 'target_flow_temp': 48.54166666666667, 'temp_rm_prev': 22.503414923272768},
-            {'temp_emitter_req': 39.15850036184071, 'power_req_from_buffer_tank': 4.999433319363087, 'design_flow_temp': 55, 'target_flow_temp': 48.54166666666667, 'temp_rm_prev': 22.629952417028925},
-            {'temp_emitter_req': 47.90592627854362, 'power_req_from_buffer_tank': 7.761800254774283, 'design_flow_temp': 55, 'target_flow_temp': 49.375, 'temp_rm_prev': 18.606533490587633},
-            {'temp_emitter_req': 46.396261107092855, 'power_req_from_buffer_tank': 7.957241350514824, 'design_flow_temp': 55, 'target_flow_temp': 49.375, 'temp_rm_prev': 17.3014761483025},
-            {'temp_emitter_req': 44.393784168519964, 'power_req_from_buffer_tank': 6.28024314335226, 'design_flow_temp': 55, 'target_flow_temp': 48.75, 'temp_rm_prev': 16.89603650204302},
-            {'temp_emitter_req': 41.113688636784985, 'power_req_from_buffer_tank': 2.630934711980773, 'design_flow_temp': 55, 'target_flow_temp': 48.22916666666667, 'temp_rm_prev': 22.631060393299737},
-            {'temp_emitter_req': 38.05323632350841, 'power_req_from_buffer_tank': 1.7418693249553114, 'design_flow_temp': 55, 'target_flow_temp': 48.4375, 'temp_rm_prev': 22.434635318905773},
-            {'temp_emitter_req': 34.94802876725388, 'power_req_from_buffer_tank': 0.8743255165644376, 'design_flow_temp': 55, 'target_flow_temp': 48.4375, 'temp_rm_prev': 22.736995736582873}
+                {'temp_emitter_req': 43.32561228292832, 'power_req_from_buffer_tank': 6.325422354229758, 'design_flow_temp': 55, 'target_flow_temp': 48.54166666666667, 'temp_rm_prev': 22.488371468978006, 'variable_flow': True, 'min_flow_rate': 0.05, 'max_flow_rate': 0.3, 'temp_diff_emit_dsgn': 10.0},
+                {'temp_emitter_req': 30.778566169260767, 'power_req_from_buffer_tank': 4.036801431329545, 'design_flow_temp': 55, 'target_flow_temp': 48.54166666666667, 'temp_rm_prev': 22.61181775388348, 'variable_flow': True, 'min_flow_rate': 0.05, 'max_flow_rate': 0.3, 'temp_diff_emit_dsgn': 10.0},
+                {'temp_emitter_req': 50.248361664005266, 'power_req_from_buffer_tank': 8.808940459526795, 'design_flow_temp': 55, 'target_flow_temp': 49.375, 'temp_rm_prev': 17.736483875769345, 'variable_flow': True, 'min_flow_rate': 0.05, 'max_flow_rate': 0.3, 'temp_diff_emit_dsgn': 10.0},
+                {'temp_emitter_req': 30.723032018863076, 'power_req_from_buffer_tank': 6.444185473658857, 'design_flow_temp': 55, 'target_flow_temp': 49.375, 'temp_rm_prev': 16.85636993835381, 'variable_flow': True, 'min_flow_rate': 0.05, 'max_flow_rate': 0.3, 'temp_diff_emit_dsgn': 10.0},
+                {'temp_emitter_req': 29.646908204800425, 'power_req_from_buffer_tank': 5.00550934831923, 'design_flow_temp': 55, 'target_flow_temp': 48.75, 'temp_rm_prev': 17.22290169647781, 'variable_flow': True, 'min_flow_rate': 0.05, 'max_flow_rate': 0.3, 'temp_diff_emit_dsgn': 10.0},
+                {'temp_emitter_req': 30.42417311801241, 'power_req_from_buffer_tank': 2.5923631086027457, 'design_flow_temp': 55, 'target_flow_temp': 48.22916666666667, 'temp_rm_prev': 21.897823675853978, 'variable_flow': True, 'min_flow_rate': 0.05, 'max_flow_rate': 0.3, 'temp_diff_emit_dsgn': 10.0},
+                {'temp_emitter_req': 39.38823309970535, 'power_req_from_buffer_tank': 1.9107311055974638, 'design_flow_temp': 55, 'target_flow_temp': 48.4375, 'temp_rm_prev': 22.36470513987037, 'variable_flow': True, 'min_flow_rate': 0.05, 'max_flow_rate': 0.3, 'temp_diff_emit_dsgn': 10.0},
+                {'temp_emitter_req': 28.934946810199524, 'power_req_from_buffer_tank': 1.711635686322881, 'design_flow_temp': 55, 'target_flow_temp': 48.4375, 'temp_rm_prev': 22.425363294403255, 'variable_flow': True, 'min_flow_rate': 0.05, 'max_flow_rate': 0.3, 'temp_diff_emit_dsgn': 10.0}
         ]
         # temperatures required to calculate buffer tank thermal losses
         temp_ave_buffer = [
@@ -64,25 +64,25 @@ class Test_BufferTank(unittest.TestCase):
                             ]       
         # Expected results
         heat_loss_buffer_kWh = [
-                            0.015266475502721427, 
-                            0.012855537290409166, 
-                            0.022788416612854655, 
-                            0.02262927719017028, 
-                            0.02138713707392651, 
-                            0.014375377522710748, 
-                            0.012147800781357604, 
-                            0.00949747013496634 
+                            0.01620674285529469,
+                            0.0063519154341823356,
+                            0.025287016057516827,
+                            0.010785181618173873,
+                            0.009663116173139813,
+                            0.0066316051216787795,
+                            0.01324052174653832,
+                            0.005063009401174876
                             ]
         flow_temp_increase_due_to_buffer = [
-                            1.24952509848778,
-                            2.1549508464615883,
-                            0.0,
-                            0.0,
-                            0.9602291718839311,
-                            4.374647002112532,
-                            5.254375816076603,
-                            6.083767602301137
-                            ]       
+                            3.952751095382638,
+                            6.140725209053976,
+                            1.5784508035116716,
+                            3.8392108282420097,
+                            5.2146182138439485,
+                            7.521641387569073,
+                            7.370102324208936,
+                            6.569653721125626
+                            ]
         expected_thermal_losses = [
                             0.015266475502721427,
                             0.012855537290409166,
@@ -94,15 +94,15 @@ class Test_BufferTank(unittest.TestCase):
                             0.00949747013496634        
                             ]       
         expected_internal_gains = [
-                            22.89971325408214,
-                            19.283305935613747,
-                            34.18262491928198,
-                            33.94391578525542,
-                            32.08070561088977,
-                            21.563066284066124,
-                            18.221701172036404,
-                            14.24620520244951        
-                            ]       
+                            24.31011428294203,
+                            9.527873151273504,
+                            37.93052408627524,
+                            16.17777242726081,
+                            14.494674259709718,
+                            9.947407682518168,
+                            19.86078261980748,
+                            7.594514101762314
+                            ]
         
         # Simulate updating buffer loss over time
         for t_idx, _, _ in self.simtime:

@@ -1,4 +1,5 @@
 {
+    "temp_internal_air_static_calcs": 20.0,
 	"SimulationTime": {
 		"start": 0,
 		"end": 8,
@@ -246,18 +247,6 @@
 			"area_roof": 100,
 			"area_facades":50,
 			"env_area":220
-		},
-		"MechanicalVentilation": {
-			"mechvent1":{
-				"sup_air_flw_ctrl": "ODA",
-				"sup_air_temp_ctrl": "CONST",
-				"design_zone_cooling_covered_by_mech_vent": 3.4,
-				"design_zone_heating_covered_by_mech_vent": 1,
-				"vent_type": "Centralised continuous MEV",
-				"SFP":1.5,
-				"EnergySupply": "mains elec",
-				"design_outdoor_air_flow_rate": 80
-			}
 		},
 		"PDUs": {
 		},

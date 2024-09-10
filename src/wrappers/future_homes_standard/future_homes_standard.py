@@ -23,7 +23,8 @@ from wrappers.future_homes_standard.FHS_appliance import FHS_appliance
 from core.units import W_per_kW, days_per_year
 
 this_directory = os.path.dirname(os.path.relpath(__file__))
-FHSEMISFACTORS =  os.path.join(this_directory, "FHS_emisPEfactors_15-05-2024.csv")
+FHSEMISFACTORS =  os.path.join(this_directory, "FHS_emisPEfactors_05-08-2024.csv")
+FHSEMISFACTORS_ELEC =  os.path.join(this_directory, "DEMO_variable_grid_model.csv")
 emis_factor_name = 'Emissions Factor kgCO2e/kWh'
 emis_oos_factor_name = 'Emissions Factor kgCO2e/kWh including out-of-scope emissions'
 PE_factor_name = 'Primary Energy Factor kWh/kWh delivered'
@@ -115,15 +116,22 @@ def apply_fhs_preprocessing(project_dict, is_FEE=False):
     create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed_temps)
     create_cooling(project_dict)
     create_window_opening_schedule(project_dict)
+    window_treatment(project_dict)
     if not is_FEE:
         calc_SFP_mech_vent(project_dict)
     if project_dict['InfiltrationVentilation'].get('MechanicalVentilation') is not None:
         create_MEV_pattern(project_dict)
 
+    set_temp_internal_static_calcs(project_dict)
+
     return project_dict
+
+def set_temp_internal_static_calcs(project_dict):
+    project_dict["temp_internal_air_static_calcs"] = livingroom_setpoint_fhs
 
 def load_emisPE_factors():
     """ Load emissions factors and primary energy factors from data file """
+    
     emisPE_factors = {}
     with open(FHSEMISFACTORS, 'r') as emisPE_factors_csv:
         emisPE_factors_reader = csv.DictReader(emisPE_factors_csv, delimiter=',')
@@ -138,6 +146,20 @@ def load_emisPE_factors():
 
     return emisPE_factors
 
+def load_emisPE_factors_elec():
+    """ Load emissions factors and primary energy factors from data file for electricity"""
+    emisPE_factors_elec = {}
+    with open(FHSEMISFACTORS_ELEC, 'r') as emisPE_factors_csv:
+        emisPE_factors_reader = csv.DictReader(emisPE_factors_csv, delimiter=',')        
+        for row in emisPE_factors_reader:
+            emisPE_factors_elec[row['Timestep']] = row    
+    return emisPE_factors_elec
+
+def apply_energy_factor_series(energy_data, factors):
+    if len(energy_data) != len(factors):
+        raise ValueError("Both energy_data and factors list must be of the same length.") 
+    return [energy * factor for energy, factor in zip(energy_data, factors)]
+
 def apply_fhs_postprocessing(
         project_dict,
         results_totals,
@@ -149,10 +171,11 @@ def apply_fhs_postprocessing(
         notional,
         ):
     """ Post-process core simulation outputs as required for Future Homes Standard """
-    no_of_timesteps = len(timestep_array)
 
+    no_of_timesteps = len(timestep_array)
     # Read factors from csv
     emisPE_factors = load_emisPE_factors()
+    emisPE_factors_elec = load_emisPE_factors_elec()
 
     # Add unmet demand to list of EnergySupply objects
     project_dict["EnergySupply"]['_unmet_demand'] = {"fuel": "unmet_demand"}
@@ -168,6 +191,7 @@ def apply_fhs_postprocessing(
     emis_results = {}
     emis_oos_results = {}
     PE_results = {}
+    
     for energy_supply in project_dict["EnergySupply"]:
         emis_results[energy_supply] = {}
         emis_oos_results[energy_supply] = {}
@@ -183,34 +207,59 @@ def apply_fhs_postprocessing(
                 = float(project_dict["EnergySupply"][energy_supply]["factor"][emis_oos_factor_name])
             PE_factor_import_export \
                 = float(project_dict["EnergySupply"][energy_supply]["factor"][PE_factor_name])
+        elif fuel_code == "electricity":
+            emis_factor_import_export \
+                = [float(value[emis_factor_name]) for value in emisPE_factors_elec.values()]
+            emis_oos_factor_import_export \
+                = [float(value[emis_oos_factor_name]) for value in emisPE_factors_elec.values()]
+            PE_factor_import_export \
+                = [float(value[PE_factor_name]) for value in emisPE_factors_elec.values()]
         else:
             emis_factor_import_export = float(emisPE_factors[fuel_code][emis_factor_name])
             emis_oos_factor_import_export = float(emisPE_factors[fuel_code][emis_oos_factor_name])
             PE_factor_import_export = float(emisPE_factors[fuel_code][PE_factor_name])
 
         # Calculate energy imported and associated emissions/PE
-        emis_results[energy_supply]['import'] = [
-            x * emis_factor_import_export for x in energy_import[energy_supply]
-            ]
-        emis_oos_results[energy_supply]['import'] = [
-            x * emis_oos_factor_import_export for x in energy_import[energy_supply]
-            ]
-        PE_results[energy_supply]['import'] = [
-            x * PE_factor_import_export for x in energy_import[energy_supply]
-            ]
+        if fuel_code == 'electricity':
+            emis_results[energy_supply]['import']       = apply_energy_factor_series(energy_import[energy_supply],
+                                                                                    emis_factor_import_export)
+            emis_oos_results[energy_supply]['import']   = apply_energy_factor_series(energy_import[energy_supply], 
+                                                                                    emis_oos_factor_import_export)
+            PE_results[energy_supply]['import']         = apply_energy_factor_series(energy_import[energy_supply], 
+                                                                                    PE_factor_import_export)
+
+        else:    
+            emis_results[energy_supply]['import'] = [
+                x * emis_factor_import_export for x in energy_import[energy_supply]
+                ]            
+            emis_oos_results[energy_supply]['import'] = [
+                x * emis_oos_factor_import_export for x in energy_import[energy_supply]
+                ]
+            PE_results[energy_supply]['import'] = [
+                x * PE_factor_import_export for x in energy_import[energy_supply]
+                ]
 
         # If there is any export, Calculate energy exported and associated emissions/PE
         # Note that by convention, exported energy is negative
         if sum(energy_export[energy_supply]) < 0:
-            emis_results[energy_supply]['export'] = [
-                x * emis_factor_import_export for x in energy_export[energy_supply]
-                ]
-            emis_oos_results[energy_supply]['export'] = [
-                x * emis_oos_factor_import_export for x in energy_export[energy_supply]
-                ]
-            PE_results[energy_supply]['export'] = [
-                x * PE_factor_import_export for x in energy_export[energy_supply]
-                ]
+            if fuel_code == 'electricity':
+                emis_results[energy_supply]['export']       = apply_energy_factor_series(energy_export[energy_supply], 
+                                                                                        emis_factor_import_export)
+                emis_oos_results[energy_supply]['export']   = apply_energy_factor_series(energy_export[energy_supply], 
+                                                                                        emis_oos_factor_import_export)
+                PE_results[energy_supply]['export']         = apply_energy_factor_series(energy_export[energy_supply], 
+                                                                                        PE_factor_import_export)
+
+            else: 
+                emis_results[energy_supply]['export'] = [
+                    x * emis_factor_import_export for x in energy_export[energy_supply]
+                    ]
+                emis_oos_results[energy_supply]['export'] = [
+                    x * emis_oos_factor_import_export for x in energy_export[energy_supply]
+                    ]
+                PE_results[energy_supply]['export'] = [
+                    x * PE_factor_import_export for x in energy_export[energy_supply]
+                    ]
         else:
             emis_results[energy_supply]['export'] = [0.0] * no_of_timesteps
             emis_oos_results[energy_supply]['export'] = [0.0] * no_of_timesteps
@@ -252,16 +301,24 @@ def apply_fhs_postprocessing(
             if end_user_name in (appl_obj_name, elec_cook_obj_name, gas_cook_obj_name):
                 for t_idx in range(0, no_of_timesteps):
                     energy_unregulated[t_idx] += end_user_energy[t_idx]
-
-        emis_results[energy_supply]['unregulated'] = [
-            x * emis_factor_import_export for x in energy_unregulated
-            ]
-        emis_oos_results[energy_supply]['unregulated'] = [
-            x * emis_oos_factor_import_export for x in energy_unregulated
-            ]
-        PE_results[energy_supply]['unregulated'] = [
-            x * PE_factor_import_export for x in energy_unregulated
-            ]
+                    
+        if fuel_code == 'electricity':
+            emis_results[energy_supply]['unregulated']      = apply_energy_factor_series(energy_unregulated, 
+                                                                                        emis_factor_import_export)
+            emis_oos_results[energy_supply]['unregulated']  = apply_energy_factor_series(energy_unregulated, 
+                                                                                        emis_oos_factor_import_export)
+            PE_results[energy_supply]['unregulated']        = apply_energy_factor_series(energy_unregulated, 
+                                                                                        PE_factor_import_export)
+        else:
+            emis_results[energy_supply]['unregulated'] = [
+                x * emis_factor_import_export for x in energy_unregulated
+                ]
+            emis_oos_results[energy_supply]['unregulated'] = [
+                x * emis_oos_factor_import_export for x in energy_unregulated
+                ]
+            PE_results[energy_supply]['unregulated'] = [
+                x * PE_factor_import_export for x in energy_unregulated
+                ]
 
         # Calculate total CO2/PE for each EnergySupply based on import and export,
         # subtracting unregulated
@@ -958,6 +1015,12 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
         for month in range(len(units.days_in_month)):
             for day in range(units.days_in_month[month]):
                 flat_annual_propensities[key].extend(appliance_propensities[key]) 
+                
+    #add any missing required appliances to the assessment,
+    #get default demand figures for any unknown appliances
+    appliance_cooking_defaults(project_dict, N_occupants, TFA)
+    cookparams = cooking_demand(project_dict, N_occupants)
+    
     
     #todo - change to enum
     #todo - check appliances are named correctly and what to do if not?
@@ -970,6 +1033,13 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "prof": flatEFUSprofile
         },
         "Freezer": {
+            "util_unit": 1,
+            "use": None,
+            "standby": 0,
+            "gains_frac": 1.0,
+            "prof": flatEFUSprofile
+        },
+        "Fridge-Freezer": {
             "util_unit": 1,
             "use": None,
             "standby": 0,
@@ -1016,8 +1086,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "dur_devation": 0,
         },
         "Oven": {
-            "util_unit":N_occupants,
-            "use": 178,         #analysis of HES - see folder
+            "util_unit":1,
+            "use":  cookparams["Oven"]["eventcount"],         #analysis of HES - see folder
             "standby": 0.50,
             "gains_frac": 0.5,
             "prof": flat_annual_propensities['Cooking Electric Oven'],
@@ -1025,8 +1095,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "dur_devation": 0.7,
         },
         "Hobs": {
-            "util_unit":N_occupants,
-            "use": 235,         #analysis of HES - see folder
+            "util_unit":1,
+            "use": cookparams["Hobs"]["eventcount"],         #analysis of HES - see folder
             "standby": 0.50,
             "gains_frac": 0.5,
             "prof": flat_annual_propensities['Cooking Gas Cooker'],
@@ -1034,8 +1104,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "dur_devation": 0.7,
         },
         "Microwave": {
-            "util_unit":N_occupants,
-            "use": 315,         #analysis of HES - see folder
+            "util_unit":1,
+            "use": cookparams["Microwave"]["eventcount"],         #analysis of HES - see folder
             "standby": 0.50,
             "gains_frac": 1.,
             "prof": flat_annual_propensities['Cooking Microwave'],
@@ -1043,8 +1113,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "dur_devation": 0.3,
         },
         "Kettle": {
-            "util_unit":N_occupants,
-            "use": 921,         #analysis of HES - see folder
+            "util_unit":1,
+            "use":  cookparams["Kettle"]["eventcount"],         #analysis of HES - see folder
             "standby": 0.50,
             "gains_frac": 1.,
             "prof": flat_annual_propensities['Cooking Kettle'],
@@ -1054,10 +1124,6 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
     }
     
     
-    #add any missing required appliances to the assessment,
-    #get default demand figures for any unknown appliances
-    appliance_cooking_defaults(project_dict, N_occupants, TFA)
-    
     demand_scheds = {}
     #loop through appliances in the assessment.
     for appliancename in project_dict["Appliances"]:
@@ -1066,7 +1132,6 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             #value on energy label is defined differently between appliance types
             #todo - translation of efficiencies should be its own function
             kWhcycle, loadingfactor = appliance_kWhcycle_loadingfactor(project_dict, appliancename, appliancemap)
-            
             
             app = FHS_appliance(appliancemap[appliancename]["util_unit"], 
                                         appliancemap[appliancename]["use"] * loadingfactor,
@@ -1134,6 +1199,54 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
     for appliancename in project_dict['ApplianceGains'].keys():
         if "loadshifting" in project_dict["ApplianceGains"][appliancename].keys():
             project_dict["Appliances"][appliancename]["loadshifting"]["demand_timeseries"] = main_sched
+
+def cooking_demand(project_dict, N_occupants):
+    
+    cookparams = {"Oven":
+     {"mean_annual_demand":285.14,
+      "mean_annual_events":441.11,
+      "mean_event_demand": 0.762,
+      "fuel": project_dict["EnergySupply"][project_dict["Appliances"]["Oven"]["Energysupply"]]["fuel"]\
+            if "Oven" in project_dict["Appliances"] else None},
+     "Hobs":
+     {"mean_annual_demand": 352.53,
+      "mean_annual_events":520.86,
+      "mean_event_demand":0.810,
+      "fuel":project_dict["EnergySupply"][project_dict["Appliances"]["Hobs"]["Energysupply"]]["fuel"]\
+            if "Hobs" in project_dict["Appliances"] else None},
+    "Microwave":
+     {"mean_annual_demand": 44.11,
+      "mean_annual_events":710.65,
+      "mean_event_demand":0.0772,
+      "fuel": "electricity" if "Microwave" in project_dict["Appliances"] else None},
+    "Kettle":
+     {"mean_annual_demand": 173.03,
+      "mean_annual_events":1782.5,
+      "mean_event_demand":0.0985,
+      "fuel": "electricity" if "Kettle" in project_dict["Appliances"] else None},
+    }
+    gastot = 0
+    electot = 0
+    for cook in cookparams.keys():
+        if cookparams[cook]["fuel"] == "electricity":
+            electot += cookparams[cook]["mean_annual_demand"]
+        elif cookparams[cook]["fuel"] == "mains_gas":
+            gastot += cookparams[cook]["mean_annual_demand"]
+    
+    #top down cooking demand estimate based on analysis of EFUS 2017 electricity monitoring data
+    #and HES 2012
+    annual_cooking_elec_kWh = 448 * 0.8 + (171 + 98 * N_occupants) * 0.2
+
+    for cook in cookparams.keys():
+        #for each appliance, work out number of usage events based on
+        #average HES annual demand and demand per cycle
+        #do not consider gas and electricity separately for this purpose
+        demandprop = cookparams[cook]["mean_annual_demand"]/(electot + gastot)
+        annualkWh = demandprop * annual_cooking_elec_kWh
+        events = annualkWh / cookparams[cook]["mean_event_demand"]
+        cookparams[cook]["eventcount"] = events
+        
+    return cookparams
 
 def appliance_cooking_defaults(project_dict, N_occupants, TFA):
     #From the cooking energy supplies, need to find the associated fuel they use
@@ -1212,10 +1325,13 @@ def appliance_cooking_defaults(project_dict, N_occupants, TFA):
             "kg_load": 7.0
         },
         "Fridge":{
-            "kWh_per_annum" : 223.0
+            "kWh_per_annum" : 124.1
         },
         "Freezer":{
-            "kWh_per_annum" : 209.0
+            "kWh_per_annum" : 201.0
+        },
+        "Fridge-Freezer":{
+            "kWh_per_annum" : 223.0
         }
     }
     
@@ -1256,12 +1372,36 @@ def appliance_kWhcycle_loadingfactor(project_dict, appliancename, appliancemap):
         kWhcycle = project_dict["Appliances"][appliancename]["kWh_per_annum"]\
                     /project_dict["Appliances"][appliancename]["standard_use"]
     else:
-        kWhcycle = None
+        sys.exit(appliancename, "demand must be specified as one of 'kWh_per_cycle', 'kWh_per_100cycle' or 'kWh_per_annum'")
     
-    #additionally, laundry appliances have variable load size,
-    #which affects the required number of uses to do all the occupants' laundry for the year
     if "Clothes" in appliancename:
+        #additionally, laundry appliances have variable load size,
+        #which affects the required number of uses to do all the occupants' laundry for the year
         loadingfactor = appliancemap[appliancename]["standard_load_kg"] / project_dict["Appliances"][appliancename]["kg_load"]
+        
+        #EU Spin-drying efficiency classes and respective residual moisture contents
+        spin_eff_class_to_res_moisture = {'A': 0.45,
+        'B': 0.54,
+        'C': 0.63,
+        'D': 0.72,
+        'E': 0.81,
+        'F': 0.90,
+        'G': 1.00}
+        if "Drying" in appliancename:
+            if "Clothes Washing" in project_dict["Appliances"].keys()\
+             and "spin_dry_efficiency_class" in project_dict["Appliances"]["Clothes Washing"]:
+                #in accordance with section 14 of Article 2 in EU regulation 2023/2533,
+                #  ‘eco programme’ means a programme which is able to dry cotton laundry 
+                #  from an initial moisture content of the load of 60 % 
+                #  down to a final moisture content of the load of 0 %;
+                residual_moisture_adjustment = (spin_eff_class_to_res_moisture[\
+                    project_dict["Appliances"]["Clothes Washing"]["spin_dry_efficiency_class"]\
+                    ]) / 0.6
+            else:
+                #if spin drying efficiency of clothes washing is not provided assume
+                #60% residual moisture, so no correction
+                residual_moisture_adjustment = 1.
+            kWhcycle = kWhcycle * residual_moisture_adjustment
     else:
         loadingfactor = 1.0
     
@@ -1306,6 +1446,28 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
     #new relation based on Boiler Manufacturer data and EST surveys
     #reduced by 30% to account for pipework losses present in the source data
     vol_HW_daily_average =  0.70 * 60.3 * N_occupants ** 0.71
+    
+    # The hot water data set only included hot water use via the central hot water system
+    # Electric showers are common in the UK, sometimes in addition to a central shower.
+    # It is therefore very likely more showers were taken than are recorded in our main dataset.
+    # To attempt to correct for this additional shower events (and their equivalent volume)
+    # need to be added for use in generating the correct list of water use events.
+    # It was assumed that 30% of the homes had an additional electric shower and these were
+    # used half as often as showers from the central water heating system (due to lower flow).
+    # This would mean that about 15% of showers taken were missing from the data.
+    # The proportion of total hot water volume due to with showers in the original sample
+    # was 60.685%. Increasing this by 15%, then re-adding it to the non-shower total gives
+    # 109.10%. So we need to multiply the hot water use by 1.0910 to correct for the missing showers. 
+    # (Note that this is only being used to generate the correct events list so does not assume
+    # the dwelling being modelled actually has an electric shower, or a central shower. Allocation
+    # of events to the actual showers types present in the home is done later.) 
+    prop_with_elec_shower = 0.3 # 30% of homes had an additional electric shower
+    elec_shower_use_prop_of_main = 0.5 # they are used half as often as the main shower
+    correction_for_missing_elec_showers = 1 + prop_with_elec_shower * elec_shower_use_prop_of_main # 1.15
+    original_prop_hot_water_showers = 0.60685 # from original data set
+    uplifted_prop_hot_water_showers = original_prop_hot_water_showers * correction_for_missing_elec_showers
+    elec_shower_correction_factor = 1 - original_prop_hot_water_showers + uplifted_prop_hot_water_showers
+    vol_HW_daily_average *= elec_shower_correction_factor
     
     HWeventgen = HW_events_generator(vol_HW_daily_average)
     ref_eventlist = HWeventgen.build_annual_HW_events(startmod)
@@ -1393,6 +1555,28 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
                     "duration": duration, 
                     "temperature": event_temperature_others}
                     )
+
+def window_treatment(project_dict):
+    
+    
+    for zone in project_dict["Zone"]:
+        for _, BuildingElement in project_dict["Zone"][zone]["BuildingElement"].items():
+            if BuildingElement["type"] == "BuildingElementTransparent" and "treatment" in BuildingElement.keys():
+                for treatment in BuildingElement["treatment"]:
+                    treatment["waking_hour"] = 8
+                    #no logic for curtains - open and close at sunrise/set
+                    #manual control simply prevents them being opened before waking_hour
+                    
+                    #blinds are opened and closed in response to solar irradiance incident upon them
+                    if treatment["type"] == "blinds" and treatment["controls"] <= 1:
+                        #manual control - Table B.24 in BS EN ISO 52016-1:2017.
+                        treatment["closing_irrad"] = 300.
+                        treatment["opening_irrad"] = 200.
+                    if treatment["type"] == "blinds" and treatment["controls"] >= 2:
+                        #automatic control - Table B.24 in BS EN ISO 52016-1:2017.
+                        treatment["closing_irrad"] = 200.
+                        treatment["opening_irrad"] = 200.
+                        treatment["opening_delay_hrs"] = 2.
 
 def create_window_opening_schedule(project_dict):
 

@@ -8,6 +8,9 @@
 /.project
 /.pydevproject
 
+# Ignore Visual Studio project config files
+/.vs
+
 # Ignore Cython build related files
 *.pyd
 *.c
@@ -15,5 +18,7 @@
 build_directory/
 
 # Ignore calculation results
-test/batch_running_tool/**/*__results/*
-test/demo_files/**/*__results/*
+/**/*__results/*
+
+# Ignore jupyter notebook checkpoint files
+/**/.ipynb_checkpoints/

@@ -1,19 +1,25 @@
 #!/usr/bin/env python3
 
 """
-This module provides objects to represent radiator and underfloor emitter systems.
+This module provides objects to represent radiator, underfloor and fancoil emitter systems.
 """
-
-# Third-party imports
-from scipy.integrate import solve_ivp
 
 #local imports
 import core.external_conditions as external_conditions
+from core.material_properties import WATER
+import core.units as units
+import warnings
 
 # Standard library inputs
 import sys
 from enum import Enum,auto
-from numpy import interp
+
+# Third-party imports
+from scipy.integrate import solve_ivp
+from scipy.optimize import fsolve, root
+from scipy.interpolate import make_interp_spline
+from numpy import interp, ndarray
+import numpy as np
 
 def convert_flow_to_return_temp(flow_temp_celsius):
     """
@@ -27,21 +33,42 @@ def convert_flow_to_return_temp(flow_temp_celsius):
     """
     return (6.0 / 7.0) * flow_temp_celsius
 
+class WetEmitterType(Enum):
+    RADIATOR = auto()
+    UFH = auto()
+    FANCOIL = auto()
+
+    @classmethod
+    def from_string(cls, emitter_type_str):
+        emitter_type_map = {
+            "radiator": cls.RADIATOR,
+            "ufh": cls.UFH,
+            "fancoil": cls.FANCOIL
+        }
+        try:
+            return emitter_type_map[emitter_type_str.lower()]
+        except KeyError:
+            sys.exit(f"Unknown emitter type: {emitter_type_str}")
+    
 class Emitters:
 
     def __init__(
             self,
             thermal_mass,
-            c,
-            n,
+            emitters,
             temp_diff_emit_dsgn,
-            frac_convective,
+            variable_flow,
+            design_flow_rate,
+            min_flow_rate,
+            max_flow_rate,
+            bypass_percentage_recirculated,
             heat_source,
             zone,
             ext_cond,
             ecodesign_controller,
             design_flow_temp,
             simulation_time,
+            energy_supply_fan_coil_conn=None,
             output_detailed_results=False,
             with_buffer_tank=False, 
             ):
@@ -49,15 +76,37 @@ class Emitters:
 
         Arguments:
         thermal_mass -- thermal mass of emitters, in kWh / K
-        c -- constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)
-        n -- exponent from characteristic equation of emitters (e.g. derived from BS EN 442 tests)
+        emitters -- list of each emiiter characteristics, i.e.
+                        wet_emitter_type -- type of emitter: radiator, ufh (under floor heating), fancoil
+                    For Radiators:
+                        c -- constant from characteristic equation of emitters
+                            (e.g. derived from BS EN 442 tests)
+                        n -- exponent from characteristic equation of emitters
+                            (e.g. derived from BS EN 442 tests)
+                        frac_convective -- convective fraction for heating
+                    For UFH:
+                        equivalent_specific_thermal_mass -- Equivalent thermal mass per m² of floor area for under-floor heating systems in kJ/m²K
+                                                            calculated according to BEAMA guidance
+                        system_performance_factor -- Heat output per m² of floor area for under-floor heating systems in W/m²K
+                                                    (i.e. Kh from EN1264)
+                        emitter_floor_area -- Floor area of UFH emitter
+                        frac_convective -- convective fraction for heating (optional)
+                    For Fancoils:
+                        n_units -- Number of units of this specification of fancoil in Zone
+                        fancoil_test_data -- Manufacturer's data for fancoil unit
         temp_diff_emit_dsgn -- design temperature difference across the emitters, in deg C or K
-        frac_convective -- convective fraction for heating
+        variable_flow -- the heat source can modulate flow rate.
+        design_flow_rate -- constant flow rate if the heat source can´t modulate flow rate.
+        min_flow_rate -- minimum flow rate allowed.
+        max_flow_rate -- maximum flow rate allowed.
+        bypass_percentage_recirculated -- percentange of return back into flow water. 
         heat_source -- reference to an object representing the system (e.g.
                        boiler or heat pump) providing heat to the emitters
         zone -- reference to the Zone object representing the zone in which the
                 emitters are located
         simulation_time -- reference to SimulationTime object
+        energy_supply_fan_coil_conn   -- reference to EnergySupplyConnection object to capture fan energy 
+                                   from Fancoil units.
         output_detailed_results -- flag to create detailed emitter output results
         with_buffer_tank -- True/False the emitters loop include a buffer tank (Only for HPs)
 
@@ -65,19 +114,43 @@ class Emitters:
         temp_emitter_prev -- temperature of the emitters at the end of the
                              previous timestep, in deg C
         """
-        # TODO What if emitter system has several radiators with different specs?
+        # TODO What if emitter system has several emitters with different specs?
         # TODO What if emitter system serves more than one zone? What would flow temp be?
+        # TODO Is it possible to have both radiators and fancoils in the same zone?
         self.__thermal_mass = thermal_mass
-        self.__c = c
-        self.__n = n
+        self.__emitters = emitters
         self.__temp_diff_emit_dsgn = temp_diff_emit_dsgn
-        self.__frac_convective = frac_convective
+        self.__variable_flow = variable_flow
+        if self.__variable_flow:
+            if min_flow_rate is None or max_flow_rate is None:
+                sys.exit("Both min_flow_rate and max_flox_rate are required if varaible_flow is True.")
+            else:
+                self.__min_flow_rate = min_flow_rate/units.seconds_per_minute   # l/min in input file, here converted to l/s
+                self.__max_flow_rate = max_flow_rate/units.seconds_per_minute   # l/min in input file, here converted to l/s
+        else:
+            if design_flow_rate is None:
+                sys.exit("design_flow_rate is required if variable_flow is False.")
+            else:
+                self.__design_flow_rate = design_flow_rate/units.seconds_per_minute  # l/min in input file, here converted to l/s
+                # For buffer tank calculations
+                self.__min_flow_rate = self.__design_flow_rate
+                self.__max_flow_rate = self.__design_flow_rate
+        
+        if bypass_percentage_recirculated is None:
+            self.__bypass_percentage_recirculated = 0.0
+        else:
+            if  0 <= bypass_percentage_recirculated <= 1:
+                self.__bypass_percentage_recirculated = bypass_percentage_recirculated
+            else:
+                sys.exit("bypass_percentage_recirculated must be a value between 0 and 1.")
+        
         self.__heat_source = heat_source
         self.__zone = zone
         self.__simtime = simulation_time
         self.__external_conditions = ext_cond
         self.__output_detailed_results = output_detailed_results
         self.__with_buffer_tank = with_buffer_tank
+        self.__energy_supply_fan_coil_conn = energy_supply_fan_coil_conn
 
         self.__design_flow_temp = design_flow_temp
         self.__ecodesign_control_class = Ecodesign_control_class.from_num(ecodesign_controller['ecodesign_control_class'])
@@ -98,7 +171,68 @@ class Emitters:
             self.__emitters_detailed_results = {}
         else:
             self.__emitters_detailed_results  = None
+        
+        # Pre-processing parameters for All emitters
+        floor_area = self.__zone.area()
+        total_emitter_floor_area = 0.0
+        self.__fancoil = None
+        self.__flag_fancoil = False
+        number_of_elements = 0
+        for emitter in self.__emitters:
+            number_of_elements += 1
+            emitter['wet_emitter_type'] = WetEmitterType.from_string(emitter['wet_emitter_type'])
+            if emitter['wet_emitter_type'] == WetEmitterType.RADIATOR:
+                if self.__thermal_mass is None:
+                    sys.exit("Thermal Mass is required for Radiator type emitters.")
+            elif emitter['wet_emitter_type'] == WetEmitterType.UFH:
+                emitter['n'] = 1 # For UFH, BS EN 1264 and 11855 define this as 1 under normal circumstances
+                emitter['c'] = emitter['system_performance_factor'] * emitter['emitter_floor_area'] / units.W_per_kW
+                total_emitter_floor_area += emitter['emitter_floor_area']
+                # Assume thermal_mass input from assessor only includes radiators
+                if self.__thermal_mass is None:
+                    self.__thermal_mass = 0.0
+                self.__thermal_mass += emitter['equivalent_specific_thermal_mass'] * emitter['emitter_floor_area'] / units.kJ_per_kWh
+                if "frac_convective" not in emitter:
+                    sys.exit("Frac convective expected.")
+                
+                # TODO Calculate floor surface temperature Tf,
+                # and with the room air temperature, calculate the frac convective according
+                # the formula below.
+                #Ta = self.__zone.temp_internal_air()  # room_air_temp
+                #self.__frac_convective = ((8.92 * (Tf - Ta) ** 1.1 / (Tf - Ta)) - 5.5) / (8.92 * ( Tf - Ta ) ** 1.1 / ( Tf - Ta ))
+                
+            elif emitter['wet_emitter_type'] == WetEmitterType.FANCOIL:
+                # Considering the big differences in the calculation for c, n type emitters (like Radiators and UFH)
+                # and fancoils that use a implicit (manufacturer data driven) approach, the initial implementation
+                # of several types of emitters does not allow for the mix of fancoils with other systems. This is 
+                # currently enforced through the following flag:
+                self.__flag_fancoil = True
+                
+                if "fancoil_test_data" not in emitter:
+                    sys.exit('Fancoil emitter type requires manufacturer data')
+                    
+                if "n_units" not in emitter:
+                    emitter['n_units'] = 1
 
+                # Attribute to hold fan coil manufacturer data.
+                emitter['temperature_data'], \
+                emitter['fan_power_data'] = self.format_fancoil_manufacturer_data(emitter['fancoil_test_data'])
+                
+                # Only one specification in initial implementation
+                self.__fancoil = emitter
+            else:
+                sys.exit('Invalid wet_emitter_type.')
+
+        # Final initialisation checks:
+        
+        # For area associated to UFH:
+        if total_emitter_floor_area > floor_area:
+            sys.exit("Total UFH area bigger than Zone area.")
+        
+        # For fancoils as unique emitters:
+        if self.__flag_fancoil and number_of_elements > 1:
+            sys.exit("Only one fancoil specification can be defined and it must be the sole emitter type for the zone.")
+        
     def temp_setpnt(self):
         return self.__heat_source.temp_setpnt()
 
@@ -106,7 +240,52 @@ class Emitters:
         return self.__heat_source.in_required_period()
 
     def frac_convective(self):
-        return self.__frac_convective
+        if self.__flag_fancoil:
+            return self.__fancoil['frac_convective']
+        
+        # For other systems
+        frac_convective = [] # list to store values of convective fraction for emitters.
+        for emitter in self.__emitters:
+            frac_convective.append(emitter['frac_convective'])
+
+        # weighted average for each emitter
+        power_total_weight = self.power_output_emitter_weight()
+
+        frac_convective_weighted = sum([power_total_weight[i] \
+                                        * frac_convective[i] \
+                                        for i in range(len(frac_convective))])
+        return frac_convective_weighted
+
+    def power_output_emitter_weight(self):
+        """ Weighted average of emitter power output """
+        # initialise
+        T_rm = 20 # assumed internal air temperature
+        power_total = 0
+        power_emitter = 0
+        power_total_list = []
+
+        # flow and return temperatures
+        flow_temp, return_temp = self.temp_flow_return()
+        T_E = (flow_temp + return_temp) / 2
+
+        if T_E > T_rm:
+            # sum up power for all emitters
+            for emitter in self.__emitters:
+                power_emitter = emitter['c'] * (T_E - T_rm) ** emitter['n']
+                power_total += power_emitter
+                power_total_list.append(power_emitter)
+
+            power_total_weight = [power_emitter / power_total for power_emitter in power_total_list]
+
+        else:
+            # If there is no power output from any emitters at the assumed
+            # temperature difference, apply equal weighting to all emitters
+            power_total_weight = [1.0 / len(self.__emitters)] * len(self.__emitters)
+
+        if round(sum(power_total_weight),6) != 1.0:
+            # If this error is triggered, then there is probably an error in the code above
+            sys.exit("ERROR: Sum of emitter weightings should equal 1.0, not " + str(sum(power_total_weight)))
+        return power_total_weight
 
     def temp_flow_return(self):
         """ Calculate flow and return temperature based on ecodesign control class """
@@ -155,6 +334,7 @@ class Emitters:
         else:
             sys.exit('Ecodesign control class ('+ str(self.__ecodesign_control_class) + ') not valid')
 
+        # Needed for initialisation (initial guess) of flow and return temperatures
         return_temp = convert_flow_to_return_temp(flow_temp)
         if flow_temp >= 70.0:
             return_temp = 60.0
@@ -171,7 +351,12 @@ class Emitters:
             T_rm is air temperature in the room/zone
             c and n are characteristic of the emitters (e.g. derived from BS EN 442 tests)
         """
-        return self.__c * max(0, (temp_emitter - temp_rm)) ** self.__n
+        # initialise the total required power output
+        power_total = 0
+        # sum up power for all emitters
+        for emitter in self.__emitters:
+            power_total += emitter['c'] * max(0, (temp_emitter - temp_rm)) ** emitter['n']
+        return power_total
 
     def temp_emitter_req(self, power_emitter_req, temp_rm):
         """ Calculate emitter temperature that gives required power output at given room temp
@@ -184,7 +369,22 @@ class Emitters:
             c and n are characteristic of the emitters (e.g. derived from BS EN 442 tests)
         Rearrange to solve for T_E
         """
-        return (power_emitter_req / self.__c) ** (1.0 / self.__n) + temp_rm
+
+        # consider multiple emitters and solve for T_E iteratively
+        func_temp_emitter_req = lambda T_E: (
+            (power_emitter_req - sum(emitter['c'] * (T_E - temp_rm) ** emitter['n'] for emitter in self.__emitters))
+            )
+        # solve for T_E using fsolve, temp_rm + 10 is inital guess for T_E
+        try:
+            with warnings.catch_warnings():
+                warnings.filterwarnings('error', category=RuntimeWarning)
+                temp_emitter_req = fsolve(
+                    func_temp_emitter_req,
+                    temp_rm + 10,
+                    )[0]
+        except Exception as e:
+            sys.exit("\n", str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno)
+        return temp_emitter_req
 
     def __func_temp_emitter_change_rate(self, power_input):
         """ Differential eqn for change rate of emitter temperature, to be solved iteratively
@@ -223,9 +423,9 @@ class Emitters:
         """
         # Apply min value of zero to temp_diff because the power law does not
         # work for negative temperature difference
-        return lambda t, temp_diff: (
-            (power_input - self.__c * max(0, temp_diff[0]) ** self.__n) / self.__thermal_mass,
-        )
+        # consider multiple emitters and solve for temp_diff iteratively
+        return lambda t, temp_diff:(
+            (power_input - sum(emitter['c'] * max(0, temp_diff[0]) ** emitter['n'] for emitter in self.__emitters)) / self.__thermal_mass)
 
     def temp_emitter(
             self,
@@ -255,12 +455,17 @@ class Emitters:
         # Get function representing change rate equation and solve iteratively
         func_temp_emitter_change_rate \
             = self.__func_temp_emitter_change_rate(power_input)
-        temp_diff_emitter_rm_results = solve_ivp(
-            func_temp_emitter_change_rate,
-            (time_start, time_end),
-            (temp_diff_start,),
-            events=events,
-            )
+        try:
+            with warnings.catch_warnings():
+                warnings.filterwarnings('error', category=RuntimeWarning)
+                temp_diff_emitter_rm_results = solve_ivp(
+                    func_temp_emitter_change_rate,
+                    (time_start, time_end),
+                    (temp_diff_start,),
+                    events=events,
+                    )
+        except Exception as e:
+            sys.exit("\n", str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno)
 
         # Get time at which emitters reach max. temp
         time_temp_diff_max_reached = None
@@ -274,52 +479,126 @@ class Emitters:
         temp_emitter = temp_rm + temp_diff_emitter_rm_final
         return temp_emitter, time_temp_diff_max_reached
 
+    def format_fancoil_manufacturer_data(self, fancoil_test_data):
+        """
+        Return the product data in two numpy array.
+        power output in temperature_data
+        fan_power_data
+        """
+        # Extract fan speed data and fan power
+        fan_speed_data = fancoil_test_data["fan_speed_data"]
+        fan_power_W = fancoil_test_data["fan_power_W"]
+        
+        # Create a list to hold rows of the new array
+        rows = []
+        
+        # Add fan speed data rows
+        for entry in fan_speed_data:
+            row = [entry["temperature_diff"]] + [speed for speed in entry["power_output"]]
+            rows.append(row)
+        
+        # Check all the fan speed lists are of the same length
+        lists_length = all(len(i) == len(rows[0]) for i in rows)
+        if not lists_length:
+            sys.exit("Fan speed lists of fancoil manufacturer data differ in length")
+        
+        # Prepare fan_power data
+        fan_power_row = ["Fan power (W)"] + [power for power in fan_power_W]
+        
+        # Check if the length of fan power matches the number of power outputs
+        if len(fan_power_W) != len(rows[0]) - 1:  # Subtract 1 because of the "temperature_diff" column
+            sys.exit("Fan power data length does not match the length of fan speed data.")
+        
+        # Convert to NumPy array
+        temperature_data = np.array(rows)
+        fan_power_data = np.array(fan_power_row)
+        
+        return temperature_data, fan_power_data
+
+    def fancoil_output(self, delta_T_fancoil, temperature_data, fan_power_data, power_req_from_fan_coil):
+        """
+        Calculate the power output (kW) from fan coil manufacturer data.
+        For a given delta T, interpolate values for each fan speed column, and
+        the maximum is calculated. The actual power output is the minimum between this maximum and
+        the heat demanded.
+        
+        Parameters:
+        delta_T_fancoil (float): temp dif between primary circuit water temp (average of flow and return temp)
+        and room air temp.
+        temperature_data (array): product data relating to temperature diff from manufacturer.
+        fan_power_data (array): product data relating to fan power from manufacturer
+        power_req_from_fan_coil (float): in kW.
+        
+        Returns:
+        Tuple containing the actual power output and fan power.
+        
+        """
+        interpolated_outputs = []
+        
+        # First column in temperature data, delta T.
+        delta_T_values = list(temperature_data[:,0])
+        delta_T_values = [float(i) for i in delta_T_values]
+        
+        # Last row in manufacturer data, fan power.
+        fan_power_values = [float(i) for i in fan_power_data[1:]]
+        
+        # Rest of columns in manufacturer data.
+        for col in range(1, temperature_data.shape[1]):
+            output_values_for_fan_speed = list(temperature_data[:,col])  # Output values column (fan speed), last row removed.
+            output_values_for_fan_speed = [float(i) for i in output_values_for_fan_speed]
+            delta_T_output_pairs = zip(delta_T_values, output_values_for_fan_speed)
+            unique_delta_T_output_pairs = list(set(delta_T_output_pairs))  # Remove duplicate tuples.
+            sorted_delta_T_output_pairs = sorted(unique_delta_T_output_pairs)  # Ensure output values are in increasing sequence.
+            sorted_delta_T_values = [i for (i, j) in sorted_delta_T_output_pairs]
+            sorted_output_values_for_fan_speed = [j for (i, j) in sorted_delta_T_output_pairs]
+            
+            # Interpolate/extrapolate value for the given delta T and fan speed output column.
+            interpolated_output_value = float(make_interp_spline(sorted_delta_T_values, sorted_output_values_for_fan_speed, k=1)(delta_T_fancoil))
+            interpolated_outputs.append(interpolated_output_value)
+            
+        fancoil_max_output = max(interpolated_outputs)
+        actual_output = min(power_req_from_fan_coil, fancoil_max_output)
+        
+        # Interpolate/extrapolate fan power value for the actual output 
+        if actual_output <= 0:
+            fan_power_value = 0
+            actual_output = 0
+        else:
+            interpolated_output_pairs = zip(interpolated_outputs, fan_power_values)
+            unique_interpolated_output_pairs = list(set(interpolated_output_pairs))  # Remove duplicate tuples.
+            sorted_interpolated_output_pairs = sorted(unique_interpolated_output_pairs)  # Ensure output values are in increasing sequence.
+            sorted_interpolated_outputs = [i for (i, j) in sorted_interpolated_output_pairs]
+            sorted_fan_power_values = [j for (i, j) in sorted_interpolated_output_pairs]
+            
+            fan_power_value = float(make_interp_spline(sorted_interpolated_outputs, sorted_fan_power_values, k=1)(actual_output))
+            
+        return actual_output, fan_power_value
+
     def __energy_required_from_heat_source(
             self,
-            energy_demand,
+            energy_demand_heating_period,
+            time_heating_start,
             timestep,
             temp_rm_prev,
+            temp_emitter_heating_start,
+            temp_emitter_req,
             temp_emitter_max,
             temp_return,
             ):
         # When there is some demand, calculate max. emitter temperature
         # achievable and emitter temperature required, and base calculation
         # on the lower of the two.
-        # TODO The final calculation of emitter temperature below assumes
-        #      constant power output from heating source over the timestep.
-        #      It does not account for:
-        #      - overshoot/undershoot and then stabilisation of emitter temp.
-        #        This leads to emitter temp at end of timestep not exactly
-        #        matching temp_emitter_target.
-        #          - On warm-up, calculate max. temp achievable, then cap at target
-        #            and record time this is reached, then assume target temp is
-        #            maintained? Would there be an overshoot to make up for
-        #            underheating during warm-up?
-        #          - On cool-down to lower target temp, calculate lowest temp achieveable,
-        #            with target temp as floor and record time this is reached, then
-        #            assume target temp is maintained? Would there be an undershoot
-        #            to make up for overheating during cool-down?
-        #      - other services being served by heat source (e.g. DHW) as a
-        #        higher priority. This may cause intermittent operation or
-        #        delayed start which could cause the emitters to cool
-        #        through part of the timestep. We could assume that all the
-        #        time spent on higher priority services is at the start of
-        #        the timestep and run solve_ivp for time periods 0 to
-        #        higher service running time (with no heat input) and higher
-        #        service running time to timestep end (with heat input). However,
-        #        this may not be realistic where there are multiple space
-        #        heating services which in reality would be running at the same
-        #        time.
-
-        # Calculate emitter temperature required
-        power_emitter_req = energy_demand / timestep
-        temp_emitter_req = self.temp_emitter_req(power_emitter_req, temp_rm_prev)
 
         # Calculate extra energy required for emitters to reach temp required
-        energy_req_to_warm_emitters \
-            = self.__thermal_mass * (temp_emitter_req - self.__temp_emitter_prev)
+        if self.__flag_fancoil:
+            energy_req_to_warm_emitters = 0.0
+        else:
+            energy_req_to_warm_emitters \
+                = self.__thermal_mass * (temp_emitter_req - temp_emitter_heating_start)
+
         # Calculate energy input required to meet energy demand
-        energy_req_from_heat_source = max(energy_req_to_warm_emitters + energy_demand, 0.0)
+        energy_req_from_heat_source \
+            = max(energy_req_to_warm_emitters + energy_demand_heating_period, 0.0)
         # potential demand from buffer tank
 
         energy_req_from_buffer_tank = energy_req_from_heat_source
@@ -327,73 +606,95 @@ class Emitters:
         # === Limit energy to account for maximum emitter temperature ===
         emitters_data_for_buffer_tank = None
         
-        if self.__temp_emitter_prev > temp_emitter_max:
-            # If emitters are already above max. temp for this timestep,
-            # then heat source should provide no energy until emitter temp
-            # falls to maximum
-            energy_provided_by_heat_source_max_min = 0.0
-        else:
+        if self.__flag_fancoil or temp_emitter_heating_start <= temp_emitter_max:
             # If emitters are below max. temp for this timestep, then max energy
             # required from heat source will depend on maximum warm-up rate,
             # which depends on the maximum energy output from the heat source
             if self.__with_buffer_tank:
                 # Call to HeatSourceServiceSpace with buffer_tank relevant data
+                if (timestep - time_heating_start) <= 0.0:
+                    # If there is no time remaining in the timestep, then there
+                    # is no power requirement (and we need to avoid div-by-zero)
+                    power_req_from_buffer_tank = 0.0
+                else:
+                    power_req_from_buffer_tank \
+                        = energy_req_from_buffer_tank / (timestep - time_heating_start)
                 emitters_data_for_buffer_tank = {
                     'temp_emitter_req':temp_emitter_req,
-                    'power_req_from_buffer_tank':energy_req_from_buffer_tank / timestep,
+                    'power_req_from_buffer_tank': power_req_from_buffer_tank,
                     'design_flow_temp':self.__design_flow_temp,
                     'target_flow_temp':self.__target_flow_temp,
                     'temp_rm_prev':temp_rm_prev,
+                    'variable_flow':self.__variable_flow,
+                    'min_flow_rate':self.__min_flow_rate,
+                    'max_flow_rate':self.__max_flow_rate,
+                    'temp_diff_emit_dsgn':self.__temp_diff_emit_dsgn
                     }
                 
                 energy_provided_by_heat_source_max_min, emitters_data_for_buffer_tank = self.__heat_source.energy_output_max(
                     temp_emitter_max,
                     temp_return,
-                    emitters_data_for_buffer_tank
+                    time_start = time_heating_start,
+                    emitters_data_for_buffer_tank = emitters_data_for_buffer_tank,
                     )
             else:
                 energy_provided_by_heat_source_max_min = self.__heat_source.energy_output_max(
                     temp_emitter_max,
-                    temp_return
+                    temp_return,
+                    time_start = time_heating_start,
                     )
-            
-        # Calculate time to reach max. emitter temp at max heat source output
-        power_output_max_min  = energy_provided_by_heat_source_max_min / timestep
-        temp_emitter, time_temp_emitter_max_reached = self.temp_emitter(
-            0.0,
-            timestep,
-            self.__temp_emitter_prev,
-            temp_rm_prev,
-            power_output_max_min,
-            temp_emitter_max,
-            )
-        if time_temp_emitter_max_reached is None:
-            time_in_warmup_cooldown_phase = timestep
-            temp_emitter_max_reached = False
         else:
-            time_in_warmup_cooldown_phase = time_temp_emitter_max_reached
-            temp_emitter_max_reached = True
-
-        # Before this time, energy output from heat source is maximum
-        energy_req_from_heat_source_before_temp_emitter_max_reached \
-            = power_output_max_min * time_in_warmup_cooldown_phase
-
-        # After this time, energy output is amount needed to maintain
-        # emitter temp (based on emitter output at constant emitter temp)
-        energy_req_from_heat_source_after_temp_emitter_max_reached \
-            = self.power_output_emitter(temp_emitter, temp_rm_prev) \
-            * (timestep - time_in_warmup_cooldown_phase)
-
-        # Total energy input req from heat source is therefore sum of energy
-        # output required before and after max emitter temp reached
-        energy_req_from_heat_source_max \
-            = energy_req_from_heat_source_before_temp_emitter_max_reached \
-            + energy_req_from_heat_source_after_temp_emitter_max_reached
-
-        if temp_emitter_max_reached and temp_emitter_req > temp_emitter_max:
+            # If emitters are already above max. temp for this timestep,
+            # then heat source should provide no energy until emitter temp
+            # falls to maximum
+            energy_provided_by_heat_source_max_min = 0.0
+        
+        if self.__flag_fancoil:
+            energy_req_from_heat_source_max = energy_req_from_heat_source
             temp_emitter_max_is_final_temp = True
-        else:
-            temp_emitter_max_is_final_temp = False
+        else: #Radiators and/or UFH
+            # Calculate time to reach max. emitter temp at max heat source output
+            power_output_max_min  = energy_provided_by_heat_source_max_min / timestep
+            temp_emitter, time_temp_emitter_max_reached = self.temp_emitter(
+                time_heating_start,
+                timestep,
+                temp_emitter_heating_start,
+                temp_rm_prev,
+                power_output_max_min,
+                temp_emitter_max,
+                )
+            if time_temp_emitter_max_reached is None:
+                time_in_warmup_cooldown_phase = timestep - time_heating_start
+                temp_emitter_max_reached = False
+            else:
+                time_in_warmup_cooldown_phase = time_temp_emitter_max_reached - time_heating_start
+                temp_emitter_max_reached = True
+
+            # Before this time, energy output from heat source is maximum
+            energy_req_from_heat_source_before_temp_emitter_max_reached \
+                = power_output_max_min * time_in_warmup_cooldown_phase
+
+            # After this time, energy output is amount needed to maintain
+            # emitter temp (based on emitter output at constant emitter temp)
+            # Note: the time at steady state in the equation below is the time
+            #       remaining after the heating start and warmup/cooldown period
+            #       and equals either:
+            #       - zero, when time_temp_emitter_max_reached is None
+            #       - (timestep - time_temp_emitter_max_reached), for other cases
+            energy_req_from_heat_source_after_temp_emitter_max_reached \
+                = self.power_output_emitter(temp_emitter, temp_rm_prev) \
+                * (timestep - time_heating_start - time_in_warmup_cooldown_phase)
+
+            # Total energy input req from heat source is therefore sum of energy
+            # output required before and after max emitter temp reached
+            energy_req_from_heat_source_max \
+                = energy_req_from_heat_source_before_temp_emitter_max_reached \
+                + energy_req_from_heat_source_after_temp_emitter_max_reached
+
+            if temp_emitter_max_reached and temp_emitter_req > temp_emitter_max:
+                temp_emitter_max_is_final_temp = True
+            else:
+                temp_emitter_max_is_final_temp = False
 
         # Total energy input req from heat source is therefore lower of:
         # - energy output required to meet space heating demand
@@ -401,36 +702,166 @@ class Emitters:
         return \
             min(energy_req_from_heat_source, energy_req_from_heat_source_max), \
             temp_emitter_max_is_final_temp, emitters_data_for_buffer_tank
+
+    def __energy_surplus_during_cooldown(self, time_cooldown, timestep, energy_demand, temp_rm_prev):
+        # Handle "DeprecationWarning: Conversion of an array with ndim > 0 to a
+        # scalar is deprecated, and will error in future. Ensure you extract a
+        # single element from your array before performing this operation.
+        # (Deprecated NumPy 1.25.)". The fsolve function which calls this one
+        # iteratively seems to provide the iterated argument as a single-element
+        # ndarray, which seems to trigger an incompatibility with the underlying
+        # numpy functions.
+        if isinstance(time_cooldown, ndarray) and len(time_cooldown) == 1:
+            time_cooldown = time_cooldown[0]
+
+        # Calculate emitter temperature after specified time with no heat input
+        temp_emitter_no_heat_input, _ = self.temp_emitter(
+            0.0,
+            time_cooldown,
+            self.__temp_emitter_prev,
+            temp_rm_prev,
+            0.0, # No heat from heat source during initial cool-down
+            )
+        energy_released_from_emitters \
+            = self.__thermal_mass * (self.__temp_emitter_prev - temp_emitter_no_heat_input)
+        energy_demand_cooldown = energy_demand * time_cooldown / timestep
+
+        return energy_released_from_emitters - energy_demand_cooldown
+
+    def __calc_emitter_cooldown(self, energy_demand, temp_emitter_req, temp_rm_prev, timestep):
+        """ Calculate emitter cooling time and emitter temperature at this time """
+        if self.__temp_emitter_prev < temp_emitter_req:
+            # If emitters are below target temperature, then heat source starts
+            # from start of timestep
+            time_heating_start = 0.0
+            temp_emitter_heating_start = self.__temp_emitter_prev
+        else:
+            # Calculate time that emitters are cooling down (accounting for
+            # undershoot), during which the heat source does not provide any
+            # heat, by iterating to find the end time which leads to the heat
+            # output matching the energy demand accumulated so far during the
+            # timestep
+            # TODO Is there a more efficient way to do this than iterating?
+            try:
+                with warnings.catch_warnings():
+                    warnings.filterwarnings('error', category=RuntimeWarning)
+                    # The starting guess below is the end of the timestep rather
+                    # than the start because at the start of the timestep the
+                    # function being solved will effectively be 0 minus 0, which
+                    # is not the result we are seeking (unless no other exists)
+                    result = root(
+                        self.__energy_surplus_during_cooldown,
+                        timestep, # Starting guess: end of timestep
+                        (timestep, energy_demand, temp_rm_prev),
+                        tol=1e-8, # Required to avoid oversensitivty causing failure to solve
+                        )
+                    time_cooldown = result.x[0]
+            except Exception as e:
+                sys.exit("\n", str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno)
+
+            # Limit cooldown time to be within timestep
+            time_heating_start = max(0.0, min(time_cooldown, timestep))
+            # Calculate emitter temperature at heating start time
+            temp_emitter_heating_start, _ = self.temp_emitter(
+                0.0,
+                time_heating_start,
+                self.__temp_emitter_prev,
+                temp_rm_prev,
+                0.0, # No heat from heat source during initial cool-down
+                )
+        return time_heating_start, temp_emitter_heating_start
         
-    def demand_energy(self, energy_demand):
-        """ Demand energy from emitters and calculate how much energy can be provided
+    def demand_energy_flow_return(self, 
+                                  energy_demand,
+                                  temp_flow_target,
+                                  temp_return_target,
+                                  update_heat_source_state = True,
+                                  update_temp_emitter_prev = True,
+                                  blended_temp_flow = None):
+
+        """ Demand energy from emitters and calculate how much energy can be provided.
+            This function is called in a loop inside each timestep, where the return temp
+            is recalculated in each iteration.
 
         Arguments:
         energy_demand -- in kWh
+        temp_flow_target -- flow temp in C
+        temp_return_target -- return temp in C
+        update_heat_source_state -- if False, when heat_source.demand_energy is called,
+                                    the heat source state does not change.
+        update_temp_emitter_prev -- if False, the emitter temperature is not
+                                     saved for next timestep.
+        blended_temp_flow -- temp when there is bypass recirculated water.
+                            If no recirculated water, the it will be equal to the flow temp.
         """
         timestep = self.__simtime.timestep()
         temp_rm_prev = self.__zone.temp_internal_air()
 
         # Calculate target flow and return temperature
-        temp_flow_target, temp_return_target = self.temp_flow_return()
         temp_emitter_max = (temp_flow_target + temp_return_target) / 2.0
+        if blended_temp_flow:
+            temp_emitter_max = (blended_temp_flow + temp_return_target) / 2.0
+
+        # Calculate emitter temperature required
+        power_emitter_req = energy_demand / timestep
+        if self.__flag_fancoil:
+            temp_emitter_req = temp_emitter_max
+        else:
+            temp_emitter_req = self.temp_emitter_req(power_emitter_req, temp_rm_prev)
 
         self.__target_flow_temp = temp_flow_target
         
         emitters_data_for_buffer_tank = None
+        
+        if self.__flag_fancoil:
+            delta_T_fancoil = temp_emitter_max - temp_rm_prev
+            temp_emitter = "n/a"
+            power_req_from_fan_coil = energy_demand / self.__fancoil['n_units'] / timestep
+            power_req_from_heat_source, fan_power_single_unit = self.fancoil_output(
+                delta_T_fancoil,
+                self.__fancoil['temperature_data'],
+                self.__fancoil['fan_power_data'],
+                power_req_from_fan_coil)
+            power_req_from_heat_source = power_req_from_heat_source * self.__fancoil['n_units']
+            fan_power = fan_power_single_unit * self.__fancoil['n_units']
+            energy_demand = power_req_from_heat_source * timestep
+            fan_energy_kWh = fan_power / units.W_per_kW * timestep
+            self.__energy_supply_fan_coil_conn.demand_energy(fan_energy_kWh)
 
         if energy_demand <= 0:
-            # Emitters cooling down or at steady-state with heating off
+            # Emitters (radiators and ufh) cooling down or (also for fancoils) at steady-state with heating off
+            time_heating_start = 0.0
+            temp_emitter_heating_start = self.__temp_emitter_prev
             energy_req_from_heat_source = 0.0
             temp_emitter_max_is_final_temp = False
         else:
-            # Emitters warming up or cooling down to a target temperature
+            if self.__flag_fancoil:
+                # Emitters (fancoils) don't have a warming up or cooling down period:
+                time_heating_start = 0.0
+                temp_emitter_heating_start = self.__temp_emitter_prev
+            else:
+                # Emitters (radiators and ufh) warming up or cooling down to a target temperature:
+                # - First we calculate the time taken for the emitters to cool
+                #   before the heating system activates, and the temperature that
+                #   the emitters reach at this time. Note that the emitters will
+                #   cool to below the target temperature so that the total heat
+                #   output in this cooling period matches the demand accumulated so
+                #   far in the timestep (assumed to be proportional to the fraction
+                #   of the timestep that has elapsed)
+                time_heating_start, temp_emitter_heating_start \
+                     = self.__calc_emitter_cooldown(energy_demand, temp_emitter_req, temp_rm_prev, timestep)
+                     
+            #   Then, we calculate the energy required from the heat source in
+            #   the remaining part of the timestep - (full timestep for fancoils)
             energy_req_from_heat_source, temp_emitter_max_is_final_temp, \
                 emitters_data_for_buffer_tank \
                 = self.__energy_required_from_heat_source(
-                    energy_demand,
+                    energy_demand * (1.0 - time_heating_start / timestep),
+                    time_heating_start,
                     timestep,
                     temp_rm_prev,
+                    temp_emitter_heating_start,
+                    temp_emitter_req,
                     temp_emitter_max,
                     temp_return_target,
                     )
@@ -446,88 +877,316 @@ class Emitters:
                 energy_req_from_heat_source,
                 temp_flow_target,
                 temp_return_target,
-                emitters_data_for_buffer_tank,
+                time_start = time_heating_start,
+                emitters_data_for_buffer_tank = emitters_data_for_buffer_tank,
+                update_heat_source_state=update_heat_source_state,
                 )
         else:
             energy_provided_by_heat_source = self.__heat_source.demand_energy(
                 energy_req_from_heat_source,
                 temp_flow_target,
                 temp_return_target,
+                time_start = time_heating_start,
+                update_heat_source_state=update_heat_source_state,
                 )
             
-        # Calculate emitter temperature achieved at end of timestep.
-        # Do not allow emitter temp to rise above maximum
-        # Do not allow emitter temp to fall below room temp
-        if temp_emitter_max_is_final_temp:
-            temp_emitter = temp_emitter_max
+        if self.__flag_fancoil:
+            energy_released_from_emitters = energy_provided_by_heat_source
         else:
-            power_provided_by_heat_source = energy_provided_by_heat_source / timestep
-            temp_emitter, _ = self.temp_emitter(
-                0.0,
-                timestep,
-                self.__temp_emitter_prev,
-                temp_rm_prev,
-                power_provided_by_heat_source,
-                )
-        temp_emitter = max(temp_emitter, temp_rm_prev)
+            # Calculate emitter temperature achieved at end of timestep.
+            # Do not allow emitter temp to rise above maximum
+            # Do not allow emitter temp to fall below room temp
+            if temp_emitter_max_is_final_temp:
+                temp_emitter = temp_emitter_max
+            else:
+                power_provided_by_heat_source \
+                    = energy_provided_by_heat_source / (timestep - time_heating_start)
+                temp_emitter, time_temp_target_reached = self.temp_emitter(
+                    time_heating_start,
+                    timestep,
+                    temp_emitter_heating_start,
+                    temp_rm_prev,
+                    power_provided_by_heat_source,
+                    temp_emitter_req,
+                    )
+                # If target emitter temperature is reached on warm-up, assume that
+                # this is maintained to the end of the timestep. This accounts for
+                # overshoot and stabilisation without having to model it explicitly
+                if temp_emitter_heating_start < temp_emitter_req and time_temp_target_reached is not None:
+                    temp_emitter = temp_emitter_req
+            temp_emitter = max(temp_emitter, temp_rm_prev)
 
-        # Calculate emitter output achieved at end of timestep.
-        energy_released_from_emitters \
-            = energy_provided_by_heat_source \
-            + self.__thermal_mass * (self.__temp_emitter_prev - temp_emitter)
+            # Calculate emitter output achieved at end of timestep.
+            energy_released_from_emitters \
+                = energy_provided_by_heat_source \
+                + self.__thermal_mass * (self.__temp_emitter_prev - temp_emitter)
 
-        # Save emitter temperature for next timestep
-        self.__temp_emitter_prev = temp_emitter
+            # Save emitter temperature for next timestep
+            if update_temp_emitter_prev:
+                self.__temp_emitter_prev = temp_emitter
         
         #If detailed results flag is set populate dict with values 
-        if self.__output_detailed_results:       
-          
-            dr_list = [self.__simtime.index(), energy_demand, energy_provided_by_heat_source, temp_emitter,
+        if self.__output_detailed_results and update_heat_source_state:
+
+            dr_list = [self.__simtime.index(), energy_demand, temp_emitter_req,
+                       time_heating_start, energy_provided_by_heat_source, temp_emitter,
                        temp_emitter_max, energy_released_from_emitters, temp_flow_target, 
                        temp_return_target, temp_emitter_max_is_final_temp, energy_req_from_heat_source]
         
             self.__emitters_detailed_results[self.__simtime.index()] = dr_list
 
+        return energy_released_from_emitters, energy_req_from_heat_source
+
+    def demand_energy(self, energy_demand):
+        """Energy released from emitters after doing a previous loop
+         that updates the return temperature.
+        """
+        
+        # ecodesign controls to determine flow temperature,
+        # and 6/7th rule to calculate the initial return temperature
+        temp_flow_target, temp_return_target = self.temp_flow_return()  
+
+        temp_return_target, blended_temp_flow, flow_rate_m3s = self.return_temp_from_flow_rate(energy_demand,
+                                                                                    temp_flow_target,
+                                                                                    temp_return_target)
+        
+        # Last call to demand_energy_flow_return that updates the heat source state and other internal variables
+        # before going to the next timestep.
+        energy_released_from_emitters, __ = self.demand_energy_flow_return(energy_demand,
+                                                                       temp_flow_target,
+                                                                       temp_return_target,
+                                                                       update_heat_source_state = True,
+                                                                       update_temp_emitter_prev = True,
+                                                                       blended_temp_flow = blended_temp_flow,
+                                                                       )       
+               
         return energy_released_from_emitters
-
-    def running_time_throughput_factor(
-            self,
-            energy_demand,
-            space_heat_running_time_cumulative,
-            ):
-        """ Return the cumulative running time and throughput factor for the heat source
-
+    
+    def return_temp_from_flow_rate(self, 
+                                   energy_demand,
+                                   temp_flow_target,
+                                   temp_return_target):
+        """Calculate the return temperature for a given flow temp.
+        If, for a given design delta T, the corresponding flow rate is in
+        the allowed range, then the return temp is given directly.
+        If the flow rate is out of the allowed range or the flow rate is fixed,
+        (no change with timesteps) then the return temp is calculated by iteration.        
+        If there is bypass recirculated water the blended temperature is returned too.
+        
         Arguments:
         energy_demand -- in kWh
-        space_heat_running_time_cumulative
-            -- running time spent on higher-priority space heating services
+        temp_flow_target -- flow temp in C
+        temp_return_target -- return temp in C             
         """
-        timestep = self.__simtime.timestep()
-        temp_rm_prev = self.__zone.temp_internal_air()
+        update_heat_source_state = False  # heat source state not updated.
+        update_temp_emitter_prev = False  # emitter temperature is not updated for next time step.
+        specific_heat_capacity = WATER.specific_heat_capacity() / units.J_per_kJ
+        density = WATER.density() * units.litres_per_cubic_metre
+        
+        # The heat source can modulate the flow rate.        
+        if self.__variable_flow:
+            # The return temperature is calculated from temp_diff_emit_dsgn (not the 6/7th rule).
+            temp_return_target = temp_flow_target - self.__temp_diff_emit_dsgn
+            energy_released_from_emitters, energy_required_from_heat_source = self.demand_energy_flow_return(energy_demand,
+                                                                           temp_flow_target,
+                                                                           temp_return_target,
+                                                                           update_heat_source_state,
+                                                                           update_temp_emitter_prev)
+            if energy_released_from_emitters < 0 \
+               or energy_required_from_heat_source <= 0:
+                temp_return_target = temp_flow_target
+                blended_temp_flow_target = temp_flow_target
+                flow_rate_m3s = 0.0
+                return temp_return_target, blended_temp_flow_target, flow_rate_m3s
+            else:
+                # The flow rate is calculated from energy_released_from_emitters and delta T.
+                power_released_from_emitters = energy_released_from_emitters / self.__simtime.timestep()
+                flow_rate_m3s = power_released_from_emitters / (specific_heat_capacity * density * self.__temp_diff_emit_dsgn) # m3/s
+                flow_rate = flow_rate_m3s * units.litres_per_cubic_metre # l/s
+                
+                flow_rate_in_range = True
+                if flow_rate < self.__min_flow_rate:
+                    flow_rate = self.__min_flow_rate # l/s
+                    flow_rate_in_range = False
+    
+                elif flow_rate > self.__max_flow_rate:
+                    flow_rate = self.__max_flow_rate # l/s
+                    flow_rate_in_range = False
 
-        # Calculate target flow and return temperature
-        temp_flow_target, temp_return_target = self.temp_flow_return()
-        temp_emitter_max = (temp_flow_target + temp_return_target) / 2.0
+                flow_rate_m3s = flow_rate / units.litres_per_cubic_metre # m3/s
+                if flow_rate_in_range: # The heat source can operate at this flow rate, so no need of loop.          
+                    # If there is bypass recirculated water, blended temp is calculated and return temp reduced accordingly.
+                    blended_temp_flow_target= self.blended_temp(temp_flow_target,
+                                                                temp_return_target,
+                                                                self.__bypass_percentage_recirculated)
+                    temp_return_target = temp_return_target - abs(blended_temp_flow_target-temp_flow_target)
+                    return temp_return_target, blended_temp_flow_target, flow_rate_m3s
 
-        if energy_demand <= 0:
-            # Emitters cooling down or at steady-state with heating off
-            energy_req_from_heat_source = 0.0
         else:
-            # Emitters warming up or cooling down to a target temperature
-            energy_req_from_heat_source, _, _ \
-                = self.__energy_required_from_heat_source(
-                    energy_demand,
-                    timestep,
-                    temp_rm_prev,
-                    temp_emitter_max,
-                    temp_return_target,
-                    )
-        return self.__heat_source.running_time_throughput_factor(
-            space_heat_running_time_cumulative,
-            energy_req_from_heat_source,
-            temp_flow_target,
-            temp_return_target,
+            energy_released_from_emitters, energy_required_from_heat_source = self.demand_energy_flow_return(energy_demand,
+                                                                           temp_flow_target,
+                                                                           temp_return_target,
+                                                                           update_heat_source_state,
+                                                                           update_temp_emitter_prev)
+            if energy_required_from_heat_source <= 0:
+                # There is no flow when heat source is not required.
+                temp_return_target = temp_flow_target
+                blended_temp_flow_target = temp_flow_target
+                flow_rate_m3s = 0.0
+                return temp_return_target, blended_temp_flow_target, flow_rate_m3s
+            else:
+                flow_rate_m3s = self.__design_flow_rate / units.litres_per_cubic_metre
+
+        # Loop when the flow rate is constant (design_flow_rate). The initial return temp is the 6/7th rule.
+        # Also, for the case of variable flow rate with flow rate out of the allowed range.
+        # In this case the initial return temp is calculated from the temp_diff_emit_dsgn.
+        temp_return_target = self.update_return_temp(energy_demand,
+                                                       temp_flow_target,
+                                                       temp_return_target,
+                                                       specific_heat_capacity,
+                                                       density,
+                                                       flow_rate_m3s,
+                                                       update_heat_source_state,
+                                                       update_temp_emitter_prev)
+        
+        # If there is bypass recirculated water, blended temp is calculated and return temp reduced accordingly.
+        blended_temp_flow_target = self.blended_temp(temp_flow_target,
+                                                    temp_return_target,
+                                                    self.__bypass_percentage_recirculated)
+        temp_return_target = temp_return_target - abs(blended_temp_flow_target-temp_flow_target)
+        
+        if self.__bypass_percentage_recirculated > 0:
+            # Loop again but this time using blended temp and initial reduced return temp.
+            temp_return_target = self.update_return_temp(energy_demand,
+                                                           blended_temp_flow_target,
+                                                           temp_return_target,
+                                                           specific_heat_capacity,
+                                                           density,
+                                                           flow_rate_m3s,
+                                                           update_heat_source_state,
+                                                           update_temp_emitter_prev)
+        
+        return temp_return_target, blended_temp_flow_target, flow_rate_m3s
+    
+    def blended_temp (self,
+                      temp_flow_target,
+                      temp_return_target,
+                      bypass_percentage_recirculated):
+        """When there is bypass recirculated water, the blended temperature is calculated following
+        the formula of final temperature of the water mixture T(final)=(m1*T1+m2*T2)/(m1+m2)
+        """
+        return (temp_flow_target + bypass_percentage_recirculated*temp_return_target)/(1+bypass_percentage_recirculated)
+
+    def update_return_temp(self, 
+                            energy_demand,
+                            temp_flow_target,
+                            temp_return_target,
+                            specific_heat_capacity,
+                            density,
+                            flow_rate_m3s,
+                            update_heat_source_state,
+                            update_temp_emitter_prev):
+        """
+        Calculate the return temperature for a given flow temperature using fsolve.
+        
+        Arguments:
+        energy_demand -- in kWh
+        temp_flow_target -- flow temp in C
+        temp_return_target -- initial guess for the return temperature.
+        specific_heat_capacity -- water specific heat capacity (kJ/KgC)
+        density -- water density (kg/m3)
+        flow_rate_m3s -- flow rate (m3/s)
+        update_heat_source_state --  if False then heat source state not updated.
+        update_temp_emitter_prev --  if False then emitter temperature is not updated for next time step.              
+        """
+        
+        def energy_difference(temp_return):
+            energy_released_from_emitters, __ = self.demand_energy_flow_return(
+                energy_demand,
+                temp_flow_target,
+                temp_return[0],  # Pass scalar value to avoid array depth issue
+                update_heat_source_state,
+                update_temp_emitter_prev
+
             )
+            power_released_from_emitters = energy_released_from_emitters / self.__simtime.timestep()
+            calculated_power = specific_heat_capacity * density * flow_rate_m3s * (temp_flow_target - temp_return[0])
+            return power_released_from_emitters - calculated_power  # Should be zero at the correct temp_return
+        
+        # Use fsolve to find the return temperature that makes energy_difference zero
+        initial_guess = temp_return_target
+        try:
+            with warnings.catch_warnings():
+                warnings.filterwarnings('error', category=RuntimeWarning)
+                temp_return_target = fsolve(energy_difference, initial_guess, xtol=1e-2, maxfev=100)[0]  # Adjusted tolerance
+        except Exception as e:
+            sys.exit("\n", str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno)
+        
+        if temp_return_target > temp_flow_target:  # This happens when energy_released_from_emitters < 0
+            temp_return_target = temp_flow_target
+        return temp_return_target
+    
+    # TODO: the changes required to this function should be much the same as the ones
+    #       that were made to the demand_energy function and demand_energy_flow_return.
+    # def running_time_throughput_factor(
+    #         self,
+    #         energy_demand,
+    #         space_heat_running_time_cumulative,
+    #         ):
+    #     """ Return the cumulative running time and throughput factor for the heat source
+    #
+    #     Arguments:
+    #     energy_demand -- in kWh
+    #     space_heat_running_time_cumulative
+    #         -- running time spent on higher-priority space heating services
+    #     """
+    #     timestep = self.__simtime.timestep()
+    #     temp_rm_prev = self.__zone.temp_internal_air()
+    #
+    #     # Calculate target flow and return temperature
+    #     temp_flow_target, temp_return_target = self.temp_flow_return()
+    #     temp_emitter_max = (temp_flow_target + temp_return_target) / 2.0
+    #
+    #     # Calculate emitter temperature required
+    #     power_emitter_req = energy_demand / timestep
+    #     temp_emitter_req = self.temp_emitter_req(power_emitter_req, temp_rm_prev)
+    #
+    #     if energy_demand <= 0:
+    #         # Emitters cooling down or at steady-state with heating off
+    #         time_heating_start = 0.0
+    #         temp_emitter_heating_start = self.__temp_emitter_prev
+    #         energy_req_from_heat_source = 0.0
+    #     else:
+    #         # Emitters warming up or cooling down to a target temperature:
+    #         # - First we calculate the time taken for the emitters to cool
+    #         #   before the heating system activates, and the temperature that
+    #         #   the emitters reach at this time. Note that the emitters will
+    #         #   cool to below the target temperature so that the total heat
+    #         #   output in this cooling period matches the demand accumulated so
+    #         #   far in the timestep (assumed to be proportional to the fraction
+    #         #   of the timestep that has elapsed)
+    #         # - Then, we calculate the energy required from the heat source in
+    #         #   the remaining part of the timestep
+    #         time_heating_start, temp_emitter_heating_start \
+    #             = self.__calc_emitter_cooldown(energy_demand, temp_emitter_req, temp_rm_prev, timestep)
+    #         energy_req_from_heat_source, _, _ \
+    #             = self.__energy_required_from_heat_source(
+    #                 energy_demand * (1.0 - time_heating_start / timestep),
+    #                 time_heating_start,
+    #                 timestep,
+    #                 temp_rm_prev,
+    #                 temp_emitter_heating_start,
+    #                 temp_emitter_req,
+    #                 temp_emitter_max,
+    #                 temp_return_target,
+    #                 )
+    #     return self.__heat_source.running_time_throughput_factor(
+    #         space_heat_running_time_cumulative,
+    #         energy_req_from_heat_source,
+    #         temp_flow_target,
+    #         temp_return_target,
+    #         time_heating_start,
+    #         )
             
     def output_emitter_results(self):
         ''' Return the data dictionary containing detailed emitter results'''
@@ -535,21 +1194,24 @@ class Emitters:
 
     def energy_output_min(self):
         """ Calculate minimum possible energy output """
-        timestep = self.__simtime.timestep()
-        temp_rm_prev = self.__zone.temp_internal_air()
-
-        temp_emitter, _ = self.temp_emitter(
-            0.0,
-            timestep,
-            self.__temp_emitter_prev,
-            temp_rm_prev,
-            0.0, # No energy input to emitters from heat source
-            )
-        temp_emitter = max(temp_emitter, temp_rm_prev)
-
-        # Calculate emitter output achieved at end of timestep.
-        energy_released_from_emitters \
-            = self.__thermal_mass * (self.__temp_emitter_prev - temp_emitter)
+        if self.__flag_fancoil:
+            energy_released_from_emitters = 0
+        else: #  radiators and/or ufh 
+            timestep = self.__simtime.timestep()
+            temp_rm_prev = self.__zone.temp_internal_air()
+    
+            temp_emitter, _ = self.temp_emitter(
+                0.0,
+                timestep,
+                self.__temp_emitter_prev,
+                temp_rm_prev,
+                0.0, # No energy input to emitters from heat source
+                )
+            temp_emitter = max(temp_emitter, temp_rm_prev)
+    
+            # Calculate emitter output achieved at end of timestep.
+            energy_released_from_emitters \
+                = self.__thermal_mass * (self.__temp_emitter_prev - temp_emitter)
         return energy_released_from_emitters
 
 

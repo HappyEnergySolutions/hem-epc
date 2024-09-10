@@ -7,6 +7,7 @@ and to calculate the temperatures in the zone and associated building elements.
 
 # Standard library imports
 import sys
+import math
 
 # Third-party imports
 import numpy as np
@@ -14,10 +15,12 @@ import cython
 
 # Local imports
 import core.units as units
+from core.simulation_time import SimulationTime
 from core.material_properties import AIR
 from core.space_heat_demand.building_element import \
     BuildingElementAdjacentZTU_Simple, BuildingElementAdjacentZTC, \
     BuildingElementGround, BuildingElementOpaque, BuildingElementTransparent
+import core.external_conditions as external_conditions
 
 # Convective fractions
 # (default values from BS EN ISO 52016-1:2017, Table B.11)
@@ -27,6 +30,13 @@ f_sol_c: cython.double = 0.1
 # Areal thermal capacity of air and furniture
 # (default value from BS EN ISO 52016-1:2017, Table B.17)
 k_m_int: cython.double = 10000 # J / (m2.K)
+
+
+def calc_vent_heat_transfer_coeff(volume: float, air_changes_per_hour: float):
+    """ Calculate ventilation heat transfer co-efficient from air changes per hour """
+    q_ve = air_changes_per_hour * volume / units.seconds_per_hour
+    h_ve = AIR.density_kg_per_m3() * AIR.specific_heat_capacity() * q_ve
+    return h_ve
 
 
 @cython.cclass
@@ -61,6 +71,7 @@ class Zone:
             vent_obj : object,
             temp_ext_air_init: cython.double,
             temp_setpnt_init: cython.double,
+            temp_setpnt_basis,
             control_obj : object = None,
             print_heat_balance: cython.bint=False,
             use_fast_solver: cython.bint=False,
@@ -149,7 +160,15 @@ class Zone:
         self.__print_heat_balance = print_heat_balance
         self.__use_fast_solver = use_fast_solver
 
+        self.__temp_setpnt_basis = temp_setpnt_basis
+
         self.__init_node_temps(temp_ext_air_init, temp_setpnt_init)
+        
+        self.__temp_setpnt_init = temp_setpnt_init
+        
+    def setpnt_init(self):
+        """ Return temp_setpnt_init """
+        return self.__temp_setpnt_init
 
     @cython.cfunc
     def __init_node_temps(self, temp_ext_air_init: cython.double, temp_setpnt_init: cython.double) -> cython.void:
@@ -190,7 +209,7 @@ class Zone:
             space_heat_demand, space_cool_demand, _, _ = self.space_heat_cool_demand(
                 delta_t_h,
                 temp_ext_air_init,
-                0.0, # Internal gains
+                temp_ext_air_init,
                 0.0, # Solar gains
                 frac_convective,
                 frac_convective,
@@ -233,7 +252,6 @@ class Zone:
     def gains_solar(self) -> cython.double:
         """sum solar gains for all elements in the zone
         only transparent elements will have solar gains > 0 """
-
         solar_gains: cython.double = 0
         eli: object
         for eli in self.__building_elements:
@@ -241,11 +259,9 @@ class Zone:
 
         return solar_gains
 
-    def __calc_vent_heat_transfer_coeff(self, air_changes_per_hour):
+    def calc_vent_heat_transfer_coeff(self, air_changes_per_hour):
         """ Calculate ventilation heat transfer co-efficient from air changes per hour """
-        q_ve = air_changes_per_hour * self.__volume / units.seconds_per_hour
-        h_ve = AIR.density_kg_per_m3() * AIR.specific_heat_capacity() * q_ve
-        return h_ve
+        return calc_vent_heat_transfer_coeff(self.__volume, air_changes_per_hour)
 
     def __calc_temperatures(self,
             delta_t: cython.double,
@@ -299,7 +315,7 @@ class Zone:
         balance equation of the zone, in the same order that the rows appear in matrix
         A.
         """
-        h_ve = self.__calc_vent_heat_transfer_coeff(ach)
+        h_ve = self.calc_vent_heat_transfer_coeff(ach)
 
         # Init matrix with zeroes
         # Number of rows in matrix = number of columns
@@ -336,6 +352,7 @@ class Zone:
             idx = self.__element_positions[eli][0]
             # Position of first (external) node within element is zero
             i = 0
+            
             # Coeff for temperature of this node
             matrix_a[idx][idx] = (eli.k_pli[i] / delta_t) + eli.h_ce() + eli.h_re() + eli.h_pli[i]
             # Coeff for temperature of next node
@@ -941,22 +958,49 @@ class Zone:
             heat_cool_load_upper,
             temp_operative_free,
             temp_operative_upper,
+            temp_int_air_free,
+            temp_int_air_upper
             ):
-        if (temp_operative_upper - temp_operative_free) == 0.0:
-            sys.exit(
-                "ERROR: Divide-by-zero in calculation of heating/cooling demand. "
-                "This may be caused by the specification of very low overall "
-                "areal heat capacity of BuildingElements and/or very high thermal "
-                "mass of WetDistribution."
-                )
 
-        heat_cool_load_unrestricted \
-            = heat_cool_load_upper \
-            * (temp_setpnt - temp_operative_free) \
-            / (temp_operative_upper - temp_operative_free)
+        if self.__temp_setpnt_basis == "operative":
+            if (temp_operative_upper - temp_operative_free) == 0.0:
+                sys.exit(
+                    "ERROR: Divide-by-zero in calculation of heating/cooling demand. "
+                    "This may be caused by the specification of very low overall "
+                    "areal heat capacity of BuildingElements and/or very high thermal "
+                    "mass of WetDistribution."
+                    )
+            
+            heat_cool_load_unrestricted \
+                = heat_cool_load_upper \
+                * (temp_setpnt - temp_operative_free) \
+                / (temp_operative_upper - temp_operative_free)
+                
+        elif self.__temp_setpnt_basis == "air":
+            if (temp_int_air_upper - temp_int_air_free) == 0.0:
+                sys.exit(
+                    "ERROR: Divide-by-zero in calculation of heating/cooling demand. "
+                    "This may be caused by the specification of very low overall "
+                    "areal heat capacity of BuildingElements and/or very high thermal "
+                    "mass of WetDistribution."
+                    )
+            
+            heat_cool_load_unrestricted \
+                = heat_cool_load_upper \
+                * (temp_setpnt - temp_int_air_free) \
+                / (temp_int_air_upper - temp_int_air_free)
+                
+        else:
+            sys.exit(
+                "ERROR: Invalid temperature control basis has been used for zone. "
+                "Valid definitions are 'air' for dry bulb temperature "
+                "and 'operative' for operative temperature."
+                )
+                
         # Convert from W to kWh
         heat_cool_demand: cython.double \
             = heat_cool_load_unrestricted / units.W_per_kW * delta_t_h
+            
         return heat_cool_demand
 
     def space_heat_cool_demand(
@@ -1109,6 +1153,8 @@ class Zone:
             heat_cool_load_upper,
             temp_operative_free,
             temp_operative_upper,
+            temp_int_air_free,
+            temp_vector_upper_heat_cool[self.__zone_idx]
             )
 
         space_heat_demand: cython.double = 0.0 # in kWh
