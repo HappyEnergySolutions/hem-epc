@@ -265,8 +265,9 @@
 	"InfiltrationVentilation": {
 		"cross_vent_factor": true,
 		"shield_class": "Normal",
-		"terrain_class": "Country",
+		"terrain_class": "OpenField",
 		"altitude": 30,
+		"ventilation_zone_base_height": 2.5,
 		"Vents": {
 			"vent1": {
 				"mid_height_air_flow_path": 1.5,
