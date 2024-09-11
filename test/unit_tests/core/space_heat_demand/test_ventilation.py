@@ -122,9 +122,14 @@ class TestFunctions(unittest.TestCase):
         self.assertAlmostEqual(qm_out, expected_qm_out)
 
     def test_ter_class_to_roughness_coeff(self):
-        self.assertEqual(ter_class_to_roughness_coeff('Open terrain'), 1.0)
-        self.assertEqual(ter_class_to_roughness_coeff('Country'), 0.9)
-        self.assertEqual(ter_class_to_roughness_coeff('Urban'), 0.8)
+        """Test converting terrain class to roughness coefficient."""
+        z = 2.5
+
+        self.assertAlmostEqual(ter_class_to_roughness_coeff('OpenWater', z), 0.9386483560365819)
+        self.assertAlmostEqual(ter_class_to_roughness_coeff('OpenField', z), 0.8325850605880374)
+        self.assertAlmostEqual(ter_class_to_roughness_coeff('Suburban', z), 0.7223511561212699)
+        self.assertAlmostEqual(ter_class_to_roughness_coeff('Urban', z), 0.6654212933375474)
+
 
     def test_orientation_difference(self):
         # Test simple cases
@@ -701,7 +706,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
         self.infil_vent = InfiltrationVentilation(self.simtime,
                                                   f_cross = True,
                                                   shield_class = 'Open',
-                                                  terrain_class = 'Country',
+                                                  terrain_class = 'OpenField',
                                                   average_roof_pitch = 20.0,
                                                   windows = self.window_dict,
                                                   vents = self.vent_dict,
@@ -712,8 +717,9 @@ class TestInfiltrationVentilation(unittest.TestCase):
                                                   space_heating_ductworks=None,
                                                   detailed_output_heating_cooling = False,
                                                   altitude = 0,
-                                                  total_volume =250.0
-                                                  ) 
+                                                  total_volume =250.0,
+                                                  ventilation_zone_base_height=2.5
+                                                  )
 
     # def test_temp_supply(self):
     #     ''' Returns 0.0'''
@@ -772,8 +778,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                 self.airtemp[0],
                 R_w_arg,
                 ),
-            -6.312225965701547,
-            6
+            -6.235527862635629,
             )
 
     def test_implicit_mass_balance_for_internal_reference_pressure(self):
@@ -789,7 +794,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                     temp_int_air,
                     self.airtemp[0],
                     R_w_arg_min_max),
-                -30430.689049309116,
+                -30270.984047975235,
                 )
 
     def test_incoming_air_flow(self):
@@ -808,7 +813,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                                 reporting_flag = False,
                                 report_effective_flow_rate = False,
                                 ),
-            4.973297477194108)
+            4.846594835429536)
 
 if __name__ == '__main__':
     unittest.main()
