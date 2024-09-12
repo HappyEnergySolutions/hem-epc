@@ -360,13 +360,44 @@ class ElecStorageHeater:
 
         return new_temp_core_and_wall, q_released, q_dis, q_in
     
-    def energy_output_min(self) -> float:
+    def __calc_q_released(self, energy_demand):
+        q_released_min, state_of_charge = self.energy_output_min()
+        if q_released_min > energy_demand:
+            return q_released_min, state_of_charge
+        else:
+            q_released_max, state_of_charge = self.energy_output_max()
+            if q_released_max < energy_demand:
+                return q_released_max, state_of_charge
+            else:
+                state_of_charge = self.__state_of_charge - energy_demand / self.__storage_capacity
+                return energy_demand, state_of_charge
+        
+    def energy_output_min(self):
+        energy_output = self.__power_output_min() * self.__simulation_time.timestep()
+        state_of_charge = self.__state_of_charge - energy_output / self.__storage_capacity
+        return energy_output, state_of_charge
+        # TODO: refine state of charge calculation to take into account output falls within timestep as energy is released
+                    
+    def energy_output_max(self):
+        energy_output = self.__power_output_max() * self.__simulation_time.timestep()
+        state_of_charge = self.__state_of_charge - energy_output / self.__storage_capacity
+        return energy_output, state_of_charge
+        # TODO: refine state of charge calculation to take into account output falls within timestep as energy is released
+    
+    def __power_output_min(self) -> float:
         """ Calculate minimum possible energy output in kW """
                 # labs_test for electric storage heater
         lab_data_state_of_charge: list = [row[0] for row in self.__ESH_min_output]
         lab_data_min_output: list = [row[1] for row in self.__ESH_min_output]
         return np.interp(self.__state_of_charge, lab_data_state_of_charge, lab_data_min_output)
 
+    def __power_output_max(self) -> float:
+        """ Calculate maximum possible energy output in kW """
+                # labs_test for electric storage heater
+        lab_data_state_of_charge: list = [row[0] for row in self.__ESH_max_output]
+        lab_data_max_output: list = [row[1] for row in self.__ESH_max_output]
+        return np.interp(self.__state_of_charge, lab_data_state_of_charge, lab_data_max_output)
+    
     def __time_range(self) -> list:
         timestep: float = self.__simulation_time.timestep()
         current_hour: int = self.__simulation_time.current_hour()
