@@ -181,19 +181,43 @@ def convert_mass_flow_rate_to_volume_flow_rate(qm, temperature, p_a_alt):
     """
     return qm / air_density_at_temp(temperature, p_a_alt)
 
-def ter_class_to_roughness_coeff(TER_CLASS):
-    """Interpreted from Table B.13 in BS EN 16798-7.
-    Terrain Class input to roughness coefficient at building site at 10m
-    Arguments:
-    TER_CLASS -- Terrain class, one of 'Open terrain', 'Country' or 'Urban'
+def ter_class_to_roughness_coeff(terrain_class, z):
     """
-    if TER_CLASS == "Open terrain":
-        C_rgh_10_site = 1.0
-    elif TER_CLASS == "Country":
-        C_rgh_10_site = 0.9
-    elif TER_CLASS == "Urban":
-        C_rgh_10_site = 0.8
-    return C_rgh_10_site
+    Retrieves the roughness parameters and calculates the roughness coefficient (CR)
+    based on the terrain type and height of airflow path.
+
+    Args:
+        terrain_class (str): The terrain type ('OpenWater', 'OpenField', 'Suburban', 'Urban').
+        z (float): Height of airflow path relative to the ground (m).
+
+    Returns:
+        float: Calculated roughness coefficient CR.
+
+    Raises:
+        ValueError: If an invalid terrain type is provided.
+    """
+    # Mapping of terrain types to their roughness parameters (KR, z0, zmin)
+    terrain_data = {
+        'OpenWater': (0.17, 0.01, 2),  # Rough open sea, lake shore
+        'OpenField': (0.19, 0.05, 4),  # Farm land, small structures
+        'Suburban': (0.22, 0.3, 8),    # Suburban or industrial areas
+        'Urban': (0.24, 1.0, 16),      # Urban areas with tall buildings
+    }
+
+    if terrain_class not in terrain_data:
+        raise ValueError(f"Unknown terrain type: {terrain_class}")
+
+    # Retrieve the terrain parameters
+    KR, z0, zmin = terrain_data[terrain_class]
+    
+    # Ensure z is at least zmin
+    z = max(z, zmin)
+
+    # Calculate the roughness coefficient
+    CR = KR * np.log(z / z0)
+
+    return CR
+
 
 def wind_speed_at_zone_level(C_rgh_site, u_10, C_top_site=1, C_rgh_met=1, C_top_met=1):
     """Meteorological wind speed at 10 m corrected to reference wind speed at zone level of the dwelling
@@ -217,10 +241,12 @@ def wind_speed_at_zone_level(C_rgh_site, u_10, C_top_site=1, C_rgh_met=1, C_top_
 #     return u_10_site
 
 def orientation_difference(orientation1, orientation2):
-    """Determine orientation of other windows relative to largest"""
+    """ Determine difference between two bearings, taking shortest route around circle """
+    if not 0 <= orientation1 <= 360 or not 0 <= orientation2 <= 360:
+        raise ValueError("Orientations must be in the range 0-360")
     op_rel_orientation = abs(orientation1 - orientation2)
-    if op_rel_orientation > 360:
-        op_rel_orientation -= 360
+    if op_rel_orientation > 180:
+        op_rel_orientation = 360 - op_rel_orientation
     return op_rel_orientation
 
 def get_facade_direction(f_cross, orientation, pitch, wind_direction):
@@ -241,8 +267,10 @@ def get_facade_direction(f_cross, orientation, pitch, wind_direction):
             facade_direction = "Roof30"
         else:
             orientation_diff = orientation_difference(orientation, wind_direction)
-            if orientation_diff < 90:
+            if orientation_diff <= 60:
                 facade_direction = "Windward"
+            elif orientation_diff < 120:
+                facade_direction = "Neither"
             else:
                 facade_direction = "Leeward"
     elif f_cross == False:
@@ -250,8 +278,10 @@ def get_facade_direction(f_cross, orientation, pitch, wind_direction):
             facade_direction = "Roof"
         else:
             orientation_diff = orientation_difference(orientation, wind_direction)
-            if orientation_diff < 90:
+            if orientation_diff <= 60:
                 facade_direction = "Windward"
+            elif orientation_diff < 120:
+                facade_direction = "Neither"
             else:
                 facade_direction = "Leeward"
     else:
@@ -285,23 +315,23 @@ def get_C_p_path(f_cross,
     if f_cross == True:
         if h_path < 15:
             if shield_class == "Open":
-                C_p = {"Windward": 0.50, "Leeward": -0.70, "Roof10": -0.70, "Roof10_30": -0.60, "Roof30": -0.20}
+                C_p = {"Windward": 0.50, "Leeward": -0.70, "Neither": 0.0, "Roof10": -0.70, "Roof10_30": -0.60, "Roof30": -0.20}
             elif shield_class == "Normal":
-                C_p = {"Windward": 0.25, "Leeward": -0.50, "Roof10": -0.60, "Roof10_30": -0.50, "Roof30": -0.20}
+                C_p = {"Windward": 0.25, "Leeward": -0.50, "Neither": 0.0, "Roof10": -0.60, "Roof10_30": -0.50, "Roof30": -0.20}
             elif shield_class == "Shielded":
-                C_p = {"Windward": 0.05, "Leeward": -0.30, "Roof10": -0.50, "Roof10_30": -0.40, "Roof30": -0.20}
+                C_p = {"Windward": 0.05, "Leeward": -0.30, "Neither": 0.0, "Roof10": -0.50, "Roof10_30": -0.40, "Roof30": -0.20}
         elif 15 <= h_path < 50:
             if shield_class == "Open":
-                C_p = {"Windward": 0.65, "Leeward": -0.70, "Roof10": -0.70, "Roof10_30": -0.60, "Roof30": -0.20}
+                C_p = {"Windward": 0.65, "Leeward": -0.70, "Neither": 0.0, "Roof10": -0.70, "Roof10_30": -0.60, "Roof30": -0.20}
             elif shield_class == "Normal":
-                C_p = {"Windward": 0.45, "Leeward": -0.50, "Roof10": -0.60, "Roof10_30": -0.50, "Roof30": -0.20}
+                C_p = {"Windward": 0.45, "Leeward": -0.50, "Neither": 0.0, "Roof10": -0.60, "Roof10_30": -0.50, "Roof30": -0.20}
             elif shield_class == "Shielded":
-                C_p = {"Windward": 0.25, "Leeward": -0.30, "Roof10": -0.50, "Roof10_30": -0.40, "Roof30": -0.20}
+                C_p = {"Windward": 0.25, "Leeward": -0.30, "Neither": 0.0, "Roof10": -0.50, "Roof10_30": -0.40, "Roof30": -0.20}
         elif h_path >= 50:
             if shield_class == "Open":
-                C_p = {"Windward": 0.80, "Leeward": -0.70, "Roof10": -0.70, "Roof10_30": -0.60, "Roof30": -0.20}
+                C_p = {"Windward": 0.80, "Leeward": -0.70, "Neither": 0.0, "Roof10": -0.70, "Roof10_30": -0.60, "Roof30": -0.20}
     elif f_cross == False:
-        C_p = {"Windward": 0.05, "Leeward": -0.05, "Roof": 0}
+        C_p = {"Windward": 0.05, "Leeward": -0.05, "Neither": 0.0, "Roof": 0}
     else:
         sys.exit('f_cross should be set to True or False')
     return C_p[facade_direction]
@@ -1126,6 +1156,7 @@ class InfiltrationVentilation:
             detailed_output_heating_cooling,
             altitude,
             total_volume,
+            ventilation_zone_base_height,
             ):
         """
         Constructs a InfiltrationVentilation object
@@ -1144,13 +1175,17 @@ class InfiltrationVentilation:
             space_heating_ductworks -- list of ductworks
             altitude -- altitude of dwelling above sea level (m)
             total_volume -- total zone volume
+            ventilation_zone_base_height -- base height of the ventilation zone (m)
         """
         self.__simulation_time = simulation_time
         self.__f_cross = f_cross
         self.__shield_class = shield_class
-        self.__terrain_class = terrain_class
-        self.__C_rgh_site = ter_class_to_roughness_coeff(terrain_class)
+        self.__ventilation_zone_base_height = ventilation_zone_base_height
         self.ventilation_zone_height = leaks["ventilation_zone_height"]
+        self.__C_rgh_site = ter_class_to_roughness_coeff(
+            terrain_class, 
+            ventilation_zone_base_height + self.ventilation_zone_height / 2,
+            )
         self.__windows = []
         self.__vents = []
         self.__leaks = []
@@ -1171,7 +1206,7 @@ class InfiltrationVentilation:
         self.__ventilation_detailed_results = []
         self.__p_a_alt = adjust_air_density_for_altitude(altitude)
         self.total_volume = total_volume
-
+  
     # def temp_supply(self):
     #     """ Calculate supply temperature of the air flow element """
     #     # NOTE: Technically, the MVHR system supplies air at a higher temperature
@@ -1221,18 +1256,16 @@ class InfiltrationVentilation:
         h_path5 = leak["ventilation_zone_height"]
         h_path_list = [h_path1_2, h_path1_2, h_path3_4, h_path3_4, h_path5]
 
-        if self.__f_cross == True:
+        if self.__f_cross:
             if average_roof_pitch < 10:
                 roof_pitch = 'Roof10'
             elif average_roof_pitch <= 30:
                 roof_pitch = 'Roof10_30'
             elif average_roof_pitch < 60:
                 roof_pitch = 'Roof30'
-        elif self.__f_cross == False:
-            roof_pitch = 'Roof'
         else:
-            sys.exit('Unrecognised cross_vent_factor')
- 
+            roof_pitch = 'Roof'
+
         facade_direction = ['Windward', 'Leeward', 'Windward', 'Leeward', roof_pitch]
 
         leaklist = []
@@ -1310,6 +1343,8 @@ class InfiltrationVentilation:
             except ValueError as e:
                 if str(e) == "f(a) and f(b) must have different signs":
                     continue
+                # For other ValueError exceptions, re-raise
+                raise
             except RuntimeWarning as e:
                 continue
             except Exception as e:
@@ -1551,6 +1586,9 @@ def create_infiltration_ventilation(
         energy_supplies,
         controls,
 ):
+    
+    ventilation_zone_base_height = infiltration_ventilation_dict['ventilation_zone_base_height']
+
     windows_dict = {}
     for zone in zones_dict.values():
         for building_element_name, building_element in zone['BuildingElement'].items():
@@ -1751,4 +1789,5 @@ def create_infiltration_ventilation(
         detailed_output_heating_cooling,
         infiltration_ventilation_dict['altitude'],
         total_volume,
+        ventilation_zone_base_height,
     )

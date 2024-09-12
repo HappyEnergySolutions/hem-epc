@@ -108,7 +108,7 @@
 			}
 		},
 		"heat battery charge control": {
-			"type": "ToUChargeControl",
+			"type": "ChargeControl",
 			"start_day": 0,
 			"time_series_step": 1,
 			"target_charge": 1.0,
@@ -302,6 +302,9 @@
 				}
 			],
 			"temp_diff_emit_dsgn": 10.0,
+			"variable_flow": true,
+			"min_flow_rate": 3,
+			"max_flow_rate": 18,
 			"HeatSource": {
 				"name": "heatBattery",
 				"temp_flow_limit_upper": 65.0
@@ -331,6 +334,9 @@
 				}
 			],
 			"temp_diff_emit_dsgn": 10.0,
+			"variable_flow": true,
+			"min_flow_rate": 3,
+			"max_flow_rate": 18,
 			"HeatSource": {
 				"name": "heatBattery",
 				"temp_flow_limit_upper": 65.0
@@ -351,7 +357,8 @@
 	"InfiltrationVentilation": {
 		"cross_vent_factor": true,
 		"shield_class": "Normal",
-		"terrain_class": "Country",
+		"terrain_class": "OpenWater",
+        "ventilation_zone_base_height": 8,
 		"altitude": 30,
 		"Vents": {
 			"vent1": {

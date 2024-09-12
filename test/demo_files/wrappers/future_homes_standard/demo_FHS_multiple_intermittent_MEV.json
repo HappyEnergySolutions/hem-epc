@@ -275,7 +275,8 @@
 	"InfiltrationVentilation": {
 		"cross_vent_factor": true,
 		"shield_class": "Normal",
-		"terrain_class": "Country",
+		"terrain_class": "OpenField",
+        "ventilation_zone_base_height": 2.5,
 		"altitude": 30,
 		"noise_nuisance" : true,
 		"Vents": {
@@ -437,7 +438,7 @@
 					"type": "BuildingElementTransparent",
 					"r_c": 0.4,
 					"pitch": 90,
-					"orientation360": -90,
+					"orientation360": 270,
 					"g_value": 0.75,
 					"frame_area_fraction": 0.25,
 					"base_height": 1,
@@ -553,7 +554,7 @@
 					"type": "BuildingElementTransparent",
 					"r_c": 0.4,
 					"pitch": 90,
-					"orientation360": -90,
+					"orientation360": 270,
 					"g_value": 0.75,
 					"frame_area_fraction": 0.25,
 					"base_height": 1,

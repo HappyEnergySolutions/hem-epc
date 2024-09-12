@@ -17,7 +17,7 @@ from core.external_conditions import ExternalConditions, create_external_conditi
 from core.schedule import expand_schedule, expand_events
 from core.ductwork import Ductwork, DuctType
 from core.controls.time_control import \
-    OnOffTimeControl, SetpointTimeControl, ToUChargeControl, \
+    OnOffTimeControl, SetpointTimeControl, ChargeControl, \
     OnOffCostMinimisingTimeControl, SmartApplianceControl
 from core.cooling_systems.air_conditioning import AirConditioning
 from core.energy_supply.energy_supply import EnergySupply
@@ -70,7 +70,7 @@ def progress_bar(t_idx, total_steps):
     sys.stdout.write(f'\rProgress: |{bar}| {percentage:.2f}% Complete - Timesteps completed: {t_idx + 1} / {total_steps}')
     sys.stdout.flush()
     
-def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime):
+def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond):
     """ Parse dictionary of control data and return appropriate control object """
     ctrl_type = data['type']
     if ctrl_type == 'OnOffTimeControl':
@@ -107,29 +107,57 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime):
             default_to_max=default_to_max,
             duration_advanced_start=advanced_start,
         )
-    elif ctrl_type == 'ToUChargeControl':
+    elif ctrl_type == 'ChargeControl':
         sched = expand_schedule(bool, data['schedule'], "main", False)
+        if 'temp_charge_cut_delta' in data:
+            temp_charge_cut_delta = expand_schedule(float, data['temp_charge_cut_delta'], "main", False)
+        else:
+            temp_charge_cut_delta = None
+
+        if 'logic_type' in data:
+            logic_type = data['logic_type']
+        else:
+            logic_type = "Manual"
 
         # Simulating manual charge control
         # Set charge_level to 1.0 (max) for each day of simulation (plus 1)
-        charge_level = [1.0] * ceil((simtime.total_steps() * simtime.timestep()) / 24 + 1)
+        charge_level = [1.0] * ceil((simtime.total_steps() * simtime.timestep()) / units.hours_per_day + 1)
         # If charge_level is present in the input file overwrite initial vector
         # User can specify a vector with all days (plus 1), or as a single float value to be used for each day
         if 'charge_level' in data:
-            # If the input is a vector, use the vector
-            if isinstance(data['charge_level'], (list, tuple)):
+            # Determine the required length for charge_level
+            required_length = ceil((simtime.total_steps() * simtime.timestep())/units.hours_per_day + 1)
+            
+            # Check if the input is a schedule
+            if isinstance(data['charge_level'], dict) and 'main' in data['charge_level']:
+                # Process the schedule using the expand_schedule function
+                charge_level = expand_schedule(float, data['charge_level'], "main", 1.0)
+                
+            # If the input is a list or tuple, use it directly
+            elif isinstance(data['charge_level'], (list, tuple)):
                 charge_level = data['charge_level']
-            # Else, if input is a single value, use that value for each day of simulation
+        
+            # If the input is a single value, use that value for each day of simulation
             else:
-                charge_level = [data['charge_level']] * ceil(
-                    (simtime.total_steps() * simtime.timestep()) / 24 + 1)
+                charge_level = [data['charge_level']] * required_length
+        
+            # Ensure charge_level has the required length by appending the last value as many times as necessary
+            if len(charge_level) < required_length:
+                charge_level.extend([charge_level[-1]] * (required_length - len(charge_level)))
 
-        ctrl = ToUChargeControl(
+        ctrl = ChargeControl(
+            logic_type,
             schedule=sched,
             simulation_time=simtime,
             start_day=data['start_day'],
             time_series_step=data['time_series_step'],
-            charge_level=charge_level
+            charge_level=charge_level,
+            temp_charge_cut=data.get('temp_charge_cut'),
+            temp_charge_cut_delta=temp_charge_cut_delta,
+            min_target_charge_factor=data.get("min_target_charge_factor"),
+            full_charge_temp_diff=data.get("full_charge_temp_diff"),
+            extcond=extcond,
+            external_sensor=data.get("external_sensor"),
         )
     elif ctrl_type == 'OnOffCostMinimisingTimeControl':
         sched = expand_schedule(float, data['schedule'], "main", False)
@@ -146,7 +174,6 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime):
         sys.exit(name + ': control type (' + ctrl_type + ') not recognised.')
         # TODO Exit just the current case instead of whole program entirely?
     return ctrl
-
 
 def init_resistance_or_uvalue(name, data):
     """ Return thermal resistance of construction (r_c) based on alternative inputs
@@ -202,7 +229,7 @@ def calc_HTC_HLP(proj_dict: dict):
 
     controls = {}
     for name, data in proj_dict['Control'].items():
-        controls[name] = dict_to_ctrl(name, data, simtime)
+        controls[name] = dict_to_ctrl(name, data, simtime, external_conditions)
 
     ventilation = create_infiltration_ventilation(
         proj_dict["InfiltrationVentilation"],
@@ -444,7 +471,7 @@ class Project:
 
         self.__controls = {}
         for name, data in proj_dict['Control'].items():
-            self.__controls[name] = dict_to_ctrl(name, data, self.__simtime)
+            self.__controls[name] = dict_to_ctrl(name, data, self.__simtime, self.__external_conditions)
 
         def dict_to_wwhrs(name, data):
             """ Parse dictionary of WWHRS source data and return approprate WWHRS source object """
@@ -1016,7 +1043,7 @@ class Project:
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
                 energy_supply_conn = energy_supply.connection(name)
-                charge_control: ToUChargeControl = self.__controls[data['ControlCharge']]
+                charge_control: ChargeControl = self.__controls[data['ControlCharge']]
                 heat_source = HeatBattery(
                     data,
                     charge_control,
@@ -1365,7 +1392,6 @@ class Project:
                     data['thermal_mass'],
                     data['frac_convective'],
                     data['U_ins'],
-                    data['temp_charge_cut'],
                     data['mass_core'],
                     data['c_pcore'],
                     data['temp_core_target'],
@@ -1382,7 +1408,8 @@ class Project:
                     charge_control,
                     data['labs_tests_400_no_fan'],
                     data['labs_tests_400_fan'],
-                    data['temp_charge_cut_delta']
+                    data.get('heat_retention_ratio'),
+                    self.__external_conditions,
                 )
             elif space_heater_type == 'WetDistribution':
                 energy_supply_conn_name = data['HeatSource']['name'] + '_space_heating: ' + name
@@ -1438,6 +1465,11 @@ class Project:
                     data.get('thermal_mass'),  # if thermal mass does not exit in json file return None.
                     data['emitters'],
                     data['temp_diff_emit_dsgn'],
+                    data.get('variable_flow'),
+                    data.get('design_flow_rate'),
+                    data.get('min_flow_rate'),
+                    data.get('max_flow_rate'),
+                    data.get('bypass_percentage_recirculated'),  # if does not exit return None
                     heat_source_service,
                     self.__zones[data['Zone']],
                     self.__external_conditions,

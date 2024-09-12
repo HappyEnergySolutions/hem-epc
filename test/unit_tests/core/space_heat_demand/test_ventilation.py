@@ -122,14 +122,27 @@ class TestFunctions(unittest.TestCase):
         self.assertAlmostEqual(qm_out, expected_qm_out)
 
     def test_ter_class_to_roughness_coeff(self):
-        self.assertEqual(ter_class_to_roughness_coeff('Open terrain'), 1.0)
-        self.assertEqual(ter_class_to_roughness_coeff('Country'), 0.9)
-        self.assertEqual(ter_class_to_roughness_coeff('Urban'), 0.8)
+        """Test converting terrain class to roughness coefficient."""
+        z = 2.5
+
+        self.assertAlmostEqual(ter_class_to_roughness_coeff('OpenWater', z), 0.9386483560365819)
+        self.assertAlmostEqual(ter_class_to_roughness_coeff('OpenField', z), 0.8325850605880374)
+        self.assertAlmostEqual(ter_class_to_roughness_coeff('Suburban', z), 0.7223511561212699)
+        self.assertAlmostEqual(ter_class_to_roughness_coeff('Urban', z), 0.6654212933375474)
+
 
     def test_orientation_difference(self):
+        # Test simple cases
         self.assertEqual(orientation_difference(0, 90), 90)
-        self.assertEqual(orientation_difference(0, 450), 90)  # 450 - 360 = 90
-        self.assertEqual(orientation_difference(180, 540), 360)
+        self.assertEqual(orientation_difference(100, 90), 10)
+        # Test handling of out of range input
+        self.assertRaises(ValueError, orientation_difference, 0, 450)
+        self.assertRaises(ValueError, orientation_difference, 540, 180)
+        self.assertRaises(ValueError, orientation_difference, 90, -290)
+        self.assertRaises(ValueError, orientation_difference, -90, 90)
+        # Test cases where shortest angle crosses North
+        self.assertEqual(orientation_difference(0, 310), 50)
+        self.assertEqual(orientation_difference(300, 10), 70)
 
     def test_get_facade_direction(self):
         self.assertEqual(get_facade_direction(True, 0, 5, 0), "Roof10")
@@ -137,9 +150,11 @@ class TestFunctions(unittest.TestCase):
         self.assertEqual(get_facade_direction(True, 0, 45, 0), "Roof30")
         self.assertEqual(get_facade_direction(True, 0, 70, 0), "Windward")
         self.assertEqual(get_facade_direction(True, 180, 70, 0), "Leeward")
+        self.assertEqual(get_facade_direction(True, 90, 70, 0), "Neither")
         self.assertEqual(get_facade_direction(False, 0, 45, 0), "Roof")
         self.assertEqual(get_facade_direction(False, 0, 70, 0), "Windward")
         self.assertEqual(get_facade_direction(False, 180, 70, 0), "Leeward")
+        self.assertEqual(get_facade_direction(False, 270, 70, 0), "Neither")
 
         with self.assertRaises(SystemExit):
             get_facade_direction("invalid", 0, 45, 0)
@@ -152,8 +167,10 @@ class TestFunctions(unittest.TestCase):
         self.assertAlmostEqual(get_C_p_path(True, "Normal", 30, 0, orientation=0, pitch=70), 0.45)
         self.assertAlmostEqual(get_C_p_path(True, "Shielded", 30, 0, orientation=0, pitch=70), 0.25)
         self.assertAlmostEqual(get_C_p_path(True, "Open", 60, 0, orientation=0, pitch=70), 0.80)
+        self.assertAlmostEqual(get_C_p_path(True, "Normal", 30, 90, orientation=0, pitch=70), 0.00)
         self.assertAlmostEqual(get_C_p_path(False, "Normal", 10, 0, orientation=0, pitch=70), 0.05)
         self.assertAlmostEqual(get_C_p_path(False, "Normal", 10, 0, orientation=0, pitch=45), 0.00)
+        self.assertAlmostEqual(get_C_p_path(False, "Normal", 15, 270, orientation=10, pitch=90), 0.00)
 
         with self.assertRaises(SystemExit):
             get_C_p_path(True, "Normal", 10, 0)
@@ -689,7 +706,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
         self.infil_vent = InfiltrationVentilation(self.simtime,
                                                   f_cross = True,
                                                   shield_class = 'Open',
-                                                  terrain_class = 'Country',
+                                                  terrain_class = 'OpenField',
                                                   average_roof_pitch = 20.0,
                                                   windows = self.window_dict,
                                                   vents = self.vent_dict,
@@ -700,8 +717,9 @@ class TestInfiltrationVentilation(unittest.TestCase):
                                                   space_heating_ductworks=None,
                                                   detailed_output_heating_cooling = False,
                                                   altitude = 0,
-                                                  total_volume =250.0
-                                                  ) 
+                                                  total_volume =250.0,
+                                                  ventilation_zone_base_height=2.5
+                                                  )
 
     # def test_temp_supply(self):
     #     ''' Returns 0.0'''
@@ -760,8 +778,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                 self.airtemp[0],
                 R_w_arg,
                 ),
-            -6.312225965701547,
-            6
+            -6.235527862635629,
             )
 
     def test_implicit_mass_balance_for_internal_reference_pressure(self):
@@ -777,7 +794,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                     temp_int_air,
                     self.airtemp[0],
                     R_w_arg_min_max),
-                -30430.689049309116,
+                -30270.984047975235,
                 )
 
     def test_incoming_air_flow(self):
@@ -796,7 +813,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                                 reporting_flag = False,
                                 report_effective_flow_rate = False,
                                 ),
-            4.973297477194108)
+            4.846594835429536)
 
 if __name__ == '__main__':
     unittest.main()

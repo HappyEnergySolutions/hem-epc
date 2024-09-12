@@ -17,7 +17,7 @@ import numpy as np
 #from core.space_heat_demand.zone import Zone
 #from core.energy_supply.energy_supply import EnergySupplyConnection
 from core.simulation_time import SimulationTime
-from core.controls.time_control import ToUChargeControl
+from core.controls.time_control import ChargeControl
 #from core.controls.time_control import SetpointTimeControl
 #from core.material_properties import WATER
 from pickle import TRUE
@@ -146,7 +146,7 @@ class HeatBatteryServiceSpace(HeatBatteryService):
     def in_required_period(self):
         return self.__control.in_required_period()
 
-    def demand_energy(self, energy_demand, temp_flow, temp_return):
+    def demand_energy(self, energy_demand, temp_flow, temp_return, time_start=0.0, update_heat_source_state=True):
         """ Demand energy (in kWh) from the heat battery """
         if not self.is_on():
             return 0.0
@@ -155,15 +155,16 @@ class HeatBatteryServiceSpace(HeatBatteryService):
             self.__service_name,
             ServiceType.SPACE,
             energy_demand,
-            temp_return
+            temp_return,
+            update_heat_source_state,
             )
 
-    def energy_output_max(self, temp_output, temp_return_feed):
+    def energy_output_max(self, temp_output, temp_return_feed, time_start=0.0):
         """ Calculate the maximum energy output of the heat battery"""
         if not self.is_on():
             return 0.0
 
-        return self._heat_battery._HeatBattery__energy_output_max(temp_output)
+        return self._heat_battery._HeatBattery__energy_output_max(temp_output, time_start)
 
 class HeatBattery:
     """ Class to represent hydronic Heat Batteries that are electrically charged """
@@ -229,7 +230,7 @@ class HeatBattery:
         self.__power_standby = heat_battery_dict["electricity_standby"]
 
         self.__n_units: int = heat_battery_dict["number_of_units"]
-        self.__charge_control: ToUChargeControl = charge_control
+        self.__charge_control: ChargeControl = charge_control
         self.__service_results = []
         
         self.__time_unit: float = 3600
@@ -377,18 +378,31 @@ class HeatBattery:
         # self.__max_output = max_output
         self.__flag_first_call = False
 
+    def __time_available(self, time_start, timestep):
+        """ Calculate time available for the current service """
+        # Assumes that time spent on other services is evenly spread throughout
+        # the timestep so the adjustment for start time below is a proportional
+        # reduction of the overall time available, not simply a subtraction
+        time_available \
+            = (timestep - self.__total_time_running_current_timestep) \
+            * (1.0 - time_start / timestep)
+        return time_available
+
     def __demand_energy(
             self,
             service_name,
             service_type,
             energy_output_required,
-            temp_return_feed
+            temp_return_feed,
+            time_start=0.0,
+            update_heat_source_state=True
             ):
 
         # Initialising Variables
         #outside_temp = self.__external_conditions.air_temp()
         #self.temp_air = self.__zone.temp_internal_air()
         timestep: float = self.__simulation_time.timestep()
+        time_available = self.__time_available(time_start, timestep)
         # TODO verify use of day and hour in multi-day runs
         charge_level: float = self.__charge_level
 
@@ -405,7 +419,7 @@ class HeatBattery:
         energy_demand: float = energy_output_required / self.__n_units
 
         # Create power variables and assign the values just calculated at average of timestep
-        E_out = min( energy_demand, self.__Q_out_ts * (timestep - self.__total_time_running_current_timestep) ) #kWh
+        E_out = min( energy_demand, self.__Q_out_ts * time_available ) #kWh
         if self.__Q_out_ts > 0:
             time_running_current_service = E_out / self.__Q_out_ts
         else:
@@ -429,20 +443,21 @@ class HeatBattery:
         
         energy_output_provided = E_out #kWh
         
-        # self.__charge_level is set to updated charge level 
-        self.__charge_level = charge_level
-
-        self.__energy_supply_conn.demand_energy(E_in * self.__n_units)
-        self.__energy_supply_connections[service_name].energy_out(E_out * self.__n_units)
-
-        self.__total_time_running_current_timestep += time_running_current_service
+        if update_heat_source_state:
+            # self.__charge_level is set to updated charge level 
+            self.__charge_level = charge_level
     
-        # Save results that are needed later (in the timestep_end function)
-        self.__service_results.append({
-            'service_name': service_name,
-            'time_running': time_running_current_service,
-            'current_hb_power': self.__Q_out_ts
-            })
+            self.__energy_supply_conn.demand_energy(E_in * self.__n_units)
+            self.__energy_supply_connections[service_name].energy_out(E_out * self.__n_units)
+    
+            self.__total_time_running_current_timestep += time_running_current_service
+        
+            # Save results that are needed later (in the timestep_end function)
+            self.__service_results.append({
+                'service_name': service_name,
+                'time_running': time_running_current_service,
+                'current_hb_power': self.__Q_out_ts
+                })
         
         return energy_output_provided
 
@@ -525,8 +540,14 @@ class HeatBattery:
         self.__total_time_running_current_timestep = 0.0
         self.__service_results = []
 
-    def __energy_output_max(self, temp_output):
+    def __energy_output_max(self, temp_output, time_start=0.0):
+        """ Calculate the maximum energy output of the heat battery, accounting
+            for time spent on higher-priority services.
+
+        Note: Call via a HeatBatteryService object, not directly.
+        """
         timestep = self.__simulation_time.timestep()
+        time_available = self.__time_available(time_start, timestep)
         current_hour: int = self.__simulation_time.current_hour()
         time_range = (current_hour)*self.__time_unit
 
@@ -541,10 +562,10 @@ class HeatBattery:
             if charge_level_qin > target_charge:
                 charge_level_qin = target_charge
 
-        # Estimating output rate at average of capacity in timestep
+        # Estimating output rate at average of capacity in time_available
         max_output = self.__lab_test_rated_output(charge_level_qin)
-        delta_charge_level = ( max_output ) * timestep / self.__heat_storage_capacity
-        max_output = self.__lab_test_rated_output(charge_level_qin - delta_charge_level / 2) * timestep
+        delta_charge_level = ( max_output ) * time_available / self.__heat_storage_capacity
+        max_output = self.__lab_test_rated_output(charge_level_qin - delta_charge_level / 2) * time_available
         
         return max_output
     

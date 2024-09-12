@@ -13,8 +13,9 @@ test_setup()
 
 # Local imports
 from core.simulation_time import SimulationTime
+from core.external_conditions import ExternalConditions
 from core.controls.time_control import \
-    OnOffTimeControl, SetpointTimeControl, OnOffCostMinimisingTimeControl
+    OnOffTimeControl, SetpointTimeControl, OnOffCostMinimisingTimeControl, ChargeControl
 
 class Test_OnOffTimeControl(unittest.TestCase):
     """ Unit tests for OnOffTimeControl class """
@@ -191,3 +192,177 @@ class Test_SetpointTimeControl(unittest.TestCase):
                     results_advstart_minmax[t_idx],
                     "incorrect schedule returned for control with advanced start and min and max set",
                     )
+
+class Test_ChargeControl(unittest.TestCase):
+    """ Unit tests for ChargeControl class """
+
+    def setUp(self):
+        """ Create ChargeControl object to be tested """
+        self.simtime1     = SimulationTime(0, 24, 1)
+        self.simtime2     = SimulationTime(0, 24, 1)
+        self.schedule    = [True, True, True, True, 
+                            True, True, True, True, 
+                            False, False, False, False,
+                            False, False, False, False, 
+                            True, True, True, True, 
+                            False, False, False, False]
+        proj_dict = {
+            "ExternalConditions": {
+                "air_temperatures": [19.0, 0.0, 1.0, 2.0, 5.0, 7.0, 6.0, 12.0, 19.0, 19.0, 19.0, 19.0, 
+                                        19.0, 19.0, 19.0, 19.0, 19.0, 19.0, 19.0, 19.0, 19.0, 19.0, 19.0, 19.0],
+                "wind_speeds": [3.9, 3.8, 3.9, 4.1, 3.8, 4.2, 4.3, 4.1, 3.9, 3.8, 3.9, 4.1, 
+                                    3.8, 4.2, 4.3, 4.1, 3.9, 3.8, 3.9, 4.1, 3.8, 4.2, 4.3, 4.1],
+                "wind_directions": [300, 250, 220, 180, 150, 120, 100, 80, 60, 40, 20, 10,
+                                    50, 100, 140, 190, 200, 320, 330, 340, 350, 355, 315, 5],
+                "diffuse_horizontal_radiation": [0, 0, 0, 0, 35, 73, 139, 244, 320, 361, 369, 348, 
+                                                    318, 249, 225, 198, 121, 68, 19, 0, 0, 0, 0, 0],
+                "direct_beam_radiation": [0, 0, 0, 0, 0, 0, 7, 53, 63, 164, 339, 242, 
+                                            315, 577, 385, 285, 332, 126, 7, 0, 0, 0, 0, 0],
+                "solar_reflectivity_of_ground": [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 
+                                                    0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2],
+                "latitude": 51.383,
+                "longitude": -0.783,
+                "timezone": 0,
+                "start_day": 0,
+                "end_day": 0,
+                "time_series_step": 1,
+                "january_first": 1,
+                "daylight_savings": "not applicable",
+                "leap_day_included": False,
+                "direct_beam_conversion_needed": False,
+                "shading_segments":[
+            {"number": 1, "start": 180, "end": 135},
+            {"number": 2, "start": 135, "end": 90},
+            {"number": 3, "start": 90, "end": 45},
+            {"number": 4, "start": 45, "end": 0, 
+                "shading": [
+                    {"type": "obstacle", "height": 10.5, "distance": 12}
+                ]
+            },
+            {"number": 5, "start": 0, "end": -45},
+            {"number": 6, "start": -45, "end": -90},
+            {"number": 7, "start": -90, "end": -135},
+            {"number": 8, "start": -135, "end": -180}
+        ],
+            }
+        }
+        self.external_conditions1 = ExternalConditions(
+            self.simtime1,
+            proj_dict['ExternalConditions']['air_temperatures'],
+            proj_dict['ExternalConditions']['wind_speeds'],
+            proj_dict['ExternalConditions']['wind_directions'],
+            proj_dict['ExternalConditions']['diffuse_horizontal_radiation'],
+            proj_dict['ExternalConditions']['direct_beam_radiation'],
+            proj_dict['ExternalConditions']['solar_reflectivity_of_ground'],
+            proj_dict['ExternalConditions']['latitude'],
+            proj_dict['ExternalConditions']['longitude'],
+            proj_dict['ExternalConditions']['timezone'],
+            proj_dict['ExternalConditions']['start_day'],
+            proj_dict['ExternalConditions']['end_day'],
+            proj_dict['ExternalConditions']["time_series_step"],
+            proj_dict['ExternalConditions']['january_first'],
+            proj_dict['ExternalConditions']['daylight_savings'],
+            proj_dict['ExternalConditions']['leap_day_included'],
+            proj_dict['ExternalConditions']['direct_beam_conversion_needed'],
+            proj_dict['ExternalConditions']['shading_segments']
+            )
+        self.external_conditions2 = ExternalConditions(
+            self.simtime2,
+            proj_dict['ExternalConditions']['air_temperatures'],
+            proj_dict['ExternalConditions']['wind_speeds'],
+            proj_dict['ExternalConditions']['wind_directions'],
+            proj_dict['ExternalConditions']['diffuse_horizontal_radiation'],
+            proj_dict['ExternalConditions']['direct_beam_radiation'],
+            proj_dict['ExternalConditions']['solar_reflectivity_of_ground'],
+            proj_dict['ExternalConditions']['latitude'],
+            proj_dict['ExternalConditions']['longitude'],
+            proj_dict['ExternalConditions']['timezone'],
+            proj_dict['ExternalConditions']['start_day'],
+            proj_dict['ExternalConditions']['end_day'],
+            proj_dict['ExternalConditions']["time_series_step"],
+            proj_dict['ExternalConditions']['january_first'],
+            proj_dict['ExternalConditions']['daylight_savings'],
+            proj_dict['ExternalConditions']['leap_day_included'],
+            proj_dict['ExternalConditions']['direct_beam_conversion_needed'],
+            proj_dict['ExternalConditions']['shading_segments']
+            )
+        self.external_sensor = {
+                "correlation": [
+                    {"temperature": 0.0, "max_charge": 1.0},
+                    {"temperature": 10.0, "max_charge": 0.9},
+                    {"temperature": 18.0, "max_charge": 0.0}
+                ]
+            }
+        self.charge_control1   = ChargeControl("Automatic",
+                                                 self.schedule, 
+                                                 self.simtime1, 
+                                                 0, 
+                                                 1, 
+                                                 [ 1.0, 0.8 ],
+                                                 15.5, None, 
+                                                 None, None,
+                                                 self.external_conditions1,
+                                                 self.external_sensor)
+        self.charge_control2  = ChargeControl("Automatic",
+                                                 self.schedule, 
+                                                 self.simtime2, 
+                                                 0, 
+                                                 1, 
+                                                 [ 1.0, 0.8 ],
+                                                 15.5, None, 
+                                                 None, None,
+                                                 self.external_conditions2,
+                                                 self.external_sensor)
+        
+    def test_is_on(self):
+        """ Test that ChargeControl object returns correct schedule"""
+        for t_idx, _, _ in self.simtime1:
+            with self.subTest(i=t_idx):
+                self.assertEqual(
+                    self.charge_control1.is_on(),
+                    self.schedule[t_idx],
+                    "incorrect schedule returned",
+                    )
+        
+    def test_target_charge(self):
+        """ Test that ChargeControl object returns correct schedule"""
+        # Expected results for the unit test
+        expected_target_charges_1 = [
+            0.0, 1.0, 0.99, 0.98, 
+            0.95, 0.93, 0.9400000000000001, 0.675, 
+            0.0, 0.0, 0.0, 0.0, 
+            0.0, 0.0, 0.0, 0.0, 
+            0.0, 0.0, 0.0, 0.0, 
+            0.0, 0.0, 0.0, 0.0
+        ]
+        expected_target_charges_2 = [
+            0.0, 0.0, 0.0, 0.0, 
+            0.0, 0.0, 0.0, 0.0, 
+            0.0, 0.0, 0.0, 0.0, 
+            0.0, 0.0, 0.0, 0.0, 
+            0.0, 0.0, 0.0, 0.0, 
+            0.0, 0.0, 0.0, 0.0
+        ]
+        for t_idx, _, _ in self.simtime1:
+            with self.subTest(i=t_idx):
+                self.assertEqual(
+                    self.charge_control1.target_charge(12.5),
+                    expected_target_charges_1[t_idx],
+                    "incorrect target charge returned",
+                    )
+
+        for t_idx, _, _ in self.simtime2:
+            with self.subTest(i=t_idx):
+                self.assertEqual(
+                    self.charge_control2.target_charge(19.5),
+                    expected_target_charges_2[t_idx],
+                    "incorrect target charge returned",
+                    )
+
+    def test_temp_charge_cut_corr(self):
+        ''' Check correction of nominal/json temp_charge_cut with monthly table.
+            This function will most likely be superseded when the Electric Storage methodology 
+            is upgraded to consider more realistic manufacturers' controls and corresponding
+            unit_test will be deprecated.  '''
+    
+        self.assertAlmostEqual(self.charge_control1.temp_charge_cut_corr(),15.5)

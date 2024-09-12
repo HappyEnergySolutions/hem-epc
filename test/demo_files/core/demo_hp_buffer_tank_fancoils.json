@@ -349,6 +349,8 @@
 			],
 			"EnergySupply": "mains elec",
 			"temp_diff_emit_dsgn": 10.0,
+			"variable_flow": false,
+			"design_flow_rate": 12,
 			"HeatSource": {
 				"name": "hp",
 				"temp_flow_limit_upper": 65.0
@@ -374,6 +376,8 @@
 				}
 			],
 			"temp_diff_emit_dsgn": 10.0,
+			"variable_flow": false,
+			"design_flow_rate": 12,
 			"HeatSource": {
 				"name": "hp",
 				"temp_flow_limit_upper": 65.0
@@ -397,7 +401,8 @@
 	"InfiltrationVentilation": {
 		"cross_vent_factor": true,
 		"shield_class": "Normal",
-		"terrain_class": "Country",
+		"terrain_class": "Suburban",
+        "ventilation_zone_base_height": 15,
 		"altitude": 30,
 		"Vents": {
 			"vent1": {

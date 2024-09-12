@@ -195,7 +195,7 @@ class TestZone(unittest.TestCase):
             self.simtime,
             f_cross= True,
             shield_class="Normal",
-            terrain_class = 'Country',
+            terrain_class = 'OpenField',
             average_roof_pitch = 20.0,
             windows = self.window,
             vents = self.vent,
@@ -207,6 +207,7 @@ class TestZone(unittest.TestCase):
             detailed_output_heating_cooling = False,
             altitude = 30.0,
             total_volume = 250.0,
+            ventilation_zone_base_height=2.5
             )
         
         # Create objects for the different building elements in the zone

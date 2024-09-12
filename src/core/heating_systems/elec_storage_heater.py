@@ -12,13 +12,15 @@ import numpy as np
 from scipy.integrate._ivp.ivp import OdeResult
 import types
 from typing import Union
+from collections import deque
+from copy import deepcopy
 
 # Local imports
 import core.units as units
 from core.space_heat_demand.zone import Zone
 from core.energy_supply.energy_supply import EnergySupplyConnection
 from core.simulation_time import SimulationTime
-from core.controls.time_control import ToUChargeControl, SetpointTimeControl
+from core.controls.time_control import LogicType, ChargeControl, SetpointTimeControl
 
 
 class AirFlowType(Enum):
@@ -35,7 +37,6 @@ class AirFlowType(Enum):
             sys.exit('AirFlowType (' + str(strval) + ') not valid.')
             # TODO Exit just the current case instead of whole program entirely?
 
-
 class ElecStorageHeater:
     """ Class to represent electric storage heaters """
 
@@ -48,7 +49,6 @@ class ElecStorageHeater:
         thermal_mass: float,
         frac_convective: float,
         U_ins: float,
-        temp_charge_cut: float,
         mass_core: float,
         c_pcore: float,
         temp_core_target: float,
@@ -62,10 +62,11 @@ class ElecStorageHeater:
         energy_supply_conn: EnergySupplyConnection,
         simulation_time: SimulationTime,
         control: SetpointTimeControl,
-        charge_control: ToUChargeControl,
+        charge_control: ChargeControl,
         labs_tests_400_no_fan : float,
         labs_tests_400_fan : float,
-        temp_charge_cut_delta : float        
+        heat_retention_ratio,
+        ext_cond,
     ):
         """Construct an ElecStorageHeater object
 
@@ -79,7 +80,6 @@ class ElecStorageHeater:
         thermal_mass         -- thermal mass of emitters, in kWh / K
         frac_convective      -- convective fraction for heating (TODO: Check if necessary)
         U_ins                -- U-value insulation between core and case [W/m^2/K]
-        temp_charge_cut      -- Room temperature at which, if sensed during a charging hour, the heater won't charge
         mass_core            -- kg mass core material [kg]
         c_pcore              -- thermal capacity of core material [J/kg/K]
         temp_core_target     -- target temperature for the core material on charging mode
@@ -95,6 +95,8 @@ class ElecStorageHeater:
         energy_supply_conn   -- reference to EnergySupplyConnection object
         simulation_time      -- reference to SimulationTime object
         control              -- reference to a control object which must implement is_on() and setpnt() funcs
+        charge_control       -- reference to a ChargeControl object which must implement different logic types
+                                for charging the Electric Storage Heaters. 
         labs_tests_400_no_fan -- Contains 1. the temperature difference (deltaT) between the storage heater's core material 
                                 and the room air (with units K)  
                                 2.the heat loss parameter (with units W/K).
@@ -103,9 +105,8 @@ class ElecStorageHeater:
                                 and the room air (with units K)  
                                 2. the heat loss parameter (with units W/K).
                                 Air flow through the unit is fan assisted
-        temp_charge_cut_delta -- array with 12 monthly values for a temperature adjustment which is applied 
-                                 to the nominal internal air temperature above which the unit stops 
-                                 charging it's core with heat.                                         
+        heat_retention_ratio  -- Heat retention ratio
+        extcond               -- reference to ExternalConditions object
         """
 
         self.__pwr_in: float = (rated_power * units.W_per_kW)
@@ -115,13 +116,12 @@ class ElecStorageHeater:
         self.__thermal_mass: float = thermal_mass
         self.__frac_convective: float = frac_convective
         self.__Uins: float = U_ins
-        self.__temp_charge_cut: float = temp_charge_cut
         self.__n_units: int = n_units
         self.__zone: Zone = zone
         self.__energy_supply_conn: EnergySupplyConnection = energy_supply_conn
-        self.__simtime: SimulationTime = simulation_time
+        self.__simulation_time: SimulationTime = simulation_time
         self.__control: SetpointTimeControl = control
-        self.__charge_control: ToUChargeControl = charge_control
+        self.__charge_control: ChargeControl = charge_control
         self.__mass: float = mass_core  # 180.0  # kg of core
         self.__c_pcore: float = c_pcore  # 920.0  # J/kg/K core material specific heat
         self.__t_core_target: float = temp_core_target
@@ -130,6 +130,8 @@ class ElecStorageHeater:
         self.__n: float = n_wall
         self.__thermal_mass_wall = thermal_mass_wall
         self.__fan_pwr = fan_pwr
+
+        self.__external_conditions = ext_cond
 
         # Power for driving fan
         # TODO: Modify fan energy calculation to SFP
@@ -167,8 +169,7 @@ class ElecStorageHeater:
         # and the fraction of air flow relating to the nominal as defined above on the second column
         self.labs_tests_400_no_fan = labs_tests_400_no_fan
         self.labs_tests_400_fan = labs_tests_400_fan
-        self.temp_charge_cut_delta = temp_charge_cut_delta
-
+        self.heat_retention_ratio = heat_retention_ratio
         # This represents the temperature difference between the core and the room on the first column
         # and the fraction of air flow relating to the nominal as defined above on the second column
         self.labs_tests: list
@@ -182,10 +183,20 @@ class ElecStorageHeater:
         # Initial conditions
         self.t_core: float = 200.0 # self.__zone.temp_internal_air()
         self.t_wall: float = 50.0 #self.__zone.temp_internal_air()
+        # TODO: Consider this initial conditions as part of conversations with manufacturers
+        #       relating to the improvement of the ESH methodology.
 
         self.damper_fraction: float = 1.0
         self.__energy_in: float = 0.0
-
+        
+        # Relevant for HHRSH
+        self.__demand_met   = 0.0
+        self.__demand_unmet = 0.0
+        self.__prev_timestep = -1
+        
+        # Zone initial set point
+        self.__zone_setpnt_init = self.__zone.setpnt_init()
+        
     def temp_setpnt(self):
         return self.__control.setpnt()
 
@@ -205,19 +216,6 @@ class ElecStorageHeater:
         returns -- Energy in kWh
         """
         return power / units.W_per_kW * timestep * self.__n_units
-    
-    def __temp_charge_cut_corr(self) -> float:
-        """
-        Correct nominal/json temp_charge_cut with monthly table 
-        Arguments
-
-        returns -- temp_charge_cut (corrected)
-        """
-        temp_charge_cut_delta = self.temp_charge_cut_delta
-        current_month = self.__simtime.current_month()
-        temp_charge_cut = self.__temp_charge_cut + temp_charge_cut_delta[current_month]
-
-        return temp_charge_cut
 
     def __electric_charge(self, time: float, t_core: float) -> float:
         """
@@ -228,21 +226,87 @@ class ElecStorageHeater:
 
         returns -- Power required in watts
         """
-
-        if self.temp_air >= self.__temp_charge_cut_corr():
-            return 0.0
+        # Run this funciton only once per timestep
+        current_timestep = self.__simulation_time.index()
+        if current_timestep > self.__prev_timestep:
+            # Reset values for next timestep
+            self.__prev_timestep = deepcopy(current_timestep)
         
-        target_charge: float = self.__charge_control.target_charge()
-        if self.__charge_control.is_on() and t_core <= self.__t_core_target * target_charge:
-            pwr_required: float = (self.__t_core_target * target_charge - t_core) \
-                                  * self.__mass * self.__c_pcore / self.__simtime.timestep()
-            if pwr_required > self.__pwr_in:
-                return self.__pwr_in
-            else:
-                return pwr_required
-        else:
-            return 0.0
+            # Initialising variables
+            self.__pwr_required = 0.0
+            
+            logic_type = LogicType.from_string(self.__charge_control.logic_type())
+            
+            if logic_type == LogicType.MANUAL:
+                # Implements the "Manual" control logic for ESH
+                target_charge: float = self.__charge_control.target_charge()
+                
+            elif logic_type == LogicType.AUTOMATIC:
+                # Implements the "Automatic" control logic for ESH
+                # Automatic charge control can be achieved using internal thermostat(s) to
+                # control the extent of charging of the heaters. 
+                # Availability of electricity to the heaters may be controlled by the electricity 
+                # supplier on the basis of daily weather predictions (see 24-hour tariff, 12.4.3); 
+                # this should be treated as automatic charge control.
+                # This is currently included by the schedule parameter in ToU object
+                
+                # TODO: Check and implement if external temperature sensors are also used for Automatic controls.
+            
+                target_charge: float = self.__charge_control.target_charge(self.temp_air)
+                
+            elif logic_type == LogicType.CELECT:
+                # Implements the "CELECT" control logic for ESH
+                # A CELECT-type controller has electronic sensors throughout the dwelling linked 
+                # to a central control device. It monitors the individual room sensors and optimises 
+                # the charging of all the storage heaters individually (and may select direct acting 
+                # heaters in preference to storage heaters).
+            
+                target_charge = self.__charge_control.target_charge(self.temp_air)
+                            
+            elif logic_type == LogicType.HHRSH:
+                # Implements the "HHRSH" control logic for ESH
+                # A ‘high heat retention storage heater’ is one with heat retention not less 
+                # than 45% measured according to BS EN 60531. It incorporates a timer, electronic 
+                # room thermostat and fan to control the heat output. It is also able to estimate 
+                # the next day’s heating demand based on external temperature, room temperature 
+                # settings and heat demand periods. 
+    
+                energy_to_store = self.__charge_control.energy_to_store(self.__demand_met + self.__demand_unmet, self.__zone_setpnt_init)
 
+                # None means not enough past data to do the calculation (Initial 24h of the calculation)
+                # We go for a full load of the hhrsh
+                if energy_to_store is None:
+                    energy_to_store = self.__pwr_in * units.hours_per_day
+                
+                if energy_to_store > 0:
+                    if self.heat_retention_ratio is None:
+                        sys.exit("Heat retention ratio is required for HHRSH.")
+                    energy_stored = self.heat_retention_ratio * self.__mass * self.__c_pcore * (t_core - self.temp_air) / units.W_per_kW
+                    energy_to_add = (1.0 / self.heat_retention_ratio) * ( energy_to_store - energy_stored )
+                    pwr_to_add = energy_to_add / self.__simulation_time.timestep()
+                    pwr_max_add = (self.__t_core_target - t_core) \
+                                          * self.__mass * self.__c_pcore / self.__simulation_time.timestep()
+                    pwr_to_add = max(0,min(pwr_to_add,pwr_max_add))
+        
+                    # Activate if decided that HHRSH has a room temperature cut off sensor for charging
+                    #target_charge: float = self.__charge_control.target_charge(self.temp_air)
+                    # Activate if decided that HHRSH does NOT have a room temperature cut off sensor for charging
+                    target_charge: float = self.__charge_control.target_charge(None)
+                    
+                    self.__pwr_required = pwr_to_add * target_charge
+    
+            else:
+                sys.exit("Invalid logic type for ToU control assigned to ElectricStorageHeater.")
+    
+            if logic_type != LogicType.HHRSH and \
+               t_core <= self.__t_core_target * target_charge:
+                self.__pwr_required = (self.__t_core_target * target_charge - t_core) \
+                                      * self.__mass * self.__c_pcore / self.__simulation_time.timestep()
+                                      
+            self.__pwr_required = min(self.__pwr_required, self.__pwr_in)
+        
+        return self.__pwr_required
+      
     def __lab_test_ha(self, t_core_rm_diff: float) -> float:
         # labs_test for electric storage heater
         x: list = [row[0] for row in self.labs_tests]
@@ -376,32 +440,31 @@ class ElecStorageHeater:
 
     def energy_output_min(self) -> float:
         """ Calculate minimum possible energy output """
-        _, q_released, _, _ = \
+        _, q_released, _, q_in = \
             self.__calculate_sol_and_q_released(time_range=self.__time_range(),
                                                 temp_core_and_wall=self.__temp_core_and_wall(),
                                                 q_dis_modo=0)
-        return q_released * self.__simtime.timestep() * self.__n_units / units.W_per_kW
+
+        return q_released * self.__simulation_time.timestep() * self.__n_units / units.W_per_kW
 
     def __time_range(self) -> list:
-        timestep: float = self.__simtime.timestep()
-        current_hour: int = self.__simtime.current_hour()
-        self.__time_unit: float = 3600 * timestep
+        timestep: float = self.__simulation_time.timestep()
+        current_hour: int = self.__simulation_time.current_hour()
+        self.__time_unit: float = units.seconds_per_hour * timestep
         return [current_hour * self.__time_unit, (current_hour + 1) * self.__time_unit]
 
     def __temp_core_and_wall(self) -> list:
         return [self.t_core, self.t_wall]
 
     def demand_energy(self, energy_demand: float) -> float:
-
         # Initialising Variables
         self.temp_air = self.__zone.temp_internal_air()
-        timestep: float = self.__simtime.timestep()
+        timestep: float = self.__simulation_time.timestep()
         time_range: list = self.__time_range()
         temp_core_and_wall: list = self.__temp_core_and_wall()
-
+        
         # Converting energy_demand from kWh to Wh and distributing it through all units
         energy_demand: float = energy_demand * units.W_per_kW / self.__n_units
-        
 
         #################################################
         # Step 1                                        #
@@ -418,6 +481,8 @@ class ElecStorageHeater:
 
         # if Q_released is more than what the zone wants, that's it
         if q_released >= energy_demand / timestep:
+            self.__demand_met = q_released
+            self.__demand_unmet = 0.0
             # More energy than needed to be released. End of calculations.
             return self.__return_q_released(new_temp_core_and_wall=new_temp_core_and_wall,
                                             q_released=q_released,
@@ -436,8 +501,12 @@ class ElecStorageHeater:
                                                 q_dis_modo="max")
 
         # If Q_released is not sufficient for zone demand, that's it
-        # unless there is instnat backup that can top up the energy provided
+        # unless there is instant backup that can top up the energy provided
         if q_released < energy_demand / timestep:
+            # Calculate unmet demand from store for HHRSH calculation
+            self.__demand_met = q_released
+            self.__demand_unmet = energy_demand / timestep - q_released
+            
             if self.__pwr_instant > 0:
                 power_supplied_instant = min(energy_demand / timestep - q_released, self.__pwr_instant)
             else:
@@ -463,6 +532,9 @@ class ElecStorageHeater:
             self.__calculate_sol_and_q_released(time_range=time_range,
                                                 temp_core_and_wall=temp_core_and_wall,
                                                 q_dis_modo=q_dis)
+            
+        self.__demand_met = q_released
+        self.__demand_unmet = 0.0
 
         return self.__return_q_released(new_temp_core_and_wall=new_temp_core_and_wall,
                                         q_released=q_released,
@@ -470,3 +542,5 @@ class ElecStorageHeater:
                                         q_in=q_in,
                                         timestep=timestep,
                                         time=time_range[1])
+        
+        
