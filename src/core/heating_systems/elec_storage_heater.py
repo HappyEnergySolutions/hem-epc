@@ -44,18 +44,9 @@ class ElecStorageHeater:
         self,
         rated_power: float,
         rated_power_instant: float,
+        storage_capacity: float,
         air_flow_type: str,
-        temp_dis_safe: float,
-        thermal_mass: float,
         frac_convective: float,
-        U_ins: float,
-        mass_core: float,
-        c_pcore: float,
-        temp_core_target: float,
-        A_core: float,
-        c_wall: float,
-        n_wall: float,
-        thermal_mass_wall: float,
         fan_pwr: float,
         n_units: int,
         zone: Zone,
@@ -63,9 +54,8 @@ class ElecStorageHeater:
         simulation_time: SimulationTime,
         control: SetpointTimeControl,
         charge_control: ChargeControl,
-        labs_tests_400_no_fan : float,
-        labs_tests_400_fan : float,
-        heat_retention_ratio,
+        ESH_min_output : float,
+        ESH_max_output : float,
         ext_cond,
     ):
         """Construct an ElecStorageHeater object
@@ -73,22 +63,11 @@ class ElecStorageHeater:
         Arguments:
         rated_power          -- in kW (Charging)
         rated_power_instant  -- in kW (Instant backup)
+        storage_capacity     -- in kWh
         air_flow_type        -- string specifying type of Electric Storage Heater:
                              -- fan-assisted
                              -- damper-only
-        temp_dis_safe        -- safe temperature to discharge hot air from device (60 degC)
-        thermal_mass         -- thermal mass of emitters, in kWh / K
         frac_convective      -- convective fraction for heating (TODO: Check if necessary)
-        U_ins                -- U-value insulation between core and case [W/m^2/K]
-        mass_core            -- kg mass core material [kg]
-        c_pcore              -- thermal capacity of core material [J/kg/K]
-        temp_core_target     -- target temperature for the core material on charging mode
-                             -- this might include weather compensation with future more
-                             -- advances controls
-        A_core               -- Transfer area between the core and air [m2]
-        c_wall               -- constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)
-        n_wall               -- exponent from characteristic equation of emitters (e.g. derived from BS EN 442 tests)
-        thermal_mass_wall    -- thermal mass of the case
         fan_pwr              -- Fan power [W]
         n_units              -- number of units install in zone
         zone                 -- zone where the unit(s) is/are installed
@@ -97,38 +76,24 @@ class ElecStorageHeater:
         control              -- reference to a control object which must implement is_on() and setpnt() funcs
         charge_control       -- reference to a ChargeControl object which must implement different logic types
                                 for charging the Electric Storage Heaters. 
-        labs_tests_400_no_fan -- Contains 1. the temperature difference (deltaT) between the storage heater's core material 
-                                and the room air (with units K)  
-                                2.the heat loss parameter (with units W/K).
-                                Air flow through the unit is not fan assisted(natural)  
-        labs_tests_400_fan    -- Contains 1. the temperature difference (deltaT) between the storage heater's core material 
-                                and the room air (with units K)  
-                                2. the heat loss parameter (with units W/K).
-                                Air flow through the unit is fan assisted
-        heat_retention_ratio  -- Heat retention ratio
-        extcond               -- reference to ExternalConditions object
+        ESH_min_output       -- Data from test showing the output from the storage heater when not actively 
+                                outputting heat, i.e. case losses only (with units kW)
+        ESH_max_output       -- Data from test showing the output from the storage heater when it is actively 
+                                outputting heat, e.g. damper open / fan running (with units kW)
+        extcond              -- reference to ExternalConditions object
         """
 
         self.__pwr_in: float = (rated_power * units.W_per_kW)
         self.__pwr_instant: float = (rated_power_instant * units.W_per_kW)
+        self.__storage_capacity: float = storage_capacity
         self.__air_flow_type: str = AirFlowType.from_string(air_flow_type)
-        self.__t_dis_safe: float = temp_dis_safe
-        self.__thermal_mass: float = thermal_mass
         self.__frac_convective: float = frac_convective
-        self.__Uins: float = U_ins
         self.__n_units: int = n_units
         self.__zone: Zone = zone
         self.__energy_supply_conn: EnergySupplyConnection = energy_supply_conn
         self.__simulation_time: SimulationTime = simulation_time
         self.__control: SetpointTimeControl = control
         self.__charge_control: ChargeControl = charge_control
-        self.__mass: float = mass_core  # 180.0  # kg of core
-        self.__c_pcore: float = c_pcore  # 920.0  # J/kg/K core material specific heat
-        self.__t_core_target: float = temp_core_target
-        self.__A: float = A_core  # 4.0  # m^2 transfer area between core and case or wall
-        self.__c: float = c_wall
-        self.__n: float = n_wall
-        self.__thermal_mass_wall = thermal_mass_wall
         self.__fan_pwr = fan_pwr
 
         self.__external_conditions = ext_cond
@@ -139,54 +104,11 @@ class ElecStorageHeater:
 
         # Initialising other variables
         # Parameters
-
-        self.__c_p: float = 1.0054  # J/kg/K air specific heat
-
-        """
-        The value of R (resistance of air gap) depends on several factors such as the thickness of the air gap, the
-        temperature difference across the gap, and the air flow characteristics.
-        Here are some typical values for R per inch of air gap thickness:
-        Still air: 0.17 m²·K/W
-        Air movement (average): 0.07 m²·K/W
-        Air movement (high): 0.04 m²·K/W
-        Note: These values are for a temperature difference of 24°F (14°C) and a pressure difference of 1 inch of water
-        column. The values will change with changes in temperature and pressure differences.
-        """
-
-        # 0.17  # Thermal resistance of the air layer between the insulation and the wall of the device.
-        # Assuming no change of resistance with temp diff. (Rough aprox)
-        self.__Rair_off: float = 0.17
-        self.__Rair_on: float = 0.07  # Same as above when the damper is on
-
-        self.temp_air: float = self.__zone.temp_internal_air()  # °C Room temperature
-        # case/wall c and n parameters as emitter.
-
-        # This parameter specicify the opening ratio for the damper of the storage heater. It's set to 1.0 by
-        # default but there might be control strategies using this to configure diferent levels of release
-        self.damper_fraction: float = 1.0
-        # labs_test for electric storage heater reaching 300 degC
+        self.__state_of_charge = 0
         # This represents the temperature difference between the core and the room on the first column
         # and the fraction of air flow relating to the nominal as defined above on the second column
-        self.labs_tests_400_no_fan = labs_tests_400_no_fan
-        self.labs_tests_400_fan = labs_tests_400_fan
-        self.heat_retention_ratio = heat_retention_ratio
-        # This represents the temperature difference between the core and the room on the first column
-        # and the fraction of air flow relating to the nominal as defined above on the second column
-        self.labs_tests: list
-        if self.__air_flow_type == AirFlowType.FAN_ASSISTED:
-            self.labs_tests = self.labs_tests_400_fan
-        elif self.__air_flow_type == AirFlowType.DAMPER_ONLY:
-            self.labs_tests = self.labs_tests_400_no_fan
-        else:
-            sys.exit('AirFlowType does not have characteristic data for EHS system')
-
-        # Initial conditions
-        self.t_core: float = 200.0 # self.__zone.temp_internal_air()
-        self.t_wall: float = 50.0 #self.__zone.temp_internal_air()
-        # TODO: Consider this initial conditions as part of conversations with manufacturers
-        #       relating to the improvement of the ESH methodology.
-
-        self.damper_fraction: float = 1.0
+        self.__ESH_min_output = ESH_min_output
+        self.__ESH_max_output = ESH_max_output
         self.__energy_in: float = 0.0
         
         # Relevant for HHRSH
@@ -437,15 +359,13 @@ class ElecStorageHeater:
         q_in: float = values[3]
 
         return new_temp_core_and_wall, q_released, q_dis, q_in
-
+    
     def energy_output_min(self) -> float:
-        """ Calculate minimum possible energy output """
-        _, q_released, _, q_in = \
-            self.__calculate_sol_and_q_released(time_range=self.__time_range(),
-                                                temp_core_and_wall=self.__temp_core_and_wall(),
-                                                q_dis_modo=0)
-
-        return q_released * self.__simulation_time.timestep() * self.__n_units / units.W_per_kW
+        """ Calculate minimum possible energy output in kW """
+                # labs_test for electric storage heater
+        lab_data_state_of_charge: list = [row[0] for row in self.__ESH_min_output]
+        lab_data_min_output: list = [row[1] for row in self.__ESH_min_output]
+        return np.interp(self.__state_of_charge, lab_data_state_of_charge, lab_data_min_output)
 
     def __time_range(self) -> list:
         timestep: float = self.__simulation_time.timestep()
