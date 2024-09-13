@@ -205,7 +205,9 @@ class Emitters:
                 emitter['c'] = emitter['system_performance_factor'] * emitter['emitter_floor_area'] / units.W_per_kW
                 total_emitter_floor_area += emitter['emitter_floor_area']
                 
-                # Assume thermal_mass input from assessor only includes radiators
+                # The thermal_mass input from assessor only includes radiators.
+                # The equivalent_specific_thermal_mass for UFH (once converted to
+                # the same units) needs to be added to this to get the total.
                 if self.__thermal_mass is None:
                     self.__thermal_mass = 0.0
                 self.__thermal_mass += emitter['equivalent_specific_thermal_mass'] * emitter['emitter_floor_area'] / units.kJ_per_kWh
