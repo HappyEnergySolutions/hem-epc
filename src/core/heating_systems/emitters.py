@@ -250,6 +250,10 @@ class Emitters:
         if total_emitter_floor_area > floor_area:
             sys.exit("Total UFH area is bigger than Zone area.")
         
+        # Considering the big differences in the calculation for c, n type emitters (like Radiators and UFH)
+        # and fancoils that use a implicit (manufacturer data driven) approach, the initial implementation
+        # of several types of emitters does not allow for the mix of fancoils with other systems. This is 
+        # currently enforced through using flag_fancoil.
         # Ensure only one fancoil is defined and it is the sole emitter type
         if self.__flag_fancoil and number_of_elements > 1:
             sys.exit("Only one fancoil specification can be defined, and it must be the sole emitter type for the zone.")
