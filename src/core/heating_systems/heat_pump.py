@@ -2311,23 +2311,8 @@ class HeatPump:
         time_available = self.__time_available(time_start, timestep, additional_time_unavailable)
         time_running_current_service = min(time_required, time_available)
 
-        # Calculate load ratio
-        load_ratio = time_running_current_service / timestep
-        if self.__modulating_ctrl:
-            if 55.0 in self.__test_data._HeatPumpTestData__dsgn_flow_temps:
-                load_ratio_continuous_min = np.interp(
-                    temp_output,
-                    [self.__temp_min_modulation_rate_low, self.__temp_min_modulation_rate_high],
-                    [self.__min_modulation_rate_low, self.__min_modulation_rate_55],
-                    )
-            else:
-                load_ratio_continuous_min = self.__min_modulation_rate_low
-        else:
-            # On/off heat pump cannot modulate below maximum power
-            load_ratio_continuous_min = 1.0
-
-        # Determine whether or not HP is operating in on/off mode
-        hp_operating_in_onoff_mode = (load_ratio > 0.0 and load_ratio < load_ratio_continuous_min)
+        load_ratio, load_ratio_continuous_min, hp_operating_in_onoff_mode \
+            = self.__load_ratio_and_mode(time_running_current_service, temp_output)
 
         compressor_power_full_load = thermal_capacity_op_cond / cop_op_cond
 
@@ -2508,6 +2493,29 @@ class HeatPump:
             'energy_output_required_boiler':energy_output_required_boiler,
             'energy_heating_warm_air_fan' : energy_heating_warm_air_fan,
             }
+
+    def __load_ratio_and_mode(self, time_running_current_service, temp_output):
+        timestep = self.__simulation_time.timestep()
+
+        # Calculate load ratio
+        load_ratio = time_running_current_service / timestep
+        if self.__modulating_ctrl:
+            if 55.0 in self.__test_data._HeatPumpTestData__dsgn_flow_temps:
+                load_ratio_continuous_min = np.interp(
+                    temp_output,
+                    [self.__temp_min_modulation_rate_low, self.__temp_min_modulation_rate_high],
+                    [self.__min_modulation_rate_low, self.__min_modulation_rate_55],
+                    )
+            else:
+                load_ratio_continuous_min = self.__min_modulation_rate_low
+        else:
+            # On/off heat pump cannot modulate below maximum power
+            load_ratio_continuous_min = 1.0
+
+        # Determine whether or not HP is operating in on/off mode
+        hp_operating_in_onoff_mode = (load_ratio > 0.0 and load_ratio < load_ratio_continuous_min)
+
+        return load_ratio, load_ratio_continuous_min, hp_operating_in_onoff_mode
 
     def __demand_energy(
             self,
