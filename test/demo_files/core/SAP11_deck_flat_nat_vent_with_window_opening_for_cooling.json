@@ -8865,7 +8865,7 @@
 			"start_day": 0,
 			"time_series_step": 1,
 			"schedule":{
-				"main": [{"value": 1.2, "repeat": 8760}]
+				"main": [{"value": 1.2, "repeat": 4380}, {"value": null, "repeat": 4380}]
 			}
 		},
 		"vent opening max":{
@@ -8873,7 +8873,7 @@
 			"start_day": 0,
 			"time_series_step": 1,
 			"schedule":{
-				"main": [{"value": 1.4, "repeat": 8760}]
+				"main": [{"value": 1.4, "repeat": 4380}, {"value": null, "repeat": 4380}]
 			}
 		}
 	},

@@ -134,6 +134,14 @@
 			"schedule": {
 				"main": [{"repeat": 8760, "value": true}]
 			}
+		},
+		"vent opening min":{
+			"type": "SetpointTimeControl",
+			"start_day": 0,
+			"time_series_step": 1,
+			"schedule":{
+				"main": [{"value": 1.2, "repeat": 8760}]
+			}
 		}
 	},
 	"HotWaterSource": {
@@ -245,6 +253,8 @@
 		"shield_class": "Normal",
 		"terrain_class": "Country",
 		"altitude": 30,
+		"ach_min_static_calcs": 1.2,
+		"Control_VentAdjustMin": "vent opening min",
 		"Control_WindowAdjust": "window_opening_adjust",
 		"Vents": {
 			"vent1": {
