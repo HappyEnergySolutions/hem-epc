@@ -215,6 +215,11 @@ class Emitters:
                 # Ensure frac_convective is provided
                 if "frac_convective" not in emitter:
                     sys.exit("Frac convective expected for UFH emitters.")
+                # TODO Calculate convective fraction from floor surface temperature Tf,
+                # and the room air temperature, according the formula below.
+                # Ta = self.__zone.temp_internal_air()  # room_air_temp
+                # self.__frac_convective = ((8.92 * (Tf - Ta) ** 1.1 / (Tf - Ta)) - 5.5) / (8.92 * ( Tf - Ta ) ** 1.1 / ( Tf - Ta ))
+                # Need to come up with a method to calculate floor surface temperature.
             
         # 3. Process Fancoils Last
         for emitter in self.__emitters:
