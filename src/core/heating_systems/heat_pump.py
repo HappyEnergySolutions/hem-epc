@@ -2314,25 +2314,6 @@ class HeatPump:
         load_ratio, load_ratio_continuous_min, hp_operating_in_onoff_mode \
             = self.__load_ratio_and_mode(time_running_current_service, temp_output)
 
-        compressor_power_full_load = thermal_capacity_op_cond / cop_op_cond
-
-        # CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.5.10, step 1:
-        compressor_power_min_load \
-            = compressor_power_full_load * load_ratio_continuous_min
-        # CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.5.10, step 2:
-        # TODO The value calculated here is only used in some code branches
-        #      later. In future, rearrange this function so that this is only
-        #      calculated when needed.
-        if load_ratio >= load_ratio_continuous_min:
-            power_used_due_to_inertia_effects = 0.0
-        else:
-            power_used_due_to_inertia_effects \
-                = compressor_power_min_load \
-                * self.__time_constant_onoff_operation \
-                * load_ratio \
-                * (1.0 - load_ratio) \
-                / time_constant_for_service
-
         # TODO Consider moving some of these checks earlier or to HeatPumpService
         #      classes. May be able to skip a lot of the calculation.
         if hybrid_boiler_service is not None:
@@ -2356,11 +2337,9 @@ class HeatPump:
             boiler_eff,
             )
 
-        # Calculate energy delivered by HP and energy input
-        if use_backup_heater_only or not service_on:
+        # Calculate energy delivered by HP
+        if not self.__compressor_is_running(service_on, use_backup_heater_only):
             energy_delivered_HP = 0.0
-            energy_input_HP = 0.0
-            energy_input_HP_divisor = None
             # If using back heater only then heat pump does not run
             # therefore set time running to zero.
             time_running_current_service = 0.0
@@ -2368,37 +2347,21 @@ class HeatPump:
             # Backup heater not providing entire energy requirement
             energy_delivered_HP = thermal_capacity_op_cond * time_running_current_service
 
-            if hp_operating_in_onoff_mode:
-                # TODO Why does the divisor below differ for DHW from warm air HPs?
-                if service_type == ServiceType.WATER and self.__sink_type == SinkType.AIR:
-                    energy_input_HP_divisor \
-                        = 1.0 \
-                        - deg_coeff_op_cond \
-                        * (1.0 - load_ratio / load_ratio_continuous_min)
-                else:
-                    energy_input_HP_divisor = 1.0
-
-                # TODO In the eqn below, should compressor_power_full_load actually
-                #      be compressor_power_min_load? In this code branch the HP is
-                #      operating in on/off mode, so presumably cycling between off
-                #      and min load rather than full load.
-                # Note: Energy_ancillary_when_off should also be included in the
-                # energy input for on/off operation, but at this stage we have
-                # not calculated whether a lower-priority service will run
-                # instead, so this will need to be calculated later and
-                # (energy_ancillary_when_off / eqn_denom) added to the energy
-                # input
-                energy_input_HP \
-                    = ( ( compressor_power_full_load * (1.0 + self.__f_aux) \
-                        + power_used_due_to_inertia_effects \
-                        ) \
-                      * time_running_current_service \
-                      ) \
-                    / energy_input_HP_divisor
-            else:
-                # If not operating in on/off mode
-                energy_input_HP = energy_delivered_HP / cop_op_cond
-                energy_input_HP_divisor = None
+        energy_input_HP, energy_input_HP_divisor, compressor_power_min_load \
+            = self.__energy_input_compressor(
+                service_on,
+                use_backup_heater_only,
+                hp_operating_in_onoff_mode,
+                energy_delivered_HP,
+                thermal_capacity_op_cond,
+                cop_op_cond,
+                deg_coeff_op_cond,
+                time_running_current_service,
+                load_ratio,
+                load_ratio_continuous_min,
+                time_constant_for_service,
+                service_type,
+                )
 
         # Calculate energy delivered by backup heater
         if self.__backup_ctrl == BackupCtrlType.NONE \
@@ -2516,6 +2479,72 @@ class HeatPump:
         hp_operating_in_onoff_mode = (load_ratio > 0.0 and load_ratio < load_ratio_continuous_min)
 
         return load_ratio, load_ratio_continuous_min, hp_operating_in_onoff_mode
+
+    def __compressor_is_running(self, service_on, use_backup_heater_only):
+        return service_on and not use_backup_heater_only
+
+    def __energy_input_compressor(
+            self,
+            service_on,
+            use_backup_heater_only,
+            hp_operating_in_onoff_mode,
+            energy_delivered_HP,
+            thermal_capacity_op_cond,
+            cop_op_cond,
+            deg_coeff_op_cond,
+            time_running_current_service,
+            load_ratio,
+            load_ratio_continuous_min,
+            time_constant_for_service,
+            service_type,
+            ):
+        compressor_power_full_load = thermal_capacity_op_cond / cop_op_cond
+
+        # CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.5.10, step 1:
+        compressor_power_min_load \
+            = compressor_power_full_load * load_ratio_continuous_min
+
+        if not self.__compressor_is_running(service_on, use_backup_heater_only):
+            energy_input_HP = 0.0
+            energy_input_HP_divisor = None
+        else:
+            if hp_operating_in_onoff_mode:
+                # CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.5.10, step 2:
+                power_used_due_to_inertia_effects \
+                    = compressor_power_min_load \
+                    * self.__time_constant_onoff_operation \
+                    * load_ratio \
+                    * (1.0 - load_ratio) \
+                    / time_constant_for_service
+
+                # TODO Why does the divisor below differ for DHW from warm air HPs?
+                if service_type == ServiceType.WATER and self.__sink_type == SinkType.AIR:
+                    energy_input_HP_divisor \
+                        = 1.0 \
+                        - deg_coeff_op_cond \
+                        * (1.0 - load_ratio / load_ratio_continuous_min)
+                else:
+                    energy_input_HP_divisor = 1.0
+
+                # Note: energy_ancillary_when_off should also be included in the
+                # energy input for on/off operation, but at this stage we have
+                # not calculated whether a lower-priority service will run
+                # instead, so this will need to be calculated later and
+                # (energy_ancillary_when_off / eqn_denom) added to the energy
+                # input
+                energy_input_HP \
+                    = ( ( compressor_power_full_load * (1.0 + self.__f_aux) \
+                        + power_used_due_to_inertia_effects \
+                        ) \
+                      * time_running_current_service \
+                      ) \
+                    / energy_input_HP_divisor
+            else:
+                # If not operating in on/off mode
+                energy_input_HP = energy_delivered_HP / cop_op_cond
+                energy_input_HP_divisor = None
+
+        return energy_input_HP, energy_input_HP_divisor, compressor_power_min_load
 
     def __demand_energy(
             self,
