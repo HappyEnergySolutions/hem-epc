@@ -1,6 +1,7 @@
 # Standard library imports
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import patch, MagicMock
+from scipy.optimize import OptimizeResult
 
 # Set path to include modules to be tested (must be before local imports)
 from unit_tests.common import test_setup
@@ -346,11 +347,20 @@ class TestVent(unittest.TestCase):
             altitude = 0
             )
 
+    def test_calculate_vent_opening_free_area(self):
+        ''' Returns output '''
+        R_v_arg = 0.5
+        expected_output = 50
+        self.assertAlmostEqual(
+            self.__vent.calculate_vent_opening_free_area(R_v_arg), expected_output
+        )
+
     def test_calculate_flow_coeff_for_vent(self):
         ''' Returns output 27.8391201602292'''
+        R_v_arg = 1
         expected_output = 27.8391201602292
         self.assertAlmostEqual(
-            self.__vent.calculate_flow_coeff_for_vent(), expected_output
+            self.__vent.calculate_flow_coeff_for_vent(R_v_arg), expected_output
         )
 
     def test_calculate_ventilation_through_vents_using_internal_p(self):
@@ -386,6 +396,7 @@ class TestVent(unittest.TestCase):
         p_z_ref = 1
         f_cross = True
         shield_class = "Open"
+        R_v_arg = 1
         
         qm_in_through_vent, qm_out_through_vent = self.__vent.calculate_flow_from_internal_p(
                                                      self.wind_direction[0],
@@ -394,7 +405,9 @@ class TestVent(unittest.TestCase):
                                                      T_z, 
                                                      p_z_ref, 
                                                      f_cross, 
-                                                     shield_class)
+                                                     shield_class,
+                                                     R_v_arg,
+                                                     )
 
         ''' qm_in_through_vent returns 0.0 and qm_out_through_vent returns  -95.136404151646'''
         self.assertAlmostEqual(qm_in_through_vent, 0.0)
@@ -751,6 +764,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
         '''Returns -6.312225965701547'''
         initial_p_z_ref_guess = 0
         temp_int_air  = 20
+        R_v_arg = 1
         R_w_arg = 0.5
         self.assertAlmostEqual(self.infil_vent.calculate_internal_reference_pressure(
                 initial_p_z_ref_guess,
@@ -758,6 +772,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                 self.wind_direction[0],
                 temp_int_air,
                 self.airtemp[0],
+                R_v_arg,
                 R_w_arg,
                 ),
             -6.312225965701547,
@@ -768,6 +783,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
         ''' returns -30430.689049309116'''
         p_z_ref = 1
         temp_int_air  = 20
+        R_v_arg = 1
         R_w_arg_min_max = 1
         self.assertAlmostEqual(
                 self.infil_vent.implicit_mass_balance_for_internal_reference_pressure(
@@ -776,6 +792,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                     self.wind_direction[0],
                     temp_int_air,
                     self.airtemp[0],
+                    R_v_arg,
                     R_w_arg_min_max),
                 -30430.689049309116,
                 )
@@ -784,6 +801,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
         ''' Returns 4.973297477194108'''
         p_z_ref = 1
         temp_int_air  = 20
+        R_v_arg = 1
         R_w_arg_min_max = 1
 
         self.assertAlmostEqual(self.infil_vent.incoming_air_flow(
@@ -792,11 +810,91 @@ class TestInfiltrationVentilation(unittest.TestCase):
                                 self.wind_direction[0],
                                 temp_int_air,
                                 self.airtemp[0],
+                                R_v_arg,
                                 R_w_arg_min_max,
                                 reporting_flag = False,
                                 report_effective_flow_rate = False,
                                 ),
             4.973297477194108)
+
+    def test_find_R_v_arg_within_bounds(self):
+        # Checking for ach_target = ach_max
+        ach_min = 0.3
+        ach_max = 1
+        temp_int_air = 20
+        initial_R_v_arg = 1
+        expected_output = 0.479929935406993
+        self.assertAlmostEqual(self.infil_vent.find_R_v_arg_within_bounds(
+            ach_min,
+            ach_max,
+            initial_R_v_arg,
+            20,
+            self.wind_direction[0],
+            temp_int_air,
+            self.airtemp[0],
+            R_w_arg = 0,
+            initial_p_z_ref_guess = 0,
+            reporting_flag = None,
+            ),
+            expected_output)
+
+        # Checking for ach_target = ach_min
+        ach_min = 1.0
+        ach_max = 1.4
+        temp_int_air = 20
+        initial_R_v_arg = 0.4
+        expected_output = 0.479929935406993
+        self.assertAlmostEqual(self.infil_vent.find_R_v_arg_within_bounds(
+            ach_min,
+            ach_max,
+            initial_R_v_arg,
+            20,
+            self.wind_direction[0],
+            temp_int_air,
+            self.airtemp[0],
+            R_w_arg = 0,
+            initial_p_z_ref_guess = 0,
+            reporting_flag = None,
+            ),
+            expected_output)
+
+    @patch.object(InfiltrationVentilation, 'calc_air_changes_per_hour')
+    def test_ach_within_bounds(self, mock_calc_ach):
+        # Set up the mock to return a value within bounds
+        mock_calc_ach.return_value = 2.0
+
+        result = self.infil_vent.find_R_v_arg_within_bounds(
+            ach_min=1.5,
+            ach_max=2.5,
+            initial_R_v_arg=0.5,
+            wind_speed=5.0,
+            wind_direction=90.0,
+            temp_int_air=20.0,
+            temp_ext_air=10.0,
+            R_w_arg=1.0,
+            initial_p_z_ref_guess=0.5,
+            reporting_flag=None
+        )
+        self.assertEqual(result, 0.5)
+
+    @patch.object(InfiltrationVentilation, 'calc_air_changes_per_hour')
+    def test_no_ach_target(self, mock_calc_ach):
+        # Set up the mock to return an initial value
+        mock_calc_ach.return_value = 2.0
+        
+        result = self.infil_vent.find_R_v_arg_within_bounds(
+            ach_min=None,
+            ach_max=None,
+            initial_R_v_arg=0.5,
+            wind_speed=5.0,
+            wind_direction=90.0,
+            temp_int_air=20.0,
+            temp_ext_air=10.0,
+            R_w_arg=1.0,
+            initial_p_z_ref_guess=0.5,
+            reporting_flag=None
+        )
+        self.assertEqual(result, 0.5)
 
 if __name__ == '__main__':
     unittest.main()
