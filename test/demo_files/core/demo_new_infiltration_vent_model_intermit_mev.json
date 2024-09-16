@@ -148,7 +148,7 @@
 			"start_day": 0,
 			"time_series_step": 1,
 			"schedule":{
-				"main": [{"value": 1.4, "repeat": 8760}]
+				"main": [{"value": 0.2, "repeat": 8760}]
 			}
 		}
 	},
@@ -261,7 +261,7 @@
 		"shield_class": "Normal",
 		"terrain_class": "Country",
 		"altitude": 30,
-		"ach_max_static_calcs": 1.4,
+		"ach_max_static_calcs": 0.2,
 		"Control_VentAdjustMax": "vent opening max",
 		"Control_WindowAdjust": "window_opening_adjust",
 		"Vents": {

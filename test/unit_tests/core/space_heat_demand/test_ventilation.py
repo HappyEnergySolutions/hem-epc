@@ -1,7 +1,6 @@
 # Standard library imports
 import unittest
 from unittest.mock import patch, MagicMock
-from scipy.optimize import OptimizeResult
 
 # Set path to include modules to be tested (must be before local imports)
 from unit_tests.common import test_setup
@@ -836,7 +835,8 @@ class TestInfiltrationVentilation(unittest.TestCase):
             initial_p_z_ref_guess = 0,
             reporting_flag = None,
             ),
-            expected_output)
+        expected_output,
+        )
 
         # Checking for ach_target = ach_min
         ach_min = 1.0
@@ -856,7 +856,8 @@ class TestInfiltrationVentilation(unittest.TestCase):
             initial_p_z_ref_guess = 0,
             reporting_flag = None,
             ),
-            expected_output)
+        expected_output,
+        )
 
     @patch.object(InfiltrationVentilation, 'calc_air_changes_per_hour')
     def test_ach_within_bounds(self, mock_calc_ach):
@@ -873,7 +874,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
             temp_ext_air=10.0,
             R_w_arg=1.0,
             initial_p_z_ref_guess=0.5,
-            reporting_flag=None
+            reporting_flag=None,
         )
         self.assertEqual(result, 0.5)
 
@@ -892,7 +893,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
             temp_ext_air=10.0,
             R_w_arg=1.0,
             initial_p_z_ref_guess=0.5,
-            reporting_flag=None
+            reporting_flag=None,
         )
         self.assertEqual(result, 0.5)
 
