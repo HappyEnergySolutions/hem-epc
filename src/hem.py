@@ -425,7 +425,7 @@ def write_ventilation_detailed_output(vent_output_file, vent_output_list):
     
     with open(vent_output_file, 'w', newline='') as f:
         writer = CsvWriter(f)
-        headings = ['Timestep', 'Incoming air changes per hour', 
+        headings = ['Timestep', 'Incoming air changes per hour', 'Vent opening ratio',
                     'incoming air flow', 'total_volume', 'air changes per hour',
                     'Internal temperature','Internal reference pressure',
                     'Air mass flow rate entering through window opening',
@@ -443,7 +443,7 @@ def write_ventilation_detailed_output(vent_output_file, vent_output_list):
                     'Extract air mass flow rate from heat recovery',
                     'Total air mass flow rate entering the zone',
                     'Total air mass flow rate leaving the zone']
-        units_row = ['[count]', '[indicator]', 
+        units_row = ['[count]', '[indicator]', '[ratio]',
                      '[m3/h]','[m3]','[ACH]',
                      '[Celsius]', '[Pa]',
                      '[kg/h]','[kg/h]', '[kg/h]','[kg/h]', '[kg/h]','[kg/h]','[kg/h]',
