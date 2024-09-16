@@ -783,7 +783,7 @@ class Leaks:
         # Wind pressure coefficient for the air flow path
         C_p_path = get_C_p_path(f_cross,
                                 shield_class,
-                                self.__h_path,
+                                self.__z,
                                 wind_direction,
                                 None,
                                 None,
