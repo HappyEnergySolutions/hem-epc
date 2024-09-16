@@ -290,7 +290,7 @@ def get_facade_direction(f_cross, orientation, pitch, wind_direction):
 
 def get_C_p_path(f_cross,
                  shield_class,
-                 h_path,
+                 z,
                  wind_direction,
                  orientation=None,
                  pitch=None,
@@ -301,7 +301,7 @@ def get_C_p_path(f_cross,
     Arguments:
     f_cross -- boolean, dependant on if cross ventilation is possible or not
     shield_class -- indicates exposure to wind
-    h_path - height of flow path (m)
+    z -- height of air flow path relative to ground (m)
     wind_direction -- direction the wind is blowing (degrees)
     orientation -- orientation of the facade (degrees)
     pitch -- pitch of the facade (degrees)
@@ -313,21 +313,21 @@ def get_C_p_path(f_cross,
         else:
             facade_direction = get_facade_direction(f_cross, orientation, pitch, wind_direction)
     if f_cross == True:
-        if h_path < 15:
+        if z < 15:
             if shield_class == "Open":
                 C_p = {"Windward": 0.50, "Leeward": -0.70, "Neither": 0.0, "Roof10": -0.70, "Roof10_30": -0.60, "Roof30": -0.20}
             elif shield_class == "Normal":
                 C_p = {"Windward": 0.25, "Leeward": -0.50, "Neither": 0.0, "Roof10": -0.60, "Roof10_30": -0.50, "Roof30": -0.20}
             elif shield_class == "Shielded":
                 C_p = {"Windward": 0.05, "Leeward": -0.30, "Neither": 0.0, "Roof10": -0.50, "Roof10_30": -0.40, "Roof30": -0.20}
-        elif 15 <= h_path < 50:
+        elif 15 <= z < 50:
             if shield_class == "Open":
                 C_p = {"Windward": 0.65, "Leeward": -0.70, "Neither": 0.0, "Roof10": -0.70, "Roof10_30": -0.60, "Roof30": -0.20}
             elif shield_class == "Normal":
                 C_p = {"Windward": 0.45, "Leeward": -0.50, "Neither": 0.0, "Roof10": -0.60, "Roof10_30": -0.50, "Roof30": -0.20}
             elif shield_class == "Shielded":
                 C_p = {"Windward": 0.25, "Leeward": -0.30, "Neither": 0.0, "Roof10": -0.50, "Roof10_30": -0.40, "Roof30": -0.20}
-        elif h_path >= 50:
+        elif z >= 50:
             if shield_class == "Open":
                 C_p = {"Windward": 0.80, "Leeward": -0.70, "Neither": 0.0, "Roof10": -0.70, "Roof10_30": -0.60, "Roof30": -0.20}
     elif f_cross == False:
@@ -349,6 +349,7 @@ class Window:
             pitch,
             altitude,
             on_off_ctrl_obj,
+            ventilation_zone_base_height,
             ):
         """Construct a Window object
 
@@ -377,6 +378,7 @@ class Window:
         self.__on_off_ctrl_obj = on_off_ctrl_obj
         self.__altitude = altitude
         self.__p_a_alt = adjust_air_density_for_altitude(altitude)
+        self.__z = self.__h_w_path + ventilation_zone_base_height
 
         self.__window_parts = []
         for window_part_number, window_part in enumerate(window_part_list):
@@ -386,6 +388,7 @@ class Window:
                     self.__h_w_fa,
                     self.__N_w_div,
                     window_part_number + 1,
+                    ventilation_zone_base_height,
                     )
                 )
 
@@ -439,7 +442,7 @@ class Window:
         C_p_path = get_C_p_path(
             f_cross,
             shield_class,
-            self.__h_w_path,
+            self.__z,
             wind_direction,
             self.__orientation,
             self.__pitch,
@@ -483,6 +486,7 @@ class WindowPart:
             h_w_fa,
             N_w_div,
             window_part_number,
+            ventilation_zone_base_height,
             ):
         """
         Construct a WindowPart object
@@ -498,6 +502,7 @@ class WindowPart:
         self.__N_w_div = N_w_div
         self.__h_w_div_path = self.calculate_height_for_delta_p_w_div_path(window_part_number)
         self.__n_w = 0.5 # Flow exponent of window
+        self.__z = self.__h_w_path + ventilation_zone_base_height
 
     def calculate_ventilation_through_windows_using_internal_p(
             self,
@@ -550,6 +555,7 @@ class Vent:
             orientation,
             pitch,
             altitude,
+            ventilation_zone_base_height, 
             ):
         """ Construct a Vent object
 
@@ -574,6 +580,7 @@ class Vent:
         self.__C_D_vent = 0.6 # Discharge coefficient of vents based on B.3.2.1 from BS EN 16798-7
         self.__C_vent_path = self.calculate_flow_coeff_for_vent()
         self.__p_a_alt = adjust_air_density_for_altitude(altitude)
+        self.__z = self.__h_path + ventilation_zone_base_height
 
     def calculate_flow_coeff_for_vent(self):
         """The airflow coefficient of the vent calculated from equivalent area A_vent_i
@@ -639,7 +646,7 @@ class Vent:
         C_p_path = get_C_p_path(
             f_cross,
             shield_class,
-            self.__h_path,
+            self.__z,
             wind_direction,
             self.__orientation,
             self.__pitch,
@@ -686,6 +693,7 @@ class Leaks:
             A_facades,
             A_leak,
             altitude,
+            ventilation_zone_base_height,
             ):
         """ Construct a Leaks object
 
@@ -700,7 +708,8 @@ class Leaks:
             A_facades -- Surface area of facades (m2)
             A_leak - Reference area of the envelope airtightness index qv_delta_p_leak_ref (depends on national context)
             altitude -- altitude of dwelling above sea level (m)
-        
+            ventilation_zone_base_height -- Base height of the ventilation zone relative to ground (m)
+
         Method:
             - - Based on Section 6.4.3.6 Airflow through leaks from BS EN 16798-7.
         
@@ -716,6 +725,7 @@ class Leaks:
         self.__n_leak = 0.667 # Flow exponent through leaks based on value in B.3.3.14
         self.__C_leak_path = self.calculate_flow_coeff_for_leak()
         self.__p_a_alt = adjust_air_density_for_altitude(altitude)
+        self.__z = self.__h_path + ventilation_zone_base_height
 
     def calculate_flow_coeff_for_leak(self):
         """The airflow coefficient of the leak """
@@ -773,7 +783,7 @@ class Leaks:
         # Wind pressure coefficient for the air flow path
         C_p_path = get_C_p_path(f_cross,
                                 shield_class,
-                                self.__h_path,
+                                self.__z,
                                 wind_direction,
                                 None,
                                 None,
@@ -1197,7 +1207,7 @@ class InfiltrationVentilation:
             self.__windows.append(window)
         for vent in vents.values():
             self.__vents.append(vent)
-        self.__leaks = self.make_leak_objects(leaks, average_roof_pitch)
+        self.__leaks = self.make_leak_objects(leaks, average_roof_pitch, ventilation_zone_base_height)
         for combustion_appliance in combustion_appliances.values():
             self.__combustion_appliances.append(combustion_appliance)
         for ATD in ATDs.values():
@@ -1239,7 +1249,7 @@ class InfiltrationVentilation:
         Equation 69 from BS EN 16798-7"""
         return qm_out / zone_air_density
 
-    def make_leak_objects(self, leak, average_roof_pitch,):
+    def make_leak_objects(self, leak, average_roof_pitch,ventilation_zone_base_height):
         """Distribute leaks around the dwelling according to Table B.12 from BS EN 16798-7.
         Create 5 leak objects:
             At 0.25*Height of the Ventilation Zone in the Windward facade
@@ -1278,7 +1288,8 @@ class InfiltrationVentilation:
                 leak['area_roof'],
                 leak['area_facades'],
                 leak['env_area'],
-                leak['altitude']
+                leak['altitude'],
+                ventilation_zone_base_height,
             )
             leaklist.append(leak_obj)
         return leaklist
@@ -1607,6 +1618,7 @@ def create_infiltration_ventilation(
                     building_element['pitch'],
                     infiltration_ventilation_dict['altitude'],
                     on_off_ctrl_obj,
+                    ventilation_zone_base_height,
                 )
 
     pitches = []
@@ -1666,6 +1678,7 @@ def create_infiltration_ventilation(
             vent_data['orientation360'],
             vent_data['pitch'],
             infiltration_ventilation_dict['altitude'],
+            ventilation_zone_base_height,
         )
 
     leaks_dict = infiltration_ventilation_dict['Leaks']

@@ -223,7 +223,8 @@ class TestWindow(unittest.TestCase):
             orientation=0,
             pitch=90,
             altitude=0,
-            on_off_ctrl_obj = True 
+            on_off_ctrl_obj = True,
+            ventilation_zone_base_height=0 
         )
 
     def test_calculate_window_opening_free_area_ctrl_off(self):
@@ -288,7 +289,8 @@ class TestWindowPart(unittest.TestCase):
             h_w_path=1,
             h_w_fa=1.6,
             N_w_div = 0,
-            window_part_number=1
+            window_part_number=1,
+            ventilation_zone_base_height=0
         )
 
     def test_calculate_ventilation_through_windows_using_internal_p(self):
@@ -360,7 +362,8 @@ class TestVent(unittest.TestCase):
             delta_p_vent_ref = 20.0,
             orientation = 0,
             pitch = 90.0,
-            altitude = 0
+            altitude = 0,
+            ventilation_zone_base_height=0
             )
 
     def test_calculate_flow_coeff_for_vent(self):
@@ -455,7 +458,8 @@ class TestLeaks(unittest.TestCase):
             A_roof = 100.0,
             A_facades = 120.0,
             A_leak = 220.0,
-            altitude = 0
+            altitude = 0,
+            ventilation_zone_base_height=0
             )
 
     def test_calculate_flow_coeff_for_leak(self):
@@ -652,7 +656,9 @@ class TestInfiltrationVentilation(unittest.TestCase):
             orientation=0,
             pitch=90,
             altitude=30,
-            on_off_ctrl_obj = ctrl)
+            on_off_ctrl_obj = ctrl,
+            ventilation_zone_base_height=2.5
+        )
         
         self.window_dict = {'window 0' : self.window}
         
@@ -662,7 +668,8 @@ class TestInfiltrationVentilation(unittest.TestCase):
             delta_p_vent_ref = 20.0,
             orientation = 0.0,
             pitch = 90.0,
-            altitude = 30.0
+            altitude = 30.0,
+            ventilation_zone_base_height=2.5
             )
         self.vent_dict = {'vent 1' : self.vent}
         self.leaks_dict =   { 
@@ -741,7 +748,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
 
     def test_make_leak_objects(self):
         ''' returns leak object'''
-        leaklist = self.infil_vent.make_leak_objects(self.leaks_dict,average_roof_pitch = 40.0)
+        leaklist = self.infil_vent.make_leak_objects(self.leaks_dict,average_roof_pitch = 40.0, ventilation_zone_base_height=2.5)
         for leak in leaklist:
             self.assertEqual(isinstance(leak, Leaks), True)
 
