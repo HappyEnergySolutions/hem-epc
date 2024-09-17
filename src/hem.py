@@ -13,6 +13,7 @@ import re
 import shutil
 from math import floor
 from typing import List
+import datetime
 
 # Third-party imports
 import numpy as np
@@ -29,6 +30,7 @@ from wrappers.future_homes_standard.future_homes_standard_FEE import (
 from wrappers.future_homes_standard.future_homes_standard_notional import \
     apply_fhs_not_preprocessing
 from copy import deepcopy
+from core.simulation_time import SimulationTime
 
 
 # Ensure numpy errors get raised properly
@@ -731,66 +733,43 @@ def write_core_output_file_summary(
                 }
 
     #get peak electrcitiy consumption, and when it happens
-    start_timestep=project_dict['SimulationTime']['start']
+    # Initialize the SimulationTime object   
+    start_timestep = project_dict['SimulationTime']['start']
+    end_timestep = project_dict['SimulationTime']['end']
     stepping = project_dict['SimulationTime']['step']
-    # Get Energy Supply objects with fuel type 'electricity'
-    electricity_keys = [key for key, value in project_dict['EnergySupply'].items() 
-                        if value['fuel'] == 'electricity']    
-    # Calculate net import by adding gross import and export figures. Add
-    # because export figures are already negative
+    sim_time = SimulationTime(starttime=start_timestep, endtime=end_timestep, step=stepping)
+    
+    # Calculate net import per timestep
     net_import_per_timestep = [
-                sum(energy_import[key][i] + energy_export[key][i] 
-                    for key in electricity_keys)
-                    for i in range(len(timestep_array))
-                ]    
+        energy_import['mains elec'][i] + energy_export['mains elec'][i]
+        for i in range(len(timestep_array))
+        ]
+    
+    # Find peak electricity consumption
     peak_elec_consumption = max(net_import_per_timestep)
     index_peak_elec_consumption = net_import_per_timestep.index(peak_elec_consumption)
     #must reflect hour or half hour in the year (hour 0 to hour 8759)
     #to work with the dictionary below timestep_to_date
     #hence + start_timestep
-    step_peak_elec_consumption = index_peak_elec_consumption + start_timestep
+    step_peak_elec_consumption = index_peak_elec_consumption + start_timestep    
     
-    HOURS_TO_END_JAN = 744
-    HOURS_TO_END_FEB = 1416
-    HOURS_TO_END_MAR = 2160
-    HOURS_TO_END_APR = 2880
-    HOURS_TO_END_MAY = 3624
-    HOURS_TO_END_JUN = 4344
-    HOURS_TO_END_JUL = 5088
-    HOURS_TO_END_AUG = 5832
-    HOURS_TO_END_SEP = 6552
-    HOURS_TO_END_OCT = 7296
-    HOURS_TO_END_NOV = 8016
-    HOURS_TO_END_DEC = 8760
-    months_start_end_timesteps = {'JAN':(0,HOURS_TO_END_JAN/stepping-1),
-                                  'FEB':(HOURS_TO_END_JAN/stepping,HOURS_TO_END_FEB/stepping-1),
-                                  'MAR':(HOURS_TO_END_FEB/stepping,HOURS_TO_END_MAR/stepping-1),
-                                  'APR':(HOURS_TO_END_MAR/stepping,HOURS_TO_END_APR/stepping-1),
-                                  'MAY':(HOURS_TO_END_APR/stepping,HOURS_TO_END_MAY/stepping-1),
-                                  'JUN':(HOURS_TO_END_MAY/stepping,HOURS_TO_END_JUN/stepping-1),
-                                  'JUL':(HOURS_TO_END_JUN/stepping,HOURS_TO_END_JUL/stepping-1),
-                                  'AUG':(HOURS_TO_END_JUL/stepping,HOURS_TO_END_AUG/stepping-1),
-                                  'SEP':(HOURS_TO_END_AUG/stepping,HOURS_TO_END_SEP/stepping-1),
-                                  'OCT':(HOURS_TO_END_SEP/stepping,HOURS_TO_END_OCT/stepping-1),
-                                  'NOV':(HOURS_TO_END_OCT/stepping,HOURS_TO_END_NOV/stepping-1),
-                                  'DEC':(HOURS_TO_END_NOV/stepping,HOURS_TO_END_DEC/stepping-1)}
+    # Initialize the dictionary to store the results
     timestep_to_date = {}
+    
+    #Set the base for any non-leap year
+    base_time = datetime.datetime(year=2023, month=1, day=1, hour=0)
     #the step must reflect hour or half hour in the year (hour 0 to hour 8759)
     #step starts on the start_timestep 
     step = start_timestep
-    for hour_of_year in timestep_array:
-        for month,start_end in months_start_end_timesteps.items():
-            if step<=int(start_end[1]) and step>=int(start_end[0]):
-                hour_of_year = step * stepping
-                hour_start_month = start_end[0] * stepping
-                hour_of_month = hour_of_year - hour_start_month
-                #add +1 to day_of_month for first day to be day 1 (not day 0)
-                day_of_month = floor(hour_of_month/24) + 1
-                #add +1 to hour_of_month for first hour to be hour 1 (not hour 0)
-                hour_of_day = (step % (24 / stepping)) * stepping + 1
-                timestep_to_date[step]={'month':month,'day':day_of_month,'hour':hour_of_day}
+    for count, t in enumerate(timestep_array):
+        current_time = base_time + datetime.timedelta(hours=t)
+        timestep_to_date[step] = {
+            'month': current_time.strftime('%b').upper(),
+            'day': current_time.day,
+            'hour': (step % (24 / stepping)) * stepping + 1
+        }
         step +=1
-    
+            
     # Delivered energy by end-use and by fuel
     delivered_energy_dict = {'total':{'total':0}}
     for fuel,end_uses in results_end_user.items():

@@ -23,10 +23,10 @@ class SimulationTime:
     #      (e.g. seconds, minutes or hours)
     # TODO Account for GMT/BST switchover
 
-    # Define hours that start each month (and end next month). Note there are 13
-    # values so that end of final month is handled correctly.
-    # E.g. Jan is hours 0-743
-    __MONTH_START_END_HOUR = [0, 744, 1416, 2160, 2880, 3624, 4344, 5088, 5832, 6552, 7296, 8016, 8760]
+    # # Define hours that start each month (and end next month). Note there are 13
+    # # values so that end of final month is handled correctly.
+    # # E.g. Jan is hours 0-743
+    # __MONTH_START_END_HOUR = [0, 744, 1416, 2160, 2880, 3624, 4344, 5088, 5832, 6552, 7296, 8016, 8760]
 
     def __init__(self, starttime, endtime, step):
         """ Construct a SimulationTime object
@@ -140,17 +140,26 @@ class SimulationTime:
 
     def current_month(self):
         """ Return current month (0 for January, 11 for December) """
-        current_hr = self.current_hour()
-        for i, end_hr in enumerate(self.__MONTH_START_END_HOUR):
-            # Find first month end which is greater than the current hour, and return
-            if current_hr < end_hr:
-                return i - 1
+        current_hr = self.current_hour()  # Get the current hour in the year
+        cumulative_hours = 0
+        month_days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]  # Days in each month
+        hours_per_day = 24
+        for i, days in enumerate(month_days):
+            cumulative_hours += days * hours_per_day
+            if current_hr < cumulative_hours:
+                return i  # Current month is found
+        return 11  # If the current hour exceeds all cumulative hours, it's December
 
     def current_month_start_end_hour(self):
         """ Return the hours upon which the current month starts and ends """
-        month_idx = self.current_month()
-        return self.__MONTH_START_END_HOUR[month_idx], self.__MONTH_START_END_HOUR[month_idx + 1]
-
+        month = self.current_month()
+        days_in_month = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+        # Calculate the start hour
+        start_hour = sum(days_in_month[:month]) * 24        
+        # Calculate the end hour
+        end_hour = start_hour + days_in_month[month] * 24
+        return start_hour, end_hour
+    
 def create_simulation_time(simulation_time_dict: dict):
     return SimulationTime(simulation_time_dict['start'], simulation_time_dict['end'], simulation_time_dict['step'])
 
