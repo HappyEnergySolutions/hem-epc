@@ -1370,7 +1370,7 @@ class Project:
                 energy_supply_conn = energy_supply.connection(name)
 
                 space_heater = ElecStorageHeater(
-                    data['rated_power'],
+                    data['pwr_in'],
                     data['rated_power_instant'],
                     data['storage_capacity'],
                     data['air_flow_type'],

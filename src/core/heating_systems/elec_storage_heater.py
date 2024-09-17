@@ -14,6 +14,7 @@ import types
 from typing import Union
 from collections import deque
 from copy import deepcopy
+from scipy.interpolate import interp1d
 
 # Local imports
 import core.units as units
@@ -22,6 +23,9 @@ from core.energy_supply.energy_supply import EnergySupplyConnection
 from core.simulation_time import SimulationTime
 from core.controls.time_control import LogicType, ChargeControl, SetpointTimeControl
 
+class OutputMode(Enum):
+    MIN = 'min'
+    MAX = 'max'
 
 class AirFlowType(Enum):
     FAN_ASSISTED = auto()
@@ -42,7 +46,7 @@ class ElecStorageHeater:
 
     def __init__(
         self,
-        rated_power: float,
+        pwr_in: float,
         rated_power_instant: float,
         storage_capacity: float,
         air_flow_type: str,
@@ -61,7 +65,7 @@ class ElecStorageHeater:
         """Construct an ElecStorageHeater object
 
         Arguments:
-        rated_power          -- in kW (Charging)
+        pwr_in               -- in kW (Charging)
         rated_power_instant  -- in kW (Instant backup)
         storage_capacity     -- in kWh
         air_flow_type        -- string specifying type of Electric Storage Heater:
@@ -83,8 +87,8 @@ class ElecStorageHeater:
         extcond              -- reference to ExternalConditions object
         """
 
-        self.__pwr_in: float = (rated_power * units.W_per_kW)
-        self.__pwr_instant: float = (rated_power_instant * units.W_per_kW)
+        self.__pwr_in: float = pwr_in
+        self.__pwr_instant: float = rated_power_instant
         self.__storage_capacity: float = storage_capacity
         self.__air_flow_type: str = AirFlowType.from_string(air_flow_type)
         self.__frac_convective: float = frac_convective
@@ -119,6 +123,75 @@ class ElecStorageHeater:
         # Zone initial set point
         self.__zone_setpnt_init = self.__zone.setpnt_init()
         
+        # Convert ESH_max_output to NumPy arrays without sorting
+        self.__soc_max_array = np.array([pair[0] for pair in self.__ESH_max_output])
+        self.__power_max_array = np.array([pair[1] for pair in self.__ESH_max_output])
+
+        # Convert ESH_min_output to NumPy arrays without sorting
+        self.__soc_min_array = np.array([pair[0] for pair in self.__ESH_min_output])
+        self.__power_min_array = np.array([pair[1] for pair in self.__ESH_min_output])
+
+        # Validate that both SOC arrays are in strictly decreasing order
+        if not np.all(self.__soc_max_array[:-1] >= self.__soc_max_array[1:]):
+            raise ValueError("ESH_max_output SOC values must be in decreasing order (from 1.0 to 0.0).")
+        if not np.all(self.__soc_min_array[:-1] >= self.__soc_min_array[1:]):
+            raise ValueError("ESH_min_output SOC values must be in decreasing order (from 1.0 to 0.0).")
+
+        # Validate that both SOC arrays start at 1.0 and end at 0.0
+        if not np.isclose(self.__soc_max_array[0], 1.0):
+            raise ValueError("The first SOC value in ESH_max_output must be 1.0 (fully charged).")
+        if not np.isclose(self.__soc_max_array[-1], 0.0):
+            raise ValueError("The last SOC value in ESH_max_output must be 0.0 (fully discharged).")
+
+        if not np.isclose(self.__soc_min_array[0], 1.0):
+            raise ValueError("The first SOC value in ESH_min_output must be 1.0 (fully charged).")
+        if not np.isclose(self.__soc_min_array[-1], 0.0):
+            raise ValueError("The last SOC value in ESH_min_output must be 0.0 (fully discharged).")
+
+        # Validate that for any SOC, power_max >= power_min
+        # Sample a fine grid of SOCs and ensure power_max >= power_min
+        fine_soc = np.linspace(0.0, 1.0, 1000)
+        power_max_fine = interp1d(
+            self.__soc_max_array,
+            self.__power_max_array,
+            kind='linear',
+            fill_value="extrapolate",
+            bounds_error=False,
+            assume_sorted=True
+        )(fine_soc)
+        power_min_fine = interp1d(
+            self.__soc_min_array,
+            self.__power_min_array,
+            kind='linear',
+            fill_value="extrapolate",
+            bounds_error=False,
+            assume_sorted=True
+        )(fine_soc)
+
+        if not np.all(power_max_fine >= power_min_fine):
+            raise ValueError("At all SOC levels, ESH_max_output must be >= ESH_min_output.")
+        
+        self.__heat_retention_ratio = 0.6 # replace with calculation
+        
+        # Create interpolation functions for Power(SOC)
+        self.__power_max_func = interp1d(
+            self.__soc_max_array,
+            self.__power_max_array,
+            kind='linear',
+            fill_value=(self.__power_max_array[0], self.__power_max_array[-1]),
+            bounds_error=False,
+            assume_sorted=True
+        )
+
+        self.__power_min_func = interp1d(
+            self.__soc_min_array,
+            self.__power_min_array,
+            kind='linear',
+            fill_value=(self.__power_min_array[0], self.__power_min_array[-1]),
+            bounds_error=False,
+            assume_sorted=True
+        )
+
     def temp_setpnt(self):
         return self.__control.setpnt()
 
@@ -128,23 +201,93 @@ class ElecStorageHeater:
     def frac_convective(self):
         return self.__frac_convective
 
-    def __convert_to_kwh(self, power: float, timestep: float) -> float:
+    def __convert_to_kwh(self, power: float, time: float) -> float:
         """
         Converts power value supplied to the correct energy unit
         Arguments
         power -- Power value in watts
-        timestep -- length of the timestep
+        time -- length of the time active
 
         returns -- Energy in kWh
         """
-        return power / units.W_per_kW * timestep * self.__n_units
+        return power / units.W_per_kW * time
 
-    def __electric_charge(self, time: float, t_core: float) -> float:
+    def __energy_output(self, mode: OutputMode):
+        """
+        Calculates the energy that can be delivered based on the mode ('min' or 'max').
+
+        :param mode: 'min' for minimum energy delivery, 'max' for maximum energy delivery.
+        :return: Tuple containing (energy_delivered in kWh, time_used in hours).
+        """
+        if mode == OutputMode.MIN:
+            soc_array = self.__soc_min_array
+            power_array = self.__power_min_array
+        elif mode == OutputMode.MAX:
+            soc_array = self.__soc_max_array
+            power_array = self.__power_max_array
+        else:
+            raise ValueError("Invalid mode. Choose Mode.MIN or Mode.MAX.")
+
+        energy_delivered = 0.0
+        time_used = 0.0
+        time_remaining = self.__simulation_time.timestep()  # Obtain timestep from simulation_time
+        current_soc = self.__state_of_charge
+        capacity = self.__storage_capacity
+
+        while time_remaining > 0 and current_soc > 0:
+            # Find the current SOC index
+            current_index = np.searchsorted(-soc_array, -current_soc, side='right') - 1
+            current_index = np.clip(current_index, 0, len(soc_array) - 2)
+
+            current_power = power_array[current_index]
+            next_soc = soc_array[current_index + 1]
+            soc_diff = current_soc - next_soc
+            # Energy that can be delivered to reach the next SOC level
+            energy_to_next_soc = soc_diff * capacity  # in kWh
+            # Time required to deliver this energy at current_power
+            if current_power > 0:
+                time_to_next_soc = energy_to_next_soc / current_power  # in hours
+            else:
+                # If power is zero, cannot deliver any energy
+                break
+
+            if time_remaining >= time_to_next_soc:
+                # Deliver energy_to_next_soc
+                energy_delivered += energy_to_next_soc
+                time_used += time_to_next_soc
+                time_remaining -= time_to_next_soc
+                current_soc = next_soc  # Move to the next SOC level
+            else:
+                # Deliver as much as possible within the remaining time
+                energy_delivered += current_power * time_remaining
+                time_used += time_remaining
+                current_soc -= (current_power * time_remaining) / capacity
+                current_soc = max(current_soc, 0)
+                time_remaining = 0  # No time left
+
+        return energy_delivered, time_used
+
+    def energy_output_min(self):
+        """
+        Calculates the minimum energy that must be delivered based on ESH_min_output.
+
+        :return: Tuple containing (minimum energy deliverable in kWh, time used in hours).
+        """
+        return self.__energy_output(OutputMode.MIN)[0] * self.__n_units # called externally, factoring in all units
+
+    def __energy_output_max(self):
+        """
+        Calculates the maximum energy that can be delivered based on ESH_max_output.
+
+        :return: Tuple containing (maximum energy deliverable in kWh, time used in hours).
+        """
+        return self.__energy_output(OutputMode.MAX) # called internally, per unit
+
+    def __electric_charge(self, time: float) -> float:
         """
         Calculates power required for unit
         Arguments
         time -- current time period that we are looking at
-        t_core -- current temperature of the core
 
         returns -- Power required in watts
         """
@@ -201,13 +344,12 @@ class ElecStorageHeater:
                     energy_to_store = self.__pwr_in * units.hours_per_day
                 
                 if energy_to_store > 0:
-                    if self.heat_retention_ratio is None:
+                    if self.__heat_retention_ratio is None:
                         sys.exit("Heat retention ratio is required for HHRSH.")
-                    energy_stored = self.heat_retention_ratio * self.__mass * self.__c_pcore * (t_core - self.temp_air) / units.W_per_kW
-                    energy_to_add = (1.0 / self.heat_retention_ratio) * ( energy_to_store - energy_stored )
-                    pwr_to_add = energy_to_add / self.__simulation_time.timestep()
-                    pwr_max_add = (self.__t_core_target - t_core) \
-                                          * self.__mass * self.__c_pcore / self.__simulation_time.timestep()
+                    energy_stored = self.__state_of_charge * self.__storage_capacity #kWh
+                    energy_to_add = (1.0 / self.__heat_retention_ratio) * ( energy_to_store - energy_stored ) #kWh
+                    pwr_to_add = energy_to_add / self.__simulation_time.timestep() #kW
+                    pwr_max_add = (1 - self.__state_of_charge) * self.__storage_capacity / self.__simulation_time.timestep() #kW
                     pwr_to_add = max(0,min(pwr_to_add,pwr_max_add))
         
                     # Activate if decided that HHRSH has a room temperature cut off sensor for charging
@@ -220,278 +362,76 @@ class ElecStorageHeater:
             else:
                 sys.exit("Invalid logic type for ToU control assigned to ElectricStorageHeater.")
     
-            if logic_type != LogicType.HHRSH and \
-               t_core <= self.__t_core_target * target_charge:
-                self.__pwr_required = (self.__t_core_target * target_charge - t_core) \
-                                      * self.__mass * self.__c_pcore / self.__simulation_time.timestep()
+            if logic_type != LogicType.HHRSH and self.__state_of_charge <= target_charge:
+                self.__pwr_required = (target_charge - self.__state_of_charge) * self.__storage_capacity / self.__simulation_time.timestep() #kW
                                       
             self.__pwr_required = min(self.__pwr_required, self.__pwr_in)
         
         return self.__pwr_required
       
-    def __lab_test_ha(self, t_core_rm_diff: float) -> float:
-        # labs_test for electric storage heater
-        x: list = [row[0] for row in self.labs_tests]
-        y: list = [row[1] for row in self.labs_tests]
-        return np.interp(t_core_rm_diff, x, y)
-
-    def __calulate_q_dis(self, time: float, t_core: float, q_out_wall: float, q_dis_modo: str) -> float:
-        q_dis: float
-        if q_dis_modo == "max":
-            q_dis = self.__lab_test_ha(t_core - self.temp_air) * (t_core - self.temp_air)
-
-        elif q_dis_modo == 0:
-            q_dis = q_dis_modo
-
-        else:
-            # Equation for heat transfer to room from wall/case of heater
-            q_dis = q_dis_modo - q_out_wall
-
-        return q_dis
-
-    def __return_q_released(self,
-                            new_temp_core_and_wall: list,
-                            q_released: float,
-                            q_dis: float,
-                            q_in: float,
-                            timestep: int,
-                            time: float,
-                            q_instant: float = 0.0) -> float:
-        # Setting core and wall temperatures to new values, for next iteration
-        self.t_core = new_temp_core_and_wall[0]
-        self.t_wall = new_temp_core_and_wall[1]
-
-        # the purpose of this calculation is to calculate fan energy required by the device
-        energy_for_fan_kwh: float = 0.0
-        power_for_fan: float = 0.0
-        if self.__air_flow_type == AirFlowType.FAN_ASSISTED and q_dis > 0:
-            # TODO: Calculate fan energy using SFP
-            # Air flow rate in kg/s
-            # mass_flow_air = q_dis * self.__frac_convective / (self.__c_p * (self.__t_dis_safe - self.temp_air))
-            # TODO: Improve mass to volumen conversion for air stream at 60 degC approx
-            # Currently assumed air density of 1.04 kg/m3
-            # Air flow volumen in m3/s
-            # vol_flow_air = mass_flow_air / 1.04
-            # print("vol: ", vol_flow_air)
-            # power_for_fan: float = vol_flow_air * self.__sfp * units.W_per_kW
-            # TODO: consider fan energy as part of q_dis and modify control to reduce q_dis accordingly
-            power_for_fan: float = self.__fan_pwr
-            energy_for_fan_kwh = self.__convert_to_kwh(power=power_for_fan, timestep=timestep)
-
-        # Convert values to correct kwh unit
-        q_in_kwh: float = self.__convert_to_kwh(power=q_in, timestep=timestep)
-        q_instant_kwh: float = self.__convert_to_kwh(power=q_instant, timestep=timestep)
-
-        # Save demand energy
-        self.__energy_supply_conn.demand_energy(q_in_kwh + energy_for_fan_kwh + q_instant_kwh)
-
-
-        # Multipy energy released by number of devices installed in the zone
-        return self.__convert_to_kwh(power=(q_released + q_instant), timestep=timestep)
-
-    def __heat_balance(self, temp_core_and_wall: list, time: float, q_dis_modo=0) -> tuple:
-        """
-        Calculates heat balance
-        """
-        t_core: float = temp_core_and_wall[0]
-        t_wall: float = temp_core_and_wall[1]
-        # Equation for electric charging
-        q_in: float = self.__electric_charge(time, t_core)
-        self.__energy_in = q_in
-
-        q_dis: float
-
-        q_out_wall: float
-        if t_wall >= self.temp_air:
-            q_out_wall = self.__c * (t_wall - self.temp_air) ** self.__n
-        else:
-            q_out_wall = self.__c * (t_wall - self.temp_air)
-
-        # Equation for calculating q_dis
-        q_dis = self.__calulate_q_dis(time=time, t_core=t_core, q_out_wall=q_out_wall, q_dis_modo=q_dis_modo)
-
-        # Calculation of the U value between core and wall/case as
-        # U value for the insulation and resistance of the air layer between the insulation and the wall/case
-        if q_dis > 0:
-            insulation: float = 1 / (1 / self.__Uins + self.__Rair_on)
-        else:
-            insulation: float = 1 / (1 / self.__Uins + self.__Rair_off)
-
-        # Equation for the heat transfer between the core and the wall/case of the heater
-        q_out_ins: float = insulation * self.__A * (t_core - t_wall)
-
-        # Variation of Core temperature as per heat balance inside the heater
-        dT_core: float = (1 / (self.__mass * self.__c_pcore)) * (q_in - q_out_ins - q_dis)
-
-        # Variation of Wall/case temperature as per heat balance in surface of the heater
-        dT_wall: float = (1 / self.__thermal_mass_wall) * (q_out_ins - q_out_wall)
-
-        q_released: float = q_dis + q_out_wall
-
-        return [dT_core, dT_wall], q_released, q_dis, q_in
-
-    def __func_core_temperature_change_rate(self, q_dis_modo: Union[str, float]) -> types.FunctionType:
-        """
-        Lambda function for differentiation
-        """
-        return lambda time, t_core_and_wall: self.__heat_balance(temp_core_and_wall=t_core_and_wall,
-                                                                 time=time,
-                                                                 q_dis_modo=q_dis_modo)[0]
-
-    def __calculate_sol_and_q_released(self,
-                                       time_range: list,
-                                       temp_core_and_wall: list,
-                                       q_dis_modo: Union[str, float]) -> tuple:
-
-        # first calculate how much the system is leaking without active discharging
-        sol: OdeResult = solve_ivp(fun=self.__func_core_temperature_change_rate(q_dis_modo=q_dis_modo),
-                                   t_span=time_range,
-                                   y0=temp_core_and_wall,
-                                   method='BDF')
-
-        new_temp_core_and_wall: list = sol.y[:, -1]
-
-        values: tuple = self.__heat_balance(temp_core_and_wall=new_temp_core_and_wall,
-                                            time=time_range[1],
-                                            q_dis_modo=q_dis_modo)
-        q_released: float = values[1]
-        q_dis: float = values[2]
-        q_in: float = values[3]
-
-        return new_temp_core_and_wall, q_released, q_dis, q_in
-    
-    def __calc_q_released(self, energy_demand):
-        q_released_min, state_of_charge = self.energy_output_min()
-        if q_released_min > energy_demand:
-            return q_released_min, state_of_charge
-        else:
-            q_released_max, state_of_charge = self.energy_output_max()
-            if q_released_max < energy_demand:
-                return q_released_max, state_of_charge
-            else:
-                state_of_charge = self.__state_of_charge - energy_demand / self.__storage_capacity
-                return energy_demand, state_of_charge
-        
-    def energy_output_min(self):
-        energy_output = self.__power_output_min() * self.__simulation_time.timestep()
-        state_of_charge = self.__state_of_charge - energy_output / self.__storage_capacity
-        return energy_output, state_of_charge
-        # TODO: refine state of charge calculation to take into account output falls within timestep as energy is released
-                    
-    def energy_output_max(self):
-        energy_output = self.__power_output_max() * self.__simulation_time.timestep()
-        state_of_charge = self.__state_of_charge - energy_output / self.__storage_capacity
-        return energy_output, state_of_charge
-        # TODO: refine state of charge calculation to take into account output falls within timestep as energy is released
-    
-    def __power_output_min(self) -> float:
-        """ Calculate minimum possible energy output in kW """
-                # labs_test for electric storage heater
-        lab_data_state_of_charge: list = [row[0] for row in self.__ESH_min_output]
-        lab_data_min_output: list = [row[1] for row in self.__ESH_min_output]
-        return np.interp(self.__state_of_charge, lab_data_state_of_charge, lab_data_min_output)
-
-    def __power_output_max(self) -> float:
-        """ Calculate maximum possible energy output in kW """
-                # labs_test for electric storage heater
-        lab_data_state_of_charge: list = [row[0] for row in self.__ESH_max_output]
-        lab_data_max_output: list = [row[1] for row in self.__ESH_max_output]
-        return np.interp(self.__state_of_charge, lab_data_state_of_charge, lab_data_max_output)
-    
-    def __time_range(self) -> list:
-        timestep: float = self.__simulation_time.timestep()
-        current_hour: int = self.__simulation_time.current_hour()
-        self.__time_unit: float = units.seconds_per_hour * timestep
-        return [current_hour * self.__time_unit, (current_hour + 1) * self.__time_unit]
-
-    def __temp_core_and_wall(self) -> list:
-        return [self.t_core, self.t_wall]
-
     def demand_energy(self, energy_demand: float) -> float:
-        # Initialising Variables
-        self.temp_air = self.__zone.temp_internal_air()
-        timestep: float = self.__simulation_time.timestep()
-        time_range: list = self.__time_range()
-        temp_core_and_wall: list = self.__temp_core_and_wall()
-        
-        # Converting energy_demand from kWh to Wh and distributing it through all units
-        energy_demand: float = energy_demand * units.W_per_kW / self.__n_units
+        """
+        Determines the amount of energy to release based on energy demand and optionally charge
+        the ESH (Electric Storage Heater). Handles charging based on a ratio during discharging,
+        where the ratio defines the proportion of the maximum charging rate allowed during discharging.
 
-        #################################################
-        # Step 1                                        #
-        #################################################
-        # first calculate how much the system is leaking without active discharging
-        new_temp_core_and_wall: list
-        q_released: float
-        q_dis: float
-        q_in: float
-        new_temp_core_and_wall, q_released, q_dis, q_in = \
-            self.__calculate_sol_and_q_released(time_range=time_range,
-                                                temp_core_and_wall=temp_core_and_wall,
-                                                q_dis_modo=0)
+        :param energy_demand: Energy demand in kWh.
+        :return: Tuple containing (net_energy_delivered in kWh, energy_charged in kWh).
+        """
+        timestep = self.__simulation_time.timestep()
+        energy_demand = energy_demand / self.__n_units
+        energy_instant: float = 0.0
+        # Calculate minimum energy that can be delivered
+        q_released_min, __ = self.__energy_output(OutputMode.MIN)
 
-        # if Q_released is more than what the zone wants, that's it
-        if q_released >= energy_demand / timestep:
-            self.__demand_met = q_released
-            self.__demand_unmet = 0.0
-            # More energy than needed to be released. End of calculations.
-            return self.__return_q_released(new_temp_core_and_wall=new_temp_core_and_wall,
-                                            q_released=q_released,
-                                            q_dis=q_dis,
-                                            q_in=q_in,
-                                            timestep=timestep,
-                                            time=time_range[1])
+        if q_released_min > energy_demand:
+            # Deliver at least the minimum energy
+            energy_delivered = q_released_min
+            time_used = 0
+            self.__demand_met = q_released_min
+            self.__demand_unmet = 0
+        else:
+            # Calculate maximum energy that can be delivered only when needed
+            q_released_max, time_used_max = self.__energy_output_max()
 
-        #################################################
-        # Step 2                                        #
-        #################################################
-        # Zone needs more than leaked, let's calculate with max discharging capability
-        new_temp_core_and_wall, q_released, q_dis, q_in = \
-            self.__calculate_sol_and_q_released(time_range=time_range,
-                                                temp_core_and_wall=temp_core_and_wall,
-                                                q_dis_modo="max")
-
-        # If Q_released is not sufficient for zone demand, that's it
-        # unless there is instant backup that can top up the energy provided
-        if q_released < energy_demand / timestep:
-            # Calculate unmet demand from store for HHRSH calculation
-            self.__demand_met = q_released
-            self.__demand_unmet = energy_demand / timestep - q_released
-            
-            if self.__pwr_instant > 0:
-                power_supplied_instant = min(energy_demand / timestep - q_released, self.__pwr_instant)
+            if q_released_max < energy_demand:
+                # Deliver as much as possible up to the maximum energy
+                energy_delivered = q_released_max
+                time_used = time_used_max
+                self.__demand_met = q_released_max
+                self.__demand_unmet = energy_demand - q_released_max
+                # For now, we assume demand not met from storage is topped-up by
+                # the direct top-up heater (if applicable). If still some unmet, 
+                # this is reported as unmet demand. 
+                energy_instant = min(self.__demand_unmet, self.__pwr_instant * timestep) #kWh
             else:
-                power_supplied_instant = 0.0
+                # Deliver the demanded energy
+                energy_delivered = energy_demand
+                time_used = (energy_demand / q_released_max) * time_used_max if q_released_max > 0 else 0.0
+                self.__demand_met = energy_demand
+                self.__demand_unmet = 0
 
-            # The system can only discharge the maximum amount, zone doesn't get everything it needs
-            return self.__return_q_released(new_temp_core_and_wall=new_temp_core_and_wall,
-                                            q_released=q_released,
-                                            q_dis=q_dis,
-                                            q_in=q_in,
-                                            timestep=timestep,
-                                            time=time_range[1],
-                                            q_instant=power_supplied_instant)
+        # Ensure energy_delivered does not exceed q_released_max
+        energy_delivered = min(energy_delivered, q_released_max if 'q_released_max' in locals() else q_released_min)
 
-        #################################################
-        # Step 3                                        #
-        #################################################
-        # Zone actually needs an amount of energy that can be released by the system:
-        # Let's call the heat balance forcing that amount (assuming perfect damper or
-        # fan assisted control of the unit)
-        q_dis = energy_demand / timestep
-        new_temp_core_and_wall, q_released, q_dis, q_in = \
-            self.__calculate_sol_and_q_released(time_range=time_range,
-                                                temp_core_and_wall=temp_core_and_wall,
-                                                q_dis_modo=q_dis)
-            
-        self.__demand_met = q_released
-        self.__demand_unmet = 0.0
+        # Update SOC (state of charge) based on energy_delivered
+        self.__state_of_charge -= energy_delivered / self.__storage_capacity
+        self.__state_of_charge = max(self.__state_of_charge, 0.0)
 
-        return self.__return_q_released(new_temp_core_and_wall=new_temp_core_and_wall,
-                                        q_released=q_released,
-                                        q_dis=q_dis,
-                                        q_in=q_in,
-                                        timestep=timestep,
-                                        time=time_range[1])
+        # If charging is allowed, calculate the energy that can be charged in the total available time
+        energy_charged = self.__electric_charge(self.__simulation_time.current_hour()) * self.__simulation_time.timestep()
         
-        
+        # the purpose of this calculation is to calculate fan energy required by the device
+        energy_for_fan: float = 0.0
+        power_for_fan: float = 0.0
+        if self.__air_flow_type == AirFlowType.FAN_ASSISTED and time_used > 0:
+            power_for_fan: float = self.__fan_pwr
+            energy_for_fan = self.__convert_to_kwh(power=power_for_fan, time=time_used)
+
+        self.__energy_supply_conn.demand_energy(self.__n_units * (energy_charged + energy_for_fan + energy_instant) )
+
+        # Update state of charge again to account for charging
+        self.__state_of_charge += energy_charged / self.__storage_capacity
+        self.__state_of_charge = np.clip(self.__state_of_charge, 0.0, 1.0)  # Ensure SOC is within bounds
+
+        return self.__n_units * (energy_delivered + energy_instant)

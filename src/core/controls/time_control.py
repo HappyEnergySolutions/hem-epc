@@ -204,7 +204,7 @@ class ChargeControl:
             # the next day’s heating demand based on external temperature, room temperature 
             # settings and heat demand periods. 
 
-            target_charge = target_charge_nominal
+            target_charge = 1 if target_charge_nominal else 0
 
         return target_charge
     
