@@ -101,7 +101,7 @@ class ElecStorageHeater:
         self.__fan_pwr = fan_pwr
 
         self.__external_conditions = ext_cond
-
+        self.temp_air: float = self.__zone.temp_internal_air()  # °C Room temperature
         # Power for driving fan
         # TODO: Modify fan energy calculation to SFP
         # self.__sfp: float = 0.0
