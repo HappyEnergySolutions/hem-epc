@@ -171,8 +171,8 @@ class ElecStorageHeater:
         if not np.all(power_max_fine >= power_min_fine):
             raise ValueError("At all SOC levels, ESH_max_output must be >= ESH_min_output.")
         
-        self.__heat_retention_ratio = 0.6 # replace with calculation
-        
+        self.__heat_retention_ratio = self.__heat_retention_output()
+
         # Create interpolation functions for Power(SOC)
         self.__power_max_func = interp1d(
             self.__soc_max_array,
@@ -211,6 +211,65 @@ class ElecStorageHeater:
         returns -- Energy in kWh
         """
         return power / units.W_per_kW * time
+
+    def __heat_retention_output(self):
+        """
+        Simulates the heat retention over 16 hours in OutputMode.MIN.
+        
+        Starts with a SOC of 1.0 and calculates the SOC after 16 hours.
+        This is a self-contained function, and the SOC is not stored in self.__state_of_charge.
+    
+        :return: Final SOC after 16 hours.
+        """
+        # Set initial state of charge to 1.0 (fully charged)
+        state_of_charge = 1.0
+        capacity = self.__storage_capacity
+    
+        # Total time for the simulation (16 hours)
+        total_time = 16.0
+        time_remaining = total_time
+    
+        # Select the SOC and power arrays for OutputMode.MIN
+        soc_array = self.__soc_min_array
+        power_array = self.__power_min_array
+    
+        energy_delivered = 0.0
+        time_used = 0.0
+    
+        # Loop through until time runs out or the SOC reaches 0
+        while time_remaining > 0 and state_of_charge > 0:
+            # Find the current SOC index
+            current_index = np.searchsorted(-soc_array, -state_of_charge, side='right') - 1
+            current_index = np.clip(current_index, 0, len(soc_array) - 2)
+    
+            current_power = power_array[current_index]
+            next_soc = soc_array[current_index + 1]
+            soc_diff = state_of_charge - next_soc
+            # Energy that can be delivered to reach the next SOC level
+            energy_to_next_soc = soc_diff * capacity  # in kWh
+            # Time required to deliver this energy at current_power
+            if current_power > 0:
+                time_to_next_soc = energy_to_next_soc / current_power  # in hours
+            else:
+                # If power is zero, cannot deliver any energy
+                break
+    
+            if time_remaining >= time_to_next_soc:
+                # Deliver energy_to_next_soc
+                energy_delivered += energy_to_next_soc
+                time_used += time_to_next_soc
+                time_remaining -= time_to_next_soc
+                state_of_charge = next_soc  # Move to the next SOC level
+            else:
+                # Deliver as much as possible within the remaining time
+                energy_delivered += current_power * time_remaining
+                time_used += time_remaining
+                state_of_charge -= (current_power * time_remaining) / capacity
+                state_of_charge = max(state_of_charge, 0)
+                time_remaining = 0  # No time left
+    
+        # Return the final state of charge after 16 hours
+        return state_of_charge
 
     def __energy_output(self, mode: OutputMode):
         """
