@@ -2311,9 +2311,6 @@ class HeatPump:
         time_available = self.__time_available(time_start, timestep, additional_time_unavailable)
         time_running_current_service = min(time_required, time_available)
 
-        load_ratio, load_ratio_continuous_min, hp_operating_in_onoff_mode \
-            = self.__load_ratio_and_mode(time_running_current_service, temp_output)
-
         # TODO Consider moving some of these checks earlier or to HeatPumpService
         #      classes. May be able to skip a lot of the calculation.
         if hybrid_boiler_service is not None:
@@ -2346,22 +2343,6 @@ class HeatPump:
         else:
             # Backup heater not providing entire energy requirement
             energy_delivered_HP = thermal_capacity_op_cond * time_running_current_service
-
-        energy_input_HP, energy_input_HP_divisor, compressor_power_min_load \
-            = self.__energy_input_compressor(
-                service_on,
-                use_backup_heater_only,
-                hp_operating_in_onoff_mode,
-                energy_delivered_HP,
-                thermal_capacity_op_cond,
-                cop_op_cond,
-                deg_coeff_op_cond,
-                time_running_current_service,
-                load_ratio,
-                load_ratio_continuous_min,
-                time_constant_for_service,
-                service_type,
-                )
 
         # Calculate energy delivered by backup heater
         if self.__backup_ctrl == BackupCtrlType.NONE \
@@ -2415,10 +2396,7 @@ class HeatPump:
            
         # Calculate total energy delivered and input
         energy_delivered_total = energy_delivered_HP + energy_delivered_backup
-        energy_input_total \
-            = energy_input_HP + energy_input_backup \
-            + energy_heating_circ_pump + energy_source_circ_pump + energy_heating_warm_air_fan
-            
+
         if self.__buffer_tank is not None:
             if energy_delivered_total >= heat_loss_buffer_kWh:
                 energy_delivered_total -= heat_loss_buffer_kWh
@@ -2433,23 +2411,17 @@ class HeatPump:
             'service_type': service_type,
             'service_on': service_on,
             'energy_output_required': energy_output_required,
+            'time_constant_for_service': time_constant_for_service,
             'temp_output': temp_output,
             'temp_source': temp_source,
             'cop_op_cond': cop_op_cond,
             'thermal_capacity_op_cond': thermal_capacity_op_cond,
             'time_running': time_running_current_service,
             'deg_coeff_op_cond': deg_coeff_op_cond,
-            'compressor_power_min_load': compressor_power_min_load,
-            'load_ratio_continuous_min': load_ratio_continuous_min,
-            'load_ratio': load_ratio,
             'use_backup_heater_only': use_backup_heater_only,
-            'hp_operating_in_onoff_mode': hp_operating_in_onoff_mode,
-            'energy_input_HP_divisor': energy_input_HP_divisor,
-            'energy_input_HP': energy_input_HP,
             'energy_delivered_HP': energy_delivered_HP,
             'energy_input_backup': energy_input_backup,
             'energy_delivered_backup': energy_delivered_backup,
-            'energy_input_total': energy_input_total,
             'energy_delivered_total': energy_delivered_total,
             'energy_heating_circ_pump': energy_heating_circ_pump,
             'energy_source_circ_pump': energy_source_circ_pump,
@@ -2630,10 +2602,6 @@ class HeatPump:
             self.__total_time_running_current_timestep \
                 += service_results['time_running']
 
-            # Feed/return results to other modules
-            self.__energy_supply_connections[service_name].demand_energy(
-                service_results['energy_input_total']
-                )
         return service_results['energy_delivered_total'] + service_results['energy_output_delivered_boiler']
 
     def __running_time_throughput_factor(
@@ -2695,6 +2663,67 @@ class HeatPump:
 
     def throughput_factor(self):
         return self.__calc_throughput_factor(self.__total_time_running_current_timestep)
+
+    def __calc_energy_input(self):
+        for service_data in self.__service_results:
+            temp_output = service_data['temp_output']
+            energy_input_backup = service_data['energy_input_backup']
+            energy_heating_circ_pump = service_data['energy_heating_circ_pump']
+            energy_source_circ_pump = service_data['energy_source_circ_pump']
+            energy_heating_warm_air_fan = service_data['energy_heating_warm_air_fan']
+
+            # Aggregate space heating services
+            # TODO This is only necessary because the model cannot handle an
+            #      emitter circuit that serves more than one zone. If/when this
+            #      capability is added, there will no longer be separate space
+            #      heating services for each zone and this aggregation can be
+            #      removed as it will not be necessary. At that point, the other
+            #      contents of this function could also be moved back to their
+            #      original locations
+            if service_data['service_type'] == ServiceType.SPACE:
+                time_running_for_load_ratio = sum(
+                    x['time_running']
+                    for x in self.__service_results
+                    if x['service_type'] == ServiceType.SPACE
+                    )
+            else:
+                time_running_for_load_ratio = service_data['time_running']
+            # TODO Check that certain parameters are the same across all space heating services
+
+            load_ratio, load_ratio_continuous_min, hp_operating_in_onoff_mode \
+                = self.__load_ratio_and_mode(time_running_for_load_ratio, temp_output)
+
+            energy_input_HP, energy_input_HP_divisor, compressor_power_min_load \
+                = self.__energy_input_compressor(
+                    service_data['service_on'],
+                    service_data['use_backup_heater_only'],
+                    hp_operating_in_onoff_mode,
+                    service_data['energy_delivered_HP'],
+                    service_data['thermal_capacity_op_cond'],
+                    service_data['cop_op_cond'],
+                    service_data['deg_coeff_op_cond'],
+                    service_data['time_running'],
+                    load_ratio,
+                    load_ratio_continuous_min,
+                    service_data['time_constant_for_service'],
+                    service_data['service_type'],
+                    )
+            energy_input_total \
+                = energy_input_HP + energy_input_backup \
+                + energy_heating_circ_pump + energy_source_circ_pump + energy_heating_warm_air_fan
+
+            service_data['compressor_power_min_load'] = compressor_power_min_load
+            service_data['load_ratio_continuous_min'] = load_ratio_continuous_min
+            service_data['load_ratio'] = load_ratio
+            service_data['hp_operating_in_onoff_mode'] = hp_operating_in_onoff_mode
+            service_data['energy_input_HP_divisor'] = energy_input_HP_divisor
+            service_data['energy_input_HP'] = energy_input_HP
+            service_data['energy_input_total'] = energy_input_total
+
+            # Feed/return results to other modules
+            self.__energy_supply_connections[service_data['service_name']].demand_energy(
+                energy_input_total,
+                )
 
     def __calc_ancillary_energy(self, timestep, time_remaining_current_timestep):
         """ Calculate ancillary energy for each service """
@@ -2793,6 +2822,8 @@ class HeatPump:
 
     def timestep_end(self):
         """ Calculations to be done at the end of each timestep """
+        self.__calc_energy_input()
+
         timestep = self.__simulation_time.timestep()
         time_remaining_current_timestep = timestep - self.__total_time_running_current_timestep
 
