@@ -1069,6 +1069,7 @@ if __name__ == '__main__':
               heat_balance,
               detailed_output_heating_cooling,
               use_fast_solver,
+              tariff_data_filename,
             )
             for inpfile in inp_filenames
             ]
