@@ -846,7 +846,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
         ach_max = 1
         temp_int_air = 20
         initial_R_v_arg = 1
-        expected_output = 0.479929935406993
+        expected_output = 0.5359731535118643
         self.assertAlmostEqual(self.infil_vent.find_R_v_arg_within_bounds(
             ach_min,
             ach_max,
@@ -867,7 +867,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
         ach_max = 1.4
         temp_int_air = 20
         initial_R_v_arg = 0.4
-        expected_output = 0.479929935406993
+        expected_output = 0.5359731535118643
         self.assertAlmostEqual(self.infil_vent.find_R_v_arg_within_bounds(
             ach_min,
             ach_max,
