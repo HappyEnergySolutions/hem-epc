@@ -123,7 +123,7 @@ class Emitters:
         self.__variable_flow = variable_flow
         if self.__variable_flow:
             if min_flow_rate is None or max_flow_rate is None:
-                sys.exit("Both min_flow_rate and max_flox_rate are required if varaible_flow is True.")
+                sys.exit("Both min_flow_rate and max_flow_rate are required if variable_flow is True.")
             else:
                 self.__min_flow_rate = min_flow_rate/units.seconds_per_minute   # l/min in input file, here converted to l/s
                 self.__max_flow_rate = max_flow_rate/units.seconds_per_minute   # l/min in input file, here converted to l/s
