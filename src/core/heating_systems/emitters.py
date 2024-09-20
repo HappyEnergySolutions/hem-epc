@@ -178,12 +178,12 @@ class Emitters:
         self.__fancoil = None
         self.__flag_fancoil = False
         number_of_elements = 0
+
+        for emitter in self.__emitters:
+            emitter['wet_emitter_type'] = WetEmitterType.from_string(emitter['wet_emitter_type'])
         
         # 1. Process Radiators First
         for emitter in self.__emitters:
-            emitter['wet_emitter_type'] = WetEmitterType.from_string(emitter['wet_emitter_type'])
-            
-            # Handle Radiators first
             if emitter['wet_emitter_type'] == WetEmitterType.RADIATOR:
                 number_of_elements += 1  # Increment the number of emitters
                 if self.__thermal_mass is None:
@@ -212,15 +212,7 @@ class Emitters:
                     self.__thermal_mass = 0.0
                 self.__thermal_mass += emitter['equivalent_specific_thermal_mass'] * emitter['emitter_floor_area'] / units.kJ_per_kWh
                 
-                # Ensure frac_convective is provided
-                if "frac_convective" not in emitter:
-                    sys.exit("Frac convective expected for UFH emitters.")
-                # TODO Calculate convective fraction from floor surface temperature Tf,
-                # and the room air temperature, according the formula below.
-                # Ta = self.__zone.temp_internal_air()  # room_air_temp
-                # self.__frac_convective = ((8.92 * (Tf - Ta) ** 1.1 / (Tf - Ta)) - 5.5) / (8.92 * ( Tf - Ta ) ** 1.1 / ( Tf - Ta ))
-                # Need to come up with a method to calculate floor surface temperature.
-            
+           
         # 3. Process Fancoils Last
         for emitter in self.__emitters:
             if emitter['wet_emitter_type'] == WetEmitterType.FANCOIL:
@@ -240,15 +232,20 @@ class Emitters:
                 # Only one specification in initial implementation
                 self.__fancoil = emitter
         
-            # Catch invalid types
-            elif emitter['wet_emitter_type'] not in (WetEmitterType.RADIATOR, WetEmitterType.UFH, WetEmitterType.FANCOIL):
-                sys.exit('Invalid wet_emitter_type.')
+            # Ensure frac_convective is provided
+            if "frac_convective" not in emitter:
+                sys.exit("frac_convective expected for emitters.")
+            # TODO Calculate convective fraction for UFH from floor surface temperature Tf,
+            # and the room air temperature, according the formula below.
+            # Ta = self.__zone.temp_internal_air()  # room_air_temp
+            # self.__frac_convective = ((8.92 * (Tf - Ta) ** 1.1 / (Tf - Ta)) - 5.5) / (8.92 * ( Tf - Ta ) ** 1.1 / ( Tf - Ta ))
+            # Need to come up with a method to calculate floor surface temperature.
         
         # Final initialisation checks:
         
         # Ensure total UFH area does not exceed zone area
         if total_emitter_floor_area > floor_area:
-            sys.exit("Total UFH area is bigger than Zone area.")
+            sys.exit("Total UFH area (" + str(total_emitter_floor_area) + ") is bigger than Zone area (" + str(floor_area) + ")")
         
         # Considering the big differences in the calculation for c, n type emitters (like Radiators and UFH)
         # and fancoils that use a implicit (manufacturer data driven) approach, the initial implementation
