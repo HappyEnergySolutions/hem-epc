@@ -178,61 +178,83 @@ class Emitters:
         self.__fancoil = None
         self.__flag_fancoil = False
         number_of_elements = 0
+
         for emitter in self.__emitters:
-            number_of_elements += 1
             emitter['wet_emitter_type'] = WetEmitterType.from_string(emitter['wet_emitter_type'])
+        
+        # 1. Process Radiators First
+        for emitter in self.__emitters:
             if emitter['wet_emitter_type'] == WetEmitterType.RADIATOR:
+                number_of_elements += 1  # Increment the number of emitters
                 if self.__thermal_mass is None:
                     sys.exit("Thermal Mass is required for Radiator type emitters.")
-            elif emitter['wet_emitter_type'] == WetEmitterType.UFH:
-                emitter['n'] = 1 # For UFH, BS EN 1264 and 11855 define this as 1 under normal circumstances
+                    # Thermal_mass is a required input for radiators -
+                    # not underfloor. This is because the thermal mass of UFH is 
+                    # included in the UFH-only 'equivalent_specific_thermal_mass' input.
+                    # The latter can only be calculated for UFH systems, by definition, 
+                    # so could not mistakenly be entered for a radiator system. 
+                    # But for a system containing mix of radiators and UFH, the thermal_mass
+                    # input is required - including only the thermal mass of the radiators.
+                
+        # 2. Process UFH Emitters Next
+        for emitter in self.__emitters:
+            # Handle UFH after Radiators so thermal_mass check occurs first
+            if emitter['wet_emitter_type'] == WetEmitterType.UFH:
+                number_of_elements += 1
+                emitter['n'] = 1  # For UFH, BS EN 1264 and 11855 define this as 1 under normal circumstances
                 emitter['c'] = emitter['system_performance_factor'] * emitter['emitter_floor_area'] / units.W_per_kW
                 total_emitter_floor_area += emitter['emitter_floor_area']
-                # Assume thermal_mass input from assessor only includes radiators
+                
+                # The thermal_mass input from assessor only includes radiators.
+                # The equivalent_specific_thermal_mass for UFH (once converted to
+                # the same units) needs to be added to this to get the total.
                 if self.__thermal_mass is None:
                     self.__thermal_mass = 0.0
                 self.__thermal_mass += emitter['equivalent_specific_thermal_mass'] * emitter['emitter_floor_area'] / units.kJ_per_kWh
-                if "frac_convective" not in emitter:
-                    sys.exit("Frac convective expected.")
                 
-                # TODO Calculate floor surface temperature Tf,
-                # and with the room air temperature, calculate the frac convective according
-                # the formula below.
-                #Ta = self.__zone.temp_internal_air()  # room_air_temp
-                #self.__frac_convective = ((8.92 * (Tf - Ta) ** 1.1 / (Tf - Ta)) - 5.5) / (8.92 * ( Tf - Ta ) ** 1.1 / ( Tf - Ta ))
-                
-            elif emitter['wet_emitter_type'] == WetEmitterType.FANCOIL:
-                # Considering the big differences in the calculation for c, n type emitters (like Radiators and UFH)
-                # and fancoils that use a implicit (manufacturer data driven) approach, the initial implementation
-                # of several types of emitters does not allow for the mix of fancoils with other systems. This is 
-                # currently enforced through the following flag:
+           
+        # 3. Process Fancoils Last
+        for emitter in self.__emitters:
+            if emitter['wet_emitter_type'] == WetEmitterType.FANCOIL:
+                number_of_elements += 1
                 self.__flag_fancoil = True
                 
                 if "fancoil_test_data" not in emitter:
-                    sys.exit('Fancoil emitter type requires manufacturer data')
-                    
+                    sys.exit('Fancoil emitter type requires manufacturer data.')
+                
                 if "n_units" not in emitter:
                     emitter['n_units'] = 1
-
+                
                 # Attribute to hold fan coil manufacturer data.
                 emitter['temperature_data'], \
                 emitter['fan_power_data'] = self.format_fancoil_manufacturer_data(emitter['fancoil_test_data'])
                 
                 # Only one specification in initial implementation
                 self.__fancoil = emitter
-            else:
-                sys.exit('Invalid wet_emitter_type.')
-
+        
+            # Ensure frac_convective is provided
+            if "frac_convective" not in emitter:
+                sys.exit("frac_convective expected for emitters.")
+            # TODO Calculate convective fraction for UFH from floor surface temperature Tf,
+            # and the room air temperature, according the formula below.
+            # Ta = self.__zone.temp_internal_air()  # room_air_temp
+            # self.__frac_convective = ((8.92 * (Tf - Ta) ** 1.1 / (Tf - Ta)) - 5.5) / (8.92 * ( Tf - Ta ) ** 1.1 / ( Tf - Ta ))
+            # Need to come up with a method to calculate floor surface temperature.
+        
         # Final initialisation checks:
         
-        # For area associated to UFH:
+        # Ensure total UFH area does not exceed zone area
         if total_emitter_floor_area > floor_area:
-            sys.exit("Total UFH area bigger than Zone area.")
+            sys.exit("Total UFH area (" + str(total_emitter_floor_area) + ") is bigger than Zone area (" + str(floor_area) + ")")
         
-        # For fancoils as unique emitters:
+        # Considering the big differences in the calculation for c, n type emitters (like Radiators and UFH)
+        # and fancoils that use a implicit (manufacturer data driven) approach, the initial implementation
+        # of several types of emitters does not allow for the mix of fancoils with other systems. This is 
+        # currently enforced through using flag_fancoil.
+        # Ensure only one fancoil is defined and it is the sole emitter type
         if self.__flag_fancoil and number_of_elements > 1:
-            sys.exit("Only one fancoil specification can be defined and it must be the sole emitter type for the zone.")
-        
+            sys.exit("Only one fancoil specification can be defined, and it must be the sole emitter type for the zone.")
+
     def temp_setpnt(self):
         return self.__heat_source.temp_setpnt()
 
