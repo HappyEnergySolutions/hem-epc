@@ -1657,7 +1657,20 @@ class TestHeatPump(unittest.TestCase):
                                                                             hybrid_boiler_service),
                     [10.191526455038767, 10.358981076999134][t_idx])
 
-                
+        # Test that backup heater takes over when HP source temp lower than operating limit
+        project.temp_internal_air.return_value = -7
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(
+                    self.heat_pump_exhaust._HeatPump__energy_output_max(
+                        temp_output,
+                        temp_return_feed,
+                        None,
+                        ),
+                    [3.0, 3.0][t_idx],
+                    )
+
     def test_cop_deg_coeff_op_cond(self):
         '''Check CoP and degradation coefficient at operating conditions'''
         # Check with type service type SPACE
