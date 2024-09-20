@@ -1963,13 +1963,14 @@ class HeatPump:
                 hybrid_boiler_service,
                 )
         else:
-            if self.__outside_operating_limits(temp_return_feed):
+            outside_operating_limits = self.__outside_operating_limits(temp_return_feed)
+            if outside_operating_limits:
                 power_max_HP = 0.0
             else:
                 power_max_HP = self.__thermal_capacity_op_cond(temp_output, temp_source)
 
             if self.__backup_ctrl == BackupCtrlType.NONE \
-            or not self.__backup_heater_delay_time_elapsed():
+            or not self.__backup_heater_delay_time_elapsed() and not outside_operating_limits:
                 energy_max = power_max_HP * time_available
             elif self.__backup_ctrl == BackupCtrlType.TOPUP:
                 energy_max_backup = self.__backup_energy_output_max(
