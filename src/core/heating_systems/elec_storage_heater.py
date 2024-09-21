@@ -131,26 +131,26 @@ class ElecStorageHeater:
         self.__soc_min_array = np.array([pair[0] for pair in self.__ESH_min_output])
         self.__power_min_array = np.array([pair[1] for pair in self.__ESH_min_output])
 
-        # Validate that both SOC arrays are in strictly decreasing order
-        if not np.all(self.__soc_max_array[:-1] >= self.__soc_max_array[1:]):
-            raise ValueError("ESH_max_output SOC values must be in decreasing order (from 1.0 to 0.0).")
-        if not np.all(self.__soc_min_array[:-1] >= self.__soc_min_array[1:]):
-            raise ValueError("ESH_min_output SOC values must be in decreasing order (from 1.0 to 0.0).")
-
-        # Validate that both SOC arrays start at 1.0 and end at 0.0
-        if not np.isclose(self.__soc_max_array[0], 1.0):
-            raise ValueError("The first SOC value in ESH_max_output must be 1.0 (fully charged).")
-        if not np.isclose(self.__soc_max_array[-1], 0.0):
-            raise ValueError("The last SOC value in ESH_max_output must be 0.0 (fully discharged).")
-
-        if not np.isclose(self.__soc_min_array[0], 1.0):
-            raise ValueError("The first SOC value in ESH_min_output must be 1.0 (fully charged).")
-        if not np.isclose(self.__soc_min_array[-1], 0.0):
-            raise ValueError("The last SOC value in ESH_min_output must be 0.0 (fully discharged).")
+        # Validate that both SOC arrays are in strictly increasing order
+        if not np.all(self.__soc_max_array[:-1] <= self.__soc_max_array[1:]):
+            raise ValueError("ESH_max_output SOC values must be in increasing order (from 0.0 to 1.0).")
+        if not np.all(self.__soc_min_array[:-1] <= self.__soc_min_array[1:]):
+            raise ValueError("ESH_min_output SOC values must be in increasing order (from 0.0 to 1.0).")
+        
+        # Validate that both SOC arrays start at 0.0 and end at 1.0
+        if not np.isclose(self.__soc_max_array[0], 0.0):
+            raise ValueError("The first SOC value in ESH_max_output must be 0.0 (fully discharged).")
+        if not np.isclose(self.__soc_max_array[-1], 1.0):
+            raise ValueError("The last SOC value in ESH_max_output must be 1.0 (fully charged).")
+        
+        if not np.isclose(self.__soc_min_array[0], 0.0):
+            raise ValueError("The first SOC value in ESH_min_output must be 0.0 (fully discharged).")
+        if not np.isclose(self.__soc_min_array[-1], 1.0):
+            raise ValueError("The last SOC value in ESH_min_output must be 1.0 (fully charged).")
 
         # Validate that for any SOC, power_max >= power_min
         # Sample a fine grid of SOCs and ensure power_max >= power_min
-        fine_soc = np.linspace(0.0, 1.0, 1000)
+        fine_soc = np.linspace(0.0, 1.0, 100)
         power_max_fine = interp1d(
             self.__soc_max_array,
             self.__power_max_array,
@@ -163,15 +163,13 @@ class ElecStorageHeater:
             self.__soc_min_array,
             self.__power_min_array,
             kind='linear',
-            fill_value="extrapolate",
-            bounds_error=False,
-            assume_sorted=True
+            fill_value=(0, 0),  # Ensures SOC outside bounds returns 0 power
+            bounds_error=False,  # No errors for SOC values outside the bounds
+            assume_sorted=True   # Assume the SOC array is sorted
         )(fine_soc)
 
         if not np.all(power_max_fine >= power_min_fine):
             raise ValueError("At all SOC levels, ESH_max_output must be >= ESH_min_output.")
-        
-        self.__heat_retention_ratio = self.__heat_retention_output()
 
         # Create interpolation functions for Power(SOC)
         self.__power_max_func = interp1d(
@@ -191,6 +189,8 @@ class ElecStorageHeater:
             bounds_error=False,
             assume_sorted=True
         )
+        
+        self.__heat_retention_ratio = self.__heat_retention_output()
 
     def temp_setpnt(self):
         return self.__control.setpnt()
@@ -222,109 +222,137 @@ class ElecStorageHeater:
         :return: Final SOC after 16 hours.
         """
         # Set initial state of charge to 1.0 (fully charged)
-        state_of_charge = 1.0
-        capacity = self.__storage_capacity
-    
+        initial_soc = 1.0
+        initial_energy_delivered = 0.0  # No energy delivered initially
+        
         # Total time for the simulation (16 hours)
         total_time = 16.0
-        time_remaining = total_time
-    
+        
         # Select the SOC and power arrays for OutputMode.MIN
         soc_array = self.__soc_min_array
-        power_array = self.__power_min_array
+        power_func = self.__power_min_func
     
-        energy_delivered = 0.0
-        time_used = 0.0
+        # Set up interpolation function for Power vs SOC
+        power_interp = interp1d(
+            soc_array,
+            power_func(soc_array),  # Ensure power_func(soc_array) is correct
+            kind='linear',
+            fill_value="extrapolate",  # We still use extrapolate, but let's check the bounds
+            bounds_error=False,
+            assume_sorted=True
+        )
     
-        # Loop through until time runs out or the SOC reaches 0
-        while time_remaining > 0 and state_of_charge > 0:
-            # Find the current SOC index
-            current_index = np.searchsorted(-soc_array, -state_of_charge, side='right') - 1
-            current_index = np.clip(current_index, 0, len(soc_array) - 2)
+        # Define the ODE for SOC and energy delivered (no charging, only discharging)
+        def soc_ode(t, y):
+            soc = y  # y[0] is SOC, y[1] is total energy delivered
+            
+            # Ensure SOC stays within bounds
+            soc = np.clip(soc, 0, 1)
+            
+            # Discharging: calculate power used based on SOC
+            discharge_rate = -power_interp(soc)
+            # Track the total energy delivered (discharged energy)
+            ddelivered_dt = -discharge_rate  # Energy delivered (positive value)
+            
+            # SOC rate of change (discharging), divided by storage capacity
+            dsoc_dt = -ddelivered_dt / self.__storage_capacity
     
-            current_power = power_array[current_index]
-            next_soc = soc_array[current_index + 1]
-            soc_diff = state_of_charge - next_soc
-            # Energy that can be delivered to reach the next SOC level
-            energy_to_next_soc = soc_diff * capacity  # in kWh
-            # Time required to deliver this energy at current_power
-            if current_power > 0:
-                time_to_next_soc = energy_to_next_soc / current_power  # in hours
-            else:
-                # If power is zero, cannot deliver any energy
-                break
-    
-            if time_remaining >= time_to_next_soc:
-                # Deliver energy_to_next_soc
-                energy_delivered += energy_to_next_soc
-                time_used += time_to_next_soc
-                time_remaining -= time_to_next_soc
-                state_of_charge = next_soc  # Move to the next SOC level
-            else:
-                # Deliver as much as possible within the remaining time
-                energy_delivered += current_power * time_remaining
-                time_used += time_remaining
-                state_of_charge -= (current_power * time_remaining) / capacity
-                state_of_charge = max(state_of_charge, 0)
-                time_remaining = 0  # No time left
-    
+            return [dsoc_dt]
+        
+        # Solve the ODE for SOC and cumulative energy delivered
+        sol = solve_ivp(soc_ode, [0, total_time], [initial_soc], method='RK45', rtol=1e-1, atol=1e-3)
+        
+        # Final state of charge after 16 hours
+        final_soc = sol.y[0][-1]
+        
+        # Clip the final SOC to ensure it's between 0 and 1
+        final_soc = np.clip(final_soc, 0.0, 1.0)
+        
         # Return the final state of charge after 16 hours
-        return state_of_charge
+        return final_soc
+
 
     def __energy_output(self, mode: OutputMode):
         """
-        Calculates the energy that can be delivered based on the mode ('min' or 'max').
-
+        Calculates the energy that can be delivered based on the mode ('min' or 'max'),
+        and also returns the energy charged during the same timestep.
+        
         :param mode: 'min' for minimum energy delivery, 'max' for maximum energy delivery.
-        :return: Tuple containing (energy_delivered in kWh, time_used in hours).
+        :return: Tuple containing (energy_delivered in kWh, time_used in hours, energy_charged in kWh).
         """
         if mode == OutputMode.MIN:
             soc_array = self.__soc_min_array
-            power_array = self.__power_min_array
+            power_func = self.__power_min_func
         elif mode == OutputMode.MAX:
             soc_array = self.__soc_max_array
-            power_array = self.__power_max_array
+            power_func = self.__power_max_func
         else:
             raise ValueError("Invalid mode. Choose Mode.MIN or Mode.MAX.")
+        
+        # Set up interpolation function for Power vs SOC
+        power_interp = interp1d(
+            soc_array,
+            power_func(soc_array),  # Ensure power_func(soc_array) is correct
+            kind='linear',
+            fill_value="extrapolate",  # We still use extrapolate, but let's check the bounds
+            bounds_error=False,
+            assume_sorted=True
+            )
 
-        energy_delivered = 0.0
-        time_used = 0.0
-        time_remaining = self.__simulation_time.timestep()  # Obtain timestep from simulation_time
+        # Charging: determine the maximum power available for charging
+        charge_rate_max = self.__electric_charge(self.__simulation_time.current_hour())
+    
+        # Define the ODE for SOC, total energy charged, and total energy delivered
+        def soc_ode(t, y):
+            soc, energy_charged, energy_delivered = y  # y[0] is SOC, y[1] is total energy charged, y[2] is total energy delivered
+            
+            # Ensure SOC stays within bounds
+            soc = np.clip(soc, 0, 1)
+    
+            # Discharging: calculate power used based on SOC
+            discharge_rate = -power_interp(soc)
+            # Track the total energy delivered (discharged energy)
+            ddelivered_dt = -discharge_rate # Energy delivered (positive value) is tracked separately
+
+            # Adjust the charge rate based on SOC
+            charge_rate = charge_rate_max if soc < 1.0 else 0.0  # Charge only if SOC < 1.0
+            # Track the total energy charged
+            dcharged_dt = charge_rate # Energy charged is accumulated over time
+    
+            # Net SOC rate of change (discharge + charge), divided by storage capacity
+            dsoc_dt = (-ddelivered_dt + dcharged_dt) / self.__storage_capacity
+
+            return [dsoc_dt, dcharged_dt, ddelivered_dt]
+    
+        # Set initial conditions
         current_soc = self.__state_of_charge
-        capacity = self.__storage_capacity
+        initial_energy_charged = 0.0  # No energy charged initially
+        initial_energy_delivered = 0.0  # No energy delivered initially
+        time_remaining = self.__simulation_time.timestep()  # in hours
+    
+        # Solve the ODE for SOC, cumulative energy charged, and cumulative energy delivered
+        sol = solve_ivp(soc_ode, [0, time_remaining], [current_soc, initial_energy_charged, initial_energy_delivered], method='RK45', rtol=10e-1, atol=50e-3)
+        
+        # Final state of charge after delivering energy and charging
+        final_soc = sol.y[0][-1]
+        
+        # Total energy charged during the timestep
+        total_energy_charged = sol.y[1][-1]
+    
+        # Total energy delivered during the timestep
+        total_energy_delivered = sol.y[2][-1]
+        
+        # Total time used in delivering energy
+        time_used = sol.t[-1]
 
-        while time_remaining > 0 and current_soc > 0:
-            # Find the current SOC index
-            current_index = np.searchsorted(-soc_array, -current_soc, side='right') - 1
-            current_index = np.clip(current_index, 0, len(soc_array) - 2)
-
-            current_power = power_array[current_index]
-            next_soc = soc_array[current_index + 1]
-            soc_diff = current_soc - next_soc
-            # Energy that can be delivered to reach the next SOC level
-            energy_to_next_soc = soc_diff * capacity  # in kWh
-            # Time required to deliver this energy at current_power
-            if current_power > 0:
-                time_to_next_soc = energy_to_next_soc / current_power  # in hours
-            else:
-                # If power is zero, cannot deliver any energy
-                break
-
-            if time_remaining >= time_to_next_soc:
-                # Deliver energy_to_next_soc
-                energy_delivered += energy_to_next_soc
-                time_used += time_to_next_soc
-                time_remaining -= time_to_next_soc
-                current_soc = next_soc  # Move to the next SOC level
-            else:
-                # Deliver as much as possible within the remaining time
-                energy_delivered += current_power * time_remaining
-                time_used += time_remaining
-                current_soc -= (current_power * time_remaining) / capacity
-                current_soc = max(current_soc, 0)
-                time_remaining = 0  # No time left
-
-        return energy_delivered, time_used
+        # Clip the final SOC to ensure it's between 0 and 1
+        final_soc = np.clip(final_soc, 0.0, 1.0)
+        
+        # Update the current state of charge for the next iteration
+        self.__state_of_charge = final_soc
+        
+        # Return the total energy delivered, time used, and total energy charged
+        return total_energy_delivered, time_used, total_energy_charged
 
     def energy_output_min(self):
         """
@@ -436,67 +464,66 @@ class ElecStorageHeater:
       
     def demand_energy(self, energy_demand: float) -> float:
         """
-        Determines the amount of energy to release based on energy demand and optionally charge
-        the ESH (Electric Storage Heater). Handles charging based on a ratio during discharging,
-        where the ratio defines the proportion of the maximum charging rate allowed during discharging.
-
+        Determines the amount of energy to release based on energy demand, while also handling the
+        energy charging and logging fan energy.
+        
         :param energy_demand: Energy demand in kWh.
-        :return: Tuple containing (net_energy_delivered in kWh, energy_charged in kWh).
+        :return: Total net energy delivered (including instant heating and fan energy).
         """
         timestep = self.__simulation_time.timestep()
         energy_demand = energy_demand / self.__n_units
         energy_instant: float = 0.0
+    
+        # Initialize time_used_max and energy_charged_max to default values
+        time_used_max: float = 0.0
+        energy_charged_max: float = 0.0
+        energy_delivered_max: float = 0.0
+    
         # Calculate minimum energy that can be delivered
-        q_released_min, __ = self.__energy_output(OutputMode.MIN)
-
+        q_released_min, __, energy_charged_min = self.__energy_output(OutputMode.MIN)
+    
         if q_released_min > energy_demand:
             # Deliver at least the minimum energy
             energy_delivered = q_released_min
-            time_used = 0
             self.__demand_met = q_released_min
             self.__demand_unmet = 0
+            energy_charged = energy_charged_min
         else:
-            # Calculate maximum energy that can be delivered only when needed
-            q_released_max, time_used_max = self.__energy_output_max()
-
+            # Calculate maximum energy that can be delivered
+            q_released_max, time_used_max, energy_charged_max = self.__energy_output(OutputMode.MAX)
+            energy_delivered_max = q_released_max
+            
             if q_released_max < energy_demand:
                 # Deliver as much as possible up to the maximum energy
                 energy_delivered = q_released_max
-                time_used = time_used_max
                 self.__demand_met = q_released_max
                 self.__demand_unmet = energy_demand - q_released_max
                 # For now, we assume demand not met from storage is topped-up by
                 # the direct top-up heater (if applicable). If still some unmet, 
-                # this is reported as unmet demand. 
-                energy_instant = min(self.__demand_unmet, self.__pwr_instant * timestep) #kWh
+                # this is reported as unmet demand.
+                energy_instant = min(self.__demand_unmet, self.__pwr_instant * timestep)  # kWh
+                energy_charged = energy_charged_max
             else:
                 # Deliver the demanded energy
                 energy_delivered = energy_demand
-                time_used = (energy_demand / q_released_max) * time_used_max if q_released_max > 0 else 0.0
                 self.__demand_met = energy_demand
                 self.__demand_unmet = 0
-
+                energy_charged = energy_charged_max
+    
         # Ensure energy_delivered does not exceed q_released_max
         energy_delivered = min(energy_delivered, q_released_max if 'q_released_max' in locals() else q_released_min)
-
-        # Update SOC (state of charge) based on energy_delivered
-        self.__state_of_charge -= energy_delivered / self.__storage_capacity
-        self.__state_of_charge = max(self.__state_of_charge, 0.0)
-
-        # If charging is allowed, calculate the energy that can be charged in the total available time
-        energy_charged = self.__electric_charge(self.__simulation_time.current_hour()) * self.__simulation_time.timestep()
-        
-        # the purpose of this calculation is to calculate fan energy required by the device
+    
+        # Calculate fan energy
         energy_for_fan: float = 0.0
         power_for_fan: float = 0.0
-        if self.__air_flow_type == AirFlowType.FAN_ASSISTED and time_used > 0:
-            power_for_fan: float = self.__fan_pwr
-            energy_for_fan = self.__convert_to_kwh(power=power_for_fan, time=time_used)
-
-        self.__energy_supply_conn.demand_energy(self.__n_units * (energy_charged + energy_for_fan + energy_instant) )
-
-        # Update state of charge again to account for charging
-        self.__state_of_charge += energy_charged / self.__storage_capacity
-        self.__state_of_charge = np.clip(self.__state_of_charge, 0.0, 1.0)  # Ensure SOC is within bounds
-
+        if self.__air_flow_type == AirFlowType.FAN_ASSISTED and energy_delivered_max > 0:
+            power_for_fan = self.__fan_pwr
+            energy_for_fan = self.__convert_to_kwh(power=power_for_fan, time=time_used_max)
+    
+        # Log the energy charged, fan energy, and total energy delivered
+        self.__energy_supply_conn.demand_energy(
+            self.__n_units * (energy_charged + energy_for_fan + energy_instant)
+        )
+    
+        # Return total net energy delivered (discharged + instant heat + fan energy)
         return self.__n_units * (energy_delivered + energy_instant)
