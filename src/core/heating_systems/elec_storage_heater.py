@@ -223,7 +223,6 @@ class ElecStorageHeater:
         """
         # Set initial state of charge to 1.0 (fully charged)
         initial_soc = 1.0
-        initial_energy_delivered = 0.0  # No energy delivered initially
         
         # Total time for the simulation (16 hours)
         total_time = 16.0
