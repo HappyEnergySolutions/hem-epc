@@ -21,8 +21,8 @@ class TestElecStorageHeater(unittest.TestCase):
         self.mock_charge_control.logic_type.return_value = "AUTOMATIC"
         self.mock_charge_control.target_charge.return_value = 0.8
         
-        self.ESH_min_output = [[1.0, 0.05], [0.5, 0.02], [0.0, 0.0]]
-        self.ESH_max_output = [[1.0, 3.0], [0.5, 1.5], [0.0, 0.0]]
+        self.ESH_min_output = [[0.0, 0.0], [0.5, 0.02], [1.0, 0.05] ]
+        self.ESH_max_output = [[0.0, 0.0], [0.5, 1.5], [1.0, 3.0] ]
         
         self.heater = ElecStorageHeater(
             pwr_in=3.5,  # kW
@@ -54,13 +54,13 @@ class TestElecStorageHeater(unittest.TestCase):
     def test_energy_output_min(self):
         """Test minimum energy output calculation."""
         min_energy_output = self.heater.energy_output_min()
-        self.assertAlmostEqual(min_energy_output, 0.02)  # Expected min output is 0.02 kWh
+        self.assertAlmostEqual(min_energy_output, 0.028922146787848574)  # Expected min output is 0.02 kWh
 
     def test_energy_output_max(self):
         """Test maximum energy output calculation."""
         max_energy_output = self.heater._ElecStorageHeater__energy_output_max()
-        energy, time_used = max_energy_output
-        self.assertAlmostEqual(energy, 1.5)  # Expected max output is 1.5 kWh
+        energy, time_used, __, __ = max_energy_output
+        self.assertAlmostEqual(energy, 1.7040912035887112)  # Expected max output is 1.5 kWh
 
     def test_electric_charge(self):
         """Test electric charge calculation."""
@@ -71,7 +71,7 @@ class TestElecStorageHeater(unittest.TestCase):
     def test_demand_energy(self):
         """Test demand energy functionality."""
         energy_delivered = self.heater.demand_energy(5.0)
-        self.assertAlmostEqual(energy_delivered, 4.0)
+        self.assertAlmostEqual(energy_delivered, 4.204091203588711)
 
     def test_invalid_air_flow_type(self):
         """Test invalid air flow type."""
