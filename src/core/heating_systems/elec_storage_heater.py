@@ -271,7 +271,6 @@ class ElecStorageHeater:
         # Return the final state of charge after 16 hours
         return final_soc
 
-
     def __energy_output(self, mode: OutputMode):
         """
         Calculates the energy that can be delivered based on the mode ('min' or 'max'),
@@ -294,11 +293,11 @@ class ElecStorageHeater:
             soc_array,
             power_func(soc_array),  # Ensure power_func(soc_array) is correct
             kind='linear',
-            fill_value="extrapolate",  # We still use extrapolate, but let's check the bounds
+            fill_value="extrapolate",
             bounds_error=False,
             assume_sorted=True
             )
-
+    
         # Charging: determine the maximum power available for charging
         charge_rate_max = self.__electric_charge(self.__simulation_time.current_hour())
     
@@ -312,17 +311,31 @@ class ElecStorageHeater:
             # Discharging: calculate power used based on SOC
             discharge_rate = -power_interp(soc)
             # Track the total energy delivered (discharged energy)
-            ddelivered_dt = -discharge_rate # Energy delivered (positive value) is tracked separately
-
+            ddelivered_dt = -discharge_rate  # Energy delivered (positive value) is tracked separately
+    
             # Adjust the charge rate based on SOC
-            charge_rate = charge_rate_max if soc < 1.0 else 0.0  # Charge only if SOC < 1.0
+            precision_soc_to_avoid_oscilations = 2e-2
+            if soc < 1.0-precision_soc_to_avoid_oscilations:
+                charge_rate = charge_rate_max  # Charge normally if SOC < 1.0
+            else:
+                # If SOC = 1.0 and discharging is happening, allow charging to equal discharge rate
+                charge_rate = -discharge_rate if charge_rate_max > 0 else 0.0
             # Track the total energy charged
-            dcharged_dt = charge_rate # Energy charged is accumulated over time
+            dcharged_dt = charge_rate  # Energy charged is accumulated over time
     
             # Net SOC rate of change (discharge + charge), divided by storage capacity
             dsoc_dt = (-ddelivered_dt + dcharged_dt) / self.__storage_capacity
-
+    
             return [dsoc_dt, dcharged_dt, ddelivered_dt]
+    
+        # Event function to stop the solver when SOC reaches 0
+        def soc_zero_event(t, y):
+            soc = y[0]
+            return soc  # This will trigger when soc reaches 0
+    
+        # Set the event to terminate the integration when SOC reaches 0
+        soc_zero_event.terminal = True
+        soc_zero_event.direction = -1  # Detects when SOC is decreasing and crosses zero
     
         # Set initial conditions
         current_soc = self.__state_of_charge
@@ -331,7 +344,15 @@ class ElecStorageHeater:
         time_remaining = self.__simulation_time.timestep()  # in hours
     
         # Solve the ODE for SOC, cumulative energy charged, and cumulative energy delivered
-        sol = solve_ivp(soc_ode, [0, time_remaining], [current_soc, initial_energy_charged, initial_energy_delivered], method='RK45', rtol=10e-1, atol=50e-3)
+        sol = solve_ivp(
+            soc_ode, 
+            [0, time_remaining], 
+            [current_soc, initial_energy_charged, initial_energy_delivered], 
+            method='RK45', 
+            rtol=10e-1, 
+            atol=50e-3, 
+            events=soc_zero_event  # Add the event function
+        )
         
         # Final state of charge after delivering energy and charging
         final_soc = sol.y[0][-1]
@@ -341,9 +362,9 @@ class ElecStorageHeater:
     
         # Total energy delivered during the timestep
         total_energy_delivered = sol.y[2][-1]
-        
+    
         # Total time used in delivering energy
-        time_used = sol.t[-1]
+        time_used = sol.t_events[0][0] if sol.t_events[0].size > 0 else sol.t[-1]  # Use event time if it was triggered
 
         # Clip the final SOC to ensure it's between 0 and 1
         final_soc = np.clip(final_soc, 0.0, 1.0)
@@ -501,7 +522,12 @@ class ElecStorageHeater:
                 # For now, we assume demand not met from storage is topped-up by
                 # the direct top-up heater (if applicable). If still some unmet, 
                 # this is reported as unmet demand.
-                energy_instant = min(self.__demand_unmet, self.__pwr_instant * timestep)  # kWh
+                if self.__pwr_instant:
+                    energy_instant = min(self.__demand_unmet, self.__pwr_instant * timestep)  # kWh
+                    time_instant = energy_instant / self.__pwr_instant
+                    time_used_max += time_instant
+                    time_used_max = min(time_used_max, timestep)
+                    
                 energy_charged = energy_charged_max
             else:
                 # Deliver the demanded energy
@@ -516,13 +542,13 @@ class ElecStorageHeater:
         # Calculate fan energy
         energy_for_fan: float = 0.0
         power_for_fan: float = 0.0
-        if self.__air_flow_type == AirFlowType.FAN_ASSISTED and energy_delivered_max > 0:
+        if self.__air_flow_type == AirFlowType.FAN_ASSISTED and time_used_max > 0:
             power_for_fan = self.__fan_pwr
             energy_for_fan = self.__convert_to_kwh(power=power_for_fan, time=time_used_max)
     
         # Log the energy charged, fan energy, and total energy delivered
         self.__energy_supply_conn.demand_energy(
-            self.__n_units * (energy_charged + energy_for_fan + energy_instant)
+            self.__n_units * (energy_charged + energy_instant + energy_for_fan)
         )
     
         # Return total net energy delivered (discharged + instant heat + fan energy)
