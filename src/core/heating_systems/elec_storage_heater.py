@@ -314,16 +314,18 @@ class ElecStorageHeater:
             soc, energy_charged, energy_delivered = y  # y[0] is SOC, y[1] is total energy charged, y[2] is total energy delivered
             
             # Ensure SOC stays within bounds
-            soc = np.clip(soc, 0, 1)
-    
+            soc = np.clip(soc, 0, 1.0)
+            
+            # Control max_step when SOC is close to 1
+            #max_step = 0.001 if soc > 0.9 else 0.01
+            
             # Discharging: calculate power used based on SOC
             discharge_rate = -power_interp(soc)
             # Track the total energy delivered (discharged energy)
             ddelivered_dt = -discharge_rate  # Energy delivered (positive value) is tracked separately
     
             # Adjust the charge rate based on SOC
-            precision_soc_to_avoid_oscilations = 0 #2e-2
-            if soc < 1.0-precision_soc_to_avoid_oscilations:
+            if soc < 1.0:
                 charge_rate = charge_rate_max  # Charge normally if SOC < 1.0
             else:
                 # If SOC = 1.0 and discharging is happening, allow charging to equal discharge rate
@@ -357,10 +359,12 @@ class ElecStorageHeater:
             [0, time_remaining], 
             [current_soc, initial_energy_charged, initial_energy_delivered], 
             method='RK45', 
-            rtol=10e-1, 
-            atol=50e-3, 
+            rtol=1e-4, 
+            atol=1e-6, 
             events=soc_zero_event  # Add the event function
         )
+        
+        final_soc = sol.y[0][-1]
         
         # Total energy charged during the timestep
         total_energy_charged = sol.y[1][-1]
@@ -372,7 +376,7 @@ class ElecStorageHeater:
         time_used = sol.t_events[0][0] if sol.t_events[0].size > 0 else sol.t[-1]  # Use event time if it was triggered
 
         # Return the total energy delivered, time used, and total energy charged
-        return total_energy_delivered, time_used, total_energy_charged
+        return total_energy_delivered, time_used, total_energy_charged, final_soc
 
     def energy_output_min(self):
         """
@@ -499,7 +503,7 @@ class ElecStorageHeater:
         energy_charged_max: float = 0.0
     
         # Calculate minimum energy that can be delivered
-        q_released_min, __, energy_charged = self.__energy_output(OutputMode.MIN)
+        q_released_min, __, energy_charged, final_soc = self.__energy_output(OutputMode.MIN)
     
         if q_released_min > energy_demand:
             # Deliver at least the minimum energy
@@ -508,7 +512,7 @@ class ElecStorageHeater:
             self.__demand_unmet = 0
         else:
             # Calculate maximum energy that can be delivered
-            q_released_max, time_used_max, energy_charged = self.__energy_output(OutputMode.MAX)
+            q_released_max, time_used_max, energy_charged, final_soc = self.__energy_output(OutputMode.MAX)
             
             if q_released_max < energy_demand:
                 # Deliver as much as possible up to the maximum energy
@@ -535,7 +539,7 @@ class ElecStorageHeater:
         energy_delivered = min(energy_delivered, q_released_max if 'q_released_max' in locals() else q_released_min)
 
         new_state_of_charge = self.__state_of_charge + (energy_charged - energy_delivered) / self.__storage_capacity
-        np.clip(new_state_of_charge, 0.0, 1.0)
+        new_state_of_charge = np.clip(new_state_of_charge, 0.0, 1.0)
         self.__state_of_charge = new_state_of_charge
     
         # Calculate fan energy
@@ -556,7 +560,7 @@ class ElecStorageHeater:
             dr_list = [self.__simulation_time.index(), self.__n_units, energy_demand, 
                        energy_delivered, energy_instant,
                        energy_charged, energy_for_fan,
-                       self.__state_of_charge, time_used_max ]
+                       self.__state_of_charge, final_soc, time_used_max ]
         
             self.__esh_detailed_results[self.__simulation_time.index()] = dr_list
 

@@ -444,8 +444,8 @@ def write_esh_detailed_output_file(results_folder,esh_detailed_output,\
             headings = ['timestep','n_units','demand_energy',
                         'energy_delivered','energy_instant',
                         'energy_charged','energy_for_fan',
-                        'state_of_charge','time_used_max']
-            units_row = ['[count]','[count]','[kWh]','[kWh]','[kWh]','[kWh]','[kWh]','[ratio]','[hours]']
+                        'state_of_charge','final_soc_ivp','time_used_max']
+            units_row = ['[count]','[count]','[kWh]','[kWh]','[kWh]','[kWh]','[kWh]','[ratio]','[ratio]','[hours]']
             writer.writerow(headings)
             writer.writerow(units_row)
             for timestep, esh_results in esh_output.items():
