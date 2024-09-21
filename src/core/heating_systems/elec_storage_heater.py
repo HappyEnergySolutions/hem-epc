@@ -313,7 +313,7 @@ class ElecStorageHeater:
             ddelivered_dt = -discharge_rate  # Energy delivered (positive value) is tracked separately
     
             # Adjust the charge rate based on SOC
-            precision_soc_to_avoid_oscilations = 2e-2
+            precision_soc_to_avoid_oscilations = 0 #2e-2
             if soc < 1.0-precision_soc_to_avoid_oscilations:
                 charge_rate = charge_rate_max  # Charge normally if SOC < 1.0
             else:
@@ -353,9 +353,6 @@ class ElecStorageHeater:
             events=soc_zero_event  # Add the event function
         )
         
-        # Final state of charge after delivering energy and charging
-        final_soc = sol.y[0][-1]
-        
         # Total energy charged during the timestep
         total_energy_charged = sol.y[1][-1]
     
@@ -365,12 +362,6 @@ class ElecStorageHeater:
         # Total time used in delivering energy
         time_used = sol.t_events[0][0] if sol.t_events[0].size > 0 else sol.t[-1]  # Use event time if it was triggered
 
-        # Clip the final SOC to ensure it's between 0 and 1
-        final_soc = np.clip(final_soc, 0.0, 1.0)
-        
-        # Update the current state of charge for the next iteration
-        self.__state_of_charge = final_soc
-        
         # Return the total energy delivered, time used, and total energy charged
         return total_energy_delivered, time_used, total_energy_charged
 
@@ -497,27 +488,25 @@ class ElecStorageHeater:
         # Initialize time_used_max and energy_charged_max to default values
         time_used_max: float = 0.0
         energy_charged_max: float = 0.0
-        energy_delivered_max: float = 0.0
     
         # Calculate minimum energy that can be delivered
-        q_released_min, __, energy_charged_min = self.__energy_output(OutputMode.MIN)
+        q_released_min, __, energy_charged = self.__energy_output(OutputMode.MIN)
     
         if q_released_min > energy_demand:
             # Deliver at least the minimum energy
             energy_delivered = q_released_min
             self.__demand_met = q_released_min
             self.__demand_unmet = 0
-            energy_charged = energy_charged_min
         else:
             # Calculate maximum energy that can be delivered
-            q_released_max, time_used_max, energy_charged_max = self.__energy_output(OutputMode.MAX)
-            energy_delivered_max = q_released_max
+            q_released_max, time_used_max, energy_charged = self.__energy_output(OutputMode.MAX)
             
             if q_released_max < energy_demand:
                 # Deliver as much as possible up to the maximum energy
                 energy_delivered = q_released_max
                 self.__demand_met = q_released_max
                 self.__demand_unmet = energy_demand - q_released_max
+
                 # For now, we assume demand not met from storage is topped-up by
                 # the direct top-up heater (if applicable). If still some unmet, 
                 # this is reported as unmet demand.
@@ -527,16 +516,18 @@ class ElecStorageHeater:
                     time_used_max += time_instant
                     time_used_max = min(time_used_max, timestep)
                     
-                energy_charged = energy_charged_max
             else:
                 # Deliver the demanded energy
                 energy_delivered = energy_demand
                 self.__demand_met = energy_demand
                 self.__demand_unmet = 0
-                energy_charged = energy_charged_max
     
         # Ensure energy_delivered does not exceed q_released_max
         energy_delivered = min(energy_delivered, q_released_max if 'q_released_max' in locals() else q_released_min)
+
+        new_state_of_charge = self.__state_of_charge + (energy_charged - energy_delivered) / self.__storage_capacity
+        np.clip(new_state_of_charge, 0.0, 1.0)
+        self.__state_of_charge = new_state_of_charge
     
         # Calculate fan energy
         energy_for_fan: float = 0.0
