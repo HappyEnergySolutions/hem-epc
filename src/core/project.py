@@ -1385,6 +1385,7 @@ class Project:
                     data['ESH_min_output'],
                     data['ESH_max_output'],
                     self.__external_conditions,
+                    self.__detailed_output_heating_cooling,
                 )
             elif space_heater_type == 'WetDistribution':
                 energy_supply_conn_name = data['HeatSource']['name'] + '_space_heating: ' + name
@@ -2543,6 +2544,7 @@ class Project:
         heat_source_wet_results_dict = {}
         heat_source_wet_results_annual_dict = {}
         emitters_output_dict = {}
+        esh_output_dict = {}
         vent_output_list = []
         hot_water_source_results_dict = {}
 
@@ -2770,6 +2772,11 @@ class Project:
                 if hasattr(heat_system, 'output_emitter_results') and callable(heat_system.output_emitter_results):
                     emitters_output_dict[heat_system_name] = heat_system.output_emitter_results()
 
+            # ESH detailed output results are stored with respect to heat_system_name
+            for heat_system_name, heat_system in self.__space_heat_systems.items():
+                if hasattr(heat_system, 'output_esh_results') and callable(heat_system.output_esh_results):
+                    esh_output_dict[heat_system_name] = heat_system.output_esh_results()
+
             # Detailed ventilation results collected from ventilation class function      
             if hasattr(self.__ventilation, 'output_vent_results') and callable(self.__ventilation.output_vent_results):
                 vent_output_list = self.__ventilation.output_vent_results()
@@ -2827,7 +2834,7 @@ class Project:
             heat_cop_dict, cool_cop_dict, dhw_cop_dict, \
             ductwork_gains_dict, heat_balance_all_dict, \
             heat_source_wet_results_dict, heat_source_wet_results_annual_dict, \
-            emitters_output_dict, vent_output_list, hot_water_source_results_dict
+            emitters_output_dict, esh_output_dict, vent_output_list, hot_water_source_results_dict
 
     def __heat_cool_cop(
             self,

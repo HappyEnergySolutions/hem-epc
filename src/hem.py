@@ -153,7 +153,7 @@ def run_project(
         heat_cop_dict, cool_cop_dict, dhw_cop_dict, \
         ductwork_gains, heat_balance_dict, heat_source_wet_results_dict, \
         heat_source_wet_results_annual_dict, \
-        emitters_output_dict, vent_output_list, hot_water_source_results_dict = project.run()
+        emitters_output_dict, esh_output_dict, vent_output_list, hot_water_source_results_dict = project.run()
 
     write_core_output_file(
         output_file_detailed,
@@ -255,6 +255,13 @@ def run_project(
         write_emitters_detailed_output_file(results_folder,\
                                             emitters_detailed_output,\
                                             emitters_output_dict)
+
+    #Create a file for esh detailed ouput and write
+    if detailed_output_heating_cooling:
+        esh_detailed_output = output_file_name_stub + 'results_esh_.csv'
+        write_esh_detailed_output_file(results_folder,\
+                                            esh_detailed_output,\
+                                            esh_output_dict)
 
 
     # Apply required postprocessing steps, if any
@@ -419,6 +426,30 @@ def write_emitters_detailed_output_file(results_folder,emitters_detailed_output,
             writer.writerow(units_row)
             for timestep, emitter_results in emitter_output.items():
                 writer.writerow((emitter_results))
+
+
+def write_esh_detailed_output_file(results_folder,esh_detailed_output,\
+                                            esh_output_dict):
+    ''' The function writes detailed esh output results in csv format.
+        Specific file is created for every heat_system'''
+    
+
+    for esh,esh_output in esh_output_dict.items() : 
+        #Create CSV file with specified emitter name  
+        original_file_name = esh_detailed_output.split(".csv")
+        specific_file_name = original_file_name[0]+'_'+ esh + '.csv'  
+
+        with open(specific_file_name, 'w', newline='') as f:
+            writer = CsvWriter(f)
+            headings = ['timestep','n_units','demand_energy',
+                        'energy_delivered','energy_instant',
+                        'energy_charged','energy_for_fan',
+                        'state_of_charge','time_used_max']
+            units_row = ['[count]','[count]','[kWh]','[kWh]','[kWh]','[kWh]','[kWh]','[ratio]','[hours]']
+            writer.writerow(headings)
+            writer.writerow(units_row)
+            for timestep, esh_results in esh_output.items():
+                writer.writerow((esh_results))
 
 def write_ventilation_detailed_output(vent_output_file, vent_output_list):
     '''The function writed detailed ventilation output in csv format'''

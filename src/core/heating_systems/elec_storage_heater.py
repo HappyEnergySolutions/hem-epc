@@ -61,6 +61,7 @@ class ElecStorageHeater:
         ESH_min_output : float,
         ESH_max_output : float,
         ext_cond,
+        output_detailed_results=False,
     ):
         """Construct an ElecStorageHeater object
 
@@ -85,6 +86,7 @@ class ElecStorageHeater:
         ESH_max_output       -- Data from test showing the output from the storage heater when it is actively 
                                 outputting heat, e.g. damper open / fan running (with units kW)
         extcond              -- reference to ExternalConditions object
+        output_detailed_results -- flag to create detailed emitter output results
         """
 
         self.__pwr_in: float = pwr_in
@@ -101,6 +103,7 @@ class ElecStorageHeater:
         self.__fan_pwr = fan_pwr
 
         self.__external_conditions = ext_cond
+        self.__output_detailed_results = output_detailed_results
         self.temp_air: float = self.__zone.temp_internal_air()  # °C Room temperature
         # Power for driving fan
         # TODO: Modify fan energy calculation to SFP
@@ -191,6 +194,12 @@ class ElecStorageHeater:
         )
         
         self.__heat_retention_ratio = self.__heat_retention_output()
+        
+        # Create instance variable for emitter detailed output 
+        if self.__output_detailed_results:
+            self.__esh_detailed_results = {}
+        else:
+            self.__esh_detailed_results  = None
 
     def temp_setpnt(self):
         return self.__control.setpnt()
@@ -540,6 +549,21 @@ class ElecStorageHeater:
         self.__energy_supply_conn.demand_energy(
             self.__n_units * (energy_charged + energy_instant + energy_for_fan)
         )
-    
+
+        #If detailed results flag is set populate dict with values 
+        if self.__output_detailed_results:
+
+            dr_list = [self.__simulation_time.index(), self.__n_units, energy_demand, 
+                       energy_delivered, energy_instant,
+                       energy_charged, energy_for_fan,
+                       self.__state_of_charge, time_used_max ]
+        
+            self.__esh_detailed_results[self.__simulation_time.index()] = dr_list
+
         # Return total net energy delivered (discharged + instant heat + fan energy)
         return self.__n_units * (energy_delivered + energy_instant)
+
+    def output_esh_results(self):
+        ''' Return the data dictionary containing detailed emitter results'''
+        return self.__esh_detailed_results 
+
