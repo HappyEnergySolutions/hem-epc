@@ -470,7 +470,15 @@ class SetpointTimeControl:
 class SmartApplianceControl:
     """ An object for managing loadshifting appliances"""
 
-    def __init__(self, power_timeseries, weight_timeseries,timeseries_step,simulation_time, non_appliance_demand_24hr,battery_24hr, energysupplies, appliances):
+    def __init__(self,
+                 power_timeseries,
+                 weight_timeseries,
+                 timeseries_step,
+                 simulation_time,
+                 non_appliance_demand_24hr,
+                 battery_24hr,
+                 energysupplies,
+                 appliances):
         """ Construct a SmartApplianceControl object
 
         Arguments:
@@ -488,23 +496,28 @@ class SmartApplianceControl:
         energysupplies            - dictionary of energysupply objects in the simulation
         appliances                - dictionary of appliancegains data, used to obtain names of appliances
         """
+        
+        self.__appliances = appliances
         self.__energy_supplies = {key:data for (key, data) in energysupplies.items() if key in power_timeseries} 
         self.__batteries = {}
         for name, supply in self.__energy_supplies.items():
             if supply.has_battery():
+                #keep track of battery charge if an energysupply has a battery
                 self.__batteries[name] = {
                     "battery_state_of_charge":battery_24hr["battery_state_of_charge"][name]
                 }
         
-        
-        self.__powerts = power_timeseries
-        self.__weightts = weight_timeseries
+        #timeseries objects
+        self.__ts_power = power_timeseries
+        self.__ts_weight = weight_timeseries
         self.__ts_step = timeseries_step
         self.__simtime = simulation_time
+        #timeseries may have time resolution different to that of the HEM calculation
         self.__ts_step_ratio = simulation_time.timestep() / timeseries_step
+        
+        #buffer objects
         self.__non_appliance_demand_24hr = non_appliance_demand_24hr
         self.__buffer_length = len(list(non_appliance_demand_24hr.values())[0])
-        self.__appliances = appliances
         
     def ts_step(self,t_idx):
         #converts index of simulation time to index of demand or weight timeseries
@@ -512,7 +525,7 @@ class SmartApplianceControl:
     
     def get_ts_demand(self, energysupply, t_idx):
         #returns average energy demand from powerts over the current simulation timestep
-        return self.__powerts[energysupply][self.ts_step(t_idx)] / units.W_per_kW *self.__simtime.timestep()
+        return self.__ts_power[energysupply][self.ts_step(t_idx)] / units.W_per_kW *self.__simtime.timestep()
     
     def get_demand(self,t_idx,energysupply):
         #returns the sum of the anticipated appliance demand,
@@ -576,5 +589,5 @@ class SmartApplianceControl:
                 self.__batteries[name]["battery_state_of_charge"][idx_24hr] = charge * chargeeff
         
     def get_weight(self,t_idx, energysupply):
-        return self.__weightts[energysupply][self.ts_step(t_idx)]
+        return self.__ts_weight[energysupply][self.ts_step(t_idx)]
 
