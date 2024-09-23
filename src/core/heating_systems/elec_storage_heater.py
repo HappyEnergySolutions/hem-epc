@@ -331,7 +331,7 @@ class ElecStorageHeater:
             if soc < soc_max:
                 dcharged_dt = charge_rate
             else:
-                dcharged_dt = ddelivered_dt if target_charge > 0 else 0.0
+                dcharged_dt = min(ddelivered_dt, self.__pwr_in) if target_charge > 0 else 0.0
     
             # Net SOC rate of change (discharge + charge), divided by storage capacity
             dsoc_dt = (-ddelivered_dt + dcharged_dt) / self.__storage_capacity
@@ -373,7 +373,7 @@ class ElecStorageHeater:
     
         # Total time used in delivering energy
         time_used = sol.t_events[0][0] if sol.t_events[0].size > 0 else sol.t[-1]  # Use event time if it was triggered
-        #input("hi")
+
         # Return the total energy delivered, time used, and total energy charged
         return total_energy_delivered, time_used, total_energy_charged, final_soc
 
@@ -513,6 +513,8 @@ class ElecStorageHeater:
             else:
                 # Deliver the demanded energy
                 energy_delivered = energy_demand
+                if q_released_max > 0:
+                    time_used_max *= energy_demand / q_released_max
                 self.__demand_met = energy_demand
                 self.__demand_unmet = 0
     
@@ -526,7 +528,7 @@ class ElecStorageHeater:
         # Calculate fan energy
         energy_for_fan: float = 0.0
         power_for_fan: float = 0.0
-        if self.__air_flow_type == AirFlowType.FAN_ASSISTED and time_used_max > 0:
+        if self.__air_flow_type == AirFlowType.FAN_ASSISTED and 'q_released_max' in locals():
             power_for_fan = self.__fan_pwr
             energy_for_fan = self.__convert_to_kwh(power=power_for_fan, time=time_used_max)
     
