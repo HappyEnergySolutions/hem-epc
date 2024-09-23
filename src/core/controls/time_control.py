@@ -221,6 +221,8 @@ class ChargeControl:
         
         if future_hdh is None or past_hdh is None:
             self.__energy_to_store = None
+        elif past_hdh == 0:
+            self.__energy_to_store = 0 # Can't calculate tomorrow's demand if no past_hdh, so assume zero to store
         else:
             self.__energy_to_store = future_hdh / past_hdh * sum(self.__demand)
         
