@@ -307,35 +307,34 @@ class ElecStorageHeater:
             )
     
         # Charging: determine the maximum power available for charging
-        charge_rate_max = self.__electric_charge(self.__simulation_time.current_hour())
-    
+        target_charge = self.__target_electric_charge(self.__simulation_time.current_hour())
+        if target_charge > 0:
+            charge_rate = self.__pwr_in
+            soc_max = target_charge
+        else:
+            charge_rate = 0
+            soc_max = 1.0
+            
         # Define the ODE for SOC, total energy charged, and total energy delivered
         def soc_ode(t, y):
             soc, energy_charged, energy_delivered = y  # y[0] is SOC, y[1] is total energy charged, y[2] is total energy delivered
             
             # Ensure SOC stays within bounds
-            soc = np.clip(soc, 0, 1.0)
-            
-            # Control max_step when SOC is close to 1
-            #max_step = 0.001 if soc > 0.9 else 0.01
+            soc = np.clip(soc, 0, soc_max)
             
             # Discharging: calculate power used based on SOC
             discharge_rate = -power_interp(soc)
             # Track the total energy delivered (discharged energy)
             ddelivered_dt = -discharge_rate  # Energy delivered (positive value) is tracked separately
-    
-            # Adjust the charge rate based on SOC
-            if soc < 1.0:
-                charge_rate = charge_rate_max  # Charge normally if SOC < 1.0
-            else:
-                # If SOC = 1.0 and discharging is happening, allow charging to equal discharge rate
-                charge_rate = -discharge_rate if charge_rate_max > 0 else 0.0
+            
             # Track the total energy charged
-            dcharged_dt = charge_rate  # Energy charged is accumulated over time
+            if soc < soc_max:
+                dcharged_dt = charge_rate
+            else:
+                dcharged_dt = ddelivered_dt if target_charge > 0 else 0.0
     
             # Net SOC rate of change (discharge + charge), divided by storage capacity
             dsoc_dt = (-ddelivered_dt + dcharged_dt) / self.__storage_capacity
-    
             return [dsoc_dt, dcharged_dt, ddelivered_dt]
     
         # Event function to stop the solver when SOC reaches 0
@@ -368,13 +367,13 @@ class ElecStorageHeater:
         
         # Total energy charged during the timestep
         total_energy_charged = sol.y[1][-1]
-    
+        
         # Total energy delivered during the timestep
         total_energy_delivered = sol.y[2][-1]
     
         # Total time used in delivering energy
         time_used = sol.t_events[0][0] if sol.t_events[0].size > 0 else sol.t[-1]  # Use event time if it was triggered
-
+        #input("hi")
         # Return the total energy delivered, time used, and total energy charged
         return total_energy_delivered, time_used, total_energy_charged, final_soc
 
@@ -394,97 +393,79 @@ class ElecStorageHeater:
         """
         return self.__energy_output(OutputMode.MAX) # called internally, per unit
 
-    def __electric_charge(self, time: float) -> float:
+    def __target_electric_charge(self, time: float) -> float:
         """
-        Calculates power required for unit
+        Calculates target charge from potential to charge system
         Arguments
         time -- current time period that we are looking at
 
-        returns -- Power required in watts
+        returns -- target charge
         """
-        # Run this funciton only once per timestep
-        current_timestep = self.__simulation_time.index()
-        if current_timestep > self.__prev_timestep:
-            # Reset values for next timestep
-            self.__prev_timestep = deepcopy(current_timestep)
+        logic_type = LogicType.from_string(self.__charge_control.logic_type())
         
-            # Initialising variables
-            self.__pwr_required = 0.0
+        if logic_type == LogicType.MANUAL:
+            # Implements the "Manual" control logic for ESH
+            target_charge: float = self.__charge_control.target_charge()
             
-            logic_type = LogicType.from_string(self.__charge_control.logic_type())
+        elif logic_type == LogicType.AUTOMATIC:
+            # Implements the "Automatic" control logic for ESH
+            # Automatic charge control can be achieved using internal thermostat(s) to
+            # control the extent of charging of the heaters. 
+            # Availability of electricity to the heaters may be controlled by the electricity 
+            # supplier on the basis of daily weather predictions (see 24-hour tariff, 12.4.3); 
+            # this should be treated as automatic charge control.
+            # This is currently included by the schedule parameter in ToU object
             
-            if logic_type == LogicType.MANUAL:
-                # Implements the "Manual" control logic for ESH
-                target_charge: float = self.__charge_control.target_charge()
-                
-            elif logic_type == LogicType.AUTOMATIC:
-                # Implements the "Automatic" control logic for ESH
-                # Automatic charge control can be achieved using internal thermostat(s) to
-                # control the extent of charging of the heaters. 
-                # Availability of electricity to the heaters may be controlled by the electricity 
-                # supplier on the basis of daily weather predictions (see 24-hour tariff, 12.4.3); 
-                # this should be treated as automatic charge control.
-                # This is currently included by the schedule parameter in ToU object
-                
-                # TODO: Check and implement if external temperature sensors are also used for Automatic controls.
+            # TODO: Check and implement if external temperature sensors are also used for Automatic controls.
+        
+            target_charge: float = self.__charge_control.target_charge(self.temp_air)
             
-                target_charge: float = self.__charge_control.target_charge(self.temp_air)
-                
-            elif logic_type == LogicType.CELECT:
-                # Implements the "CELECT" control logic for ESH
-                # A CELECT-type controller has electronic sensors throughout the dwelling linked 
-                # to a central control device. It monitors the individual room sensors and optimises 
-                # the charging of all the storage heaters individually (and may select direct acting 
-                # heaters in preference to storage heaters).
-            
-                target_charge = self.__charge_control.target_charge(self.temp_air)
-                            
-            elif logic_type == LogicType.HHRSH:
-                # Implements the "HHRSH" control logic for ESH
-                # A ‘high heat retention storage heater’ is one with heat retention not less 
-                # than 45% measured according to BS EN 60531. It incorporates a timer, electronic 
-                # room thermostat and fan to control the heat output. It is also able to estimate 
-                # the next day’s heating demand based on external temperature, room temperature 
-                # settings and heat demand periods. 
-    
-                energy_to_store = self.__charge_control.energy_to_store(self.__demand_met + self.__demand_unmet, self.__zone_setpnt_init)
+        elif logic_type == LogicType.CELECT:
+            # Implements the "CELECT" control logic for ESH
+            # A CELECT-type controller has electronic sensors throughout the dwelling linked 
+            # to a central control device. It monitors the individual room sensors and optimises 
+            # the charging of all the storage heaters individually (and may select direct acting 
+            # heaters in preference to storage heaters).
+        
+            target_charge = self.__charge_control.target_charge(self.temp_air)
+                        
+        elif logic_type == LogicType.HHRSH:
+            # Implements the "HHRSH" control logic for ESH
+            # A ‘high heat retention storage heater’ is one with heat retention not less 
+            # than 45% measured according to BS EN 60531. It incorporates a timer, electronic 
+            # room thermostat and fan to control the heat output. It is also able to estimate 
+            # the next day’s heating demand based on external temperature, room temperature 
+            # settings and heat demand periods. 
 
-                # None means not enough past data to do the calculation (Initial 24h of the calculation)
-                # We go for a full load of the hhrsh
-                if energy_to_store is None:
-                    energy_to_store = self.__pwr_in * units.hours_per_day
+            energy_to_store = self.__charge_control.energy_to_store(self.__demand_met + self.__demand_unmet, self.__zone_setpnt_init)
+
+            # None means not enough past data to do the calculation (Initial 24h of the calculation)
+            # We go for a full load of the hhrsh
+            if energy_to_store is None:
+                energy_to_store = self.__pwr_in * units.hours_per_day
+            
+            if energy_to_store > 0:
+                if self.__heat_retention_ratio is None:
+                    sys.exit("Heat retention ratio is required for HHRSH.")
+                    
+                energy_stored = self.__state_of_charge * self.__storage_capacity #kWh
                 
-                if energy_to_store > 0:
-                    if self.__heat_retention_ratio is None:
-                        sys.exit("Heat retention ratio is required for HHRSH.")
-                        
-                    energy_stored = self.__state_of_charge * self.__storage_capacity #kWh
+                if self.__heat_retention_ratio <= 0:
+                    energy_to_add = self.__storage_capacity - energy_stored #kWh
+                else:
+                    energy_to_add = (1.0 / self.__heat_retention_ratio) * ( energy_to_store - energy_stored ) #kWh
                     
-                    if self.__heat_retention_ratio <= 0:
-                        energy_to_add = self.__storage_capacity - energy_stored #kWh
-                    else:
-                        energy_to_add = (1.0 / self.__heat_retention_ratio) * ( energy_to_store - energy_stored ) #kWh
-                        
-                    pwr_to_add = energy_to_add / self.__simulation_time.timestep() #kW
-                    pwr_max_add = (1 - self.__state_of_charge) * self.__storage_capacity / self.__simulation_time.timestep() #kW
-                    pwr_to_add = max(0,min(pwr_to_add,pwr_max_add))
-        
-                    # Activate if decided that HHRSH has a room temperature cut off sensor for charging
-                    #target_charge: float = self.__charge_control.target_charge(self.temp_air)
-                    # Activate if decided that HHRSH does NOT have a room temperature cut off sensor for charging
-                    target_charge: float = self.__charge_control.target_charge(None)
-                    
-                    self.__pwr_required = pwr_to_add * target_charge
-    
+                target_charge_hhrsh = self.__state_of_charge + energy_to_add / self.__storage_capacity
+                target_charge_hhrsh = np.clip(target_charge_hhrsh,0,1.0)
             else:
-                sys.exit("Invalid logic type for ToU control assigned to ElectricStorageHeater.")
+                target_charge_hhrsh = 0
+
+            target_charge: float = self.__charge_control.target_charge(None) * target_charge_hhrsh
+
+        else:
+            sys.exit("Invalid logic type for ToU control assigned to ElectricStorageHeater.")
     
-            if logic_type != LogicType.HHRSH and self.__state_of_charge <= target_charge:
-                self.__pwr_required = (target_charge - self.__state_of_charge) * self.__storage_capacity / self.__simulation_time.timestep() #kW
-                                      
-            self.__pwr_required = min(self.__pwr_required, self.__pwr_in)
-        
-        return self.__pwr_required
+        return target_charge
       
     def demand_energy(self, energy_demand: float) -> float:
         """
