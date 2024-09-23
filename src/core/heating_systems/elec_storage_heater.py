@@ -414,7 +414,7 @@ class ElecStorageHeater:
             # Availability of electricity to the heaters may be controlled by the electricity 
             # supplier on the basis of daily weather predictions (see 24-hour tariff, 12.4.3); 
             # this should be treated as automatic charge control.
-            # This is currently included by the schedule parameter in ToU object
+            # This is currently included by the schedule parameter in charge control object
             
             # TODO: Check and implement if external temperature sensors are also used for Automatic controls.
         
@@ -459,11 +459,12 @@ class ElecStorageHeater:
                 target_charge_hhrsh = np.clip(target_charge_hhrsh,0,1.0)
             else:
                 target_charge_hhrsh = 0
-
-            target_charge: float = self.__charge_control.target_charge(None) * target_charge_hhrsh
+            # target_charge (from input file, or zero when control is off) applied here 
+            # is treated as an upper limit for target charge
+            target_charge: float = min(self.__charge_control.target_charge(None), target_charge_hhrsh)
 
         else:
-            sys.exit("Invalid logic type for ToU control assigned to ElectricStorageHeater.")
+            sys.exit("Invalid logic type for charge control assigned to ElectricStorageHeater.")
     
         return target_charge
       
