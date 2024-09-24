@@ -7,7 +7,6 @@ and to calculate the temperatures in the zone and associated building elements.
 
 # Standard library imports
 import sys
-import math
 
 # Third-party imports
 import numpy as np
@@ -15,12 +14,10 @@ import cython
 
 # Local imports
 import core.units as units
-from core.simulation_time import SimulationTime
 from core.material_properties import AIR
 from core.space_heat_demand.building_element import \
     BuildingElementAdjacentZTU_Simple, BuildingElementAdjacentZTC, \
     BuildingElementGround, BuildingElementOpaque, BuildingElementTransparent
-import core.external_conditions as external_conditions
 
 # Convective fractions
 # (default values from BS EN ISO 52016-1:2017, Table B.11)
@@ -209,7 +206,7 @@ class Zone:
             space_heat_demand, space_cool_demand, _, _ = self.space_heat_cool_demand(
                 delta_t_h,
                 temp_ext_air_init,
-                temp_ext_air_init,
+                0.0, # Internal gains
                 0.0, # Solar gains
                 frac_convective,
                 frac_convective,
@@ -352,7 +349,6 @@ class Zone:
             idx = self.__element_positions[eli][0]
             # Position of first (external) node within element is zero
             i = 0
-            
             # Coeff for temperature of this node
             matrix_a[idx][idx] = (eli.k_pli[i] / delta_t) + eli.h_ce() + eli.h_re() + eli.h_pli[i]
             # Coeff for temperature of next node
