@@ -788,11 +788,6 @@ class SolarRadiationInteraction:
         return 0
 
     @classmethod
-    def surf_irrad(self):
-        """ Return default of zero for surface irradiance """
-        return 0
-
-    @classmethod
     def shading_factors_direct_diffuse(self):
         """ Return default of one for shading factor (no shading) """
         return 1.0, 1.0
@@ -858,8 +853,10 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
         g_value = self.convert_g_value()
 
         f_sh_dir, f_sh_dif = self.shading_factors_direct_diffuse()
-        solar_gains = g_value * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir) \
-                    * self.area * (1 - self._frame_area_fraction)
+
+        surf_irrad = i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir
+        solar_gains = g_value * surf_irrad  * self.area * (1 - self._frame_area_fraction)
+
         # Operation and control logic for window treatments (windows, blinds, etc.)
         # as per Annex G and Tables B.23 and B.24 in BS EN ISO 52016-1:2017.
         # 'Manual' modes for curtains/shutters also requires occupancy driver, however
@@ -886,22 +883,22 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
                         solar_gains -= solar_gains * treatment['trans_red']
                         treatment['state'] = 1 # Closed
                 elif treatment['type'] == "blinds":
-                    if treatment['controls'] <= 1 and self.surf_irrad() > treatment["closing_irrad"]\
+                    if treatment['controls'] <= 1 and surf_irrad > treatment["closing_irrad"]\
                         and treatment['state'] == 0 and hour_of_day > waking_hour: # Closed above 300W/m2 in manual modes
                         self.h_pli[0] = self.h_pli[1]
                         solar_gains -= solar_gains * treatment['trans_red']
                         treatment['state'] = 1 # Closed
                         treatment['time'] = current_hour
-                    elif treatment['controls'] >= 2 and self.surf_irrad() > treatment["closing_irrad"]\
+                    elif treatment['controls'] >= 2 and surf_irrad > treatment["closing_irrad"]\
                         and treatment['state'] == 0: # Closed above 200W/m2 in auto mode
                         self.h_pli[0] = self.h_pli[1]
                         solar_gains -= solar_gains * treatment['trans_red']
                         treatment['state'] = 1 # Closed
                         treatment['time'] = current_hour
-                    elif treatment['controls'] <= 1 and self.surf_irrad() < treatment["opening_irrad"]\
+                    elif treatment['controls'] <= 1 and surf_irrad < treatment["opening_irrad"]\
                         and treatment['state'] == 1 and hour_of_day > waking_hour: # Open below 200W/m2 in manual modes
                         treatment['state'] = 0 # Open
-                    elif treatment['controls'] >= 2 and self.surf_irrad() < treatment["opening_irrad"]\
+                    elif treatment['controls'] >= 2 and surf_irrad < treatment["opening_irrad"]\
                         and treatment['state'] == 1 and current_hour - treatment['time'] >= treatment["opening_delay_hrs"]:
                         # Open below 200W/m2 if closed for more than 2 hours in auto modes
                         treatment['state'] = 0 # Open                      
@@ -914,18 +911,6 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
                         )
 
         return solar_gains
-
-    def surf_irrad(self): # TODO: Can't be added to a super class as it handles to much
-        """ Return calculated surface irradiance for glare using pitch and orientation of element """
-
-        i_sol_dir, i_sol_dif, _ \
-            = self._external_conditions.calculated_direct_diffuse_total_irradiance(self._pitch, self._orientation)
-
-        f_sh_dir, f_sh_dif = self.shading_factors_direct_diffuse()
-                    
-        surf_irrad = i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir
-
-        return surf_irrad
 
     def shading_factors_direct_diffuse(self):
         """ return calculated shading factor """
