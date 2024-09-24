@@ -807,7 +807,6 @@ class SolarRadiationInteractionAbsorbed(SolarRadiationInteraction):
 
 class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
     def __init__(self, 
-                treatment, 
                 simtime, 
                 pitch,
                 orientation,
@@ -816,7 +815,6 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
                 projected_height,
                 width,
                 a_sol):
-        self.treatment = treatment
         self._simtime = simtime
         super().__init__(pitch,
                 orientation,
@@ -1341,7 +1339,6 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
         HeatTransferThrough2Nodes.__init__(self, r_c, self.r_c_t)
         HeatTransferOtherSideOutside.__init__(self, pitch=pitch)
         SolarRadiationInteractionTransmitted.__init__(self,
-                                                      treatment,
                                                       simtime,
                                                       pitch,
                                                       orientation,
