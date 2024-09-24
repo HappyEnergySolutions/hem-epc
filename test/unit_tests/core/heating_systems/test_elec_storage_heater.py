@@ -164,7 +164,7 @@ class TestElecStorageHeater(unittest.TestCase):
                 self.assertAlmostEqual(
                     min_energy_output, 
                     expected_min_energy_output[t_idx], 
-                    msg=f"Failed at timestep {t_idx}"
+                    msg=f"energy output min failed at timestep {t_idx}"
                 )
 
     def test_energy_output_max(self):
@@ -186,9 +186,8 @@ class TestElecStorageHeater(unittest.TestCase):
                 self.assertAlmostEqual(
                     energy, 
                     expected_max_energy_output[t_idx], 
-                    msg=f"Failed at timestep {t_idx}"
+                    msg=f"energy output max failed at timestep {t_idx}"
                 )
-
 
     def test_electric_charge(self):
         """Test electric charge calculation across all timesteps."""
@@ -207,7 +206,7 @@ class TestElecStorageHeater(unittest.TestCase):
                 self.assertAlmostEqual(
                     target_elec_charge, 
                     expected_target_elec_charge[t_idx],
-                    msg=f"Failed at timestep {t_idx}")
+                    msg=f"target electric charge failed at timestep {t_idx}")
 
     def test_demand_energy(self):
         """Test demand energy functionality across all timesteps."""
@@ -222,11 +221,95 @@ class TestElecStorageHeater(unittest.TestCase):
 
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                energy_delivered = self.heater.demand_energy(5.0)
+                energy_out = self.heater.demand_energy(5.0)
+                self.assertAlmostEqual(
+                    energy_out, 
+                    expected_energy[t_idx], 
+                    msg=f"demand energy failed at timestep {t_idx}"
+                )
+
+    def test_energy_for_fan(self):
+        """Test energy for fan calculation across all timesteps."""
+        expected_energy_for_fan = [
+            0.003666666666666666, 0.002707621094790285, 0.0019580976410457644, 0.0018707482993197276,
+            0.0019298245614035089, 0.0019713261648745518, 0.001950354609929078, 0.0022916666666666662,
+            0.0021220628632204496, 0.002233750362976654, 0.0023578475867206904, 0.0024965444862427343,
+            0.0026525785014320812, 0.0028294170564121318, 0.003031518268419362, 0.0032647119841350417,
+            0.003666666666666666, 0.003666666666666666, 0.003666666666666666, 0.003666666666666666,
+            0.0021220628632204505, 0.0022337503629766544, 0.0023578475867206913, 0.002496544486242736
+        ]  # Expected energy for fan for each timestep
+
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                energy_delivered = self.heater.demand_energy(0.5)
+                energy_for_fan = self.heater._ElecStorageHeater__energy_for_fan
+                self.assertAlmostEqual(
+                    energy_for_fan, 
+                    expected_energy_for_fan[t_idx], 
+                    msg=f"Energy for fan failed at timestep {t_idx}"
+                )
+
+    def test_energy_instant(self):
+        """Test instant energy output calculation across all timesteps."""
+        expected_energy_instant = [
+            2.5, 2.5, 2.5, 2.4482797882218006,
+            2.208614840932741, 2.2100000000000004, 2.18, 2.5,
+            2.5, 2.5, 2.5, 2.5,
+            2.5, 2.5, 2.5, 2.5,
+            2.5, 2.5, 2.5, 2.5,
+            2.5, 2.5, 2.5, 2.5
+        ]  # Expected backup energy instant for each timestep
+
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                energy_delivered = self.heater.demand_energy(5)
+                energy_instant = self.heater._ElecStorageHeater__energy_instant
+                self.assertAlmostEqual(
+                    energy_instant, 
+                    expected_energy_instant[t_idx], 
+                    msg=f"Energy instant failed at timestep {t_idx}"
+                )
+
+    def test_energy_charged(self):
+        """Test energy charged calculation across all timesteps."""
+        expected_energy_charged = [
+            1.5, 3.500000000000001, 3.5, 3.5,
+            3.3397997646920756, 2.7899999999999996, 2.82, 2.4000000000000004,
+            0.0, 0.0, 0.0, 0.0,
+            0.0, 0.0, 0.0, 0.0,
+            3.500000000000001, 2.738269398472182, 1.5, 1.5,
+            0.0, 0.0, 0.0, 0.0
+        ]  # Expected energy charged for each timestep
+
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                energy_delivered = self.heater.demand_energy(5)
+                energy_charged = self.heater._ElecStorageHeater__energy_charged
+                self.assertAlmostEqual(
+                    energy_charged, 
+                    expected_energy_charged[t_idx], 
+                    msg=f"Energy charged failed at timestep {t_idx}"
+                )
+
+    def test_energy_stored_delivered(self):
+        """Test stored energy delivered calculation across all timesteps."""
+        expected_energy_delivered = [
+            1.5, 1.772121660521405, 2.219956213692772, 2.5517202117781994,
+            2.791385159067259, 2.7899999999999996, 2.82, 2.4000000000000004,
+            2.4634233138464876, 1.8249489529640166, 1.3519554011630448, 1.0015529506734968,
+            0.7419686857505706, 0.5496640579327375, 0.4072012334488761, 0.30166213975932155,
+            0.6996897293886956, 1.3814284569589008, 1.5, 1.5,
+            1.300934609844847, 0.9637557636923016, 0.713967931076402, 0.5289205810615786
+        ]  # Expected energy stored delivered for each timestep
+
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                energy_demand = self.heater.demand_energy(5)
+                energy_delivered = self.heater._ElecStorageHeater__energy_delivered
                 self.assertAlmostEqual(
                     energy_delivered, 
-                    expected_energy[t_idx], 
-                    msg=f"Failed at timestep {t_idx}"
+                    expected_energy_delivered[t_idx], 
+                    msg=f"Energy stored delivered failed at timestep {t_idx}"
                 )
                 
     def test_invalid_air_flow_type(self):

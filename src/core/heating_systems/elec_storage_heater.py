@@ -478,27 +478,27 @@ class ElecStorageHeater:
         """
         timestep = self.__simulation_time.timestep()
         energy_demand = energy_demand / self.__n_units
-        energy_instant: float = 0.0
+        self.__energy_instant: float = 0.0
     
         # Initialize time_used_max and energy_charged_max to default values
         time_used_max: float = 0.0
         energy_charged_max: float = 0.0
     
         # Calculate minimum energy that can be delivered
-        q_released_min, __, energy_charged, final_soc = self.__energy_output(OutputMode.MIN)
+        q_released_min, __, self.__energy_charged, final_soc = self.__energy_output(OutputMode.MIN)
     
         if q_released_min > energy_demand:
             # Deliver at least the minimum energy
-            energy_delivered = q_released_min
+            self.__energy_delivered = q_released_min
             self.__demand_met = q_released_min
             self.__demand_unmet = 0
         else:
             # Calculate maximum energy that can be delivered
-            q_released_max, time_used_max, energy_charged, final_soc = self.__energy_output(OutputMode.MAX)
+            q_released_max, time_used_max, self.__energy_charged, final_soc = self.__energy_output(OutputMode.MAX)
             
             if q_released_max < energy_demand:
                 # Deliver as much as possible up to the maximum energy
-                energy_delivered = q_released_max
+                self.__energy_delivered = q_released_max
                 self.__demand_met = q_released_max
                 self.__demand_unmet = energy_demand - q_released_max
 
@@ -506,50 +506,50 @@ class ElecStorageHeater:
                 # the direct top-up heater (if applicable). If still some unmet, 
                 # this is reported as unmet demand.
                 if self.__pwr_instant:
-                    energy_instant = min(self.__demand_unmet, self.__pwr_instant * timestep)  # kWh
-                    time_instant = energy_instant / self.__pwr_instant
+                    self.__energy_instant = min(self.__demand_unmet, self.__pwr_instant * timestep)  # kWh
+                    time_instant = self.__energy_instant / self.__pwr_instant
                     time_used_max += time_instant
                     time_used_max = min(time_used_max, timestep)
                     
             else:
                 # Deliver the demanded energy
-                energy_delivered = energy_demand
+                self.__energy_delivered = energy_demand
                 if q_released_max > 0:
                     time_used_max *= energy_demand / q_released_max
                 self.__demand_met = energy_demand
                 self.__demand_unmet = 0
     
         # Ensure energy_delivered does not exceed q_released_max
-        energy_delivered = min(energy_delivered, q_released_max if 'q_released_max' in locals() else q_released_min)
+        self.__energy_delivered = min(self.__energy_delivered, q_released_max if 'q_released_max' in locals() else q_released_min)
 
-        new_state_of_charge = self.__state_of_charge + (energy_charged - energy_delivered) / self.__storage_capacity
+        new_state_of_charge = self.__state_of_charge + (self.__energy_charged - self.__energy_delivered) / self.__storage_capacity
         new_state_of_charge = np.clip(new_state_of_charge, 0.0, 1.0)
         self.__state_of_charge = new_state_of_charge
     
         # Calculate fan energy
-        energy_for_fan: float = 0.0
+        self.__energy_for_fan: float = 0.0
         power_for_fan: float = 0.0
         if self.__air_flow_type == AirFlowType.FAN_ASSISTED and 'q_released_max' in locals():
             power_for_fan = self.__fan_pwr
-            energy_for_fan = self.__convert_to_kwh(power=power_for_fan, time=time_used_max)
+            self.__energy_for_fan = self.__convert_to_kwh(power=power_for_fan, time=time_used_max)
     
         # Log the energy charged, fan energy, and total energy delivered
         self.__energy_supply_conn.demand_energy(
-            self.__n_units * (energy_charged + energy_instant + energy_for_fan)
+            self.__n_units * (self.__energy_charged + self.__energy_instant + self.__energy_for_fan)
         )
 
         #If detailed results flag is set populate dict with values 
         if self.__output_detailed_results:
 
             dr_list = [self.__simulation_time.index(), self.__n_units, energy_demand, 
-                       energy_delivered, energy_instant,
-                       energy_charged, energy_for_fan,
+                       self.__energy_delivered, self.__energy_instant,
+                       self.__energy_charged, self.__energy_for_fan,
                        self.__state_of_charge, final_soc, time_used_max ]
         
             self.__esh_detailed_results[self.__simulation_time.index()] = dr_list
 
         # Return total net energy delivered (discharged + instant heat + fan energy)
-        return self.__n_units * (energy_delivered + energy_instant)
+        return self.__n_units * (self.__energy_delivered + self.__energy_instant)
 
     def output_esh_results(self):
         ''' Return the data dictionary containing detailed emitter results'''
