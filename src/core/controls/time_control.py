@@ -506,6 +506,13 @@ class SmartApplianceControl:
                 self.__batteries[name] = {
                     "battery_state_of_charge":battery_24hr["battery_state_of_charge"][name]
                 }
+        for energysupply in self.__energy_supplies.keys():
+            if len(power_timeseries[energysupply]) != len(weight_timeseries[energysupply]):
+                sys.exit('ERROR: loadshifting weight and power timeseries not equal in length')
+            if len(power_timeseries[energysupply]) * timeseries_step <\
+                simulation_time.total_steps() * simulation_time.timestep():
+                sys.exit('ERROR: loadshifting weight+power timeseries shorter than simulation length')
+            
         
         #timeseries objects
         self.__ts_power = power_timeseries
@@ -532,17 +539,18 @@ class SmartApplianceControl:
         #the demand buffer, and the (negative) battery charge
         
         idx_24hr = t_idx % self.__buffer_length
+        demand = self.get_ts_demand(energysupply, t_idx)\
+                + self.__non_appliance_demand_24hr[energysupply][idx_24hr]
+        
         if energysupply in self.__batteries:
-            return self.get_ts_demand(energysupply, t_idx)\
-                + self.__non_appliance_demand_24hr[energysupply][idx_24hr]\
+            return demand\
                 - self.__batteries[energysupply]["battery_state_of_charge"][idx_24hr]
-        return self.get_ts_demand(energysupply, t_idx)\
-            + self.__non_appliance_demand_24hr[energysupply][idx_24hr]
+        return demand
     
     def add_appliance_demand(self,t_idx, demand,energysupply):
         #convert demand from appliance usage event to average power over the demand series timestep
         #and add it to the series 
-        self.__powerts[energysupply][self.ts_step(t_idx)] += demand * units.W_per_kW / self.__ts_step
+        self.__ts_power[energysupply][self.ts_step(t_idx)] += demand * units.W_per_kW / self.__ts_step
         
         #update our prediction of battery charge over the next 24 hours
         if energysupply in self.__batteries:
