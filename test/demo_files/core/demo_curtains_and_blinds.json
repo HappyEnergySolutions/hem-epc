@@ -379,15 +379,18 @@
 						{"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
 						{"type": "sidefinright", "depth":0.25, "distance":0.1}
 					],
-					"treatment":
-						[{"type":"blinds", 
-							"controls":0, 
+					"treatment": [
+						{
+							"type":"blinds", 
+							"controls": "manual", 
 							"delta_r":0.02, 
 							"trans_red":0.5,
 							"closing_irrad":200,
 							"opening_irrad":200,
-							"waking_hour":8},
-						{"type":"curtains", "controls":2, "delta_r":0.10, "trans_red":0.8, "waking_hour":8}]
+							"waking_hour":8
+						},
+						{"type":"curtains", "controls": "auto_motorised", "delta_r":0.10, "trans_red":0.8, "waking_hour":8}
+					]
 				},
 				"ground":{
 					"type": "BuildingElementGround",

@@ -15,6 +15,7 @@ from core import project, schedule, units
 from core.water_heat_demand.misc import frac_hot_water
 from core.simulation_time import SimulationTime
 from core.external_conditions import ExternalConditions
+from core.space_heat_demand.building_element import WindowTreatmentCtrl
 from cmath import log
 import numpy as np
 from wrappers.future_homes_standard.FHS_HW_events import HW_event_adjust_allocate, HW_events_generator
@@ -1568,11 +1569,11 @@ def window_treatment(project_dict):
                     #manual control simply prevents them being opened before waking_hour
                     
                     #blinds are opened and closed in response to solar irradiance incident upon them
-                    if treatment["type"] == "blinds" and treatment["controls"] <= 1:
+                    if treatment["type"] == "blinds" and WindowTreatmentCtrl.is_manual(treatment["controls"]):
                         #manual control - Table B.24 in BS EN ISO 52016-1:2017.
                         treatment["closing_irrad"] = 300.
                         treatment["opening_irrad"] = 200.
-                    if treatment["type"] == "blinds" and treatment["controls"] >= 2:
+                    if treatment["type"] == "blinds" and WindowTreatmentCtrl.is_automatic(treatment["controls"]):
                         #automatic control - Table B.24 in BS EN ISO 52016-1:2017.
                         treatment["closing_irrad"] = 200.
                         treatment["opening_irrad"] = 200.

@@ -867,40 +867,58 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
             for treatment in self._treatment:
                 waking_hour = treatment['waking_hour']
                 
-                if treatment['type'] == "curtains":
-                    if treatment['controls'] <= 1 and hour_of_day >= waking_hour and abs(solar_angle) < 90.\
-                        and treatment['state'] == 1: # Manual controls - open after sunrise, if occupied, but not during sleeping hours
-                        treatment['state'] = 0 # Open 
-                    elif treatment['controls'] >= 2 and abs(solar_angle) < 90. and treatment['state'] == 1: # Open at sunrise in auto modes
-                        treatment['state'] = 0 # Open                 
-                    elif treatment['state'] == 1: # Remain closed
+                if treatment['type'] == WindowTreatmentType.CURTAINS:
+                    if WindowTreatmentCtrl.is_manual(treatment['controls']) \
+                        and hour_of_day >= waking_hour and abs(solar_angle) < 90.\
+                        and treatment['is_open'] == False:
+                        # Manual controls - open after sunrise, if occupied, but
+                        # not during sleeping hours
+                        treatment['is_open'] = True
+                    elif WindowTreatmentCtrl.is_automatic(treatment['controls']) \
+                        and abs(solar_angle) < 90. \
+                        and treatment['is_open'] == False:
+                        # Open at sunrise in auto modes
+                        treatment['is_open'] = True
+                    elif treatment['is_open'] == False:
                         self.h_pli[0] = self.h_pli[1]
                         solar_gains -= solar_gains * treatment['trans_red']
-                    elif abs(solar_angle) >= 90. and hour_of_day > waking_hour and treatment['state'] == 0: # Closed at sunset in all control scenarios
+                    elif abs(solar_angle) >= 90. and hour_of_day > waking_hour \
+                        and treatment['is_open'] == True:
+                        # Closed at sunset in all control scenarios
                         self.h_pli[0] = self.h_pli[1]
                         solar_gains -= solar_gains * treatment['trans_red']
-                        treatment['state'] = 1 # Closed
-                elif treatment['type'] == "blinds":
-                    if treatment['controls'] <= 1 and surf_irrad > treatment["closing_irrad"]\
-                        and treatment['state'] == 0 and hour_of_day > waking_hour: # Closed above 300W/m2 in manual modes
+                        treatment['is_open'] = False
+                elif treatment['type'] == WindowTreatmentType.BLINDS:
+                    if WindowTreatmentCtrl.is_manual(treatment['controls']) \
+                        and surf_irrad > treatment["closing_irrad"]\
+                        and treatment['is_open'] == True \
+                        and hour_of_day > waking_hour:
+                        # Closed above 300W/m2 in manual modes
                         self.h_pli[0] = self.h_pli[1]
                         solar_gains -= solar_gains * treatment['trans_red']
-                        treatment['state'] = 1 # Closed
+                        treatment['is_open'] = False
                         treatment['time'] = current_hour
-                    elif treatment['controls'] >= 2 and surf_irrad > treatment["closing_irrad"]\
-                        and treatment['state'] == 0: # Closed above 200W/m2 in auto mode
+                    elif WindowTreatmentCtrl.is_automatic(treatment['controls']) \
+                        and surf_irrad > treatment["closing_irrad"]\
+                        and treatment['is_open'] == True:
                         self.h_pli[0] = self.h_pli[1]
                         solar_gains -= solar_gains * treatment['trans_red']
-                        treatment['state'] = 1 # Closed
+                        treatment['is_open'] = False
                         treatment['time'] = current_hour
-                    elif treatment['controls'] <= 1 and surf_irrad < treatment["opening_irrad"]\
-                        and treatment['state'] == 1 and hour_of_day > waking_hour: # Open below 200W/m2 in manual modes
-                        treatment['state'] = 0 # Open
-                    elif treatment['controls'] >= 2 and surf_irrad < treatment["opening_irrad"]\
-                        and treatment['state'] == 1 and current_hour - treatment['time'] >= treatment["opening_delay_hrs"]:
+                    elif WindowTreatmentCtrl.is_manual(treatment['controls']) \
+                        and surf_irrad < treatment["opening_irrad"]\
+                        and treatment['is_open'] == False \
+                        and hour_of_day > waking_hour:
+                        # Open below 200W/m2 in manual modes
+                        treatment['is_open'] = True
+                    elif WindowTreatmentCtrl.is_automatic(treatment['controls']) \
+                        and surf_irrad < treatment["opening_irrad"]\
+                        and treatment['is_open'] == False \
+                        and current_hour - treatment['time'] >= treatment["opening_delay_hrs"]:
                         # Open below 200W/m2 if closed for more than 2 hours in auto modes
-                        treatment['state'] = 0 # Open                      
-                    elif treatment['state'] == 1: # Remain closed
+                        treatment['is_open'] = True
+                    elif treatment['is_open'] == False:
+                        # Remain closed
                         self.h_pli[0] = self.h_pli[1]
                         solar_gains -= solar_gains * treatment['trans_red']
                 else:
@@ -1273,6 +1291,67 @@ class BuildingElementGround(BuildingElement,HeatTransferInternalCommon,HeatTrans
         return fabric_heat_loss
 
 
+class WindowTreatmentType(Enum):
+    CURTAINS = auto()
+    BLINDS = auto()
+
+    @classmethod
+    def from_string(cls, strval):
+        lookup = {
+            'curtains': cls.CURTAINS,
+            'blinds': cls.BLINDS,
+            }
+        try:
+            treatment = lookup[strval]
+        except KeyError:
+            raise KeyError('Invalid window treatment type')
+        return treatment
+
+
+class WindowTreatmentCtrl(Enum):
+    MANUAL = auto()
+    MANUAL_MOTORISED = auto()
+    AUTO_MOTORISED = auto()
+    COMBINED_LIGHT_BLIND_HVAC = auto()
+
+    @classmethod
+    def from_string(cls, strval):
+        lookup = {
+            'manual': cls.MANUAL,
+            'manual_motorised': cls.MANUAL_MOTORISED,
+            'auto_motorised': cls.AUTO_MOTORISED,
+            'combined_light_blind_HVAC': cls.COMBINED_LIGHT_BLIND_HVAC,
+            }
+        try:
+            ctrl = lookup[strval]
+        except KeyError:
+            raise KeyError('Invalid window treatment control type: ' + str(strval))
+        return ctrl
+
+    @classmethod
+    def is_manual(cls, ctrl_type):
+        # If string has been provided, convert to WindowTreatmentCtrl before running check
+        if isinstance(ctrl_type, str):
+            ctrl_type = cls.from_string(ctrl_type)
+
+        if ctrl_type in (cls.MANUAL, cls.MANUAL_MOTORISED):
+            return True
+        elif ctrl_type in (cls.AUTO_MOTORISED, cls.COMBINED_LIGHT_BLIND_HVAC):
+            return False
+        else:
+            raise NotImplementedError('WindowTreatmentCtrl (' + str(ctrl_type) +
+                                      ') not defined as manual or not.')
+
+    @classmethod
+    def is_automatic(cls, ctrl_type):
+        try:
+            result = not cls.is_manual(ctrl_type)
+        except NotImplementedError:
+            raise NotImplementedError('WindowTreatmentCtrl (' + str(ctrl_type) +
+                                      ') not defined as automatic or not.')
+        return result
+
+
 class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,HeatTransferThrough2Nodes,HeatTransferOtherSideOutside,SolarRadiationInteractionTransmitted): # Common, 2 nodes, Outside, Transmitted
     """ A class to represent transparent building elements (windows etc.) """
 
@@ -1331,8 +1410,10 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
         
         if treatment != None:
             for t in treatment:
-                t['state'] = 0
+                t['is_open'] = True
                 t['time'] = simtime.current_hour()
+                t['type'] = WindowTreatmentType.from_string(t['type'])
+                t['controls'] = WindowTreatmentCtrl.from_string(t['controls'])
                 self.r_c_t += t['delta_r']
         self._treatment = treatment
         
@@ -1355,7 +1436,7 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
         r_curtains_blinds = 0.0
         if self._treatment!=None:
             for treatment in self._treatment:
-                if treatment['state'] == 1: #blind/curtain closed
+                if treatment['is_open'] == False:
                     r_curtains_blinds += treatment['delta_r']
         # Add standard surface resistances to resistance of construction when calculating U-value
         U_value = 1.0 / ((self._r_c + self.r_se() + self.r_si()) + r_curtains_blinds)
