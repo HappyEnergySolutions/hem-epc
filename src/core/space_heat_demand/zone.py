@@ -350,9 +350,9 @@ class Zone:
             # Position of first (external) node within element is zero
             i = 0
             # Coeff for temperature of this node
-            matrix_a[idx][idx] = (eli.k_pli[i] / delta_t) + eli.h_ce() + eli.h_re() + eli.h_pli[i]
+            matrix_a[idx][idx] = (eli.k_pli[i] / delta_t) + eli.h_ce() + eli.h_re() + eli.h_pli(i)
             # Coeff for temperature of next node
-            matrix_a[idx][idx + 1] = - eli.h_pli[i]
+            matrix_a[idx][idx + 1] = - eli.h_pli(i)
             # RHS of heat balance eqn for this node
             i_sol_dir, i_sol_dif = eli.i_sol_dir_dif()
             f_sh_dir, f_sh_dif = eli.shading_factors_direct_diffuse()
@@ -365,11 +365,11 @@ class Zone:
             for i in range(1, eli.no_of_inside_nodes() + 1):
                 idx = idx + 1
                 # Coeff for temperature of prev node
-                matrix_a[idx][idx - 1] = - eli.h_pli[i - 1]
+                matrix_a[idx][idx - 1] = - eli.h_pli(i - 1)
                 # Coeff for temperature of this node
-                matrix_a[idx][idx] = (eli.k_pli[i] / delta_t) + eli.h_pli[i] + eli.h_pli[i - 1]
+                matrix_a[idx][idx] = (eli.k_pli[i] / delta_t) + eli.h_pli(i) + eli.h_pli(i - 1)
                 # Coeff for temperature of next node
-                matrix_a[idx][idx + 1] = - eli.h_pli[i]
+                matrix_a[idx][idx + 1] = - eli.h_pli(i)
                 # RHS of heat balance eqn for this node
                 vector_b[idx] = (eli.k_pli[i] / delta_t) * temp_prev[idx]
 
@@ -383,10 +383,10 @@ class Zone:
             # zone and internal surface
             h_ci = eli.h_ci(temp_prev[self.__zone_idx], temp_prev[idx])
             # Coeff for temperature of prev node
-            matrix_a[idx][idx - 1] = - eli.h_pli[i - 1]
+            matrix_a[idx][idx - 1] = - eli.h_pli(i - 1)
             # Coeff for temperature of this node
             matrix_a[idx][idx] = (eli.k_pli[i] / delta_t) + h_ci \
-                               + eli.h_ri() * sum_area_frac + eli.h_pli[i - 1]
+                               + eli.h_ri() * sum_area_frac + eli.h_pli(i - 1)
             # Add final sum term for LHS of eqn 39 in loop below.
             # These are coeffs for temperatures of internal surface nodes of
             # all building elements in the zone

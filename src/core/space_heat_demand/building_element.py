@@ -231,22 +231,20 @@ class HeatTransferThrough:
         """ Return the fabric heat capacity for the building element """
         return self._area * (self._k_m / units.J_per_kJ)
 
+    def h_pli(self, idx):
+        return self._h_pli[idx]
+
 
 class HeatTransferThrough2Nodes(HeatTransferThrough):
-    def __init__(self,r_c, r_c_t):
+    def __init__(self, r_c):
         super().__init__(r_c,0)
         # Calculate node conductances (h_pli) and node heat capacities (k_pli)
         # according to BS EN ISO 52016-1:2017, section 6.5.7.4
-        # r_c_t is delta_r for window treatment (curtains, blinds, etc.) as per
-        # BS EN 13125:2001
-        self.init_h_pli(r_c, r_c_t)
+        self.init_h_pli(r_c)
         self.init_k_pli()
 
-    def init_h_pli(self,r_c,r_c_t):    
-        if r_c_t > 0.0:
-            self.h_pli = [1.0 / r_c, 1.0 / (r_c + r_c_t)]
-        else:
-            self.h_pli = [1.0 / r_c, 0.]
+    def init_h_pli(self,r_c):
+        self._h_pli = [1.0 / r_c]
 
     def init_k_pli(self):
         self.k_pli = [0.0, 0.0]
@@ -261,7 +259,7 @@ class HeatTransferThrough5Nodes(HeatTransferThrough):
     def init_h_pli(self,r_c):
         h_outer = 6.0 / r_c
         h_inner = 3.0 / r_c
-        self.h_pli = [h_outer, h_inner, h_inner, h_outer]
+        self._h_pli = [h_outer, h_inner, h_inner, h_outer]
 
     def init_k_pli(self,mass_distribution_class,k_m):
         if mass_distribution_class == 'I':
@@ -301,7 +299,7 @@ class HeatTransferThrough3Plus2Nodes(HeatTransferThrough):
         h_3 = 2.0 / r_f
         h_2 = 1.0 / (r_f / 4 + r_gr / 2)
         h_1 = 2.0 / r_gr
-        self.h_pli = [h_1, h_2, h_3, h_4]
+        self._h_pli = [h_1, h_2, h_3, h_4]
 
     def init_k_pli(self,mass_distribution_class,k_gr,k_m):
         if mass_distribution_class == 'I':
@@ -880,12 +878,10 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
                         # Open at sunrise in auto modes
                         treatment['is_open'] = True
                     elif treatment['is_open'] == False:
-                        self.h_pli[0] = self.h_pli[1]
                         solar_gains -= solar_gains * treatment['trans_red']
                     elif abs(solar_angle) >= 90. and hour_of_day > waking_hour \
                         and treatment['is_open'] == True:
                         # Closed at sunset in all control scenarios
-                        self.h_pli[0] = self.h_pli[1]
                         solar_gains -= solar_gains * treatment['trans_red']
                         treatment['is_open'] = False
                 elif treatment['type'] == WindowTreatmentType.BLINDS:
@@ -894,14 +890,12 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
                         and treatment['is_open'] == True \
                         and hour_of_day > waking_hour:
                         # Closed above 300W/m2 in manual modes
-                        self.h_pli[0] = self.h_pli[1]
                         solar_gains -= solar_gains * treatment['trans_red']
                         treatment['is_open'] = False
                         treatment['time'] = current_hour
                     elif WindowTreatmentCtrl.is_automatic(treatment['controls']) \
                         and surf_irrad > treatment["closing_irrad"]\
                         and treatment['is_open'] == True:
-                        self.h_pli[0] = self.h_pli[1]
                         solar_gains -= solar_gains * treatment['trans_red']
                         treatment['is_open'] = False
                         treatment['time'] = current_hour
@@ -919,7 +913,6 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
                         treatment['is_open'] = True
                     elif treatment['is_open'] == False:
                         # Remain closed
-                        self.h_pli[0] = self.h_pli[1]
                         solar_gains -= solar_gains * treatment['trans_red']
                 else:
                     sys.exit(
@@ -945,7 +938,8 @@ class BuildingElement:
     objects of this class to be used directly.
 
     Subclasses should calculate/implement (at least) the following:
-    self.h_pli      -- list (len = number of nodes - 1) of thermal conductances,
+    self.h_pli(idx) -- function to return element at position idx from
+                       list (len = number of nodes - 1) of thermal conductances,
                        in W / (m2.K) . Element 0 will be conductance between nodes
                        0 and 1. Calculate according to BS EN ISO 52016-1:2017,
                        section 6.5.7
@@ -1405,19 +1399,16 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
 
         # Initialise the base BuildingElement class
         super().__init__(ext_cond, self._area, pitch)
-        
-        self.r_c_t = 0
-        
+
         if treatment != None:
             for t in treatment:
                 t['is_open'] = True
                 t['time'] = simtime.current_hour()
                 t['type'] = WindowTreatmentType.from_string(t['type'])
                 t['controls'] = WindowTreatmentCtrl.from_string(t['controls'])
-                self.r_c_t += t['delta_r']
         self._treatment = treatment
-        
-        HeatTransferThrough2Nodes.__init__(self, r_c, self.r_c_t)
+
+        HeatTransferThrough2Nodes.__init__(self, r_c)
         HeatTransferOtherSideOutside.__init__(self, pitch=pitch)
         SolarRadiationInteractionTransmitted.__init__(self,
                                                       simtime,
@@ -1441,6 +1432,18 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
         # Add standard surface resistances to resistance of construction when calculating U-value
         U_value = 1.0 / ((self._r_c + self.r_se() + self.r_si()) + r_curtains_blinds)
         return self._area * U_value
+
+    def h_pli(self, idx):
+        # Account for resistance of window treatment in heat transfer coefficient
+        # TODO Check that idx refers to inside surface?
+        r_c = 1.0 / self._h_pli[idx]
+        if self._treatment is not None:
+            for t in self._treatment:
+                if t['is_open'] == False:
+                    # delta_r for window treatment (curtains, blinds, etc.) as per
+                    # BS EN 13125:2001
+                    r_c += t['delta_r']
+        return 1.0 / r_c
 
     def projected_height(self):
         return self._projected_height
