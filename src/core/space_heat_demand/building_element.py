@@ -844,80 +844,16 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
     def solar_gains(self): # TODO: Can't be added to a super class as it handles to much
         """ Return calculated solar gains using pitch and orientation of element """
 
-        i_sol_dir, i_sol_dif, _ \
-            = self._external_conditions.calculated_direct_diffuse_total_irradiance(self._pitch, self._orientation)
         g_value = self.convert_g_value()
-
-        f_sh_dir, f_sh_dif = self.shading_factors_direct_diffuse()
-
-        surf_irrad = i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir
+        surf_irrad = self._external_conditions.surface_irradiance(
+            self._base_height,
+            self._projected_height,
+            self._width,
+            self._pitch,
+            self._orientation,
+            self._shading,
+            )
         solar_gains = g_value * surf_irrad  * self.area * (1 - self._frame_area_fraction)
-
-        # Operation and control logic for window treatments (windows, blinds, etc.)
-        # as per Annex G and Tables B.23 and B.24 in BS EN ISO 52016-1:2017.
-        # 'Manual' modes for curtains/shutters also requires occupancy driver, however
-        # only time and solar based controls for now.
-        # 'trans_red' specific to selected treatment as per BS EN 13125:2001.
-        if self._treatment is not None:
-            current_hour = self._simtime.current_hour()
-            solar_angle = self._external_conditions.solar_angle_of_incidence(0,0)
-            hour_of_day = floor(current_hour % units.hours_per_day) # Current time in integer hours
-            for treatment in self._treatment:
-                waking_hour = treatment['waking_hour']
-                
-                if treatment['type'] == WindowTreatmentType.CURTAINS:
-                    if WindowTreatmentCtrl.is_manual(treatment['controls']) \
-                        and hour_of_day >= waking_hour and abs(solar_angle) < 90.\
-                        and treatment['is_open'] == False:
-                        # Manual controls - open after sunrise, if occupied, but
-                        # not during sleeping hours
-                        treatment['is_open'] = True
-                    elif WindowTreatmentCtrl.is_automatic(treatment['controls']) \
-                        and abs(solar_angle) < 90. \
-                        and treatment['is_open'] == False:
-                        # Open at sunrise in auto modes
-                        treatment['is_open'] = True
-                    elif treatment['is_open'] == False:
-                        solar_gains -= solar_gains * treatment['trans_red']
-                    elif abs(solar_angle) >= 90. and hour_of_day > waking_hour \
-                        and treatment['is_open'] == True:
-                        # Closed at sunset in all control scenarios
-                        solar_gains -= solar_gains * treatment['trans_red']
-                        treatment['is_open'] = False
-                elif treatment['type'] == WindowTreatmentType.BLINDS:
-                    if WindowTreatmentCtrl.is_manual(treatment['controls']) \
-                        and surf_irrad > treatment["closing_irrad"]\
-                        and treatment['is_open'] == True \
-                        and hour_of_day > waking_hour:
-                        # Closed above 300W/m2 in manual modes
-                        solar_gains -= solar_gains * treatment['trans_red']
-                        treatment['is_open'] = False
-                        treatment['time'] = current_hour
-                    elif WindowTreatmentCtrl.is_automatic(treatment['controls']) \
-                        and surf_irrad > treatment["closing_irrad"]\
-                        and treatment['is_open'] == True:
-                        solar_gains -= solar_gains * treatment['trans_red']
-                        treatment['is_open'] = False
-                        treatment['time'] = current_hour
-                    elif WindowTreatmentCtrl.is_manual(treatment['controls']) \
-                        and surf_irrad < treatment["opening_irrad"]\
-                        and treatment['is_open'] == False \
-                        and hour_of_day > waking_hour:
-                        # Open below 200W/m2 in manual modes
-                        treatment['is_open'] = True
-                    elif WindowTreatmentCtrl.is_automatic(treatment['controls']) \
-                        and surf_irrad < treatment["opening_irrad"]\
-                        and treatment['is_open'] == False \
-                        and current_hour - treatment['time'] >= treatment["opening_delay_hrs"]:
-                        # Open below 200W/m2 if closed for more than 2 hours in auto modes
-                        treatment['is_open'] = True
-                    elif treatment['is_open'] == False:
-                        # Remain closed
-                        solar_gains -= solar_gains * treatment['trans_red']
-                else:
-                    sys.exit(
-                        "ERROR: Unknown window treatment type"
-                        )
 
         return solar_gains
 
@@ -1420,6 +1356,82 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
                                                       width,
                                                       a_sol=0)
 
+    def _adjust_treatment(self):
+        # Operation and control logic for window treatments (windows, blinds, etc.)
+        # as per Annex G and Tables B.23 and B.24 in BS EN ISO 52016-1:2017.
+        # 'Manual' modes for curtains/shutters also requires occupancy driver, however
+        # only time and solar based controls for now.
+        # 'trans_red' specific to selected treatment as per BS EN 13125:2001.
+        if self._treatment is not None:
+            surf_irrad = self._external_conditions.surface_irradiance(
+                self._base_height,
+                self._projected_height,
+                self._width,
+                self._pitch,
+                self._orientation,
+                self._shading,
+                )
+            current_hour = self._simtime.current_hour()
+            solar_angle = self._external_conditions.solar_angle_of_incidence(0,0)
+            hour_of_day = floor(current_hour % units.hours_per_day) # Current time in integer hours
+            for treatment in self._treatment:
+                waking_hour = treatment['waking_hour']
+                
+                if treatment['type'] == WindowTreatmentType.CURTAINS:
+                    if WindowTreatmentCtrl.is_manual(treatment['controls']) \
+                        and hour_of_day >= waking_hour and abs(solar_angle) < 90.\
+                        and treatment['is_open'] == False:
+                        # Manual controls - open after sunrise, if occupied, but
+                        # not during sleeping hours
+                        treatment['is_open'] = True
+                    elif WindowTreatmentCtrl.is_automatic(treatment['controls']) \
+                        and abs(solar_angle) < 90. \
+                        and treatment['is_open'] == False:
+                        # Open at sunrise in auto modes
+                        treatment['is_open'] = True
+                    elif abs(solar_angle) >= 90. and hour_of_day > waking_hour \
+                        and treatment['is_open'] == True:
+                        # Closed at sunset in all control scenarios
+                        treatment['is_open'] = False
+                elif treatment['type'] == WindowTreatmentType.BLINDS:
+                    if WindowTreatmentCtrl.is_manual(treatment['controls']) \
+                        and surf_irrad > treatment["closing_irrad"]\
+                        and treatment['is_open'] == True \
+                        and hour_of_day > waking_hour:
+                        # Closed above 300W/m2 in manual modes
+                        treatment['is_open'] = False
+                        treatment['time'] = current_hour
+                    elif WindowTreatmentCtrl.is_automatic(treatment['controls']) \
+                        and surf_irrad > treatment["closing_irrad"]\
+                        and treatment['is_open'] == True:
+                        treatment['is_open'] = False
+                        treatment['time'] = current_hour
+                    elif WindowTreatmentCtrl.is_manual(treatment['controls']) \
+                        and surf_irrad < treatment["opening_irrad"]\
+                        and treatment['is_open'] == False \
+                        and hour_of_day > waking_hour:
+                        # Open below 200W/m2 in manual modes
+                        treatment['is_open'] = True
+                    elif WindowTreatmentCtrl.is_automatic(treatment['controls']) \
+                        and surf_irrad < treatment["opening_irrad"]\
+                        and treatment['is_open'] == False \
+                        and current_hour - treatment['time'] >= treatment["opening_delay_hrs"]:
+                        # Open below 200W/m2 if closed for more than 2 hours in auto modes
+                        treatment['is_open'] = True
+                else:
+                    sys.exit(
+                        "ERROR: Unknown window treatment type"
+                        )
+
+    def solar_gains(self):
+        solar_gains = super().solar_gains()
+        if self._treatment is not None:
+            self._adjust_treatment()
+            for treatment in self._treatment:
+                if treatment['is_open'] == False:
+                    solar_gains -= solar_gains * treatment['trans_red']
+        return solar_gains
+
     def fabric_heat_loss(self):
         """ Return the fabric heat loss for the building element """
         # Effective window U-value includes use of curtains/blinds,
@@ -1439,6 +1451,7 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
         r_c = 1.0 / self._h_pli[idx]
         if self._treatment is not None:
             for t in self._treatment:
+                self._adjust_treatment()
                 if t['is_open'] == False:
                     # delta_r for window treatment (curtains, blinds, etc.) as per
                     # BS EN 13125:2001

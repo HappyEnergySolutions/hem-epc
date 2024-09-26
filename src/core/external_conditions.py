@@ -1676,6 +1676,28 @@ class ExternalConditions:
 
         #return Fshade
 
+    def surface_irradiance(
+            self,
+            base_height,
+            projected_height,
+            width,
+            tilt,
+            orientation,
+            window_shading,
+            ):
+        i_sol_dir, i_sol_dif, _ \
+            = self.calculated_direct_diffuse_total_irradiance(tilt, orientation)
+        f_sh_dir, f_sh_dif = self.shading_reduction_factor_direct_diffuse(
+            base_height,
+            projected_height,
+            width,
+            tilt,
+            orientation,
+            window_shading,
+            )
+        return i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir
+
+
 def init_orientation(orientation360):
     """ Convert orientation from 0-360 (clockwise) to -180 to +180 (anticlockwise) """
     return 180 - orientation360
