@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+ #!/usr/bin/env python3
 
 """
 This module provides the high-level control flow for the core calculation, and
@@ -2749,6 +2749,10 @@ class Project:
 
             for diverter in self.__diverters:
                 diverter.timestep_end()
+            
+            if "SmartApplianceControl" in self.__controls.keys():
+                self.__controls["SmartApplianceControl"].update_demand_buffer(t_idx)
+        
                 
             if self.__display_progress:
                 progress_bar(t_idx, self.__simtime.total_steps())
