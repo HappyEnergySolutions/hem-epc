@@ -887,15 +887,19 @@ class Project:
                                                 )
         
         #setup smart control for loadshifting
-        self.__controls["SmartApplianceControl"] = SmartApplianceControl(\
-            proj_dict["Control"]["loadshifting"]["power_timeseries"],
-            proj_dict["Control"]["loadshifting"]["weight_timeseries"],
-            proj_dict["Control"]["loadshifting"]["time_series_step"],
-            self.__simtime,
-            proj_dict["Control"]["loadshifting"]["non_appliance_demand_24hr"],
-            proj_dict["Control"]["loadshifting"]["battery24hr"],
-            self.__energy_supplies,
-            proj_dict['ApplianceGains'])
+        if "Control" in proj_dict.keys() and "loadshifting" in proj_dict["Control"].keys():
+            try:
+                self.__controls["SmartApplianceControl"] = SmartApplianceControl(\
+                    proj_dict["Control"]["loadshifting"]["power_timeseries"],
+                    proj_dict["Control"]["loadshifting"]["weight_timeseries"],
+                    proj_dict["Control"]["loadshifting"]["time_series_step"],
+                    self.__simtime,
+                    proj_dict["Control"]["loadshifting"]["non_appliance_demand_24hr"],
+                    proj_dict["Control"]["loadshifting"]["battery24hr"],
+                    self.__energy_supplies,
+                    proj_dict['ApplianceGains'])
+            except:
+                sys.exit("invalid appliance load shifting inputs")
         # Add internal gains from applicances to the internal gains dictionary and
         # create an energy supply connection for appliances
         for name, data in sorted(proj_dict['ApplianceGains'].items(), key=lambda d: d[1]["priority"], reverse=True):
