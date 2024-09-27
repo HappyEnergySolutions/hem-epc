@@ -1697,6 +1697,10 @@ class ExternalConditions:
             )
         return i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir
 
+    def sun_above_horizon(self):
+        solar_angle = self.solar_angle_of_incidence(0, 0)
+        return solar_angle < 90.
+
 
 def init_orientation(orientation360):
     """ Convert orientation from 0-360 (clockwise) to -180 to +180 (anticlockwise) """

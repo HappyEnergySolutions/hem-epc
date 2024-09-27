@@ -14,7 +14,8 @@ from fractions import Fraction
 from core import project, schedule, units
 from core.water_heat_demand.misc import frac_hot_water
 from core.simulation_time import SimulationTime
-from core.external_conditions import ExternalConditions
+from core.external_conditions import ExternalConditions,\
+    create_external_conditions
 from core.space_heat_demand.building_element import WindowTreatmentCtrl
 from cmath import log
 import numpy as np
@@ -1559,12 +1560,49 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
 
 def window_treatment(project_dict):
 
+    simtime = SimulationTime(simtime_start, simtime_end, simtime_step)
+    extcond = create_external_conditions(project_dict['ExternalConditions'], simtime)
+    curtain_opening_sched_manual = []
+    curtain_opening_sched_auto = []
+    blinds_closing_irrad_manual= []
+    blinds_opening_irrad_manual = []
+    for _, _, _ in simtime:
+        # TODO Are these waking hours correct? Check consistency with other parts of calculation
+        waking_hours = simtime.hour_of_day() > 8
+        sun_above_horizon = extcond.sun_above_horizon()
+        curtain_opening_sched_manual.append(
+            True if waking_hours and sun_above_horizon           # Open during waking hours after sunrise
+            else False if waking_hours and not sun_above_horizon # Close during waking hours after sunset
+            else None                                            # Do not adjust outside waking hours
+            )
+        curtain_opening_sched_auto.append(sun_above_horizon)
+        blinds_closing_irrad_manual.append(300.0 if waking_hours else None)
+        blinds_opening_irrad_manual.append(200.0 if waking_hours else None)
+
+    project_dict['Control']['_curtains_open_manual'] = {
+        "type": "OnOffTimeControl",
+        "allow_null": True,
+        "start_day": 0,
+        "time_series_step": simtime_step,
+        "schedule": {
+            "main": curtain_opening_sched_manual
+            }
+        }
+    project_dict['Control']['_curtains_open_auto'] = {
+        "type": "OnOffTimeControl",
+        "start_day": 0,
+        "time_series_step": simtime_step,
+        "schedule": {
+            "main": curtain_opening_sched_auto
+            }
+        }
+
     project_dict['Control']['_blinds_closing_irrad_manual'] = {
         "type": "SetpointTimeControl",
         "start_day": 0,
-        "time_series_step": 1.0,
+        "time_series_step": simtime_step,
         "schedule": {
-            "main": [{"repeat": simtime_end, "value": 300.0}]
+            "main": blinds_closing_irrad_manual
             }
         }
     project_dict['Control']['_blinds_closing_irrad_auto'] = {
@@ -1575,7 +1613,15 @@ def window_treatment(project_dict):
             "main": [{"repeat": simtime_end, "value": 200.0}]
             }
         }
-    project_dict['Control']['_blinds_opening_irrad'] = {
+    project_dict['Control']['_blinds_opening_irrad_manual'] = {
+        "type": "SetpointTimeControl",
+        "start_day": 0,
+        "time_series_step": simtime_step,
+        "schedule": {
+            "main": blinds_opening_irrad_manual
+            }
+        }
+    project_dict['Control']['_blinds_opening_irrad_auto'] = {
         "type": "SetpointTimeControl",
         "start_day": 0,
         "time_series_step": 1.0,
@@ -1588,19 +1634,25 @@ def window_treatment(project_dict):
         for _, BuildingElement in project_dict["Zone"][zone]["BuildingElement"].items():
             if BuildingElement["type"] == "BuildingElementTransparent" and "treatment" in BuildingElement.keys():
                 for treatment in BuildingElement["treatment"]:
-                    treatment["waking_hour"] = 8
-                    #no logic for curtains - open and close at sunrise/set
-                    #manual control simply prevents them being opened before waking_hour
-                    
+                    treatment['is_open'] = False # Initial condition
+
+                    if treatment["type"] == "curtains":
+                        if WindowTreatmentCtrl.is_manual(treatment["controls"]):
+                            treatment["Control_open"] = '_curtains_open_manual'
+                        elif WindowTreatmentCtrl.is_automatic(treatment["controls"]):
+                            treatment["Control_open"] = '_curtains_open_auto'
+                        else:
+                            raise ValueError("Unknown control type for window treatment: " + str(treatment["controls"]))
+
                     #blinds are opened and closed in response to solar irradiance incident upon them
                     if treatment["type"] == "blinds" and WindowTreatmentCtrl.is_manual(treatment["controls"]):
                         #manual control - Table B.24 in BS EN ISO 52016-1:2017.
                         treatment["Control_closing_irrad"] = '_blinds_closing_irrad_manual'
-                        treatment["Control_opening_irrad"] = '_blinds_opening_irrad'
+                        treatment["Control_opening_irrad"] = '_blinds_opening_irrad_manual'
                     if treatment["type"] == "blinds" and WindowTreatmentCtrl.is_automatic(treatment["controls"]):
                         #automatic control - Table B.24 in BS EN ISO 52016-1:2017.
                         treatment["Control_closing_irrad"] = '_blinds_closing_irrad_auto'
-                        treatment["Control_opening_irrad"] = '_blinds_opening_irrad'
+                        treatment["Control_opening_irrad"] = '_blinds_opening_irrad_auto'
                         treatment["opening_delay_hrs"] = 2.
 
 def create_window_opening_schedule(project_dict):
