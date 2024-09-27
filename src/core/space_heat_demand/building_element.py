@@ -1339,7 +1339,7 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
         if treatment != None:
             for t in treatment:
                 t['is_open'] = True
-                t['time'] = simtime.current_hour()
+                t['time_last_adjusted'] = simtime.current_hour()
                 t['type'] = WindowTreatmentType.from_string(t['type'])
                 t['controls'] = WindowTreatmentCtrl.from_string(t['controls'])
         self._treatment = treatment
@@ -1409,13 +1409,13 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
                         and hour_of_day > waking_hour:
                         # Closed above threshold in manual modes
                         treatment['is_open'] = False
-                        treatment['time'] = current_hour
+                        treatment['time_last_adjusted'] = current_hour
                     elif WindowTreatmentCtrl.is_automatic(treatment['controls']) \
                         and closing_irrad_threshold is not None \
                         and surf_irrad > closing_irrad_threshold \
                         and treatment['is_open'] == True:
                         treatment['is_open'] = False
-                        treatment['time'] = current_hour
+                        treatment['time_last_adjusted'] = current_hour
                     elif WindowTreatmentCtrl.is_manual(treatment['controls']) \
                         and opening_irrad_threshold is not None \
                         and surf_irrad < opening_irrad_threshold \
@@ -1427,7 +1427,7 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
                         and opening_irrad_threshold is not None \
                         and surf_irrad < opening_irrad_threshold \
                         and treatment['is_open'] == False \
-                        and current_hour - treatment['time'] >= treatment["opening_delay_hrs"]:
+                        and current_hour - treatment['time_last_adjusted'] >= treatment["opening_delay_hrs"]:
                         # Open below threshold if closed for more than delay time in auto modes
                         treatment['is_open'] = True
                 else:
