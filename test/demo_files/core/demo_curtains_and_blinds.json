@@ -124,6 +124,22 @@
 			"schedule": {
 				"main": [{"repeat": 8760, "value": 21.0}]
 			}
+		},
+		"ctrl_blinds_closing_irrad": {
+			"type": "SetpointTimeControl",
+			"start_day": 0,
+			"time_series_step": 1.0,
+			"schedule": {
+				"main": [{"repeat": 12, "value": 200.0}]
+			}
+		},
+		"ctrl_blinds_opening_irrad": {
+			"type": "SetpointTimeControl",
+			"start_day": 0,
+			"time_series_step": 1.0,
+			"schedule": {
+				"main": [{"repeat": 12, "value": 200.0}]
+			}
 		}
 	},
 	"HotWaterSource": {
@@ -385,8 +401,8 @@
 							"controls": "manual", 
 							"delta_r":0.02, 
 							"trans_red":0.5,
-							"closing_irrad":200,
-							"opening_irrad":200,
+							"Control_closing_irrad": "ctrl_blinds_closing_irrad",
+							"Control_opening_irrad": "ctrl_blinds_opening_irrad",
 							"waking_hour":8
 						},
 						{"type":"curtains", "controls": "auto_motorised", "delta_r":0.10, "trans_red":0.8, "waking_hour":8}

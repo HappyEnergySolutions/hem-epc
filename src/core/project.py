@@ -615,6 +615,19 @@ class Project:
                     self.__external_conditions,
                     )
             elif building_element_type == 'BuildingElementTransparent':
+                if 'treatment' in data.keys():
+                    treatment = data['treatment']
+                    for t in treatment:
+                        t['Control_closing_irrad'] \
+                            = self.__controls[t['Control_closing_irrad']] \
+                              if 'Control_closing_irrad' in t \
+                              else None
+                        t['Control_opening_irrad'] \
+                            = self.__controls[t['Control_opening_irrad']] \
+                              if 'Control_opening_irrad' in t \
+                              else None
+                else:
+                    treatment = None
                 building_element = BuildingElementTransparent(
                     data['pitch'],
                     data['r_c'],
@@ -625,7 +638,7 @@ class Project:
                     data['height'],
                     data['width'],
                     data['shading'],
-                    data['treatment'] if 'treatment' in data.keys() else None,
+                    treatment,
                     self.__external_conditions,
                     self.__simtime
                     )

@@ -1376,7 +1376,15 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
             hour_of_day = floor(current_hour % units.hours_per_day) # Current time in integer hours
             for treatment in self._treatment:
                 waking_hour = treatment['waking_hour']
-                
+                if treatment['Control_closing_irrad'] is not None:
+                    closing_irrad_threshold = treatment['Control_closing_irrad'].setpnt()
+                else:
+                    closing_irrad_threshold = None
+                if treatment['Control_opening_irrad'] is not None:
+                    opening_irrad_threshold = treatment['Control_opening_irrad'].setpnt()
+                else:
+                    opening_irrad_threshold = None
+
                 if treatment['type'] == WindowTreatmentType.CURTAINS:
                     if WindowTreatmentCtrl.is_manual(treatment['controls']) \
                         and hour_of_day >= waking_hour and abs(solar_angle) < 90.\
@@ -1395,28 +1403,32 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
                         treatment['is_open'] = False
                 elif treatment['type'] == WindowTreatmentType.BLINDS:
                     if WindowTreatmentCtrl.is_manual(treatment['controls']) \
-                        and surf_irrad > treatment["closing_irrad"]\
+                        and closing_irrad_threshold is not None \
+                        and surf_irrad > closing_irrad_threshold \
                         and treatment['is_open'] == True \
                         and hour_of_day > waking_hour:
-                        # Closed above 300W/m2 in manual modes
+                        # Closed above threshold in manual modes
                         treatment['is_open'] = False
                         treatment['time'] = current_hour
                     elif WindowTreatmentCtrl.is_automatic(treatment['controls']) \
-                        and surf_irrad > treatment["closing_irrad"]\
+                        and closing_irrad_threshold is not None \
+                        and surf_irrad > closing_irrad_threshold \
                         and treatment['is_open'] == True:
                         treatment['is_open'] = False
                         treatment['time'] = current_hour
                     elif WindowTreatmentCtrl.is_manual(treatment['controls']) \
-                        and surf_irrad < treatment["opening_irrad"]\
+                        and opening_irrad_threshold is not None \
+                        and surf_irrad < opening_irrad_threshold \
                         and treatment['is_open'] == False \
                         and hour_of_day > waking_hour:
-                        # Open below 200W/m2 in manual modes
+                        # Open below threshold in manual modes
                         treatment['is_open'] = True
                     elif WindowTreatmentCtrl.is_automatic(treatment['controls']) \
-                        and surf_irrad < treatment["opening_irrad"]\
+                        and opening_irrad_threshold is not None \
+                        and surf_irrad < opening_irrad_threshold \
                         and treatment['is_open'] == False \
                         and current_hour - treatment['time'] >= treatment["opening_delay_hrs"]:
-                        # Open below 200W/m2 if closed for more than 2 hours in auto modes
+                        # Open below threshold if closed for more than delay time in auto modes
                         treatment['is_open'] = True
                 else:
                     sys.exit(

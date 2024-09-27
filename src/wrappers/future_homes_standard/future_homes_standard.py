@@ -1558,8 +1558,32 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
                     )
 
 def window_treatment(project_dict):
-    
-    
+
+    project_dict['Control']['_blinds_closing_irrad_manual'] = {
+        "type": "SetpointTimeControl",
+        "start_day": 0,
+        "time_series_step": 1.0,
+        "schedule": {
+            "main": [{"repeat": simtime_end, "value": 300.0}]
+            }
+        }
+    project_dict['Control']['_blinds_closing_irrad_auto'] = {
+        "type": "SetpointTimeControl",
+        "start_day": 0,
+        "time_series_step": 1.0,
+        "schedule": {
+            "main": [{"repeat": simtime_end, "value": 200.0}]
+            }
+        }
+    project_dict['Control']['_blinds_opening_irrad'] = {
+        "type": "SetpointTimeControl",
+        "start_day": 0,
+        "time_series_step": 1.0,
+        "schedule": {
+            "main": [{"repeat": simtime_end, "value": 200.0}]
+            }
+        }
+
     for zone in project_dict["Zone"]:
         for _, BuildingElement in project_dict["Zone"][zone]["BuildingElement"].items():
             if BuildingElement["type"] == "BuildingElementTransparent" and "treatment" in BuildingElement.keys():
@@ -1571,12 +1595,12 @@ def window_treatment(project_dict):
                     #blinds are opened and closed in response to solar irradiance incident upon them
                     if treatment["type"] == "blinds" and WindowTreatmentCtrl.is_manual(treatment["controls"]):
                         #manual control - Table B.24 in BS EN ISO 52016-1:2017.
-                        treatment["closing_irrad"] = 300.
-                        treatment["opening_irrad"] = 200.
+                        treatment["Control_closing_irrad"] = '_blinds_closing_irrad_manual'
+                        treatment["Control_opening_irrad"] = '_blinds_opening_irrad'
                     if treatment["type"] == "blinds" and WindowTreatmentCtrl.is_automatic(treatment["controls"]):
                         #automatic control - Table B.24 in BS EN ISO 52016-1:2017.
-                        treatment["closing_irrad"] = 200.
-                        treatment["opening_irrad"] = 200.
+                        treatment["Control_closing_irrad"] = '_blinds_closing_irrad_auto'
+                        treatment["Control_opening_irrad"] = '_blinds_opening_irrad'
                         treatment["opening_delay_hrs"] = 2.
 
 def create_window_opening_schedule(project_dict):
