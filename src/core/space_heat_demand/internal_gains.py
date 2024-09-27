@@ -86,14 +86,28 @@ class EventApplianceGains:
                                                          containing demand_W, start and duration, 
                                                          with start and duration in hours
                                     loadshifting      -- (optional) dictionary defining loadshifting parameters
-                                                         max_shift_hrs
-                                                         demand_limit_weighted
-                                                         weight_timeseries
-                                                         demand_timeseries
+                                                         max_shift_hrs         - the maximum time, in hours, that an event 
+                                                                                 may be shifted away from when it was originally
+                                                                                 intended to occur. This may be up to 24 hours. 
+                                                         weight_timeseries     - this may be, for example, the hourly cost per 
+                                                                                 kWh of a 7hr tariff, but could be any time series. 
+                                                                                 The sum of the other demand and the demand of the 
+                                                                                 appliance in question at any given time is multiplied 
+                                                                                 by the value of this timeseries to obtain a figure 
+                                                                                 that is used to determine whether to shift an event,
+                                                                                 and when would be the most appropriate time to shift 
+                                                                                 the event to.
+                                                         demand_limit_weighted - value above which the sum demand multiplied by the 
+                                                                                 weight should not exceed. If a 7hr tariff were used for 
+                                                                                 the weight timeseries, then this would be a cost. If this value
+                                                                                 is 0, then all events will be shifted to the optimal time
+                                                                                 within the window, otherwise they will be shifted to the earliest
+                                                                                 time at which the weighted demand goes below the limit.
+                                                                                 (if there is no time in the window when the weighted demand is below
+                                                                                 the limit, then the optimum is chosen.)
         TFA                      -- total floor area of dwelling
         smartcontrol             -- reference to SmartApplianceControl object (required for loadshifting, otherwise not needed)
         """
-
         self.__energy_supply_conn = energy_supply_conn
         self.__energy_supply_name = appliance_data['EnergySupply']
         self.__gains_fraction = appliance_data["gains_fraction"]

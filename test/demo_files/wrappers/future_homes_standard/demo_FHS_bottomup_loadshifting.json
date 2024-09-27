@@ -14,7 +14,7 @@
 		"Dishwasher":{
 			"kWh_per_100cycle" : 92.0,
 			"loadshifting": {
-                "priority": 1,
+				"priority": 1,
 				"max_shift_hrs": 12,
 				"demand_limit_weighted": 2000,
 				"weight": "Tariff"
@@ -22,9 +22,9 @@
 		},
 		"Clothes_washing":{
 			"kWh_per_100cycle" : 79.0,
-            "kg_load" : 7.0,
-            "loadshifting": {
-                "priority": 2,
+			"kg_load" : 7.0,
+			"loadshifting": {
+				"priority": 2,
 				"max_shift_hrs": 12,
 				"demand_limit_weighted": 2000,
 				"weight": "Tariff"
@@ -32,7 +32,7 @@
 		},
 		"Clothes_drying":{
 			"kWh_per_100cycle" : 213.0,
-            "kg_load" : 7.0
+			"kg_load" : 7.0
 		},
 		"Fridge":{
 			"kWh_per_annum" : 223.0
@@ -320,10 +320,10 @@
 	
 	"InfiltrationVentilation": {
 		"cross_vent_factor": true,
-        "noise_nuisance" : true,
+		"noise_nuisance" : true,
 		"shield_class": "Normal",
 		"terrain_class": "OpenField",
-        "ventilation_zone_base_height": 2.5,
+		"ventilation_zone_base_height": 2.5,
 		"altitude": 30,
 		"Control_WindowAdjust": "window_opening_adjust",
 		"Vents": {
@@ -501,7 +501,7 @@
 					],
 					"treatment":
 						[{"type":"blinds", "controls":0, "delta_r":0.05, "trans_red":0.5},
-                        {"type":"curtains", "controls":2, "delta_r":0.05, "trans_red":0.8}]
+						{"type":"curtains", "controls":2, "delta_r":0.05, "trans_red":0.8}]
 				},
 				"ground":{
 					"type": "BuildingElementGround",
@@ -622,7 +622,7 @@
 					],
 					"treatment":
 						[{"type":"blinds", "controls":0, "delta_r":0.05, "trans_red":0.5},
-                        {"type":"curtains", "controls":2, "delta_r":0.05, "trans_red":0.8}]
+						{"type":"curtains", "controls":2, "delta_r":0.05, "trans_red":0.8}]
 				}
 			},
 			"ThermalBridging": 1.0
