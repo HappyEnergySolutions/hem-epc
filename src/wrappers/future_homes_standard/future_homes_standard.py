@@ -1645,15 +1645,21 @@ def window_treatment(project_dict):
                             raise ValueError("Unknown control type for window treatment: " + str(treatment["controls"]))
 
                     #blinds are opened and closed in response to solar irradiance incident upon them
-                    if treatment["type"] == "blinds" and WindowTreatmentCtrl.is_manual(treatment["controls"]):
-                        #manual control - Table B.24 in BS EN ISO 52016-1:2017.
-                        treatment["Control_closing_irrad"] = '_blinds_closing_irrad_manual'
-                        treatment["Control_opening_irrad"] = '_blinds_opening_irrad_manual'
-                    if treatment["type"] == "blinds" and WindowTreatmentCtrl.is_automatic(treatment["controls"]):
-                        #automatic control - Table B.24 in BS EN ISO 52016-1:2017.
-                        treatment["Control_closing_irrad"] = '_blinds_closing_irrad_auto'
-                        treatment["Control_opening_irrad"] = '_blinds_opening_irrad_auto'
-                        treatment["opening_delay_hrs"] = 2.
+                    elif treatment["type"] == "blinds":
+                        if WindowTreatmentCtrl.is_manual(treatment["controls"]):
+                            #manual control - Table B.24 in BS EN ISO 52016-1:2017.
+                            treatment["Control_closing_irrad"] = '_blinds_closing_irrad_manual'
+                            treatment["Control_opening_irrad"] = '_blinds_opening_irrad_manual'
+                        elif WindowTreatmentCtrl.is_automatic(treatment["controls"]):
+                            #automatic control - Table B.24 in BS EN ISO 52016-1:2017.
+                            treatment["Control_closing_irrad"] = '_blinds_closing_irrad_auto'
+                            treatment["Control_opening_irrad"] = '_blinds_opening_irrad_auto'
+                            treatment["opening_delay_hrs"] = 2.
+                        else:
+                            raise ValueError("Unknown control type for window treatment: " + str(treatment["controls"]))
+
+                    else:
+                        raise ValueError("Unknown window treatment type: " + str(treatment["type"]))
 
 def create_window_opening_schedule(project_dict):
 
