@@ -16,7 +16,7 @@
 			"loadshifting": {
 				"priority": 1,
 				"max_shift_hrs": 12,
-				"demand_limit_weighted": 2000,
+				"demand_limit_weighted": 14,
 				"weight": "Tariff"
 			}
 		},
@@ -26,7 +26,7 @@
 			"loadshifting": {
 				"priority": 2,
 				"max_shift_hrs": 12,
-				"demand_limit_weighted": 2000,
+				"demand_limit_weighted": 14,
 				"weight": "Tariff"
 			}
 		},
