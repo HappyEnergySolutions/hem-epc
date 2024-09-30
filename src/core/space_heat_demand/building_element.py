@@ -1360,12 +1360,12 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
         def open_treatment(t):
             if t['is_open'] is False:
                 t['is_open'] = True
-                t['time_last_adjusted'] = current_hour
+                t['time_last_adjusted'] = time_current
 
         def close_treatment(t):
             if t['is_open'] is True:
                 t['is_open'] = False
-                t['time_last_adjusted'] = current_hour
+                t['time_last_adjusted'] = time_current
 
         # Operation and control logic for window treatments (windows, blinds, etc.)
         # as per Annex G and Tables B.23 and B.24 in BS EN ISO 52016-1:2017.
@@ -1381,7 +1381,7 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
                 self._orientation,
                 self._shading,
                 )
-            current_hour = self._simtime.current_hour()
+            time_current = self._simtime.current()
             for treatment in self._treatment:
                 if treatment['Control_open'] is not None:
                     ctrl_open = treatment['Control_open'].is_on()
@@ -1406,7 +1406,7 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
                     elif opening_irrad_threshold is not None and surf_irrad < opening_irrad_threshold \
                      and ( WindowTreatmentCtrl.is_manual(treatment['controls']) \
                         or WindowTreatmentCtrl.is_automatic(treatment['controls']) \
-                        and current_hour - treatment['time_last_adjusted'] >= treatment["opening_delay_hrs"] \
+                        and time_current - treatment['time_last_adjusted'] >= treatment["opening_delay_hrs"] \
                         ):
                         open_treatment(treatment)
                 else:
