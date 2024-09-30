@@ -589,7 +589,12 @@
 						{"type": "sidefinright", "depth":0.25, "distance":0.1}
 					],
 					"treatment": [
-						{"type":"blinds", "controls": "manual", "delta_r":0.05, "trans_red":0.5}
+						{
+							"type": "blinds",
+							"controls": "auto_motorised",
+							"delta_r":0.05,
+							"trans_red":0.5
+						}
 					]
 				},
 				"window 1":{
@@ -617,8 +622,12 @@
 						{"type": "sidefinright", "depth":0.25, "distance":0.1}
 					],
 					"treatment": [
-						{"type":"blinds", "controls": "manual", "delta_r":0.05, "trans_red":0.5},
-						{"type":"curtains", "controls":"auto_motorised", "delta_r":0.05, "trans_red":0.8}
+						{
+							"type": "curtains",
+							"controls": "manual",
+							"delta_r":0.05,
+							"trans_red":0.8
+						}
 					]
 				}
 			},
