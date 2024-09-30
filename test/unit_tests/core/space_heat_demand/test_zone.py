@@ -283,7 +283,7 @@ class TestZone(unittest.TestCase):
         temp_int_surface = 19.0
 
         self.assertAlmostEqual(self.zone.total_fabric_heat_loss(),
-                               182.5659558784234,
+                               181.99557093947166,
                                2,
                                "incorrect total fabric heat loss returned")
 

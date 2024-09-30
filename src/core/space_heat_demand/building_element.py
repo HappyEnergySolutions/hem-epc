@@ -1423,13 +1423,10 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
 
     def fabric_heat_loss(self):
         """ Return the fabric heat loss for the building element """
-        # Effective window U-value includes use of curtains/blinds,
-        # varies dynamically as per Annex G in BS EN ISO 52016-1:2017.
-        r_curtains_blinds = 0.0
-        if self._treatment!=None:
-            for treatment in self._treatment:
-                if treatment['is_open'] == False:
-                    r_curtains_blinds += treatment['delta_r']
+        # Effective window U-value includes assumed use of curtains/blinds, see
+        # SAP10.2 spec, paragraph 3.2
+        # TODO Confirm this is still the desired approach for SAP 11
+        r_curtains_blinds = 0.04
         # Add standard surface resistances to resistance of construction when calculating U-value
         U_value = 1.0 / ((self._r_c + self.r_se() + self.r_si()) + r_curtains_blinds)
         return self._area * U_value
