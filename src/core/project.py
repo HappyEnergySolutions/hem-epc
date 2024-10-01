@@ -1665,7 +1665,7 @@ class Project:
         """Return the external conditions object"""
         return self.__external_conditions
 
-    def temp_internal_air(self):
+    def __update_temp_internal_air(self):
         # Initialise internal air temperature and total area of all zones
         internal_air_temperature = 0
 
@@ -1674,7 +1674,10 @@ class Project:
             internal_air_temperature += zone.temp_internal_air() * zone.volume()
 
         internal_air_temperature /= self.__total_volume # average internal temperature
-        return internal_air_temperature
+        self.__temp_internal_air_prev = internal_air_temperature
+
+    def temp_internal_air_prev_timestep(self) -> float:
+        return self.__temp_internal_air_prev
 
     def temp_external_air(self):
         """Return the external air temperature"""
@@ -1702,7 +1705,7 @@ class Project:
             * misc.water_demand_to_kWh(
                 vol_hot_water_at_tapping_point,
                 temp_hot_water,
-                self.temp_internal_air(),
+                self.temp_internal_air_prev_timestep(),
                 )
 
         # Return:
@@ -1736,7 +1739,7 @@ class Project:
             * misc.water_demand_to_kWh(
                 volume_water_remove_from_tank,
                 temp_average_drawoff,
-                self.temp_internal_air(),
+                self.temp_internal_air_prev_timestep(),
                 )
 
         gains_internal_dhw_use_IES \
@@ -1744,7 +1747,7 @@ class Project:
             * misc.water_demand_to_kWh(
                 vol_hot_water_equiv_elec_shower,
                 temp_hot_water,
-                self.temp_internal_air(),
+                self.temp_internal_air_prev_timestep(),
                 )
 
         gains_internal_dhw_use = gains_internal_dhw_use_StorageTank + \
@@ -1761,7 +1764,7 @@ class Project:
         # hw_demand is volume.
 
         demand_water_temperature = temp_hot_water
-        internal_air_temperature = self.temp_internal_air()
+        internal_air_temperature = self.temp_internal_air_prev_timestep()
         external_air_temperature = self.__external_conditions.air_temp()
 
         return self.__dhw_demand.calc_pipework_losses(
@@ -1794,12 +1797,12 @@ class Project:
                     # Heat loss from intake or exhaust ducts is to zone, so add
                     # to internal gains (may be negative gains)
                     internal_gains_ductwork_watts += \
-                        duct.total_duct_heat_loss(self.temp_internal_air(), self.__external_conditions.air_temp())
+                        duct.total_duct_heat_loss(self.temp_internal_air_prev_timestep(), self.__external_conditions.air_temp())
                 elif duct.get_duct_type() in (DuctType.SUPPLY, DuctType.EXTRACT):
                     # Heat loss from supply and extract ducts is to outside, so
                     # subtract from internal gains
                     internal_gains_ductwork_watts -= \
-                        duct.total_duct_heat_loss(self.temp_internal_air(), self.__external_conditions.air_temp())
+                        duct.total_duct_heat_loss(self.temp_internal_air_prev_timestep(), self.__external_conditions.air_temp())
 
         return internal_gains_ductwork_watts
 
@@ -1973,7 +1976,7 @@ class Project:
         """
         wind_speed = self.__external_conditions.wind_speed()
         wind_direction = self.__external_conditions.wind_direction()
-        temp_int_air = self.temp_internal_air()
+        temp_int_air = self.temp_internal_air_prev_timestep()
         temp_ext_air = self.__external_conditions.air_temp()
         if self.__control_VentAdjustMin is not None:
             ach_min = self.__control_VentAdjustMin.setpnt()
@@ -2645,6 +2648,8 @@ class Project:
         # Loop over each timestep
         for t_idx, t_current, delta_t_h in self.__simtime:
             timestep_array.append(t_current)
+            self.__update_temp_internal_air()
+
             temp_hot_water = self.__hot_water_sources['hw cylinder'].get_temp_hot_water()
             temp_final_drawoff = temp_hot_water
             temp_average_drawoff = temp_hot_water
