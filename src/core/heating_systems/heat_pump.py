@@ -1764,7 +1764,7 @@ class HeatPump:
 
         if self.__boiler is not None:
             # TODO More evidence is required before warm air space heating systems can work with hybrid heat pumps
-            sys.exit('Missing Boiler object')
+            raise ValueError('Cannot handle hybrid warm air heat pumps - calculation not implemented')
         if self.source_is_exhaust_air():
             self.__volume_heated_all_services += volume_heated
 
