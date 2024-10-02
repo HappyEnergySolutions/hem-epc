@@ -1496,6 +1496,31 @@ class TestHeatPump(unittest.TestCase):
         self.assertIn(self.service_name,
                       self.heat_pump_sink_air._HeatPump__energy_supply_connections)        
 
+        # Check that warm air hybrid heat pump service cannot be created
+        boiler = Boiler(
+            self.boiler_dict,
+            self.energysupply,
+            self.energy_supply_conn_name_auxiliary,
+            self.simtime,
+            self.extcond, 
+            )
+        hybrid_warm_air_hp = HeatPump(
+            self.heat_dict_sinktype_air,
+            self.energysupply,
+            "Aux EnergySupply connection name",
+            self.simtime,
+            self.extcond,
+            self.number_of_zones,
+            boiler=boiler,
+            )
+        self.assertRaises(
+            ValueError,
+            hybrid_warm_air_hp.create_service_space_heating_warm_air,
+            "Hybrid HP warm air service",
+            self.control,
+            self.frac_convective,
+            self.volume_heated,
+            )
 
     def test_get_temp_source(self):
         # Check with source_type OutsideAir
