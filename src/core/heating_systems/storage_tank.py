@@ -755,7 +755,7 @@ class StorageTank:
         if location == Location.EXTERNAL:
             return self.__external_conditions.air_temp()
         elif location == Location.INTERNAL:
-            return self.__project.temp_internal_air()
+            return self.__project.temp_internal_air_prev_timestep()
         else: 
             #if the location is neither external nor internal, raise an AssertionError
             assert False, f"Unexpected location value: {location}"
@@ -1322,7 +1322,7 @@ class SolarThermalSystem:
             eq 49 to 58 of STANDARD """
 
         #Air temperature in a heated space in the building
-        air_temp_heated_room = self.__project.temp_internal_air()
+        air_temp_heated_room = self.__project.temp_internal_air_prev_timestep()
 
         # Eq 49        
         if self.__sol_loc == 'HS':

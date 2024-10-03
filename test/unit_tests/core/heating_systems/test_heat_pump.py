@@ -1529,7 +1529,7 @@ class TestHeatPump(unittest.TestCase):
         self.energy_supply_conn_name_auxiliary = 'HeatPump_auxiliary: exhaust_source'
         throughput_exhaust_air = 101
         project = MagicMock()
-        project.temp_internal_air.return_value = 20               
+        project.temp_internal_air_prev_timestep.return_value = 20
         self.heat_pump_exhaust = HeatPump(self.heat_dict_exhaust,
                                  self.energysupply,
                                  self.energy_supply_conn_name_auxiliary,
@@ -1665,7 +1665,7 @@ class TestHeatPump(unittest.TestCase):
         # Check with backup SUBSTITUTE
         self.energy_supply_conn_name_auxiliary = 'HeatPump_auxiliary: backup_substitute' 
         project = MagicMock()
-        project.temp_internal_air.return_value = 30
+        project.temp_internal_air_prev_timestep.return_value = 30
         self.heat_pump_exhaust = HeatPump(self.heat_dict_exhaust,
                                   self.energysupply,
                                   self.energy_supply_conn_name_auxiliary,
@@ -1683,7 +1683,7 @@ class TestHeatPump(unittest.TestCase):
                     [10.191526455038767, 10.358981076999134][t_idx])
 
         # Test that backup heater takes over when HP source temp lower than operating limit
-        project.temp_internal_air.return_value = -7
+        project.temp_internal_air_prev_timestep.return_value = -7
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
@@ -1860,7 +1860,7 @@ class TestHeatPump(unittest.TestCase):
                                                     "eahp_mixed_ext_air_ratio": 0.62}                                                ]
                                    }
         project = MagicMock()
-        project.temp_internal_air.return_value = 20  
+        project.temp_internal_air_prev_timestep.return_value = 20
         self.energy_supply_conn_name_auxiliary = 'aux_outside_operating_limit'
         self.heat_pump_exhaust = HeatPump(self.heat_dict_exhaust,
                                 self.energysupply,
@@ -2553,7 +2553,7 @@ class TestHeatPump(unittest.TestCase):
         
         self.energy_supply_conn_name_auxiliary = 'HeatPump_auxiliary: exhaust_runtime_throughput'
         project = MagicMock()
-        project.temp_internal_air.return_value = 30 
+        project.temp_internal_air_prev_timestep.return_value = 30
 
         self.heat_pump_exhaust = HeatPump(self.heat_dict_exhaust,
                                  self.energysupply,
