@@ -106,6 +106,14 @@
 				]
 			}
 		},
+		"min_temp_cost_optimised": {
+			"type": "CombinationTimeControl",
+			"start_day": 0,
+			"time_series_step": 1,
+			"combination": {
+				"main": {"operation": "AND", "controls": ["min_temp", "hw timer"]}
+			}
+		},
 		"min_temp":{
 			"type": "SetpointTimeControl",
 			"start_day": 212,
@@ -151,7 +159,7 @@
 					"type": "ImmersionHeater",
 					"power": 3.0,
 					"EnergySupply": "mains elec",
-					"Controlmin": "min_temp",
+					"Controlmin": "min_temp_cost_optimised",
 					"Controlmax": "setpoint_temp_max",
 					"heater_position": 0.0,
 					"thermostat_position": 0.1

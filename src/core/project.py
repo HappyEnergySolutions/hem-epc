@@ -17,7 +17,7 @@ from core.schedule import expand_schedule, expand_events
 from core.ductwork import Ductwork, DuctType
 from core.controls.time_control import \
     OnOffTimeControl, SetpointTimeControl, ChargeControl, \
-    OnOffCostMinimisingTimeControl
+    OnOffCostMinimisingTimeControl, CombinationTimeControl
 from core.cooling_systems.air_conditioning import AirConditioning
 from core.energy_supply.energy_supply import EnergySupply
 from core.energy_supply.elec_battery import ElectricBattery
@@ -69,7 +69,7 @@ def progress_bar(t_idx, total_steps):
     sys.stdout.write(f'\rProgress: |{bar}| {percentage:.2f}% Complete - Timesteps completed: {t_idx + 1} / {total_steps}')
     sys.stdout.flush()
     
-def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond):
+def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_control: dict):
     """ Parse dictionary of control data and return appropriate control object """
     ctrl_type = data['type']
     if ctrl_type == 'OnOffTimeControl':
@@ -167,6 +167,57 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond):
             data['time_series_step'],
             data['time_on_daily'],
         )
+    elif ctrl_type == 'CombinationTimeControl':        
+        def collect_controls(control_dict, current_key, visited=None):
+            """
+            Recursively collects all unique controls from the combination control dictionary.
+        
+            Args:
+                control_dict (dict): The combination control dictionary.
+                current_key (str): The current key to process in the dictionary.
+                visited (set): A set to track visited keys to detect circular references.
+            Returns:
+                set: A set of unique control identifiers.
+            """
+            if visited is None:
+                visited = set()
+            controls = set()
+            control_instances = {}
+            if current_key in visited:
+                print(f"Error: Circular reference detected involving '{current_key}' in CombinationTimeControl. Exiting program.")
+                sys.exit(1)
+            visited.add(current_key)
+
+            if current_key in control_dict:
+                control = control_dict[current_key]
+                if 'controls' in control:
+                    for ctrl in control['controls']:
+                        if ctrl in control_dict:  # If the control is another combination
+                            controls.update(collect_controls(control_dict, ctrl, visited))
+                        else:
+                            controls.add(ctrl)
+
+            # Get instances of all controls
+            for control_name in controls:
+                control_instances[control_name] = dict_to_ctrl(control_name, 
+                                                               data_control[control_name], 
+                                                               simtime, 
+                                                               extcond,
+                                                               data_control)
+            visited.remove(current_key)
+            return control_instances
+                
+        # Collect controls from the main combination
+        resolved_controls = collect_controls(data['combination'], 'main')
+
+        # Initialize CombinationTimeControl with the resolved controls
+        ctrl = CombinationTimeControl(
+            combination         = data['combination'],
+            controls            = resolved_controls,
+            simulation_time     = simtime,
+            start_day           = data['start_day'],
+            time_series_step    = data['time_series_step'],
+        )
     else:
         sys.exit(name + ': control type (' + ctrl_type + ') not recognised.')
         # TODO Exit just the current case instead of whole program entirely?
@@ -226,7 +277,7 @@ def calc_HTC_HLP(proj_dict: dict):
 
     controls = {}
     for name, data in proj_dict['Control'].items():
-        controls[name] = dict_to_ctrl(name, data, simtime, external_conditions)
+        controls[name] = dict_to_ctrl(name, data, simtime, external_conditions, proj_dict['Control'])
 
     ventilation = create_infiltration_ventilation(
         proj_dict["InfiltrationVentilation"],
@@ -486,7 +537,7 @@ class Project:
 
         self.__controls = {}
         for name, data in proj_dict['Control'].items():
-            self.__controls[name] = dict_to_ctrl(name, data, self.__simtime, self.__external_conditions)
+            self.__controls[name] = dict_to_ctrl(name, data, self.__simtime, self.__external_conditions, proj_dict['Control'])
 
         def dict_to_wwhrs(name, data):
             """ Parse dictionary of WWHRS source data and return approprate WWHRS source object """
