@@ -1677,6 +1677,18 @@ class Project:
         self.__temp_internal_air_prev = internal_air_temperature
 
     def temp_internal_air_prev_timestep(self) -> float:
+        """ Return the volume-weighted average internal air temperature from the previous timestep
+
+        Some parts of the calculation rely on the whole-dwelling internal air
+        temperature before it has been calculated for the current timestep, so
+        we use the air temperature calculated in the previous timestep as an
+        approximation. Note that this returns a stored value rather than
+        calculating from the internal air temperature of each Zone object,
+        because this function may be called after the temperatures of some Zone
+        objects have been updated for the current timestep but before the
+        temperatures of other Zone objects have been updated, which would be
+        inconsistent.
+        """
         return self.__temp_internal_air_prev
 
     def temp_external_air(self):
