@@ -1137,6 +1137,8 @@ class ImmersionHeater:
 
     def demand_energy(self, energy_demand):
         """ Demand energy (in kWh) from the heater """
+        if energy_demand < 0.0:
+            raise ValueError("Negative energy demand on ImmersionHeater")
 
         # Account for time control where present. If no control present, assume
         # system is always active (except for basic thermostatic control, which

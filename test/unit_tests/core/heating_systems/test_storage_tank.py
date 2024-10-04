@@ -696,6 +696,10 @@ class Test_ImmersionHeater(unittest.TestCase):
                     [40.0, 50.0, 0.0, 20.0][t_idx],
                     "incorrect energy supplied returned",
                     )
+
+        with self.assertRaises(ValueError):
+            self.immersionheater.demand_energy(-1)
+
     def test_energy_output_max(self):
                 
         for t_idx, _, _ in self.simtime:
