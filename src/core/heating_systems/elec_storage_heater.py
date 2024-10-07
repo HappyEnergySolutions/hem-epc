@@ -402,6 +402,7 @@ class ElecStorageHeater:
         returns -- target charge
         """
         logic_type = LogicType.from_string(self.__charge_control.logic_type())
+        temp_air = self.__zone.temp_internal_air()
         
         if logic_type == LogicType.MANUAL:
             # Implements the "Manual" control logic for ESH
@@ -418,7 +419,7 @@ class ElecStorageHeater:
             
             # TODO: Check and implement if external temperature sensors are also used for Automatic controls.
         
-            target_charge: float = self.__charge_control.target_charge(self.temp_air)
+            target_charge: float = self.__charge_control.target_charge(temp_air)
             
         elif logic_type == LogicType.CELECT:
             # Implements the "CELECT" control logic for ESH
@@ -427,7 +428,7 @@ class ElecStorageHeater:
             # the charging of all the storage heaters individually (and may select direct acting 
             # heaters in preference to storage heaters).
         
-            target_charge = self.__charge_control.target_charge(self.temp_air)
+            target_charge = self.__charge_control.target_charge(temp_air)
                         
         elif logic_type == LogicType.HHRSH:
             # Implements the "HHRSH" control logic for ESH

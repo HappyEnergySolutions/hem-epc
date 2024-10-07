@@ -17,7 +17,7 @@ from core.schedule import expand_schedule, expand_events
 from core.ductwork import Ductwork, DuctType
 from core.controls.time_control import \
     OnOffTimeControl, SetpointTimeControl, ChargeControl, \
-    OnOffCostMinimisingTimeControl
+    OnOffCostMinimisingTimeControl, CombinationTimeControl
 from core.cooling_systems.air_conditioning import AirConditioning
 from core.energy_supply.energy_supply import EnergySupply
 from core.energy_supply.elec_battery import ElectricBattery
@@ -69,7 +69,7 @@ def progress_bar(t_idx, total_steps):
     sys.stdout.write(f'\rProgress: |{bar}| {percentage:.2f}% Complete - Timesteps completed: {t_idx + 1} / {total_steps}')
     sys.stdout.flush()
     
-def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond):
+def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_control: dict):
     """ Parse dictionary of control data and return appropriate control object """
     ctrl_type = data['type']
     if ctrl_type == 'OnOffTimeControl':
@@ -167,6 +167,57 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond):
             data['time_series_step'],
             data['time_on_daily'],
         )
+    elif ctrl_type == 'CombinationTimeControl':        
+        def collect_controls(control_dict, current_key, visited=None):
+            """
+            Recursively collects all unique controls from the combination control dictionary.
+        
+            Args:
+                control_dict (dict): The combination control dictionary.
+                current_key (str): The current key to process in the dictionary.
+                visited (set): A set to track visited keys to detect circular references.
+            Returns:
+                set: A set of unique control identifiers.
+            """
+            if visited is None:
+                visited = set()
+            controls = set()
+            control_instances = {}
+            if current_key in visited:
+                print(f"Error: Circular reference detected involving '{current_key}' in CombinationTimeControl. Exiting program.")
+                sys.exit(1)
+            visited.add(current_key)
+
+            if current_key in control_dict:
+                control = control_dict[current_key]
+                if 'controls' in control:
+                    for ctrl in control['controls']:
+                        if ctrl in control_dict:  # If the control is another combination
+                            controls.update(collect_controls(control_dict, ctrl, visited))
+                        else:
+                            controls.add(ctrl)
+
+            # Get instances of all controls
+            for control_name in controls:
+                control_instances[control_name] = dict_to_ctrl(control_name, 
+                                                               data_control[control_name], 
+                                                               simtime, 
+                                                               extcond,
+                                                               data_control)
+            visited.remove(current_key)
+            return control_instances
+                
+        # Collect controls from the main combination
+        resolved_controls = collect_controls(data['combination'], 'main')
+
+        # Initialize CombinationTimeControl with the resolved controls
+        ctrl = CombinationTimeControl(
+            combination         = data['combination'],
+            controls            = resolved_controls,
+            simulation_time     = simtime,
+            start_day           = data['start_day'],
+            time_series_step    = data['time_series_step'],
+        )
     else:
         sys.exit(name + ': control type (' + ctrl_type + ') not recognised.')
         # TODO Exit just the current case instead of whole program entirely?
@@ -226,7 +277,7 @@ def calc_HTC_HLP(proj_dict: dict):
 
     controls = {}
     for name, data in proj_dict['Control'].items():
-        controls[name] = dict_to_ctrl(name, data, simtime, external_conditions)
+        controls[name] = dict_to_ctrl(name, data, simtime, external_conditions, proj_dict['Control'])
 
     ventilation = create_infiltration_ventilation(
         proj_dict["InfiltrationVentilation"],
@@ -486,7 +537,7 @@ class Project:
 
         self.__controls = {}
         for name, data in proj_dict['Control'].items():
-            self.__controls[name] = dict_to_ctrl(name, data, self.__simtime, self.__external_conditions)
+            self.__controls[name] = dict_to_ctrl(name, data, self.__simtime, self.__external_conditions, proj_dict['Control'])
 
         def dict_to_wwhrs(name, data):
             """ Parse dictionary of WWHRS source data and return approprate WWHRS source object """
@@ -1656,7 +1707,7 @@ class Project:
         """Return the external conditions object"""
         return self.__external_conditions
 
-    def temp_internal_air(self):
+    def __update_temp_internal_air(self):
         # Initialise internal air temperature and total area of all zones
         internal_air_temperature = 0
 
@@ -1665,7 +1716,22 @@ class Project:
             internal_air_temperature += zone.temp_internal_air() * zone.volume()
 
         internal_air_temperature /= self.__total_volume # average internal temperature
-        return internal_air_temperature
+        self.__temp_internal_air_prev = internal_air_temperature
+
+    def temp_internal_air_prev_timestep(self) -> float:
+        """ Return the volume-weighted average internal air temperature from the previous timestep
+
+        Some parts of the calculation rely on the whole-dwelling internal air
+        temperature before it has been calculated for the current timestep, so
+        we use the air temperature calculated in the previous timestep as an
+        approximation. Note that this returns a stored value rather than
+        calculating from the internal air temperature of each Zone object,
+        because this function may be called after the temperatures of some Zone
+        objects have been updated for the current timestep but before the
+        temperatures of other Zone objects have been updated, which would be
+        inconsistent.
+        """
+        return self.__temp_internal_air_prev
 
     def temp_external_air(self):
         """Return the external air temperature"""
@@ -1693,7 +1759,7 @@ class Project:
             * misc.water_demand_to_kWh(
                 vol_hot_water_at_tapping_point,
                 temp_hot_water,
-                self.temp_internal_air(),
+                self.temp_internal_air_prev_timestep(),
                 )
 
         # Return:
@@ -1727,7 +1793,7 @@ class Project:
             * misc.water_demand_to_kWh(
                 volume_water_remove_from_tank,
                 temp_average_drawoff,
-                self.temp_internal_air(),
+                self.temp_internal_air_prev_timestep(),
                 )
 
         gains_internal_dhw_use_IES \
@@ -1735,7 +1801,7 @@ class Project:
             * misc.water_demand_to_kWh(
                 vol_hot_water_equiv_elec_shower,
                 temp_hot_water,
-                self.temp_internal_air(),
+                self.temp_internal_air_prev_timestep(),
                 )
 
         gains_internal_dhw_use = gains_internal_dhw_use_StorageTank + \
@@ -1752,7 +1818,7 @@ class Project:
         # hw_demand is volume.
 
         demand_water_temperature = temp_hot_water
-        internal_air_temperature = self.temp_internal_air()
+        internal_air_temperature = self.temp_internal_air_prev_timestep()
         external_air_temperature = self.__external_conditions.air_temp()
 
         return self.__dhw_demand.calc_pipework_losses(
@@ -1785,12 +1851,12 @@ class Project:
                     # Heat loss from intake or exhaust ducts is to zone, so add
                     # to internal gains (may be negative gains)
                     internal_gains_ductwork_watts += \
-                        duct.total_duct_heat_loss(self.temp_internal_air(), self.__external_conditions.air_temp())
+                        duct.total_duct_heat_loss(self.temp_internal_air_prev_timestep(), self.__external_conditions.air_temp())
                 elif duct.get_duct_type() in (DuctType.SUPPLY, DuctType.EXTRACT):
                     # Heat loss from supply and extract ducts is to outside, so
                     # subtract from internal gains
                     internal_gains_ductwork_watts -= \
-                        duct.total_duct_heat_loss(self.temp_internal_air(), self.__external_conditions.air_temp())
+                        duct.total_duct_heat_loss(self.temp_internal_air_prev_timestep(), self.__external_conditions.air_temp())
 
         return internal_gains_ductwork_watts
 
@@ -1964,7 +2030,7 @@ class Project:
         """
         wind_speed = self.__external_conditions.wind_speed()
         wind_direction = self.__external_conditions.wind_direction()
-        temp_int_air = self.temp_internal_air()
+        temp_int_air = self.temp_internal_air_prev_timestep()
         temp_ext_air = self.__external_conditions.air_temp()
         if self.__control_VentAdjustMin is not None:
             ach_min = self.__control_VentAdjustMin.setpnt()
@@ -2637,6 +2703,8 @@ class Project:
         # Loop over each timestep
         for t_idx, t_current, delta_t_h in self.__simtime:
             timestep_array.append(t_current)
+            self.__update_temp_internal_air()
+
             temp_hot_water = self.__hot_water_sources['hw cylinder'].get_temp_hot_water()
             temp_final_drawoff = temp_hot_water
             temp_average_drawoff = temp_hot_water

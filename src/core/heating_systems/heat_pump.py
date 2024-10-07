@@ -1764,7 +1764,7 @@ class HeatPump:
 
         if self.__boiler is not None:
             # TODO More evidence is required before warm air space heating systems can work with hybrid heat pumps
-            sys.exit('Missing Boiler object')
+            raise ValueError('Cannot handle hybrid warm air heat pumps - calculation not implemented')
         if self.source_is_exhaust_air():
             self.__volume_heated_all_services += volume_heated
 
@@ -1798,16 +1798,16 @@ class HeatPump:
         elif self.__source_type == SourceType.OUTSIDE_AIR:
             temp_source = self.__external_conditions.air_temp()
         elif self.__source_type == SourceType.EXHAUST_AIR_MEV:
-            temp_source = self.__project.temp_internal_air()
+            temp_source = self.__project.temp_internal_air_prev_timestep()
         elif self.__source_type == SourceType.EXHAUST_AIR_MVHR:
-            temp_source = self.__project.temp_internal_air()
+            temp_source = self.__project.temp_internal_air_prev_timestep()
         elif self.__source_type == SourceType.EXHAUST_AIR_MIXED:
             # Mixed exhaust air heat pumps use proportion of airflow from outside
             # combined with the internal air. However, when the external temperature
             # is above a maximum temperature threshold only the internal air is used
             # and when the mixed air temperature is below a minimum temperature threshold. 
             temp_ext = self.__external_conditions.air_temp()
-            temp_int = self.__project.temp_internal_air()
+            temp_int = self.__project.temp_internal_air_prev_timestep()
             temp_mixed = self.__ext_air_ratio * temp_ext + (1 - self.__ext_air_ratio) * temp_int
             if  temp_ext > self.__eahp_mixed_max_temp \
                 or temp_mixed < self.__eahp_mixed_min_temp:
