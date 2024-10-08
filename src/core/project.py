@@ -902,7 +902,19 @@ class Project:
                 sys.exit("invalid appliance load shifting inputs")
         # Add internal gains from applicances to the internal gains dictionary and
         # create an energy supply connection for appliances
-        for name, data in sorted(proj_dict['ApplianceGains'].items(), key=lambda d: d[1]["priority"], reverse=True):
+            #work out order in which to process loadshifting appliances
+        def check_priority(appliancegains_dict):
+            defined_priority = [app for app, x in appliancegains_dict.items() if "priority" in x.keys()]
+            lowest_priority = max([appliancegains_dict[p]["priority"] for p in defined_priority] + [0])
+            for appliance in appliancegains_dict.keys():
+                if appliance in defined_priority:
+                    continue
+                else:
+                    lowest_priority += 1
+                    appliancegains_dict[appliance]["priority"] = lowest_priority
+            return appliancegains_dict
+            
+        for name, data in sorted(check_priority(proj_dict['ApplianceGains']).items(), key=lambda d: d[1]["priority"], reverse=True):
             energy_supply = self.__energy_supplies[data['EnergySupply']]
             # TODO Need to handle error if EnergySupply name is invalid.
             energy_supply_conn = energy_supply.connection(name)
