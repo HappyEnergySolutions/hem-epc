@@ -172,6 +172,11 @@ class EventApplianceGains:
         away from its original position. In the latter case, move the event to the
         most favourable time within the allowed window
         """
+        #pos list will store the total weighted demand (including from the rest of the dwelling)
+        #for the usage event happening at the intended time, or 1 timestep into the future, or 2, up to
+        #the max shift time.
+        #the lowest value in this list will represent the time at which the usage event would result in the
+        #lowest demand.
         pos_list = [0 for x in range(ceil(self.__max_shift))]
         for start_shift in range(len(pos_list)):
             for i, power in enumerate(power_list_over_timesteps):
@@ -188,7 +193,7 @@ class EventApplianceGains:
                 newdemand = power / units.W_per_kW * self.__simulation_time.timestep()#
                 pos_list[start_shift] += (newdemand + otherdemand) * self.__weight_timeseries[series_idx]
             if self.__demand_limit > 0 and pos_list[start_shift] < self.__demand_limit:
-                #good enough, no need to look further
+                #demand is below the limit, good enough, no need to look further into the future
                 return start_shift
         
         start_shift = pos_list.index(min(pos_list))
