@@ -234,7 +234,7 @@ class ElecStorageHeater:
         initial_soc = 1.0
         
         # Total time for the simulation (16 hours)
-        total_time = 16.0
+        total_time = 16.0 # This is the value from BS EN 60531 for determining heat retention ability
         
         # Select the SOC and power arrays for OutputMode.MIN
         soc_array = self.__soc_min_array
