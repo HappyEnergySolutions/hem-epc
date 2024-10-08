@@ -1400,6 +1400,34 @@ class TestExternalConditions(unittest.TestCase):
                                                                                    window_shading),
                         [1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0][t_idx]
                     )
+
+    def test_solar_irradiance(self):
+        base_height = 1
+        height =   1.25
+        width = 4
+        tilt = 0
+        orientation =  90
+        window_shading = [
+            {'type': 'overhang', 'depth': 0.5, 'distance': 0.5},
+            {'type': 'sidefinleft', 'depth': 0.25, 'distance': 0.1},
+            {'type': 'sidefinright', 'depth': 0.25, 'distance': 0.1},
+            ]
+
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(
+                    self.extcond.surface_irradiance(
+                        base_height,
+                        height,
+                        width,
+                        tilt,
+                        orientation,
+                        window_shading,
+                        ),
+                    (0.0, 50.88872899552963, 47.28402151418233, 84.21035456178225,
+                     99.48679668415026, 114.47111015899463, 72.90266120669479, 20.290103525633484)[t_idx],
+                    )
+
     def test_shading_reduction_factor_direct_diffuse(self):
     
         # Test without window shading

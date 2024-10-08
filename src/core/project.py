@@ -73,7 +73,8 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
     """ Parse dictionary of control data and return appropriate control object """
     ctrl_type = data['type']
     if ctrl_type == 'OnOffTimeControl':
-        sched = expand_schedule(bool, data['schedule'], "main", False)
+        nullable = data['allow_null'] if 'allow_null' in data.keys() else False
+        sched = expand_schedule(bool, data['schedule'], "main", nullable)
         ctrl = OnOffTimeControl(
             schedule=sched,
             simulation_time=simtime,
@@ -666,6 +667,23 @@ class Project:
                     self.__external_conditions,
                     )
             elif building_element_type == 'BuildingElementTransparent':
+                if 'treatment' in data.keys():
+                    treatment = data['treatment']
+                    for t in treatment:
+                        t['Control_open'] \
+                            = self.__controls[t['Control_open']] \
+                              if 'Control_open' in t \
+                              else None
+                        t['Control_closing_irrad'] \
+                            = self.__controls[t['Control_closing_irrad']] \
+                              if 'Control_closing_irrad' in t \
+                              else None
+                        t['Control_opening_irrad'] \
+                            = self.__controls[t['Control_opening_irrad']] \
+                              if 'Control_opening_irrad' in t \
+                              else None
+                else:
+                    treatment = None
                 building_element = BuildingElementTransparent(
                     data['pitch'],
                     data['r_c'],
@@ -676,7 +694,7 @@ class Project:
                     data['height'],
                     data['width'],
                     data['shading'],
-                    data['treatment'] if 'treatment' in data.keys() else None,
+                    treatment,
                     self.__external_conditions,
                     self.__simtime
                     )
