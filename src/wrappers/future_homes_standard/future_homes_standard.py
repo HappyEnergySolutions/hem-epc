@@ -118,6 +118,7 @@ def apply_fhs_preprocessing(project_dict, is_FEE=False):
     create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed_temps)
     create_cooling(project_dict)
     create_window_opening_schedule(project_dict)
+    create_vent_opening_schedule(project_dict)
     window_treatment(project_dict)
     if not is_FEE:
         calc_SFP_mech_vent(project_dict)
@@ -1709,6 +1710,19 @@ def create_window_opening_schedule(project_dict):
                     else:
                         build_elements['Control_WindowOpenable'] = "_window_opening_openablealways"                                       
 
+def create_vent_opening_schedule(project_dict):
+
+    vent_adjust_max_ach = 2.0
+
+    project_dict['Control']["_vent_adjust_max_ach"] = {
+        "type": "SetpointTimeControl",
+        "start_day": 0,
+        "time_series_step": 1.0,
+        "schedule": {
+            "main": [{"repeat": simtime_end, "value": vent_adjust_max_ach}]
+            }
+        }
+    project_dict['InfiltrationVentilation']['Control_VentAdjustMax'] = "_vent_adjust_max_ach"
 
 def create_MEV_pattern(proj_dict):
     #intermittent extract fans are assumed to turn on whenever cooking, bath or shower events occur
