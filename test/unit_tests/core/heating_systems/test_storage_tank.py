@@ -27,7 +27,7 @@ from core import project
 class DummyProject:
   def __init__(self, temp_internal_air):
     self.__temp_internal_air = temp_internal_air
-  def temp_internal_air(self):
+  def temp_internal_air_prev_timestep(self):
       return self.__temp_internal_air
 
 class Test_StorageTank(unittest.TestCase):

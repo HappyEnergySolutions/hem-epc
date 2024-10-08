@@ -8859,6 +8859,22 @@
 					null
 				]
 			}
+		},
+		"vent opening min":{
+			"type": "SetpointTimeControl",
+			"start_day": 0,
+			"time_series_step": 1,
+			"schedule":{
+				"main": [{"value": 1.2, "repeat": 4380}, {"value": null, "repeat": 4380}]
+			}
+		},
+		"vent opening max":{
+			"type": "SetpointTimeControl",
+			"start_day": 0,
+			"time_series_step": 1,
+			"schedule":{
+				"main": [{"value": 1.4, "repeat": 4380}, {"value": null, "repeat": 4380}]
+			}
 		}
 	},
 	"HotWaterSource": {
@@ -8979,6 +8995,11 @@
 		"terrain_class": "OpenField",
         "ventilation_zone_base_height": 2.5,
 		"altitude": 30,
+		"ach_min_static_calcs": 1.2,
+		"ach_max_static_calcs": 1.4,
+		"Control_VentAdjustMin": "vent opening min",
+		"Control_VentAdjustMax": "vent opening max",
+		"vent_opening_ratio_init": 0.5,
 		"Vents": {
 			"vent1": {
 				"mid_height_air_flow_path": 1.5,

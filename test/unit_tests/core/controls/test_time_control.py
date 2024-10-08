@@ -15,7 +15,8 @@ test_setup()
 from core.simulation_time import SimulationTime
 from core.external_conditions import ExternalConditions
 from core.controls.time_control import \
-    OnOffTimeControl, SetpointTimeControl, OnOffCostMinimisingTimeControl, ChargeControl
+    OnOffTimeControl, SetpointTimeControl, CombinationTimeControl, \
+    OnOffCostMinimisingTimeControl, ChargeControl
 
 class Test_OnOffTimeControl(unittest.TestCase):
     """ Unit tests for OnOffTimeControl class """
@@ -366,3 +367,243 @@ class Test_ChargeControl(unittest.TestCase):
             unit_test will be deprecated.  '''
     
         self.assertAlmostEqual(self.charge_control1.temp_charge_cut_corr(),15.5)
+
+class TestCombinationTimeControl(unittest.TestCase):
+    
+    def setUp(self):
+        # Define mock controls based on JSON configuration
+        self.simtime     = SimulationTime(0, 8, 1)
+        self.start_day   = 0
+        self.time_series_step = 1
+
+        self.simtime_cost     = SimulationTime(0,24,1)
+        self.cost_schedule = [5.0] * 12 + [10.0] * 6 + [5.0] * 6
+        self.cost_minimising_ctrl = OnOffCostMinimisingTimeControl(
+            self.cost_schedule,
+            self.simtime,
+            0.0, # Start day
+            1.0, # Schedule data is hourly
+            5.0 #Need 12 "on" hours
+            )
+        self.controls = {
+            "ctrl1": OnOffTimeControl([True, True, False, True, True, True, True, True],self.simtime, 0, 1),
+            "ctrl2": OnOffTimeControl([False, True, True, False, False, False, True, False],self.simtime, 0, 1),
+            "ctrl3": OnOffTimeControl([True, False, True, False, False, False, True, False],self.simtime, 0, 1),
+            "ctrl4": SetpointTimeControl([45.0, 47.0, 50.0, 48.0, 48.0, 48.0, 48.0, 48.0],self.simtime, 0, 1),
+            "ctrl5": SetpointTimeControl([52.0, 52.0, 52.0, 52.0, 52.0, 52.0, 52.0, 52.0],self.simtime, 0, 1),
+            "ctrl6": OnOffTimeControl([True, True, False, True, True, True, True, True],self.simtime, 0, 1),
+            "ctrl7": OnOffTimeControl([False, True, False, False, False, False, True, False],self.simtime, 0, 1),
+            "ctrl8": OnOffTimeControl([True, False, False, True, True, True, True, True],self.simtime, 0, 1),
+            "ctrl9": SetpointTimeControl([45.0, None, 50.0, 48.0, 48.0, None, 48.0, 48.0],self.simtime, 0, 1),
+            "ctrl10": self.cost_minimising_ctrl
+        }
+
+        self.combination_on_off = {
+            'main': {'operation': 'AND', 'controls': ['ctrl1', 'ctrl2', 'comb1', 'comb2']},
+            'comb1': {'operation': 'OR', 'controls': ['ctrl3', 'comb3']},
+            'comb2': {'operation': 'MAX', 'controls': ['ctrl4', 'ctrl5']},
+            'comb3': {'operation': 'XOR', 'controls': ['ctrl6', 'ctrl7', 'ctrl8']}
+        }
+        
+        # Create an instance of CombinationTimeControl
+        self.combination_control_on_off = CombinationTimeControl(
+            combination     = self.combination_on_off,
+            controls        = self.controls,
+            simulation_time = self.simtime,
+            start_day       = self.start_day,
+            time_series_step= self.time_series_step
+        )
+
+        self.combination_setpnt= {
+                "main": {"operation": "AND", "controls": ["ctrl1", "ctrl2", "comb1"]},
+                "comb1": {"operation": "MAX", "controls": ["ctrl4", "ctrl5"]}
+        }
+        # Create an instance of CombinationTimeControl
+        self.combination_control_setpnt = CombinationTimeControl(
+            combination     = self.combination_setpnt,
+            controls        = self.controls,
+            simulation_time = self.simtime,
+            start_day       = self.start_day,
+            time_series_step= self.time_series_step
+        )
+        
+        self.combination_req = {
+                "main": {"operation": "AND", "controls": ["ctrl9", "comb1"]},
+                "comb1": {"operation": "AND", "controls": ["ctrl4", "ctrl1"]}
+        }
+        # Create an instance of CombinationTimeControl
+        self.combination_control_req = CombinationTimeControl(
+            combination     = self.combination_req,
+            controls        = self.controls,
+            simulation_time = self.simtime,
+            start_day       = self.start_day,
+            time_series_step= self.time_series_step
+        )
+        
+        self.combination_on_off_cost = {
+            'main': {'operation': 'AND', 'controls': ['ctrl1', 'ctrl2', 'comb1']},
+            'comb1': {'operation': 'OR', 'controls': ['ctrl3', 'ctrl10']}            
+        }
+        
+        # Create an instance of CombinationTimeControl
+        self.combination_control_on_off_cost = CombinationTimeControl(
+            combination     = self.combination_on_off_cost,
+            controls        = self.controls,
+            simulation_time = self.simtime,
+            start_day       = self.start_day,
+            time_series_step= self.time_series_step
+        )
+        
+        #Setup for ChargeControl test
+        
+        self.simtime1     = SimulationTime(0, 24, 1)
+        self.schedule    = [True, True, True, True, 
+                            True, True, False, True, 
+                            False, False, False, False,
+                            False, False, False, False, 
+                            True, True, True, True, 
+                            False, False, False, False]
+        proj_dict = {
+            "ExternalConditions": {
+                "air_temperatures": [19.0, 0.0, 1.0, 2.0, 5.0, 7.0, 6.0, 12.0, 19.0, 19.0, 19.0, 19.0, 
+                                        19.0, 19.0, 19.0, 19.0, 19.0, 19.0, 19.0, 19.0, 19.0, 19.0, 19.0, 19.0],
+                "wind_speeds": [3.9, 3.8, 3.9, 4.1, 3.8, 4.2, 4.3, 4.1, 3.9, 3.8, 3.9, 4.1, 
+                                    3.8, 4.2, 4.3, 4.1, 3.9, 3.8, 3.9, 4.1, 3.8, 4.2, 4.3, 4.1],
+                "wind_directions": [300, 250, 220, 180, 150, 120, 100, 80, 60, 40, 20, 10,
+                                    50, 100, 140, 190, 200, 320, 330, 340, 350, 355, 315, 5],
+                "diffuse_horizontal_radiation": [0, 0, 0, 0, 35, 73, 139, 244, 320, 361, 369, 348, 
+                                                    318, 249, 225, 198, 121, 68, 19, 0, 0, 0, 0, 0],
+                "direct_beam_radiation": [0, 0, 0, 0, 0, 0, 7, 53, 63, 164, 339, 242, 
+                                            315, 577, 385, 285, 332, 126, 7, 0, 0, 0, 0, 0],
+                "solar_reflectivity_of_ground": [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 
+                                                    0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2],
+                "latitude": 51.383,
+                "longitude": -0.783,
+                "timezone": 0,
+                "start_day": 0,
+                "end_day": 0,
+                "time_series_step": 1,
+                "january_first": 1,
+                "daylight_savings": "not applicable",
+                "leap_day_included": False,
+                "direct_beam_conversion_needed": False,
+                "shading_segments":[
+            {"number": 1, "start": 180, "end": 135},
+            {"number": 2, "start": 135, "end": 90},
+            {"number": 3, "start": 90, "end": 45},
+            {"number": 4, "start": 45, "end": 0, 
+                "shading": [
+                    {"type": "obstacle", "height": 10.5, "distance": 12}
+                ]
+            },
+            {"number": 5, "start": 0, "end": -45},
+            {"number": 6, "start": -45, "end": -90},
+            {"number": 7, "start": -90, "end": -135},
+            {"number": 8, "start": -135, "end": -180}
+        ],
+            }
+        }
+        self.external_conditions = ExternalConditions(
+            self.simtime1,
+            proj_dict['ExternalConditions']['air_temperatures'],
+            proj_dict['ExternalConditions']['wind_speeds'],
+            proj_dict['ExternalConditions']['wind_directions'],
+            proj_dict['ExternalConditions']['diffuse_horizontal_radiation'],
+            proj_dict['ExternalConditions']['direct_beam_radiation'],
+            proj_dict['ExternalConditions']['solar_reflectivity_of_ground'],
+            proj_dict['ExternalConditions']['latitude'],
+            proj_dict['ExternalConditions']['longitude'],
+            proj_dict['ExternalConditions']['timezone'],
+            proj_dict['ExternalConditions']['start_day'],
+            proj_dict['ExternalConditions']['end_day'],
+            proj_dict['ExternalConditions']["time_series_step"],
+            proj_dict['ExternalConditions']['january_first'],
+            proj_dict['ExternalConditions']['daylight_savings'],
+            proj_dict['ExternalConditions']['leap_day_included'],
+            proj_dict['ExternalConditions']['direct_beam_conversion_needed'],
+            proj_dict['ExternalConditions']['shading_segments']
+            )
+
+        self.external_sensor = {
+                "correlation": [
+                    {"temperature": 0.0, "max_charge": 1.0},
+                    {"temperature": 10.0, "max_charge": 0.9},
+                    {"temperature": 18.0, "max_charge": 0.0}
+                ]
+            }
+        self.charge_control   = ChargeControl("Automatic",
+                                                 self.schedule, 
+                                                 self.simtime1, 
+                                                 0, 
+                                                 1, 
+                                                 [ 1.0, 0.8 ],
+                                                 15.5, None, 
+                                                 None, None,
+                                                 self.external_conditions,
+                                                 self.external_sensor)
+        
+        self.controls1 = {
+            "ctrl11": OnOffTimeControl([True, False, False, True, True, True, True, True],self.simtime, 0, 1),
+            "ctrl12": self.charge_control,
+            "ctrl13": OnOffTimeControl([True, True, False, False, True, False, True, True],self.simtime, 0, 1)
+        }
+        
+        self.combination_target_charge = {
+            'main': {'operation': 'AND', 'controls': ['ctrl11', 'ctrl12']}
+           }
+        self.combination_target_charge1 = {
+            'main': {'operation': 'AND', 'controls': ['ctrl11', 'ctrl13']}
+           }
+        # Create an instance of CombinationTimeControl
+        self.combination_control_target_charge = CombinationTimeControl(
+            combination     = self.combination_target_charge,
+            controls        = self.controls1,
+            simulation_time = self.simtime,
+            start_day       = self.start_day,
+            time_series_step= self.time_series_step
+        )
+        
+        self.combination_control_target_charge1 = CombinationTimeControl(
+            combination     = self.combination_target_charge1,
+            controls        = self.controls1,
+            simulation_time = self.simtime,
+            start_day       = self.start_day,
+            time_series_step= self.time_series_step
+        )
+       
+        
+        
+    def test_is_on(self):
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.combination_control_on_off.is_on(),
+                                 [False, False, False, False, False, False, True, False][t_idx])
+    
+    def test_setpnt(self):                
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.combination_control_setpnt.setpnt(),
+                                 [None, 52.0, None, None, None, None, 52.0, None][t_idx])
+        
+    def test_in_required_period(self):
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.combination_control_req.in_required_period(),
+                                 [True,False,False,True,True,False,True,True][t_idx])
+                
+    def test_is_on_cost(self):
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.combination_control_on_off_cost.is_on(),
+                                  [False,True,False,False,False,False,True,False][t_idx])
+    
+    def test_target_charge(self):
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.combination_control_target_charge.target_charge(temp_air=None),
+                                  [0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0][t_idx])
+                
+        
+        with self.assertRaises(ValueError):
+            self.combination_control_target_charge1.target_charge(temp_air=None)
+        

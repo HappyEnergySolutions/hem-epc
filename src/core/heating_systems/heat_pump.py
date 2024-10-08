@@ -1764,7 +1764,7 @@ class HeatPump:
 
         if self.__boiler is not None:
             # TODO More evidence is required before warm air space heating systems can work with hybrid heat pumps
-            sys.exit('Missing Boiler object')
+            raise ValueError('Cannot handle hybrid warm air heat pumps - calculation not implemented')
         if self.source_is_exhaust_air():
             self.__volume_heated_all_services += volume_heated
 
@@ -1798,16 +1798,16 @@ class HeatPump:
         elif self.__source_type == SourceType.OUTSIDE_AIR:
             temp_source = self.__external_conditions.air_temp()
         elif self.__source_type == SourceType.EXHAUST_AIR_MEV:
-            temp_source = self.__project.temp_internal_air()
+            temp_source = self.__project.temp_internal_air_prev_timestep()
         elif self.__source_type == SourceType.EXHAUST_AIR_MVHR:
-            temp_source = self.__project.temp_internal_air()
+            temp_source = self.__project.temp_internal_air_prev_timestep()
         elif self.__source_type == SourceType.EXHAUST_AIR_MIXED:
             # Mixed exhaust air heat pumps use proportion of airflow from outside
             # combined with the internal air. However, when the external temperature
             # is above a maximum temperature threshold only the internal air is used
             # and when the mixed air temperature is below a minimum temperature threshold. 
             temp_ext = self.__external_conditions.air_temp()
-            temp_int = self.__project.temp_internal_air()
+            temp_int = self.__project.temp_internal_air_prev_timestep()
             temp_mixed = self.__ext_air_ratio * temp_ext + (1 - self.__ext_air_ratio) * temp_int
             if  temp_ext > self.__eahp_mixed_max_temp \
                 or temp_mixed < self.__eahp_mixed_min_temp:
@@ -1963,13 +1963,14 @@ class HeatPump:
                 hybrid_boiler_service,
                 )
         else:
-            if self.__outside_operating_limits(temp_return_feed):
+            outside_operating_limits = self.__outside_operating_limits(temp_return_feed)
+            if outside_operating_limits:
                 power_max_HP = 0.0
             else:
                 power_max_HP = self.__thermal_capacity_op_cond(temp_output, temp_source)
 
             if self.__backup_ctrl == BackupCtrlType.NONE \
-            or not self.__backup_heater_delay_time_elapsed():
+            or not self.__backup_heater_delay_time_elapsed() and not outside_operating_limits:
                 energy_max = power_max_HP * time_available
             elif self.__backup_ctrl == BackupCtrlType.TOPUP:
                 energy_max_backup = self.__backup_energy_output_max(
@@ -2311,43 +2312,6 @@ class HeatPump:
         time_available = self.__time_available(time_start, timestep, additional_time_unavailable)
         time_running_current_service = min(time_required, time_available)
 
-        # Calculate load ratio
-        load_ratio = time_running_current_service / timestep
-        if self.__modulating_ctrl:
-            if 55.0 in self.__test_data._HeatPumpTestData__dsgn_flow_temps:
-                load_ratio_continuous_min = np.interp(
-                    temp_output,
-                    [self.__temp_min_modulation_rate_low, self.__temp_min_modulation_rate_high],
-                    [self.__min_modulation_rate_low, self.__min_modulation_rate_55],
-                    )
-            else:
-                load_ratio_continuous_min = self.__min_modulation_rate_low
-        else:
-            # On/off heat pump cannot modulate below maximum power
-            load_ratio_continuous_min = 1.0
-
-        # Determine whether or not HP is operating in on/off mode
-        hp_operating_in_onoff_mode = (load_ratio > 0.0 and load_ratio < load_ratio_continuous_min)
-
-        compressor_power_full_load = thermal_capacity_op_cond / cop_op_cond
-
-        # CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.5.10, step 1:
-        compressor_power_min_load \
-            = compressor_power_full_load * load_ratio_continuous_min
-        # CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.5.10, step 2:
-        # TODO The value calculated here is only used in some code branches
-        #      later. In future, rearrange this function so that this is only
-        #      calculated when needed.
-        if load_ratio >= load_ratio_continuous_min:
-            power_used_due_to_inertia_effects = 0.0
-        else:
-            power_used_due_to_inertia_effects \
-                = compressor_power_min_load \
-                * self.__time_constant_onoff_operation \
-                * load_ratio \
-                * (1.0 - load_ratio) \
-                / time_constant_for_service
-
         # TODO Consider moving some of these checks earlier or to HeatPumpService
         #      classes. May be able to skip a lot of the calculation.
         if hybrid_boiler_service is not None:
@@ -2371,49 +2335,15 @@ class HeatPump:
             boiler_eff,
             )
 
-        # Calculate energy delivered by HP and energy input
-        if use_backup_heater_only or not service_on:
+        # Calculate energy delivered by HP
+        if not self.__compressor_is_running(service_on, use_backup_heater_only):
             energy_delivered_HP = 0.0
-            energy_input_HP = 0.0
-            energy_input_HP_divisor = None
             # If using back heater only then heat pump does not run
             # therefore set time running to zero.
             time_running_current_service = 0.0
         else:
             # Backup heater not providing entire energy requirement
             energy_delivered_HP = thermal_capacity_op_cond * time_running_current_service
-
-            if hp_operating_in_onoff_mode:
-                # TODO Why does the divisor below differ for DHW from warm air HPs?
-                if service_type == ServiceType.WATER and self.__sink_type == SinkType.AIR:
-                    energy_input_HP_divisor \
-                        = 1.0 \
-                        - deg_coeff_op_cond \
-                        * (1.0 - load_ratio / load_ratio_continuous_min)
-                else:
-                    energy_input_HP_divisor = 1.0
-
-                # TODO In the eqn below, should compressor_power_full_load actually
-                #      be compressor_power_min_load? In this code branch the HP is
-                #      operating in on/off mode, so presumably cycling between off
-                #      and min load rather than full load.
-                # Note: Energy_ancillary_when_off should also be included in the
-                # energy input for on/off operation, but at this stage we have
-                # not calculated whether a lower-priority service will run
-                # instead, so this will need to be calculated later and
-                # (energy_ancillary_when_off / eqn_denom) added to the energy
-                # input
-                energy_input_HP \
-                    = ( ( compressor_power_full_load * (1.0 + self.__f_aux) \
-                        + power_used_due_to_inertia_effects \
-                        ) \
-                      * time_running_current_service \
-                      ) \
-                    / energy_input_HP_divisor
-            else:
-                # If not operating in on/off mode
-                energy_input_HP = energy_delivered_HP / cop_op_cond
-                energy_input_HP_divisor = None
 
         # Calculate energy delivered by backup heater
         if self.__backup_ctrl == BackupCtrlType.NONE \
@@ -2467,10 +2397,7 @@ class HeatPump:
            
         # Calculate total energy delivered and input
         energy_delivered_total = energy_delivered_HP + energy_delivered_backup
-        energy_input_total \
-            = energy_input_HP + energy_input_backup \
-            + energy_heating_circ_pump + energy_source_circ_pump + energy_heating_warm_air_fan
-            
+
         if self.__buffer_tank is not None:
             if energy_delivered_total >= heat_loss_buffer_kWh:
                 energy_delivered_total -= heat_loss_buffer_kWh
@@ -2485,29 +2412,112 @@ class HeatPump:
             'service_type': service_type,
             'service_on': service_on,
             'energy_output_required': energy_output_required,
+            'time_constant_for_service': time_constant_for_service,
             'temp_output': temp_output,
             'temp_source': temp_source,
             'cop_op_cond': cop_op_cond,
             'thermal_capacity_op_cond': thermal_capacity_op_cond,
             'time_running': time_running_current_service,
             'deg_coeff_op_cond': deg_coeff_op_cond,
-            'compressor_power_min_load': compressor_power_min_load,
-            'load_ratio_continuous_min': load_ratio_continuous_min,
-            'load_ratio': load_ratio,
             'use_backup_heater_only': use_backup_heater_only,
-            'hp_operating_in_onoff_mode': hp_operating_in_onoff_mode,
-            'energy_input_HP_divisor': energy_input_HP_divisor,
-            'energy_input_HP': energy_input_HP,
             'energy_delivered_HP': energy_delivered_HP,
             'energy_input_backup': energy_input_backup,
             'energy_delivered_backup': energy_delivered_backup,
-            'energy_input_total': energy_input_total,
             'energy_delivered_total': energy_delivered_total,
             'energy_heating_circ_pump': energy_heating_circ_pump,
             'energy_source_circ_pump': energy_source_circ_pump,
             'energy_output_required_boiler':energy_output_required_boiler,
             'energy_heating_warm_air_fan' : energy_heating_warm_air_fan,
             }
+
+    def __load_ratio_and_mode(self, time_running_current_service, temp_output):
+        timestep = self.__simulation_time.timestep()
+
+        # Calculate load ratio
+        load_ratio = time_running_current_service / timestep
+        if self.__modulating_ctrl:
+            if 55.0 in self.__test_data._HeatPumpTestData__dsgn_flow_temps:
+                load_ratio_continuous_min = np.interp(
+                    temp_output,
+                    [self.__temp_min_modulation_rate_low, self.__temp_min_modulation_rate_high],
+                    [self.__min_modulation_rate_low, self.__min_modulation_rate_55],
+                    )
+            else:
+                load_ratio_continuous_min = self.__min_modulation_rate_low
+        else:
+            # On/off heat pump cannot modulate below maximum power
+            load_ratio_continuous_min = 1.0
+
+        # Determine whether or not HP is operating in on/off mode
+        hp_operating_in_onoff_mode = (load_ratio > 0.0 and load_ratio < load_ratio_continuous_min)
+
+        return load_ratio, load_ratio_continuous_min, hp_operating_in_onoff_mode
+
+    def __compressor_is_running(self, service_on, use_backup_heater_only):
+        return service_on and not use_backup_heater_only
+
+    def __energy_input_compressor(
+            self,
+            service_on,
+            use_backup_heater_only,
+            hp_operating_in_onoff_mode,
+            energy_delivered_HP,
+            thermal_capacity_op_cond,
+            cop_op_cond,
+            deg_coeff_op_cond,
+            time_running_current_service,
+            load_ratio,
+            load_ratio_continuous_min,
+            time_constant_for_service,
+            service_type,
+            ):
+        compressor_power_full_load = thermal_capacity_op_cond / cop_op_cond
+
+        # CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.5.10, step 1:
+        compressor_power_min_load \
+            = compressor_power_full_load * load_ratio_continuous_min
+
+        if not self.__compressor_is_running(service_on, use_backup_heater_only):
+            energy_input_HP = 0.0
+            energy_input_HP_divisor = None
+        else:
+            if hp_operating_in_onoff_mode:
+                # CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.5.10, step 2:
+                power_used_due_to_inertia_effects \
+                    = compressor_power_min_load \
+                    * self.__time_constant_onoff_operation \
+                    * load_ratio \
+                    * (1.0 - load_ratio) \
+                    / time_constant_for_service
+
+                # TODO Why does the divisor below differ for DHW from warm air HPs?
+                if service_type == ServiceType.WATER and self.__sink_type == SinkType.AIR:
+                    energy_input_HP_divisor \
+                        = 1.0 \
+                        - deg_coeff_op_cond \
+                        * (1.0 - load_ratio / load_ratio_continuous_min)
+                else:
+                    energy_input_HP_divisor = 1.0
+
+                # Note: energy_ancillary_when_off should also be included in the
+                # energy input for on/off operation, but at this stage we have
+                # not calculated whether a lower-priority service will run
+                # instead, so this will need to be calculated later and
+                # (energy_ancillary_when_off / eqn_denom) added to the energy
+                # input
+                energy_input_HP \
+                    = ( ( compressor_power_full_load * (1.0 + self.__f_aux) \
+                        + power_used_due_to_inertia_effects \
+                        ) \
+                      * time_running_current_service \
+                      ) \
+                    / energy_input_HP_divisor
+            else:
+                # If not operating in on/off mode
+                energy_input_HP = energy_delivered_HP / cop_op_cond
+                energy_input_HP_divisor = None
+
+        return energy_input_HP, energy_input_HP_divisor, compressor_power_min_load
 
     def __demand_energy(
             self,
@@ -2593,10 +2603,6 @@ class HeatPump:
             self.__total_time_running_current_timestep \
                 += service_results['time_running']
 
-            # Feed/return results to other modules
-            self.__energy_supply_connections[service_name].demand_energy(
-                service_results['energy_input_total']
-                )
         return service_results['energy_delivered_total'] + service_results['energy_output_delivered_boiler']
 
     def __running_time_throughput_factor(
@@ -2658,6 +2664,67 @@ class HeatPump:
 
     def throughput_factor(self):
         return self.__calc_throughput_factor(self.__total_time_running_current_timestep)
+
+    def __calc_energy_input(self):
+        for service_data in self.__service_results:
+            temp_output = service_data['temp_output']
+            energy_input_backup = service_data['energy_input_backup']
+            energy_heating_circ_pump = service_data['energy_heating_circ_pump']
+            energy_source_circ_pump = service_data['energy_source_circ_pump']
+            energy_heating_warm_air_fan = service_data['energy_heating_warm_air_fan']
+
+            # Aggregate space heating services
+            # TODO This is only necessary because the model cannot handle an
+            #      emitter circuit that serves more than one zone. If/when this
+            #      capability is added, there will no longer be separate space
+            #      heating services for each zone and this aggregation can be
+            #      removed as it will not be necessary. At that point, the other
+            #      contents of this function could also be moved back to their
+            #      original locations
+            if service_data['service_type'] == ServiceType.SPACE:
+                time_running_for_load_ratio = sum(
+                    x['time_running']
+                    for x in self.__service_results
+                    if x['service_type'] == ServiceType.SPACE
+                    )
+            else:
+                time_running_for_load_ratio = service_data['time_running']
+            # TODO Check that certain parameters are the same across all space heating services
+
+            load_ratio, load_ratio_continuous_min, hp_operating_in_onoff_mode \
+                = self.__load_ratio_and_mode(time_running_for_load_ratio, temp_output)
+
+            energy_input_HP, energy_input_HP_divisor, compressor_power_min_load \
+                = self.__energy_input_compressor(
+                    service_data['service_on'],
+                    service_data['use_backup_heater_only'],
+                    hp_operating_in_onoff_mode,
+                    service_data['energy_delivered_HP'],
+                    service_data['thermal_capacity_op_cond'],
+                    service_data['cop_op_cond'],
+                    service_data['deg_coeff_op_cond'],
+                    service_data['time_running'],
+                    load_ratio,
+                    load_ratio_continuous_min,
+                    service_data['time_constant_for_service'],
+                    service_data['service_type'],
+                    )
+            energy_input_total \
+                = energy_input_HP + energy_input_backup \
+                + energy_heating_circ_pump + energy_source_circ_pump + energy_heating_warm_air_fan
+
+            service_data['compressor_power_min_load'] = compressor_power_min_load
+            service_data['load_ratio_continuous_min'] = load_ratio_continuous_min
+            service_data['load_ratio'] = load_ratio
+            service_data['hp_operating_in_onoff_mode'] = hp_operating_in_onoff_mode
+            service_data['energy_input_HP_divisor'] = energy_input_HP_divisor
+            service_data['energy_input_HP'] = energy_input_HP
+            service_data['energy_input_total'] = energy_input_total
+
+            # Feed/return results to other modules
+            self.__energy_supply_connections[service_data['service_name']].demand_energy(
+                energy_input_total,
+                )
 
     def __calc_ancillary_energy(self, timestep, time_remaining_current_timestep):
         """ Calculate ancillary energy for each service """
@@ -2756,6 +2823,8 @@ class HeatPump:
 
     def timestep_end(self):
         """ Calculations to be done at the end of each timestep """
+        self.__calc_energy_input()
+
         timestep = self.__simulation_time.timestep()
         time_remaining_current_timestep = timestep - self.__total_time_running_current_timestep
 
