@@ -158,7 +158,6 @@ class ElecStorageHeater:
         self.__Rair_off: float = 0.17
         self.__Rair_on: float = 0.07  # Same as above when the damper is on
 
-        self.temp_air: float = self.__zone.temp_internal_air()  # °C Room temperature
         # case/wall c and n parameters as emitter.
 
         # This parameter specicify the opening ratio for the damper of the storage heater. It's set to 1.0 by
@@ -226,7 +225,8 @@ class ElecStorageHeater:
 
         returns -- Power required in watts
         """
-        # Run this funciton only once per timestep
+        # Run this function only once per timestep
+        temp_air = self.__zone.temp_internal_air()
         current_timestep = self.__simulation_time.index()
         if current_timestep > self.__prev_timestep:
             # Reset values for next timestep
@@ -252,7 +252,7 @@ class ElecStorageHeater:
                 
                 # TODO: Check and implement if external temperature sensors are also used for Automatic controls.
             
-                target_charge: float = self.__charge_control.target_charge(self.temp_air)
+                target_charge: float = self.__charge_control.target_charge(temp_air)
                 
             elif logic_type == LogicType.CELECT:
                 # Implements the "CELECT" control logic for ESH
@@ -261,7 +261,7 @@ class ElecStorageHeater:
                 # the charging of all the storage heaters individually (and may select direct acting 
                 # heaters in preference to storage heaters).
             
-                target_charge = self.__charge_control.target_charge(self.temp_air)
+                target_charge = self.__charge_control.target_charge(temp_air)
                             
             elif logic_type == LogicType.HHRSH:
                 # Implements the "HHRSH" control logic for ESH
@@ -281,7 +281,7 @@ class ElecStorageHeater:
                 if energy_to_store > 0:
                     if self.heat_retention_ratio is None:
                         sys.exit("Heat retention ratio is required for HHRSH.")
-                    energy_stored = self.heat_retention_ratio * self.__mass * self.__c_pcore * (t_core - self.temp_air) / units.W_per_kW
+                    energy_stored = self.heat_retention_ratio * self.__mass * self.__c_pcore * (t_core - temp_air) / units.W_per_kW
                     energy_to_add = (1.0 / self.heat_retention_ratio) * ( energy_to_store - energy_stored )
                     pwr_to_add = energy_to_add / self.__simulation_time.timestep()
                     pwr_max_add = (self.__t_core_target - t_core) \
@@ -289,7 +289,7 @@ class ElecStorageHeater:
                     pwr_to_add = max(0,min(pwr_to_add,pwr_max_add))
         
                     # Activate if decided that HHRSH has a room temperature cut off sensor for charging
-                    #target_charge: float = self.__charge_control.target_charge(self.temp_air)
+                    #target_charge: float = self.__charge_control.target_charge(temp_air)
                     # Activate if decided that HHRSH does NOT have a room temperature cut off sensor for charging
                     target_charge: float = self.__charge_control.target_charge(None)
                     
@@ -315,8 +315,9 @@ class ElecStorageHeater:
 
     def __calulate_q_dis(self, time: float, t_core: float, q_out_wall: float, q_dis_modo: str) -> float:
         q_dis: float
+        temp_air = self.__zone.temp_internal_air()
         if q_dis_modo == "max":
-            q_dis = self.__lab_test_ha(t_core - self.temp_air) * (t_core - self.temp_air)
+            q_dis = self.__lab_test_ha(t_core - temp_air) * (t_core - temp_air)
 
         elif q_dis_modo == 0:
             q_dis = q_dis_modo
@@ -345,7 +346,7 @@ class ElecStorageHeater:
         if self.__air_flow_type == AirFlowType.FAN_ASSISTED and q_dis > 0:
             # TODO: Calculate fan energy using SFP
             # Air flow rate in kg/s
-            # mass_flow_air = q_dis * self.__frac_convective / (self.__c_p * (self.__t_dis_safe - self.temp_air))
+            # mass_flow_air = q_dis * self.__frac_convective / (self.__c_p * (self.__t_dis_safe - temp_air))
             # TODO: Improve mass to volumen conversion for air stream at 60 degC approx
             # Currently assumed air density of 1.04 kg/m3
             # Air flow volumen in m3/s
@@ -376,14 +377,15 @@ class ElecStorageHeater:
         # Equation for electric charging
         q_in: float = self.__electric_charge(time, t_core)
         self.__energy_in = q_in
+        temp_air = self.__zone.temp_internal_air()
 
         q_dis: float
 
         q_out_wall: float
-        if t_wall >= self.temp_air:
-            q_out_wall = self.__c * (t_wall - self.temp_air) ** self.__n
+        if t_wall >= temp_air:
+            q_out_wall = self.__c * (t_wall - temp_air) ** self.__n
         else:
-            q_out_wall = self.__c * (t_wall - self.temp_air)
+            q_out_wall = self.__c * (t_wall - temp_air)
 
         # Equation for calculating q_dis
         q_dis = self.__calulate_q_dis(time=time, t_core=t_core, q_out_wall=q_out_wall, q_dis_modo=q_dis_modo)
@@ -458,7 +460,6 @@ class ElecStorageHeater:
 
     def demand_energy(self, energy_demand: float) -> float:
         # Initialising Variables
-        self.temp_air = self.__zone.temp_internal_air()
         timestep: float = self.__simulation_time.timestep()
         time_range: list = self.__time_range()
         temp_core_and_wall: list = self.__temp_core_and_wall()
