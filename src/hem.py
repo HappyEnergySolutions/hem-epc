@@ -65,7 +65,7 @@ def run_project(
         fhs_FEE_notB_assumptions=False,
         heat_balance=False,
         detailed_output_heating_cooling=False,
-        use_fast_solver=False,
+        use_fast_solver=True,
         tariff_data_filename=None,
         display_progress=False,
         ):
