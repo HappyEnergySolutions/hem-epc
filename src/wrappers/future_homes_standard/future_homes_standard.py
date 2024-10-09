@@ -55,6 +55,9 @@ total_steps = simtime.total_steps()
 HW_temperature = 52.0
 HW_setpoint_max = 60.0
 
+occupant_waking_hr = 7
+occupant_sleeping_hr = 22
+
 def apply_fhs_preprocessing(project_dict, is_FEE=False):
     """ Apply assumptions and pre-processing steps for the Future Homes Standard """
     appliance_propensities_file = os.path.join(this_directory, 'appliance_propensities.csv')
@@ -1691,9 +1694,9 @@ def create_window_opening_schedule(project_dict):
         "schedule": {
             "main": [{"repeat": 365, "value": "day"}],
             "day": [
-                    {"repeat": 7, "value": False},
-                    {"repeat": 15, "value": True},
-                    {"repeat": 2, "value": False}
+                    {"repeat": occupant_waking_hr, "value": False},
+                    {"repeat": occupant_sleeping_hr - occupant_waking_hr, "value": True},
+                    {"repeat": 24 - occupant_sleeping_hr, "value": False}
                     ]
             }
         }
