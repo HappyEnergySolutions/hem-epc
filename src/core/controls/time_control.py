@@ -466,3 +466,268 @@ class SetpointTimeControl:
             if self.__setpoint_min is not None:
                 setpnt = max(self.__setpoint_min, setpnt)
         return setpnt
+    
+
+class SupportedOperation(Enum):
+    AND = auto()
+    OR = auto()
+    XOR = auto()
+    NOT = auto() 
+    MAX = auto()
+    MIN = auto()
+    MEAN = auto()   
+
+    @classmethod
+    def from_string(cls, strval):
+        if strval in cls.__members__:
+            return cls[strval]
+        else:
+            raise ValueError(f"Operation code ({strval}) not valid in CombinationTimeControl")
+
+class CombinationTimeControl:
+    """ An object to model a control with nested combinations of other control types """
+
+    def __init__(self, combination, controls, simulation_time, start_day, time_series_step):
+        """ Construct a CombinationTimeControl object
+
+        Arguments:
+        combination      -- dictionary defining the combination of controls and operations
+        simulation_time  -- reference to SimulationTime object
+        start_day        -- first day of the time series, day of the year, 0 to 365 (single value)
+        time_series_step -- timestep of the time series data, in hours
+        controls         -- dictionary defining name and instances of control objects
+        """
+        self.__combination = combination
+        self.__controls = controls
+        self.__simulation_time = simulation_time
+        self.__start_day = start_day
+        self.__time_series_step = time_series_step
+
+    
+    def __evaluate_boolean_operation_is_on(self, operation, control_results):
+        """ Evaluate a Boolean operation given the operation type and results """
+        if operation == SupportedOperation.AND:
+            return all(control_results)
+        if operation == SupportedOperation.OR:
+            return any(control_results)
+        elif operation == SupportedOperation.XOR:
+            return control_results.count(True) % 2 == 1
+        elif operation == SupportedOperation.NOT:
+            if len(control_results) != 1:
+                raise ValueError("NOT operation requires exactly one operand.")
+            return not control_results[0]
+        else:
+            raise ValueError(f"Unsupported Boolean operation: {operation}")
+
+    def __evaluate_control_is_on(self, control_name):
+        """ Evaluate a single control """
+        control = self.__controls[control_name]
+        return control.is_on()
+
+    def __evaluate_combination_is_on(self, combination_name):
+        """ Evaluate a combination of controls """
+        combination = self.__combination[combination_name]
+        operation = SupportedOperation.from_string(combination['operation'])
+        controls = combination['controls']
+
+        results = []
+        for control in controls:
+            if control in self.__combination:
+                # If the control is a combination, recursively evaluate it
+                # Infinite recursion has been avoided by adding checks during control onbject creation
+                result = self.__evaluate_combination_is_on(control)
+            else:
+                # Otherwise, evaluate a single control
+                result = self.__evaluate_control_is_on(control)
+            results.append(result)
+            
+        if operation in {SupportedOperation.AND, SupportedOperation.OR, SupportedOperation.XOR, SupportedOperation.NOT}:
+            return self.__evaluate_boolean_operation_is_on(operation, results)
+        # If the operation is MAX,MIN or MEAN then AND is performed
+        elif operation in {SupportedOperation.MAX, SupportedOperation.MIN, SupportedOperation.MEAN}:
+            return all(results)
+        else:
+            raise ValueError(f"Unsupported operation in combination: {operation}")
+
+    
+    def __evaluate_control_in_req_period(self, control_name):
+        """ Evaluate a single control """
+
+        control = self.__controls[control_name]
+        if isinstance(control, OnOffTimeControl) or \
+            isinstance(control, OnOffCostMinimisingTimeControl) or \
+            isinstance(control, ChargeControl):
+            return control.is_on()
+        elif isinstance(control, SetpointTimeControl):
+            return control.in_required_period()
+        else:
+            raise ValueError(f"Unsupported control type for {control_name}")    
+    
+    def __evaluate_combination_in_req_period(self, combination_name):
+        """This function processes a combination of control elements, 
+        applying boolean logic (AND, OR, XOR, etc.) to their evaluation results. 
+        It checks the type of controls , validates allowed     
+        combinations and returns the evaluation result based on the specified operation. 
+        Unsupported combinations or operations raise an error. """
+        combination = self.__combination[combination_name]
+        operation = SupportedOperation.from_string(combination['operation'])
+        controls = combination['controls']
+    
+        results = []
+        has_onoff = False
+        has_setpoint = False
+    
+        for control in controls:
+            if control in self.__combination:
+                result = self.__evaluate_combination_in_req_period(control)
+            else:
+                # Track the types of controls for logic enforcement
+                control_instance = self.__controls[control]
+                if isinstance(control_instance, OnOffTimeControl) or \
+                    isinstance(control_instance, OnOffCostMinimisingTimeControl) or \
+                    isinstance(control_instance, ChargeControl):
+                    has_onoff = True
+                if isinstance(control_instance, SetpointTimeControl):
+                    has_setpoint = True
+                result = self.__evaluate_control_in_req_period(control)
+
+            results.append(result)
+        # Ensure valid combinations
+        if has_onoff and has_setpoint:
+            if operation != SupportedOperation.AND:
+                sys.exit("OnOff + Setpoint combination in_req_perdioc() only supports the AND operation")
+            # Combine results using AND for OnOff + Setpoint combination
+            return all(results)
+    
+        elif has_onoff and not has_setpoint:
+            sys.exit("OnOff + OnOff combination is not applicable for in_req_period() operation")
+    
+        elif has_setpoint and not has_onoff:
+            # Apply operations for Setpoint + Setpoint combinations based on the operation
+            if operation == SupportedOperation.AND:
+                return all(results)
+            elif operation == SupportedOperation.OR:
+                return any(results)
+            elif operation == SupportedOperation.XOR:
+                return sum(results) == 1  # XOR is true if exactly one result is True
+            elif operation == SupportedOperation.MAX:
+                return max(results)
+            elif operation == SupportedOperation.MIN:
+                return min(results)
+            elif operation == SupportedOperation.MEAN:
+                return sum(results) / len(results) > 0.5  # Mean evaluates to True if average > 0.5
+            else:
+                raise ValueError(f"Unsupported operation: {operation}")
+    
+    def __evaluate_control_setpnt(self, control_name):
+        """ Evaluate a single control """
+        control = self.__controls[control_name]
+        if isinstance(control, OnOffTimeControl) or \
+            isinstance(control, OnOffCostMinimisingTimeControl)  or \
+            isinstance(control, ChargeControl):
+            return control.is_on()
+        elif isinstance(control, SetpointTimeControl):
+            return control.setpnt()
+        else:
+             raise ValueError(f"Unsupported control type for {control_name}")    
+    
+    def __evaluate_combination_setpnt(self, combination_name):
+        """ Evaluate a combination of controls """
+        combination = self.__combination[combination_name]
+        operation = SupportedOperation.from_string(combination['operation'])
+        controls = combination['controls']
+    
+        results = []
+        has_onoff = False
+        has_setpoint = False
+    
+        for control in controls:
+            if control in self.__combination:
+                result = self.__evaluate_combination_setpnt(control)
+            else:
+                # Track the types of controls for logic enforcement
+                control_instance = self.__controls[control]
+                if isinstance(control_instance, OnOffTimeControl) or \
+                    isinstance(control_instance, OnOffCostMinimisingTimeControl)  or \
+                    isinstance(control_instance, ChargeControl):
+                    has_onoff = True
+                if isinstance(control_instance, SetpointTimeControl):
+                    has_setpoint = True
+                result = self.__evaluate_control_setpnt(control)
+            results.append(result)
+        #Check a setpnt result is available from previous combination
+        if any(isinstance(result, (int, float)) for result in results):
+            has_setpoint = True
+        
+        # Ensure valid combinations
+        if has_onoff and has_setpoint:
+            if operation == SupportedOperation.AND:  
+                setpnt_value = [item for item in results if isinstance(item, float)]
+                bool_value =  [item for item in results if isinstance(item, bool)]
+                if len(setpnt_value) > 1:
+                    raise ValueError("Only one numerical value allowed in AND operation") 
+                if all(bool_value):
+                    return setpnt_value[0]
+                else:
+                    return None
+            else:
+                sys.exit("OnOff + Setpoint combination setpnt() only supports the AND operation")
+    
+        elif has_onoff and not has_setpoint:
+            sys.exit("OnOff + OnOff combination is not applicable for setpnt() operation")
+    
+        elif has_setpoint and not has_onoff:
+            # Apply operations for Setpoint + Setpoint combinations based on the operation
+            if operation == SupportedOperation.MAX:
+                return max(results)
+            elif operation == SupportedOperation.MIN:
+                return min(results)
+            elif operation == SupportedOperation.MEAN:
+                return sum(results) / len(results) > 0.5  # Mean evaluates to True if average > 0.5
+            else:
+                raise ValueError(f"Unsupported operation: {operation}") 
+            
+    def __evaluate_control_target_charge(self, control_name, temp_air):
+        control = self.__controls[control_name]
+        if isinstance(control, ChargeControl):
+            return control.target_charge(temp_air)
+        else: 
+            return None
+        
+    def __evaluate_combination_target_charge(self, combination_name, temp_air):
+        "Evaluate the combination for target charge"
+        combination = self.__combination[combination_name]
+        controls = combination['controls']        
+        results = []
+       
+        for control in controls:
+            if control in self.__combination:
+                # If the control is a combination, recursively evaluate it
+                # Infinite recursion has been avoided by adding checks during control onbject creation
+                result = self.__evaluate_combination_target_charge(control)
+            else:
+                result = self.__evaluate_control_target_charge(control, temp_air)
+            results.append(result)
+        
+        # Check if the combination has a maximum one one ChargeControl object to return target_charge
+        if all(item is None for item in results):
+            raise ValueError("Requires atleast one ChargeControl object in combination to determine target charge")
+        elif sum(item is not None for item in results) > 1:
+            raise ValueError("CombinationControl cannot have more than one ChargeControl object to determine target charge")
+        else:
+            return [item for item in results if item is not None][0]
+    
+    def is_on(self):
+        """ Evaluate if the overall control is active """
+        return self.__evaluate_combination_is_on('main')
+    
+    def in_required_period(self):
+        """ Evaluate if the overall control is active """
+        return self.__evaluate_combination_in_req_period('main')
+    
+    def setpnt(self):
+        """ Return the setpoint for the current timestep """
+        return self.__evaluate_combination_setpnt('main')
+        
+    def target_charge(self,temp_air=None):
+        return self.__evaluate_combination_target_charge('main', temp_air)

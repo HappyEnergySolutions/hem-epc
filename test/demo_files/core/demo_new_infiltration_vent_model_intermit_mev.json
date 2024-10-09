@@ -142,6 +142,14 @@
 			"schedule": {
 				"main": [{"repeat": 8760, "value": true}]
 			}
+		},
+		"vent opening max":{
+			"type": "SetpointTimeControl",
+			"start_day": 0,
+			"time_series_step": 1,
+			"schedule":{
+				"main": [{"value": 0.2, "repeat": 8760}]
+			}
 		}
 	},
 	"HotWaterSource": {
@@ -251,8 +259,11 @@
 	"InfiltrationVentilation": {
 		"cross_vent_factor": true,
 		"shield_class": "Normal",
-		"terrain_class": "Country",
+		"terrain_class": "OpenField",
+        "ventilation_zone_base_height": 2.5,
 		"altitude": 30,
+		"ach_max_static_calcs": 0.2,
+		"Control_VentAdjustMax": "vent opening max",
 		"Control_WindowAdjust": "window_opening_adjust",
 		"Vents": {
 			"vent1": {
