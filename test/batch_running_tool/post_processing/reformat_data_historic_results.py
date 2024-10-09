@@ -695,7 +695,10 @@ def create_all_results_df(
                     )
                 
                 if "Ventilation" in input_dict.keys():
-                    energy_supply = input_dict["Ventilation"]["EnergySupply"]
+                    if "EnergySupply" in input_dict["Ventilation"].keys():
+                        energy_supply = input_dict["Ventilation"]["EnergySupply"]
+                    else:
+                        energy_supply = "mains elec"
                     input_dict["InfiltrationVentilation"] = {
                         "MechanicalVentilation": {
                             "Ventilation system": {
