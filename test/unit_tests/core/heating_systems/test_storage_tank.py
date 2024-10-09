@@ -696,6 +696,10 @@ class Test_ImmersionHeater(unittest.TestCase):
                     [40.0, 50.0, 0.0, 20.0][t_idx],
                     "incorrect energy supplied returned",
                     )
+
+        with self.assertRaises(ValueError):
+            self.immersionheater.demand_energy(-1)
+
     def test_energy_output_max(self):
                 
         for t_idx, _, _ in self.simtime:
@@ -782,12 +786,14 @@ class TestPVDiverter(unittest.TestCase):
         # _StorageTank__Q_ls_n_prev_heat_source is needed for the functions to 
         # run the test but have no bearing in the results     
         self.storagetank._StorageTank__Q_ls_n_prev_heat_source = [0.0,0.1,0.2,0.3]
-        
-        self.assertAlmostEqual(self.pvdiverter.divert_surplus(supply_surplus = 1.0),
-                               -1)
+
+        self.assertAlmostEqual(self.pvdiverter.divert_surplus(supply_surplus = -1.0),
+                               0.891553580246915)
         self.assertAlmostEqual(self.pvdiverter.divert_surplus(supply_surplus = 0.0),
                                0.0)
-        
+        self.assertAlmostEqual(self.pvdiverter.divert_surplus(supply_surplus = 1.0),
+                               0.0)
+
 class TestSolarThermalSystem(unittest.TestCase):    
     '''Unit tests for SolarThermalSystem class'''    
 

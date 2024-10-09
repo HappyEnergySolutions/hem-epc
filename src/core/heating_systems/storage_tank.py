@@ -630,6 +630,8 @@ class StorageTank:
                        Q_ls_n_prev_heat_source,
                        setpntmax):
         """Thermal losses are calculated with respect to the impact of the temperature set point"""
+        Q_x_in_adj = sum(Q_x_in_n)
+
         #standby losses coefficient - W/K
         H_sto_ls = self.stand_by_losses_coefficient()
 
@@ -662,7 +664,13 @@ class StorageTank:
         #check temperature compared to set point
         #the temperature for each volume are limited to the set point for any volume controlled
         for i, vol_i in list(enumerate(self.__Vol_n)):
-            if temp_s7_n[i] > setpntmax:
+            # Need to check for heating input below, otherwise temperature will be wrongly
+            # capped at setpntmax in cases where tank temperature already exceeded setpntmax
+            # without any contribution from the heat source. This could happen if the setpntmax
+            # setting is lower in the current timestep than the previous timestep, or if
+            # another heat source has a higher setpntmax (and therefore heated the tank to a
+            # higher temperature) than the heat source currently being considered
+            if Q_x_in_adj > 0.0 and temp_s7_n[i] > setpntmax:
                 #Case 2 - Temperature exceeding the set point
                 temp_s8_n[i] = setpntmax
             else:
@@ -678,28 +686,30 @@ class StorageTank:
                 temp_s8_n[i] \
                     = temp_s7_n[i] - (Q_ls_n[i] / (self.__rho * self.__Cp * self.__Vol_n[i]))
 
-        #excess energy / energy surplus
-        """excess energy is calculated as the difference from the energy stored, Qsto,step7, and
-           energy stored once the set temperature is obtained, Qsto,step8, with addition of the
-           thermal losses."""
-        # Note: The surplus must be calculated only for those layers that the
-        #       heat source currently being considered is capable of heating,
-        #       i.e. excluding those below the heater position.
-        energy_surplus = 0.0
-        if temp_s7_n[heater_layer] > setpntmax:
-            for i in range(heater_layer, self.__NB_VOL):
-                energy_surplus \
-                    += Q_h_sto_s7[i] - Q_ls_n[i] \
-                     - (self.__rho * self.__Cp * self.__Vol_n[i] * setpntmax)
+        if Q_x_in_adj > 0.0:
+            #excess energy / energy surplus
+            """excess energy is calculated as the difference from the energy stored, Qsto,step7, and
+               energy stored once the set temperature is obtained, Qsto,step8, with addition of the
+               thermal losses."""
+            # Note: The surplus must be calculated only for those layers that the
+            #       heat source currently being considered is capable of heating,
+            #       i.e. excluding those below the heater position.
+            energy_surplus = 0.0
+            if temp_s7_n[heater_layer] > setpntmax:
+                for i in range(heater_layer, self.__NB_VOL):
+                    energy_surplus \
+                        += Q_h_sto_s7[i] - Q_ls_n[i] \
+                         - (self.__rho * self.__Cp * self.__Vol_n[i] * setpntmax)
 
-        #the thermal energy provided to the system (from heat sources) shall be limited
-        #adjustment of the energy delivered to the storage according with the set temperature
-        #potential input from generation
-        Q_x_in_adj = sum(Q_x_in_n)
-        #TODO - find in standard - availability of back-up - where is this from?
-        #also refered to as electrical power on
-        STO_BU_ON = 1
-        Q_in_H_W = min((Q_x_in_adj - energy_surplus), Q_x_in_adj * STO_BU_ON)
+            #the thermal energy provided to the system (from heat sources) shall be limited
+            #adjustment of the energy delivered to the storage according with the set temperature
+            #potential input from generation
+            #TODO - find in standard - availability of back-up - where is this from?
+            #also refered to as electrical power on
+            STO_BU_ON = 1
+            Q_in_H_W = min((Q_x_in_adj - energy_surplus), Q_x_in_adj * STO_BU_ON)
+        else:
+            Q_in_H_W = 0.0
 
         return Q_in_H_W, Q_ls, temp_s8_n, Q_ls_n
 
@@ -1137,6 +1147,8 @@ class ImmersionHeater:
 
     def demand_energy(self, energy_demand):
         """ Demand energy (in kWh) from the heater """
+        if energy_demand < 0.0:
+            raise ValueError("Negative energy demand on ImmersionHeater")
 
         # Account for time control where present. If no control present, assume
         # system is always active (except for basic thermostatic control, which

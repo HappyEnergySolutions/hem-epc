@@ -124,6 +124,34 @@
 			"schedule": {
 				"main": [{"repeat": 8760, "value": 21.0}]
 			}
+		},
+		"ctrl_curtains_open": {
+			"type": "OnOffTimeControl",
+			"allow_null": true,
+			"start_day": 0,
+			"time_series_step": 1,
+			"schedule": {
+				"main": [
+					{"repeat": 8, "value": true},
+					{"repeat": 4, "value": false}
+				]
+			}
+		},
+		"ctrl_blinds_closing_irrad": {
+			"type": "SetpointTimeControl",
+			"start_day": 0,
+			"time_series_step": 1.0,
+			"schedule": {
+				"main": [{"repeat": 12, "value": 200.0}]
+			}
+		},
+		"ctrl_blinds_opening_irrad": {
+			"type": "SetpointTimeControl",
+			"start_day": 0,
+			"time_series_step": 1.0,
+			"schedule": {
+				"main": [{"repeat": 12, "value": 200.0}]
+			}
 		}
 	},
 	"HotWaterSource": {
@@ -379,15 +407,25 @@
 						{"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
 						{"type": "sidefinright", "depth":0.25, "distance":0.1}
 					],
-					"treatment":
-						[{"type":"blinds", 
-							"controls":0, 
+					"treatment": [
+						{
+							"type":"blinds", 
+							"controls": "manual", 
+							"is_open": false,
 							"delta_r":0.02, 
 							"trans_red":0.5,
-							"closing_irrad":200,
-							"opening_irrad":200,
-							"waking_hour":8},
-						{"type":"curtains", "controls":2, "delta_r":0.10, "trans_red":0.8, "waking_hour":8}]
+							"Control_closing_irrad": "ctrl_blinds_closing_irrad",
+							"Control_opening_irrad": "ctrl_blinds_opening_irrad"
+						},
+						{
+							"type":"curtains",
+							"controls": "auto_motorised",
+							"is_open": false,
+							"delta_r":0.10,
+							"trans_red":0.8,
+							"Control_open": "ctrl_curtains_open"
+						}
+					]
 				},
 				"ground":{
 					"type": "BuildingElementGround",

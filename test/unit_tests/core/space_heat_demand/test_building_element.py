@@ -255,8 +255,9 @@ class TestBuildingElementOpaque(unittest.TestCase):
             [15.0, 7.5, 7.5, 15.0],
         ]
         for i, be in enumerate(self.test_be_objs):
-            with self.subTest(i=i):
-                self.assertEqual(be.h_pli, results[i], "incorrect h_pli list returned")
+            for j in range(0, be.no_of_nodes()-1):
+                with self.subTest(i=i*(be.no_of_nodes()-1) + j):
+                    self.assertEqual(be.h_pli(j), results[i][j], "incorrect h_pli returned")
 
     def test_k_pli(self):
         """Test that correct k_pli list is returned when queried"""
@@ -431,8 +432,9 @@ class TestBuildingElementAdjacentZTC(unittest.TestCase):
             [15.0, 7.5, 7.5, 15.0],
         ]
         for i, be in enumerate(self.test_be_objs):
-            with self.subTest(i=i):
-                self.assertEqual(be.h_pli, results[i], "incorrect h_pli list returned")
+            for j in range(be.no_of_nodes()-1):
+                with self.subTest(i=i*(be.no_of_nodes()-1) + j):
+                    self.assertEqual(be.h_pli(j), results[i][j], "incorrect h_pli returned")
 
     def test_k_pli(self):
         """Test that correct k_pli list is returned when queried"""
@@ -785,8 +787,9 @@ class TestBuildingElementGround(unittest.TestCase):
             [6.0, 4.137931034482759, 6.666666666666667, 13.333333333333334],
         ]
         for i, be in enumerate(self.test_be_objs):
-            with self.subTest(i=i):
-                self.assertEqual(be.h_pli, results[i], "incorrect h_pli list returned")
+            for j in range(be.no_of_nodes()-1):
+                with self.subTest(i=i*(be.no_of_nodes()-1) + j):
+                    self.assertEqual(be.h_pli(j), results[i][j], "incorrect h_pli returned")
 
     def test_k_pli(self):
         """Test that correct k_pli list is returned when queried"""
@@ -911,7 +914,9 @@ class TestBuildingElementTransparent(unittest.TestCase):
 
     def test_h_pli(self):
         """Test that correct h_pli list is returned when queried"""
-        self.assertEqual(self.be.h_pli, [2.5,0.0], "incorrect h_pli list returned")
+        for i in range(0, self.be.no_of_nodes()-1):
+            with self.subTest(i=i):
+                self.assertEqual(self.be.h_pli(i), [2.5,0.0][i], "incorrect h_pli returned")
 
     def test_k_pli(self):
         """Test that correct k_pli list is returned when queried"""
@@ -929,7 +934,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
 
     def test_fabric_heat_loss(self):
         """Test that correct fabric heat loss is returned when queried"""
-        self.assertAlmostEqual(self.be.fabric_heat_loss(), 8.73, 2, "incorrect fabric heat loss returned")
+        self.assertAlmostEqual(self.be.fabric_heat_loss(), 8.16, 2, "incorrect fabric heat loss returned")
 
     def test_heat_capacity(self):
         """Test that the correct heat capacity is returned when queried"""
