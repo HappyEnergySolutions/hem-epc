@@ -1571,7 +1571,8 @@ def window_treatment(project_dict):
     blinds_opening_irrad_manual = []
     for _, _, _ in simtime:
         # TODO Are these waking hours correct? Check consistency with other parts of calculation
-        waking_hours = simtime.hour_of_day() > 8
+        waking_hours = (simtime.hour_of_day() > occupant_waking_hr and simtime.hour_of_day()< occupant_sleeping_hr)
+        print(simtime.hour_of_day(), waking_hours)
         sun_above_horizon = extcond.sun_above_horizon()
         curtain_opening_sched_manual.append(
             True if waking_hours and sun_above_horizon           # Open during waking hours after sunrise
