@@ -1439,11 +1439,17 @@ class ExternalConditions:
         for segment in self.__shading_segments:
             if "start360" in segment:
                 seg_srt = segment["start360"] # Segment start angle (clockwise)
-                seg_fsh = segment["end360"] # Segment end angle (clockwise)
             elif "start" in segment:
                 seg_srt = 180. - segment["start"] # Segment start angle (clockwise)
+            else:
+                raise IndexError("Missing segment start input")
+            if "end360" in segment:
+                seg_fsh = segment["end360"] # Segment end angle (clockwise)
+            elif "end" in segment:
                 seg_fsh = 180. - segment["end"] # Segment end angle (clockwise)
-            
+            else:
+                raise IndexError("Missing segment end input")
+
             # Define segment
             seg_ang, deg_seg = seg_angle(seg_srt, seg_fsh)
             
