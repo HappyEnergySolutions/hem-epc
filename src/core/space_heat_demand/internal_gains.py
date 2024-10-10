@@ -114,10 +114,10 @@ class EventApplianceGains:
         
         self.__simulation_time  = simulation_time
         self.__start_day = appliance_data["start_day"]
-        #TODO - properly account for changes between time series step of demand data and simualtion timestep
-        self.__time_series_step = appliance_data["time_series_step"]
+
+        self.__timeseries_step = appliance_data["time_series_step"]
         self.__series_length = ceil(self.__simulation_time.total_steps() * self.__simulation_time.timestep()
-                                     / self.__time_series_step)
+                                     / self.__timeseries_step)
         
         self.__total_floor_area = TFA
         self.__standby_power = appliance_data["Standby"]

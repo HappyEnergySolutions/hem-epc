@@ -518,7 +518,7 @@ class SmartApplianceControl:
         self.__ts_power = power_timeseries
         self.__ts_weight = weight_timeseries
         self.__ts_step = timeseries_step
-        self.__simtime = simulation_time
+        self.__simulation_time = simulation_time
         #timeseries may have time resolution different to that of the HEM calculation
         self.__ts_step_ratio = simulation_time.timestep() / timeseries_step
         
@@ -532,7 +532,7 @@ class SmartApplianceControl:
     
     def get_ts_demand(self, energysupply, t_idx):
         #returns average energy demand from powerts over the current simulation timestep
-        return self.__ts_power[energysupply][self.ts_step(t_idx)] / units.W_per_kW *self.__simtime.timestep()
+        return self.__ts_power[energysupply][self.ts_step(t_idx)] / units.W_per_kW * self.__simulation_time.timestep()
     
     def get_demand(self,t_idx,energysupply):
         #returns the sum of the anticipated appliance demand,
