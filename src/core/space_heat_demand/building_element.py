@@ -801,7 +801,7 @@ class SolarRadiationInteractionAbsorbed(SolarRadiationInteraction):
         """ return calculated shading factor """
         return self._external_conditions.shading_reduction_factor_direct_diffuse(
                 self._base_height, self._projected_height, self._width,
-                self._external_pitch, self._orientation, False)
+                self._external_pitch, self._orientation, False, self.f_sky)
 
 class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
     def __init__(self, 
@@ -861,7 +861,7 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
         """ return calculated shading factor """
         return self._external_conditions.shading_reduction_factor_direct_diffuse(
                 self._base_height, self._projected_height, self._width,
-                self._pitch, self._orientation, self._shading)
+                self._pitch, self._orientation, self._shading, self.f_sky)
 
 class SolarRadiationInteractionNotExposed(SolarRadiationInteraction):
     pass
