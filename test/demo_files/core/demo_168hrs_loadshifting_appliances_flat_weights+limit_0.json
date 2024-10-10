@@ -4267,6 +4267,7 @@
                     1.0,
                     1.0,
                     1.0,
+                    1.0,
                     1.0
                 ],
                 "mains gas": [
@@ -7453,11 +7454,12 @@
                     "treatment": [
                         {
                             "closing_irrad": 300.0,
-                            "controls": 0,
+                            "controls": "manual",
                             "delta_r": 0.05,
                             "opening_irrad": 200.0,
                             "trans_red": 0.5,
                             "type": "blinds",
+                            "is_open": "False",
                             "waking_hour": 8
                         }
                     ],
@@ -7502,18 +7504,20 @@
                     "treatment": [
                         {
                             "closing_irrad": 300.0,
-                            "controls": 0,
+                            "controls": "manual",
                             "delta_r": 0.05,
                             "opening_irrad": 200.0,
                             "trans_red": 0.5,
                             "type": "blinds",
+                            "is_open": "False",
                             "waking_hour": 8
                         },
                         {
-                            "controls": 2,
+                            "controls": "auto_motorised",
                             "delta_r": 0.05,
                             "trans_red": 0.8,
                             "type": "curtains",
+                            "is_open": "False",
                             "waking_hour": 8
                         }
                     ],
@@ -7603,11 +7607,12 @@
                     "treatment": [
                         {
                             "closing_irrad": 300.0,
-                            "controls": 0,
+                            "controls": "manual",
                             "delta_r": 0.05,
                             "opening_irrad": 200.0,
                             "trans_red": 0.5,
                             "type": "blinds",
+                            "is_open": "False",
                             "waking_hour": 8
                         }
                     ],
@@ -7652,18 +7657,20 @@
                     "treatment": [
                         {
                             "closing_irrad": 300.0,
-                            "controls": 0,
+                            "controls": "manual",
                             "delta_r": 0.05,
                             "opening_irrad": 200.0,
                             "trans_red": 0.5,
                             "type": "blinds",
+                            "is_open": "False",
                             "waking_hour": 8
                         },
                         {
-                            "controls": 2,
+                            "controls": "auto_motorised",
                             "delta_r": 0.05,
                             "trans_red": 0.8,
                             "type": "curtains",
+                            "is_open": "False",
                             "waking_hour": 8
                         }
                     ],
