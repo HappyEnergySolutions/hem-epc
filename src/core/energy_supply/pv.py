@@ -167,9 +167,6 @@ class PhotovoltaicSystem:
         self.__inverter_is_inside = inverter_is_inside
         self.__inverter_type = inverter_type
 
-        # This is the f_sky value for an unshaded surface
-        self.__f_sky = sky_view_factor(pitch)
-
     def inverter_is_inside(self):
         """ Return whether this unit is considered inside the building or not """
         return self.__inverter_is_inside
@@ -255,4 +252,4 @@ class PhotovoltaicSystem:
         """ return calculated shading factor """
         return self.__external_conditions.shading_reduction_factor_direct_diffuse( \
                 self.__base_height, self.__projected_height, self.__width, \
-                self.__pitch, self.__orientation, self.__shading, self.__f_sky)
+                self.__pitch, self.__orientation, self.__shading)

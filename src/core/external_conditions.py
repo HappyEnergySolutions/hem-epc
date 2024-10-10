@@ -20,6 +20,7 @@ import numpy as np
 # Local imports
 import core.units as units
 from core.simulation_time import SimulationTime
+from core.space_heat_demand.building_element import sky_view_factor
 
 class ExternalConditions:
     """ An object to store and look up data on external conditions """
@@ -1780,7 +1781,6 @@ class ExternalConditions:
             tilt,
             orientation,
             window_shading,
-            f_sky
             ):
         """ calculates the direct and diffuse shading factors due to external
         shading objects
@@ -1857,6 +1857,7 @@ class ExternalConditions:
             Fdir = self.direct_shading_reduction_factor \
                     (base_height, height, width, orientation, window_shading_expanded)
 
+        f_sky = sky_view_factor(tilt)
         Fdiff = self.diffuse_shading_reduction_factor(
             diffuse_breakdown,
             tilt,
