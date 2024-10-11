@@ -35,7 +35,7 @@ class Bath:
     def get_flowrate(self):
         return self.__flowrate
 
-    def hot_water_demand(self, temp_target, temp_hot_water):
+    def hot_water_demand(self, temp_target, temp_hot_water, vol_warm_water):
         """ Calculate volume of hot water required
 
         (and volume of warm water draining to WWHRS, if applicable)
@@ -43,11 +43,8 @@ class Bath:
         Arguments:
         temp_target           -- temperature of warm water delivered at tap, in Celcius
         """
+        vol_warm_water = min(vol_warm_water, self.__bathsize)
         temp_cold = self.__cold_water_source.temperature()
-
-        vol_warm_water = self.__bathsize # in litres. we may wish to modify the volume of water
-        # compared to the size of the bath
-
         vol_hot_water  = vol_warm_water * frac_hot_water(temp_target, temp_hot_water, temp_cold)
 
         return vol_hot_water, vol_warm_water # litres

@@ -954,13 +954,18 @@ def create_lighting_gains(project_dict, TFA, N_occupants):
     #from analysis of EFUS 2017 data (updated to derive from harmonic mean)
     lumens = 1139 * (TFA * N_occupants) ** 0.39
 
+    topup = top_up_lighting(project_dict, lumens)
+    
+    topup = topup / 21.3 #assumed efficacy of top up lighting
+    topupperday = topup / 365
+
     #dropped 1/3 - 2/3 split based on SAP2012 assumptions about portable lighting
     kWhperyear = lumens/lighting_efficacy
     kWhperday = kWhperyear / 365
     factor = daylight_factor(project_dict,TFA) 
 
     lighting_gains_W = []
-    
+    topup_gains_W = []
     #Need to expand the monthly profiles to get an annual profile 
     annual_halfhr_profile = []
     for month in range(len(units.days_in_month)):
@@ -977,6 +982,7 @@ def create_lighting_gains(project_dict, TFA, N_occupants):
         a factor of 0.85 is also applied to get the internal gains from lighting.
         '''
         lighting_gains_W.append((annual_halfhr_profile[frac] * kWhperday * factor[frac]) * 2 * 1000)
+        topup_gains_W.append((annual_halfhr_profile[frac] * topupperday * factor[frac]) * 2 * 1000)
     project_dict['ApplianceGains']={}
     project_dict['ApplianceGains']['lighting'] = {
         "type": "lighting",
@@ -986,6 +992,16 @@ def create_lighting_gains(project_dict, TFA, N_occupants):
         "EnergySupply": energysupplyname_electricity,
         "schedule": {
             "main": lighting_gains_W
+            }
+    }
+    project_dict['ApplianceGains']['topup'] = {
+        "type": "lighting",
+        "start_day": 0,
+        "time_series_step" : 0.5,
+        "gains_fraction": 0.85,
+        "EnergySupply": energysupplyname_electricity,
+        "schedule": {
+            "main": topup_gains_W
             }
     }
 
@@ -1425,6 +1441,8 @@ def check_shower_flowrate(project_dict):
                 return False
     return True   
         
+
+
 def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed_temps):
     
     if not (check_shower_flowrate(project_dict)):
@@ -1505,7 +1523,8 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
     else:
         sys.exit("Part G compliance missing from input file")
     
-    HW_event_aa = HW_event_adjust_allocate(project_dict,
+    HW_event_aa = HW_event_adjust_allocate(N_occupants,
+                    project_dict,
                      FHW,
                      event_temperature_others, 
                      HW_temperature, 
@@ -1523,13 +1542,16 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
         if event["type"] != "None":
             if event["type"].find("shower")!=-1:
                 eventtype, name, durationfunc = HW_event_aa.get_shower()
+                duration = durationfunc(event)
             elif event["type"].find("bath")!=-1:
-                eventtype, name, durationfunc = HW_event_aa.get_bath()
+                eventtype, name, volumefunc = HW_event_aa.get_bath()
+                volume, duration = volumefunc(event)
             else:
                 eventtype, name, durationfunc = HW_event_aa.get_other()
+                duration = durationfunc(event)
             
             eventstart = event["time"]
-            duration = durationfunc(event)
+            
                 
             if not (name in project_dict['HotWaterDemand']["Shower"] and project_dict['HotWaterDemand']["Shower"][name]["type"] == "InstantElecShower"):
                 #IES can overlap with anything so ignore them entirely
@@ -1548,7 +1570,8 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
             elif event["type"].find("bath")!=-1:
                 project_dict["Events"][eventtype][name].append(
                     {"start": eventstart,
-                    "duration": duration, 
+                    "volume": volume, 
+                    "duration": duration,
                     "temperature": event_temperature_bath}
                     )
             else:
@@ -1743,6 +1766,7 @@ def create_MEV_pattern(proj_dict):
                 mevname = cycle_mev.getmev()
                 idx = math.floor(event["start"] / simtime_step)
                 tsfrac = event["duration"] / (units.minutes_per_hour * simtime_step)
+
                 #add fraction of the timestep for which appliance is turned on
                 #to the fraction of the timestep for which the fan is turned on,
                 #and cap that fraction at 1.
@@ -1847,6 +1871,9 @@ def create_cooling(project_dict):
                 if 'temp_setback' in project_dict["SpaceCoolSystem"][spacecoolsystem].keys():
                     project_dict['Control']['Cooling_LivingRoom']['setpoint_max'] \
                         = project_dict["SpaceCoolSystem"][spacecoolsystem]['temp_setback']
+                if 'advanced_start' in project_dict["SpaceCoolSystem"][spacecoolsystem].keys():
+                    project_dict['Control']['Cooling_LivingRoom']['advanced_start'] \
+                        = project_dict["SpaceCoolSystem"][spacecoolsystem]['advanced_start']
 
             elif project_dict['Zone'][zone]["SpaceHeatControl"] == "restofdwelling" and "SpaceCoolSystem" in project_dict['Zone'][zone]:
                 project_dict['Control']['Cooling_RestOfDwelling'] = {
@@ -1864,6 +1891,9 @@ def create_cooling(project_dict):
                 if 'temp_setback' in project_dict["SpaceCoolSystem"][spacecoolsystem].keys():
                     project_dict['Control']['Cooling_RestOfDwelling']['setpoint_max'] \
                         = project_dict["SpaceCoolSystem"][spacecoolsystem]['temp_setback']
+                if 'advanced_start' in project_dict["SpaceCoolSystem"][spacecoolsystem].keys():
+                    project_dict['Control']['Cooling_RestOfDwelling']['advanced_start'] \
+                        = project_dict["SpaceCoolSystem"][spacecoolsystem]['advanced_start']
 
 def create_cold_water_feed_temps(project_dict):
     
@@ -2014,3 +2044,32 @@ def shading_factor(project_dict,base_height, height, width, orientation, shading
         dir_shade.append(direct)
     
     return dir_shade
+
+def top_up_lighting (project_dict, l_req):
+    
+    capacity_tot = 0
+    
+    for zone in project_dict["Zone"]:
+        if "bulbs"  not in project_dict["Zone"][zone]["Lighting"].keys():
+            sys.exit("missing light bulbs in zone "+ zone)
+            
+        for bulb in project_dict["Zone"][zone]["Lighting"]["bulbs"].keys():
+            capacity = \
+            (project_dict["Zone"][zone]["Lighting"]["bulbs"][bulb]["count"] * \
+            project_dict["Zone"][zone]["Lighting"]["bulbs"][bulb]["power"] * \
+            project_dict["Zone"][zone]["Lighting"]["bulbs"][bulb]["efficacy"])
+            capacity_tot += capacity
+            
+    TFA = calc_TFA(project_dict)
+    capacity_ref = 330 * TFA 
+    
+    l_prov = l_req * (capacity_tot / capacity_ref)
+    
+    l_topup = 0
+    if l_prov < (l_req / 3):
+        l_topup = (l_req / 3) - l_prov
+    else:
+        l_topup = 0
+        
+    return l_topup
+

@@ -21,11 +21,11 @@
 		},
 		"Clothes_washing":{
 			"kWh_per_100cycle" : 79.0,
-            "kg_load" : 7.0
+			"kg_load" : 7.0
 		},
 		"Clothes_drying":{
 			"kWh_per_100cycle" : 213.0,
-            "kg_load" : 7.0
+			"kg_load" : 7.0
 		},
 		"Fridge":{
 			"kWh_per_annum" : 223.0
@@ -208,7 +208,7 @@
 		},
 		"Bath": {
 			"medium": {
-				"size": 100,
+				"size": 180,
 				"ColdWaterSource": "header tank",
 				"flowrate": 8.0
 			}
@@ -313,10 +313,10 @@
 	
 	"InfiltrationVentilation": {
 		"cross_vent_factor": true,
-        "noise_nuisance" : true,
+		"noise_nuisance" : true,
 		"shield_class": "Normal",
 		"terrain_class": "OpenField",
-        "ventilation_zone_base_height": 2.5,
+		"ventilation_zone_base_height": 2.5,
 		"altitude": 30,
 		"Control_WindowAdjust": "window_opening_adjust",
 		"Vents": {
@@ -368,7 +368,19 @@
 			"area": 8.0,
 			"volume": 250.0,
 			"Lighting": {
-				"efficacy": 56.0
+				"efficacy": 56.0,
+				"bulbs":{
+					"incandescent":{
+						"count": 5,
+						"power": 8,
+						"efficacy": 18
+						},
+					 "led":{
+						"count": 10,
+						"power": 3,
+						"efficacy": 150
+						}
+					}
 			},
 			"BuildingElement": {
 				"roof 0": {
@@ -547,7 +559,19 @@
 			"area": 400.0,
 			"volume": 250.0,
 			"Lighting": {
-				"efficacy": 56.0
+				"efficacy": 56.0,
+				"bulbs":{
+					"incandescent":{
+						"count": 5,
+						"power": 8,
+						"efficacy": 18
+						},
+					 "led":{
+						"count": 10,
+						"power": 3,
+						"efficacy": 150
+						}
+					}
 			},
 			"BuildingElement": {
 				"wall 0": {
