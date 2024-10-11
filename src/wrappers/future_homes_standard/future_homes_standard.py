@@ -1752,7 +1752,7 @@ def create_vent_opening_schedule(project_dict):
         "start_day": 0,
         "time_series_step": 1.0,
         "schedule": {
-            "main": [{"repeat": simtime_end, "value": vent_adjust_min_ach}]
+            "main": [{"repeat": simtime_end - simtime_start, "value": vent_adjust_min_ach}]
             }
         }
     project_dict['InfiltrationVentilation']['Control_VentAdjustMin'] = "_vent_adjust_min_ach"
@@ -1762,7 +1762,7 @@ def create_vent_opening_schedule(project_dict):
         "start_day": 0,
         "time_series_step": 1.0,
         "schedule": {
-            "main": [{"repeat": simtime_end, "value": vent_adjust_max_ach}]
+            "main": [{"repeat": simtime_end - simtime_start, "value": vent_adjust_max_ach}]
             }
         }
     project_dict['InfiltrationVentilation']['Control_VentAdjustMax'] = "_vent_adjust_max_ach"
