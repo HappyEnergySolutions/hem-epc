@@ -1351,6 +1351,7 @@ def appliance_cooking_defaults(project_dict, N_occupants, TFA):
             else:
                 #user has specified appliance efficiency, overwrite efficiency with default
                 if "loadshifting" in project_dict["Appliances"][appliancename]:
+                    #do not overwrite user defined load shifting
                     ls = project_dict["Appliances"][appliancename]["loadshifting"]
                     project_dict["Appliances"].update({appliancename:appliancedefaults[appliancename]}
                     )
