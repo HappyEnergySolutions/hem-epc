@@ -1349,8 +1349,15 @@ def appliance_cooking_defaults(project_dict, N_occupants, TFA):
             elif project_dict["Appliances"][appliancename] == "Not Installed":
                 project_dict["Appliances"].pop(appliancename)
             else:
-                #user has specified appliance efficiency, overwrite with default
-                project_dict["Appliances"].update({appliancename:appliancedefaults[appliancename]})
+                #user has specified appliance efficiency, overwrite efficiency with default
+                if "loadshifting" in project_dict["Appliances"][appliancename]:
+                    ls = project_dict["Appliances"][appliancename]["loadshifting"]
+                    project_dict["Appliances"].update({appliancename:appliancedefaults[appliancename]}
+                    )
+                    project_dict["Appliances"][appliancename].update({"loadshifting":ls})
+                else:
+                    project_dict["Appliances"].update({appliancename:appliancedefaults[appliancename]}
+                    )
         if not any(cookdefault in project_dict["Appliances"]\
             for cookdefault in cookingdefaults):
             #neither cooker or oven specified, add cooker as minimum requirement
