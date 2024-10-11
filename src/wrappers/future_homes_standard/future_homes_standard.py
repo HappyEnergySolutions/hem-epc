@@ -55,8 +55,9 @@ total_steps = simtime.total_steps()
 HW_temperature = 52.0
 HW_setpoint_max = 60.0
 
+#Occupant sleep+wake hours as per Part O
 occupant_waking_hr = 7
-occupant_sleeping_hr = 22
+occupant_sleeping_hr = 23
 
 def apply_fhs_preprocessing(project_dict, is_FEE=False):
     """ Apply assumptions and pre-processing steps for the Future Homes Standard """
