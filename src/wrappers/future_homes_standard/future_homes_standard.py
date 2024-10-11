@@ -118,6 +118,7 @@ def apply_fhs_preprocessing(project_dict, is_FEE=False):
     create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed_temps)
     create_cooling(project_dict)
     create_window_opening_schedule(project_dict)
+    create_vent_opening_schedule(project_dict)
     window_treatment(project_dict)
     if not is_FEE:
         calc_SFP_mech_vent(project_dict)
@@ -1732,6 +1733,62 @@ def create_window_opening_schedule(project_dict):
                     else:
                         build_elements['Control_WindowOpenable'] = "_window_opening_openablealways"                                       
 
+def minimum_air_change_rate(project_dict, TFA,total_volume, bedroom_number):
+    """ Calculate effective air change rate accoring to according to Part F 1.24 a """
+    
+    # minimum ventilation rates method B
+    min_ventilation_rates_b = [19, 25, 31, 37, 43]
+    
+    #Calculate minimum whole dwelling ventilation rate l/s method A
+    min_ventilation_rate_a = TFA * 0.3
+
+    #Calculate minimum whole dwelling ventilation rate l/s method B
+    if bedroom_number <= 5:
+        min_ventilation_rate_b = min_ventilation_rates_b[bedroom_number -1]
+    elif bedroom_number > 6:
+        min_ventilation_rate_b = min_ventilation_rates_b[-1] + (bedroom_number - 5) * 6
+
+    # Calculate air change rate ACH
+    minimum_ach = ( max(min_ventilation_rate_a, min_ventilation_rate_b) / total_volume ) \
+                    * units.seconds_per_hour / units.litres_per_cubic_metre
+
+    return minimum_ach
+
+def create_vent_opening_schedule(project_dict):
+    """ Set min and max vent opening thresholds """
+    TFA = calc_TFA(project_dict)
+    bedroom_number = project_dict['NumberOfBedrooms']
+    total_volume = 0
+    for zones, zone_data in project_dict['Zone'].items():
+        total_volume += zone_data['volume']
+
+    vent_adjust_min_ach = minimum_air_change_rate(
+        project_dict,
+        TFA,
+        total_volume,
+        bedroom_number,
+        )
+    vent_adjust_max_ach = 2.0
+
+    project_dict['Control']["_vent_adjust_min_ach"] = {
+        "type": "SetpointTimeControl",
+        "start_day": 0,
+        "time_series_step": 1.0,
+        "schedule": {
+            "main": [{"repeat": simtime_end - simtime_start, "value": vent_adjust_min_ach}]
+            }
+        }
+    project_dict['InfiltrationVentilation']['Control_VentAdjustMin'] = "_vent_adjust_min_ach"
+
+    project_dict['Control']["_vent_adjust_max_ach"] = {
+        "type": "SetpointTimeControl",
+        "start_day": 0,
+        "time_series_step": 1.0,
+        "schedule": {
+            "main": [{"repeat": simtime_end - simtime_start, "value": vent_adjust_max_ach}]
+            }
+        }
+    project_dict['InfiltrationVentilation']['Control_VentAdjustMax'] = "_vent_adjust_max_ach"
 
 def create_MEV_pattern(proj_dict):
     #intermittent extract fans are assumed to turn on whenever cooking, bath or shower events occur
