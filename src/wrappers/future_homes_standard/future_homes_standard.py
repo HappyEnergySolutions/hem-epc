@@ -55,6 +55,10 @@ total_steps = simtime.total_steps()
 HW_temperature = 52.0
 HW_setpoint_max = 60.0
 
+#Occupant sleep+wake hours as per Part O
+occupant_waking_hr = 7
+occupant_sleeping_hr = 23
+
 def apply_fhs_preprocessing(project_dict, is_FEE=False):
     """ Apply assumptions and pre-processing steps for the Future Homes Standard """
     appliance_propensities_file = os.path.join(this_directory, 'appliance_propensities.csv')
@@ -1606,7 +1610,7 @@ def window_treatment(project_dict):
     blinds_opening_irrad_manual = []
     for _, _, _ in simtime:
         # TODO Are these waking hours correct? Check consistency with other parts of calculation
-        waking_hours = simtime.hour_of_day() > 8
+        waking_hours = (simtime.hour_of_day() >= occupant_waking_hr and simtime.hour_of_day()< occupant_sleeping_hr)
         sun_above_horizon = extcond.sun_above_horizon()
         curtain_opening_sched_manual.append(
             True if waking_hours and sun_above_horizon           # Open during waking hours after sunrise
@@ -1729,9 +1733,9 @@ def create_window_opening_schedule(project_dict):
         "schedule": {
             "main": [{"repeat": 365, "value": "day"}],
             "day": [
-                    {"repeat": 7, "value": False},
-                    {"repeat": 15, "value": True},
-                    {"repeat": 2, "value": False}
+                    {"repeat": occupant_waking_hr, "value": False},
+                    {"repeat": occupant_sleeping_hr - occupant_waking_hr, "value": True},
+                    {"repeat": 24 - occupant_sleeping_hr, "value": False}
                     ]
             }
         }
