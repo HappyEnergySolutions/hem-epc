@@ -1,5 +1,5 @@
 {
-    "temp_internal_air_static_calcs": 20.0,
+	"temp_internal_air_static_calcs": 20.0,
 	"SimulationTime": {
 		"start": 5088,
 		"end": 5112,
@@ -23,13 +23,13 @@
 		"leap_day_included": false,
 		"direct_beam_conversion_needed": false,
 		"shading_segments": [
-		    {"number": 1, "start360": 0, "end360": 45,
+			{"number": 1, "start360": 0, "end360": 45,
 				"shading": [
 					{"type": "overhang", "height": 100.0, "distance": 12},
 					{"type": "overhang", "height": 50.0, "distance": 12},
 					{"type": "overhang", "height": 5.0, "distance": 12}
-                                ]
-                        },
+				]
+			},
 			{"number": 2, "start360": 45, "end360": 90},
 			{"number": 3, "start360": 90, "end360": 135},
 			{"number": 4, "start360": 135, "end360": 180},
@@ -38,7 +38,7 @@
 					{"type": "overhang", "height": 100.0, "distance": 12},
 					{"type": "overhang", "height": 50.0, "distance": 12},
 					{"type": "overhang", "height": 5.0, "distance": 12}
-                                ]
+				]
 			},
 			{"number": 6, "start360": 225, "end360": 270},
 			{"number": 7, "start360": 270, "end360": 315},
@@ -252,15 +252,16 @@
 		}
 	},
 	"General": {
-	    "storeys_in_building": 1,
-	    "build_type": "house"
+		"storeys_in_building": 1,
+		"build_type": "house"
 	},
 	
 	"InfiltrationVentilation": {
 		"cross_vent_factor": true,
 		"shield_class": "Normal",
-		"terrain_class": "Country",
+		"terrain_class": "OpenField",
 		"altitude": 30,
+		"ventilation_zone_base_height": 0.0,
 		"Vents": {
 			"vent1": {
 				"mid_height_air_flow_path": 1.5,
@@ -457,7 +458,7 @@
 			"inverter_peak_power_dc": 2,
 			"inverter_peak_power_ac": 1.4,
 			"inverter_is_inside": false,
-                        "inverter_type": "optimised_inverter"
+			"inverter_type": "optimised_inverter"
 		}
 	}
 }

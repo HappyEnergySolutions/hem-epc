@@ -20,6 +20,7 @@ import numpy as np
 # Local imports
 import core.units as units
 from core.simulation_time import SimulationTime
+from core.space_heat_demand.building_element import sky_view_factor
 
 class ExternalConditions:
     """ An object to store and look up data on external conditions """
@@ -1438,11 +1439,17 @@ class ExternalConditions:
         for segment in self.__shading_segments:
             if "start360" in segment:
                 seg_srt = segment["start360"] # Segment start angle (clockwise)
-                seg_fsh = segment["end360"] # Segment end angle (clockwise)
             elif "start" in segment:
                 seg_srt = 180. - segment["start"] # Segment start angle (clockwise)
+            else:
+                raise IndexError("Missing segment start input")
+            if "end360" in segment:
+                seg_fsh = segment["end360"] # Segment end angle (clockwise)
+            elif "end" in segment:
                 seg_fsh = 180. - segment["end"] # Segment end angle (clockwise)
-            
+            else:
+                raise IndexError("Missing segment end input")
+
             # Define segment
             seg_ang, deg_seg = seg_angle(seg_srt, seg_fsh)
             
@@ -1780,7 +1787,6 @@ class ExternalConditions:
             tilt,
             orientation,
             window_shading,
-            f_sky
             ):
         """ calculates the direct and diffuse shading factors due to external
         shading objects
@@ -1857,6 +1863,7 @@ class ExternalConditions:
             Fdir = self.direct_shading_reduction_factor \
                     (base_height, height, width, orientation, window_shading_expanded)
 
+        f_sky = sky_view_factor(tilt)
         Fdiff = self.diffuse_shading_reduction_factor(
             diffuse_breakdown,
             tilt,

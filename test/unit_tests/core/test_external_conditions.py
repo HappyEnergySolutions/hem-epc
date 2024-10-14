@@ -285,7 +285,6 @@ class TestExternalConditions(unittest.TestCase):
                     tilt,
                     orientation,
                     shading_with_reveal,
-                    f_sky
                     )
     
                 # Calculate shading factors with overhang and fins
@@ -296,7 +295,6 @@ class TestExternalConditions(unittest.TestCase):
                     tilt,
                     orientation,
                     shading_with_overhang_fin,
-                    f_sky
                     )
     
                 # Assert that shading factors are equal
@@ -1457,7 +1455,7 @@ class TestExternalConditions(unittest.TestCase):
                                                            tilt,
                                                            orientation, 
                                                            window_shading,
-                                                           f_sky),
+                                                           ),
                         [(0.0, 0.0),(1.0, 1.0),(0.0, 0.9948359023012616),(0.0, 0.988044845054899),
                          (0.0, 0.983862781044833),(1.0, 0.9816340106900042),(1.0, 0.9808582136351668),(1.0, 0.9791897009662986)][t_idx]
                     )
@@ -1476,7 +1474,7 @@ class TestExternalConditions(unittest.TestCase):
                                                            tilt,
                                                            orientation, 
                                                            window_shading_val,
-                                                           f_sky)
+                                                           )
                 expected_result = [(0.0, 0.0),(0.9552620660549097, 0.5905238865770632),(0.0, 0.5905238865770632),
                     (0.0, 0.5905238865770632),(0.0, 0.5905238865770632),(1.0, 0.5905238865770632),
                     (1.0, 0.5905238865770632),(1.0, 0.5905238865770631)][t_idx]
@@ -1502,7 +1500,7 @@ class TestExternalConditions(unittest.TestCase):
                                                            tilt,
                                                            orientation, 
                                                            window_shading,
-                                                           f_sky)
+                                                           )
                 
                 expected_result = [(0.0, 0.0),(1.0, 1.0),(1.0, 1.0),
                          (1.0, 1.0),(1.0, 1.0),(1.0, 1.0),
@@ -1525,7 +1523,7 @@ class TestExternalConditions(unittest.TestCase):
                                                            tilt,
                                                            orientation, 
                                                            window_shading_val,
-                                                           f_sky)
+                                                           )
                 expected_result =  [(0.0, 0.0),(1.0, 0.5905238865770648),(1.0, 0.5905238865770633),
                                     (1.0, 0.5905238865770633),(1.0, 0.5905238865770633),
                                     (1.0, 0.5905238865770632),(1.0, 0.5905238865770633),
@@ -1550,7 +1548,7 @@ class TestExternalConditions(unittest.TestCase):
                                                            tilt,
                                                            orientation, 
                                                            window_shading,
-                                                           f_sky)
+                                                           )
                 expected_result = [(0.0, 0.0),(1.0, 1.0),(1.0, 1.0),(1.0, 1.0),
                                    (1.0, 1.0),(1.0, 1.0),(1.0, 1.0),(1.0, 1.0)][t_idx]
                                    
@@ -1566,7 +1564,7 @@ class TestExternalConditions(unittest.TestCase):
                                                            tilt,
                                                            orientation, 
                                                            window_shading_val,
-                                                           f_sky)
+                                                           )
                 expected_result = [(0.0, 0.0),(1.0, 0.5905238865770632),(1.0, 0.5905238865770632),
                                    (1.0, 0.5905238865770632),(1.0, 0.5905238865770632),(1.0, 0.5905238865770632),
                                    (1.0, 0.5905238865770632),(1.0, 0.5905238865770632)][t_idx]            
