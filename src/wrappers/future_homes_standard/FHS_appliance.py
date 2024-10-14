@@ -52,11 +52,16 @@ class FHS_appliance:
             #the total demand of which depends on length of events
             #expect sufficient convergence after 10 iterations
             Fappliance = 1
+            convergence_threshold = 0.0000001
             for i in range(10):
+                Fappliance_test = Fappliance
                 Fappliance = (norm_events * self.op_kWh)\
                               / (self.annual_expected_demand - self.standby_W * 
                               (hours_per_day * days_per_year - norm_events * self.event_duration/Fappliance)
                               / W_per_kW)
+                if abs(Fappliance - Fappliance_test) < convergence_threshold:
+                    #break out of loop if Fappliance does not change by more than convergence threshold
+                    break
             
             expected_demand_W_event = self.op_kWh * W_per_kW / self.event_duration
             eventlist = []
