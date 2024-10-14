@@ -181,7 +181,7 @@ class EventApplianceGains:
         for start_shift in range(len(pos_list)):
             for i, power in enumerate(power_list_over_timesteps):
                 t_idx = min(start_idx + i + start_shift, self.__simulation_time.total_steps() - 1)
-                series_idx = floor(t_idx * self.__simulation_time.timestep() / self.__time_series_step)
+                series_idx = floor(t_idx * self.__simulation_time.timestep() / self.__timeseries_step)
                 
                 if self.__total_power_supply[t_idx] >= eventdict["demand_W"]:
                     #the appliance is already turned on for the entire timestep
