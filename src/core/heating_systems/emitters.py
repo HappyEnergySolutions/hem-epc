@@ -255,6 +255,8 @@ class Emitters:
         # Ensure only one fancoil is defined and it is the sole emitter type
         if self.__flag_fancoil and number_of_elements > 1:
             sys.exit("Only one fancoil specification can be defined, and it must be the sole emitter type for the zone.")
+        
+        self.__flag_deltaT_fancoils_warning=True
 
     def temp_setpnt(self):
         return self.__heat_source.temp_setpnt()
@@ -561,7 +563,12 @@ class Emitters:
         # First column in temperature data, delta T.
         delta_T_values = list(temperature_data[:,0])
         delta_T_values = [float(i) for i in delta_T_values]
-        
+        min_delta_T = min(delta_T_values)
+
+        if delta_T_fancoil < min_delta_T:
+            if self.__flag_deltaT_fancoils_warning:
+                print(f"\nWarning: the flow temperature from the heat supply is below the operating range of the fancoil")
+                self.__flag_deltaT_fancoils_warning = False
         # Last row in manufacturer data, fan power.
        
         fan_power_values = [float(i) for i in fan_power_data[1:]]
@@ -579,14 +586,14 @@ class Emitters:
             # Find the min and max values from the output
             min_output_value = min(sorted_output_values_for_fan_speed)
             max_output_value = max(sorted_output_values_for_fan_speed)
-            
+
             # Interpolate value for the given delta T and fan speed output column
             interpolator = interp1d(
                 sorted_delta_T_values, 
                 sorted_output_values_for_fan_speed, 
                 bounds_error=False,   # Do not raise an error for out-of-bounds values.
                 fill_value=(min_output_value, max_output_value),  # Below range returns min, above range returns max.
-                kind='linear'         # Linear interpolation (equivalent to k=1 in your make_interp_spline)
+                kind='linear'         # Linear interpolation
             )
             
             # Get the interpolated (or bounded) value
@@ -883,6 +890,7 @@ class Emitters:
             energy_demand = (power_req_from_heat_source + fan_power) * timestep
             fan_energy_kWh = fan_power / units.W_per_kW * timestep * fraction_timestep_running
             self.__energy_supply_fan_coil_conn.demand_energy(fan_energy_kWh)
+            print(fan_energy_kWh)
         else:
             fan_energy_kWh = 0
             
