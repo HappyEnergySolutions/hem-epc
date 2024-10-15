@@ -7,7 +7,7 @@ This module provides objects to model time controls.
 # Standard library imports
 import sys
 from heapq import nsmallest
-from math import ceil
+from math import ceil, floor
 from collections import deque
 from enum import Enum, auto
 
@@ -469,6 +469,138 @@ class SetpointTimeControl:
                 setpnt = max(self.__setpoint_min, setpnt)
         return setpnt
     
+class SmartApplianceControl:
+    """ An object for managing loadshifting appliances"""
+
+    def __init__(self,
+                 power_timeseries,
+                 weight_timeseries,
+                 timeseries_step,
+                 simulation_time,
+                 non_appliance_demand_24hr,
+                 battery_24hr,
+                 energysupplies,
+                 appliances):
+        """ Construct a SmartApplianceControl object
+
+        Arguments:
+        power_timeseries         - dictionary of lists containing expected power for appliances
+                                     for each energy supply, for the entire length of the simulation
+        weight_timeseries         - dictionary of lists containing demand weight for each
+                                     energy supply, for the entire length of the simulation
+        timeseries_step           - timestep of weight and demand timeseries 
+                                    (not necessarily equal to simulation_time.timestep())
+        simulation_time           - reference to a SimulationTime object
+        non_appliance_demand_24hr - dictionary of lists containing 24 hour buffers of
+                                     demand per end user for each energy supply
+        battery_24hr              - dictionary of lists containing 24 hour buffers of 
+                                     battery state of charge for each energy supply
+        energysupplies            - dictionary of energysupply objects in the simulation
+        appliances                - dictionary of appliancegains data, used to obtain names of appliances
+        """
+        
+        self.__appliances = appliances
+        self.__energy_supplies = {key:data for (key, data) in energysupplies.items() if key in power_timeseries} 
+        self.__batteries = {}
+        for name, supply in self.__energy_supplies.items():
+            if supply.has_battery():
+                #keep track of battery charge if an energysupply has a battery
+                self.__batteries[name] = {
+                    "battery_state_of_charge":battery_24hr["battery_state_of_charge"][name]
+                }
+        for energysupply in self.__energy_supplies.keys():
+            if len(power_timeseries[energysupply]) != len(weight_timeseries[energysupply]):
+                sys.exit('ERROR: loadshifting weight and power timeseries not equal in length')
+            if len(power_timeseries[energysupply]) * timeseries_step <\
+                simulation_time.total_steps() * simulation_time.timestep():
+                sys.exit('ERROR: loadshifting weight+power timeseries shorter than simulation length')
+            
+        
+        #timeseries objects
+        self.__ts_power = power_timeseries
+        self.__ts_weight = weight_timeseries
+        self.__ts_step = timeseries_step
+        self.__simulation_time = simulation_time
+        #timeseries may have time resolution different to that of the HEM calculation
+        self.__ts_step_ratio = simulation_time.timestep() / timeseries_step
+        
+        #buffer objects
+        self.__non_appliance_demand_24hr = non_appliance_demand_24hr
+        self.__buffer_length = len(list(non_appliance_demand_24hr.values())[0])
+        
+    def ts_step(self,t_idx):
+        #converts index of simulation time to index of demand or weight timeseries
+        return floor(self.__ts_step_ratio * t_idx)
+    
+    def get_ts_demand(self, energysupply, t_idx):
+        #returns average energy demand from powerts over the current simulation timestep
+        return self.__ts_power[energysupply][self.ts_step(t_idx)] / units.W_per_kW * self.__simulation_time.timestep()
+    
+    def get_demand(self,t_idx,energysupply):
+        #returns the sum of the anticipated appliance demand,
+        #the demand buffer, and the (negative) battery charge
+        
+        idx_24hr = t_idx % self.__buffer_length
+        demand = self.get_ts_demand(energysupply, t_idx)\
+                + self.__non_appliance_demand_24hr[energysupply][idx_24hr]
+        
+        if energysupply in self.__batteries:
+            return demand\
+                - self.__batteries[energysupply]["battery_state_of_charge"][idx_24hr]
+        return demand
+    
+    def add_appliance_demand(self,t_idx, demand,energysupply):
+        #convert demand from appliance usage event to average power over the demand series timestep
+        #and add it to the series 
+        self.__ts_power[energysupply][self.ts_step(t_idx)] += demand * units.W_per_kW / self.__ts_step
+        
+        #update our prediction of battery charge over the next 24 hours
+        if energysupply in self.__batteries:
+            #if we expect there will be charge in the battery when this demand occurs, assume
+            #the battery supplies as much of it as possible
+            idx_24hr = t_idx % self.__buffer_length
+            max_capacity = self.__energy_supplies[energysupply].get_battery_max_capacity()
+            #max_discharge is a linear function however states it requires input as a 0-1 proportion of total,
+            #so divide and then multiply by max capacity in case of future changes
+            maxdischarge = - self.__energy_supplies[energysupply].\
+                get_battery_max_discharge(self.__batteries[energysupply]["battery_state_of_charge"][idx_24hr]\
+                                          / max_capacity) * max_capacity
+            #the maths here follows charge_discharge_battery() in ElectricBattery
+            dischargeeff = self.__energy_supplies[energysupply].get_battery_discharge_efficiency()
+            charge_utilised = min(
+                max(self.__batteries[energysupply]["battery_state_of_charge"][idx_24hr],0),
+                min(maxdischarge,demand) * dischargeeff
+            )
+            #now subtract charge_utilised from the charge stored at every step in the buffer of battery charge.
+            #if the battery is already expected to empty at a later time, this will result in the buffer
+            #reporting negative charge stored in the battery during the times it is expected to be empty
+            #and appliance preferentially not being used at those times
+            self.__batteries[energysupply]["battery_state_of_charge"] = [
+                charge - charge_utilised for charge in self.__batteries[energysupply]["battery_state_of_charge"]
+            ]
+
+    def update_demand_buffer(self,t_idx):
+        idx_24hr = t_idx % self.__buffer_length
+        for name, supply in self.__energy_supplies.items():
+            #total up results for this energy supply but exclude demand from appliances
+            #(the demand for which we already know accurately in advance
+            #energy generated is negative and if the generation exceeds demand for a given timestep, the total
+            #will be negative, and appliance usage events will preferentially be scheduled at that time
+            #TODO - it is possible to apply a weighting factor to energy generated in the dwelling here
+            #(users for whom demand is negative)
+            #to make it more or less preferable to use it immediately or export/charge battery
+            self.__non_appliance_demand_24hr[name][idx_24hr]\
+                = sum(user for (name,user) in supply.results_by_end_user_single_step(t_idx).items() if name not in self.__appliances.keys())
+            
+            if supply.has_battery():
+                #TODO - communicate with charge control
+                charge = supply.get_battery_available_charge()
+                chargeeff = supply.get_battery_charge_efficiency()
+                self.__batteries[name]["battery_state_of_charge"][idx_24hr] = charge * chargeeff
+        
+    def get_weight(self,t_idx, energysupply):
+        return self.__ts_weight[energysupply][self.ts_step(t_idx)]
+
 
 class SupportedOperation(Enum):
     AND = auto()
