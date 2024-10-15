@@ -347,15 +347,7 @@
 							{
 							"temperature_diff": 30.0,
 							"power_output": [0.7, 0.97, 1.32, 1.49, 1.7, 2.09]
-							},
-							{
-							"temperature_diff": 20.0,
-							"power_output": [0.3, 0.44, 0.59, 0.73, 0.8, 1.03]
-							},
-							{
-							"temperature_diff": 10.0,
-							"power_output": [0, 0, 0, 0, 0, 0]
-							}    
+							}
 						],
 						"fan_power_W": [15, 19, 25, 33, 43, 56]
 					}
