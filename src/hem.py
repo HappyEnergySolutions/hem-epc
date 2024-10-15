@@ -421,9 +421,10 @@ def write_emitters_detailed_output_file(results_folder,emitters_detailed_output,
                         'time_before_heating_start','energy_provided_by_heat_source',
                         'temp_emitter','temp_emitter_max','energy_released_from_emitters',
                         'temp_flow_target','temp_return_target',
-                        'temp_emitter_max_is_final_temp','energy_req_from_heat_source']
+                        'temp_emitter_max_is_final_temp','energy_req_from_heat_source',
+                        'fan_energy_kWh']
             units_row = ['[count]','[kWh]','[Celsius]','[hours]','[kWh]','[Celsius]','[Celsius]','[kWh]','[Celsius]',
-                         '[Celsius]','[Boolean]','[kWh]']
+                         '[Celsius]','[Boolean]','[kWh]','[kWh]']
             writer.writerow(headings)
             writer.writerow(units_row)
             for timestep, emitter_results in emitter_output.items():

@@ -540,7 +540,7 @@ class Emitters:
         
         return temperature_data, fan_power_data
 
-    def fancoil_output(self, delta_T_fancoil, temperature_data, fan_power_data, power_req_from_fan_coil):
+    def fancoil_output(self, delta_T_fancoil, temperature_data, fan_power_data, power_req_from_fan_coil, update_heat_source_state = True):
         """
         Calculate the power output (kW) from fan coil manufacturer data.
         For a given delta T, interpolate values for each fan speed column, and
@@ -565,7 +565,7 @@ class Emitters:
         delta_T_values = [float(i) for i in delta_T_values]
         min_delta_T = min(delta_T_values)
 
-        if delta_T_fancoil < min_delta_T:
+        if delta_T_fancoil < min_delta_T and update_heat_source_state:
             if self.__flag_deltaT_fancoils_warning:
                 print(f"\nWarning: the flow temperature from the heat supply is below the operating range of the fancoil")
                 self.__flag_deltaT_fancoils_warning = False
@@ -884,13 +884,15 @@ class Emitters:
                 delta_T_fancoil,
                 self.__fancoil['temperature_data'],
                 self.__fancoil['fan_power_data'],
-                power_req_from_fan_coil)
+                power_req_from_fan_coil,
+                update_heat_source_state)
             power_req_from_heat_source = (power_delivered_by_fancoil - fan_power_single_unit) * self.__fancoil['n_units']
             fan_power = fan_power_single_unit * self.__fancoil['n_units']
             energy_demand = (power_req_from_heat_source + fan_power) * timestep
             fan_energy_kWh = fan_power / units.W_per_kW * timestep * fraction_timestep_running
-            self.__energy_supply_fan_coil_conn.demand_energy(fan_energy_kWh)
-            print(fan_energy_kWh)
+            if update_heat_source_state:
+                self.__energy_supply_fan_coil_conn.demand_energy(fan_energy_kWh)
+
         else:
             fan_energy_kWh = 0
             
@@ -998,7 +1000,8 @@ class Emitters:
             dr_list = [self.__simtime.index(), energy_demand, temp_emitter_req,
                        time_heating_start, energy_provided_by_heat_source, temp_emitter,
                        temp_emitter_max, energy_released_from_emitters, temp_flow_target, 
-                       temp_return_target, temp_emitter_max_is_final_temp, energy_req_from_heat_source]
+                       temp_return_target, temp_emitter_max_is_final_temp, energy_req_from_heat_source,
+                       fan_energy_kWh]
         
             self.__emitters_detailed_results[self.__simtime.index()] = dr_list
 
