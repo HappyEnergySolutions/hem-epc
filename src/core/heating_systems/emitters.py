@@ -876,39 +876,39 @@ class Emitters:
         
         emitters_data_for_buffer_tank = None
         
-        if self.__flag_fancoil:
-            delta_T_fancoil = temp_emitter_max - temp_rm_prev
-            temp_emitter = "n/a"
-            power_req_from_fan_coil = energy_demand / self.__fancoil['n_units'] / timestep
-            power_delivered_by_fancoil, fan_power_single_unit, fraction_timestep_running = self.fancoil_output(
-                delta_T_fancoil,
-                self.__fancoil['temperature_data'],
-                self.__fancoil['fan_power_data'],
-                power_req_from_fan_coil,
-                update_heat_source_state)
-            power_req_from_heat_source = (power_delivered_by_fancoil - fan_power_single_unit) * self.__fancoil['n_units']
-            fan_power = fan_power_single_unit * self.__fancoil['n_units']
-            energy_demand = (power_req_from_heat_source + fan_power) * timestep
-            fan_energy_kWh = fan_power / units.W_per_kW * timestep * fraction_timestep_running
-            if update_heat_source_state:
-                self.__energy_supply_fan_coil_conn.demand_energy(fan_energy_kWh)
-
-        else:
-            fan_energy_kWh = 0
-            
         if energy_demand <= 0:
             # Emitters (radiators and ufh) cooling down or (also for fancoils) at steady-state with heating off
             time_heating_start = 0.0
             temp_emitter_heating_start = self.__temp_emitter_prev
             energy_req_from_heat_source = 0.0
             temp_emitter_max_is_final_temp = False
+            if self.__flag_fancoil:
+                temp_emitter = "n/a"
+                fan_energy_kWh = 0
         else:
             if self.__flag_fancoil:
+                delta_T_fancoil = temp_emitter_max - temp_rm_prev
+                temp_emitter = "n/a"
+                power_req_from_fan_coil = energy_demand / self.__fancoil['n_units'] / timestep
+                power_delivered_by_fancoil, fan_power_single_unit, fraction_timestep_running = self.fancoil_output(
+                    delta_T_fancoil,
+                    self.__fancoil['temperature_data'],
+                    self.__fancoil['fan_power_data'],
+                    power_req_from_fan_coil,
+                    update_heat_source_state)
+                power_req_from_heat_source = (power_delivered_by_fancoil - fan_power_single_unit) * self.__fancoil['n_units']
+                fan_power = fan_power_single_unit * self.__fancoil['n_units']
+                energy_demand = (power_req_from_heat_source + fan_power) * timestep
+                fan_energy_kWh = fan_power / units.W_per_kW * timestep * fraction_timestep_running
+                if update_heat_source_state:
+                    self.__energy_supply_fan_coil_conn.demand_energy(fan_energy_kWh)
+                
                 # Emitters (fancoils) don't have a warming up or cooling down period:
                 #time_need_to_run
                 time_heating_start = 0.0
                 temp_emitter_heating_start = self.__temp_emitter_prev
             else:
+                fan_energy_kWh = 0
                 # Emitters (radiators and ufh) warming up or cooling down to a target temperature:
                 # - First we calculate the time taken for the emitters to cool
                 #   before the heating system activates, and the temperature that
