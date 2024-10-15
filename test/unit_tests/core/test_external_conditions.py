@@ -263,7 +263,8 @@ class TestExternalConditions(unittest.TestCase):
         width = 2
         tilt = 90
         orientation = 180
-    
+        f_sky = 0.5
+
         # Create shading objects with reveal
         shading_with_reveal = [{"type": "reveal", "depth": reveal_depth, "distance": reveal_distance}]
     
@@ -1371,9 +1372,11 @@ class TestExternalConditions(unittest.TestCase):
         height = 1.25
         base_height = 1.
         width = 4 
+        orientation = 90.
         window_shading = [{'type': 'overhang', 'depth': 0.5, 'distance': 0.5},
                           {'type': 'sidefinleft', 'depth': 0.25, 'distance': 0.1}, 
                           {'type': 'sidefinright', 'depth': 0.25, 'distance': 0.1}]
+        f_sky = 0.5
     
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
@@ -1382,7 +1385,9 @@ class TestExternalConditions(unittest.TestCase):
                                                                                    height,
                                                                                    base_height,
                                                                                    width,
-                                                                                   window_shading),
+                                                                                   orientation,
+                                                                                   window_shading,
+                                                                                   f_sky),
                         [0.5905238865770632,0.5905238865770632, 0.5905238865770632, 0.5905238865770632,
                          0.5905238865770632,0.5905238865770632,0.5905238865770632,0.5905238865770632][t_idx]
                     )
@@ -1397,8 +1402,11 @@ class TestExternalConditions(unittest.TestCase):
                                                                                    height,
                                                                                    base_height,
                                                                                    width,
-                                                                                   window_shading),
-                        [1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0][t_idx]
+                                                                                   orientation,
+                                                                                   window_shading,
+                                                                                   f_sky),
+                        [0.9699932956653645,0.9699932956653645,0.9699932956653645,0.9699932956653645,
+                         0.9699932956653645,0.9699932956653645,0.9699932956653645,0.9699932956653645][t_idx]
                     )
 
     def test_solar_irradiance(self):
@@ -1435,19 +1443,21 @@ class TestExternalConditions(unittest.TestCase):
         height =   1.25
         width = 4
         tilt = 0
-        orientation =  90
+        orientation = 0.
         window_shading =  []
+        f_sky = 1.
     
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                     self.assertAlmostEqual(self.extcond.shading_reduction_factor_direct_diffuse(base_height, 
-                                                           height, 
+                                                           height,
                                                            width, 
                                                            tilt,
                                                            orientation, 
-                                                           window_shading),
-                        [(0.0, 0.0),(1.0, 1.0),(0.0, 1.0),(0.0, 1.0),
-                         (0.0, 1.0),(1.0, 1.0),(1.0, 1.0),(1.0, 1.0)][t_idx]
+                                                           window_shading,
+                                                           ),
+                        [(0.0, 0.0),(1.0, 1.0),(0.0, 0.9948359023012616),(0.0, 0.988044845054899),
+                         (0.0, 0.983862781044833),(1.0, 0.9816340106900042),(1.0, 0.9808582136351668),(1.0, 0.9791897009662986)][t_idx]
                     )
         # Test window shading
         window_shading_val =  [{'type': 'overhang', 'depth': 0.5, 'distance': 0.5}, 
@@ -1459,12 +1469,13 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 actual_result = self.extcond.shading_reduction_factor_direct_diffuse(base_height, 
-                                                           height, 
+                                                           height,
                                                            width, 
                                                            tilt,
                                                            orientation, 
-                                                           window_shading_val)
-                expected_result = [(0.0, 0.0),(1.0, 0.5905238865770632),(0.0, 0.5905238865770632),
+                                                           window_shading_val,
+                                                           )
+                expected_result = [(0.0, 0.0),(0.9552620660549097, 0.5905238865770632),(0.0, 0.5905238865770632),
                     (0.0, 0.5905238865770632),(0.0, 0.5905238865770632),(1.0, 0.5905238865770632),
                     (1.0, 0.5905238865770632),(1.0, 0.5905238865770631)][t_idx]
                 
@@ -1479,15 +1490,17 @@ class TestExternalConditions(unittest.TestCase):
         tilt = 90
         orientation = 180
         window_shading =  []
+        f_sky = 0.5
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 actual_result = self.extcond.shading_reduction_factor_direct_diffuse(base_height, 
-                                                           height, 
+                                                           height,
                                                            width, 
                                                            tilt,
                                                            orientation, 
-                                                           window_shading)
+                                                           window_shading,
+                                                           )
                 
                 expected_result = [(0.0, 0.0),(1.0, 1.0),(1.0, 1.0),
                          (1.0, 1.0),(1.0, 1.0),(1.0, 1.0),
@@ -1509,7 +1522,8 @@ class TestExternalConditions(unittest.TestCase):
                                                            width, 
                                                            tilt,
                                                            orientation, 
-                                                           window_shading_val)
+                                                           window_shading_val,
+                                                           )
                 expected_result =  [(0.0, 0.0),(1.0, 0.5905238865770648),(1.0, 0.5905238865770633),
                                     (1.0, 0.5905238865770633),(1.0, 0.5905238865770633),
                                     (1.0, 0.5905238865770632),(1.0, 0.5905238865770633),
@@ -1524,15 +1538,17 @@ class TestExternalConditions(unittest.TestCase):
         tilt = 180
         orientation = -180
         window_shading =  []
+        f_sky = 0.
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 actual_result = self.extcond.shading_reduction_factor_direct_diffuse(base_height, 
-                                                           height, 
+                                                           height,
                                                            width, 
                                                            tilt,
                                                            orientation, 
-                                                           window_shading)
+                                                           window_shading,
+                                                           )
                 expected_result = [(0.0, 0.0),(1.0, 1.0),(1.0, 1.0),(1.0, 1.0),
                                    (1.0, 1.0),(1.0, 1.0),(1.0, 1.0),(1.0, 1.0)][t_idx]
                                    
@@ -1543,11 +1559,12 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 actual_result = self.extcond.shading_reduction_factor_direct_diffuse(base_height, 
-                                                           height, 
+                                                           height,
                                                            width, 
                                                            tilt,
                                                            orientation, 
-                                                           window_shading_val)
+                                                           window_shading_val,
+                                                           )
                 expected_result = [(0.0, 0.0),(1.0, 0.5905238865770632),(1.0, 0.5905238865770632),
                                    (1.0, 0.5905238865770632),(1.0, 0.5905238865770632),(1.0, 0.5905238865770632),
                                    (1.0, 0.5905238865770632),(1.0, 0.5905238865770632)][t_idx]            

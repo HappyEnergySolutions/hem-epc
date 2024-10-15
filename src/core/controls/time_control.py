@@ -204,7 +204,7 @@ class ChargeControl:
             # the next day’s heating demand based on external temperature, room temperature 
             # settings and heat demand periods. 
 
-            target_charge = target_charge_nominal
+            target_charge = 1 if target_charge_nominal else 0
 
         return target_charge
     
@@ -221,6 +221,8 @@ class ChargeControl:
         
         if future_hdh is None or past_hdh is None:
             self.__energy_to_store = None
+        elif past_hdh == 0:
+            self.__energy_to_store = 0 # Can't calculate tomorrow's demand if no past_hdh, so assume zero to store
         else:
             self.__energy_to_store = future_hdh / past_hdh * sum(self.__demand)
         

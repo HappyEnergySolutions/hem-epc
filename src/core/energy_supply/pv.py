@@ -6,11 +6,12 @@ This module contains objects that represent photovoltaic systems.
 
 # Standard library imports
 from numpy import math
+from math import cos, pi
 
 # Local imports
 import sys
 import core.units as units
-from core.space_heat_demand.building_element import projected_height
+from core.space_heat_demand.building_element import projected_height, sky_view_factor
 
 
 class PhotovoltaicSystem:
@@ -110,7 +111,7 @@ class PhotovoltaicSystem:
             else:
                 return min(1, d * x ** 2 + e * x + f)
         else:
-            return None  
+            return None
     
     def __init__(self, peak_power, ventilation_strategy, pitch, orientation,
                  base_height, height, width,

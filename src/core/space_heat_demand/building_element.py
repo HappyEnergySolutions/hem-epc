@@ -16,7 +16,6 @@ from math import cos, sin, pi, radians, exp, log, floor
 from enum import Enum, auto
 
 # Local imports
-import core.external_conditions as external_conditions
 from core.units import average_monthly_to_annual
 import core.units as units
 

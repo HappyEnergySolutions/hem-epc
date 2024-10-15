@@ -7,18 +7,35 @@ import numpy as np
 from functools import partial
 from core.water_heat_demand.misc import frac_hot_water
 
+def bathsize_displaced(N_occupants, bathsize):
+    STANDARD_FILL = 73.0
+    STANDARD_BATHSIZE = 180
+    #number of adults and children derived from Metabolic gains BSA calc
+    N_adults = (2.0001 * N_occupants ** (0.8492) - 1.07451 * N_occupants) / (1.888074 - 1.07451)
+    N_children = N_occupants - N_adults
+    #average occupant weight, same assumptions as metabolic gain
+    w_kg = (78.6 * N_adults + 33.01 * N_children) / N_occupants
+    #assume density equal to water (in reality varies)
+    occupant_displacement_L = w_kg * 1.0
+    fill_vol_L = (occupant_displacement_L + STANDARD_FILL) * (bathsize / STANDARD_BATHSIZE) - occupant_displacement_L
+    if fill_vol_L <= 0:
+        raise ValueError("bath too small".format(fill_vol_L))
+    return fill_vol_L
+
 class HW_event_adjust_allocate:
     '''
     class to determine HW events to be added to project dict
     based on showers, baths, other facilities present in dwelling
     '''
     def __init__(self, 
+                 N_occupants,
                  project_dict,
                  FHW,
                  event_temperature, 
                  HW_temperature, 
                  cold_water_feed_temps,
                  partGbonus):
+        self.N_occupants = N_occupants
         self.showers = []
         self.baths = []
         self.other= []
@@ -41,11 +58,13 @@ class HW_event_adjust_allocate:
         def showerdurationfunc (event):
             monthidx  = next(idx for idx, value in enumerate(self.month_hour_starts) if value > event["time"])
             return event["dur"] * FHW * self.behavioural_hw_factorm[monthidx]
-        def bathdurationfunc (bathsize, flowrate, event):
+        def bathvolumefunc (bathsize, flowrate, event):
             monthidx  = next(idx for idx, value in enumerate(self.month_hour_starts) if value > event["time"])
+            vol = bathsize * FHW * self.behavioural_hw_factorm[monthidx]
+            dur = vol / flowrate
             #bathsize is already a volume of warm water (not hot water) 
             #so application frac_HW is unnecessary here
-            return (bathsize / flowrate) * FHW * self.behavioural_hw_factorm[monthidx]
+            return vol, dur
         def otherdurationfunc (flowrate, event):
             monthidx  = next(idx for idx, value in enumerate(self.month_hour_starts) if value > event["time"])
             frac_HW = frac_hot_water(event_temperature, HW_temperature, cold_water_feed_temps[math.floor(event["time"])])
@@ -68,9 +87,11 @@ class HW_event_adjust_allocate:
             
         for bath in project_dict['HotWaterDemand']["Bath"]:
             project_dict["Events"]["Bath"][bath] = []
+            #displacement of average occupant subtracted from volume of bath tub to work out fill volume
+            bathsize = bathsize_displaced(N_occupants, project_dict['HotWaterDemand']["Bath"][bath]["size"])
             #partial bindings here allow these functions
             #to be used interchangeably, with event as the only argument
-            self.baths.append(("Bath", bath, partial(bathdurationfunc, project_dict['HotWaterDemand']["Bath"][bath]["size"], project_dict['HotWaterDemand']["Bath"][bath]["flowrate"])))
+            self.baths.append(("Bath", bath, partial(bathvolumefunc, bathsize, project_dict['HotWaterDemand']["Bath"][bath]["flowrate"])))
             
         for other in project_dict['HotWaterDemand']["Other"]:
             project_dict["Events"]["Other"][other] = []
@@ -103,9 +124,10 @@ class HW_event_adjust_allocate:
         elif not self.showers and not self.baths:
             #bath sized events occur whenever a shower or bath would 
             #if there are no shower or bath facilities in the dwelling 
-            #using a default of 100L and 8.0l/min flowrate
-            self.baths.append(("Other","other",partial(bathdurationfunc, 100, 8.0)))
-            self.showers.append(("Other","other",partial(bathdurationfunc, 100, 8.0)))
+            #using a default of 180L tub and 8.0l/min flowrate
+            bathsize = bathsize_displaced(N_occupants, 180)
+            self.baths.append(("Other","other",partial(bathvolumefunc, bathsize, 8.0)))
+            self.showers.append(("Other","other",partial(bathvolumefunc, bathsize, 8.0)))
     '''
     the functions below return the name of the end user for the drawoff, 
     and the function to be used to calculate the duration of the drawoff.
