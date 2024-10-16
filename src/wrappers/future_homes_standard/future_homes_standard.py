@@ -1449,7 +1449,7 @@ def appliance_cooking_defaults(project_dict, N_occupants, TFA):
         if not any(cookdefault in project_dict["Appliances"]\
             for cookdefault in cookingdefaults):
             #neither cooker or oven specified, add cooker as minimum requirement
-            project_dict["Appliances"].update(cookingdefaults["Hobs"])
+            project_dict["Appliances"].update({"Hobs":cookingdefaults["Hobs"]})
         cookingdefaults.update(additional_cookingdefaults)
         for cookingname in cookingdefaults:
             if cookingname not in project_dict["Appliances"].keys()\
