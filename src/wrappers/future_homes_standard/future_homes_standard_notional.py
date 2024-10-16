@@ -704,7 +704,7 @@ def edit_bath_shower_other(project_dict, cold_water_source):
         notional_bath_name: {
             "ColdWaterSource": cold_water_source,
             "flowrate": 12,
-            "size": 73
+            "size": 180
         }
     }
 
