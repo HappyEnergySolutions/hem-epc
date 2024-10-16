@@ -341,17 +341,9 @@
 							"power_output": [1.5, 2, 2.8, 3, 3.5, 4.2]
 							},
 							{
-							"temperature_diff": 40.0,
-							"power_output": [1.1, 1.5, 2.05, 2.25, 2.6, 3.15]
-							},
-							{
-							"temperature_diff": 30.0,
-							"power_output": [0.7, 0.97, 1.32, 1.49, 1.7, 2.09]
-							},
-							{
-							"temperature_diff": 20.0,
-							"power_output": [0.7, 0.97, 1.32, 1.49, 1.7, 2.09]
-							}							
+							"temperature_diff": 0.0,
+							"power_output": [0.015, 0.019, 0.025, 0.033, 0.043, 0.056]
+							}
 						],
 						"fan_power_W": [15, 19, 25, 33, 43, 56]
 					}
@@ -371,7 +363,7 @@
 				"ecodesign_control_class": 2,
 				"min_outdoor_temp": -4,
 				"max_outdoor_temp": 20,
-				"min_flow_temp": 50},
+				"min_flow_temp": 30},
 			"design_flow_temp": 55,
 			"Zone": "zone 1"
 		},
@@ -399,7 +391,7 @@
 				"ecodesign_control_class": 2,
 				"min_outdoor_temp": -4,
 				"max_outdoor_temp": 20,
-				"min_flow_temp": 50},
+				"min_flow_temp": 30},
 			"design_flow_temp": 55,
 			"Zone": "zone 2"
 		}

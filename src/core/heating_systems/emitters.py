@@ -594,7 +594,7 @@ class Emitters:
                 sorted_output_values_for_fan_speed, 
                 bounds_error=False,   # Do not raise an error for out-of-bounds values.
                 fill_value=(min_output_value, max_output_value),  # Below range returns min, above range returns max.
-                kind='linear'         # Linear interpolation
+                kind='linear'         # data is slightly non-linear, but non-linear fits can be unstable
             )
             
             # Get the interpolated (or bounded) value
@@ -632,10 +632,11 @@ class Emitters:
                 sorted_fan_power_values, 
                 bounds_error=False,  # Allow out-of-bounds inputs without raising an error
                 fill_value=(min_fan_power_value, max_fan_power_value),  # Below range returns min, above range returns max
-                kind='linear'        # Linear interpolation
+                kind='linear'        # data is slightly non-linear, but non-linear fits can be unstable
             )
         
             fan_power_value = float(interpolator(actual_output))
+
         return actual_output, fan_power_value, fraction_timestep_running
 
     def __energy_required_from_heat_source(
