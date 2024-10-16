@@ -269,7 +269,7 @@ class Emitters:
         # Check if temperature_diff 0.0 exists in the fan_speed_data
         if not any(item['temperature_diff'] == 0.0 for item in fan_speed_data):
             # If missing, create the new entry with power_output as fan_power_W / 1000
-            power_output_zero = [fpw / 1000 for fpw in fan_power_W]
+            power_output_zero = [fpw / units.W_per_kW for fpw in fan_power_W]
             new_entry = {
                 "temperature_diff": 0.0,
                 "power_output": power_output_zero
