@@ -91,7 +91,8 @@ def expand_results_df(all_results_df, results_dict):
     Returns:
         all_results_df   - all_results_df with additional columns
     '''
-    
+    all_results_df = all_results_df.sort_index()
+
     for commit_id, archetypes in results_dict.items():
         for archetype, archetype_dict in archetypes.items():
             project_dict = archetype_dict['input_dict']
@@ -571,6 +572,34 @@ def reformat_results_post_ground_changes(
                 columns = update_columns_dict).columns)
     return df
 
+def reformat_results_post_20240628(
+        df,
+        input_dict
+):
+    """
+    Changes format of results dataframe from pre 2024-06-28 to post 2024-06-28
+    Changes introduced with commit ID: 49071ec9 
+    
+    Args:
+        df: pandas dataframe, raw main results file as pandas dataframe
+    
+    Returns:
+        df dataframe with columns renamed to match 2024-06-28 version of the code.
+
+    """
+    update_columns_dict = {}
+    energy_supplies = ['_unmet_demand']
+    energy_supplies += [es for es in input_dict['EnergySupply'].keys()]
+    for energy_supply in energy_supplies:
+        update_columns_dict[(f'{energy_supply}: to storage', '[kWh]')] = (f'{energy_supply}: generation to storage', '[kWh]')
+
+    df.columns = pd.MultiIndex.from_tuples(
+        df.set_axis(
+            df.columns.values,
+            axis = 1).rename(
+                columns = update_columns_dict).columns)
+    return df
+
 def reformat_air_node_hb_results(
         df
 ):
@@ -628,8 +657,8 @@ def create_all_results_df(
     # looping through commit ids using  model_version_summary as it's critical results from each commit are processed chronologically
     for index, model_version in model_version_summary.iterrows():
         commit_id = model_version['commit_id']
-        if model_version["date"] > pd.to_datetime(["2024-07-17"]):
-            warnings.warn("The impact assessment tool was developed for compatibility with input and result files up to HEM v0.30.")
+        if model_version["date"] > pd.to_datetime(["2024-08-08"]):
+            warnings.warn("The impact assessment tool was developed for compatibility with input and result files up to HEM v0.32.")
         # collect results for all the archetypes
         results_for_current_commit = pd.DataFrame(columns= ["archetype"]).set_index("archetype")
         for archetype, archetype_dict in results_dict[model_version['commit_id']].items():
@@ -637,7 +666,7 @@ def create_all_results_df(
             input_dict = archetype_dict["input_dict"]
             
             if df_name == "results_df":
-                # reogransie the Shower input for compatibility with functions that require input_dict
+                # reorganise the Shower input for compatibility with functions that require input_dict
                 if "Shower" in input_dict.keys():
                     # Older input files had Showers specified at high level,
                     # They need to be placed under HotWaterDemand for the post_proc_tools script
@@ -646,7 +675,9 @@ def create_all_results_df(
                 # apply result format changes implemented as part of the ground release
                 if model_version["date"] <= pd.to_datetime(["2024-05-08"]):
                     results_df = reformat_results_post_ground_changes(results_df, input_dict)
-                
+                if model_version["date"] < pd.to_datetime(["2024-06-28"]):
+                    results_df = reformat_results_post_20240628(results_df, input_dict)
+
                 # correct column header error
                 column_name_to_remove = ("Hot water energy demand incl pipework_loss", "Unit not defined (add to unitsDict hem.py)")
                 if column_name_to_remove in results_df.columns:
@@ -663,7 +694,10 @@ def create_all_results_df(
                     )
                 
                 if "Ventilation" in input_dict.keys():
-                    energy_supply = input_dict["Ventilation"]["EnergySupply"]
+                    if "EnergySupply" in input_dict["Ventilation"].keys():
+                        energy_supply = input_dict["Ventilation"]["EnergySupply"]
+                    else:
+                        energy_supply = "mains elec"
                     input_dict["InfiltrationVentilation"] = {
                         "MechanicalVentilation": {
                             "Ventilation system": {

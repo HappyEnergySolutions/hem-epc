@@ -46,26 +46,33 @@ class FHS_appliance:
                     eventsizedeviations[i] = max(appliance_rng.normal(0, self.duration_std_dev), -1)
             
             norm_events = num_events + sum(eventsizedeviations)
-            #adjustment in overall event size for random variation
-            Fappliance = (norm_events * self.op_kWh
-                          + self.standby_W * 
-                          (hours_per_day * days_per_year - norm_events * self.event_duration)
-                          / W_per_kW)\
-                          / self.annual_expected_demand
             
-            #TODO - this could be modifying the duration instead as with HW
-            expected_demand_W_event = self.op_kWh * W_per_kW / self.event_duration / Fappliance
-            standby_adjusted = self.standby_W / Fappliance
-            self.standby_W = standby_adjusted
+            #adjustment in mean event length  to account for random variation
+            #adjustment is not applied to standby power,
+            #the total demand of which depends on length of events
+            #expect sufficient convergence after 10 iterations
+            Fappliance = 1
+            convergence_threshold = 0.0000001
+            for i in range(10):
+                Fappliance_test = Fappliance
+                Fappliance = (norm_events * self.op_kWh)\
+                              / (self.annual_expected_demand - self.standby_W * 
+                              (hours_per_day * days_per_year - norm_events * self.event_duration/Fappliance)
+                              / W_per_kW)
+                if abs(Fappliance - Fappliance_test) < convergence_threshold:
+                    #break out of loop if Fappliance does not change by more than convergence threshold
+                    break
+            
+            expected_demand_W_event = self.op_kWh * W_per_kW / self.event_duration
             eventlist = []
-            sched = [standby_adjusted for x in range(len(flatprofile))]
+            sched = [self.standby_W for x in range(len(flatprofile))]
             
             eventcount = 0
             for step, num_events_in_step in enumerate(events):
                 startoffset = appliance_rng.random()
                 for e in range(num_events_in_step):
                     demand_W_event = expected_demand_W_event
-                    duration = self.event_duration * (1 + eventsizedeviations[eventcount])
+                    duration = self.event_duration * (1 + eventsizedeviations[eventcount]) / (Fappliance)
                     eventcount+=1
                     #step will depend on timestep of flatprofile, always hourly so no adjustment
                     eventlist.append({"start": step + startoffset,
@@ -76,10 +83,8 @@ class FHS_appliance:
                     integralx = 0.0
                     while integralx < duration:
                         segment = min(math.ceil(startoffset) - startoffset, duration - integralx)
-                        sched[(step + math.floor(startoffset + integralx)) % len(sched)] += (demand_W_event - standby_adjusted) * segment
+                        sched[(step + math.floor(startoffset + integralx)) % len(sched)] += (demand_W_event - self.standby_W) * segment
                         integralx += segment
                     startoffset += e * duration
-                    
-            
             return eventlist, sched
         
