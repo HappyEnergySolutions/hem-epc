@@ -11,7 +11,8 @@
                 "width":5.758906,
                 "base_height": 5.564,
                 "shading": [],
-                "inverter_peak_power": 2,
+                "inverter_peak_power_dc": 2,
+                "inverter_peak_power_ac": 1.4,
                 "inverter_is_inside": false,
 			    "inverter_type": "optimised_inverter"
             },
@@ -26,7 +27,8 @@
                 "width":5.758906,
                 "base_height": 5.564,
                 "shading": [],
-                "inverter_peak_power": 2,
+                "inverter_peak_power_dc": 2,
+                "inverter_peak_power_ac": 1.4,
                 "inverter_is_inside": false,
 			    "inverter_type": "optimised_inverter"
             }
