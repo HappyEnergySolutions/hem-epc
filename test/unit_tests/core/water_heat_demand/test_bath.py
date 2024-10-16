@@ -56,11 +56,13 @@ class TestBath(unittest.TestCase):
 
     def test_hot_water_demand(self):
         """ Test that Bath object returns correct hot water demand """
-        for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                self.assertAlmostEqual(
-                    self.bath.hot_water_demand(40.0, 52.0)[0],
-                    [76.0, 75.510, 75.0][t_idx],
-                    3,
-                    "incorrect hot water demand returned"
-                    )
+        self.assertEqual(
+            self.bath.hot_water_demand(40.0, 52.0, 75.0),
+            (57.0, 75.0),
+            "incorrect hot water demand returned"
+         )
+        self.assertEqual(
+            self.bath.hot_water_demand(40.0, 52.0, 200.0),
+            (76.0, 100.0),
+            "incorrect hot water demand returned for bath fill volume > bath tub volume"
+         )

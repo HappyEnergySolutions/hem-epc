@@ -7,7 +7,8 @@ initialises the relevant objects in the core model.
 
 # Standard library imports
 import sys
-from math import ceil
+from math import ceil, floor
+from collections import OrderedDict
 
 # Local imports
 import core.units as units
@@ -17,7 +18,7 @@ from core.schedule import expand_schedule, expand_events
 from core.ductwork import Ductwork, DuctType
 from core.controls.time_control import \
     OnOffTimeControl, SetpointTimeControl, ChargeControl, \
-    OnOffCostMinimisingTimeControl, CombinationTimeControl
+    OnOffCostMinimisingTimeControl, CombinationTimeControl, SmartApplianceControl
 from core.cooling_systems.air_conditioning import AirConditioning
 from core.energy_supply.energy_supply import EnergySupply
 from core.energy_supply.elec_battery import ElectricBattery
@@ -168,6 +169,8 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
             data['time_series_step'],
             data['time_on_daily'],
         )
+    elif ctrl_type == 'smartappliance':
+        return None
     elif ctrl_type == 'CombinationTimeControl':        
         def collect_controls(control_dict, current_key, visited=None):
             """
@@ -954,7 +957,7 @@ class Project:
         self.__zones = {}
         self.__energy_supply_conn_unmet_demand_zone = {}
         
-        for name, data in proj_dict['Zone'].items():    
+        for name, data in proj_dict['Zone'].items():
             self.__zones[name] = dict_to_zone(name, data)
             self.__energy_supply_conn_unmet_demand_zone[name] \
                 = self.__energy_supplies['_unmet_demand'].connection(name)
@@ -969,7 +972,7 @@ class Project:
                 total_energy_supply.append(energy_data / self.__total_floor_area)
             return total_energy_supply
         
-        self.__internal_gains = {}
+        self.__internal_gains = OrderedDict()
         if 'InternalGains' in proj_dict:
             for name, data in proj_dict['InternalGains'].items():
                 self.__internal_gains[name] = InternalGains(
@@ -979,18 +982,46 @@ class Project:
                                                 data['time_series_step']
                                                 )
         
+        #setup smart control for loadshifting
+        if "Control" in proj_dict.keys() and "loadshifting" in proj_dict["Control"].keys():
+            try:
+                self.__controls["SmartApplianceControl"] = SmartApplianceControl(\
+                    proj_dict["Control"]["loadshifting"]["power_timeseries"],
+                    proj_dict["Control"]["loadshifting"]["weight_timeseries"],
+                    proj_dict["Control"]["loadshifting"]["time_series_step"],
+                    self.__simtime,
+                    proj_dict["Control"]["loadshifting"]["non_appliance_demand_24hr"],
+                    proj_dict["Control"]["loadshifting"]["battery24hr"],
+                    self.__energy_supplies,
+                    proj_dict['ApplianceGains'])
+            except:
+                sys.exit("invalid appliance load shifting inputs")
         # Add internal gains from applicances to the internal gains dictionary and
         # create an energy supply connection for appliances
-        for name, data in proj_dict['ApplianceGains'].items():
+            #work out order in which to process loadshifting appliances
+        def check_priority(appliancegains_dict):
+            defined_priority = [app for app, x in appliancegains_dict.items() if "priority" in x.keys()]
+            lowest_priority = max([appliancegains_dict[p]["priority"] for p in defined_priority] + [0])
+            for appliance in appliancegains_dict.keys():
+                if appliance in defined_priority:
+                    continue
+                else:
+                    lowest_priority += 1
+                    appliancegains_dict[appliance]["priority"] = lowest_priority
+            return appliancegains_dict
+            
+        for name, data in sorted(check_priority(proj_dict['ApplianceGains']).items(), key=lambda d: d[1]["priority"], reverse=True):
             energy_supply = self.__energy_supplies[data['EnergySupply']]
             # TODO Need to handle error if EnergySupply name is invalid.
             energy_supply_conn = energy_supply.connection(name)
+            
             if "Events" in data.keys() and "Standby" in data.keys():
                 self.__internal_gains[name] = EventApplianceGains(
                                                  energy_supply_conn,
                                                  self.__simtime,
                                                  data,
-                                                 self.__total_floor_area
+                                                 self.__total_floor_area,
+                                                 self.__controls["SmartApplianceControl"] 
                                                  )
             else:
                 # Convert energy supplied to appliances from W to W / m2
@@ -1131,7 +1162,7 @@ class Project:
                     energy_supply,
                     energy_supply_conn,
                     self.__simtime,
-                    self.__external_conditions,                                       
+                    self.__external_conditions,
                     )
                 self.__timestep_end_calcs.append(heat_source)
             else:
@@ -2862,10 +2893,14 @@ class Project:
 
             for _, supply in self.__energy_supplies.items():
                 supply.calc_energy_import_export_betafactor()
-                supply.calc_energy_import_from_grid_to_battery()  
+                supply.calc_energy_import_from_grid_to_battery()
 
             for diverter in self.__diverters:
                 diverter.timestep_end()
+            
+            if "SmartApplianceControl" in self.__controls.keys():
+                self.__controls["SmartApplianceControl"].update_demand_buffer(t_idx)
+        
                 
             if self.__display_progress:
                 progress_bar(t_idx, self.__simtime.total_steps())
@@ -3009,3 +3044,4 @@ class Project:
                 cop_dict[hc_name] = 'DIV/0'
 
         return cop_dict
+

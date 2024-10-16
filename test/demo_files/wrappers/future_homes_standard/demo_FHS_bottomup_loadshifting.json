@@ -14,14 +14,21 @@
 		"Dishwasher":{
 			"kWh_per_100cycle" : 92.0,
 			"loadshifting": {
+				"priority": 1,
 				"max_shift_hrs": 12,
-				"demand_limit_weighted": 2000,
+				"demand_limit_weighted": 14,
 				"weight": "Tariff"
 			}
 		},
 		"Clothes_washing":{
 			"kWh_per_100cycle" : 79.0,
-			"kg_load" : 7.0
+			"kg_load" : 7.0,
+			"loadshifting": {
+				"priority": 2,
+				"max_shift_hrs": 12,
+				"demand_limit_weighted": 14,
+				"weight": "Tariff"
+			}
 		},
 		"Clothes_drying":{
 			"kWh_per_100cycle" : 213.0,
