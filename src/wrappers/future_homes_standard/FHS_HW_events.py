@@ -126,15 +126,9 @@ class HW_event_adjust_allocate:
             #bath sized events occur whenever a shower or bath would 
             #if there are no shower or bath facilities in the dwelling 
             #using a default of 180L tub and 8.0l/min flowrate
-<<<<<<< HEAD
             bathsize = bathsize_displaced(N_occupants, STANDARD_BATHSIZE)
-            self.baths.append(("Other","other",partial(bathvolumefunc, bathsize, 8.0)))
-            self.showers.append(("Other","other",partial(bathvolumefunc, bathsize, 8.0)))
-=======
-            bathsize = bathsize_displaced(N_occupants, 180)
             self.baths.append(("Other","other",partial(bathdurationfunc, bathsize, 8.0)))
             self.showers.append(("Other","other",partial(bathdurationfunc, bathsize, 8.0)))
->>>>>>> refs/remotes/origin/main
     '''
     the functions below return the name of the end user for the drawoff, 
     and the function to be used to calculate the duration of the drawoff.
