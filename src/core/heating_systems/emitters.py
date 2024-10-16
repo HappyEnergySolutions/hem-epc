@@ -577,7 +577,7 @@ class Emitters:
         power_req_from_fan_coil (float): in kW.
         
         Returns:
-        Tuple containing the actual power output and fan power.
+        Tuple containing the actual power output, fan power and fraction of timestep running.
         
         """
         interpolated_outputs = []
