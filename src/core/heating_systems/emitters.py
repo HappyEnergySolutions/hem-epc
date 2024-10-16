@@ -567,13 +567,14 @@ class Emitters:
 
         if delta_T_fancoil < min_delta_T and update_heat_source_state:
             if self.__flag_deltaT_fancoils_warning:
-                print(f"\nWarning: the flow temperature from the heat supply is below the operating range of the fancoil")
-                self.__flag_deltaT_fancoils_warning = False
-        # Last row in manufacturer data, fan power.
-       
+                sys.exit(f"\nError: the flow temperature from the heat generator is below the operating range of the fancoil")
+                #This is the current solution, but it would probably be better to extrapolate the test data to give
+                #the output at lower delta Ts, similar to how we estimate radiator output at temps below the test point.
+                #An equation of the form output = c + a * deltaT ^ b gives a good fit (where c is the fan power)
+                
         fan_power_values = [float(i) for i in fan_power_data[1:]]
         
-        # Rest of columns in manufacturer data.
+        # Parsing product data to get outputs and fan speeds.
         for col in range(1, temperature_data.shape[1]):
             output_values_for_fan_speed = list(temperature_data[:, col])  # Output values column (fan speed), last row removed.
             output_values_for_fan_speed = [float(i) for i in output_values_for_fan_speed]
@@ -882,9 +883,10 @@ class Emitters:
             temp_emitter_heating_start = self.__temp_emitter_prev
             energy_req_from_heat_source = 0.0
             temp_emitter_max_is_final_temp = False
+
+            fan_energy_kWh = 0
             if self.__flag_fancoil:
                 temp_emitter = "n/a"
-                fan_energy_kWh = 0
         else:
             if self.__flag_fancoil:
                 delta_T_fancoil = temp_emitter_max - temp_rm_prev
