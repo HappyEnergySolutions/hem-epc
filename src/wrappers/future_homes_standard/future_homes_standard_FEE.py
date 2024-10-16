@@ -13,6 +13,7 @@ import csv
 # Local imports
 from wrappers.future_homes_standard.future_homes_standard import \
     apply_fhs_preprocessing, calc_TFA
+from wrappers.future_homes_standard.FHS_HW_events import STANDARD_BATHSIZE
 from wrappers.future_homes_standard.future_homes_standard_notional import \
     minimum_air_change_rate, energysupplyname_electricity
 
@@ -105,7 +106,7 @@ def apply_fhs_FEE_preprocessing(project_dict):
         }
     project_dict['HotWaterDemand']['Bath'] = {
         'bath for FEE calc': {
-            'size': 73,
+            'size': STANDARD_BATHSIZE,
             'ColdWaterSource': cold_water_source_name,
             'flowrate': 12.0
             }
