@@ -1673,13 +1673,11 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
         if event["type"] != "None":
             if event["type"].find("shower")!=-1:
                 eventtype, name, durationfunc = HW_event_aa.get_shower()
-                duration = durationfunc(event)
             elif event["type"].find("bath")!=-1:
-                eventtype, name, volumefunc = HW_event_aa.get_bath()
-                volume, duration = volumefunc(event)
+                eventtype, name, durationfunc = HW_event_aa.get_bath()
             else:
                 eventtype, name, durationfunc = HW_event_aa.get_other()
-                duration = durationfunc(event)
+            duration = durationfunc(event)
             
             eventstart = event["time"]
             
@@ -1699,6 +1697,7 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
                     "temperature": event_temperature_showers}
                     )
             elif event["type"].find("bath")!=-1:
+                volume = duration * project_dict["HotWaterDemand"][eventtype][name]["flowrate"]
                 project_dict["Events"][eventtype][name].append(
                     {"start": eventstart,
                     "volume": volume, 
