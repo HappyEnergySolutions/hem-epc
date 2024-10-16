@@ -666,7 +666,7 @@ def create_all_results_df(
             input_dict = archetype_dict["input_dict"]
             
             if df_name == "results_df":
-                # reogransie the Shower input for compatibility with functions that require input_dict
+                # reorganise the Shower input for compatibility with functions that require input_dict
                 if "Shower" in input_dict.keys():
                     # Older input files had Showers specified at high level,
                     # They need to be placed under HotWaterDemand for the post_proc_tools script
