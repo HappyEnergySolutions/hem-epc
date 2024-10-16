@@ -257,8 +257,11 @@ class Emitters:
         if self.__flag_fancoil and number_of_elements > 1:
             sys.exit("Only one fancoil specification can be defined, and it must be the sole emitter type for the zone.")
 
-    # Function to check and add temperature_diff = 0.0 if missing
     def add_temperature_diff_zero(self, emitter):
+        """ 
+        This function appends the product data with a row for delta_T = 0.0, if missing.
+        At a delta_T = 0, the heat output is assumed to be equal to the fan power only
+        """
         # Extract the fan speed data and fan power for the emitter
         fan_speed_data = emitter["fancoil_test_data"]["fan_speed_data"]
         fan_power_W = emitter["fancoil_test_data"]["fan_power_W"]
