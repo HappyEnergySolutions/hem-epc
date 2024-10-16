@@ -928,7 +928,6 @@ class Emitters:
                     self.__energy_supply_fan_coil_conn.demand_energy(fan_energy_kWh)
                 
                 # Emitters (fancoils) don't have a warming up or cooling down period:
-                #time_need_to_run
                 time_heating_start = 0.0
                 temp_emitter_heating_start = self.__temp_emitter_prev
             else:
