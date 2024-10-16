@@ -7,9 +7,10 @@ import numpy as np
 from functools import partial
 from core.water_heat_demand.misc import frac_hot_water
 
+STANDARD_FILL = 73.0
+STANDARD_BATHSIZE = 180
+
 def bathsize_displaced(N_occupants, bathsize):
-    STANDARD_FILL = 73.0
-    STANDARD_BATHSIZE = 180
     #number of adults and children derived from Metabolic gains BSA calc
     N_adults = (2.0001 * N_occupants ** (0.8492) - 1.07451 * N_occupants) / (1.888074 - 1.07451)
     N_children = N_occupants - N_adults
@@ -125,7 +126,7 @@ class HW_event_adjust_allocate:
             #bath sized events occur whenever a shower or bath would 
             #if there are no shower or bath facilities in the dwelling 
             #using a default of 180L tub and 8.0l/min flowrate
-            bathsize = bathsize_displaced(N_occupants, 180)
+            bathsize = bathsize_displaced(N_occupants, STANDARD_BATHSIZE)
             self.baths.append(("Other","other",partial(bathdurationfunc, bathsize, 8.0)))
             self.showers.append(("Other","other",partial(bathdurationfunc, bathsize, 8.0)))
     '''

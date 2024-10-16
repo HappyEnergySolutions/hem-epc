@@ -19,6 +19,7 @@ from core.simulation_time import SimulationTime
 from core.space_heat_demand.building_element import HeatFlowDirection
 from wrappers.future_homes_standard.future_homes_standard import calc_TFA
 from wrappers.future_homes_standard import future_homes_standard_notional
+from wrappers.future_homes_standard.FHS_HW_events import STANDARD_BATHSIZE
 
 
 
@@ -202,7 +203,7 @@ class NotionalBuildingHeatPump(unittest.TestCase):
             "medium": {
                 "ColdWaterSource": self.cold_water_source,
                 "flowrate": 12,
-                "size": 180
+                "size": STANDARD_BATHSIZE
             }
         }
 

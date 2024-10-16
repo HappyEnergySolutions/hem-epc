@@ -24,6 +24,7 @@ from wrappers.future_homes_standard.future_homes_standard import \
     energysupplyname_electricity, \
     create_hot_water_use_pattern, create_cold_water_feed_temps, \
     set_temp_internal_static_calcs, minimum_air_change_rate
+from wrappers.future_homes_standard.FHS_HW_events import STANDARD_BATHSIZE
 from core.schedule import expand_events
 
 # Default names
@@ -704,7 +705,7 @@ def edit_bath_shower_other(project_dict, cold_water_source):
         notional_bath_name: {
             "ColdWaterSource": cold_water_source,
             "flowrate": 12,
-            "size": 180
+            "size": STANDARD_BATHSIZE
         }
     }
 
