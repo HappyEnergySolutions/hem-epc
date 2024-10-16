@@ -12,7 +12,7 @@ import argparse
 import pandas as pd
 
 # Add src folder to path so that packages can be imported into tests
-this_dir = os.path.dirname(__file__)
+this_dir = os.path.dirname(os.path.abspath(__file__))
 proj_path = this_dir.split('test')[0]
 src_path = os.path.join(proj_path, 'src')
 sys.path.append(os.path.abspath(src_path))
