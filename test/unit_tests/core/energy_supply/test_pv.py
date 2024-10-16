@@ -136,8 +136,8 @@ class TestPhotovoltaicSystem(unittest.TestCase):
         """ Test that PhotovoltaicSystem object returns correct electricity generated kWh
             Note: produced energy stored as a negative demand"""
         expected_results = [
-            -0.004394807552532721, -0.023508183204967, -0.05, -0.05,
-            -0.05, -0.05, -0.029433225494278292, -0.018927573417262616
+            -0.002911179810082315, -0.01585915973389526, -0.03631681332778666, -0.0462218185635626,
+            -0.05, -0.03841528069730012, -0.019985927280177524, -0.014819433057321862
         ]
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
@@ -170,12 +170,12 @@ class TestPhotovoltaicSystem(unittest.TestCase):
     def test_produce_energy_produced_and_lost(self):
         """ Test that PhotovoltaicSystem object returns correct electricity produced and lost (in kWh) """
         expected_energy_produced = [
-            0.004394807552532721,0.023508183204967,0.05,0.05,
-            0.05,0.05,0.029433225494278292,0.018927573417262616
+            0.002911179810082315,0.01585915973389526,0.03631681332778666,0.0462218185635626,
+            0.05,0.03841528069730012,0.019985927280177524,0.014819433057321862
         ]
         expected_energy_lost = [
-            0.015193400689168059 ,0.023676159940527786,0.024315116684737376,0.035219393282008155,
-            0.04206256258337204,0.026704888890464074,0.02405300396084875,0.022993333960508844
+            0.012982394066666526,0.022261865114937766,0.024010573568482414,0.023376882776544372,
+            0.02560556391283768,0.02392305675244094,0.023189444399645136,0.021949092776458276
         ]
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):

@@ -23,7 +23,7 @@ from wrappers.future_homes_standard.future_homes_standard import \
     simtime_start, simtime_end, simtime_step, HW_temperature, \
     energysupplyname_electricity, \
     create_hot_water_use_pattern, create_cold_water_feed_temps, \
-    set_temp_internal_static_calcs
+    set_temp_internal_static_calcs, minimum_air_change_rate
 from core.schedule import expand_events
 
 # Default names
@@ -704,7 +704,7 @@ def edit_bath_shower_other(project_dict, cold_water_source):
         notional_bath_name: {
             "ColdWaterSource": cold_water_source,
             "flowrate": 12,
-            "size": 73
+            "size": 180
         }
     }
 
@@ -1029,27 +1029,6 @@ def remove_electric_battery_if_present(project_dict):
     for energy_supply_name, energy_supply in project_dict['EnergySupply'].items():
         if 'ElectricBattery' in energy_supply:
             del project_dict['EnergySupply'][energy_supply_name]['ElectricBattery']
-
-def minimum_air_change_rate(project_dict, TFA,total_volume, bedroom_number):
-    """ Calculate effective air change rate accoring to according to Part F 1.24 a """
-    
-    # minimum ventilation rates method B
-    min_ventilation_rates_b = [19, 25, 31, 37, 43]
-    
-    #Calculate minimum whole dwelling ventilation rate l/s method A
-    min_ventilation_rate_a = TFA * 0.3
-
-    #Calculate minimum whole dwelling ventilation rate l/s method B
-    if bedroom_number <= 5:
-        min_ventilation_rate_b = min_ventilation_rates_b[bedroom_number -1]
-    elif bedroom_number > 6:
-        min_ventilation_rate_b = min_ventilation_rates_b[-1] + (bedroom_number - 5) * 6
-
-    # Calculate air change rate ACH
-    minimum_ach = ( max(min_ventilation_rate_a, min_ventilation_rate_b) / total_volume ) \
-                    * units.seconds_per_hour / units.litres_per_cubic_metre
-
-    return minimum_ach
 
 def edit_space_heating_system(project_dict,
                               cold_water_source,

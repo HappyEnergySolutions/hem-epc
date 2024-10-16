@@ -14,13 +14,16 @@ from fractions import Fraction
 from core import project, schedule, units
 from core.water_heat_demand.misc import frac_hot_water
 from core.simulation_time import SimulationTime
-from core.external_conditions import ExternalConditions
+from core.external_conditions import ExternalConditions,\
+    create_external_conditions
+from core.space_heat_demand.building_element import WindowTreatmentCtrl
 from cmath import log
 import numpy as np
 from wrappers.future_homes_standard.FHS_HW_events import HW_event_adjust_allocate, HW_events_generator
 from copy import deepcopy
 from wrappers.future_homes_standard.FHS_appliance import FHS_appliance
 from core.units import W_per_kW, days_per_year
+from copy import deepcopy
 
 this_directory = os.path.dirname(os.path.relpath(__file__))
 FHSEMISFACTORS =  os.path.join(this_directory, "FHS_emisPEfactors_05-08-2024.csv")
@@ -53,7 +56,11 @@ total_steps = simtime.total_steps()
 HW_temperature = 52.0
 HW_setpoint_max = 60.0
 
-def apply_fhs_preprocessing(project_dict, is_FEE=False):
+#Occupant sleep+wake hours as per Part O
+occupant_waking_hr = 7
+occupant_sleeping_hr = 23
+
+def apply_fhs_preprocessing(project_dict, is_FEE=False, sim_settings = [False, False, False, None]):
     """ Apply assumptions and pre-processing steps for the Future Homes Standard """
     appliance_propensities_file = os.path.join(this_directory, 'appliance_propensities.csv')
     with open(appliance_propensities_file,'r') as appfile:
@@ -116,13 +123,17 @@ def apply_fhs_preprocessing(project_dict, is_FEE=False):
     create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed_temps)
     create_cooling(project_dict)
     create_window_opening_schedule(project_dict)
+    create_vent_opening_schedule(project_dict)
     window_treatment(project_dict)
     if not is_FEE:
         calc_SFP_mech_vent(project_dict)
     if project_dict['InfiltrationVentilation'].get('MechanicalVentilation') is not None:
         create_MEV_pattern(project_dict)
-
+    
     set_temp_internal_static_calcs(project_dict)
+    if "loadshifting" in project_dict["Control"]:
+        #run project for 24 hours to obtain initial estimate for daily heating demand
+        sim_24h(project_dict, sim_settings)
 
     return project_dict
 
@@ -171,8 +182,8 @@ def apply_fhs_postprocessing(
         notional,
         ):
     """ Post-process core simulation outputs as required for Future Homes Standard """
-
     no_of_timesteps = len(timestep_array)
+
     # Read factors from csv
     emisPE_factors = load_emisPE_factors()
     emisPE_factors_elec = load_emisPE_factors_elec()
@@ -191,7 +202,6 @@ def apply_fhs_postprocessing(
     emis_results = {}
     emis_oos_results = {}
     PE_results = {}
-    
     for energy_supply in project_dict["EnergySupply"]:
         emis_results[energy_supply] = {}
         emis_oos_results[energy_supply] = {}
@@ -952,13 +962,18 @@ def create_lighting_gains(project_dict, TFA, N_occupants):
     #from analysis of EFUS 2017 data (updated to derive from harmonic mean)
     lumens = 1139 * (TFA * N_occupants) ** 0.39
 
+    topup = top_up_lighting(project_dict, lumens)
+    
+    topup = topup / 21.3 #assumed efficacy of top up lighting
+    topupperday = topup / 365
+
     #dropped 1/3 - 2/3 split based on SAP2012 assumptions about portable lighting
     kWhperyear = lumens/lighting_efficacy
     kWhperday = kWhperyear / 365
     factor = daylight_factor(project_dict,TFA) 
 
     lighting_gains_W = []
-    
+    topup_gains_W = []
     #Need to expand the monthly profiles to get an annual profile 
     annual_halfhr_profile = []
     for month in range(len(units.days_in_month)):
@@ -975,6 +990,7 @@ def create_lighting_gains(project_dict, TFA, N_occupants):
         a factor of 0.85 is also applied to get the internal gains from lighting.
         '''
         lighting_gains_W.append((annual_halfhr_profile[frac] * kWhperday * factor[frac]) * 2 * 1000)
+        topup_gains_W.append((annual_halfhr_profile[frac] * topupperday * factor[frac]) * 2 * 1000)
     project_dict['ApplianceGains']={}
     project_dict['ApplianceGains']['lighting'] = {
         "type": "lighting",
@@ -984,6 +1000,17 @@ def create_lighting_gains(project_dict, TFA, N_occupants):
         "EnergySupply": energysupplyname_electricity,
         "schedule": {
             "main": lighting_gains_W
+            },
+        "priority": -1
+    }
+    project_dict['ApplianceGains']['topup'] = {
+        "type": "lighting",
+        "start_day": 0,
+        "time_series_step" : 0.5,
+        "gains_fraction": 0.85,
+        "EnergySupply": energysupplyname_electricity,
+        "schedule": {
+            "main": topup_gains_W
             }
     }
 
@@ -1067,7 +1094,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "util_unit":N_occupants, 
             "use": 174,         #HES 2012 final report table 22
             "standard_use": 220, #EU standard
-            "standard_load_kg": 5,
+            "standard_load_kg": 7,
             "standby": 0.75,
             "gains_frac": 0.3,
             "prof": flat_annual_propensities['Cleaning Washing machine Prop'],
@@ -1078,7 +1105,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "util_unit":N_occupants,
             "use": 145,         #HES 2012 final report table 22
             "standard_use": 160,  #EU standard
-            "standard_load_kg": 5,
+            "standard_load_kg": 7,
             "standby": 0.50,
             "gains_frac": 0.7,
             "prof": flat_annual_propensities['Cleaning Tumble dryer'],
@@ -1124,7 +1151,11 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
     }
     
     
-    demand_scheds = {}
+    #add any missing required appliances to the assessment,
+    #get default demand figures for any unknown appliances
+    priority = {}
+    power_scheds = {}
+    weight_scheds = {}
     #loop through appliances in the assessment.
     for appliancename in project_dict["Appliances"]:
         #if it needs to be modelled per use
@@ -1132,6 +1163,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             #value on energy label is defined differently between appliance types
             #todo - translation of efficiencies should be its own function
             kWhcycle, loadingfactor = appliance_kWhcycle_loadingfactor(project_dict, appliancename, appliancemap)
+            
             
             app = FHS_appliance(appliancemap[appliancename]["util_unit"], 
                                         appliancemap[appliancename]["use"] * loadingfactor,
@@ -1155,18 +1187,37 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             }
             #if the appliance specifies load shifting, add it to the dict
             if "loadshifting" in project_dict["Appliances"][appliancename].keys():
+                
+                if project_dict["Appliances"][appliancename]["loadshifting"]["max_shift_hrs"] >= 24:
+                    #could instead change length of buffers/initial simulation match this, but unclear what benefit this would have
+                    sys.exit(appliancename + " max_shift_hrs too high, FHS wrapper cannot handle max shift >= 24 hours")
+                
+                #establish priority between appliances based on user defined priority,
+                #and failing that, demand per cycle
+                if "priority" in project_dict["Appliances"][appliancename]["loadshifting"]:
+                    priority[appliancename] = [project_dict["Appliances"][appliancename]["loadshifting"]["priority"], kWhcycle]
+                else:
+                    priority[appliancename] = [None, kWhcycle]
+                
                 project_dict['ApplianceGains'][appliancename].update({"loadshifting":project_dict["Appliances"][appliancename]["loadshifting"]})
+                
                 #create year long cost profile
                 #loadshifting is also intended to respond to CO2, primary energy factors instead of cost, for example
                 #so the weight timeseries is generic.
-                weight_timeseries = schedule.expand_schedule(float, project_dict["Tariff"]["schedule"], "main", False)
+                #TODO - create weight timeseries as combination of PE, CO2, cost factors.
+                #could also multiply by propensity factor
+                
+                weight_timeseries = schedule.expand_schedule(float, project_dict[project_dict["Appliances"][appliancename]["loadshifting"]["weight"]]["schedule"], "main", False)
                 project_dict['ApplianceGains'][appliancename]["loadshifting"].update({
                         "weight_timeseries": weight_timeseries
                     }
                 )
+                weight_scheds.update({appliancename:weight_timeseries})
             else:
                 #only add demand from appliances that DO NOT have loadshifting to the demands
-                demand_scheds.update({appliancename:app.flatschedule})
+                power_scheds.update({appliancename:app.flatschedule})
+                priority[appliancename] = [None, kWhcycle]
+            
         else:
             #model as yearlong time series schedule of demand in W
             if "kWh_per_annum" in project_dict["Appliances"][appliancename]:
@@ -1176,7 +1227,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
                 continue
             #todo - check normalisation of flat profile here
             flatschedule = [W_per_kW /days_per_year * frac * annualkWh for frac in flatEFUSprofile]
-            demand_scheds.update({appliancename:flatschedule})
+            power_scheds.update({appliancename:flatschedule})
+            priority[appliancename] = [None, kWhcycle]
             project_dict['ApplianceGains'][appliancename] = {
                 "type": appliancename,
                 "EnergySupply": energysupplyname_gas if "Gas" in appliancename else energysupplyname_electricity,
@@ -1191,14 +1243,51 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
     
     #sum schedules for use with loadshifting
     #will this work with variable timestep?
-    sched_len = len(list(demand_scheds.values())[0])
-    main_sched = [0 for x in range(sched_len)]
-    for sched in demand_scheds.keys():
-        main_sched = [main_sched[i] + demand_scheds[sched][i] for i in range(sched_len)]
     
-    for appliancename in project_dict['ApplianceGains'].keys():
-        if "loadshifting" in project_dict["ApplianceGains"][appliancename].keys():
-            project_dict["Appliances"][appliancename]["loadshifting"]["demand_timeseries"] = main_sched
+    sched_len = len(list(power_scheds.values())[0])
+    main_power_sched = {
+        energysupplyname:[0 for x in range(sched_len)]
+         for energysupplyname in [energysupplyname_gas, energysupplyname_electricity]
+    }
+    main_weight_sched = {
+        energysupplyname:[0 for x in range(sched_len)]
+         for energysupplyname in [energysupplyname_gas, energysupplyname_electricity]
+    }
+    for sched in power_scheds.keys():
+        energysupplyname = project_dict['ApplianceGains'][sched]["EnergySupply"]
+        main_power_sched[energysupplyname] = [main_power_sched[energysupplyname][i] + power_scheds[sched][i] for i in range(sched_len)]
+    
+    for sched in weight_scheds.keys():
+        energysupplyname = project_dict['ApplianceGains'][sched]["EnergySupply"]
+        main_weight_sched[energysupplyname] = [main_weight_sched[energysupplyname][i] + weight_scheds[sched][i] for i in range(sched_len)]
+    
+    
+    project_dict["Control"]["loadshifting"] = {
+        "type":"smartappliance",
+        "power_timeseries":main_power_sched,
+        "weight_timeseries":main_weight_sched,
+        "time_series_step": 1,
+    }
+    
+    #work out order in which to process loadshifting appliances
+    defined_priority = [app for app, x in priority.items() if x[0] is not None]
+    lowest_priority = max([priority[p][0] for p in defined_priority] + [0])
+    priority_kWhcycle = [
+        x[0]for x in
+        sorted(priority.items(),
+            key = lambda d: d[1][1],
+            reverse = True
+        )
+        if x[1][0] is None
+    ]
+    for appliance in priority.keys():
+        if appliance in defined_priority:
+            project_dict["ApplianceGains"][appliance]["priority"] =\
+             defined_priority.index(appliance)
+        else:
+            project_dict["ApplianceGains"][appliance]["priority"] =\
+             priority_kWhcycle.index(appliance) + lowest_priority
+
 
 def cooking_demand(project_dict, N_occupants):
     
@@ -1260,44 +1349,44 @@ def appliance_cooking_defaults(project_dict, N_occupants, TFA):
         cookingdefaults = {
             "Oven":{
                 "Energysupply": "mains elec",
-                "kWh_per_cycle": 0.8
+                "kWh_per_cycle": 0.59
             },
             "Hobs":{
                 "Energysupply": "mains gas",
-                "kWh_per_cycle": 0.8
+                "kWh_per_cycle": 0.72
             }
         }
     elif "mains_gas" in cookingfuels:
         cookingdefaults = {
             "Oven":{
                 "Energysupply": "mains gas",
-                "kWh_per_cycle": 0.8
+                "kWh_per_cycle": 1.57
             },
             "Hobs":{
                 "Energysupply": "mains gas",
-                "kWh_per_cycle": 0.8
+                "kWh_per_cycle": 0.72
             }
         }
     elif "electricity" in cookingfuels:
         cookingdefaults = {
             "Oven":{
                 "Energysupply": "mains elec",
-                "kWh_per_cycle": 0.8
+                "kWh_per_cycle": 0.59
             },
             "Hobs":{
                 "Energysupply": "mains elec",
-                "kWh_per_cycle": 0.8
+                "kWh_per_cycle": 0.72
             }
         }
     else:
         cookingdefaults = {
             "Oven":{
                 "Energysupply": "mains elec",
-                "kWh_per_cycle": 0.8
+                "kWh_per_cycle": 0.59
             },
             "Hobs":{
                 "Energysupply": "mains elec",
-                "kWh_per_cycle": 0.8
+                "kWh_per_cycle": 0.72
             }
         }
     additional_cookingdefaults = {
@@ -1314,24 +1403,24 @@ def appliance_cooking_defaults(project_dict, N_occupants, TFA):
             "kWh_per_annum": 30.0  * (N_occupants * TFA) ** 0.49
         },
         "Dishwasher":{
-            "kWh_per_100cycle" : 92.0
+            "kWh_per_100cycle" : 53.0
         },
         "Clothes_washing":{
-            "kWh_per_100cycle" : 79.0,
+            "kWh_per_100cycle" : 53.0,
             "kg_load": 7.0
         },
         "Clothes_drying":{
-            "kWh_per_100cycle" : 213.0,
+            "kWh_per_100cycle" : 98.0,
             "kg_load": 7.0
         },
         "Fridge":{
-            "kWh_per_annum" : 124.1
+            "kWh_per_annum" : 76.7
         },
         "Freezer":{
-            "kWh_per_annum" : 201.0
+            "kWh_per_annum" : 128.2
         },
         "Fridge-Freezer":{
-            "kWh_per_annum" : 223.0
+            "kWh_per_annum" : 137.4
         }
     }
     
@@ -1346,6 +1435,17 @@ def appliance_cooking_defaults(project_dict, N_occupants, TFA):
                 project_dict["Appliances"].update({appliancename:appliancedefaults[appliancename]})
             elif project_dict["Appliances"][appliancename] == "Not Installed":
                 project_dict["Appliances"].pop(appliancename)
+            else:
+                #user has specified appliance efficiency, overwrite efficiency with default
+                if "loadshifting" in project_dict["Appliances"][appliancename]:
+                    #do not overwrite user defined load shifting
+                    ls = project_dict["Appliances"][appliancename]["loadshifting"]
+                    project_dict["Appliances"].update({appliancename:appliancedefaults[appliancename]}
+                    )
+                    project_dict["Appliances"][appliancename].update({"loadshifting":ls})
+                else:
+                    project_dict["Appliances"].update({appliancename:appliancedefaults[appliancename]}
+                    )
         if not any(cookdefault in project_dict["Appliances"]\
             for cookdefault in cookingdefaults):
             #neither cooker or oven specified, add cooker as minimum requirement
@@ -1357,6 +1457,9 @@ def appliance_cooking_defaults(project_dict, N_occupants, TFA):
                 project_dict["Appliances"].update({cookingname:cookingdefaults[cookingname]})
             elif project_dict["Appliances"][cookingname] == "Not Installed":
                 project_dict["Appliances"].pop(cookingname)
+            else:
+                #user has specified appliance efficiency, overwrite with default
+                project_dict["Appliances"].update({appliancename:cookingdefaults[cookingname]})
     return appliancedefaults, cookingdefaults
 
 def appliance_kWhcycle_loadingfactor(project_dict, appliancename, appliancemap):
@@ -1407,6 +1510,54 @@ def appliance_kWhcycle_loadingfactor(project_dict, appliancename, appliancemap):
     
     return kWhcycle, loadingfactor
 
+def sim_24h(project_dict, sim_settings = [False, False, False, None]):
+    
+    heat_balance, detailed_output_heating_cooling, use_fast_solver, tariff_data_filename = sim_settings
+    _24h_proj_dict = deepcopy(project_dict)
+    _24h_0s_by_supply = {energysupplyname_electricity:[0 for x in range(math.ceil(units.hours_per_day / simtime_step))],
+                                                                    energysupplyname_gas:[0 for x in range(math.ceil(units.hours_per_day / simtime_step))]}
+    
+    _24h_proj_dict["Control"]["loadshifting"]["non_appliance_demand_24hr"] = _24h_0s_by_supply
+    _24h_proj_dict["Control"]["loadshifting"]["battery24hr"] = {
+        "energy_into_battery_from_generation":_24h_0s_by_supply,
+        "energy_out_of_battery":_24h_0s_by_supply,
+        "energy_into_battery_from_grid":_24h_0s_by_supply,
+        "battery_state_of_charge":_24h_0s_by_supply
+        
+    }
+    
+    _24h_proj_dict['SimulationTime']["start"] = simtime_start
+    _24h_proj_dict['SimulationTime']["end"] = simtime_start + units.hours_per_day
+    _24h_proj_dict['SimulationTime']["step"] = simtime_step
+    
+    proj = project.Project(_24h_proj_dict, heat_balance, detailed_output_heating_cooling, use_fast_solver, tariff_data_filename)
+    # Run main simulation
+    timestep_array, results_totals, results_end_user, \
+        energy_import, energy_export, energy_generated_consumed, \
+        energy_to_storage, energy_from_storage, storage_from_grid, battery_state_of_charge, energy_diverted, betafactor, \
+        zone_dict, zone_list, hc_system_dict, hot_water_dict, \
+        heat_cop_dict, cool_cop_dict, dhw_cop_dict, \
+        ductwork_gains_dict, heat_balance_all_dict, \
+        heat_source_wet_results_dict, heat_source_wet_results_annual_dict, \
+        emitters_output_dict, esh_output_dict, vent_output_list, hot_water_source_results_dict = proj.run()
+    
+    #sum results for electricity demand other than appliances to get 24h demand buffer for loadshifting
+    project_dict["Control"]["loadshifting"]["non_appliance_demand_24hr"] = {
+        energysupplyname_electricity:[sum(timestep) for timestep in zip(*[
+            user for (name,user) in results_end_user[energysupplyname_electricity].items()
+            if name not in project_dict["Appliances"].keys()
+        ])],
+        energysupplyname_gas:[0 for x in range(math.ceil(units.hours_per_day / simtime_step))]
+    }
+    
+    project_dict["Control"]["loadshifting"]["battery24hr"] = {
+                    "energy_into_battery_from_generation":energy_to_storage,
+                    "energy_out_of_battery":energy_from_storage,
+                    "energy_into_battery_from_grid":storage_from_grid,
+                    "battery_state_of_charge":battery_state_of_charge
+                    
+                }
+    
 
 # check whether the shower flowrate is not less than the minimum allowed    
 def check_shower_flowrate(project_dict):
@@ -1421,7 +1572,7 @@ def check_shower_flowrate(project_dict):
                 print("Invalid flow rate: {0} l/s in shower with name {1}".format(flowrate, name), 
                       file=sys.stderr)
                 return False
-    return True   
+    return True
         
 def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed_temps):
     
@@ -1503,7 +1654,8 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
     else:
         sys.exit("Part G compliance missing from input file")
     
-    HW_event_aa = HW_event_adjust_allocate(project_dict,
+    HW_event_aa = HW_event_adjust_allocate(N_occupants,
+                    project_dict,
                      FHW,
                      event_temperature_others, 
                      HW_temperature, 
@@ -1521,13 +1673,16 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
         if event["type"] != "None":
             if event["type"].find("shower")!=-1:
                 eventtype, name, durationfunc = HW_event_aa.get_shower()
+                duration = durationfunc(event)
             elif event["type"].find("bath")!=-1:
-                eventtype, name, durationfunc = HW_event_aa.get_bath()
+                eventtype, name, volumefunc = HW_event_aa.get_bath()
+                volume, duration = volumefunc(event)
             else:
                 eventtype, name, durationfunc = HW_event_aa.get_other()
+                duration = durationfunc(event)
             
             eventstart = event["time"]
-            duration = durationfunc(event)
+            
                 
             if not (name in project_dict['HotWaterDemand']["Shower"] and project_dict['HotWaterDemand']["Shower"][name]["type"] == "InstantElecShower"):
                 #IES can overlap with anything so ignore them entirely
@@ -1546,7 +1701,8 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
             elif event["type"].find("bath")!=-1:
                 project_dict["Events"][eventtype][name].append(
                     {"start": eventstart,
-                    "duration": duration, 
+                    "volume": volume, 
+                    "duration": duration,
                     "temperature": event_temperature_bath}
                     )
             else:
@@ -1557,26 +1713,107 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
                     )
 
 def window_treatment(project_dict):
-    
-    
+
+    simtime = SimulationTime(simtime_start, simtime_end, simtime_step)
+    extcond = create_external_conditions(project_dict['ExternalConditions'], simtime)
+    curtain_opening_sched_manual = []
+    curtain_opening_sched_auto = []
+    blinds_closing_irrad_manual= []
+    blinds_opening_irrad_manual = []
+    for _, _, _ in simtime:
+        # TODO Are these waking hours correct? Check consistency with other parts of calculation
+        waking_hours = (simtime.hour_of_day() >= occupant_waking_hr and simtime.hour_of_day()< occupant_sleeping_hr)
+        sun_above_horizon = extcond.sun_above_horizon()
+        curtain_opening_sched_manual.append(
+            True if waking_hours and sun_above_horizon           # Open during waking hours after sunrise
+            else False if waking_hours and not sun_above_horizon # Close during waking hours after sunset
+            else None                                            # Do not adjust outside waking hours
+            )
+        curtain_opening_sched_auto.append(sun_above_horizon)
+        blinds_closing_irrad_manual.append(300.0 if waking_hours else None)
+        blinds_opening_irrad_manual.append(200.0 if waking_hours else None)
+
+    project_dict['Control']['_curtains_open_manual'] = {
+        "type": "OnOffTimeControl",
+        "allow_null": True,
+        "start_day": 0,
+        "time_series_step": simtime_step,
+        "schedule": {
+            "main": curtain_opening_sched_manual
+            }
+        }
+    project_dict['Control']['_curtains_open_auto'] = {
+        "type": "OnOffTimeControl",
+        "start_day": 0,
+        "time_series_step": simtime_step,
+        "schedule": {
+            "main": curtain_opening_sched_auto
+            }
+        }
+
+    project_dict['Control']['_blinds_closing_irrad_manual'] = {
+        "type": "SetpointTimeControl",
+        "start_day": 0,
+        "time_series_step": simtime_step,
+        "schedule": {
+            "main": blinds_closing_irrad_manual
+            }
+        }
+    project_dict['Control']['_blinds_closing_irrad_auto'] = {
+        "type": "SetpointTimeControl",
+        "start_day": 0,
+        "time_series_step": 1.0,
+        "schedule": {
+            "main": [{"repeat": simtime_end, "value": 200.0}]
+            }
+        }
+    project_dict['Control']['_blinds_opening_irrad_manual'] = {
+        "type": "SetpointTimeControl",
+        "start_day": 0,
+        "time_series_step": simtime_step,
+        "schedule": {
+            "main": blinds_opening_irrad_manual
+            }
+        }
+    project_dict['Control']['_blinds_opening_irrad_auto'] = {
+        "type": "SetpointTimeControl",
+        "start_day": 0,
+        "time_series_step": 1.0,
+        "schedule": {
+            "main": [{"repeat": simtime_end, "value": 200.0}]
+            }
+        }
+
     for zone in project_dict["Zone"]:
         for _, BuildingElement in project_dict["Zone"][zone]["BuildingElement"].items():
             if BuildingElement["type"] == "BuildingElementTransparent" and "treatment" in BuildingElement.keys():
                 for treatment in BuildingElement["treatment"]:
-                    treatment["waking_hour"] = 8
-                    #no logic for curtains - open and close at sunrise/set
-                    #manual control simply prevents them being opened before waking_hour
-                    
+                    treatment['is_open'] = False # Initial condition
+
+                    if treatment["type"] == "curtains":
+                        if WindowTreatmentCtrl.is_manual(treatment["controls"]):
+                            treatment["Control_open"] = '_curtains_open_manual'
+                        elif WindowTreatmentCtrl.is_automatic(treatment["controls"]):
+                            treatment["Control_open"] = '_curtains_open_auto'
+                        else:
+                            raise ValueError("Unknown control type for window treatment: " + str(treatment["controls"]))
+
                     #blinds are opened and closed in response to solar irradiance incident upon them
-                    if treatment["type"] == "blinds" and treatment["controls"] <= 1:
-                        #manual control - Table B.24 in BS EN ISO 52016-1:2017.
-                        treatment["closing_irrad"] = 300.
-                        treatment["opening_irrad"] = 200.
-                    if treatment["type"] == "blinds" and treatment["controls"] >= 2:
-                        #automatic control - Table B.24 in BS EN ISO 52016-1:2017.
-                        treatment["closing_irrad"] = 200.
-                        treatment["opening_irrad"] = 200.
-                        treatment["opening_delay_hrs"] = 2.
+                    elif treatment["type"] == "blinds":
+                        if WindowTreatmentCtrl.is_manual(treatment["controls"]):
+                            #manual control - Table B.24 in BS EN ISO 52016-1:2017.
+                            treatment["Control_closing_irrad"] = '_blinds_closing_irrad_manual'
+                            treatment["Control_opening_irrad"] = '_blinds_opening_irrad_manual'
+                        elif WindowTreatmentCtrl.is_automatic(treatment["controls"]):
+                            #automatic control - Table B.24 in BS EN ISO 52016-1:2017.
+                            treatment["Control_closing_irrad"] = '_blinds_closing_irrad_auto'
+                            treatment["Control_opening_irrad"] = '_blinds_opening_irrad_auto'
+                            treatment["opening_delay_hrs"] = 2.
+                        else:
+                            raise ValueError("Unknown control type for window treatment: " + str(treatment["controls"]))
+
+                    else:
+                        raise ValueError("Unknown window treatment type: " + str(treatment["type"]))
 
 def create_window_opening_schedule(project_dict):
 
@@ -1608,9 +1845,9 @@ def create_window_opening_schedule(project_dict):
         "schedule": {
             "main": [{"repeat": 365, "value": "day"}],
             "day": [
-                    {"repeat": 7, "value": False},
-                    {"repeat": 15, "value": True},
-                    {"repeat": 2, "value": False}
+                    {"repeat": occupant_waking_hr, "value": False},
+                    {"repeat": occupant_sleeping_hr - occupant_waking_hr, "value": True},
+                    {"repeat": 24 - occupant_sleeping_hr, "value": False}
                     ]
             }
         }
@@ -1626,6 +1863,62 @@ def create_window_opening_schedule(project_dict):
                     else:
                         build_elements['Control_WindowOpenable'] = "_window_opening_openablealways"                                       
 
+def minimum_air_change_rate(project_dict, TFA,total_volume, bedroom_number):
+    """ Calculate effective air change rate accoring to according to Part F 1.24 a """
+    
+    # minimum ventilation rates method B
+    min_ventilation_rates_b = [19, 25, 31, 37, 43]
+    
+    #Calculate minimum whole dwelling ventilation rate l/s method A
+    min_ventilation_rate_a = TFA * 0.3
+
+    #Calculate minimum whole dwelling ventilation rate l/s method B
+    if bedroom_number <= 5:
+        min_ventilation_rate_b = min_ventilation_rates_b[bedroom_number -1]
+    elif bedroom_number > 6:
+        min_ventilation_rate_b = min_ventilation_rates_b[-1] + (bedroom_number - 5) * 6
+
+    # Calculate air change rate ACH
+    minimum_ach = ( max(min_ventilation_rate_a, min_ventilation_rate_b) / total_volume ) \
+                    * units.seconds_per_hour / units.litres_per_cubic_metre
+
+    return minimum_ach
+
+def create_vent_opening_schedule(project_dict):
+    """ Set min and max vent opening thresholds """
+    TFA = calc_TFA(project_dict)
+    bedroom_number = project_dict['NumberOfBedrooms']
+    total_volume = 0
+    for zones, zone_data in project_dict['Zone'].items():
+        total_volume += zone_data['volume']
+
+    vent_adjust_min_ach = minimum_air_change_rate(
+        project_dict,
+        TFA,
+        total_volume,
+        bedroom_number,
+        )
+    vent_adjust_max_ach = 2.0
+
+    project_dict['Control']["_vent_adjust_min_ach"] = {
+        "type": "SetpointTimeControl",
+        "start_day": 0,
+        "time_series_step": 1.0,
+        "schedule": {
+            "main": [{"repeat": simtime_end - simtime_start, "value": vent_adjust_min_ach}]
+            }
+        }
+    project_dict['InfiltrationVentilation']['Control_VentAdjustMin'] = "_vent_adjust_min_ach"
+
+    project_dict['Control']["_vent_adjust_max_ach"] = {
+        "type": "SetpointTimeControl",
+        "start_day": 0,
+        "time_series_step": 1.0,
+        "schedule": {
+            "main": [{"repeat": simtime_end - simtime_start, "value": vent_adjust_max_ach}]
+            }
+        }
+    project_dict['InfiltrationVentilation']['Control_VentAdjustMax'] = "_vent_adjust_max_ach"
 
 def create_MEV_pattern(proj_dict):
     #intermittent extract fans are assumed to turn on whenever cooking, bath or shower events occur
@@ -1674,7 +1967,7 @@ def create_MEV_pattern(proj_dict):
     #these names are the same as those already defined in create_appliance_gains
     #TODO - define them at top level of wrapper
     #kettles and microwaves are assumed not to activate the extract fan
-    for cook_enduse in ["Gas_Cooker","Gas_Oven", "Electric_Cooker", "Electric_Oven"]:
+    for cook_enduse in ["Oven","Hobs"]:
         if cook_enduse in proj_dict["ApplianceGains"].keys():
             for event in proj_dict["ApplianceGains"][cook_enduse]["Events"]:
                 mevname = cycle_mev.getmev()
@@ -1764,6 +2057,9 @@ def create_cooling(project_dict):
                 if 'temp_setback' in project_dict["SpaceCoolSystem"][spacecoolsystem].keys():
                     project_dict['Control']['Cooling_LivingRoom']['setpoint_max'] \
                         = project_dict["SpaceCoolSystem"][spacecoolsystem]['temp_setback']
+                if 'advanced_start' in project_dict["SpaceCoolSystem"][spacecoolsystem].keys():
+                    project_dict['Control']['Cooling_LivingRoom']['advanced_start'] \
+                        = project_dict["SpaceCoolSystem"][spacecoolsystem]['advanced_start']
 
             elif project_dict['Zone'][zone]["SpaceHeatControl"] == "restofdwelling" and "SpaceCoolSystem" in project_dict['Zone'][zone]:
                 project_dict['Control']['Cooling_RestOfDwelling'] = {
@@ -1781,6 +2077,9 @@ def create_cooling(project_dict):
                 if 'temp_setback' in project_dict["SpaceCoolSystem"][spacecoolsystem].keys():
                     project_dict['Control']['Cooling_RestOfDwelling']['setpoint_max'] \
                         = project_dict["SpaceCoolSystem"][spacecoolsystem]['temp_setback']
+                if 'advanced_start' in project_dict["SpaceCoolSystem"][spacecoolsystem].keys():
+                    project_dict['Control']['Cooling_RestOfDwelling']['advanced_start'] \
+                        = project_dict["SpaceCoolSystem"][spacecoolsystem]['advanced_start']
 
 def create_cold_water_feed_temps(project_dict):
     
@@ -1931,3 +2230,32 @@ def shading_factor(project_dict,base_height, height, width, orientation, shading
         dir_shade.append(direct)
     
     return dir_shade
+
+def top_up_lighting (project_dict, l_req):
+    
+    capacity_tot = 0
+    
+    for zone in project_dict["Zone"]:
+        if "bulbs"  not in project_dict["Zone"][zone]["Lighting"].keys():
+            sys.exit("missing light bulbs in zone "+ zone)
+            
+        for bulb in project_dict["Zone"][zone]["Lighting"]["bulbs"].keys():
+            capacity = \
+            (project_dict["Zone"][zone]["Lighting"]["bulbs"][bulb]["count"] * \
+            project_dict["Zone"][zone]["Lighting"]["bulbs"][bulb]["power"] * \
+            project_dict["Zone"][zone]["Lighting"]["bulbs"][bulb]["efficacy"])
+            capacity_tot += capacity
+            
+    TFA = calc_TFA(project_dict)
+    capacity_ref = 330 * TFA 
+    
+    l_prov = l_req * (capacity_tot / capacity_ref)
+    
+    l_topup = 0
+    if l_prov < (l_req / 3):
+        l_topup = (l_req / 3) - l_prov
+    else:
+        l_topup = 0
+        
+    return l_topup
+

@@ -16,7 +16,6 @@ from math import cos, sin, pi, radians, exp, log, floor
 from enum import Enum, auto
 
 # Local imports
-import core.external_conditions as external_conditions
 from core.units import average_monthly_to_annual
 import core.units as units
 
@@ -231,22 +230,20 @@ class HeatTransferThrough:
         """ Return the fabric heat capacity for the building element """
         return self._area * (self._k_m / units.J_per_kJ)
 
+    def h_pli(self, idx):
+        return self._h_pli[idx]
+
 
 class HeatTransferThrough2Nodes(HeatTransferThrough):
-    def __init__(self,r_c, r_c_t):
+    def __init__(self, r_c):
         super().__init__(r_c,0)
         # Calculate node conductances (h_pli) and node heat capacities (k_pli)
         # according to BS EN ISO 52016-1:2017, section 6.5.7.4
-        # r_c_t is delta_r for window treatment (curtains, blinds, etc.) as per
-        # BS EN 13125:2001
-        self.init_h_pli(r_c, r_c_t)
+        self.init_h_pli(r_c)
         self.init_k_pli()
 
-    def init_h_pli(self,r_c,r_c_t):    
-        if r_c_t > 0.0:
-            self.h_pli = [1.0 / r_c, 1.0 / (r_c + r_c_t)]
-        else:
-            self.h_pli = [1.0 / r_c, 0.]
+    def init_h_pli(self,r_c):
+        self._h_pli = [1.0 / r_c]
 
     def init_k_pli(self):
         self.k_pli = [0.0, 0.0]
@@ -261,7 +258,7 @@ class HeatTransferThrough5Nodes(HeatTransferThrough):
     def init_h_pli(self,r_c):
         h_outer = 6.0 / r_c
         h_inner = 3.0 / r_c
-        self.h_pli = [h_outer, h_inner, h_inner, h_outer]
+        self._h_pli = [h_outer, h_inner, h_inner, h_outer]
 
     def init_k_pli(self,mass_distribution_class,k_m):
         if mass_distribution_class == 'I':
@@ -301,7 +298,7 @@ class HeatTransferThrough3Plus2Nodes(HeatTransferThrough):
         h_3 = 2.0 / r_f
         h_2 = 1.0 / (r_f / 4 + r_gr / 2)
         h_1 = 2.0 / r_gr
-        self.h_pli = [h_1, h_2, h_3, h_4]
+        self._h_pli = [h_1, h_2, h_3, h_4]
 
     def init_k_pli(self,mass_distribution_class,k_gr,k_m):
         if mass_distribution_class == 'I':
@@ -788,11 +785,6 @@ class SolarRadiationInteraction:
         return 0
 
     @classmethod
-    def surf_irrad(self):
-        """ Return default of zero for surface irradiance """
-        return 0
-
-    @classmethod
     def shading_factors_direct_diffuse(self):
         """ Return default of one for shading factor (no shading) """
         return 1.0, 1.0
@@ -812,7 +804,6 @@ class SolarRadiationInteractionAbsorbed(SolarRadiationInteraction):
 
 class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
     def __init__(self, 
-                treatment, 
                 simtime, 
                 pitch,
                 orientation,
@@ -821,7 +812,6 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
                 projected_height,
                 width,
                 a_sol):
-        self.treatment = treatment
         self._simtime = simtime
         super().__init__(pitch,
                 orientation,
@@ -853,79 +843,18 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
     def solar_gains(self): # TODO: Can't be added to a super class as it handles to much
         """ Return calculated solar gains using pitch and orientation of element """
 
-        i_sol_dir, i_sol_dif, _ \
-            = self._external_conditions.calculated_direct_diffuse_total_irradiance(self._pitch, self._orientation)
         g_value = self.convert_g_value()
-
-        f_sh_dir, f_sh_dif = self.shading_factors_direct_diffuse()
-        solar_gains = g_value * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir) \
-                    * self.area * (1 - self._frame_area_fraction)
-        # Operation and control logic for window treatments (windows, blinds, etc.)
-        # as per Annex G and Tables B.23 and B.24 in BS EN ISO 52016-1:2017.
-        # 'Manual' modes for curtains/shutters also requires occupancy driver, however
-        # only time and solar based controls for now.
-        # 'trans_red' specific to selected treatment as per BS EN 13125:2001.
-        if self._treatment is not None:
-            current_hour = self._simtime.current_hour()
-            solar_angle = self._external_conditions.solar_angle_of_incidence(0,0)
-            hour_of_day = floor(current_hour % units.hours_per_day) # Current time in integer hours
-            for treatment in self._treatment:
-                waking_hour = treatment['waking_hour']
-                
-                if treatment['type'] == "curtains":
-                    if treatment['controls'] <= 1 and hour_of_day >= waking_hour and abs(solar_angle) < 90.\
-                        and treatment['state'] == 1: # Manual controls - open after sunrise, if occupied, but not during sleeping hours
-                        treatment['state'] = 0 # Open 
-                    elif treatment['controls'] >= 2 and abs(solar_angle) < 90. and treatment['state'] == 1: # Open at sunrise in auto modes
-                        treatment['state'] = 0 # Open                 
-                    elif treatment['state'] == 1: # Remain closed
-                        self.h_pli[0] = self.h_pli[1]
-                        solar_gains -= solar_gains * treatment['trans_red']
-                    elif abs(solar_angle) >= 90. and hour_of_day > waking_hour and treatment['state'] == 0: # Closed at sunset in all control scenarios
-                        self.h_pli[0] = self.h_pli[1]
-                        solar_gains -= solar_gains * treatment['trans_red']
-                        treatment['state'] = 1 # Closed
-                elif treatment['type'] == "blinds":
-                    if treatment['controls'] <= 1 and self.surf_irrad() > treatment["closing_irrad"]\
-                        and treatment['state'] == 0 and hour_of_day > waking_hour: # Closed above 300W/m2 in manual modes
-                        self.h_pli[0] = self.h_pli[1]
-                        solar_gains -= solar_gains * treatment['trans_red']
-                        treatment['state'] = 1 # Closed
-                        treatment['time'] = current_hour
-                    elif treatment['controls'] >= 2 and self.surf_irrad() > treatment["closing_irrad"]\
-                        and treatment['state'] == 0: # Closed above 200W/m2 in auto mode
-                        self.h_pli[0] = self.h_pli[1]
-                        solar_gains -= solar_gains * treatment['trans_red']
-                        treatment['state'] = 1 # Closed
-                        treatment['time'] = current_hour
-                    elif treatment['controls'] <= 1 and self.surf_irrad() < treatment["opening_irrad"]\
-                        and treatment['state'] == 1 and hour_of_day > waking_hour: # Open below 200W/m2 in manual modes
-                        treatment['state'] = 0 # Open
-                    elif treatment['controls'] >= 2 and self.surf_irrad() < treatment["opening_irrad"]\
-                        and treatment['state'] == 1 and current_hour - treatment['time'] >= treatment["opening_delay_hrs"]:
-                        # Open below 200W/m2 if closed for more than 2 hours in auto modes
-                        treatment['state'] = 0 # Open                      
-                    elif treatment['state'] == 1: # Remain closed
-                        self.h_pli[0] = self.h_pli[1]
-                        solar_gains -= solar_gains * treatment['trans_red']
-                else:
-                    sys.exit(
-                        "ERROR: Unknown window treatment type"
-                        )
+        surf_irrad = self._external_conditions.surface_irradiance(
+            self._base_height,
+            self._projected_height,
+            self._width,
+            self._pitch,
+            self._orientation,
+            self._shading,
+            )
+        solar_gains = g_value * surf_irrad  * self.area * (1 - self._frame_area_fraction)
 
         return solar_gains
-
-    def surf_irrad(self): # TODO: Can't be added to a super class as it handles to much
-        """ Return calculated surface irradiance for glare using pitch and orientation of element """
-
-        i_sol_dir, i_sol_dif, _ \
-            = self._external_conditions.calculated_direct_diffuse_total_irradiance(self._pitch, self._orientation)
-
-        f_sh_dir, f_sh_dif = self.shading_factors_direct_diffuse()
-                    
-        surf_irrad = i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir
-
-        return surf_irrad
 
     def shading_factors_direct_diffuse(self):
         """ return calculated shading factor """
@@ -944,7 +873,8 @@ class BuildingElement:
     objects of this class to be used directly.
 
     Subclasses should calculate/implement (at least) the following:
-    self.h_pli      -- list (len = number of nodes - 1) of thermal conductances,
+    self.h_pli(idx) -- function to return element at position idx from
+                       list (len = number of nodes - 1) of thermal conductances,
                        in W / (m2.K) . Element 0 will be conductance between nodes
                        0 and 1. Calculate according to BS EN ISO 52016-1:2017,
                        section 6.5.7
@@ -1290,6 +1220,67 @@ class BuildingElementGround(BuildingElement,HeatTransferInternalCommon,HeatTrans
         return fabric_heat_loss
 
 
+class WindowTreatmentType(Enum):
+    CURTAINS = auto()
+    BLINDS = auto()
+
+    @classmethod
+    def from_string(cls, strval):
+        lookup = {
+            'curtains': cls.CURTAINS,
+            'blinds': cls.BLINDS,
+            }
+        try:
+            treatment = lookup[strval]
+        except KeyError:
+            raise KeyError('Invalid window treatment type')
+        return treatment
+
+
+class WindowTreatmentCtrl(Enum):
+    MANUAL = auto()
+    MANUAL_MOTORISED = auto()
+    AUTO_MOTORISED = auto()
+    COMBINED_LIGHT_BLIND_HVAC = auto()
+
+    @classmethod
+    def from_string(cls, strval):
+        lookup = {
+            'manual': cls.MANUAL,
+            'manual_motorised': cls.MANUAL_MOTORISED,
+            'auto_motorised': cls.AUTO_MOTORISED,
+            'combined_light_blind_HVAC': cls.COMBINED_LIGHT_BLIND_HVAC,
+            }
+        try:
+            ctrl = lookup[strval]
+        except KeyError:
+            raise KeyError('Invalid window treatment control type: ' + str(strval))
+        return ctrl
+
+    @classmethod
+    def is_manual(cls, ctrl_type):
+        # If string has been provided, convert to WindowTreatmentCtrl before running check
+        if isinstance(ctrl_type, str):
+            ctrl_type = cls.from_string(ctrl_type)
+
+        if ctrl_type in (cls.MANUAL, cls.MANUAL_MOTORISED):
+            return True
+        elif ctrl_type in (cls.AUTO_MOTORISED, cls.COMBINED_LIGHT_BLIND_HVAC):
+            return False
+        else:
+            raise NotImplementedError('WindowTreatmentCtrl (' + str(ctrl_type) +
+                                      ') not defined as manual or not.')
+
+    @classmethod
+    def is_automatic(cls, ctrl_type):
+        try:
+            result = not cls.is_manual(ctrl_type)
+        except NotImplementedError:
+            raise NotImplementedError('WindowTreatmentCtrl (' + str(ctrl_type) +
+                                      ') not defined as automatic or not.')
+        return result
+
+
 class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,HeatTransferThrough2Nodes,HeatTransferOtherSideOutside,SolarRadiationInteractionTransmitted): # Common, 2 nodes, Outside, Transmitted
     """ A class to represent transparent building elements (windows etc.) """
 
@@ -1343,20 +1334,17 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
 
         # Initialise the base BuildingElement class
         super().__init__(ext_cond, self._area, pitch)
-        
-        self.r_c_t = 0
-        
+
         if treatment != None:
             for t in treatment:
-                t['state'] = 0
-                t['time'] = simtime.current_hour()
-                self.r_c_t += t['delta_r']
+                t['time_last_adjusted'] = simtime.current_hour()
+                t['type'] = WindowTreatmentType.from_string(t['type'])
+                t['controls'] = WindowTreatmentCtrl.from_string(t['controls'])
         self._treatment = treatment
-        
-        HeatTransferThrough2Nodes.__init__(self, r_c, self.r_c_t)
+
+        HeatTransferThrough2Nodes.__init__(self, r_c)
         HeatTransferOtherSideOutside.__init__(self, pitch=pitch)
         SolarRadiationInteractionTransmitted.__init__(self,
-                                                      treatment,
                                                       simtime,
                                                       pitch,
                                                       orientation,
@@ -1366,18 +1354,94 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
                                                       width,
                                                       a_sol=0)
 
+    def _adjust_treatment(self):
+
+        def open_treatment(t):
+            if t['is_open'] is False:
+                t['is_open'] = True
+                t['time_last_adjusted'] = time_current
+
+        def close_treatment(t):
+            if t['is_open'] is True:
+                t['is_open'] = False
+                t['time_last_adjusted'] = time_current
+
+        # Operation and control logic for window treatments (windows, blinds, etc.)
+        # as per Annex G and Tables B.23 and B.24 in BS EN ISO 52016-1:2017.
+        # 'Manual' modes for curtains/shutters also requires occupancy driver, however
+        # only time and solar based controls for now.
+        # 'trans_red' specific to selected treatment as per BS EN 13125:2001.
+        if self._treatment is not None:
+            surf_irrad = self._external_conditions.surface_irradiance(
+                self._base_height,
+                self._projected_height,
+                self._width,
+                self._pitch,
+                self._orientation,
+                self._shading,
+                )
+            time_current = self._simtime.current()
+            for treatment in self._treatment:
+                if treatment['Control_open'] is not None:
+                    ctrl_open = treatment['Control_open'].is_on()
+                else:
+                    ctrl_open = None
+                if treatment['Control_closing_irrad'] is not None:
+                    closing_irrad_threshold = treatment['Control_closing_irrad'].setpnt()
+                else:
+                    closing_irrad_threshold = None
+                if treatment['Control_opening_irrad'] is not None:
+                    opening_irrad_threshold = treatment['Control_opening_irrad'].setpnt()
+                else:
+                    opening_irrad_threshold = None
+
+                if ctrl_open is True:
+                    open_treatment(treatment)
+                elif ctrl_open is False:
+                    close_treatment(treatment)
+                elif ctrl_open is None:
+                    if closing_irrad_threshold is not None and surf_irrad > closing_irrad_threshold:
+                        close_treatment(treatment)
+                    elif opening_irrad_threshold is not None and surf_irrad < opening_irrad_threshold \
+                     and ( WindowTreatmentCtrl.is_manual(treatment['controls']) \
+                        or WindowTreatmentCtrl.is_automatic(treatment['controls']) \
+                        and time_current - treatment['time_last_adjusted'] >= treatment["opening_delay_hrs"] \
+                        ):
+                        open_treatment(treatment)
+                else:
+                    sys.exit('Invalid value for ctrl_open')
+
+    def solar_gains(self):
+        solar_gains = super().solar_gains()
+        if self._treatment is not None:
+            self._adjust_treatment()
+            for treatment in self._treatment:
+                if treatment['is_open'] == False:
+                    solar_gains -= solar_gains * treatment['trans_red']
+        return solar_gains
+
     def fabric_heat_loss(self):
         """ Return the fabric heat loss for the building element """
-        # Effective window U-value includes use of curtains/blinds,
-        # varies dynamically as per Annex G in BS EN ISO 52016-1:2017.
-        r_curtains_blinds = 0.0
-        if self._treatment!=None:
-            for treatment in self._treatment:
-                if treatment['state'] == 1: #blind/curtain closed
-                    r_curtains_blinds += treatment['delta_r']
+        # Effective window U-value includes assumed use of curtains/blinds, see
+        # SAP10.2 spec, paragraph 3.2
+        # TODO Confirm this is still the desired approach for SAP 11
+        r_curtains_blinds = 0.04
         # Add standard surface resistances to resistance of construction when calculating U-value
         U_value = 1.0 / ((self._r_c + self.r_se() + self.r_si()) + r_curtains_blinds)
         return self._area * U_value
+
+    def h_pli(self, idx):
+        # Account for resistance of window treatment in heat transfer coefficient
+        # TODO Check that idx refers to inside surface?
+        r_c = 1.0 / self._h_pli[idx]
+        if self._treatment is not None:
+            for t in self._treatment:
+                self._adjust_treatment()
+                if t['is_open'] == False:
+                    # delta_r for window treatment (curtains, blinds, etc.) as per
+                    # BS EN 13125:2001
+                    r_c += t['delta_r']
+        return 1.0 / r_c
 
     def projected_height(self):
         return self._projected_height

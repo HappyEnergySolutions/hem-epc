@@ -276,7 +276,7 @@
 		"cross_vent_factor": true,
 		"shield_class": "Normal",
 		"terrain_class": "OpenField",
-        "ventilation_zone_base_height": 2.5,
+		"ventilation_zone_base_height": 2.5,
 		"altitude": 30,
 		"noise_nuisance" : true,
 		"Vents": {
@@ -350,7 +350,19 @@
 			"area": 8.0,
 			"volume": 250.0,
 			"Lighting": {
-				"efficacy": 56.0
+				"efficacy": 56.0,
+				"bulbs":{
+					"incandescent":{
+						"count": 5,
+						"power": 8,
+						"efficacy": 18
+						},
+					 "led":{
+						"count": 10,
+						"power": 3,
+						"efficacy": 150
+						}
+					}
 			},
 			"BuildingElement": {
 				"wall 0": {
@@ -508,7 +520,19 @@
 			"area": 400.0,
 			"volume": 250.0,
 			"Lighting": {
-				"efficacy": 56.0
+				"efficacy": 56.0,
+				"bulbs":{
+					"incandescent":{
+						"count": 5,
+						"power": 8,
+						"efficacy": 18
+						},
+					 "led":{
+						"count": 10,
+						"power": 3,
+						"efficacy": 150
+						}
+					}
 			},
 			"BuildingElement": {
 				"wall 0": {

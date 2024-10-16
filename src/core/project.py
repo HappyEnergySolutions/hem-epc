@@ -7,7 +7,8 @@ initialises the relevant objects in the core model.
 
 # Standard library imports
 import sys
-from math import ceil
+from math import ceil, floor
+from collections import OrderedDict
 
 # Local imports
 import core.units as units
@@ -17,7 +18,7 @@ from core.schedule import expand_schedule, expand_events
 from core.ductwork import Ductwork, DuctType
 from core.controls.time_control import \
     OnOffTimeControl, SetpointTimeControl, ChargeControl, \
-    OnOffCostMinimisingTimeControl, CombinationTimeControl
+    OnOffCostMinimisingTimeControl, CombinationTimeControl, SmartApplianceControl
 from core.cooling_systems.air_conditioning import AirConditioning
 from core.energy_supply.energy_supply import EnergySupply
 from core.energy_supply.elec_battery import ElectricBattery
@@ -73,7 +74,8 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
     """ Parse dictionary of control data and return appropriate control object """
     ctrl_type = data['type']
     if ctrl_type == 'OnOffTimeControl':
-        sched = expand_schedule(bool, data['schedule'], "main", False)
+        nullable = data['allow_null'] if 'allow_null' in data.keys() else False
+        sched = expand_schedule(bool, data['schedule'], "main", nullable)
         ctrl = OnOffTimeControl(
             schedule=sched,
             simulation_time=simtime,
@@ -167,6 +169,8 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
             data['time_series_step'],
             data['time_on_daily'],
         )
+    elif ctrl_type == 'smartappliance':
+        return None
     elif ctrl_type == 'CombinationTimeControl':        
         def collect_controls(control_dict, current_key, visited=None):
             """
@@ -666,6 +670,23 @@ class Project:
                     self.__external_conditions,
                     )
             elif building_element_type == 'BuildingElementTransparent':
+                if 'treatment' in data.keys():
+                    treatment = data['treatment']
+                    for t in treatment:
+                        t['Control_open'] \
+                            = self.__controls[t['Control_open']] \
+                              if 'Control_open' in t \
+                              else None
+                        t['Control_closing_irrad'] \
+                            = self.__controls[t['Control_closing_irrad']] \
+                              if 'Control_closing_irrad' in t \
+                              else None
+                        t['Control_opening_irrad'] \
+                            = self.__controls[t['Control_opening_irrad']] \
+                              if 'Control_opening_irrad' in t \
+                              else None
+                else:
+                    treatment = None
                 building_element = BuildingElementTransparent(
                     data['pitch'],
                     data['r_c'],
@@ -676,7 +697,7 @@ class Project:
                     data['height'],
                     data['width'],
                     data['shading'],
-                    data['treatment'] if 'treatment' in data.keys() else None,
+                    treatment,
                     self.__external_conditions,
                     self.__simtime
                     )
@@ -936,7 +957,7 @@ class Project:
         self.__zones = {}
         self.__energy_supply_conn_unmet_demand_zone = {}
         
-        for name, data in proj_dict['Zone'].items():    
+        for name, data in proj_dict['Zone'].items():
             self.__zones[name] = dict_to_zone(name, data)
             self.__energy_supply_conn_unmet_demand_zone[name] \
                 = self.__energy_supplies['_unmet_demand'].connection(name)
@@ -951,7 +972,7 @@ class Project:
                 total_energy_supply.append(energy_data / self.__total_floor_area)
             return total_energy_supply
         
-        self.__internal_gains = {}
+        self.__internal_gains = OrderedDict()
         if 'InternalGains' in proj_dict:
             for name, data in proj_dict['InternalGains'].items():
                 self.__internal_gains[name] = InternalGains(
@@ -961,18 +982,46 @@ class Project:
                                                 data['time_series_step']
                                                 )
         
+        #setup smart control for loadshifting
+        if "Control" in proj_dict.keys() and "loadshifting" in proj_dict["Control"].keys():
+            try:
+                self.__controls["SmartApplianceControl"] = SmartApplianceControl(\
+                    proj_dict["Control"]["loadshifting"]["power_timeseries"],
+                    proj_dict["Control"]["loadshifting"]["weight_timeseries"],
+                    proj_dict["Control"]["loadshifting"]["time_series_step"],
+                    self.__simtime,
+                    proj_dict["Control"]["loadshifting"]["non_appliance_demand_24hr"],
+                    proj_dict["Control"]["loadshifting"]["battery24hr"],
+                    self.__energy_supplies,
+                    proj_dict['ApplianceGains'])
+            except:
+                sys.exit("invalid appliance load shifting inputs")
         # Add internal gains from applicances to the internal gains dictionary and
         # create an energy supply connection for appliances
-        for name, data in proj_dict['ApplianceGains'].items():
+            #work out order in which to process loadshifting appliances
+        def check_priority(appliancegains_dict):
+            defined_priority = [app for app, x in appliancegains_dict.items() if "priority" in x.keys()]
+            lowest_priority = max([appliancegains_dict[p]["priority"] for p in defined_priority] + [0])
+            for appliance in appliancegains_dict.keys():
+                if appliance in defined_priority:
+                    continue
+                else:
+                    lowest_priority += 1
+                    appliancegains_dict[appliance]["priority"] = lowest_priority
+            return appliancegains_dict
+            
+        for name, data in sorted(check_priority(proj_dict['ApplianceGains']).items(), key=lambda d: d[1]["priority"], reverse=True):
             energy_supply = self.__energy_supplies[data['EnergySupply']]
             # TODO Need to handle error if EnergySupply name is invalid.
             energy_supply_conn = energy_supply.connection(name)
+            
             if "Events" in data.keys() and "Standby" in data.keys():
                 self.__internal_gains[name] = EventApplianceGains(
                                                  energy_supply_conn,
                                                  self.__simtime,
                                                  data,
-                                                 self.__total_floor_area
+                                                 self.__total_floor_area,
+                                                 self.__controls["SmartApplianceControl"] 
                                                  )
             else:
                 # Convert energy supplied to appliances from W to W / m2
@@ -1113,7 +1162,7 @@ class Project:
                     energy_supply,
                     energy_supply_conn,
                     self.__simtime,
-                    self.__external_conditions,                                       
+                    self.__external_conditions,
                     )
                 self.__timestep_end_calcs.append(heat_source)
             else:
@@ -1448,20 +1497,11 @@ class Project:
                 energy_supply_conn = energy_supply.connection(name)
 
                 space_heater = ElecStorageHeater(
-                    data['rated_power'],
+                    data['pwr_in'],
                     data['rated_power_instant'],
+                    data['storage_capacity'],
                     data['air_flow_type'],
-                    data['temp_dis_safe'],
-                    data['thermal_mass'],
                     data['frac_convective'],
-                    data['U_ins'],
-                    data['mass_core'],
-                    data['c_pcore'],
-                    data['temp_core_target'],
-                    data['A_core'],
-                    data['c_wall'],
-                    data['n_wall'],
-                    data['thermal_mass_wall'],
                     data['fan_pwr'],
                     data['n_units'],
                     self.__zones[data['Zone']],
@@ -1469,10 +1509,10 @@ class Project:
                     self.__simtime,
                     ctrl,
                     charge_control,
-                    data['labs_tests_400_no_fan'],
-                    data['labs_tests_400_fan'],
-                    data.get('heat_retention_ratio'),
+                    data['ESH_min_output'],
+                    data['ESH_max_output'],
                     self.__external_conditions,
+                    self.__detailed_output_heating_cooling,
                 )
             elif space_heater_type == 'WetDistribution':
                 energy_supply_conn_name = data['HeatSource']['name'] + '_space_heating: ' + name
@@ -2673,6 +2713,7 @@ class Project:
         heat_source_wet_results_dict = {}
         heat_source_wet_results_annual_dict = {}
         emitters_output_dict = {}
+        esh_output_dict = {}
         vent_output_list = []
         hot_water_source_results_dict = {}
 
@@ -2852,10 +2893,14 @@ class Project:
 
             for _, supply in self.__energy_supplies.items():
                 supply.calc_energy_import_export_betafactor()
-                supply.calc_energy_import_from_grid_to_battery()  
+                supply.calc_energy_import_from_grid_to_battery()
 
             for diverter in self.__diverters:
                 diverter.timestep_end()
+            
+            if "SmartApplianceControl" in self.__controls.keys():
+                self.__controls["SmartApplianceControl"].update_demand_buffer(t_idx)
+        
                 
             if self.__display_progress:
                 progress_bar(t_idx, self.__simtime.total_steps())
@@ -2901,6 +2946,11 @@ class Project:
             for heat_system_name, heat_system in self.__space_heat_systems.items():
                 if hasattr(heat_system, 'output_emitter_results') and callable(heat_system.output_emitter_results):
                     emitters_output_dict[heat_system_name] = heat_system.output_emitter_results()
+
+            # ESH detailed output results are stored with respect to heat_system_name
+            for heat_system_name, heat_system in self.__space_heat_systems.items():
+                if hasattr(heat_system, 'output_esh_results') and callable(heat_system.output_esh_results):
+                    esh_output_dict[heat_system_name] = heat_system.output_esh_results()
 
             # Detailed ventilation results collected from ventilation class function      
             if hasattr(self.__ventilation, 'output_vent_results') and callable(self.__ventilation.output_vent_results):
@@ -2959,7 +3009,7 @@ class Project:
             heat_cop_dict, cool_cop_dict, dhw_cop_dict, \
             ductwork_gains_dict, heat_balance_all_dict, \
             heat_source_wet_results_dict, heat_source_wet_results_annual_dict, \
-            emitters_output_dict, vent_output_list, hot_water_source_results_dict
+            emitters_output_dict, esh_output_dict, vent_output_list, hot_water_source_results_dict
 
     def __heat_cool_cop(
             self,
@@ -2994,3 +3044,4 @@ class Project:
                 cop_dict[hc_name] = 'DIV/0'
 
         return cop_dict
+

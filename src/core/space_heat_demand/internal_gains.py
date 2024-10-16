@@ -70,7 +70,7 @@ class ApplianceGains:
 class EventApplianceGains:
     """ An object to represent internal gains and energy consumption from appliances"""
 
-    def __init__(self, energy_supply_conn, simulation_time, appliance_data, TFA):
+    def __init__(self, energy_supply_conn, simulation_time, appliance_data, TFA, smartcontrol=None):
         """ Construct a InternalGains object
 
         Arguments:
@@ -85,64 +85,86 @@ class EventApplianceGains:
                                     Events            -- list of appliance usage events, which are dictionaries,
                                                          containing demand_W, start and duration, 
                                                          with start and duration in hours
-                                    loadshifting      -- (optional) dictionary definining loadshifting parameters
-                                                         max_shift_hrs
-                                                         demand_limit_weighted
-                                                         weight_timeseries
-                                                         demand_timeseries
+                                    loadshifting      -- (optional) dictionary defining loadshifting parameters
+                                                         max_shift_hrs         - the maximum time, in hours, that an event 
+                                                                                 may be shifted away from when it was originally
+                                                                                 intended to occur. This may be up to 24 hours. 
+                                                         weight_timeseries     - this may be, for example, the hourly cost per 
+                                                                                 kWh of a 7hr tariff, but could be any time series. 
+                                                                                 The sum of the other demand and the demand of the 
+                                                                                 appliance in question at any given time is multiplied 
+                                                                                 by the value of this timeseries to obtain a figure 
+                                                                                 that is used to determine whether to shift an event,
+                                                                                 and when would be the most appropriate time to shift 
+                                                                                 the event to.
+                                                         demand_limit_weighted - value above which the sum demand multiplied by the 
+                                                                                 weight should not exceed. If a 7hr tariff were used for 
+                                                                                 the weight timeseries, then this would be a cost. If this value
+                                                                                 is 0, then all events will be shifted to the optimal time
+                                                                                 within the window, otherwise they will be shifted to the earliest
+                                                                                 time at which the weighted demand goes below the limit.
+                                                                                 (if there is no time in the window when the weighted demand is below
+                                                                                 the limit, then the optimum is chosen.)
         TFA                      -- total floor area of dwelling
+        smartcontrol             -- reference to SmartApplianceControl object (required for loadshifting, otherwise not needed)
         """
-
         self.__energy_supply_conn = energy_supply_conn
+        self.__energy_supply_name = appliance_data['EnergySupply']
         self.__gains_fraction = appliance_data["gains_fraction"]
+        
         self.__simulation_time  = simulation_time
         self.__start_day = appliance_data["start_day"]
-        self.__time_series_step = appliance_data["time_series_step"]
+
+        self.__timeseries_step = appliance_data["time_series_step"]
+        self.__series_length = ceil(self.__simulation_time.total_steps() * self.__simulation_time.timestep()
+                                     / self.__timeseries_step)
+        
         self.__total_floor_area = TFA
         self.__standby_power = appliance_data["Standby"]
         self.__usage_events = appliance_data["Events"]
+        
+        
         if "loadshifting" in appliance_data:
-            self.__max_shift = appliance_data["loadshifting"]["max_shift_hrs"] / self.__time_series_step
+            self.__max_shift = appliance_data["loadshifting"]["max_shift_hrs"] / self.__simulation_time.timestep()
             self.__demand_limit = appliance_data["loadshifting"]["demand_limit_weighted"]
             self.__weight_timeseries = appliance_data["loadshifting"]["weight_timeseries"]
-            self.__otherdemand_timeseries = appliance_data["loadshifting"]["demand_timeseries"]
+            self.__smartcontrol = smartcontrol
         else:
-            self.__max_shift = 0
+            self.__max_shift = -1
             self.__demand_limit = None
-            self.__weight_timeseries = None
-            self.__otherdemand_timeseries = None
         
-        self.__total_power_supply = self.__total_power_supply()
-
-            
-        
-    def __total_power_supply(self):
         #initialize list with standby power on all timesteps
-        total_power_supply = [self.__standby_power for x in range(\
-                                ceil(self.__simulation_time.total_steps()
-                                     * self.__simulation_time.timestep()
-                                     / self.__time_series_step))]
-        
-        #focus on 2 factors - per appliance shiftability
-        #and overall shifting
-        
-        
-        for eventdict in self.__usage_events:
-            s, a = self.shift_event(eventdict, self.__otherdemand_timeseries, self.__weight_timeseries)
-            for i, x in enumerate(a):
-                total_power_supply[floor(s + i) % len(total_power_supply)] += x
-        return total_power_supply
+        self.__total_power_supply = [self.__standby_power for x in range(
+            self.__simulation_time.total_steps()
+            )
+        ]
+
+    def __process_events(self):
+        #adds demand from events up to and including the current timestep 
+        #to the total annual demand. If there is loadshifting the demand of the event
+        #may occur in the future rather than at the time specified
+        for event_idx in range(len(self.__usage_events)):
+            if floor(self.__usage_events[0]["start"]) <= self.__simulation_time.current_hour():
+                eventdict = self.__usage_events.pop(0)
+            else:
+                #no events to process yet
+                break
+            start_idx, power_timesteps = self.__process_event(eventdict)
+            for i, power in enumerate(power_timesteps):
+                #any demand that is expected to run off past the end of the simulation is put at the last step
+                t_idx = min((start_idx + i), self.__simulation_time.total_steps() - 1)
+                self.__total_power_supply[t_idx] += power
+                if self.__max_shift >= 0:
+                    self.__smartcontrol.add_appliance_demand(t_idx, power / units.W_per_kW * self.__simulation_time.timestep(), self.__energy_supply_name)
+
+    def __process_event(self, eventdict):
+        start_idx, power_list_over_timesteps = self.__event_to_schedule(eventdict)
+        if self.__max_shift >= 0:
+            start_shift = self.__shift_iterative(start_idx, power_list_over_timesteps, eventdict)
+            return start_idx + start_shift, power_list_over_timesteps
+        return start_idx, power_list_over_timesteps
     
-    def shift_event(self, eventdict, demand_timeseries, weight_timeseries):
-        #demand limit could also use ie a linear function instead of a hard limit...
-        s, a = self.event_to_schedule(eventdict)
-        if self.__max_shift > 0:
-            start_shift = self.shift_recursive(s, a, demand_timeseries, weight_timeseries, self.__demand_limit ,self.__max_shift,[], 0)
-        else:
-            start_shift = 0
-        return s + start_shift, a
-    
-    def shift_recursive(self, s, a, demand_timeseries, weight_timeseries, demandlimit, max_shift, pos_list, start_shift):
+    def __shift_iterative(self, start_idx, power_list_over_timesteps, eventdict):
         """ 
         shifts an event forward in time one timestep at a time,
         until either the total weighted demand on that timestep is below demandlimit
@@ -150,49 +172,61 @@ class EventApplianceGains:
         away from its original position. In the latter case, move the event to the
         most favourable time within the allowed window
         """
-        pos_list.append(0)
-        for i, x in enumerate(a):
-            idx = (floor(s + i) +start_shift) % len(demand_timeseries)
-            otherdemand = demand_timeseries[idx] * weight_timeseries[idx]
-            newdemand = x * weight_timeseries[idx]
-            pos_list[-1] += newdemand + otherdemand
-            if newdemand + otherdemand > demandlimit:
-                #check if start shift is too high? and if its past limit look up results of
-                #each prev shift and choose the best one
-                start_shift += 1
-                if start_shift <= max_shift:
-                    start_shift = self.shift_recursive(s, a, demand_timeseries, weight_timeseries, demandlimit, max_shift, pos_list, start_shift)
-                else:
-                    #choose the timestep within the allowed window with the lowest demand.
-                    #also add the entire length of the series - this will be removed again by the modulo operator,
-                    #but prevents an infinite loop from occuring
-                    start_shift = pos_list.index(min(pos_list)) + len(demand_timeseries)
+        #pos list will store the total weighted demand (including from the rest of the dwelling)
+        #for the usage event happening at the intended time, or 1 timestep into the future, or 2, up to
+        #the max shift time.
+        #the lowest value in this list will represent the time at which the usage event would result in the
+        #lowest demand.
+        pos_list = [0 for x in range(ceil(self.__max_shift))]
+        for start_shift in range(len(pos_list)):
+            for i, power in enumerate(power_list_over_timesteps):
+                t_idx = min(start_idx + i + start_shift, self.__simulation_time.total_steps() - 1)
+                series_idx = floor(t_idx * self.__simulation_time.timestep() / self.__timeseries_step)
+                
+                if self.__total_power_supply[t_idx] >= eventdict["demand_W"]:
+                    #the appliance is already turned on for the entire timestep
+                    #cannot put an event here
+                    #put arbitrarily high demand at this position so it is not picked
+                    pos_list[start_shift] += 10000 * self.__weight_timeseries[series_idx]
+                    break
+                otherdemand = self.__smartcontrol.get_demand(t_idx,self.__energy_supply_name)
+                newdemand = power / units.W_per_kW * self.__simulation_time.timestep()#
+                pos_list[start_shift] += (newdemand + otherdemand) * self.__weight_timeseries[series_idx]
+            if self.__demand_limit > 0 and pos_list[start_shift] < self.__demand_limit:
+                #demand is below the limit, good enough, no need to look further into the future
+                return start_shift
+        
+        start_shift = pos_list.index(min(pos_list))
         return start_shift
     
-    def event_to_schedule(self, eventdict):
+    def __event_to_schedule(self, eventdict):
         demand_W_event = eventdict["demand_W"]
         start = eventdict["start"]
         duration = eventdict["duration"]
-        startoffset = start % self.__time_series_step
+        
+        startoffset = start % self.__simulation_time.timestep()
+        start_idx = floor(start / self.__simulation_time.timestep())
         
         #if the event overruns the end of the timestep it starts in,
         #power needs to be allocated to two (or more) timesteps
         #according to the length of time within each timestep the appliance is being used for
         integralx = 0.0
-        res = [0 for x in range(ceil(duration / self.__time_series_step))]
+        power_timesteps = [0 for x in range(ceil(duration / self.__simulation_time.timestep()))]
         while integralx < duration:
-            segment = min(self.__time_series_step - startoffset, duration - integralx)
-            idx = floor((integralx) / self.__time_series_step)
+            segment = min(self.__simulation_time.timestep() - startoffset, duration - integralx)
+            idx = floor((integralx) / self.__simulation_time.timestep())
             #subtract standby power from the added event power
             #as it is already accounted for when the list is initialised
-            res[idx] += (demand_W_event - self.__standby_power) * segment
+            power_timesteps[idx] += (demand_W_event - self.__standby_power) * segment
             integralx += segment
-        return start, res
+        return start_idx, power_timesteps
 
     def total_internal_gain(self, zone_area):
         """ Return the total internal gain for the current timestep, in W """
-        # Forward elctricity demand (in kWh) to relevant EnergySupply object
-        total_power_supplied = self.__total_power_supply[self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)] 
+        #first process any usage events expected to occur within this timestep
+        self.__process_events()
+        # Forward electricity demand (in kWh) to relevant EnergySupply object
+        total_power_supplied = self.__total_power_supply[self.__simulation_time.index()] 
         total_power_supplied_zone = total_power_supplied * zone_area / self.__total_floor_area 
         total_energy_supplied_kWh = total_power_supplied_zone / units.W_per_kW * self.__simulation_time.timestep() # convert to kWh
 
