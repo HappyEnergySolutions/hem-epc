@@ -256,8 +256,6 @@ class Emitters:
         # Ensure only one fancoil is defined and it is the sole emitter type
         if self.__flag_fancoil and number_of_elements > 1:
             sys.exit("Only one fancoil specification can be defined, and it must be the sole emitter type for the zone.")
-        
-        self.__flag_deltaT_fancoils_warning=True
 
     # Function to check and add temperature_diff = 0.0 if missing
     def add_temperature_diff_zero(self, emitter):
