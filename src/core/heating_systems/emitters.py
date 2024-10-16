@@ -18,6 +18,7 @@ from enum import Enum,auto
 from scipy.integrate import solve_ivp
 from scipy.optimize import fsolve, root
 from scipy.interpolate import make_interp_spline
+from scipy.interpolate import interp1d
 from numpy import interp, ndarray
 import numpy as np
 
@@ -226,6 +227,7 @@ class Emitters:
                     emitter['n_units'] = 1
                 
                 # Attribute to hold fan coil manufacturer data.
+                emitter = self.add_temperature_diff_zero(emitter)
                 emitter['temperature_data'], \
                 emitter['fan_power_data'] = self.format_fancoil_manufacturer_data(emitter['fancoil_test_data'])
                 
@@ -254,6 +256,29 @@ class Emitters:
         # Ensure only one fancoil is defined and it is the sole emitter type
         if self.__flag_fancoil and number_of_elements > 1:
             sys.exit("Only one fancoil specification can be defined, and it must be the sole emitter type for the zone.")
+
+    def add_temperature_diff_zero(self, emitter):
+        """ 
+        This function appends the product data with a row for delta_T = 0.0, if missing.
+        At a delta_T = 0, the heat output is assumed to be equal to the fan power only
+        """
+        # Extract the fan speed data and fan power for the emitter
+        fan_speed_data = emitter["fancoil_test_data"]["fan_speed_data"]
+        fan_power_W = emitter["fancoil_test_data"]["fan_power_W"]
+        
+        # Check if temperature_diff 0.0 exists in the fan_speed_data
+        if not any(item['temperature_diff'] == 0.0 for item in fan_speed_data):
+            # If missing, create the new entry with power_output as fan_power_W / 1000
+            power_output_zero = [fpw / units.W_per_kW for fpw in fan_power_W]
+            new_entry = {
+                "temperature_diff": 0.0,
+                "power_output": power_output_zero
+            }
+            # Add the new entry to fan_speed_data
+            fan_speed_data.append(new_entry)
+            
+        # Return the modified emitters data
+        return emitter
 
     def temp_setpnt(self):
         return self.__heat_source.temp_setpnt()
@@ -552,7 +577,7 @@ class Emitters:
         power_req_from_fan_coil (float): in kW.
         
         Returns:
-        Tuple containing the actual power output and fan power.
+        Tuple containing the actual power output, fan power and fraction of timestep running.
         
         """
         interpolated_outputs = []
@@ -560,13 +585,13 @@ class Emitters:
         # First column in temperature data, delta T.
         delta_T_values = list(temperature_data[:,0])
         delta_T_values = [float(i) for i in delta_T_values]
-        
-        # Last row in manufacturer data, fan power.
+        min_delta_T = min(delta_T_values)
+
         fan_power_values = [float(i) for i in fan_power_data[1:]]
         
-        # Rest of columns in manufacturer data.
+        # Parsing product data to get outputs and fan speeds.
         for col in range(1, temperature_data.shape[1]):
-            output_values_for_fan_speed = list(temperature_data[:,col])  # Output values column (fan speed), last row removed.
+            output_values_for_fan_speed = list(temperature_data[:, col])  # Output values column (fan speed), last row removed.
             output_values_for_fan_speed = [float(i) for i in output_values_for_fan_speed]
             delta_T_output_pairs = zip(delta_T_values, output_values_for_fan_speed)
             unique_delta_T_output_pairs = list(set(delta_T_output_pairs))  # Remove duplicate tuples.
@@ -574,14 +599,37 @@ class Emitters:
             sorted_delta_T_values = [i for (i, j) in sorted_delta_T_output_pairs]
             sorted_output_values_for_fan_speed = [j for (i, j) in sorted_delta_T_output_pairs]
             
-            # Interpolate/extrapolate value for the given delta T and fan speed output column.
-            interpolated_output_value = float(make_interp_spline(sorted_delta_T_values, sorted_output_values_for_fan_speed, k=1)(delta_T_fancoil))
-            interpolated_outputs.append(interpolated_output_value)
+            # Find the min and max values from the output
+            min_output_value = min(sorted_output_values_for_fan_speed)
+            max_output_value = max(sorted_output_values_for_fan_speed)
+
+            #TODO: Currently interpolation follows a linear equation. We think it can be improved with
+            #an equation of the form output = c + a * deltaT ^ b that gives a good fit (where c is the fan power)
+
+            # Interpolate value for the given delta T and fan speed output column
+            interpolator = interp1d(
+                sorted_delta_T_values, 
+                sorted_output_values_for_fan_speed, 
+                bounds_error=False,   # Do not raise an error for out-of-bounds values.
+                fill_value=(min_output_value, max_output_value),  # Below range returns min, above range returns max.
+                kind='linear'         # data is slightly non-linear, but non-linear fits can be unstable
+            )
             
-        fancoil_max_output = max(interpolated_outputs)
-        actual_output = min(power_req_from_fan_coil, fancoil_max_output)
+            # Get the interpolated (or bounded) value
+            interpolated_output_value = float(interpolator(delta_T_fancoil))
+            
+            interpolated_outputs.append(interpolated_output_value)
         
-        # Interpolate/extrapolate fan power value for the actual output 
+        fancoil_max_output = max(interpolated_outputs)
+        fancoil_min_output = min(interpolated_outputs)
+
+        actual_output = min(power_req_from_fan_coil, fancoil_max_output)
+        if fancoil_min_output == 0:
+            fraction_timestep_running = 1
+        else:
+            fraction_timestep_running = min(1, actual_output / fancoil_min_output)
+        
+        # Interpolate/extrapolate fan power value for the actual output
         if actual_output <= 0:
             fan_power_value = 0
             actual_output = 0
@@ -592,9 +640,25 @@ class Emitters:
             sorted_interpolated_outputs = [i for (i, j) in sorted_interpolated_output_pairs]
             sorted_fan_power_values = [j for (i, j) in sorted_interpolated_output_pairs]
             
-            fan_power_value = float(make_interp_spline(sorted_interpolated_outputs, sorted_fan_power_values, k=1)(actual_output))
-            
-        return actual_output, fan_power_value
+            # Find the min and max fan power values
+            min_fan_power_value = min(sorted_fan_power_values)
+            max_fan_power_value = max(sorted_fan_power_values)
+        
+            #TODO: Currently interpolation follows a linear equation. We think it can be improved with
+            #an equation of form to be determined that gives a better fit
+
+            # Interpolate fan power without extrapolation
+            interpolator = interp1d(
+                sorted_interpolated_outputs, 
+                sorted_fan_power_values, 
+                bounds_error=False,  # Allow out-of-bounds inputs without raising an error
+                fill_value=(min_fan_power_value, max_fan_power_value),  # Below range returns min, above range returns max
+                kind='linear'        # data is slightly non-linear, but non-linear fits can be unstable
+            )
+        
+            fan_power_value = float(interpolator(actual_output))
+
+        return actual_output, fan_power_value, fraction_timestep_running
 
     def __energy_required_from_heat_source(
             self,
@@ -835,33 +899,39 @@ class Emitters:
         
         emitters_data_for_buffer_tank = None
         
-        if self.__flag_fancoil:
-            delta_T_fancoil = temp_emitter_max - temp_rm_prev
-            temp_emitter = "n/a"
-            power_req_from_fan_coil = energy_demand / self.__fancoil['n_units'] / timestep
-            power_req_from_heat_source, fan_power_single_unit = self.fancoil_output(
-                delta_T_fancoil,
-                self.__fancoil['temperature_data'],
-                self.__fancoil['fan_power_data'],
-                power_req_from_fan_coil)
-            power_req_from_heat_source = power_req_from_heat_source * self.__fancoil['n_units']
-            fan_power = fan_power_single_unit * self.__fancoil['n_units']
-            energy_demand = power_req_from_heat_source * timestep
-            fan_energy_kWh = fan_power / units.W_per_kW * timestep
-            self.__energy_supply_fan_coil_conn.demand_energy(fan_energy_kWh)
-
         if energy_demand <= 0:
             # Emitters (radiators and ufh) cooling down or (also for fancoils) at steady-state with heating off
             time_heating_start = 0.0
             temp_emitter_heating_start = self.__temp_emitter_prev
             energy_req_from_heat_source = 0.0
             temp_emitter_max_is_final_temp = False
+
+            fan_energy_kWh = 0
+            if self.__flag_fancoil:
+                temp_emitter = "n/a"
         else:
             if self.__flag_fancoil:
+                delta_T_fancoil = temp_emitter_max - temp_rm_prev
+                temp_emitter = "n/a"
+                power_req_from_fan_coil = energy_demand / self.__fancoil['n_units'] / timestep
+                power_delivered_by_fancoil, fan_power_single_unit, fraction_timestep_running = self.fancoil_output(
+                    delta_T_fancoil,
+                    self.__fancoil['temperature_data'],
+                    self.__fancoil['fan_power_data'],
+                    power_req_from_fan_coil
+                    )
+                power_req_from_heat_source = (power_delivered_by_fancoil - fan_power_single_unit) * self.__fancoil['n_units']
+                fan_power = fan_power_single_unit * self.__fancoil['n_units']
+                energy_demand = (power_req_from_heat_source + fan_power) * timestep
+                fan_energy_kWh = fan_power / units.W_per_kW * timestep * fraction_timestep_running
+                if update_heat_source_state:
+                    self.__energy_supply_fan_coil_conn.demand_energy(fan_energy_kWh)
+                
                 # Emitters (fancoils) don't have a warming up or cooling down period:
                 time_heating_start = 0.0
                 temp_emitter_heating_start = self.__temp_emitter_prev
             else:
+                fan_energy_kWh = 0
                 # Emitters (radiators and ufh) warming up or cooling down to a target temperature:
                 # - First we calculate the time taken for the emitters to cool
                 #   before the heating system activates, and the temperature that
@@ -878,7 +948,7 @@ class Emitters:
             energy_req_from_heat_source, temp_emitter_max_is_final_temp, \
                 emitters_data_for_buffer_tank \
                 = self.__energy_required_from_heat_source(
-                    energy_demand * (1.0 - time_heating_start / timestep),
+                    (energy_demand - fan_energy_kWh) * (1.0 - time_heating_start / timestep),
                     time_heating_start,
                     timestep,
                     temp_rm_prev,
@@ -913,7 +983,7 @@ class Emitters:
                 )
             
         if self.__flag_fancoil:
-            energy_released_from_emitters = energy_provided_by_heat_source
+            energy_released_from_emitters = energy_provided_by_heat_source + fan_energy_kWh
         else:
             # Calculate emitter temperature achieved at end of timestep.
             # Do not allow emitter temp to rise above maximum
@@ -953,7 +1023,8 @@ class Emitters:
             dr_list = [self.__simtime.index(), energy_demand, temp_emitter_req,
                        time_heating_start, energy_provided_by_heat_source, temp_emitter,
                        temp_emitter_max, energy_released_from_emitters, temp_flow_target, 
-                       temp_return_target, temp_emitter_max_is_final_temp, energy_req_from_heat_source]
+                       temp_return_target, temp_emitter_max_is_final_temp, energy_req_from_heat_source,
+                       fan_energy_kWh]
         
             self.__emitters_detailed_results[self.__simtime.index()] = dr_list
 
