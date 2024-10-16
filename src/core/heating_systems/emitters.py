@@ -562,7 +562,7 @@ class Emitters:
         
         return temperature_data, fan_power_data
 
-    def fancoil_output(self, delta_T_fancoil, temperature_data, fan_power_data, power_req_from_fan_coil, update_heat_source_state = True):
+    def fancoil_output(self, delta_T_fancoil, temperature_data, fan_power_data, power_req_from_fan_coil):
         """
         Calculate the power output (kW) from fan coil manufacturer data.
         For a given delta T, interpolate values for each fan speed column, and
@@ -918,8 +918,8 @@ class Emitters:
                     delta_T_fancoil,
                     self.__fancoil['temperature_data'],
                     self.__fancoil['fan_power_data'],
-                    power_req_from_fan_coil,
-                    update_heat_source_state)
+                    power_req_from_fan_coil
+                    )
                 power_req_from_heat_source = (power_delivered_by_fancoil - fan_power_single_unit) * self.__fancoil['n_units']
                 fan_power = fan_power_single_unit * self.__fancoil['n_units']
                 energy_demand = (power_req_from_heat_source + fan_power) * timestep
