@@ -227,6 +227,7 @@ class Emitters:
                     emitter['n_units'] = 1
                 
                 # Attribute to hold fan coil manufacturer data.
+                emitter = self.add_temperature_diff_zero(emitter)
                 emitter['temperature_data'], \
                 emitter['fan_power_data'] = self.format_fancoil_manufacturer_data(emitter['fancoil_test_data'])
                 
@@ -257,6 +258,26 @@ class Emitters:
             sys.exit("Only one fancoil specification can be defined, and it must be the sole emitter type for the zone.")
         
         self.__flag_deltaT_fancoils_warning=True
+
+    # Function to check and add temperature_diff = 0.0 if missing
+    def add_temperature_diff_zero(self, emitter):
+        # Extract the fan speed data and fan power for the emitter
+        fan_speed_data = emitter["fancoil_test_data"]["fan_speed_data"]
+        fan_power_W = emitter["fancoil_test_data"]["fan_power_W"]
+        
+        # Check if temperature_diff 0.0 exists in the fan_speed_data
+        if not any(item['temperature_diff'] == 0.0 for item in fan_speed_data):
+            # If missing, create the new entry with power_output as fan_power_W / 1000
+            power_output_zero = [fpw / 1000 for fpw in fan_power_W]
+            new_entry = {
+                "temperature_diff": 0.0,
+                "power_output": power_output_zero
+            }
+            # Add the new entry to fan_speed_data
+            fan_speed_data.append(new_entry)
+            
+        # Return the modified emitters data
+        return emitter
 
     def temp_setpnt(self):
         return self.__heat_source.temp_setpnt()
@@ -565,13 +586,6 @@ class Emitters:
         delta_T_values = [float(i) for i in delta_T_values]
         min_delta_T = min(delta_T_values)
 
-        if delta_T_fancoil < min_delta_T and update_heat_source_state:
-            if self.__flag_deltaT_fancoils_warning:
-                sys.exit(f"\nError: the flow temperature from the heat generator is below the operating range of the fancoil")
-                #This is the current solution, but it would probably be better to extrapolate the test data to give
-                #the output at lower delta Ts, similar to how we estimate radiator output at temps below the test point.
-                #An equation of the form output = c + a * deltaT ^ b gives a good fit (where c is the fan power)
-                
         fan_power_values = [float(i) for i in fan_power_data[1:]]
         
         # Parsing product data to get outputs and fan speeds.
@@ -587,6 +601,9 @@ class Emitters:
             # Find the min and max values from the output
             min_output_value = min(sorted_output_values_for_fan_speed)
             max_output_value = max(sorted_output_values_for_fan_speed)
+
+            #TODO: Currently interpolation follows a linear equation. We think it can be improved with
+            #an equation of the form output = c + a * deltaT ^ b that gives a good fit (where c is the fan power)
 
             # Interpolate value for the given delta T and fan speed output column
             interpolator = interp1d(
@@ -626,6 +643,9 @@ class Emitters:
             min_fan_power_value = min(sorted_fan_power_values)
             max_fan_power_value = max(sorted_fan_power_values)
         
+            #TODO: Currently interpolation follows a linear equation. We think it can be improved with
+            #an equation of form to be determined that gives a better fit
+
             # Interpolate fan power without extrapolation
             interpolator = interp1d(
                 sorted_interpolated_outputs, 
