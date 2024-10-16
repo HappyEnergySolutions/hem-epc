@@ -185,8 +185,7 @@
             "mixer": [
                 {"start": 7, "duration": 6, "temperature": 41.0}
             ]
-        },
-        "Bath": {}
+        }
     },
     "HeatSourceWet": {
         "hp": {
