@@ -91,7 +91,6 @@ def expand_results_df(all_results_df, results_dict):
     Returns:
         all_results_df   - all_results_df with additional columns
     '''
-    #TODO test this line
     all_results_df = all_results_df.sort_index()
 
     for commit_id, archetypes in results_dict.items():
@@ -659,7 +658,7 @@ def create_all_results_df(
     for index, model_version in model_version_summary.iterrows():
         commit_id = model_version['commit_id']
         if model_version["date"] > pd.to_datetime(["2024-08-08"]):
-            warnings.warn("The impact assessment tool was developed for compatibility with input and result files up to HEM v0.31.")
+            warnings.warn("The impact assessment tool was developed for compatibility with input and result files up to HEM v0.32.")
         # collect results for all the archetypes
         results_for_current_commit = pd.DataFrame(columns= ["archetype"]).set_index("archetype")
         for archetype, archetype_dict in results_dict[model_version['commit_id']].items():
