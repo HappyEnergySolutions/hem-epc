@@ -169,7 +169,7 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
             data['time_series_step'],
             data['time_on_daily'],
         )
-    elif ctrl_type == 'smartappliance':
+    elif ctrl_type == 'SmartApplianceControl':
         return None
     elif ctrl_type == 'CombinationTimeControl':        
         def collect_controls(control_dict, current_key, visited=None):
@@ -983,17 +983,17 @@ class Project:
                                                 )
         
         #setup smart control for loadshifting
-        if "Control" in proj_dict.keys() and "loadshifting" in proj_dict["Control"].keys():
+        if "Control" in proj_dict.keys() and "SmartApplianceControl" in proj_dict["Control"].keys():
             try:
                 self.__controls["SmartApplianceControl"] = SmartApplianceControl(\
-                    proj_dict["Control"]["loadshifting"]["power_timeseries"],
-                    proj_dict["Control"]["loadshifting"]["weight_timeseries"],
-                    proj_dict["Control"]["loadshifting"]["time_series_step"],
+                    proj_dict["Control"]["SmartApplianceControl"]["power_timeseries"],
+                    proj_dict["Control"]["SmartApplianceControl"]["weight_timeseries"],
+                    proj_dict["Control"]["SmartApplianceControl"]["time_series_step"],
                     self.__simtime,
-                    proj_dict["Control"]["loadshifting"]["non_appliance_demand_24hr"],
-                    proj_dict["Control"]["loadshifting"]["battery24hr"],
+                    proj_dict["Control"]["SmartApplianceControl"]["non_appliance_demand_24hr"],
+                    proj_dict["Control"]["SmartApplianceControl"]["battery24hr"],
                     self.__energy_supplies,
-                    proj_dict['ApplianceGains'])
+                    proj_dict["Control"]["SmartApplianceControl"]['appliances'])
             except:
                 sys.exit("invalid appliance load shifting inputs")
         # Add internal gains from applicances to the internal gains dictionary and
@@ -1021,7 +1021,7 @@ class Project:
                                                  self.__simtime,
                                                  data,
                                                  self.__total_floor_area,
-                                                 self.__controls["SmartApplianceControl"] 
+                                                 self.__controls.get(data.get('control'))
                                                  )
             else:
                 # Convert energy supplied to appliances from W to W / m2

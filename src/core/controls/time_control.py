@@ -496,7 +496,7 @@ class SmartApplianceControl:
         battery_24hr              - dictionary of lists containing 24 hour buffers of 
                                      battery state of charge for each energy supply
         energysupplies            - dictionary of energysupply objects in the simulation
-        appliances                - dictionary of appliancegains data, used to obtain names of appliances
+        appliances                - list of names of all appliance objects in the simulation
         """
         
         self.__appliances = appliances
@@ -590,7 +590,7 @@ class SmartApplianceControl:
             #(users for whom demand is negative)
             #to make it more or less preferable to use it immediately or export/charge battery
             self.__non_appliance_demand_24hr[name][idx_24hr]\
-                = sum(user for (name,user) in supply.results_by_end_user_single_step(t_idx).items() if name not in self.__appliances.keys())
+                = sum(user for (name,user) in supply.results_by_end_user_single_step(t_idx).items() if name not in self.__appliances)
             
             if supply.has_battery():
                 #TODO - communicate with charge control

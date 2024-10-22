@@ -72,6 +72,7 @@
             ],
             "Standby": 0.7065107073567372,
             "gains_fraction": 0.3,
+            "control":"SmartApplianceControl",
             "loadshifting": {
                 "demand_limit_weighted": 0,
                 "max_shift_hrs": 12,
@@ -279,6 +280,7 @@
             ],
             "Standby": 0.7852328048336227,
             "gains_fraction": 0.3,
+            "control":"SmartApplianceControl",
             "loadshifting": {
                 "demand_limit_weighted": 0,
                 "max_shift_hrs": 12,
@@ -3039,7 +3041,19 @@
             "time_series_step": 1,
             "type": "OnOffTimeControl"
         },
-        "loadshifting": {
+        "SmartApplianceControl": {
+            "appliances": [
+                "Dishwasher",
+                "Clothes_washing",
+                "Clothes_drying",
+                "Fridge",
+                "Oven",
+                "Kettle",
+                "Microwave",
+                "Hobs",
+                "Otherdevices",
+                "Fridge-Freezer"
+            ],
             "battery24hr": {
                 "battery_state_of_charge": {
                     "_unmet_demand": [
@@ -4097,7 +4111,7 @@
                 ]
             },
             "time_series_step": 1,
-            "type": "smartappliance",
+            "type": "SmartApplianceControl",
             "weight_timeseries": {
                 "mains elec": [
                     1.0,
