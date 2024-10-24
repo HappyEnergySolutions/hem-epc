@@ -474,7 +474,6 @@ class SmartApplianceControl:
 
     def __init__(self,
                  power_timeseries,
-                 weight_timeseries,
                  timeseries_step,
                  simulation_time,
                  non_appliance_demand_24hr,
@@ -509,16 +508,13 @@ class SmartApplianceControl:
                     "battery_state_of_charge":battery_24hr["battery_state_of_charge"][name]
                 }
         for energysupply in self.__energy_supplies.keys():
-            if len(power_timeseries[energysupply]) != len(weight_timeseries[energysupply]):
-                sys.exit('ERROR: loadshifting weight and power timeseries not equal in length')
             if len(power_timeseries[energysupply]) * timeseries_step <\
                 simulation_time.total_steps() * simulation_time.timestep():
-                sys.exit('ERROR: loadshifting weight+power timeseries shorter than simulation length')
+                sys.exit('ERROR: loadshifting power timeseries shorter than simulation length')
             
         
         #timeseries objects
         self.__ts_power = power_timeseries
-        self.__ts_weight = weight_timeseries
         self.__ts_step = timeseries_step
         self.__simulation_time = simulation_time
         #timeseries may have time resolution different to that of the HEM calculation
@@ -597,9 +593,6 @@ class SmartApplianceControl:
                 charge = supply.get_battery_available_charge()
                 chargeeff = supply.get_battery_charge_efficiency()
                 self.__batteries[name]["battery_state_of_charge"][idx_24hr] = charge * chargeeff
-        
-    def get_weight(self,t_idx, energysupply):
-        return self.__ts_weight[energysupply][self.ts_step(t_idx)]
 
 
 class SupportedOperation(Enum):

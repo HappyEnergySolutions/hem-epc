@@ -987,7 +987,6 @@ class Project:
             try:
                 self.__controls["SmartApplianceControl"] = SmartApplianceControl(\
                     proj_dict["Control"]["SmartApplianceControl"]["power_timeseries"],
-                    proj_dict["Control"]["SmartApplianceControl"]["weight_timeseries"],
                     proj_dict["Control"]["SmartApplianceControl"]["time_series_step"],
                     self.__simtime,
                     proj_dict["Control"]["SmartApplianceControl"]["non_appliance_demand_24hr"],

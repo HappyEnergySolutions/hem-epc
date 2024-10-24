@@ -1265,7 +1265,6 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
     project_dict["Control"]["SmartApplianceControl"] = {
         "type":"SmartApplianceControl",
         "power_timeseries":main_power_sched,
-        "weight_timeseries":main_weight_sched,
         "time_series_step": 1,
         "appliances": [appliancename for appliancename in project_dict["Appliances"]]
     }
