@@ -421,9 +421,10 @@ def write_emitters_detailed_output_file(results_folder,emitters_detailed_output,
                         'time_before_heating_start','energy_provided_by_heat_source',
                         'temp_emitter','temp_emitter_max','energy_released_from_emitters',
                         'temp_flow_target','temp_return_target',
-                        'temp_emitter_max_is_final_temp','energy_req_from_heat_source']
+                        'temp_emitter_max_is_final_temp','energy_req_from_heat_source',
+                        'fan_energy_kWh']
             units_row = ['[count]','[kWh]','[Celsius]','[hours]','[kWh]','[Celsius]','[Celsius]','[kWh]','[Celsius]',
-                         '[Celsius]','[Boolean]','[kWh]']
+                         '[Celsius]','[Boolean]','[kWh]','[kWh]']
             writer.writerow(headings)
             writer.writerow(units_row)
             for timestep, emitter_results in emitter_output.items():
@@ -769,10 +770,14 @@ def write_core_output_file_summary(
     end_timestep = project_dict['SimulationTime']['end']
     stepping = project_dict['SimulationTime']['step']
     sim_time = SimulationTime(starttime=start_timestep, endtime=end_timestep, step=stepping)
-    
-    # Calculate net import per timestep
+
+    # Get Energy Supply objects with fuel type 'electricity'
+    electricity_keys = [key for key, value in project_dict['EnergySupply'].items() 
+                        if value['fuel'] == 'electricity']
+    # Calculate net import per timestep by adding gross import and export figures.
+    # Add because export figures already negative
     net_import_per_timestep = [
-        energy_import['mains elec'][i] + energy_export['mains elec'][i]
+        sum(energy_import[key][i] + energy_export[key][i] for key in electricity_keys)
         for i in range(len(timestep_array))
         ]
     

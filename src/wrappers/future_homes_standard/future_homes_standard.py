@@ -1450,7 +1450,7 @@ def appliance_cooking_defaults(project_dict, N_occupants, TFA):
         if not any(cookdefault in project_dict["Appliances"]\
             for cookdefault in cookingdefaults):
             #neither cooker or oven specified, add cooker as minimum requirement
-            project_dict["Appliances"].update(cookingdefaults["Hobs"])
+            project_dict["Appliances"].update({"Hobs":cookingdefaults["Hobs"]})
         cookingdefaults.update(additional_cookingdefaults)
         for cookingname in cookingdefaults:
             if cookingname not in project_dict["Appliances"].keys()\
@@ -1671,16 +1671,17 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
     '''
     hrlyevents = [[] for x in range(8760)]
     for i, event in enumerate(ref_eventlist):
+        #assign HW usage events to end users and work out their durations
+        #note that if there are no baths in the dwelling "bath" events are
+        #assigned to showers, and vice versa (see HW_event_aa class)
         if event["type"] != "None":
             if event["type"].find("shower")!=-1:
                 eventtype, name, durationfunc = HW_event_aa.get_shower()
-                duration = durationfunc(event)
             elif event["type"].find("bath")!=-1:
-                eventtype, name, volumefunc = HW_event_aa.get_bath()
-                volume, duration = volumefunc(event)
+                eventtype, name, durationfunc = HW_event_aa.get_bath()
             else:
                 eventtype, name, durationfunc = HW_event_aa.get_other()
-                duration = durationfunc(event)
+            duration = durationfunc(event)
             
             eventstart = event["time"]
             
@@ -1700,12 +1701,23 @@ def create_hot_water_use_pattern(project_dict, TFA, N_occupants, cold_water_feed
                     "temperature": event_temperature_showers}
                     )
             elif event["type"].find("bath")!=-1:
-                project_dict["Events"][eventtype][name].append(
-                    {"start": eventstart,
-                    "volume": volume, 
-                    "duration": duration,
-                    "temperature": event_temperature_bath}
-                    )
+                if "flowrate" in project_dict["HotWaterDemand"][eventtype][name]:
+                    #if the end user the event is being assigned to has a defined flowrate
+                    #we are able to supply a volume
+                    volume = duration * project_dict["HotWaterDemand"][eventtype][name]["flowrate"]
+                    project_dict["Events"][eventtype][name].append(
+                        {"start": eventstart,
+                        "volume": volume, 
+                        "duration": duration,
+                        "temperature": event_temperature_bath}
+                        )
+                else:
+                    #the end user does not have a defined flowrate - for example an IES
+                    project_dict["Events"][eventtype][name].append(
+                        {"start": eventstart,
+                        "duration": duration,
+                        "temperature": event_temperature_bath}
+                        )
             else:
                 project_dict["Events"][eventtype][name].append(
                     {"start": eventstart,
