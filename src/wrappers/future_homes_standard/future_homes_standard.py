@@ -22,7 +22,7 @@ import numpy as np
 from wrappers.future_homes_standard.FHS_HW_events import HW_event_adjust_allocate, HW_events_generator
 from copy import deepcopy
 from wrappers.future_homes_standard.FHS_appliance import FHS_appliance
-from core.units import W_per_kW, days_per_year
+from core.units import W_per_kW, days_per_year, hours_per_day
 from copy import deepcopy
 
 this_directory = os.path.dirname(os.path.relpath(__file__))
@@ -1057,21 +1057,21 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "use": None,
             "standby": 0,
             "gains_frac": 1.0,
-            "prof": flatEFUSprofile
+            "prof": [1 / hours_per_day for x in range(hours_per_day * days_per_year)]
         },
         "Freezer": {
             "util_unit": 1,
             "use": None,
             "standby": 0,
             "gains_frac": 1.0,
-            "prof": flatEFUSprofile
+            "prof": [1 / hours_per_day for x in range(hours_per_day * days_per_year)]
         },
         "Fridge-Freezer": {
             "util_unit": 1,
             "use": None,
             "standby": 0,
             "gains_frac": 1.0,
-            "prof": flatEFUSprofile
+            "prof": [1 / hours_per_day for x in range(hours_per_day * days_per_year)]
         },
         "Otherdevices": {
             "util_unit": 1,
@@ -1116,7 +1116,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "util_unit":1,
             "use":  cookparams["Oven"]["eventcount"],         #analysis of HES - see folder
             "standby": 0.50,
-            "gains_frac": 0.5,
+            "gains_frac": 1.0,
             "prof": flat_annual_propensities['Cooking Electric Oven'],
             "dur": 0.5,
             "dur_devation": 0.7,
