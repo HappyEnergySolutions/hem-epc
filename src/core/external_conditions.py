@@ -93,7 +93,6 @@ class ExternalConditions:
         self.__direct_beam_conversion_needed = direct_beam_conversion_needed
         self.__shading_segments = shading_segments
         self.__time_series_step = time_series_step
-
         # Initialise results cache (to improve performance)
         self.__cached_results = {}
         self.__cached_timestep = None
@@ -1156,9 +1155,9 @@ class ExternalConditions:
                     sys.exit("Error: End orientation is less than the start orientation. Check shading inputs")
                 if (azimuth < segment["start"] and azimuth > segment["end"]):
                     return segment
-        #if not exited function yet then segment has not been found and there
-        #is some sort of error
-        sys.exit("solar segment not found. Check shading inputs")
+            #if not exited function yet then segment has not been found and there
+            #is some sort of error
+            sys.exit("solar segment not found. Check shading inputs")
 
     def obstacle_shading_height(self, Hkbase, Hobst, Lkobst ):
         """ calculates the height of the shading on the shaded surface (k),
@@ -1436,7 +1435,6 @@ class ExternalConditions:
         arc_ang, rarc_ang, deg_arc = arc_angle(arc_srt, arc_fsh)
         
         f_sky_new = 0. # Initialise new f_sky value
-        
         if self.__shading_segments:
             for segment in self.__shading_segments:
                 if "start360" in segment:

@@ -101,12 +101,10 @@ def run_project(
         # Note: Shading segments are an assessor input regardless, so save them
         # before overwriting the ExternalConditions and re-insert after
         # Check if shading_segments exists in the current ExternalConditions
-        if "shading_segments" in project_dict["ExternalConditions"]:
-            shading_segments = project_dict["ExternalConditions"]["shading_segments"]
+        shading_segments = project_dict["ExternalConditions"].get("shading_segments")
         project_dict["ExternalConditions"] = external_conditions_dict
-        if "shading_segments" in project_dict["ExternalConditions"]:
+        if shading_segments:
             project_dict["ExternalConditions"]["shading_segments"] = shading_segments
-
     # Apply required preprocessing steps, if any
     # TODO Implement notional runs (the below treats them the same as the
     #      equivalent non-notional runs)
