@@ -1156,6 +1156,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
     priority = {}
     power_scheds = {}
     weight_scheds = {}
+    loadshiftingflag = False
     #loop through appliances in the assessment.
     for appliancename in project_dict["Appliances"]:
         #if it needs to be modelled per use
@@ -1187,6 +1188,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             }
             #if the appliance specifies load shifting, add it to the dict
             if "loadshifting" in project_dict["Appliances"][appliancename].keys():
+                loadshiftingflag = True
                 
                 if project_dict["Appliances"][appliancename]["loadshifting"]["max_shift_hrs"] >= 24:
                     #could instead change length of buffers/initial simulation match this, but unclear what benefit this would have
@@ -1261,13 +1263,13 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
         energysupplyname = project_dict['ApplianceGains'][sched]["EnergySupply"]
         main_weight_sched[energysupplyname] = [main_weight_sched[energysupplyname][i] + weight_scheds[sched][i] for i in range(sched_len)]
     
-    
-    project_dict["Control"]["SmartApplianceControl"] = {
-        "type":"SmartApplianceControl",
-        "power_timeseries":main_power_sched,
-        "time_series_step": 1,
-        "appliances": [appliancename for appliancename in project_dict["Appliances"]]
-    }
+    if loadshiftingflag:
+        project_dict["Control"]["SmartApplianceControl"] = {
+            "type":"SmartApplianceControl",
+            "power_timeseries":main_power_sched,
+            "time_series_step": 1,
+            "appliances": [appliancename for appliancename in project_dict["Appliances"]]
+        }
     
     #work out order in which to process loadshifting appliances
     defined_priority = [app for app, x in priority.items() if x[0] is not None]
