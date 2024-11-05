@@ -21,6 +21,7 @@ class Fuel_code(Enum):
     LPG_BULK = auto()
     LPG_BOTTLED = auto()
     LPG_CONDITION_11F = auto()
+    ENERGY_FROM_ENVIRONMENT = auto()
 
     @classmethod
     def from_string(cls, strval):
@@ -38,6 +39,8 @@ class Fuel_code(Enum):
             return cls.LPG_BOTTLED
         elif strval == 'LPG_condition_11F':
             return cls.LPG_CONDITION_11F
+        elif strval == 'energy_from_environment':
+            return cls.ENERGY_FROM_ENVIRONMENT
         else:
             sys.exit('fuel code ('+ str(strval) + ') not valid')
 

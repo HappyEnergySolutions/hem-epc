@@ -51,6 +51,7 @@ import core.water_heat_demand.misc as misc
 import core.heating_systems.wwhrs as wwhrs
 from core.heating_systems.point_of_use import PointOfUse
 from core.units import Kelvin2Celcius, seconds_per_hour
+from core.material_properties import WATER
 
 
 # Constants
@@ -496,6 +497,8 @@ class Project:
         self.__energy_supplies = {}
         energy_supply_unmet_demand = EnergySupply('unmet_demand', self.__simtime)
         self.__energy_supplies['_unmet_demand'] = energy_supply_unmet_demand
+        energy_supply_from_environment = EnergySupply('energy_from_environment', self.__simtime)
+        self.__energy_supplies['_energy_from_environment'] = energy_supply_from_environment
         diverters = {}
         for name, data in proj_dict['EnergySupply'].items():
             if 'tariff' not in data:
@@ -1014,11 +1017,11 @@ class Project:
                     proj_obj = None
 
                 if SourceType.from_string(data['source_type']) == SourceType.HEAT_NETWORK:
-                    energy_supply_HN = self.__energy_supplies[data['EnergySupply_heat_network']]
+                    energy_supply_heat_source = self.__energy_supplies[data['EnergySupply_heat_network']]
                     # TODO Check that EnergySupply object representing heat source
                     #      has an appropriate fuel type
                 else:
-                    energy_supply_HN = None
+                    energy_supply_heat_source = self.__energy_supplies['_energy_from_environment']
 
 
                 if 'boiler' in data:
@@ -1052,7 +1055,7 @@ class Project:
                     self.__external_conditions,
                     len(proj_dict['Zone'].items()),
                     throughput_exhaust_air,
-                    energy_supply_HN,
+                    energy_supply_heat_source,
                     self.__detailed_output_heating_cooling,
                     boiler,
                     cost_schedule_hybrid_hp,
@@ -1166,7 +1169,10 @@ class Project:
                 # TODO Need to handle error if EnergySupply name is invalid.
                 energy_supply_conn_name = name
                 energy_supply_conn = energy_supply.connection(name)
-
+                
+                energy_supply_from_environment = self.__energy_supplies['_energy_from_environment']
+                energy_supply_from_environment_conn = energy_supply_from_environment.connection(name)
+                contents = WATER
                 heat_source = SolarThermalSystem(
                     data['sol_loc'],
                     data['area_module'],
@@ -1186,6 +1192,8 @@ class Project:
                     self.__simtime,
                     self,
                     ctrlmax,
+                    contents,
+                    energy_supply_from_environment_conn
                     )
                 
             elif heat_source_type == 'HeatSourceWet':
