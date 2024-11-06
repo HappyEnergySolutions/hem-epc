@@ -244,15 +244,6 @@ class HeatBattery:
         # TODO: Possibly need for more curves at different return temperatures that might affect
         # the lower data points in the curve.
 
-        # Charge level x losses
-        # each as a proportion of the maximum as specified in inputs
-        self.labs_tests_rated_output = heat_battery_dict['labs_tests_rated_output']
-        self.labs_tests_rated_output_enhanced = heat_battery_dict['labs_tests_rated_output_enhanced']
-        
-        # Charge level x losses
-        # each as a proportion of the maximum as specified in inputs
-        self.labs_tests_losses = heat_battery_dict['labs_tests_losses']
-        
         # Number of zones in heat battery
         self.__n_zones = heat_battery_dict['n_zones']
         # Zone temperatures
@@ -366,50 +357,6 @@ class HeatBattery:
         else:
             return 0.0
         
-    def __lab_test_rated_output(self, charge_level: float) -> float:
-        # labs_test for heat battery
-        x: list = [row[0] for row in self.labs_tests_rated_output_enhanced]
-        y: list = [row[1] for row in self.labs_tests_rated_output_enhanced]
-        return ( np.interp(charge_level, x, y) * self.__max_rated_heat_output )
-
-    def __lab_test_losses(self, charge_level: float) -> float:
-        # labs_test for heat battery
-        x: list = [row[0] for row in self.labs_tests_losses]
-        y: list = [row[1] for row in self.labs_tests_losses]
-        return ( np.interp(charge_level, x, y) * self.__max_rated_losses )
-
-    def __first_call(self):
-        timestep: float = self.__simulation_time.timestep()
-        current_hour: int = self.__simulation_time.current_hour()
-        time_range = (current_hour)*self.__time_unit
-        charge_level: float = self.__charge_level
-        charge_level_qin: float = charge_level
-        target_charge: float = self.__charge_control.target_charge()
-
-        # TODO: The following code is very similar in three different sections of the
-        # Heat Battery implementation. Consider creating function with relevant arguments
-        # and simplify the three instances to just one call
-        self.__Q_in_ts = self.__electric_charge(time_range)
-
-        # Calculate max charge level possible in next timestep
-        if charge_level_qin < target_charge:
-            delta_charge_level = (self.__Q_in_ts) * timestep / self.__heat_storage_capacity
-            charge_level_qin += delta_charge_level
-            if charge_level_qin > target_charge:
-                charge_level_qin = target_charge
-
-        # Estimating output rate at average of capacity in timestep
-        max_output = self.__lab_test_rated_output(charge_level_qin)
-        delta_charge_level = (max_output) * timestep / self.__heat_storage_capacity
-        self.__Q_out_ts = self.__lab_test_rated_output(charge_level_qin - delta_charge_level / 2)
-        self.__Q_loss_ts = self.__lab_test_losses(charge_level_qin - delta_charge_level / 2)
-        # self.__max_output = max_output
-        
-        # Charging battery
-        #self.__charge_battery(80)
-        
-        self.__flag_first_call = False
-
     def __time_available(self, time_start, timestep):
         """ Calculate time available for the current service """
         # Assumes that time spent on other services is evenly spread throughout
@@ -640,8 +587,10 @@ class HeatBattery:
         timestep: float = self.__simulation_time.timestep()
         time_remaining_current_timestep = timestep - self.__total_time_running_current_timestep
 
-        if self.__flag_first_call:
-            self.__first_call()
+        self.__Q_in_ts = 0
+        self.__Q_out_ts = 0
+        self.__Q_loss_ts = 0
+            
 
         # Calculatin auxiliary energy to provide services during timestep
         self.__calc_auxiliary_energy(timestep, time_remaining_current_timestep)
@@ -692,10 +641,10 @@ class HeatBattery:
                 charge_level_qin = target_charge
 
         # Estimating output rate at average of capacity in timestep
-        max_output = self.__lab_test_rated_output(charge_level_qin)
+        max_output = 0#self.__lab_test_rated_output(charge_level_qin)
         delta_charge_level = ( max_output ) * timestep / self.__heat_storage_capacity
-        self.__Q_out_ts = self.__lab_test_rated_output(charge_level_qin - delta_charge_level / 2)
-        self.__Q_loss_ts = self.__lab_test_losses(charge_level_qin - delta_charge_level / 2)
+        self.__Q_out_ts = 0#self.__lab_test_rated_output(charge_level_qin - delta_charge_level / 2)
+        self.__Q_loss_ts = 0#self.__lab_test_losses(charge_level_qin - delta_charge_level / 2)
         
 #        self.__max_output = max_output
 
