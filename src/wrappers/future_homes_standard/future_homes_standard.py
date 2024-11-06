@@ -2233,7 +2233,7 @@ def shading_factor(project_dict,base_height, height, width, orientation, shading
             None,
             None,
             dir_beam_conversion,
-            convert_shading(project_dict['ExternalConditions']['shading_segments']),
+            convert_shading(project_dict['ExternalConditions']['shading_segments']) if 'shading_segments' in project_dict['ExternalConditions'] else None,
             )
             
     #for each half hourly timestep get the shading factor
