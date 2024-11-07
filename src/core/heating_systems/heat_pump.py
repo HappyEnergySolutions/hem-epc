@@ -2836,8 +2836,9 @@ class HeatPump:
         self.__calc_ancillary_energy(timestep, time_remaining_current_timestep)
         energy_standby, energy_crankcase_heater_mode, energy_off_mode \
                = self.__calc_auxiliary_energy(timestep, time_remaining_current_timestep)
-
-        self.__extract_energy_from_source()        
+        
+        if self.__energy_supply_heat_source:
+            self.__extract_energy_from_source()        
 
         # If detailed results are to be output, save the results from the current timestep
         if self.__detailed_results is not None:

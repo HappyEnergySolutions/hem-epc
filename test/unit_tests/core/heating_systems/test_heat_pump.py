@@ -1756,8 +1756,6 @@ class TestHeatPump(unittest.TestCase):
     def test_backup_heater_delay_time_elapsed(self):
         '''Check if backup heater is available or still in delay period'''
         
-        self.heat_pump._HeatPump__energy_supply_heat_source = EnergySupply(simulation_time = self.simtime ,
-                                                                           fuel_type = 'custom')
         self.heat_pump._HeatPump__create_service_connection('service_backupheater')
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
@@ -2850,8 +2848,6 @@ class TestHeatPump(unittest.TestCase):
     def test_timestep_end(self):
         
         # Call demand_energy function to record the state of variables
-        self.heat_pump._HeatPump__energy_supply_heat_source = EnergySupply(simulation_time = self.simtime ,
-                                                                           fuel_type = 'custom')
         self.heat_pump._HeatPump__create_service_connection('servicetimestep_demand_energy')
         self.heat_pump._HeatPump__demand_energy(
                                                 service_name = 'servicetimestep_demand_energy',
