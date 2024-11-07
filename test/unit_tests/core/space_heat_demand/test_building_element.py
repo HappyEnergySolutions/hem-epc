@@ -36,10 +36,10 @@ class TestBuildingElement(unittest.TestCase):
 
         external_conditions = None
 
-        self.be_a = BuildingElement(external_conditions, area=3.0, pitch=0)  # a_sol=0.6, f_sky=0)
-        self.be_b = BuildingElement(external_conditions, area=6.0, pitch=45)  # a_sol=0.7, f_sky=0.5)
-        self.be_c = BuildingElement(external_conditions, area=6.0, pitch=90)  # a_sol=0.7, f_sky=0.5)
-        self.be_d = BuildingElement(external_conditions, area=6.0, pitch=180)  # a_sol=0.7, f_sky=0.5)
+        self.be_a = BuildingElement(external_conditions, area=3.0, pitch=0)  # solar_absorption_coeff=0.6, f_sky=0)
+        self.be_b = BuildingElement(external_conditions, area=6.0, pitch=45)  # solar_absorption_coeff=0.7, f_sky=0.5)
+        self.be_c = BuildingElement(external_conditions, area=6.0, pitch=90)  # solar_absorption_coeff=0.7, f_sky=0.5)
+        self.be_d = BuildingElement(external_conditions, area=6.0, pitch=180)  # solar_absorption_coeff=0.7, f_sky=0.5)
 
 
 class TestHeatTransferInternal(unittest.TestCase):
@@ -225,13 +225,13 @@ class TestBuildingElementOpaque(unittest.TestCase):
                 self.assertAlmostEqual(be.h_re(), 4.14, msg="incorrect h_re returned")
 
     def test_a_sol(self):
-        """Test that correct a_sol is returned when queried"""
+        """Test that correct solar_absorption_coeff is returned when queried"""
         # Define increment between test cases
         a_sol_inc = 0.01
 
         for i, be in enumerate(self.test_be_objs):
             with self.subTest(i=i):
-                self.assertAlmostEqual(be.a_sol, 0.6 + i * a_sol_inc, msg="incorrect a_sol returned")
+                self.assertAlmostEqual(be.solar_absorption_coeff, 0.6 + i * a_sol_inc, msg="incorrect solar_absorption_coeff returned")
 
     def test_therm_rad_to_sky(self):
         """Test that correct therm_rad_to_sky is returned when queried"""
@@ -407,10 +407,10 @@ class TestBuildingElementAdjacentZTC(unittest.TestCase):
                 self.assertAlmostEqual(be.h_re(), 0.0, msg="incorrect h_re returned")
 
     def test_a_sol(self):
-        """Test that correct a_sol is returned when queried"""
+        """Test that correct solar_absorption_coeff is returned when queried"""
         for i, be in enumerate(self.test_be_objs):
             with self.subTest(i=i):
-                self.assertAlmostEqual(be.a_sol, 0.0, msg="incorrect a_sol returned")
+                self.assertAlmostEqual(be.solar_absorption_coeff, 0.0, msg="incorrect solar_absorption_coeff returned")
 
     def test_therm_rad_to_sky(self):
         """Test that correct therm_rad_to_sky is returned when queried"""
@@ -555,8 +555,8 @@ class TestBuildingElementGround(unittest.TestCase):
             area=20.0,
             pitch=180,
             u_value=1.5,
-            r_f=0.1,
-            k_m=19000.0,
+            thermal_resistance_floor_construction=0.1,
+            areal_heat_capacity=19000.0,
             mass_distribution_class="I",
             floor_type="Suspended_floor",
             edge_insulation=None,
@@ -580,8 +580,8 @@ class TestBuildingElementGround(unittest.TestCase):
             area=22.5,
             pitch=135,
             u_value=1.4,
-            r_f=0.2,
-            k_m=18000.0,
+            thermal_resistance_floor_construction=0.2,
+            areal_heat_capacity=18000.0,
             mass_distribution_class="E",
             floor_type="Slab_no_edge_insulation",
             edge_insulation=None,
@@ -605,8 +605,8 @@ class TestBuildingElementGround(unittest.TestCase):
             area=25.0,
             pitch=90,
             u_value=1.33,
-            r_f=0.2,
-            k_m=17000.0,
+            thermal_resistance_floor_construction=0.2,
+            areal_heat_capacity=17000.0,
             mass_distribution_class="IE",
             floor_type="Slab_edge_insulation",
             edge_insulation=[
@@ -633,8 +633,8 @@ class TestBuildingElementGround(unittest.TestCase):
             area=27.5,
             pitch=45,
             u_value=1.25,
-            r_f=0.2,
-            k_m=16000.0,
+            thermal_resistance_floor_construction=0.2,
+            areal_heat_capacity=16000.0,
             mass_distribution_class="D",
             floor_type="Heated_basement",
             edge_insulation=None,
@@ -658,8 +658,8 @@ class TestBuildingElementGround(unittest.TestCase):
             area=30.0,
             pitch=0,
             u_value=1.0,
-            r_f=0.3,
-            k_m=15000.0,
+            thermal_resistance_floor_construction=0.3,
+            areal_heat_capacity=15000.0,
             mass_distribution_class="M",
             floor_type="Unheated_basement",
             edge_insulation=None,
@@ -762,10 +762,10 @@ class TestBuildingElementGround(unittest.TestCase):
                 self.assertAlmostEqual(be.h_re(), 0.0, msg="incorrect h_re returned")
 
     def test_a_sol(self):
-        """Test that correct a_sol is returned when queried"""
+        """Test that correct solar_absorption_coeff is returned when queried"""
         for i, be in enumerate(self.test_be_objs):
             with self.subTest(i=i):
-                self.assertAlmostEqual(be.a_sol, 0.0, msg="incorrect a_sol returned")
+                self.assertAlmostEqual(be.solar_absorption_coeff, 0.0, msg="incorrect solar_absorption_coeff returned")
 
     def test_therm_rad_to_sky(self):
         """Test that correct therm_rad_to_sky is returned when queried"""
@@ -905,8 +905,8 @@ class TestBuildingElementTransparent(unittest.TestCase):
         self.assertEqual(self.be.h_re(), 4.14, "incorrect h_re returned")
 
     def test_a_sol(self):
-        """Test that correct a_sol is returned when queried"""
-        self.assertEqual(self.be.a_sol, 0.0, "non-zero a_sol returned")
+        """Test that correct solar_absorption_coeff is returned when queried"""
+        self.assertEqual(self.be.solar_absorption_coeff, 0.0, "non-zero solar_absorption_coeff returned")
 
     def test_therm_rad_to_sky(self):
         """Test that correct therm_rad_to_sky is returned when queried"""

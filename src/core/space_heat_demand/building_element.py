@@ -209,9 +209,9 @@ class HeatTransferInternalCommon(HeatTransferInternal):
     pass
 
 class HeatTransferThrough:
-    def __init__(self,r_c,k_m):
-        self._r_c = r_c
-        self._k_m = k_m
+    def __init__(self,thermal_resistance_construction,areal_heat_capacity):
+        self._r_c = thermal_resistance_construction
+        self._k_m = areal_heat_capacity
 
     def no_of_nodes(self):
         """ Return number of nodes including external and internal layers """
@@ -235,85 +235,85 @@ class HeatTransferThrough:
 
 
 class HeatTransferThrough2Nodes(HeatTransferThrough):
-    def __init__(self, r_c):
-        super().__init__(r_c,0)
+    def __init__(self, thermal_resistance_construction):
+        super().__init__(thermal_resistance_construction,0)
         # Calculate node conductances (h_pli) and node heat capacities (k_pli)
         # according to BS EN ISO 52016-1:2017, section 6.5.7.4
-        self.init_h_pli(r_c)
+        self.init_h_pli(thermal_resistance_construction)
         self.init_k_pli()
 
-    def init_h_pli(self,r_c):
-        self._h_pli = [1.0 / r_c]
+    def init_h_pli(self,thermal_resistance_construction):
+        self._h_pli = [1.0 / thermal_resistance_construction]
 
     def init_k_pli(self):
         self.k_pli = [0.0, 0.0]
 
 
 class HeatTransferThrough5Nodes(HeatTransferThrough):
-    def __init__(self, r_c, mass_distribution_class, k_m):
-        super().__init__(r_c,k_m)
-        self.init_h_pli(r_c)
-        self.init_k_pli(mass_distribution_class, k_m)
+    def __init__(self, thermal_resistance_construction, mass_distribution_class, areal_heat_capacity):
+        super().__init__(thermal_resistance_construction,areal_heat_capacity)
+        self.init_h_pli(thermal_resistance_construction)
+        self.init_k_pli(mass_distribution_class, areal_heat_capacity)
 
-    def init_h_pli(self,r_c):
-        h_outer = 6.0 / r_c
-        h_inner = 3.0 / r_c
+    def init_h_pli(self,thermal_resistance_construction):
+        h_outer = 6.0 / thermal_resistance_construction
+        h_inner = 3.0 / thermal_resistance_construction
         self._h_pli = [h_outer, h_inner, h_inner, h_outer]
 
-    def init_k_pli(self,mass_distribution_class,k_m):
+    def init_k_pli(self,mass_distribution_class,areal_heat_capacity):
         if mass_distribution_class == 'I':
-            self.k_pli = [0.0, 0.0, 0.0, 0.0, k_m]
+            self.k_pli = [0.0, 0.0, 0.0, 0.0, areal_heat_capacity]
         elif mass_distribution_class == 'E':
-            self.k_pli = [k_m, 0.0, 0.0, 0.0, 0.0]
+            self.k_pli = [areal_heat_capacity, 0.0, 0.0, 0.0, 0.0]
         elif mass_distribution_class == 'IE':
-            k_ie = k_m / 2.0
+            k_ie = areal_heat_capacity / 2.0
             self.k_pli = [k_ie, 0.0, 0.0, 0.0, k_ie]
         elif mass_distribution_class == 'D':
-            k_inner = k_m / 4.0
-            k_outer = k_m / 8.0
+            k_inner = areal_heat_capacity / 4.0
+            k_outer = areal_heat_capacity / 8.0
             self.k_pli = [k_outer, k_inner, k_inner, k_inner, k_outer]
         elif mass_distribution_class == 'M':
-            self.k_pli = [0.0, 0.0, k_m, 0.0, 0.0]
+            self.k_pli = [0.0, 0.0, areal_heat_capacity, 0.0, 0.0]
         else:
             sys.exit("Mass distribution class (" + str(mass_distribution_class) + ") not valid")
             # TODO Exit just the current case instead of whole program entirely?
 
 
 class HeatTransferThrough3Plus2Nodes(HeatTransferThrough):
-    def __init__(self,r_f,r_gr,mass_distribution_class,k_gr,k_m):
-        super().__init__(None,k_m)
+    def __init__(self,thermal_resistance_floor_construction,r_gr,mass_distribution_class,k_gr,areal_heat_capacity):
+        super().__init__(None,areal_heat_capacity)
         # Calculate node conductances (h_pli) and node heat capacities (k_pli)
         # according to BS EN ISO 52016-1:2017, section 6.5.7.4
-        self.init_h_pli(r_f,r_gr)
-        self.init_k_pli(mass_distribution_class,k_gr,k_m)
+        self.init_h_pli(thermal_resistance_floor_construction,r_gr)
+        self.init_k_pli(mass_distribution_class,k_gr,areal_heat_capacity)
 
-    def init_h_pli(self,r_f,r_gr):
-        """ BS EN ISO 52016:2017 states that the r_c (resistance including the
+    def init_h_pli(self,thermal_resistance_floor_construction,r_gr):
+        """ BS EN ISO 52016:2017 states that the thermal_resistance_construction (resistance including the
         effect of the ground) should be used in the equations below. However,
         this leads to double-counting of r_si, r_gr and r_vi as these are already
-        accounted for separately, so we have used r_f (resistance of the floor
+        accounted for separately, so we have used thermal_resistance_floor_construction (resistance of the floor
         construction only) here instead
         """
-        h_4 = 4.0 / r_f
-        h_3 = 2.0 / r_f
-        h_2 = 1.0 / (r_f / 4 + r_gr / 2)
+        h_4 = 4.0 / thermal_resistance_floor_construction
+        h_3 = 2.0 / thermal_resistance_floor_construction
+        h_2 = 1.0 / (thermal_resistance_floor_construction / 4 + r_gr / 2)
         h_1 = 2.0 / r_gr
         self._h_pli = [h_1, h_2, h_3, h_4]
 
-    def init_k_pli(self,mass_distribution_class,k_gr,k_m):
+    def init_k_pli(self,mass_distribution_class,k_gr,areal_heat_capacity):
         if mass_distribution_class == 'I':
-            self.k_pli = [0.0, k_gr, 0.0, 0.0, k_m]
+            self.k_pli = [0.0, k_gr, 0.0, 0.0, areal_heat_capacity]
         elif mass_distribution_class == 'E':
-            self.k_pli = [0.0, k_gr, k_m, 0.0, 0.0]
+            self.k_pli = [0.0, k_gr, areal_heat_capacity, 0.0, 0.0]
         elif mass_distribution_class == 'IE':
-            k_ie = k_m / 2.0
+            k_ie = areal_heat_capacity / 2.0
             self.k_pli = [0.0, k_gr, k_ie, 0.0, k_ie]
         elif mass_distribution_class == 'D':
-            k_inner = k_m / 2.0
-            k_outer = k_m / 4.0
+            k_inner = areal_heat_capacity / 2.0
+            k_outer = areal_heat_capacity / 4.0
             self.k_pli = [0.0, k_gr, k_outer, k_inner, k_outer]
         elif mass_distribution_class == 'M':
-            self.k_pli = [0.0, k_gr, 0.0, k_m, 0.0]
+            self.k_pli = [0.0, k_gr, 0.0, areal_heat_capacity, 0.0]
         else:
             sys.exit("Mass distribution class (" + str(mass_distribution_class) + ") not valid")
             # TODO Exit just the current case instead of whole program entirely?
@@ -360,7 +360,7 @@ class HeatTransferOtherSideGround(HeatTransferOtherSide):
            20.46767703, 20.46860812, 20.43505593, 20.22266322, 19.82726777, 19.45430847,
            ]
 
-    def __init__(self,r_vi,d_we,thermal_conductivity,r_si,r_f,floor_type,periodic_penetration_depth,total_area,perimeter,u_value,psi_wall_floor_junc,h_upper,z_b,h_w,u_w,u_f_s,area_per_perimeter_vent,r_f_ins,shield_fact_location,edge_insulation,r_w_b):
+    def __init__(self,r_vi,d_we,thermal_conductivity,r_si,thermal_resistance_floor_construction,floor_type,periodic_penetration_depth,total_area,perimeter,u_value,psi_wall_floor_junc,h_upper,z_b,h_w,u_w,u_f_s,area_per_perimeter_vent,r_f_ins,shield_fact_location,edge_insulation,r_w_b):
         super().__init__()
 
         self.__temp_int_annual = average_monthly_to_annual(self.__TEMP_INT_MONTHLY)
@@ -368,7 +368,7 @@ class HeatTransferOtherSideGround(HeatTransferOtherSide):
         def total_equiv_thickness():
             equi_thick_ground \
                 = d_we \
-                  + thermal_conductivity * (r_si + r_f + self.r_se())
+                  + thermal_conductivity * (r_si + thermal_resistance_floor_construction + self.r_se())
             return equi_thick_ground
 
         def init_periodic_heat_transfer():
@@ -523,7 +523,7 @@ class HeatTransferOtherSideGround(HeatTransferOtherSide):
 
         def thermal_transmittance_sus_floor():
             """ thermal transmittance of suspended part of floor """
-            return 1 / (r_f + 2 * r_si)
+            return 1 / (thermal_resistance_floor_construction + 2 * r_si)
 
         def equiv_therma_trans():
             """ equivalent thermal transmittance between the underfloor space and the outside """
@@ -724,10 +724,10 @@ class HeatTransferOtherSideConditionedSpace(HeatTransferOtherSide):
 
 
 class HeatTransferOtherSideUnconditionedSpace(HeatTransferOtherSide):
-    def __init__(self,r_u):
+    def __init__(self,thermal_resistance_unconditioned_space):
         super().__init__()
 
-        self.__r_u = r_u
+        self.__r_u = thermal_resistance_unconditioned_space
 
     def h_ce(self):
         """ Return external convective heat transfer coefficient, in W / (m2.K) """
@@ -761,9 +761,9 @@ class HeatTransferOtherSideOutside(HeatTransferOtherSide):
         super().__init__(f_sky=f_sky)
 
 class SolarRadiationInteraction:
-    def __init__(self, pitch, orientation, shading, base_height, projected_height, width, a_sol):
+    def __init__(self, pitch, orientation, shading, base_height, projected_height, width, solar_absorption_coeff):
         """
-        a_sol -- solar absorption coefficient at the external surface (dimensionless)
+        solar_absorption_coeff -- solar absorption coefficient at the external surface (dimensionless)
                  according to BS EN ISO 52016-1:2017, section 6.5.7.3
         """
         self._external_pitch = pitch
@@ -772,7 +772,7 @@ class SolarRadiationInteraction:
         self._base_height = base_height
         self._projected_height = projected_height
         self._width = width
-        self.a_sol = a_sol
+        self.solar_absorption_coeff = solar_absorption_coeff
 
     @classmethod
     def i_sol_dir_dif(self):
@@ -811,7 +811,7 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
                 base_height,
                 projected_height,
                 width,
-                a_sol):
+                solar_absorption_coeff):
         self._simtime = simtime
         super().__init__(pitch,
                 orientation,
@@ -819,7 +819,7 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
                 base_height,
                 projected_height,
                 width,
-                a_sol)
+                solar_absorption_coeff)
         
     def convert_g_value(self):
         """return g_value corrected for angle of solar radiation"""
@@ -926,9 +926,9 @@ class BuildingElementOpaque(BuildingElement,HeatTransferInternalCommon,HeatTrans
             area,
             is_unheated_pitched_roof,
             pitch,
-            a_sol,
-            r_c,
-            k_m,
+            solar_absorption_coeff,
+            thermal_resistance_construction,
+            areal_heat_capacity,
             mass_distribution_class,
             orientation,
             base_height,
@@ -943,9 +943,9 @@ class BuildingElementOpaque(BuildingElement,HeatTransferInternalCommon,HeatTrans
         pitch -- tilt angle of the surface from horizontal, in degrees between 0 and 180,
                  where 0 means the external surface is facing up, 90 means the external
                  surface is vertical and 180 means the external surface is facing down
-        a_sol    -- solar absorption coefficient at the external surface (dimensionless)
-        r_c      -- thermal resistance, in m2.K / W
-        k_m      -- areal heat capacity, in J / (m2.K)
+        solar_absorption_coeff    -- solar absorption coefficient at the external surface (dimensionless)
+        thermal_resistance_construction      -- thermal resistance, in m2.K / W
+        areal_heat_capacity      -- areal heat capacity, in J / (m2.K)
         orientation -- is the orientation angle of the inclined surface, expressed as the 
                        geographical azimuth angle of the horizontal projection of the inclined 
                        surface normal, -180 to 180, in degrees
@@ -975,10 +975,10 @@ class BuildingElementOpaque(BuildingElement,HeatTransferInternalCommon,HeatTrans
 
         # Initialise the base BuildingElement class
         super().__init__(ext_cond, self._area, internal_pitch)
-        HeatTransferThrough5Nodes.__init__(self,r_c,mass_distribution_class,k_m)
+        HeatTransferThrough5Nodes.__init__(self,thermal_resistance_construction,mass_distribution_class,areal_heat_capacity)
         HeatTransferOtherSideOutside.__init__(self,pitch=pitch)
         # shading is None because the model ignores nearby shading on opaque elements
-        SolarRadiationInteractionAbsorbed.__init__(self,pitch=pitch,orientation=orientation,shading=None,base_height=base_height,projected_height=projected_height(pitch, height),width=width,a_sol=a_sol)
+        SolarRadiationInteractionAbsorbed.__init__(self,pitch=pitch,orientation=orientation,shading=None,base_height=base_height,projected_height=projected_height(pitch, height),width=width,solar_absorption_coeff=solar_absorption_coeff)
 
 
 class BuildingElementAdjacentZTC(BuildingElement,HeatTransferInternalCommon,HeatTransferThrough5Nodes,HeatTransferOtherSideConditionedSpace,SolarRadiationInteractionNotExposed): # Common, 5 nodes, Conditioned space, Not exposed
@@ -987,8 +987,8 @@ class BuildingElementAdjacentZTC(BuildingElement,HeatTransferInternalCommon,Heat
     def __init__(self,
             area,
             pitch,
-            r_c,
-            k_m,
+            thermal_resistance_construction,
+            areal_heat_capacity,
             mass_distribution_class,
             ext_cond,
             ):
@@ -999,8 +999,8 @@ class BuildingElementAdjacentZTC(BuildingElement,HeatTransferInternalCommon,Heat
         pitch -- tilt angle of the surface from horizontal, in degrees between 0 and 180,
                  where 0 means the external surface is facing up, 90 means the external
                  surface is vertical and 180 means the external surface is facing down
-        r_c      -- thermal resistance, in m2.K / W
-        k_m      -- areal heat capacity, in J / (m2.K)
+        thermal_resistance_construction      -- thermal resistance, in m2.K / W
+        areal_heat_capacity      -- areal heat capacity, in J / (m2.K)
         ext_cond -- reference to ExternalConditions object
         mass_distribution_class
                  -- distribution of mass in building element, one of:
@@ -1014,16 +1014,16 @@ class BuildingElementAdjacentZTC(BuildingElement,HeatTransferInternalCommon,Heat
         f_sky -- view factor to the sky (see BS EN ISO 52016-1:2017, section 6.5.13.3)
         h_ce     -- external convective heat transfer coefficient, in W / (m2.K)
         h_re     -- external radiative heat transfer coefficient, in W / (m2.K)
-        a_sol    -- solar absorption coefficient at the external surface (dimensionless)
+        solar_absorption_coeff    -- solar absorption coefficient at the external surface (dimensionless)
         """
         self._area = area
 
         # Initialise the base BuildingElement class
         super().__init__(ext_cond, self._area, pitch)
-        HeatTransferThrough5Nodes.__init__(self,r_c,mass_distribution_class,k_m)
+        HeatTransferThrough5Nodes.__init__(self,thermal_resistance_construction,mass_distribution_class,areal_heat_capacity)
         HeatTransferOtherSideConditionedSpace.__init__(self)
         # Solar absorption coefficient at the external surface is zero
-        SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, shading=None, base_height=0, projected_height=0, width=0, a_sol=0)
+        SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, shading=None, base_height=0, projected_height=0, width=0, solar_absorption_coeff=0)
 
     def fabric_heat_loss(self):
         """ Return the fabric heat loss for the building element """
@@ -1044,9 +1044,9 @@ class BuildingElementAdjacentZTU_Simple(BuildingElement,HeatTransferInternalComm
             self,
             area,
             pitch,
-            r_c,
-            r_u,
-            k_m,
+            thermal_resistance_construction,
+            thermal_resistance_unconditioned_space,
+            areal_heat_capacity,
             mass_distribution_class,
             ext_cond,
             ):
@@ -1057,10 +1057,10 @@ class BuildingElementAdjacentZTU_Simple(BuildingElement,HeatTransferInternalComm
         pitch -- tilt angle of the surface from horizontal, in degrees between 0 and 180,
                  where 0 means the external surface is facing up, 90 means the external
                  surface is vertical and 180 means the external surface is facing down
-        r_c      -- thermal resistance, in m2.K / W
-        r_u      -- effective thermal resistance of unheated space, in m2.K / W;
+        thermal_resistance_construction      -- thermal resistance, in m2.K / W
+        thermal_resistance_unconditioned_space      -- effective thermal resistance of unheated space, in m2.K / W;
                     see SAP 10.2 section 3.3 for suggested values
-        k_m      -- areal heat capacity, in J / (m2.K)
+        areal_heat_capacity      -- areal heat capacity, in J / (m2.K)
         ext_cond -- reference to ExternalConditions object
         mass_distribution_class
                  -- distribution of mass in building element, one of:
@@ -1074,16 +1074,16 @@ class BuildingElementAdjacentZTU_Simple(BuildingElement,HeatTransferInternalComm
         f_sky -- view factor to the sky (see BS EN ISO 52016-1:2017, section 6.5.13.3)
         h_ce     -- external convective heat transfer coefficient, in W / (m2.K)
         h_re     -- external radiative heat transfer coefficient, in W / (m2.K)
-        a_sol    -- solar absorption coefficient at the external surface (dimensionless)
+        solar_absorption_coeff    -- solar absorption coefficient at the external surface (dimensionless)
         """
         self._area = area
 
         # Initialise the base BuildingElement class
         super().__init__(ext_cond, area, pitch)
-        HeatTransferThrough5Nodes.__init__(self,r_c,mass_distribution_class,k_m)
-        HeatTransferOtherSideUnconditionedSpace.__init__(self,r_u=r_u)
+        HeatTransferThrough5Nodes.__init__(self,thermal_resistance_construction,mass_distribution_class,areal_heat_capacity)
+        HeatTransferOtherSideUnconditionedSpace.__init__(self,thermal_resistance_unconditioned_space=thermal_resistance_unconditioned_space)
         # Solar absorption coefficient at the external surface is zero
-        SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None,shading=None, base_height=0, projected_height=0, width=0, a_sol=0)
+        SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None,shading=None, base_height=0, projected_height=0, width=0, solar_absorption_coeff=0)
 
 
 
@@ -1095,8 +1095,8 @@ class BuildingElementGround(BuildingElement,HeatTransferInternalCommon,HeatTrans
             area,
             pitch,
             u_value,
-            r_f,
-            k_m,
+            thermal_resistance_floor_construction,
+            areal_heat_capacity,
             mass_distribution_class,
             floor_type,
             edge_insulation,
@@ -1129,8 +1129,8 @@ class BuildingElementGround(BuildingElement,HeatTransferInternalCommon,HeatTrans
                     effect of the ground, in W / (m2.K)
                     Calculated for the entire ground floor,
                     even if it is distributed among several zones.
-        r_f      -- total thermal resistance of all layers in the floor construction, in (m2.K) / W
-        k_m      -- areal heat capacity of the ground floor element, in J / (m2.K)
+        thermal_resistance_floor_construction      -- total thermal resistance of all layers in the floor construction, in (m2.K) / W
+        areal_heat_capacity      -- areal heat capacity of the ground floor element, in J / (m2.K)
         perimeter -- perimeter of the floor, in metres. Calculated for the entire ground floor,
                      even if it is distributed among several zones.
         psi_wall_floor_junc -- linear thermal transmittance of the junction
@@ -1174,7 +1174,7 @@ class BuildingElementGround(BuildingElement,HeatTransferInternalCommon,HeatTrans
         f_sky -- view factor to the sky (see BS EN ISO 52016-1:2017, section 6.5.6.3.6)
         h_ce     -- external convective heat transfer coefficient, in W / (m2.K)
         h_re     -- external radiative heat transfer coefficient, in W / (m2.K)
-        r_c      -- thermal resistance of the ground floor element including the
+        thermal_resistance_construction      -- thermal resistance of the ground floor element including the
                     effect of the ground, in m2.K / W
         r_gr     -- thermal resistance of the fixed ground layer, in m2.K / W
         k_gr     -- areal heat capacity of the fixed ground layer, in J / (m2.K)
@@ -1203,15 +1203,15 @@ class BuildingElementGround(BuildingElement,HeatTransferInternalCommon,HeatTrans
 
         # Calculate thermal resistance of virtual layer using BS EN ISO 13370:2017 Equation (F1)
         r_si = 0.17 # ISO 6946 - internal surface resistance
-        r_vi = (1.0 / u_value) - r_si - r_f - r_gr # in m2.K/W
+        r_vi = (1.0 / u_value) - r_si - thermal_resistance_floor_construction - r_gr # in m2.K/W
         #BS EN ISO 13370:2017 Table 2 validty interval r_vi > 0
-        assert r_vi > 0, "r_vi should be greater than zero. check u-value and r_f inputs for floors"
+        assert r_vi > 0, "r_vi should be greater than zero. check u-value and thermal_resistance_floor_construction inputs for floors"
 
         # Initialise the base BuildingElement class
         super().__init__(ext_cond, self._area, pitch)
-        HeatTransferThrough3Plus2Nodes.__init__(self,r_f,r_gr,mass_distribution_class,k_gr,k_m)
-        HeatTransferOtherSideGround.__init__(self,r_vi=r_vi,d_we=d_we,thermal_conductivity=thermal_conductivity,r_si=r_si,r_f=r_f,floor_type=floor_type,periodic_penetration_depth=periodic_penetration_depth,total_area=total_area,perimeter=perimeter,u_value=u_value,psi_wall_floor_junc=psi_wall_floor_junc,h_upper=h_upper,z_b=z_b,h_w=h_w,u_w=u_w,u_f_s=u_f_s,area_per_perimeter_vent=area_per_perimeter_vent,r_f_ins=r_f_ins,shield_fact_location=shield_fact_location,edge_insulation=edge_insulation,r_w_b=r_w_b)
-        SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, shading=None, base_height=0, projected_height=0, width=0,a_sol=0)
+        HeatTransferThrough3Plus2Nodes.__init__(self,thermal_resistance_floor_construction,r_gr,mass_distribution_class,k_gr,areal_heat_capacity)
+        HeatTransferOtherSideGround.__init__(self,r_vi=r_vi,d_we=d_we,thermal_conductivity=thermal_conductivity,r_si=r_si,thermal_resistance_floor_construction=thermal_resistance_floor_construction,floor_type=floor_type,periodic_penetration_depth=periodic_penetration_depth,total_area=total_area,perimeter=perimeter,u_value=u_value,psi_wall_floor_junc=psi_wall_floor_junc,h_upper=h_upper,z_b=z_b,h_w=h_w,u_w=u_w,u_f_s=u_f_s,area_per_perimeter_vent=area_per_perimeter_vent,r_f_ins=r_f_ins,shield_fact_location=shield_fact_location,edge_insulation=edge_insulation,r_w_b=r_w_b)
+        SolarRadiationInteractionNotExposed.__init__(self, pitch=pitch,orientation=None, shading=None, base_height=0, projected_height=0, width=0,solar_absorption_coeff=0)
 
 
     def fabric_heat_loss(self):
@@ -1286,7 +1286,7 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
 
     def __init__(self,
             pitch,
-            r_c,
+            thermal_resistance_construction,
             orientation,
             g_value,
             frame_area_fraction,
@@ -1304,7 +1304,7 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
         pitch -- tilt angle of the surface from horizontal, in degrees between 0 and 180,
                  where 0 means the external surface is facing up, 90 means the external
                  surface is vertical and 180 means the external surface is facing down
-        r_c      -- thermal resistance, in m2.K / W
+        thermal_resistance_construction      -- thermal resistance, in m2.K / W
         orientation -- is the orientation angle of the inclined surface, expressed
                        as the geographical azimuth angle of the horizontal projection
                        of the inclined surface normal, -180 to 180, in degrees
@@ -1342,7 +1342,7 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
                 t['controls'] = WindowTreatmentCtrl.from_string(t['controls'])
         self._treatment = treatment
 
-        HeatTransferThrough2Nodes.__init__(self, r_c)
+        HeatTransferThrough2Nodes.__init__(self, thermal_resistance_construction)
         HeatTransferOtherSideOutside.__init__(self, pitch=pitch)
         SolarRadiationInteractionTransmitted.__init__(self,
                                                       simtime,
@@ -1352,7 +1352,7 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
                                                       base_height,
                                                       projected_height(pitch, height),
                                                       width,
-                                                      a_sol=0)
+                                                      solar_absorption_coeff=0)
 
     def _adjust_treatment(self):
 
@@ -1433,15 +1433,15 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
     def h_pli(self, idx):
         # Account for resistance of window treatment in heat transfer coefficient
         # TODO Check that idx refers to inside surface?
-        r_c = 1.0 / self._h_pli[idx]
+        thermal_resistance_construction = 1.0 / self._h_pli[idx]
         if self._treatment is not None:
             for t in self._treatment:
                 self._adjust_treatment()
                 if t['is_open'] == False:
                     # delta_r for window treatment (curtains, blinds, etc.) as per
                     # BS EN 13125:2001
-                    r_c += t['delta_r']
-        return 1.0 / r_c
+                    thermal_resistance_construction += t['delta_r']
+        return 1.0 / thermal_resistance_construction
 
     def projected_height(self):
         return self._projected_height
