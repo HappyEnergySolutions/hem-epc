@@ -271,8 +271,9 @@ class HeatBattery:
         self.__B = heat_battery_dict['B']
         self.__surface_area_m2 = heat_battery_dict['surface_area_m2']
         self.__flow_rate_l_per_min = heat_battery_dict['flow_rate']
-        self.__ts_energy_output_max = [ 1, 4, 15, 45, 235, 1500]
-        self.__ts_power_instant = len(self.__ts_energy_output_max) * [0]
+        
+        self.__pipe_energy = 0
+        self.__total_time_running_current_timestep = 0
         
     def __create_service_connection(self, service_name):
         #Create an EnergySupplyConnection for the service name given 
@@ -451,14 +452,14 @@ class HeatBattery:
         # calculated (loop through zones). 
         # Discharging mode
         
-        total_time_s = self.__simulation_time.timestep() * units.seconds_per_hour
-        if self.__ts_power_instant[0] == 0:
-            time_step_s = 20
+        if energy_output_required > self.__pipe_energy:
+            energy_output_required -= self.__pipe_energy
+            self.__pipe_energy = 0
         else:
-            etd = energy_output_required / self.__ts_power_instant[0] * units.seconds_per_hour
-            time_step_s = etd / 5 #5 is the minimum number of time steps for the demand energy function
-            if time_step_s > 20 or energy_output_required == 0:
-                time_step_s = 20
+            self.__pipe_energy -= energy_output_required
+            energy_output_required = 0
+        
+        total_time_s = self.__simulation_time.timestep() * units.seconds_per_hour - self.__total_time_running_current_timestep
         # Initial Reynold number
         water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(10, 53)
         reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s,
@@ -467,7 +468,7 @@ class HeatBattery:
         
         flow_rate_kg_per_s = (self.__flow_rate_l_per_min / units.seconds_per_minute) * WATER.density()
         
-        n_time_steps = int(total_time_s / time_step_s)
+        #n_time_steps = int(total_time_s / time_step_s)
         
         total_energy = 0
         zone_temp_C_dist = self.__zone_temp_C_dist_initial.copy()
@@ -482,7 +483,14 @@ class HeatBattery:
         if energy_output_required <= 0:
             return total_energy
         # iterating through time steps.
-        for j in range(n_time_steps):
+        #for j in range(n_time_steps):
+        time_step_s = 1
+        time_running_current_service = 0
+        mode_operation = True # True: supply energy to emitter; False: running water to complete loop 
+        
+        time_to_complete_water_loop =  110
+        
+        while time_step_s > 0:
             # iterating through zones
             inlet_temp_C_Zone = temp_return_feed
             for i in range(len(zone_temp_C_dist)):
@@ -530,6 +538,7 @@ class HeatBattery:
         
                 total_delta_temp_dist[i] = total_delta_temp_dist[i] + total_delta_temp
     
+            time_running_current_service += time_step_s
             # RN for next time step.
             water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(temp_return_feed, outlet_temp_C)
             reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s,
@@ -542,11 +551,55 @@ class HeatBattery:
                                      * (outlet_temp_C - temp_return_feed))*time_step_s/units.seconds_per_hour
         
             if outlet_temp_C > temp_output:
-                total_energy += demand_per_time_step_kwh
-                if total_energy > energy_output_required:
-                    break
+                if mode_operation:
+                    total_energy += demand_per_time_step_kwh
+                    max_instant_power = demand_per_time_step_kwh / time_step_s
+            
+                    time_step_s = (energy_output_required - total_energy) / max_instant_power
+                else:
+                    self.__pipe_energy += demand_per_time_step_kwh
+                    
+                if time_step_s > 20:
+                    time_step_s = 20
+                    
+                if (energy_output_required - total_energy) < 0.0001:
+                    #Energy supplied, run to complete water loop
+                    if time_running_current_service > 3 * time_to_complete_water_loop:
+                        break
+                    
+                    if mode_operation:
+                        time_extra = 3 * time_to_complete_water_loop - time_running_current_service
+                        mode_operation = False
+                    else:
+                        time_extra -= time_step_s
+
+                    if time_extra > 20:
+                        time_step_s = 20
+                    else:
+                        time_step_s = time_extra
+                        
+                    
+                
+                if time_running_current_service + time_step_s > total_time_s:
+                    time_step_s = total_time_s - time_running_current_service
+
             else:
-                break
+                if total_energy > 0:
+                    if time_running_current_service > 3 * time_to_complete_water_loop:
+                        break
+                    
+                    if mode_operation:
+                        time_extra = 3 * time_to_complete_water_loop - time_running_current_service
+                        mode_operation = False
+                    else:
+                        time_extra -= time_step_s
+
+                    if time_extra > 20:
+                        time_step_s = 20
+                    else:
+                        time_step_s = time_extra
+                else:
+                    break
             
         if update_heat_source_state:
             self.__zone_temp_C_dist_initial = zone_temp_C_dist
@@ -560,7 +613,7 @@ class HeatBattery:
             # self.__energy_supply_conn.demand_energy(E_in * self.__n_units)
             # self.__energy_supply_connections[service_name].energy_out(E_out * self.__n_units)
             #
-            # self.__total_time_running_current_timestep += time_running_current_service
+            self.__total_time_running_current_timestep += time_running_current_service
             #
             # # Save results that are needed later (in the timestep_end function)
             # self.__service_results.append({
@@ -591,6 +644,10 @@ class HeatBattery:
         self.__Q_out_ts = 0
         self.__Q_loss_ts = 0
             
+            
+        # Consider how much of self.__pipe_energy is useful in next timestep
+        # 1st aprox, only 85% is useful
+        self.__pipe_energy *= 0.85
 
         # Calculatin auxiliary energy to provide services during timestep
         self.__calc_auxiliary_energy(timestep, time_remaining_current_timestep)
@@ -662,7 +719,7 @@ class HeatBattery:
         # TODO create code to be used in both functions.
         
         total_time_s = self.__simulation_time.timestep() * units.seconds_per_hour
-        #time_step_s = 20
+        time_step_s = 20
         
         # Initial Reynold number
         water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(10, 53)
@@ -675,7 +732,7 @@ class HeatBattery:
         zone_temp_C_dist = self.__zone_temp_C_dist_initial.copy()
         total_energy = 0
         inlet_temp_C = temp_output
-        n_time_steps = len(self.__ts_energy_output_max) #int(total_time_s / time_step_s)
+        n_time_steps = int(total_time_s / time_step_s)
         
         Q0_dist = self.__n_zones*[0]
         total_delta_temp_dist = self.__n_zones*[0]
@@ -683,10 +740,8 @@ class HeatBattery:
         # Q0 = Heat given by the water. 
         # Q0 = Heat exchanged between water and zone material.
         # Q0 = Heat taken by the zone material.
-        self.__ts_power_instant = len(self.__ts_energy_output_max) * [0]
         #iterating through time steps.
         for j in range(n_time_steps):
-            time_step_s = self.__ts_energy_output_max[j]
             # iterating through zones
             inlet_temp_C_Zone = inlet_temp_C
             for i in range(len(zone_temp_C_dist)):
@@ -746,14 +801,8 @@ class HeatBattery:
             demand_per_time_step_kwh = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * water_density_kg_per_m3 * flow_rate_m3_per_s
                                          * (outlet_temp_C - temp_output))*time_step_s/units.seconds_per_hour
                                          
-            self.__ts_power_instant[j] = demand_per_time_step_kwh / time_step_s * units.seconds_per_hour
-    
-            
-    
             if outlet_temp_C > temp_output:
                 # In this new method, adjust total energy to make more real with the 6 ts we have configured
-                
-                
                 total_energy += demand_per_time_step_kwh
             else:
                 break
