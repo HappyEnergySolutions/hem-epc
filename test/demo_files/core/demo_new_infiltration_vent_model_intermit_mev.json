@@ -413,7 +413,7 @@
                     "mass_distribution_class": "I"
                 },
                 "wall 5": {
-                    "type": "BuildingElementAdjacentZTU_Simple",
+                    "type": "BuildingElementAdjacentUnconditionedSpace_Simple",
                     "area": 20.0,
                     "pitch": 0.0,
                     "r_c": 0.74,
