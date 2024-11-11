@@ -746,7 +746,7 @@ class Boiler:
         for service_no, service_data in enumerate(self.__service_results):
             modulation_ratio = min(service_data['current_boiler_power'] / self.__boiler_power, 1.0)
             if self.__min_modulation_load < 1:
-                x_axis = [0.3, 1.0]
+                x_axis = [self.__min_modulation_load, 1.0]
                 y_axis = [self.__power_part_load, self.__power_full_load]
 
                 # Uses numpy interp
