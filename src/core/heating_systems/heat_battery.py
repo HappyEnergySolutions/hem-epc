@@ -457,7 +457,7 @@ class HeatBattery:
         else:
             etd = energy_output_required / self.__ts_power_instant[0] * units.seconds_per_hour
             time_step_s = etd / 5 #5 is the minimum number of time steps for the demand energy function
-            if time_step_s > 20:
+            if time_step_s > 20 or energy_output_required == 0:
                 time_step_s = 20
         # Initial Reynold number
         water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(10, 53)
@@ -746,7 +746,7 @@ class HeatBattery:
             demand_per_time_step_kwh = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * water_density_kg_per_m3 * flow_rate_m3_per_s
                                          * (outlet_temp_C - temp_output))*time_step_s/units.seconds_per_hour
                                          
-            self.__ts_power_instant[j] = demand_per_time_step_kwh / time_step_s
+            self.__ts_power_instant[j] = demand_per_time_step_kwh / time_step_s * units.seconds_per_hour
     
             
     
