@@ -76,8 +76,8 @@ The different variations for each of these are:
 The different building element types are composed of the following combinations:
 - BuildingElementOpaque: Common, 5 nodes, Outside, Absorbed
 - BuildingElementTransparent: Common, 2 nodes, Outside, Transmitted
-- BuildingElementAdjacentZTC: Common, 5 nodes, Conditioned space, Not exposed
-- BuildingElementAdjacentZTU_Simple: Common, 5 nodes, Unconditioned space, Not exposed
+- BuildingElementAdjacentConditionedSpace: Common, 5 nodes, Conditioned space, Not exposed
+- BuildingElementAdjacentUnconditionedSpace_Simple: Common, 5 nodes, Unconditioned space, Not exposed
 - BuildingElementGround: Common, 3+2 nodes, Ground, Not exposed
 
 BuildingElementTransparent also has the functions projected_height, mid_height and orientation, which I think are now 
@@ -981,7 +981,7 @@ class BuildingElementOpaque(BuildingElement,HeatTransferInternalCommon,HeatTrans
         SolarRadiationInteractionAbsorbed.__init__(self,pitch=pitch,orientation=orientation,shading=None,base_height=base_height,projected_height=projected_height(pitch, height),width=width,a_sol=a_sol)
 
 
-class BuildingElementAdjacentZTC(BuildingElement,HeatTransferInternalCommon,HeatTransferThrough5Nodes,HeatTransferOtherSideConditionedSpace,SolarRadiationInteractionNotExposed): # Common, 5 nodes, Conditioned space, Not exposed
+class BuildingElementAdjacentConditionedSpace(BuildingElement,HeatTransferInternalCommon,HeatTransferThrough5Nodes,HeatTransferOtherSideConditionedSpace,SolarRadiationInteractionNotExposed): # Common, 5 nodes, Conditioned space, Not exposed
     """ A class to represent building elements adjacent to a thermally conditioned zone (ZTC) """
 
     def __init__(self,
@@ -992,7 +992,7 @@ class BuildingElementAdjacentZTC(BuildingElement,HeatTransferInternalCommon,Heat
             mass_distribution_class,
             ext_cond,
             ):
-        """ Construct a BuildingElementAdjacentZTC object
+        """ Construct a BuildingElementAdjacentConditionedSpace object
 
         Arguments (names based on those in BS EN ISO 52016-1:2017):
         area     -- area (in m2) of this building element
@@ -1030,7 +1030,7 @@ class BuildingElementAdjacentZTC(BuildingElement,HeatTransferInternalCommon,Heat
         return 0.0 # no heat loss to thermally conditioned zones
 
 
-class BuildingElementAdjacentZTU_Simple(BuildingElement,HeatTransferInternalCommon,HeatTransferThrough5Nodes,HeatTransferOtherSideUnconditionedSpace,SolarRadiationInteractionNotExposed): # Common, 5 nodes, Unconditioned space, Not exposed
+class BuildingElementAdjacentUnconditionedSpace_Simple(BuildingElement,HeatTransferInternalCommon,HeatTransferThrough5Nodes,HeatTransferOtherSideUnconditionedSpace,SolarRadiationInteractionNotExposed): # Common, 5 nodes, Unconditioned space, Not exposed
     """ A class to represent building elements adjacent to a thermally unconditioned zone (ZTU)
 
     This class uses a simple calculation by adding an additional thermal
@@ -1050,7 +1050,7 @@ class BuildingElementAdjacentZTU_Simple(BuildingElement,HeatTransferInternalComm
             mass_distribution_class,
             ext_cond,
             ):
-        """ Construct a BuildingElementAdjacentZTU_Simple object
+        """ Construct a BuildingElementAdjacentUnconditionedSpace_Simple object
 
         Arguments (names based on those in BS EN ISO 52016-1:2017):
         area     -- area (in m2) of this building element

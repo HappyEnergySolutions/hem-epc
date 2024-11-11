@@ -35765,7 +35765,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.08,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living internal walls": {
                     "area": 10.202,
@@ -35773,7 +35773,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.658,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living party ceiling": {
                     "area": 14.73,
@@ -35781,7 +35781,7 @@
                     "mass_distribution_class": "IE",
                     "pitch": 0,
                     "r_c": 0.23,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living party floor": {
                     "area": 14.73,
@@ -35789,7 +35789,7 @@
                     "mass_distribution_class": "E",
                     "pitch": 180,
                     "r_c": 0.36,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living party wall BAU_block": {
                     "area": 8.07,
@@ -35797,7 +35797,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.97,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living party wall internal_block": {
                     "area": 5.92,
@@ -35805,7 +35805,7 @@
                     "mass_distribution_class": "E",
                     "pitch": 90,
                     "r_c": 0.25,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living window W03": {
                     "Control_WindowOpenable": "_window_opening_closedsleeping",
@@ -35930,7 +35930,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.658,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bath party ceiling": {
                     "area": 3.27,
@@ -35938,7 +35938,7 @@
                     "mass_distribution_class": "IE",
                     "pitch": 0,
                     "r_c": 0.231,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bath party floor": {
                     "area": 3.27,
@@ -35946,7 +35946,7 @@
                     "mass_distribution_class": "E",
                     "pitch": 180,
                     "r_c": 0.361,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bath party wall internal_block": {
                     "area": 6.46,
@@ -35954,7 +35954,7 @@
                     "mass_distribution_class": "E",
                     "pitch": 90,
                     "r_c": 0.249,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bath to hall door": {
                     "area": 3.36,
@@ -35962,7 +35962,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.079,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bath window W01": {
                     "area": 0.472,
@@ -36027,7 +36027,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.658,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bed party ceiling": {
                     "area": 10.1,
@@ -36035,7 +36035,7 @@
                     "mass_distribution_class": "IE",
                     "pitch": 0,
                     "r_c": 0.231,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bed party floor": {
                     "area": 10.1,
@@ -36043,7 +36043,7 @@
                     "mass_distribution_class": "E",
                     "pitch": 180,
                     "r_c": 0.361,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bed party wall BAU_block": {
                     "area": 6.46,
@@ -36051,7 +36051,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.968,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bed to hall door": {
                     "area": 3.36,
@@ -36059,7 +36059,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.079,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bed to hall internal wall": {
                     "area": 0.944,
@@ -36067,7 +36067,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.658,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bed window W02": {
                     "area": 2.009,
@@ -36119,7 +36119,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.196,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "hall party ceiling": {
                     "area": 1.93,
@@ -36127,7 +36127,7 @@
                     "mass_distribution_class": "IE",
                     "pitch": 0,
                     "r_c": 0.231,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "hall party floor": {
                     "area": 1.93,
@@ -36135,7 +36135,7 @@
                     "mass_distribution_class": "E",
                     "pitch": 180,
                     "r_c": 0.361,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "hall party walls": {
                     "area": 0.472,
@@ -36143,7 +36143,7 @@
                     "mass_distribution_class": "E",
                     "pitch": 90,
                     "r_c": 0.249,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "hall to living internal doors": {
                     "area": 3.36,
@@ -36151,7 +36151,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.079,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "hall to living internal walls": {
                     "area": 3.742,
@@ -36159,7 +36159,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.658,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 }
             },
             "Lighting": {

@@ -136822,7 +136822,7 @@
                     "mass_distribution_class": "I",
                     "pitch": 0,
                     "r_c": 1.76,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "zone 1 internal door": {
                     "area": 1.47,
@@ -136830,7 +136830,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.08,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "zone 1 north facade": {
                     "a_sol": 0.7,
@@ -136864,7 +136864,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.66,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "zone 1 wall internal to non-living": {
                     "area": 15.53,
@@ -136872,7 +136872,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.66,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "zone 1 west facade": {
                     "a_sol": 0.7,
@@ -137112,7 +137112,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.08,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "non-living ceiling": {
                     "area": 6.873,
@@ -137120,7 +137120,7 @@
                     "mass_distribution_class": "I",
                     "pitch": 0,
                     "r_c": 1.76,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "non-living internal floor": {
                     "area": 6.86,
@@ -137128,7 +137128,7 @@
                     "mass_distribution_class": "I",
                     "pitch": 180,
                     "r_c": 1.22,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "non-living internal floor to living": {
                     "area": 32.65,
@@ -137136,7 +137136,7 @@
                     "mass_distribution_class": "I",
                     "pitch": 180,
                     "r_c": 1.22,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "non-living internal wall": {
                     "area": 97.552,
@@ -137144,7 +137144,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.66,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "non-living internal wall to living": {
                     "area": 15.53,
@@ -137152,7 +137152,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.66,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "north facade": {
                     "a_sol": 0.7,
