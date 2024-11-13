@@ -728,7 +728,6 @@ class HeatBattery:
         
         timestep: float = self.__simulation_time.timestep()
         time_available = self.__time_available(time_start, timestep)
-        
         # __demand_energy is called for each service in each timestep
         # Some calculations are only required once per timestep
         # Perform these calculations here
@@ -848,8 +847,8 @@ class HeatBattery:
                         
                     
                 
-                if time_running_current_service + time_step_s >  time_available:
-                    time_step_s = time_available - time_running_current_service
+                if time_running_current_service + time_step_s >  time_available * units.seconds_per_hour:
+                    time_step_s = time_available * units.seconds_per_hour - time_running_current_service
 
             else:
                 if total_energy > 0:
@@ -877,7 +876,7 @@ class HeatBattery:
             # self.__energy_supply_conn.demand_energy(E_in * self.__n_units)
             # self.__energy_supply_connections[service_name].energy_out(E_out * self.__n_units)
             #
-            self.__total_time_running_current_timestep += time_running_current_service
+            self.__total_time_running_current_timestep += time_running_current_service / units.seconds_per_hour
             #
             self.__service_results.append({
                 'service_name': service_name,
