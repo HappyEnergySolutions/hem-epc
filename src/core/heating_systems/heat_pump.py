@@ -1414,7 +1414,7 @@ class HeatPump:
 
         Arguments:
         hp_dict -- dictionary of heat pump characteristics, with the following elements:
-            - test_data -- EN 14825 test data (list of dictionaries)
+            - test_data_EN14825 -- EN 14825 test data (list of dictionaries)
             - SourceType -- string specifying heat source type, one of:
                 - "Ground"
                 - "OutsideAir"
@@ -1548,10 +1548,10 @@ class HeatPump:
 
         # Exhaust air HP requires different/additional initialisation, which is implemented here
         if SourceType.is_exhaust_air(self.__source_type):
-            lowest_air_flow_rate_in_test_data, hp_dict['test_data'] \
+            lowest_air_flow_rate_in_test_data, hp_dict['test_data_EN14825'] \
                 = interpolate_exhaust_air_heat_pump_test_data(
                     throughput_exhaust_air,
-                    hp_dict['test_data'],
+                    hp_dict['test_data_EN14825'],
                     self.__source_type,
                     )
             self.__overvent_ratio = max(
@@ -1572,18 +1572,18 @@ class HeatPump:
         # For exhaust air HPs, this should have been eliminated in the
         # interpolation above and for other HPs, it should not be present in the
         # first place.
-        for test_data_record in hp_dict['test_data']:
+        for test_data_record in hp_dict['test_data_EN14825']:
             if 'air_flow_rate' in test_data_record:
                 sys.exit('Unexpected test data specific to an air flow rate')
 
         # Parse and initialise heat pump test data
-        self.__test_data = HeatPumpTestData(hp_dict['test_data'])
+        self.__test_data = HeatPumpTestData(hp_dict['test_data_EN14825'])
 
         # Mixed exhaust air heat pumps
         if self.__source_type == SourceType.EXHAUST_AIR_MIXED:
             self.__eahp_mixed_max_temp = hp_dict['eahp_mixed_max_temp']
             self.__eahp_mixed_min_temp = hp_dict['eahp_mixed_min_temp']
-            ext_air_ratio_list = [test_data['ext_air_ratio'] for test_data in hp_dict['test_data']]
+            ext_air_ratio_list = [test_data['ext_air_ratio'] for test_data in hp_dict['test_data_EN14825']]
             same_ext_air_ratio = len(set(ext_air_ratio_list))
             if same_ext_air_ratio > 1:
                 sys.exit('Error: More than one unique external air ratio entered.')

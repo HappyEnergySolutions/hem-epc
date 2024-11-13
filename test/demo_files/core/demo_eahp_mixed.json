@@ -198,7 +198,7 @@
 			"power_max_backup": 3.0,
 			"eahp_mixed_max_temp": 10,
 			"eahp_mixed_min_temp": 0,
-			"test_data": [
+			"test_data_EN14825": [
 				{
 					"air_flow_rate": 100.0,
 					"test_letter": "A",
