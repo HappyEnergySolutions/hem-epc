@@ -452,7 +452,7 @@ class HeatBattery:
         return ((velocity_in_HEX_tube_at_1_l_per_min_m_per_s * diameter_m)
                  / water_kinematic_viscosity_m2_per_s)
         
-    def process_zones(self, inlet_temp_C, zone_temp_C_dist, Q0_dist, total_delta_temp_dist, flow_rate_kg_per_s, time_step_s, reynold_number_at_1_l_per_min):
+    def process_heat_battery_zones(self, inlet_temp_C, zone_temp_C_dist, Q0_dist, total_delta_temp_dist, flow_rate_kg_per_s, time_step_s, reynold_number_at_1_l_per_min):
         inlet_temp_C_Zone = inlet_temp_C
         for i in range(len(zone_temp_C_dist)):
             zone_temp_C_start = zone_temp_C_dist[i]
@@ -512,7 +512,7 @@ class HeatBattery:
         total_charge = 0
         for j in range(n_time_steps):
             # Processing HB zones
-            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist = self.process_zones(
+            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist = self.process_heat_battery_zones(
                 inlet_temp_C=inlet_temp_C,
                 zone_temp_C_dist=zone_temp_C_dist,
                 Q0_dist=Q0_dist,
@@ -571,7 +571,7 @@ class HeatBattery:
         #iterating through time steps.
         for j in range(n_time_steps):
             # Processing HB zones
-            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist = self.process_zones(
+            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist = self.process_heat_battery_zones(
                 inlet_temp_C=inlet_temp_C,
                 zone_temp_C_dist=zone_temp_C_dist,
                 Q0_dist=Q0_dist,
@@ -713,7 +713,7 @@ class HeatBattery:
         
         while time_step_s > 0:
             # Processing HB zones
-            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist = self.process_zones(
+            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist = self.process_heat_battery_zones(
                 inlet_temp_C=inlet_temp_C,
                 zone_temp_C_dist=zone_temp_C_dist,
                 Q0_dist=Q0_dist,
