@@ -453,6 +453,38 @@ class HeatBattery:
         return ((velocity_in_HEX_tube_at_1_l_per_min_m_per_s * diameter_m)
                  / water_kinematic_viscosity_m2_per_s)
         
+    def process_zones(self, inlet_temp_C, zone_temp_C_dist, Q0_dist, total_delta_temp_dist, flow_rate_kg_per_s, time_step_s, reynold_number_at_1_l_per_min):
+        inlet_temp_C_Zone = inlet_temp_C
+        for i in range(len(zone_temp_C_dist)):
+            zone_temp_C_start = zone_temp_C_dist[i]
+            heat_transfer_coeff = self.__calculate_heat_transfer_coeff(self.__A, self.__B, self.__flow_rate_l_per_min, reynold_number_at_1_l_per_min)
+            heat_transfer_kW_per_K = self.__calculate_heat_transfer_kW_per_K(heat_transfer_coeff, self.__surface_area_m2) 
+    
+            # Calculate outlet temperature and heat exchange for this zone
+            outlet_temp_C = self.__calculate_outlet_temp_C(heat_transfer_kW_per_K, zone_temp_C_start, inlet_temp_C_Zone, flow_rate_kg_per_s)
+            Q0 = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * flow_rate_kg_per_s * (outlet_temp_C - inlet_temp_C_Zone) * time_step_s)
+            Q0_dist[i] += Q0
+    
+            # Calculate heat ranges and temperature changes
+            heat_ranges = [
+                abs((self.__phase_transition_temperature_upper - self.__zone_temp_C_dist_initial[i]) * self.__heat_storage_zone_material_kJ_per_K_above_T_transition),
+                abs((self.__phase_transition_temperature_lower - self.__phase_transition_temperature_upper) * self.__heat_storage_zone_material_kJ_per_K_during_transition),
+                abs((-100 - self.__phase_transition_temperature_lower) * self.__heat_storage_zone_material_kJ_per_K_below_T_transition)
+            ]
+    
+            Q1, Q2, Q3 = self.__calculate_heat_ranges(Q0_dist[i], heat_ranges)
+            delta_temp_1 = Q1 / self.__heat_storage_zone_material_kJ_per_K_above_T_transition
+            delta_temp_2 = Q2 / self.__heat_storage_zone_material_kJ_per_K_during_transition
+            delta_temp_3 = Q3 / self.__heat_storage_zone_material_kJ_per_K_below_T_transition
+            total_delta_temp = delta_temp_1 + delta_temp_2 + delta_temp_3 - total_delta_temp_dist[i]
+            zone_temp_C_end = zone_temp_C_start - total_delta_temp
+    
+            # Update values for the next iteration
+            inlet_temp_C_Zone = outlet_temp_C
+            zone_temp_C_dist[i] = zone_temp_C_end
+            total_delta_temp_dist[i] += total_delta_temp
+    
+        return inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist
 
     def __demand_energy(self,
                         service_name,
@@ -480,15 +512,14 @@ class HeatBattery:
         total_time_s = self.__simulation_time.timestep() * units.seconds_per_hour - self.__total_time_running_current_timestep
         # Initial Reynold number
         water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(10, 53)
-        reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s,
-                                                                                       self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s,
-                                                                                       self.__diameter_m)
+        reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__diameter_m)
         
         flow_rate_kg_per_s = (self.__flow_rate_l_per_min / units.seconds_per_minute) * WATER.density()
         
         #n_time_steps = int(total_time_s / time_step_s)
         
         total_energy = 0
+        inlet_temp_C = temp_return_feed
         zone_temp_C_dist = self.__zone_temp_C_dist_initial.copy()
         
         Q0_dist = self.__n_zones*[0]
@@ -525,63 +556,23 @@ class HeatBattery:
         
         while time_step_s > 0:
             # iterating through zones
-            inlet_temp_C_Zone = temp_return_feed
-            for i in range(len(zone_temp_C_dist)):
-                zone_temp_C_start = zone_temp_C_dist[i]
-                heat_transfer_coeff = self.__calculate_heat_transfer_coeff(self.__A,
-                                                                           self.__B,
-                                                                           self.__flow_rate_l_per_min,
-                                                                           reynold_number_at_1_l_per_min)
-                heat_transfer_kW_per_K = self.__calculate_heat_transfer_kW_per_K(heat_transfer_coeff,
-                                                                                 self.__surface_area_m2) 
-                # Heat given by the water = Heat exchanged between water and zone material
-                outlet_temp_C = self.__calculate_outlet_temp_C(heat_transfer_kW_per_K,
-                                                        zone_temp_C_start,
-                                                        inlet_temp_C_Zone,
-                                                        flow_rate_kg_per_s)
-                # Heat given by the water.
-                Q0 = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * flow_rate_kg_per_s
-                       * (outlet_temp_C - inlet_temp_C_Zone) * time_step_s)
-                # Heat exchanged between water and zone material.
-                #Q0 = (heat_transfer_kW_per_K * (zone_temp_C_start - (inlet_temp_C_Zone + outlet_temp_C)/2)) * time_step_s
-                Q0_dist[i] = Q0_dist[i] + Q0
-                # Q0 = Heat taken by the zone material =
-                # between zone_temp_C_start and phase transition temperature (upper limit) +
-                # phase transition +
-                # between phase transition temperature (lower limit) and zone_temp_C_end
-                heat_range_1 = (abs((self.__phase_transition_temperature_upper - self.__zone_temp_C_dist_initial[i])
-                                     * self.__heat_storage_zone_material_kJ_per_K_above_T_transition))
-                heat_range_2 = (abs((self.__phase_transition_temperature_lower - self.__phase_transition_temperature_upper)
-                                     * self.__heat_storage_zone_material_kJ_per_K_during_transition))
-                heat_range_3 = (abs((-100 - self.__phase_transition_temperature_lower)
-                                     * self.__heat_storage_zone_material_kJ_per_K_below_T_transition))
-                heat_ranges = [heat_range_1, heat_range_2,  heat_range_3]
-        
-                Q1,Q2,Q3 = self.__calculate_heat_ranges(Q0_dist[i], heat_ranges)
-                delta_temp_1 = Q1 / self.__heat_storage_zone_material_kJ_per_K_above_T_transition
-                delta_temp_2 = Q2 / self.__heat_storage_zone_material_kJ_per_K_during_transition
-                delta_temp_3 = Q3 / self.__heat_storage_zone_material_kJ_per_K_below_T_transition
-                total_delta_temp = delta_temp_1 + delta_temp_2 + delta_temp_3 - total_delta_temp_dist[i]
-                zone_temp_C_end = zone_temp_C_start - total_delta_temp
-        
-                #inlet temp for next zone
-                inlet_temp_C_Zone = outlet_temp_C
-        
-                zone_temp_C_dist[i] = zone_temp_C_end
-        
-                total_delta_temp_dist[i] = total_delta_temp_dist[i] + total_delta_temp
+            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist = self.process_zones(
+                inlet_temp_C=inlet_temp_C,
+                zone_temp_C_dist=zone_temp_C_dist,
+                Q0_dist=Q0_dist,
+                total_delta_temp_dist=total_delta_temp_dist,
+                flow_rate_kg_per_s=flow_rate_kg_per_s,
+                time_step_s=time_step_s,
+                reynold_number_at_1_l_per_min=reynold_number_at_1_l_per_min)
     
             time_running_current_service += time_step_s
             # RN for next time step.
             water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(temp_return_feed, outlet_temp_C)
-            reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s,
-                                                                                           self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s,
-                                                                                           self.__diameter_m)
+            reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__diameter_m)
             
             water_density_kg_per_m3 = WATER.density() * units.litres_per_cubic_metre
             flow_rate_m3_per_s = self.__flow_rate_l_per_min / units.m3_per_s_to_l_per_min
-            demand_per_time_step_kwh = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * water_density_kg_per_m3 * flow_rate_m3_per_s
-                                     * (outlet_temp_C - temp_return_feed))*time_step_s/units.seconds_per_hour
+            demand_per_time_step_kwh = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * water_density_kg_per_m3 * flow_rate_m3_per_s * (outlet_temp_C - temp_return_feed))*time_step_s/units.seconds_per_hour
         
             if outlet_temp_C > temp_output:
                 if mode_operation:
@@ -778,9 +769,7 @@ class HeatBattery:
         
         # Initial Reynold number
         water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(10, 53)
-        reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s,
-                                                                                       self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s,
-                                                                                       self.__diameter_m)
+        reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__diameter_m)
         
         flow_rate_kg_per_s = (self.__flow_rate_l_per_min / 60) * WATER.density()
         
@@ -798,63 +787,22 @@ class HeatBattery:
         #iterating through time steps.
         for j in range(n_time_steps):
             # iterating through zones
-            inlet_temp_C_Zone = inlet_temp_C
-            for i in range(len(zone_temp_C_dist)):
-                zone_temp_C_start = zone_temp_C_dist[i]
-                heat_transfer_coeff = self.__calculate_heat_transfer_coeff(self.__A,
-                                                                           self.__B,
-                                                                           self.__flow_rate_l_per_min,
-                                                                           reynold_number_at_1_l_per_min)
-                heat_transfer_kW_per_K = self.__calculate_heat_transfer_kW_per_K(heat_transfer_coeff,
-                                                                                 self.__surface_area_m2) 
-                # Heat given by the water = Heat exchanged between water and zone material
-                outlet_temp_C = self.__calculate_outlet_temp_C(heat_transfer_kW_per_K,
-                                                               zone_temp_C_start,
-                                                               inlet_temp_C_Zone,
-                                                               flow_rate_kg_per_s)
-                # Heat given by the water.
-                Q0 = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * flow_rate_kg_per_s
-                       * (outlet_temp_C - inlet_temp_C_Zone) * time_step_s)
-                # Heat exchanged between water and zone material.
-                #Q0 = (heat_transfer_kW_per_K * (zone_temp_C_start - (inlet_temp_C_Zone + outlet_temp_C)/2)) * time_step_s
-                Q0_dist[i] = Q0_dist[i] + Q0
-                # Q0 = Heat taken by the zone material =
-                # between zone_temp_C_start and phase transition temperature (upper limit) +
-                # phase transition +
-                # between phase transition temperature (lower limit) and zone_temp_C_end
-                heat_range_1 = (abs((self.__phase_transition_temperature_upper - self.__zone_temp_C_dist_initial[i])
-                                     * self.__heat_storage_zone_material_kJ_per_K_above_T_transition))
-                heat_range_2 = (abs((self.__phase_transition_temperature_lower - self.__phase_transition_temperature_upper)
-                                     * self.__heat_storage_zone_material_kJ_per_K_during_transition))
-                heat_range_3 = (abs((-100 - self.__phase_transition_temperature_lower)
-                                     * self.__heat_storage_zone_material_kJ_per_K_below_T_transition))
-                heat_ranges = [heat_range_1, heat_range_2,  heat_range_3]
-                
-                Q1,Q2,Q3 = self.__calculate_heat_ranges(Q0_dist[i], heat_ranges)
-                delta_temp_1 = Q1 / self.__heat_storage_zone_material_kJ_per_K_above_T_transition
-                delta_temp_2 = Q2 / self.__heat_storage_zone_material_kJ_per_K_during_transition
-                delta_temp_3 = Q3 / self.__heat_storage_zone_material_kJ_per_K_below_T_transition
-                total_delta_temp = delta_temp_1 + delta_temp_2 + delta_temp_3 - total_delta_temp_dist[i]
-                zone_temp_C_end = zone_temp_C_start - total_delta_temp
-        
-                #inlet temp for next zone
-                inlet_temp_C_Zone = outlet_temp_C
-                
-                zone_temp_C_dist[i] = zone_temp_C_end
-        
-                total_delta_temp_dist[i] = total_delta_temp_dist[i] + total_delta_temp
+            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist = self.process_zones(
+                inlet_temp_C=inlet_temp_C,
+                zone_temp_C_dist=zone_temp_C_dist,
+                Q0_dist=Q0_dist,
+                total_delta_temp_dist=total_delta_temp_dist,
+                flow_rate_kg_per_s=flow_rate_kg_per_s,
+                time_step_s=time_step_s,
+                reynold_number_at_1_l_per_min=reynold_number_at_1_l_per_min)
                 
             # RN for next time step.
-            water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(inlet_temp_C,
-                                                                                                     outlet_temp_C)
-            reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s,
-                                                                                           self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s,
-                                                                                           self.__diameter_m)
+            water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(inlet_temp_C, outlet_temp_C)
+            reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__diameter_m)
             # Calculating the energy assuming that the radiator temperature is kept to the temp_output
             water_density_kg_per_m3 = WATER.density() * units.litres_per_cubic_metre
             flow_rate_m3_per_s = self.__flow_rate_l_per_min / units.m3_per_s_to_l_per_min
-            demand_per_time_step_kwh = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * water_density_kg_per_m3 * flow_rate_m3_per_s
-                                         * (outlet_temp_C - temp_output))*time_step_s/units.seconds_per_hour
+            demand_per_time_step_kwh = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * water_density_kg_per_m3 * flow_rate_m3_per_s * (outlet_temp_C - temp_output))*time_step_s/units.seconds_per_hour
                                          
             if outlet_temp_C > temp_output:
                 # In this new method, adjust total energy to make more real with the 6 ts we have configured
@@ -878,9 +826,7 @@ class HeatBattery:
         time_step_s = 20
         # Initial Reynold number
         water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(10, 53)
-        reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s,
-                                                                                       self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s,
-                                                                                       self.__diameter_m)
+        reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__diameter_m)
         
         flow_rate_kg_per_s = (self.__flow_rate_l_per_min / 60) * WATER.density()
         n_time_steps = int(total_time_s / time_step_s)
@@ -897,65 +843,22 @@ class HeatBattery:
         total_charge = 0
         for j in range(n_time_steps):
             # iterating through zones
-            inlet_temp_C_Zone = inlet_temp_C
-    
-            for i in range(len(zone_temp_C_dist)):
-                zone_temp_C_start = zone_temp_C_dist[i]
-                heat_transfer_coeff = self.__calculate_heat_transfer_coeff(self.__A,
-                                                                           self.__B,
-                                                                           self.__flow_rate_l_per_min,
-                                                                           reynold_number_at_1_l_per_min)
-                heat_transfer_kW_per_K = self.__calculate_heat_transfer_kW_per_K(heat_transfer_coeff,
-                                                                                 self.__surface_area_m2) 
-                # Heat given by the water = Heat exchanged between water and zone material
-                outlet_temp_C = self.__calculate_outlet_temp_C(heat_transfer_kW_per_K,
-                                                               zone_temp_C_start,
-                                                               inlet_temp_C_Zone,
-                                                               flow_rate_kg_per_s)
-                # Heat given by the water.
-                Q0 = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * flow_rate_kg_per_s
-                       * (outlet_temp_C - inlet_temp_C_Zone) * time_step_s)
-                # Heat exchanged between water and zone material.
-                #Q0 = (heat_transfer_kW_per_K * (zone_temp_C_start - (inlet_temp_C_Zone + outlet_temp_C)/2)) * time_step_s
-        
-                Q0_dist[i] = Q0_dist[i] + Q0
-        
-                # Q0 = Heat taken by the zone material =
-                # between zone_temp_C_start and phase transition temperature (upper limit) +
-                # phase transition +
-                # between phase transition temperature (lower limit) and zone_temp_C_end
-                heat_range_1 = (abs((self.__phase_transition_temperature_upper - self.__zone_temp_C_dist_initial[i])
-                                     * self.__heat_storage_zone_material_kJ_per_K_above_T_transition))
-                heat_range_2 = (abs((self.__phase_transition_temperature_lower - self.__phase_transition_temperature_upper)
-                                     * self.__heat_storage_zone_material_kJ_per_K_during_transition))
-                heat_range_3 = (abs((-100 - self.__phase_transition_temperature_lower)
-                                     * self.__heat_storage_zone_material_kJ_per_K_below_T_transition))
-                heat_ranges = [heat_range_1, heat_range_2,  heat_range_3]
-        
-                Q1,Q2,Q3 = self.__calculate_heat_ranges(Q0_dist[i], heat_ranges)
-                delta_temp_1 = Q1 / self.__heat_storage_zone_material_kJ_per_K_above_T_transition
-                delta_temp_2 = Q2 / self.__heat_storage_zone_material_kJ_per_K_during_transition
-                delta_temp_3 = Q3 / self.__heat_storage_zone_material_kJ_per_K_below_T_transition
-                total_delta_temp = delta_temp_1 + delta_temp_2 + delta_temp_3 - total_delta_temp_dist[i]
-                zone_temp_C_end = zone_temp_C_start - total_delta_temp
-        
-                #inlet temp for next zone
-                inlet_temp_C_Zone = outlet_temp_C
-        
-                zone_temp_C_dist[i] = zone_temp_C_end
-    
-                total_delta_temp_dist[i] = total_delta_temp_dist[i] + total_delta_temp
+            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist = self.process_zones(
+                inlet_temp_C=inlet_temp_C,
+                zone_temp_C_dist=zone_temp_C_dist,
+                Q0_dist=Q0_dist,
+                total_delta_temp_dist=total_delta_temp_dist,
+                flow_rate_kg_per_s=flow_rate_kg_per_s,
+                time_step_s=time_step_s,
+                reynold_number_at_1_l_per_min=reynold_number_at_1_l_per_min)
             
             # RN for next time step.
             water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(inlet_temp_C, outlet_temp_C)
-            reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s,
-                                                                                           self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s,
-                                                                                           self.__diameter_m)
+            reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__diameter_m)
             
             water_density_kg_per_m3 = WATER.density() * units.litres_per_cubic_metre
             flow_rate_m3_per_s = self.__flow_rate_l_per_min / units.m3_per_s_to_l_per_min
-            charge_per_time_step_kwh = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * water_density_kg_per_m3 * flow_rate_m3_per_s
-                                         * (inlet_temp_C - outlet_temp_C))*time_step_s/units.seconds_per_hour
+            charge_per_time_step_kwh = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * water_density_kg_per_m3 * flow_rate_m3_per_s * (inlet_temp_C - outlet_temp_C))*time_step_s/units.seconds_per_hour
             
             if outlet_temp_C < inlet_temp_C:
                 total_charge += charge_per_time_step_kwh
