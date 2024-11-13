@@ -524,8 +524,10 @@ class HeatBattery:
                         pwr_left = 0.0
                     else:
                         pwr_left -= Q_required[i] / (time_step_s / units.seconds_per_hour * units.kJ_per_kWh)
-                        
-                    energy_charged += Q_required[i] / units.kJ_per_kWh
+                    
+                    Q0_dist[i] -= Q_required[i] 
+                    
+                    energy_charged += ( Q_required[i] / units.kJ_per_kWh )
                         
                     # Calculate heat ranges and temperature changes
                     heat_ranges = [
@@ -534,20 +536,21 @@ class HeatBattery:
                         abs((-100 - self.__phase_transition_temperature_lower) * self.__heat_storage_zone_material_kJ_per_K_below_T_transition)
                     ]
             
-                    Q1, Q2, Q3 = self.__calculate_heat_ranges(-Q_required[i], heat_ranges)
+                    Q1, Q2, Q3 = self.__calculate_heat_ranges(Q0_dist[i], heat_ranges)
                     delta_temp_1 = Q1 / self.__heat_storage_zone_material_kJ_per_K_above_T_transition
                     delta_temp_2 = Q2 / self.__heat_storage_zone_material_kJ_per_K_during_transition
                     delta_temp_3 = Q3 / self.__heat_storage_zone_material_kJ_per_K_below_T_transition
                     
-                    total_delta_temp = delta_temp_1 + delta_temp_2 + delta_temp_3 #- total_delta_temp_dist[i]
+                    total_delta_temp = delta_temp_1 + delta_temp_2 + delta_temp_3 - total_delta_temp_dist[i]
                     zone_temp_C_end = zone_temp_C_dist[i] - total_delta_temp
                     
                     # Update values for the next iteration
                     zone_temp_C_dist[i] = zone_temp_C_end
+                    total_delta_temp_dist[i] += total_delta_temp
                 else:
                     break
     
-        return inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist, energy_charged
+        return inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist, Q0_dist, total_delta_temp_dist, energy_charged
 
     def __charge_battery_hidraulic(self,
                       inlet_temp_C,
@@ -576,7 +579,7 @@ class HeatBattery:
         total_charge = 0
         for j in range(n_time_steps):
             # Processing HB zones
-            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist, __ = self.__process_heat_battery_zones(
+            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist, Q0_dist, total_delta_temp_dist, __ = self.__process_heat_battery_zones(
                 inlet_temp_C=inlet_temp_C,
                 zone_temp_C_dist=zone_temp_C_dist,
                 Q0_dist=Q0_dist,
@@ -636,7 +639,7 @@ class HeatBattery:
         #iterating through time steps.
         for j in range(n_time_steps):
             # Processing HB zones
-            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist, energy_charged_ts = self.__process_heat_battery_zones(
+            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist, Q0_dist, total_delta_temp_dist, energy_charged_ts = self.__process_heat_battery_zones(
                 inlet_temp_C=inlet_temp_C,
                 zone_temp_C_dist=zone_temp_C_dist,
                 Q0_dist=Q0_dist,
@@ -689,7 +692,7 @@ class HeatBattery:
         #iterating through time steps.
         for j in range(n_time_steps):
             # Processing HB zones
-            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist, __ = self.__process_heat_battery_zones(
+            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist, Q0_dist, total_delta_temp_dist, __ = self.__process_heat_battery_zones(
                 inlet_temp_C=inlet_temp_C,
                 zone_temp_C_dist=zone_temp_C_dist,
                 Q0_dist=Q0_dist,
@@ -836,7 +839,7 @@ class HeatBattery:
         
         while time_step_s > 0:
             # Processing HB zones
-            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist, energy_charged_ts = self.__process_heat_battery_zones(
+            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist, Q0_dist, total_delta_temp_dist, energy_charged_ts = self.__process_heat_battery_zones(
                 inlet_temp_C=inlet_temp_C,
                 zone_temp_C_dist=zone_temp_C_dist,
                 Q0_dist=Q0_dist,
@@ -1045,7 +1048,6 @@ class HeatBattery:
         self.__total_time_running_current_timestep = 0.0
         self.__service_results = []
         self.__energy_charged = 0.0
-        print(self.__simulation_time.current())
         
     def output_detailed_results(self, hot_water_energy_output):
         """ Output detailed results of heat battery calculation """
