@@ -158,8 +158,8 @@ class HeatBatteryServiceSpace(HeatBatteryService):
             self.__service_name,
             ServiceType.SPACE,
             energy_demand,
-            Celcius2Kelvin(temp_return),
-            Celcius2Kelvin(temp_flow),
+            temp_return,
+            temp_flow,
             service_on,
             update_heat_source_state = update_heat_source_state,
             )
@@ -536,7 +536,8 @@ class HeatBattery:
                 break
             
         self.__zone_temp_C_dist_initial = zone_temp_C_dist
-        return total_charge
+        
+        return total_charge * self.__n_units
     
     def __energy_output_max(self,
                             temp_output,
@@ -598,7 +599,38 @@ class HeatBattery:
             
         if total_energy < 0:
             total_energy = 0
-        return total_energy
+        return total_energy * self.__n_units
+    
+    def __first_call(self):
+        timestep: float = self.__simulation_time.timestep()
+        current_hour: int = self.__simulation_time.current_hour()
+        time_range = (current_hour)*self.__time_unit
+        
+        """
+        charge_level: float = self.__charge_level
+        charge_level_qin: float = charge_level
+        target_charge: float = self.__charge_control.target_charge()
+
+        # TODO: The following code is very similar in three different sections of the
+        # Heat Battery implementation. Consider creating function with relevant arguments
+        # and simplify the three instances to just one call
+        self.__Q_in_ts = self.__electric_charge(time_range)
+
+        # Calculate max charge level possible in next timestep
+        if charge_level_qin < target_charge:
+            delta_charge_level = (self.__Q_in_ts) * timestep / self.__heat_storage_capacity
+            charge_level_qin += delta_charge_level
+            if charge_level_qin > target_charge:
+                charge_level_qin = target_charge
+
+        # Estimating output rate at average of capacity in timestep
+        max_output = self.__lab_test_rated_output(charge_level_qin)
+        delta_charge_level = (max_output) * timestep / self.__heat_storage_capacity
+        self.__Q_out_ts = self.__lab_test_rated_output(charge_level_qin - delta_charge_level / 2)
+        self.__Q_loss_ts = self.__lab_test_losses(charge_level_qin - delta_charge_level / 2)
+        # self.__max_output = max_output
+        """
+        self.__flag_first_call = False
 
     def __demand_energy(self,
                         service_name,
@@ -616,12 +648,25 @@ class HeatBattery:
         # calculated (loop through zones). 
         # Discharging mode
         
+        timestep: float = self.__simulation_time.timestep()
+        time_available = self.__time_available(time_start, timestep)
+        
+        # __demand_energy is called for each service in each timestep
+        # Some calculations are only required once per timestep
+        # For example the amount of charge added to the system
+        # Perform these calculations here
+        if self.__flag_first_call:
+            self.__first_call()
+        
         if energy_output_required > self.__pipe_energy:
             energy_output_required -= self.__pipe_energy
             self.__pipe_energy = 0
         else:
             self.__pipe_energy -= energy_output_required
             energy_output_required = 0
+        
+        # Distributing energy demand through all units
+        energy_demand: float = energy_output_required / self.__n_units
         
         total_time_s = self.__simulation_time.timestep() * units.seconds_per_hour - self.__total_time_running_current_timestep
         # Initial Reynold number
@@ -693,14 +738,14 @@ class HeatBattery:
                     total_energy += demand_per_time_step_kwh
                     max_instant_power = demand_per_time_step_kwh / time_step_s
             
-                    time_step_s = (energy_output_required - total_energy) / max_instant_power
+                    time_step_s = (energy_demand - total_energy) / max_instant_power
                 else:
                     self.__pipe_energy += demand_per_time_step_kwh
                     
                 if time_step_s > 20:
                     time_step_s = 20
                     
-                if (energy_output_required - total_energy) < 0.0001:
+                if (energy_demand - total_energy) < 0.0001:
                     #Energy supplied, run to complete water loop
                     if time_running_current_service > 3 * time_to_complete_water_loop:
                         break
@@ -757,16 +802,16 @@ class HeatBattery:
                 'temp_output': temp_output,
                 'temp_inlet': temp_return_feed,
                 'time_running': time_running_current_service,
-                'energy_delivered_HB': total_energy,
+                'energy_delivered_HB': total_energy * self.__n_units,
                 'energy_delivered_backup': 0.0,
-                'energy_delivered_total': total_energy + 0.0,
+                'energy_delivered_total': total_energy * self.__n_units + 0.0,
                 'hb_zone_temperatures': zone_temp_C_dist,
                 'current_hb_power': 0,
                 })
             #if self.__output_detailed_results is not None:
             #    self.__detailed_results.append(self.__service_results)
             
-        return total_energy
+        return total_energy * self.__n_units
     
     def __calc_auxiliary_energy(self, timestep, time_remaining_current_timestep):
         """Calculation of heat battery auxilary energy consumption"""
@@ -784,6 +829,11 @@ class HeatBattery:
         """" Calculations to be done at the end of each timestep"""
         timestep: float = self.__simulation_time.timestep()
         time_remaining_current_timestep = timestep - self.__total_time_running_current_timestep
+        
+        if self.__flag_first_call:
+            self.__first_call()
+        self.__flag_first_call = True
+        
         # Consider how much of self.__pipe_energy is useful in next timestep
         # 1st aprox, only 85% is useful
         self.__pipe_energy *= 0.85
@@ -859,9 +909,9 @@ class HeatBattery:
         # If detailed results are to be output, save the results from the current timestep
         
         if self.__detailed_results is not None:
-            #self.__service_results.append({
-            #    'total_charge': total_charge,
-            #    })
+            self.__service_results.append({
+                'total_charge': total_charge,
+                })
             self.__detailed_results.append(self.__service_results)
         
         # Variables below need to be reset at the end of each timestep.
@@ -879,17 +929,17 @@ class HeatBattery:
             ('service_type', None, False),
             ('service_on', None, False),
             ('energy_output_required', 'kWh', True),
-            ('temp_output', 'K', False),
-            ('temp_inlet', 'K', False),
-            ('time_running', 'hours', True),
+            ('temp_output', 'degC', False),
+            ('temp_inlet', 'degC', False),
+            ('time_running', 'secs', True),
             ('energy_delivered_HB', 'kWh', True),
             ('energy_delivered_backup', 'kWh', True),
             ('energy_delivered_total', 'kWh', True),
-            ('hb_zone_temperatures','K', False),
+            ('hb_zone_temperatures','degC', False),
             ('current_hb_power','kW', False)
             ]
         aux_parameters = [
-        #    ('total_charge', 'kWh', True),
+            ('total_charge', 'kWh', True),
             ]
 
         results_per_timestep = {'auxiliary': {}}
