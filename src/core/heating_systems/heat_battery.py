@@ -281,7 +281,6 @@ class HeatBattery:
         self.__flow_rate_l_per_min = heat_battery_dict['flow_rate']
         
         self.__pipe_energy = 0
-        self.__total_time_running_current_timestep = 0
 
         self.__service_results = []
         self.__output_detailed_results = output_detailed_results
@@ -668,7 +667,6 @@ class HeatBattery:
         # Distributing energy demand through all units
         energy_demand: float = energy_output_required / self.__n_units
         
-        total_time_s = self.__simulation_time.timestep() * units.seconds_per_hour - self.__total_time_running_current_timestep
         # Initial Reynold number
         water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(10, 53)
         reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__diameter_m)
@@ -763,8 +761,8 @@ class HeatBattery:
                         
                     
                 
-                if time_running_current_service + time_step_s > total_time_s:
-                    time_step_s = total_time_s - time_running_current_service
+                if time_running_current_service + time_step_s >  time_available:
+                    time_step_s = time_available - time_running_current_service
 
             else:
                 if total_energy > 0:
