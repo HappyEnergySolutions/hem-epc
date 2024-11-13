@@ -486,6 +486,120 @@ class HeatBattery:
     
         return inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist
 
+    def __charge_battery(self,
+                      inlet_temp_C,
+                      ):
+    # Charge the battery (update the zones temperature).
+    # It follows the same methodology as energy_demand function.
+    # TODO Create code to be used in both functions.
+        total_time_s = self.__simulation_time.timestep() * units.seconds_per_hour
+        time_step_s = 20
+        # Initial Reynold number
+        water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(10, 53)
+        reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__diameter_m)
+        
+        flow_rate_kg_per_s = (self.__flow_rate_l_per_min / 60) * WATER.density()
+        n_time_steps = int(total_time_s / time_step_s)
+    
+        zone_temp_C_dist = self.__zone_temp_C_dist_initial.copy()
+    
+        Q0_dist = self.__n_zones*[0]
+        total_delta_temp_dist = self.__n_zones*[0]
+        # These three heats are the same.
+        # Q0 = Heat given by the water. 
+        # Q0 = Heat exchanged between water and zone material.
+        # Q0 = Heat taken by the zone material.
+        #iterating through time steps.
+        total_charge = 0
+        for j in range(n_time_steps):
+            # Processing HB zones
+            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist = self.process_zones(
+                inlet_temp_C=inlet_temp_C,
+                zone_temp_C_dist=zone_temp_C_dist,
+                Q0_dist=Q0_dist,
+                total_delta_temp_dist=total_delta_temp_dist,
+                flow_rate_kg_per_s=flow_rate_kg_per_s,
+                time_step_s=time_step_s,
+                reynold_number_at_1_l_per_min=reynold_number_at_1_l_per_min)
+            
+            # RN for next time step.
+            water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(inlet_temp_C, outlet_temp_C)
+            reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__diameter_m)
+            
+            water_density_kg_per_m3 = WATER.density() * units.litres_per_cubic_metre
+            flow_rate_m3_per_s = self.__flow_rate_l_per_min / units.m3_per_s_to_l_per_min
+            charge_per_time_step_kwh = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * water_density_kg_per_m3 * flow_rate_m3_per_s * (inlet_temp_C - outlet_temp_C))*time_step_s/units.seconds_per_hour
+            
+            if outlet_temp_C < inlet_temp_C:
+                total_charge += charge_per_time_step_kwh
+            else:
+                break
+            
+        self.__zone_temp_C_dist_initial = zone_temp_C_dist
+        return total_charge
+    
+    def __energy_output_max(self,
+                            temp_output,
+                            time_start=0.0):
+
+        # Return the energy the battery can provide assuming the HB temperature inlet
+        # is constant during HEM time step equal to the required emitter temperature (temp_output)
+        # Maximun energy for a given HB zones temperature distribution and inlet temperature.
+        # The calculation methodology is the same as described in the demand_energy function.
+        # TODO create code to be used in both functions.
+        
+        total_time_s = self.__simulation_time.timestep() * units.seconds_per_hour
+        time_step_s = 20
+        
+        # Initial Reynold number
+        water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(10, 53)
+        reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__diameter_m)
+        
+        flow_rate_kg_per_s = (self.__flow_rate_l_per_min / 60) * WATER.density()
+        
+        zone_temp_C_dist = self.__zone_temp_C_dist_initial.copy()
+        total_energy = 0
+        inlet_temp_C = temp_output
+        n_time_steps = int(total_time_s / time_step_s)
+        
+        Q0_dist = self.__n_zones*[0]
+        total_delta_temp_dist = self.__n_zones*[0]
+        # These three heats are the same.
+        # Q0 = Heat given by the water. 
+        # Q0 = Heat exchanged between water and zone material.
+        # Q0 = Heat taken by the zone material.
+        #iterating through time steps.
+        for j in range(n_time_steps):
+            # Processing HB zones
+            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist = self.process_zones(
+                inlet_temp_C=inlet_temp_C,
+                zone_temp_C_dist=zone_temp_C_dist,
+                Q0_dist=Q0_dist,
+                total_delta_temp_dist=total_delta_temp_dist,
+                flow_rate_kg_per_s=flow_rate_kg_per_s,
+                time_step_s=time_step_s,
+                reynold_number_at_1_l_per_min=reynold_number_at_1_l_per_min)
+                
+            # RN for next time step.
+            water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(inlet_temp_C, outlet_temp_C)
+            reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__diameter_m)
+            # Calculating the energy assuming that the radiator temperature is kept to the temp_output
+            water_density_kg_per_m3 = WATER.density() * units.litres_per_cubic_metre
+            flow_rate_m3_per_s = self.__flow_rate_l_per_min / units.m3_per_s_to_l_per_min
+            demand_per_time_step_kwh = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * water_density_kg_per_m3 * flow_rate_m3_per_s * (outlet_temp_C - temp_output))*time_step_s/units.seconds_per_hour
+                                         
+            if outlet_temp_C > temp_output:
+                # In this new method, adjust total energy to make more real with the 6 ts we have configured
+                total_energy += demand_per_time_step_kwh
+            else:
+                break
+            
+            inlet_temp_C = temp_output
+            
+        if total_energy < 0:
+            total_energy = 0
+        return total_energy
+
     def __demand_energy(self,
                         service_name,
                         service_type,
@@ -555,7 +669,7 @@ class HeatBattery:
         time_to_complete_water_loop =  110
         
         while time_step_s > 0:
-            # iterating through zones
+            # Processing HB zones
             inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist = self.process_zones(
                 inlet_temp_C=inlet_temp_C,
                 zone_temp_C_dist=zone_temp_C_dist,
@@ -753,121 +867,7 @@ class HeatBattery:
         # Variables below need to be reset at the end of each timestep.
         self.__total_time_running_current_timestep = 0.0
         self.__service_results = []
-    
-    def __energy_output_max(self,
-                            temp_output,
-                            time_start=0.0):
-
-        # Return the energy the battery can provide assuming the HB temperature inlet
-        # is constant during HEM time step equal to the required emitter temperature (temp_output)
-        # Maximun energy for a given HB zones temperature distribution and inlet temperature.
-        # The calculation methodology is the same as described in the demand_energy function.
-        # TODO create code to be used in both functions.
         
-        total_time_s = self.__simulation_time.timestep() * units.seconds_per_hour
-        time_step_s = 20
-        
-        # Initial Reynold number
-        water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(10, 53)
-        reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__diameter_m)
-        
-        flow_rate_kg_per_s = (self.__flow_rate_l_per_min / 60) * WATER.density()
-        
-        zone_temp_C_dist = self.__zone_temp_C_dist_initial.copy()
-        total_energy = 0
-        inlet_temp_C = temp_output
-        n_time_steps = int(total_time_s / time_step_s)
-        
-        Q0_dist = self.__n_zones*[0]
-        total_delta_temp_dist = self.__n_zones*[0]
-        # These three heats are the same.
-        # Q0 = Heat given by the water. 
-        # Q0 = Heat exchanged between water and zone material.
-        # Q0 = Heat taken by the zone material.
-        #iterating through time steps.
-        for j in range(n_time_steps):
-            # iterating through zones
-            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist = self.process_zones(
-                inlet_temp_C=inlet_temp_C,
-                zone_temp_C_dist=zone_temp_C_dist,
-                Q0_dist=Q0_dist,
-                total_delta_temp_dist=total_delta_temp_dist,
-                flow_rate_kg_per_s=flow_rate_kg_per_s,
-                time_step_s=time_step_s,
-                reynold_number_at_1_l_per_min=reynold_number_at_1_l_per_min)
-                
-            # RN for next time step.
-            water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(inlet_temp_C, outlet_temp_C)
-            reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__diameter_m)
-            # Calculating the energy assuming that the radiator temperature is kept to the temp_output
-            water_density_kg_per_m3 = WATER.density() * units.litres_per_cubic_metre
-            flow_rate_m3_per_s = self.__flow_rate_l_per_min / units.m3_per_s_to_l_per_min
-            demand_per_time_step_kwh = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * water_density_kg_per_m3 * flow_rate_m3_per_s * (outlet_temp_C - temp_output))*time_step_s/units.seconds_per_hour
-                                         
-            if outlet_temp_C > temp_output:
-                # In this new method, adjust total energy to make more real with the 6 ts we have configured
-                total_energy += demand_per_time_step_kwh
-            else:
-                break
-            
-            inlet_temp_C = temp_output
-            
-        if total_energy < 0:
-            total_energy = 0
-        return total_energy
-        
-    def __charge_battery(self,
-                      inlet_temp_C,
-                      ):
-    # Charge the battery (update the zones temperature).
-    # It follows the same methodology as energy_demand function.
-    # TODO Create code to be used in both functions.
-        total_time_s = self.__simulation_time.timestep() * units.seconds_per_hour
-        time_step_s = 20
-        # Initial Reynold number
-        water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(10, 53)
-        reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__diameter_m)
-        
-        flow_rate_kg_per_s = (self.__flow_rate_l_per_min / 60) * WATER.density()
-        n_time_steps = int(total_time_s / time_step_s)
-    
-        zone_temp_C_dist = self.__zone_temp_C_dist_initial.copy()
-    
-        Q0_dist = self.__n_zones*[0]
-        total_delta_temp_dist = self.__n_zones*[0]
-        # These three heats are the same.
-        # Q0 = Heat given by the water. 
-        # Q0 = Heat exchanged between water and zone material.
-        # Q0 = Heat taken by the zone material.
-        #iterating through time steps.
-        total_charge = 0
-        for j in range(n_time_steps):
-            # iterating through zones
-            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist = self.process_zones(
-                inlet_temp_C=inlet_temp_C,
-                zone_temp_C_dist=zone_temp_C_dist,
-                Q0_dist=Q0_dist,
-                total_delta_temp_dist=total_delta_temp_dist,
-                flow_rate_kg_per_s=flow_rate_kg_per_s,
-                time_step_s=time_step_s,
-                reynold_number_at_1_l_per_min=reynold_number_at_1_l_per_min)
-            
-            # RN for next time step.
-            water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(inlet_temp_C, outlet_temp_C)
-            reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__diameter_m)
-            
-            water_density_kg_per_m3 = WATER.density() * units.litres_per_cubic_metre
-            flow_rate_m3_per_s = self.__flow_rate_l_per_min / units.m3_per_s_to_l_per_min
-            charge_per_time_step_kwh = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * water_density_kg_per_m3 * flow_rate_m3_per_s * (inlet_temp_C - outlet_temp_C))*time_step_s/units.seconds_per_hour
-            
-            if outlet_temp_C < inlet_temp_C:
-                total_charge += charge_per_time_step_kwh
-            else:
-                break
-            
-        self.__zone_temp_C_dist_initial = zone_temp_C_dist
-        return total_charge
-
     def output_detailed_results(self, hot_water_energy_output):
         """ Output detailed results of heat battery calculation """
 
