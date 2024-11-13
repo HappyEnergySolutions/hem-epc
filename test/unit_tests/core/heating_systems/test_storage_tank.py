@@ -16,7 +16,7 @@ test_setup()
 from core.simulation_time import SimulationTime
 from core.material_properties import WATER, MaterialProperties
 from core.heating_systems.storage_tank import StorageTank, \
-            ImmersionHeater,PVDiverter,SolarThermalSystem            
+            ImmersionHeater,PVDiverter,SolarThermalSystem, SmartHotWaterTank
 from core.water_heat_demand.cold_water_source import ColdWaterSource
 from core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
 from core.controls.time_control import SetpointTimeControl
@@ -191,7 +191,7 @@ class Test_StorageTank(unittest.TestCase):
         
                 # Verify the temperatures against expected results
                 self.assertListEqual(
-                    self.storagetank._StorageTank__temp_n,  
+                    self.storagetank._temp_n,  
                     expected_temperatures_1[t_idx],
                     "incorrect temperatures returned"
                 )
@@ -213,7 +213,7 @@ class Test_StorageTank(unittest.TestCase):
         
                 # Verify the temperatures against expected results
                 self.assertListEqual(
-                    self.storagetank2._StorageTank__temp_n,  
+                    self.storagetank2._temp_n,  
                     expected_temperatures_2[t_idx],
                     "incorrect temperatures returned in case where heater does not heat all layers"
                     )
@@ -387,7 +387,7 @@ class Test_StorageTank(unittest.TestCase):
     def test_energy_input(self):
         temp_s3_n = [25.0, 15.0, 35.0, 45.0, 55.0, 50.0, 30.0, 20.0]
         Q_x_in_n =  [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]
-        self.assertEqual(self.storagetank.energy_input(temp_s3_n,Q_x_in_n),
+        self.assertEqual(self.storagetank.calc_temps_with_energy_input(temp_s3_n,Q_x_in_n),
               (5.83, [25.0, 17.294455066921607, 39.588910133843214, 51.883365200764814]))
     
     def test_rearrange_temperatures(self):
@@ -405,7 +405,7 @@ class Test_StorageTank(unittest.TestCase):
         heater_layer =  2 
         Q_ls_n_prev_heat_source = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,0.0] 
         setpntmax =  55.0
-        self.assertEqual(self.storagetank.thermal_losses(temp_s7_n,Q_x_in_n,Q_h_sto_s7,heater_layer,
+        self.assertEqual(self.storagetank.calc_temps_after_thermal_losses(temp_s7_n,Q_x_in_n,Q_h_sto_s7,heater_layer,
                                         Q_ls_n_prev_heat_source,setpntmax),
                         (36.0, 0.012203333333333333, 
                         [12.0, 17.97925925925926, 24.906666666666666, 31.834074074074074], 
@@ -440,7 +440,7 @@ class Test_StorageTank(unittest.TestCase):
         Q_ls_n_prev_heat_source = [0.0, 0.0, 0.0, 0.0,
                                    0.0, 0.0, 0.0, 0.0]
         
-        self.assertEqual(self.storagetank._StorageTank__calculate_temperatures(temp_s3_n,
+        self.assertEqual(self.storagetank.calc_final_temps(temp_s3_n,
                                                                                heat_source, 
                                                                                Q_x_in_n, 
                                                                                heater_layer, 
@@ -455,7 +455,7 @@ class Test_StorageTank(unittest.TestCase):
                  [0.0, 0.009918395061728393, 0.01762703703703704, 0.01762703703703704])
               )
     
-    def test_allocate_hot_water(self):
+    def test_extract_hot_water(self):
         
 
         self.storagetank._StorageTank__temp_average_drawoff_volweighted = 0.0
@@ -464,25 +464,31 @@ class Test_StorageTank(unittest.TestCase):
         event = {'start': 0, 'duration': 1, 'temperature': 41.0, 'type': 'Other', 
                  'name': 'other', 'warm_volume': 8.0, 'pipework_volume': 5}
         
-        self.assertEqual(self.storagetank.allocate_hot_water(event),
-                         (10.51111111111112, 
-                          [42.39, 55.0, 55.0, 55.0], 
-                          0.5497311111111112, 
-                          0.0, False))
+        # TODO improve withdrawl logic
+        # Current behaviour: Volume is drawn off second layer rather
+        # than top layer despite available volume in the top layer. This occurs 
+        # because pipework withdrawl happens in the next iteration following the event draw off.
+        # Future improvement: Update logic to priortise withdrawing from the 
+        # current layer if sufficient volume is available.
+        self.assertEqual(self.storagetank.extract_hot_water(event),
+                         (10.51111111111112,
+                          0.5497311111111112,
+                          0.0,
+                          [37.5, 37.5, 32.5, 31.988888888888887]))
         # With no pipework vol
         event = {'start': 0, 'duration': 1, 'temperature': 41.0, 'type': 'Other', 
                  'name': 'other', 'warm_volume': 8.0,'pipework_volume': 0}
         
-        self.assertEqual(self.storagetank.allocate_hot_water(event),
-              (5.51111111111112, 
-               [48.39, 55.0, 55.0, 55.0], 
-               0.2882311111111111, 
-               0.0, False))
+        self.assertEqual(self.storagetank.extract_hot_water(event),
+              (5.51111111111112,
+               0.2882311111111111,
+               0.0,
+               [37.5, 37.5, 37.5, 31.988888888888887]))
     
-    def test_calculate_new_temperatures(self):
+    def test_calc_temps_after_extraction(self):
         
         remaining_vol = [0.5,1,1.5,2,2.5,3,3.5,4]
-        self.assertEqual(self.storagetank.calculate_new_temperatures(remaining_vol),
+        self.assertEqual(self.storagetank.calc_temps_after_extraction(remaining_vol),
                          ([10.0, 10.0, 10.0, 16.0], False))
         
     def test_additional_energy_input(self):
@@ -947,16 +953,281 @@ class TestSolarThermalSystem(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(self.solthermal.demand_energy(energy_demand = 100),
                                  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0][t_idx])
-                         
+
+
+class TestSmartHotWaterTank(unittest.TestCase):
+    """ Unit tests for SmartHotWaterTank class """
+
+    def setUp(self):
+        """ Create SmartHotWaterTank object to be tested """
+        self.coldwatertemps = [10.0, 10.1, 10.2, 10.5, 10.6, 11.0, 11.5, 12.1]
+        self.simtime     = SimulationTime(0, 8, 1)
+        self.coldfeed     = ColdWaterSource(self.coldwatertemps, self.simtime, 0, 1)
+        self.controlmin = SetpointTimeControl(
+                               [0.5, None, None, None, 0.5, 0.5, 0.5, 0.5],
+                               self.simtime,
+                               0,
+                               1
+                               )
+        self.controlmax = SetpointTimeControl(
+                               [1.0, 1.0, 0.9, 0.8, 0.7, 1.0, 0.9, 0.8],
+                               self.simtime,
+                               0,
+                               1
+                               )
+        self.controlmax2 = SetpointTimeControl(
+                               [1.0, 1.0, 0.9, 0.8, 0.7, 1.0, 0.9, 0.8],
+                               self.simtime,
+                               0,
+                               1
+                               )
+        self.windspeed = [3.7, 3.8, 3.9, 4.0, 4.1, 4.2, 4.3, 4.4]
+        self.wind_direction = [0.0] * 8
+        self.energy_supply_conn_name_auxiliary = 'Boiler_auxiliary'
+        self.airtemp = [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0]
+        self.diffuse_horizontal_radiation = [333, 610, 572, 420, 0, 10, 90, 275]
+        self.direct_beam_radiation = [420, 750, 425, 500, 0, 40, 0, 388]
+        self.solar_reflectivity_of_ground = [0.2] * 8760
+        self.latitude = 51.42
+        self.longitude = -0.75
+        self.timezone = 0
+        self.start_day = 0
+        self.end_day = 0
+        self.time_series_step = 1
+        self.january_first = 1
+        self.daylight_savings = "not applicable"
+        self.leap_day_included = False
+        self.direct_beam_conversion_needed = False
+        self.shading_segments = [
+            {"number": 1, "start": 180, "end": 135},
+            {"number": 2, "start": 135, "end": 90},
+            {"number": 3, "start": 90, "end": 45},
+            {"number": 4, "start": 45, "end": 0},
+            {"number": 5, "start": 0, "end": -45},
+            {"number": 6, "start": -45, "end": -90},
+            {"number": 7, "start": -90, "end": -135},
+            {"number": 8, "start": -135, "end": -180}
+        ]
+        self.extcond = ExternalConditions(
+            self.simtime,
+            self.airtemp,
+            self.windspeed,
+            self.wind_direction,
+            self.diffuse_horizontal_radiation,
+            self.direct_beam_radiation,
+            self.solar_reflectivity_of_ground,
+            self.latitude,
+            self.longitude,
+            self.timezone,
+            self.start_day,
+            self.end_day,
+            self.time_series_step,
+            self.january_first,
+            self.daylight_savings,
+            self.leap_day_included,
+            self.direct_beam_conversion_needed,
+            self.shading_segments
+            )
+
+        self.temp_setpnt_max = SetpointTimeControl(
+                               [50.0, 40.0, 30.0, 20.0, 50.0, 50.0, 50.0, 50.0],
+                               self.simtime,
+                               0,
+                               1
+                               )
+        self.energysupply = EnergySupply("electricity", self.simtime)
+        energysupplyconn = self.energysupply.connection("immersion")
+        imheater         = ImmersionHeater(5.0, energysupplyconn, self.simtime, self.controlmin, self.controlmax)
+        self.heat_source_dict = {imheater: (0.6, None)}
+        self.__max_flow_rate_pump_l_per_min = 1000
+        self.__temp_usable = 40
+        self.energy_supply_conn_pump = MagicMock()
+        self.smarthotwatertank  = SmartHotWaterTank(
+                                            300.0,
+                                            1.68,
+                                            50,
+                                            5,
+                                            self.__max_flow_rate_pump_l_per_min,
+                                            self.__temp_usable,
+                                            self.temp_setpnt_max,
+                                            self.coldfeed,
+                                            self.simtime,
+                                            self.heat_source_dict,
+                                            DummyProject(20),
+                                            self.extcond,
+                                            energy_supply_conn_pump =self.energy_supply_conn_pump,
+                                            nb_vol=4,
+                                            )
+
+        # Also test case where heater does not heat all layers, to ensure this is handled correctly
+        self.energysupplyconn2 = self.energysupply.connection("immersion2")
+        self.imheater2         = ImmersionHeater(5.0, self.energysupplyconn2, self.simtime, self.controlmin, self.controlmax2)
+        self.heat_source_dict2 = {imheater: (0.6, None)}
+        self.smarthotwatertank2 = SmartHotWaterTank(
+                                            210.0,
+                                            1.61,
+                                            60.0,
+                                            5,
+                                            self.__max_flow_rate_pump_l_per_min,
+                                            self.__temp_usable,
+                                            self.temp_setpnt_max,
+                                            self.coldfeed,
+                                            self.simtime,
+                                            self.heat_source_dict2,
+                                            DummyProject(20),
+                                            self.extcond,
+                                            energy_supply_conn_pump =self.energy_supply_conn_pump,
+                                            nb_vol=4,
+                                            )
+
+    def test_calc_state_of_charge(self):
+        T_h = [43.984858220267675, 43.984858220267675, 43.984858220267675, 43.984858220267725, 43.984858220267725, 43.98485822026773, 43.984858220267775, 43.984858220267775]
+        soc = self.smarthotwatertank.calc_state_of_charge(T_h)
+        self.assertAlmostEqual(soc, 0.850, places=2)
+
+    def test_calc_state_of_charge_low_high(self):
+        T_h_low = [10, 20, 25, 30, 35, 35, 35, 35]
+        T_h_high = [50, 50, 50, 50, 50, 50, 50, 50]
+        soc_low = self.smarthotwatertank.calc_state_of_charge(T_h_low)
+        soc_high = self.smarthotwatertank.calc_state_of_charge(T_h_high)
+        self.assertEqual(soc_low, 0.0)
+        self.assertEqual(soc_high, 1.0)
+
+    def test_calc_state_of_charge_varied(self):
+        T_h_high = [50, 40, 30, 20, 50, 50, 50, 50]
+        soc_high = self.smarthotwatertank.calc_state_of_charge(T_h_high)
+        self.assertEqual(soc_high, 0.71875)
+
+    def test_bottom_to_top_pump_volume_no_pumping(self):
+        temp_s6_n = [10, 20, 25, 30, 35, 35, 35, 35]
+        Qin = 0
+        heater_layer = 7
+        volumes = [10, 10, 10, 10, 10, 10, 10, 10]
+        volume_pumped = self.smarthotwatertank.bottom_to_top_pump_volume(temp_s6_n, Qin, heater_layer, volumes)
+        self.assertEqual(volume_pumped, 0)
+
+    def test_soc_over_time(self):
+        expected_soc = [0.5625,
+                        0.75042,
+                        1.13005,
+                        2.33553,
+                        0.56155,
+                        0.5609,
+                        0.56006,
+                        0.55904,
+                        ]
+        T_h_high = [50, 40, 30, 20, 30, 40, 50, 50]
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(timestep=t_idx):
+                soc = self.smarthotwatertank.calc_state_of_charge(T_h_high)
+                # Verify the temperatures against expected results
+                self.assertAlmostEqual(
+                    soc,
+                    expected_soc[t_idx],
+                    places = 5,
+                    msg = "incorrect state of charge returned"
+                )
+
+    def test_demand_hot_water(self):
+
+        test_data_pairs = [
+            ({41.0: [41.0, 48.0], 43.0: [43.0, 100], 40.0: [40.0, 8.0], 'temp_hot_water': [55.0, 110.59194954841298]},
+             [{'start': 6, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'IES'},
+              {'start': 6, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'mixer', 'warm_volume': 48.0},
+              {'start': 6.0, 'duration': 20, 'temperature': 43.0, 'type': 'Bath', 'name': 'medium', 'warm_volume': 100},
+              {'start': 6, 'duration': 1, 'temperature': 40.0, 'type': 'Other', 'name': 'other', 'warm_volume': 8.0}]),
+
+            ({41.0: [41.0, 48.0], 'temp_hot_water': [55.0, 32.60190808710678]},
+             [{'start': 7, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'mixer', 'warm_volume': 48.0}]),
+
+            ({}, None),
+
+            ({45.0: [45.0, 48.0], 'temp_hot_water': [55.0, 37.953086226276454]},
+             [{'start': 9, 'duration': 6, 'temperature': 45.0, 'type': 'Shower', 'name': 'mixer', 'warm_volume': 48.0}]),
+
+            ({}, None),
+
+            ({41.0: [41.0, 52.0], 'temp_hot_water': [55.0, 35.30764905040529]},
+             [{'start': 11, 'duration': 6.5, 'temperature': 41.0, 'type': 'Shower', 'name': 'mixer', 'warm_volume': 52.0}]),
+
+            ({}, None),
+
+            ({}, None)
+        ]
+
+        # Expected results for the unit test
+        expected_temperatures_1 = [
+            [50.0, 50.0, 50.0, 50.0],
+            [30.146266666666666, 40.0, 40.0, 40.0],
+            [30.0, 30.0, 30.0, 30.0],
+            [20.0, 20.0, 20.0, 20.0],
+            [19.97925925925926, 19.97925925925926, 48.5112329155159, 48.5112329155159],
+            [25.77774788286668, 50.0, 50.0, 50.0],
+            [50.0, 50.0, 50.0, 50.0],
+            [49.82370370370371, 49.82370370370371, 49.82370370370371, 49.82370370370371],
+        ]
+
+        expected_temperatures_2 = [
+            [10.0, 24.55880864197531, 50.0, 50.0],
+            [10.07, 14.25, 31.87649074074074, 40.0],
+            [10.07, 14.25, 30.0, 30.0],
+            [10.07, 14.25, 20.0, 20.0],
+            [12.367254284043785, 39.757955680941784, 47.39170759519775, 47.39170759519775],
+            [50.0, 50.0, 50.0, 50.0],
+            [49.75864197530864, 49.75864197530864, 49.75864197530864, 49.75864197530864],
+            [49.518997294619716, 49.518997294619716, 49.518997294619716, 49.518997294619716],
+        ]
+
+        # Loop through the timesteps and the associated data pairs using `subTest`
+        for t_idx, _, _ in self.simtime:  # Assuming simtime generates correct time indices
+            volume_demanded_target, usage_events = test_data_pairs[t_idx]
+            with self.subTest(timestep=t_idx):
+                self.smarthotwatertank.demand_hot_water(usage_events)
         
+                # Verify the temperatures against expected results
+                self.assertListEqual(
+                    self.smarthotwatertank._temp_n,  
+                    expected_temperatures_1[t_idx],
+                    "incorrect temperatures returned"
+                )
+                #print(self.energysupply.results_by_end_user()["immersion"][t_idx])
+                self.assertAlmostEqual(
+                    self.energysupply.results_by_end_user()["immersion"][t_idx],
+                    [1.5653241329634255,
+                     0.0,
+                     0.0,
+                     0.0,
+                     5.0,
+                     4.194510304052267,
+                     0.03073432098765494,
+                     0.0][t_idx],
+                    msg="incorrect energy supplied returned",
+                    )
+
+                self.smarthotwatertank2.demand_hot_water(usage_events)
         
+                # Verify the temperatures against expected results
+                self.assertListEqual(
+                    self.smarthotwatertank2._temp_n,  
+                    expected_temperatures_2[t_idx],
+                    "incorrect temperatures returned in case where heater does not heat all layers"
+                    )
+                self.assertAlmostEqual(
+                    self.energysupply.results_by_end_user()["immersion2"][t_idx],
+                    [0.0,
+                     0.0,
+                     0.0,
+                     0.0,
+                     0.0,
+                     0.0,
+                     0.0,
+                     0.0,
+                    ][t_idx],
+                    msg="incorrect energy supplied returned in case where heater does not heat all layers",
+                    )
+
+    def test_calc_temps_after_extraction(self):
         
-        
-    
-    
-        
-        
-                
-                
-                
-                
+        remaining_vol = [0.5,1,1.5,2,2.5,3,3.5,4]
+        self.assertEqual(self.smarthotwatertank.calc_temps_after_extraction(remaining_vol),
+                         ([10.0, 10.0, 10.0, 12.67], False))
