@@ -17,8 +17,8 @@ from core.external_conditions import ExternalConditions
 from core.simulation_time import SimulationTime
 from core.space_heat_demand.building_element import (
     BuildingElement,
-    BuildingElementAdjacentZTC,
-    BuildingElementAdjacentZTU_Simple,
+    BuildingElementAdjacentConditionedSpace,
+    BuildingElementAdjacentUnconditionedSpace_Simple,
     BuildingElementGround,
     BuildingElementOpaque,
     BuildingElementTransparent,
@@ -296,11 +296,11 @@ class TestBuildingElementOpaque(unittest.TestCase):
                 self.assertEqual(be.heat_capacity(), results[i], "incorrect heat capacity returned")
 
 
-class TestBuildingElementAdjacentZTC(unittest.TestCase):
-    """Unit tests for BuildingElementAdjacentZTC class"""
+class TestBuildingElementAdjacentConditionedSpace(unittest.TestCase):
+    """Unit tests for BuildingElementAdjacentConditionedSpace class"""
 
     def setUp(self):
-        """Create BuildingElementAdjacentZTC objects to be tested"""
+        """Create BuildingElementAdjacentConditionedSpace objects to be tested"""
         self.simtime = SimulationTime(0, 4, 1)
         ec = ExternalConditions(
             self.simtime,
@@ -323,11 +323,11 @@ class TestBuildingElementAdjacentZTC(unittest.TestCase):
             None,
         )
         # Create an object for each mass distribution class
-        be_I = BuildingElementAdjacentZTC(20.0, 180, 0.25, 19000.0, "I", ec)
-        be_E = BuildingElementAdjacentZTC(22.5, 135, 0.50, 18000.0, "E", ec)
-        be_IE = BuildingElementAdjacentZTC(25.0, 90, 0.75, 17000.0, "IE", ec)
-        be_D = BuildingElementAdjacentZTC(27.5, 45, 0.80, 16000.0, "D", ec)
-        be_M = BuildingElementAdjacentZTC(30.0, 0, 0.40, 15000.0, "M", ec)
+        be_I = BuildingElementAdjacentConditionedSpace(20.0, 180, 0.25, 19000.0, "I", ec)
+        be_E = BuildingElementAdjacentConditionedSpace(22.5, 135, 0.50, 18000.0, "E", ec)
+        be_IE = BuildingElementAdjacentConditionedSpace(25.0, 90, 0.75, 17000.0, "IE", ec)
+        be_D = BuildingElementAdjacentConditionedSpace(27.5, 45, 0.80, 16000.0, "D", ec)
+        be_M = BuildingElementAdjacentConditionedSpace(30.0, 0, 0.40, 15000.0, "M", ec)
 
         # Put objects in a list that can be iterated over
         self.test_be_objs = [be_I, be_E, be_IE, be_D, be_M]
@@ -941,10 +941,10 @@ class TestBuildingElementTransparent(unittest.TestCase):
         self.assertEqual(self.be.heat_capacity(), 0, "incorrect heat capacity returned")
 
 
-class TestBuildingElementAdjacentZTU_Simple(unittest.TestCase):
+class TestBuildingElementAdjacentUnconditionedSpace_Simple(unittest.TestCase):
 
     def setUp(self):
-        """Create BuildingElementAdjacentZTC_Simple objects to be tested"""
+        """Create BuildingElementAdjacentConditionedSpace_Simple objects to be tested"""
         self.simtime = SimulationTime(0, 4, 1)
         ec = ExternalConditions(
             self.simtime,
@@ -967,11 +967,11 @@ class TestBuildingElementAdjacentZTU_Simple(unittest.TestCase):
             None,
         )
         # Create an object for each mass distribution class
-        be_I = BuildingElementAdjacentZTU_Simple(20.0, 180, 0.25, 0.5, 19000.0, "I", ec)
-        be_E = BuildingElementAdjacentZTU_Simple(22.5, 135, 0.50, 1, 18000.0, "E", ec)
-        be_IE = BuildingElementAdjacentZTU_Simple(25.0, 90, 0.75, 1.5, 17000.0, "IE", ec)
-        be_D = BuildingElementAdjacentZTU_Simple(27.5, 45, 0.80, 2, 16000.0, "D", ec)
-        be_M = BuildingElementAdjacentZTU_Simple(30.0, 0, 0.40, 2.5, 15000.0, "M", ec)
+        be_I = BuildingElementAdjacentUnconditionedSpace_Simple(20.0, 180, 0.25, 0.5, 19000.0, "I", ec)
+        be_E = BuildingElementAdjacentUnconditionedSpace_Simple(22.5, 135, 0.50, 1, 18000.0, "E", ec)
+        be_IE = BuildingElementAdjacentUnconditionedSpace_Simple(25.0, 90, 0.75, 1.5, 17000.0, "IE", ec)
+        be_D = BuildingElementAdjacentUnconditionedSpace_Simple(27.5, 45, 0.80, 2, 16000.0, "D", ec)
+        be_M = BuildingElementAdjacentUnconditionedSpace_Simple(30.0, 0, 0.40, 2.5, 15000.0, "M", ec)
 
         # Put objects in a list that can be iterated over
         self.test_be_objs = [be_I, be_E, be_IE, be_D, be_M]

@@ -397,7 +397,7 @@
                     "psi_wall_floor_junc": 0.5
                     },
                 "wall 4":{
-                    "type": "BuildingElementAdjacentZTC",
+                    "type": "BuildingElementAdjacentConditionedSpace",
                     "area": 20.0,
                     "pitch": 0.0,
                     "r_c": 0.74,
@@ -405,7 +405,7 @@
                     "mass_distribution_class": "I"
                 },
                 "wall 5": {
-                    "type": "BuildingElementAdjacentZTU_Simple",
+                    "type": "BuildingElementAdjacentUnconditionedSpace_Simple",
                     "area": 20.0,
                     "pitch": 0.0,
                     "r_c": 0.74,

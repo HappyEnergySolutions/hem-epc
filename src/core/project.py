@@ -35,7 +35,7 @@ from core.heating_systems.heat_network import HeatNetwork
 from core.space_heat_demand.zone import Zone, calc_vent_heat_transfer_coeff
 from core.space_heat_demand.building_element import \
     BuildingElementOpaque, BuildingElementTransparent, BuildingElementGround, \
-    BuildingElementAdjacentZTC, BuildingElementAdjacentZTU_Simple, \
+    BuildingElementAdjacentConditionedSpace, BuildingElementAdjacentUnconditionedSpace_Simple, \
     BuildingElement, HeatFlowDirection, H_CE, H_RE, \
     R_SI_HORIZONTAL, R_SI_UPWARDS, R_SI_DOWNWARDS,\
     PITCH_LIMIT_HORIZ_CEILING, PITCH_LIMIT_HORIZ_FLOOR
@@ -327,10 +327,10 @@ def calc_HTC_HLP(proj_dict: dict):
         elif building_element_type == 'BuildingElementGround':
             fabric_heat_loss = data['area'] * data['u_value']
 
-        elif building_element_type == 'BuildingElementAdjacentZTC':
+        elif building_element_type == 'BuildingElementAdjacentConditionedSpace':
             fabric_heat_loss = 0.0
 
-        elif building_element_type == 'BuildingElementAdjacentZTU_Simple':
+        elif building_element_type == 'BuildingElementAdjacentUnconditionedSpace_Simple':
             U_value = 1.0 / (data['r_c'] + data['r_se'] + data['r_si'])
             fabric_heat_loss = data['area'] * U_value
         else:
@@ -795,8 +795,8 @@ class Project:
                     self.__external_conditions,
                     self.__simtime,
                     )
-            elif building_element_type == 'BuildingElementAdjacentZTC':
-                building_element = BuildingElementAdjacentZTC(
+            elif building_element_type == 'BuildingElementAdjacentConditionedSpace':
+                building_element = BuildingElementAdjacentConditionedSpace(
                     data['area'],
                     data['pitch'],
                     data['r_c'],
@@ -804,8 +804,8 @@ class Project:
                     data['mass_distribution_class'],
                     self.__external_conditions,
                     )
-            elif building_element_type == 'BuildingElementAdjacentZTU_Simple':
-                building_element = BuildingElementAdjacentZTU_Simple(
+            elif building_element_type == 'BuildingElementAdjacentUnconditionedSpace_Simple':
+                building_element = BuildingElementAdjacentUnconditionedSpace_Simple(
                     data['area'],
                     data['pitch'],
                     data['r_c'],

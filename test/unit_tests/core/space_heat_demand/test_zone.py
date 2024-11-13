@@ -16,7 +16,7 @@ from core.external_conditions import ExternalConditions
 from core.simulation_time import SimulationTime
 from core.space_heat_demand.building_element import \
     BuildingElementOpaque, BuildingElementGround, BuildingElementTransparent, \
-    BuildingElementAdjacentZTC, BuildingElementAdjacentZTU_Simple
+    BuildingElementAdjacentConditionedSpace, BuildingElementAdjacentUnconditionedSpace_Simple
 from core.space_heat_demand.zone import *
 from core.space_heat_demand.ventilation import Window, InfiltrationVentilation, Vent, Leaks
 from core.space_heat_demand.thermal_bridge import ThermalBridgeLinear, ThermalBridgePoint
@@ -215,7 +215,7 @@ class TestZone(unittest.TestCase):
         # Create objects for the different building elements in the zone
         be_opaque_I = BuildingElementOpaque(20,False, 180, 0.60, 0.25, 19000.0, "I", 0, 0, 2, 10, extcond)
         be_opaque_D = BuildingElementOpaque(26, True, 45, 0.55, 0.33, 16000.0, "D", 0, 0, 2, 10, extcond)
-        be_ZTC = BuildingElementAdjacentZTC(22.5, 135, 0.50, 18000.0, "E", extcond)
+        be_ZTC = BuildingElementAdjacentConditionedSpace(22.5, 135, 0.50, 18000.0, "E", extcond)
         be_ground = BuildingElementGround(25.0,
                                           25.0,
                                           90,
@@ -241,7 +241,7 @@ class TestZone(unittest.TestCase):
                                           simulation_time=self.simtime,
                                           )
         be_transparent = BuildingElementTransparent(90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4,False,None, extcond, self.simtime)
-        be_ZTU = BuildingElementAdjacentZTU_Simple(30, 130, 0.50, 0.6, 18000.0, "E", extcond)
+        be_ZTU = BuildingElementAdjacentUnconditionedSpace_Simple(30, 130, 0.50, 0.6, 18000.0, "E", extcond)
 
         # Put building element objects in a list that can be iterated over
         be_objs = [be_opaque_I, be_opaque_D, be_ZTC, be_ground, be_transparent, be_ZTU]

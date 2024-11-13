@@ -864,7 +864,7 @@
                     "area": 6.25
                 },
                 "party_wall0": {
-                    "type": "BuildingElementAdjacentZTC",
+                    "type": "BuildingElementAdjacentConditionedSpace",
                     "area": 16.68,
                     "pitch": 90,
                     "u_value": 0.18,
@@ -872,7 +872,7 @@
                     "mass_distribution_class": "IE"
                 },
                 "party_wall1": {
-                    "type": "BuildingElementAdjacentZTC",
+                    "type": "BuildingElementAdjacentConditionedSpace",
                     "area": 15.53,
                     "pitch": 90,
                     "u_value": 0.18,
@@ -880,7 +880,7 @@
                     "mass_distribution_class": "IE"
                 },
                 "party_wall2": {
-                    "type": "BuildingElementAdjacentZTC",
+                    "type": "BuildingElementAdjacentConditionedSpace",
                     "area": 1.47,
                     "pitch": 90,
                     "u_value": 0.18,
@@ -902,7 +902,7 @@
                     "thickness_walls": 0.40
                 },
                 "party_ceiling0": {
-                    "type": "BuildingElementAdjacentZTC",
+                    "type": "BuildingElementAdjacentConditionedSpace",
                     "area": 32.65,
                     "pitch": 0,
                     "u_value": 0.11,
@@ -1359,7 +1359,7 @@
                     "area": 34.756
                 },
                 "party_wall0": {
-                    "type": "BuildingElementAdjacentZTC",
+                    "type": "BuildingElementAdjacentConditionedSpace",
                     "area": 1.47,
                     "pitch": 90,
                     "u_value": 0.18,
@@ -1367,7 +1367,7 @@
                     "mass_distribution_class": "IE"
                 },
                 "party_wall1": {
-                    "type": "BuildingElementAdjacentZTC",
+                    "type": "BuildingElementAdjacentConditionedSpace",
                     "area": 97.552,
                     "pitch": 90,
                     "u_value": 0.18,
@@ -1375,7 +1375,7 @@
                     "mass_distribution_class": "IE"
                 },
                 "party_wall2": {
-                    "type": "BuildingElementAdjacentZTC",
+                    "type": "BuildingElementAdjacentConditionedSpace",
                     "area": 15.53,
                     "pitch": 90,
                     "u_value": 0.18,
@@ -1397,7 +1397,7 @@
                     "thickness_walls": 0.40
                 },
                 "party_floor0": {
-                    "type": "BuildingElementAdjacentZTC",
+                    "type": "BuildingElementAdjacentConditionedSpace",
                     "area": 6.86,
                     "pitch": 180,
                     "u_value": 0.13,
@@ -1405,7 +1405,7 @@
                     "mass_distribution_class": "E"
                 },
                 "party_floor1": {
-                    "type": "BuildingElementAdjacentZTC",
+                    "type": "BuildingElementAdjacentConditionedSpace",
                     "area": 32.65,
                     "pitch": 180,
                     "u_value": 0.13,
@@ -1413,7 +1413,7 @@
                     "mass_distribution_class": "E"
                 },
                 "party_ceiling0": {
-                    "type": "BuildingElementAdjacentZTC",
+                    "type": "BuildingElementAdjacentConditionedSpace",
                     "area": 6.873,
                     "pitch": 0,
                     "u_value": 0.11,

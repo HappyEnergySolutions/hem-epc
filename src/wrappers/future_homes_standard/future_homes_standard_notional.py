@@ -208,7 +208,7 @@ def edit_opaque_ajdZTU_elements(project_dict):
     for zone in project_dict['Zone'].values():
         for building_element in zone['BuildingElement'].values():
             if building_element['type'] in \
-            ('BuildingElementOpaque', 'BuildingElementAdjacentZTU_Simple'):
+            ('BuildingElementOpaque', 'BuildingElementAdjacentUnconditionedSpace_Simple'):
                 if BuildingElement.pitch_class(building_element['pitch']) == \
                     HeatFlowDirection.DOWNWARDS:
                     #exposed floor or floor adjacent to unheated space
@@ -287,8 +287,8 @@ def split_glazing_and_walls(project_dict):
             elif building_element['type'] == 'BuildingElementOpaque':
                 walls_roofs[building_element_name] = building_element
             elif building_element['type'] == 'BuildingElementGround'\
-            or building_element['type'] == 'BuildingElementAdjacentZTC'\
-            or building_element['type'] == 'BuildingElementAdjacentZTU_Simple':
+            or building_element['type'] == 'BuildingElementAdjacentConditionedSpace'\
+            or building_element['type'] == 'BuildingElementAdjacentUnconditionedSpace_Simple':
                 pass
             else:
                 sys.exit('Error: unknown building element type')

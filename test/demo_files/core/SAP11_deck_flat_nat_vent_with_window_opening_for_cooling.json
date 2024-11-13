@@ -9066,7 +9066,7 @@
 					"width":1
 				},
 				"living internal doors":{
-					"type": "BuildingElementAdjacentZTC",
+					"type": "BuildingElementAdjacentConditionedSpace",
 					"area": 3.36,
 					"r_c": 0.158,
 					"k_m": 25000,
@@ -9074,7 +9074,7 @@
 					"pitch": 90
 				},
 				"living party ceiling":{
-					"type": "BuildingElementAdjacentZTC",
+					"type": "BuildingElementAdjacentConditionedSpace",
 					"area": 14.73,
 					"r_c": 0.592,
 					"k_m": 178000,
@@ -9082,7 +9082,7 @@
 					"pitch": 0
 				},
 				"living party floor":{
-					"type": "BuildingElementAdjacentZTC",
+					"type": "BuildingElementAdjacentConditionedSpace",
 					"area": 14.73,
 					"r_c": 0.592,
 					"k_m": 115000,
@@ -9090,7 +9090,7 @@
 					"pitch": 180
 				},
 				"living party wall BAU_block": {
-					"type": "BuildingElementAdjacentZTC",
+					"type": "BuildingElementAdjacentConditionedSpace",
 					"area": 8.07,
 					"r_c": 1.936,
 					"k_m": 120000,
@@ -9098,7 +9098,7 @@
 					"pitch": 90
 				},
 				"living internal walls": {
-					"type": "BuildingElementAdjacentZTC",
+					"type": "BuildingElementAdjacentConditionedSpace",
 					"area": 10.202,
 					"r_c": 1.316,
 					"k_m": 38000,
@@ -9106,7 +9106,7 @@
 					"pitch": 90
 				},
 				"living party wall internal_block": {
-					"type": "BuildingElementAdjacentZTC",
+					"type": "BuildingElementAdjacentConditionedSpace",
 					"area": 5.92,
 					"r_c": 0.499,
 					"k_m": 120000,
@@ -9231,7 +9231,7 @@
 					"width":1
 				},
 				"bath internal doors":{
-					"type": "BuildingElementAdjacentZTC",
+					"type": "BuildingElementAdjacentConditionedSpace",
 					"area": 1.68,
 					"r_c": 0.158,
 					"k_m": 25000,
@@ -9239,7 +9239,7 @@
 					"pitch": 90
 				},
 				"bed internal doors":{
-					"type": "BuildingElementAdjacentZTC",
+					"type": "BuildingElementAdjacentConditionedSpace",
 					"area": 1.68,
 					"r_c": 0.158,
 					"k_m": 25000,
@@ -9247,7 +9247,7 @@
 					"pitch": 90
 				},
 				"bath party ceiling":{
-					"type": "BuildingElementAdjacentZTC",
+					"type": "BuildingElementAdjacentConditionedSpace",
 					"area": 3.27,
 					"r_c": 0.592,
 					"k_m": 178000,
@@ -9255,7 +9255,7 @@
 					"pitch": 0
 				},
 				"bed party ceiling":{
-					"type": "BuildingElementAdjacentZTC",
+					"type": "BuildingElementAdjacentConditionedSpace",
 					"area": 10.1,
 					"r_c": 0.592,
 					"k_m": 178000,
@@ -9263,7 +9263,7 @@
 					"pitch": 0
 				},
 				"bath party floor":{
-					"type": "BuildingElementAdjacentZTC",
+					"type": "BuildingElementAdjacentConditionedSpace",
 					"area": 3.27,
 					"r_c": 0.592,
 					"k_m": 115000,
@@ -9271,7 +9271,7 @@
 					"pitch": 180
 				},
 				"bed party floor":{
-					"type": "BuildingElementAdjacentZTC",
+					"type": "BuildingElementAdjacentConditionedSpace",
 					"area": 10.1,
 					"r_c": 0.592,
 					"k_m": 115000,
@@ -9279,7 +9279,7 @@
 					"pitch": 180
 				},
 				"bath internal wall": {
-					"type": "BuildingElementAdjacentZTC",
+					"type": "BuildingElementAdjacentConditionedSpace",
 					"area": 7.58,
 					"r_c": 1.316,
 					"k_m": 38000,
@@ -9287,7 +9287,7 @@
 					"pitch": 90
 				},
 				"bed internal wall": {
-					"type": "BuildingElementAdjacentZTC",
+					"type": "BuildingElementAdjacentConditionedSpace",
 					"area": 13.392,
 					"r_c": 1.316,
 					"k_m": 38000,
@@ -9295,7 +9295,7 @@
 					"pitch": 90
 				},
 				"bath party wall internal_block": {
-					"type": "BuildingElementAdjacentZTC",
+					"type": "BuildingElementAdjacentConditionedSpace",
 					"area": 6.46,
 					"r_c": 0.499,
 					"k_m": 120000,
@@ -9303,7 +9303,7 @@
 					"pitch": 90
 				},
 				"bed party wall BAU_block": {
-					"type": "BuildingElementAdjacentZTC",
+					"type": "BuildingElementAdjacentConditionedSpace",
 					"area": 6.46,
 					"r_c": 1.936,
 					"k_m": 120000,
@@ -9311,7 +9311,7 @@
 					"pitch": 90
 				},
 				"hall entrence door": {
-					"type": "BuildingElementAdjacentZTC",
+					"type": "BuildingElementAdjacentConditionedSpace",
 					"area": 1.68,
 					"r_c": 0.392,
 					"k_m": 39000,
@@ -9319,7 +9319,7 @@
 					"pitch": 90
 				},
 				"hall internal door": {
-					"type": "BuildingElementAdjacentZTC",
+					"type": "BuildingElementAdjacentConditionedSpace",
 					"area": 6.72,
 					"r_c": 0.158,
 					"k_m": 25000,
@@ -9327,7 +9327,7 @@
 					"pitch": 90
 				},
 				"hall party ceiling": {
-					"type": "BuildingElementAdjacentZTC",
+					"type": "BuildingElementAdjacentConditionedSpace",
 					"area": 1.93,
 					"r_c": 0.592,
 					"k_m": 178000,
@@ -9335,7 +9335,7 @@
 					"pitch": 0
 				},
 				"hall party floor": {
-					"type": "BuildingElementAdjacentZTC",
+					"type": "BuildingElementAdjacentConditionedSpace",
 					"area": 1.93,
 					"r_c": 0.592,
 					"k_m": 115000,
@@ -9343,7 +9343,7 @@
 					"pitch": 180
 				},
 				"hall internal walls": {
-					"type": "BuildingElementAdjacentZTC",
+					"type": "BuildingElementAdjacentConditionedSpace",
 					"area": 5.334,
 					"r_c": 1.316,
 					"k_m": 38000,
@@ -9351,7 +9351,7 @@
 					"pitch": 90
 				},
 				"hall party walls": {
-					"type": "BuildingElementAdjacentZTC",
+					"type": "BuildingElementAdjacentConditionedSpace",
 					"area": 0.472,
 					"r_c": 0.499,
 					"k_m": 120000,

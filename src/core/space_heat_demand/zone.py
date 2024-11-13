@@ -16,7 +16,7 @@ import cython
 import core.units as units
 from core.material_properties import AIR
 from core.space_heat_demand.building_element import \
-    BuildingElementAdjacentZTU_Simple, BuildingElementAdjacentZTC, \
+    BuildingElementAdjacentUnconditionedSpace_Simple, BuildingElementAdjacentConditionedSpace, \
     BuildingElementGround, BuildingElementOpaque, BuildingElementTransparent
 
 # Convective fractions
@@ -564,9 +564,9 @@ class Zone:
                     hb_fabric_ext_transparent += hb_fabric_ext
                 elif type(eli) in (BuildingElementGround,):
                     hb_fabric_ext_ground += hb_fabric_ext
-                elif type(eli) in (BuildingElementAdjacentZTC,):
+                elif type(eli) in (BuildingElementAdjacentConditionedSpace,):
                     hb_fabric_ext_ZTC += hb_fabric_ext
-                elif type(eli) in (BuildingElementAdjacentZTU_Simple,):
+                elif type(eli) in (BuildingElementAdjacentUnconditionedSpace_Simple,):
                     hb_fabric_ext_ZTU += hb_fabric_ext
             heat_balance_dict['external_boundary'] = {
                 'solar gains': gains_solar,
@@ -1215,9 +1215,9 @@ class Zone:
         total_heat_loss_area: cython.double = 0
         for be in self.__building_elements:
             if type(be) in (BuildingElementOpaque, BuildingElementTransparent,
-             BuildingElementGround, BuildingElementAdjacentZTU_Simple):
+             BuildingElementGround, BuildingElementAdjacentUnconditionedSpace_Simple):
                 total_heat_loss_area += be.area
-            elif type(be) in (BuildingElementAdjacentZTC,):
+            elif type(be) in (BuildingElementAdjacentConditionedSpace,):
                 continue
             else:
                 sys.exit(f"Building element {type(be)} is not recognised. \

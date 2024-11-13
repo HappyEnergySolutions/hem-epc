@@ -51904,7 +51904,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 0,
                     "r_c": 1.76,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "external wall 1": {
                     "a_sol": 0.7,
@@ -51977,7 +51977,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 180,
                     "r_c": 1.22,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "kitchen internal door": {
                     "area": 1.89,
@@ -51985,7 +51985,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.079,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "kitchen internal walls": {
                     "area": 12.19,
@@ -51993,7 +51993,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.122,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "kitchen internal walls skirt": {
                     "area": 0.64,
@@ -52001,7 +52001,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.237,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living internal ceiling": {
                     "area": 27.9,
@@ -52009,7 +52009,7 @@
                     "mass_distribution_class": "I",
                     "pitch": 0,
                     "r_c": 1.76,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living internal door": {
                     "area": 1.68,
@@ -52017,7 +52017,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.08,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living internal floor": {
                     "area": 27.9,
@@ -52025,7 +52025,7 @@
                     "mass_distribution_class": "I",
                     "pitch": 180,
                     "r_c": 1.22,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living internal wall": {
                     "area": 17.8,
@@ -52033,7 +52033,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.243,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living internal wall skirt": {
                     "area": 1.04,
@@ -52041,7 +52041,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.24,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living internal wall skirt to non-living": {
                     "area": 0.12,
@@ -52049,7 +52049,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.237,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living internal wall to non-living": {
                     "area": 18.68,
@@ -52057,7 +52057,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.122,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 }
             },
             "Lighting": {
@@ -52242,7 +52242,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.0789,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "back beds internal walls": {
                     "area": 38.78,
@@ -52250,7 +52250,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.122,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "back beds internal walls skirts": {
                     "area": 1.44,
@@ -52258,7 +52258,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.237,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "back beds to kitchen internal walls": {
                     "area": 9.6,
@@ -52266,7 +52266,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.122,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "back beds to kitchen internal walls skirts": {
                     "area": 0.64,
@@ -52274,7 +52274,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.237,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bath internal doors": {
                     "area": 3.36,
@@ -52282,7 +52282,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.0789,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bath internal walls": {
                     "area": 27.28,
@@ -52290,7 +52290,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.122,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bath internal walls skirts": {
                     "area": 1.36,
@@ -52298,7 +52298,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.237,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "ceiling": {
                     "area": 60.08,
@@ -52306,14 +52306,14 @@
                     "mass_distribution_class": "D",
                     "pitch": 0,
                     "r_c": 1.76,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "entrence door": {
                     "area": 1.89,
                     "k_m": 25000,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "type": "BuildingElementAdjacentZTC",
+                    "type": "BuildingElementAdjacentConditionedSpace",
                     "u_value": 1.778
                 },
                 "external wall 1": {
@@ -52361,7 +52361,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 180,
                     "r_c": 1.22,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "front bed internal doors": {
                     "area": 3.78,
@@ -52369,7 +52369,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.0789,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "front bed internal walls": {
                     "area": 26.58,
@@ -52377,7 +52377,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.12,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "front bed internal walls skirts": {
                     "area": 1.64,
@@ -52385,7 +52385,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.24,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "front bed to living internal walls": {
                     "area": 14.72,
@@ -52393,7 +52393,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.122,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "hall doors to living": {
                     "area": 3.57,
@@ -52401,7 +52401,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.079,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "hall internal walls skirts to living": {
                     "area": 0.12,
@@ -52409,7 +52409,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.237,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "hall internal walls to living": {
                     "area": 6.55,
@@ -52417,7 +52417,7 @@
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "r_c": 0.122,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "sheltered wall 1": {
                     "area": 33.28,
@@ -52425,7 +52425,7 @@
                     "mass_distribution_class": "M",
                     "pitch": 90,
                     "r_c": 0.122,
-                    "type": "BuildingElementAdjacentZTC"
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 }
             },
             "Lighting": {
