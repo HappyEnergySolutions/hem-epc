@@ -358,7 +358,7 @@ class Zone:
             f_sh_dir, f_sh_dif = eli.shading_factors_direct_diffuse()
             vector_b[idx] = (eli.k_pli[i] / delta_t) * temp_prev[idx] \
                           + (eli.h_ce() + eli.h_re()) * eli.temp_ext() \
-                          + eli.a_sol * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir) \
+                          + eli.solar_absorption_coeff * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir) \
                           - eli.therm_rad_to_sky
 
             # Inside node(s), if any (eqn 40)
@@ -548,7 +548,7 @@ class Zone:
                 hb_fabric_ext_air_radiative += eli.area \
                      * (eli.h_re()) * (eli.temp_ext() - temp_ext_surface)
                 hb_fabric_ext_sol += eli.area \
-                    * eli.a_sol * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir)
+                    * eli.solar_absorption_coeff * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir)
                 hb_fabric_ext_sky += eli.area * (- eli.therm_rad_to_sky)
                 #fabric heat loss per building element type
                 hb_fabric_ext = eli.area \
@@ -556,7 +556,7 @@ class Zone:
                      + eli.area \
                      * (eli.h_re()) * (eli.temp_ext() - temp_ext_surface) \
                      + eli.area \
-                     * eli.a_sol * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir) \
+                     * eli.solar_absorption_coeff * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir) \
                      + eli.area * (- eli.therm_rad_to_sky)
                 if type(eli) in (BuildingElementOpaque,):
                     hb_fabric_ext_opaque += hb_fabric_ext
