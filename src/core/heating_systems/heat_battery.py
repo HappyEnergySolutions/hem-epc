@@ -18,6 +18,7 @@ import core.units as units
 #from core.energy_supply.energy_supply import EnergySupplyConnection
 from core.simulation_time import SimulationTime
 from core.controls.time_control import ChargeControl
+from core.units import Celcius2Kelvin, Kelvin2Celcius
 #from core.controls.time_control import SetpointTimeControl
 from core.material_properties import WATER
 #from numpy import interp
@@ -98,7 +99,7 @@ class HeatBatteryServiceWaterRegular(HeatBatteryService):
     def temp_setpnt(self):
         return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
-    def demand_energy(self, energy_demand, temp_return):
+    def demand_energy(self, energy_demand, temp_return, time_start=0.0, update_heat_source_state=True):
         """ Demand energy (in kWh) from the heat_battery """
         service_on = self.is_on()
         if not service_on:
@@ -109,7 +110,9 @@ class HeatBatteryServiceWaterRegular(HeatBatteryService):
             ServiceType.WATER_REGULAR,
             energy_demand,
             temp_return,
-            self.__controlmax.setpnt()
+            self.__controlmax.setpnt(),
+            service_on,
+            update_heat_source_state = update_heat_source_state
             )
 
     def energy_output_max(self, temp_return):
@@ -147,15 +150,18 @@ class HeatBatteryServiceSpace(HeatBatteryService):
 
     def demand_energy(self, energy_demand, temp_flow, temp_return, time_start=0.0, update_heat_source_state=True):
         """ Demand energy (in kWh) from the heat battery """
-        if not self.is_on():
-            return 0.0
-
+        service_on = self.is_on()
+        if not service_on:
+            energy_demand = 0.0
+            
         return self._heat_battery._HeatBattery__demand_energy(
             self.__service_name,
             ServiceType.SPACE,
             energy_demand,
-            temp_return,
-            update_heat_source_state,
+            Celcius2Kelvin(temp_return),
+            Celcius2Kelvin(temp_flow),
+            service_on,
+            update_heat_source_state = update_heat_source_state,
             )
 
     def energy_output_max(self, temp_output, temp_return_feed, time_start=0.0):
@@ -191,6 +197,7 @@ class HeatBattery:
                 energy_supply_conn,
                 simulation_time,
                 ext_cond,
+                output_detailed_results=False,
                 ):
         
         """Construct a HeatBattery object
@@ -211,6 +218,8 @@ class HeatBattery:
         energy_supply_connections
                               -- dictionary with service name strings as keys and corresponding
                                  EnergySupplyConnection objects as values
+        output_detailed_results -- flag to create detailed emitter output results
+                                 
         """
 
         self.__energy_supply = energy_supply
@@ -230,7 +239,6 @@ class HeatBattery:
 
         self.__n_units: int = heat_battery_dict["number_of_units"]
         self.__charge_control: ChargeControl = charge_control
-        self.__service_results = []
         
         self.__time_unit: float = units.seconds_per_hour
         self.__total_time_running_current_timestep = 0.0
@@ -274,6 +282,15 @@ class HeatBattery:
         
         self.__pipe_energy = 0
         self.__total_time_running_current_timestep = 0
+
+        self.__service_results = []
+        self.__output_detailed_results = output_detailed_results
+        # If detailed results are to be output, initialise list
+        if output_detailed_results:
+            self.__detailed_results = []
+        else:
+            self.__detailed_results = None
+
         
     def __create_service_connection(self, service_name):
         #Create an EnergySupplyConnection for the service name given 
@@ -443,6 +460,7 @@ class HeatBattery:
                         energy_output_required,
                         temp_return_feed,
                         temp_output,
+                        service_on,
                         time_start=0.0,
                         update_heat_source_state=True
                   ):
@@ -481,6 +499,21 @@ class HeatBattery:
         # Q0 = Heat taken by the zone material.
         # TODO calculate heat loss battery
         if energy_output_required <= 0:
+            if update_heat_source_state:
+                self.__service_results.append({
+                    'service_name': service_name,
+                    'service_type': service_type,
+                    'service_on': service_on,
+                    'energy_output_required': energy_output_required,
+                    'temp_output': temp_output,
+                    'temp_inlet': temp_return_feed,
+                    'time_running': 0,
+                    'energy_delivered_HB': 0.0,
+                    'energy_delivered_backup': 0.0,
+                    'energy_delivered_total': 0.0,
+                    'hb_zone_temperatures': zone_temp_C_dist,
+                    'current_hb_power': 0,
+                    })
             return total_energy
         # iterating through time steps.
         #for j in range(n_time_steps):
@@ -603,10 +636,6 @@ class HeatBattery:
             
         if update_heat_source_state:
             self.__zone_temp_C_dist_initial = zone_temp_C_dist
-            # Charging battery.
-            if self.__charge_control.is_on(): 
-                total_charge = self.__charge_battery(80)
-                self.__energy_supply_conn.demand_energy(total_charge)
             # self.__charge_level is set to updated charge level 
             # self.__charge_level = charge_level
             #
@@ -615,12 +644,23 @@ class HeatBattery:
             #
             self.__total_time_running_current_timestep += time_running_current_service
             #
-            # # Save results that are needed later (in the timestep_end function)
-            # self.__service_results.append({
-            #     'service_name': service_name,
-            #     'time_running': time_running_current_service,
-            #     'current_hb_power': self.__Q_out_ts
-            #     })
+            self.__service_results.append({
+                'service_name': service_name,
+                'service_type': service_type,
+                'service_on': service_on,
+                'energy_output_required': energy_output_required,
+                'temp_output': temp_output,
+                'temp_inlet': temp_return_feed,
+                'time_running': time_running_current_service,
+                'energy_delivered_HB': total_energy,
+                'energy_delivered_backup': 0.0,
+                'energy_delivered_total': total_energy + 0.0,
+                'hb_zone_temperatures': zone_temp_C_dist,
+                'current_hb_power': 0,
+                })
+            #if self.__output_detailed_results is not None:
+            #    self.__detailed_results.append(self.__service_results)
+            
         return total_energy
     
     def __calc_auxiliary_energy(self, timestep, time_remaining_current_timestep):
@@ -639,18 +679,17 @@ class HeatBattery:
         """" Calculations to be done at the end of each timestep"""
         timestep: float = self.__simulation_time.timestep()
         time_remaining_current_timestep = timestep - self.__total_time_running_current_timestep
-
-        self.__Q_in_ts = 0
-        self.__Q_out_ts = 0
-        self.__Q_loss_ts = 0
-            
-            
         # Consider how much of self.__pipe_energy is useful in next timestep
         # 1st aprox, only 85% is useful
         self.__pipe_energy *= 0.85
 
         # Calculatin auxiliary energy to provide services during timestep
         self.__calc_auxiliary_energy(timestep, time_remaining_current_timestep)
+        
+        """
+        self.__Q_in_ts = 0
+        self.__Q_out_ts = 0
+        self.__Q_loss_ts = 0
 
         # Completing any charging left in the timestep and removing all losses from the charge level        
         # Calculating heat battery losses in timestep to correct charge level
@@ -704,7 +743,23 @@ class HeatBattery:
         self.__Q_loss_ts = 0#self.__lab_test_losses(charge_level_qin - delta_charge_level / 2)
         
 #        self.__max_output = max_output
+        """
+        # Charging battery.
+        total_charge = 0
+        if self.__charge_control.is_on(): 
+            total_charge = self.__charge_battery(80)
+            self.__energy_supply_conn.demand_energy(total_charge)
 
+
+        # If detailed results are to be output, save the results from the current timestep
+        
+        if self.__detailed_results is not None:
+            #self.__service_results.append({
+            #    'total_charge': total_charge,
+            #    })
+            self.__detailed_results.append(self.__service_results)
+        
+        # Variables below need to be reset at the end of each timestep.
         self.__total_time_running_current_timestep = 0.0
         self.__service_results = []
     
@@ -909,3 +964,94 @@ class HeatBattery:
             
         self.__zone_temp_C_dist_initial = zone_temp_C_dist
         return total_charge
+
+    def output_detailed_results(self, hot_water_energy_output):
+        """ Output detailed results of heat battery calculation """
+
+        # Define parameters to output
+        # Second element of each tuple controls whether item is summed for annual total
+        
+        output_parameters = [
+            ('service_name', None, False),
+            ('service_type', None, False),
+            ('service_on', None, False),
+            ('energy_output_required', 'kWh', True),
+            ('temp_output', 'K', False),
+            ('temp_inlet', 'K', False),
+            ('time_running', 'hours', True),
+            ('energy_delivered_HB', 'kWh', True),
+            ('energy_delivered_backup', 'kWh', True),
+            ('energy_delivered_total', 'kWh', True),
+            ('hb_zone_temperatures','K', False),
+            ('current_hb_power','kW', False)
+            ]
+        aux_parameters = [
+        #    ('total_charge', 'kWh', True),
+            ]
+
+        results_per_timestep = {'auxiliary': {}}
+        # Report auxiliary parameters (not specific to a service)
+        for parameter, param_unit, _ in aux_parameters:
+            results_per_timestep['auxiliary'][(parameter, param_unit)] = []
+            for t_idx, service_results in enumerate(self.__detailed_results):
+                result = service_results[-1][parameter]
+                results_per_timestep['auxiliary'][(parameter, param_unit)].append(result)
+        # For each service, report required output parameters
+        for service_idx, service_name in enumerate(self.__energy_supply_connections.keys()):
+            results_per_timestep[service_name] = {}
+            # Look up each required parameter
+            for parameter, param_unit, _ in output_parameters:
+                results_per_timestep[service_name][(parameter, param_unit)] = []
+                # Look up value of required parameter in each timestep
+                for t_idx, service_results in enumerate(self.__detailed_results):
+                    result = service_results[service_idx][parameter]
+                    results_per_timestep[service_name][(parameter, param_unit)].append(result)
+            # For water heating service, record hot water energy delivered from tank
+            if self.__detailed_results[0][service_idx]['service_type'] == ServiceType.WATER_REGULAR :
+                # For DHW, need to include storage and primary circuit losses.
+                # Can do this by replacing H4 numerator with total energy
+                # draw-off from hot water cylinder.
+                # TODO Note that the below assumes that there is only one water
+                #      heating service and therefore that all hot water energy
+                #      output is assigned to that service. If the model changes in
+                #      future to allow more than one hot water system, this code may
+                #      need to be revised to handle that scenario.
+                results_per_timestep[service_name][('energy_delivered_H4', 'kWh')] \
+                    = hot_water_energy_output
+            else:
+                # TODO Note that the below assumes there is no buffer tank for
+                #      space heating, which is not currently included in the
+                #      model. If this is included in future, this code will need
+                #      to be revised.
+                results_per_timestep[service_name][('energy_delivered_H4', 'kWh')] \
+                    = results_per_timestep[service_name][('energy_delivered_total', 'kWh')]
+
+        results_annual = {
+            'Overall': {
+                (parameter, param_units): 0.0
+                for parameter, param_units, incl_in_annual in output_parameters
+                if incl_in_annual
+                },
+            'auxiliary': {},
+            }
+        results_annual['Overall'][('energy_delivered_H4', 'kWh')] = 0.0
+        # Report auxiliary parameters (not specific to a service)
+        for parameter, param_unit, incl_in_annual in aux_parameters:
+            if incl_in_annual:
+                results_annual['auxiliary'][(parameter, param_unit)] \
+                    = sum(results_per_timestep['auxiliary'][(parameter, param_unit)])
+        # For each service, report required output parameters
+        for service_idx, service_name in enumerate(self.__energy_supply_connections.keys()):
+            results_annual[service_name] = {}
+            for parameter, param_unit, incl_in_annual in output_parameters:
+                if incl_in_annual:
+                    parameter_annual_total \
+                        = sum(results_per_timestep[service_name][(parameter, param_unit)])
+                    results_annual[service_name][(parameter, param_unit)] = parameter_annual_total
+                    results_annual['Overall'][(parameter, param_unit)] += parameter_annual_total
+            results_annual[service_name][('energy_delivered_H4', 'kWh')] \
+                = sum(results_per_timestep[service_name][('energy_delivered_H4', 'kWh')])
+            results_annual['Overall'][('energy_delivered_H4', 'kWh')] \
+                += results_annual[service_name][('energy_delivered_H4', 'kWh')]
+
+        return results_per_timestep, results_annual
