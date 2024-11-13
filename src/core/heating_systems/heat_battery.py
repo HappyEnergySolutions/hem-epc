@@ -245,6 +245,7 @@ class HeatBattery:
         self.__flag_first_call = True
         # Set the initial charge level of the heat battery to zero.
         self.__charge_level: float = 0.0
+        self.__energy_charged = 0.0
 
         # lab_test for heat battery reaching 650 degC
         # Assuming it struggles to deliver heat power at 80 degC (return temperature) 
@@ -452,17 +453,40 @@ class HeatBattery:
         return ((velocity_in_HEX_tube_at_1_l_per_min_m_per_s * diameter_m)
                  / water_kinematic_viscosity_m2_per_s)
         
-    def process_heat_battery_zones(self, inlet_temp_C, zone_temp_C_dist, Q0_dist, total_delta_temp_dist, flow_rate_kg_per_s, time_step_s, reynold_number_at_1_l_per_min):
+    def __process_heat_battery_zones(self, 
+                                   inlet_temp_C, 
+                                   zone_temp_C_dist, 
+                                   Q0_dist, 
+                                   total_delta_temp_dist, 
+                                   flow_rate_kg_per_s, 
+                                   time_step_s, 
+                                   reynold_number_at_1_l_per_min,
+                                   pwr_in=0,
+                                   only_charging = False):
+        
+        energy_charged = 0.0
+        
         inlet_temp_C_Zone = inlet_temp_C
         for i in range(len(zone_temp_C_dist)):
             zone_temp_C_start = zone_temp_C_dist[i]
-            heat_transfer_coeff = self.__calculate_heat_transfer_coeff(self.__A, self.__B, self.__flow_rate_l_per_min, reynold_number_at_1_l_per_min)
-            heat_transfer_kW_per_K = self.__calculate_heat_transfer_kW_per_K(heat_transfer_coeff, self.__surface_area_m2) 
-    
-            # Calculate outlet temperature and heat exchange for this zone
-            outlet_temp_C = self.__calculate_outlet_temp_C(heat_transfer_kW_per_K, zone_temp_C_start, inlet_temp_C_Zone, flow_rate_kg_per_s)
-            Q0 = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * flow_rate_kg_per_s * (outlet_temp_C - inlet_temp_C_Zone) * time_step_s)
-            Q0_dist[i] += Q0
+            if only_charging:
+                Q0 = 0
+                outlet_temp_C = inlet_temp_C
+            else:
+                heat_transfer_coeff = self.__calculate_heat_transfer_coeff(self.__A, self.__B, self.__flow_rate_l_per_min, reynold_number_at_1_l_per_min)
+                heat_transfer_kW_per_K = self.__calculate_heat_transfer_kW_per_K(heat_transfer_coeff, self.__surface_area_m2) 
+        
+                # Calculate outlet temperature and heat exchange for this zone
+                outlet_temp_C = self.__calculate_outlet_temp_C(heat_transfer_kW_per_K, zone_temp_C_start, inlet_temp_C_Zone, flow_rate_kg_per_s)
+                Q0 = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * flow_rate_kg_per_s * (outlet_temp_C - inlet_temp_C_Zone) * time_step_s)
+                
+            if zone_temp_C_start < 80:
+                Q_in = -pwr_in / len(zone_temp_C_dist) * time_step_s / units.seconds_per_hour
+            else:
+                Q_in = 0
+                
+            energy_charged += Q_in
+            Q0_dist[i] += Q0 + Q_in
     
             # Calculate heat ranges and temperature changes
             heat_ranges = [
@@ -475,6 +499,7 @@ class HeatBattery:
             delta_temp_1 = Q1 / self.__heat_storage_zone_material_kJ_per_K_above_T_transition
             delta_temp_2 = Q2 / self.__heat_storage_zone_material_kJ_per_K_during_transition
             delta_temp_3 = Q3 / self.__heat_storage_zone_material_kJ_per_K_below_T_transition
+            
             total_delta_temp = delta_temp_1 + delta_temp_2 + delta_temp_3 - total_delta_temp_dist[i]
             zone_temp_C_end = zone_temp_C_start - total_delta_temp
     
@@ -483,9 +508,9 @@ class HeatBattery:
             zone_temp_C_dist[i] = zone_temp_C_end
             total_delta_temp_dist[i] += total_delta_temp
     
-        return inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist
+        return inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist, energy_charged
 
-    def __charge_battery(self,
+    def __charge_battery_hidraulic(self,
                       inlet_temp_C,
                       ):
     # Charge the battery (update the zones temperature).
@@ -512,14 +537,15 @@ class HeatBattery:
         total_charge = 0
         for j in range(n_time_steps):
             # Processing HB zones
-            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist = self.process_heat_battery_zones(
+            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist, __ = self.__process_heat_battery_zones(
                 inlet_temp_C=inlet_temp_C,
                 zone_temp_C_dist=zone_temp_C_dist,
                 Q0_dist=Q0_dist,
                 total_delta_temp_dist=total_delta_temp_dist,
                 flow_rate_kg_per_s=flow_rate_kg_per_s,
                 time_step_s=time_step_s,
-                reynold_number_at_1_l_per_min=reynold_number_at_1_l_per_min)
+                reynold_number_at_1_l_per_min=reynold_number_at_1_l_per_min
+                )
             
             # RN for next time step.
             water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(inlet_temp_C, outlet_temp_C)
@@ -536,7 +562,59 @@ class HeatBattery:
             
         self.__zone_temp_C_dist_initial = zone_temp_C_dist
         
-        return total_charge * self.__n_units
+        return total_charge
+
+    def __charge_battery(self,
+                      inlet_temp_C,
+                      ):
+    # Charge the battery (update the zones temperature).
+    # It follows the same methodology as energy_demand function.
+    # TODO Create code to be used in both functions.
+        timestep: float = self.__simulation_time.timestep()
+        time_available = self.__time_available(0.0, timestep)
+
+        if self.__charge_control.is_on():
+            pwr_in = self.__pwr_in
+        else:
+            pwr_in = 0.0
+    
+        time_step_s = 20
+        # Initial Reynold number
+        #water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(10, 53)
+        #reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__diameter_m)
+        
+        #flow_rate_kg_per_s = (self.__flow_rate_l_per_min / 60) * WATER.density()
+        n_time_steps = int(time_available / time_step_s)
+    
+        zone_temp_C_dist = self.__zone_temp_C_dist_initial.copy()
+    
+        Q0_dist = self.__n_zones*[0]
+        total_delta_temp_dist = self.__n_zones*[0]
+        # These three heats are the same.
+        # Q0 = Heat given by the water. 
+        # Q0 = Heat exchanged between water and zone material.
+        # Q0 = Heat taken by the zone material.
+        #iterating through time steps.
+        for j in range(n_time_steps):
+            # Processing HB zones
+            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist, energy_charged_ts = self.__process_heat_battery_zones(
+                inlet_temp_C=inlet_temp_C,
+                zone_temp_C_dist=zone_temp_C_dist,
+                Q0_dist=Q0_dist,
+                total_delta_temp_dist=total_delta_temp_dist,
+                flow_rate_kg_per_s=0.0,
+                time_step_s=time_step_s,
+                reynold_number_at_1_l_per_min=0.0,
+                pwr_in=pwr_in)
+            
+            self.__energy_charged += energy_charged_ts
+            
+            if energy_charged_ts == 0:
+                break
+            
+        self.__zone_temp_C_dist_initial = zone_temp_C_dist
+        
+        return
     
     def __energy_output_max(self,
                             temp_output,
@@ -571,14 +649,15 @@ class HeatBattery:
         #iterating through time steps.
         for j in range(n_time_steps):
             # Processing HB zones
-            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist = self.process_heat_battery_zones(
+            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist, __ = self.__process_heat_battery_zones(
                 inlet_temp_C=inlet_temp_C,
                 zone_temp_C_dist=zone_temp_C_dist,
                 Q0_dist=Q0_dist,
                 total_delta_temp_dist=total_delta_temp_dist,
                 flow_rate_kg_per_s=flow_rate_kg_per_s,
                 time_step_s=time_step_s,
-                reynold_number_at_1_l_per_min=reynold_number_at_1_l_per_min)
+                reynold_number_at_1_l_per_min=reynold_number_at_1_l_per_min,
+                pwr_in=0)
                 
             # RN for next time step.
             water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(inlet_temp_C, outlet_temp_C)
@@ -652,10 +731,15 @@ class HeatBattery:
         
         # __demand_energy is called for each service in each timestep
         # Some calculations are only required once per timestep
-        # For example the amount of charge added to the system
         # Perform these calculations here
         if self.__flag_first_call:
             self.__first_call()
+        
+        if self.__charge_control.is_on():
+            pwr_in = self.__pwr_in
+        else:
+            pwr_in = 0.0
+        
         
         if energy_output_required > self.__pipe_energy:
             energy_output_required -= self.__pipe_energy
@@ -713,15 +797,18 @@ class HeatBattery:
         
         while time_step_s > 0:
             # Processing HB zones
-            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist = self.process_heat_battery_zones(
+            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist, energy_charged_ts = self.__process_heat_battery_zones(
                 inlet_temp_C=inlet_temp_C,
                 zone_temp_C_dist=zone_temp_C_dist,
                 Q0_dist=Q0_dist,
                 total_delta_temp_dist=total_delta_temp_dist,
                 flow_rate_kg_per_s=flow_rate_kg_per_s,
                 time_step_s=time_step_s,
-                reynold_number_at_1_l_per_min=reynold_number_at_1_l_per_min)
-    
+                reynold_number_at_1_l_per_min=reynold_number_at_1_l_per_min,
+                pwr_in=0)
+            
+            self.__energy_charged += energy_charged_ts
+            
             time_running_current_service += time_step_s
             # RN for next time step.
             water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(temp_return_feed, outlet_temp_C)
@@ -834,7 +921,7 @@ class HeatBattery:
         
         # Consider how much of self.__pipe_energy is useful in next timestep
         # 1st aprox, only 85% is useful
-        self.__pipe_energy *= 0.85
+        self.__pipe_energy *= 1.0
 
         # Calculatin auxiliary energy to provide services during timestep
         self.__calc_auxiliary_energy(timestep, time_remaining_current_timestep)
@@ -897,24 +984,28 @@ class HeatBattery:
         
 #        self.__max_output = max_output
         """
-        # Charging battery.
-        total_charge = 0
+        # Charging battery for the remaining of the timestep. 
+        #if self.__charge_control.is_on(): 
+        #    self.__charge_battery(80)
+        
         if self.__charge_control.is_on(): 
-            total_charge = self.__charge_battery(80)
-            self.__energy_supply_conn.demand_energy(total_charge)
+            self.__energy_charged = self.__charge_battery_hidraulic(80)
+        
+        self.__energy_supply_conn.demand_energy(self.__energy_charged * self.__n_units)
 
 
         # If detailed results are to be output, save the results from the current timestep
         
         if self.__detailed_results is not None:
             self.__service_results.append({
-                'total_charge': total_charge,
+                'total_charge': self.__energy_charged * self.__n_units,
                 })
             self.__detailed_results.append(self.__service_results)
         
         # Variables below need to be reset at the end of each timestep.
         self.__total_time_running_current_timestep = 0.0
         self.__service_results = []
+        self.__energy_charged = 0.0
         
     def output_detailed_results(self, hot_water_energy_output):
         """ Output detailed results of heat battery calculation """
