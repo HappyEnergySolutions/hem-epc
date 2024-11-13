@@ -486,7 +486,7 @@ class HeatBattery:
                 Q_in = 0
                 
             energy_charged += Q_in
-            Q0_dist[i] += Q0 + Q_in
+            Q0_dist[i] += ( Q0 + Q_in )
     
             # Calculate heat ranges and temperature changes
             heat_ranges = [
@@ -804,7 +804,7 @@ class HeatBattery:
                 flow_rate_kg_per_s=flow_rate_kg_per_s,
                 time_step_s=time_step_s,
                 reynold_number_at_1_l_per_min=reynold_number_at_1_l_per_min,
-                pwr_in=0)
+                pwr_in=0.0)
             
             self.__energy_charged += energy_charged_ts
             
