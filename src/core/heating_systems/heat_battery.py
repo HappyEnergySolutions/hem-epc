@@ -1001,11 +1001,22 @@ class HeatBattery:
             results_per_timestep[service_name] = {}
             # Look up each required parameter
             for parameter, param_unit, _ in output_parameters:
-                results_per_timestep[service_name][(parameter, param_unit)] = []
+                if parameter == "hb_zone_temperatures":
+                    labels = [f"{parameter}{i}" for i in range(len(service_results[service_idx][parameter]))]
+                    for label, result in zip(labels, service_results[service_idx][parameter]):
+                        results_per_timestep[service_name][(label, param_unit)] = []
+                else:
+                    results_per_timestep[service_name][(parameter, param_unit)] = []
                 # Look up value of required parameter in each timestep
                 for t_idx, service_results in enumerate(self.__detailed_results):
-                    result = service_results[service_idx][parameter]
-                    results_per_timestep[service_name][(parameter, param_unit)].append(result)
+                    if parameter == "hb_zone_temperatures":
+                        labels = [f"{parameter}{i}" for i in range(len(service_results[service_idx][parameter]))]
+                        for label, result in zip(labels, service_results[service_idx][parameter]):
+                            results_per_timestep[service_name][(label, param_unit)].append(result)
+
+                    else:
+                        result = service_results[service_idx][parameter]
+                        results_per_timestep[service_name][(parameter, param_unit)].append(result)
             # For water heating service, record hot water energy delivered from tank
             if self.__detailed_results[0][service_idx]['service_type'] == ServiceType.WATER_REGULAR :
                 # For DHW, need to include storage and primary circuit losses.
