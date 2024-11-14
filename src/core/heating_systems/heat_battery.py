@@ -464,7 +464,7 @@ class HeatBattery:
                                    reynold_number_at_1_l_per_min,
                                    pwr_in=0,
                                    only_charging = False):
-        
+        outlet_temp_C = 0
         if not only_charging:
             inlet_temp_C_Zone = inlet_temp_C
             for i in range(len(zone_temp_C_dist)):
@@ -550,7 +550,7 @@ class HeatBattery:
                 else:
                     break
     
-        return inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist, Q0_dist, total_delta_temp_dist, energy_charged
+        return outlet_temp_C, zone_temp_C_dist, Q0_dist, total_delta_temp_dist, energy_charged
 
     def __charge_battery_hidraulic(self,
                       inlet_temp_C,
@@ -579,7 +579,7 @@ class HeatBattery:
         total_charge = 0
         for j in range(n_time_steps):
             # Processing HB zones
-            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist, Q0_dist, total_delta_temp_dist, __ = self.__process_heat_battery_zones(
+            outlet_temp_C, zone_temp_C_dist, Q0_dist, total_delta_temp_dist, __ = self.__process_heat_battery_zones(
                 inlet_temp_C=inlet_temp_C,
                 zone_temp_C_dist=zone_temp_C_dist,
                 Q0_dist=Q0_dist,
@@ -626,8 +626,8 @@ class HeatBattery:
         #reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__diameter_m)
         
         #flow_rate_kg_per_s = (self.__flow_rate_l_per_min / 60) * WATER.density()
-        n_time_steps = int(time_available / time_step_s)
-    
+        n_time_steps = int(time_available * units.seconds_per_hour / time_step_s)
+
         zone_temp_C_dist = self.__zone_temp_C_dist_initial.copy()
     
         Q0_dist = self.__n_zones*[0]
@@ -639,7 +639,7 @@ class HeatBattery:
         #iterating through time steps.
         for j in range(n_time_steps):
             # Processing HB zones
-            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist, Q0_dist, total_delta_temp_dist, energy_charged_ts = self.__process_heat_battery_zones(
+            __, zone_temp_C_dist, Q0_dist, total_delta_temp_dist, energy_charged_ts = self.__process_heat_battery_zones(
                 inlet_temp_C=inlet_temp_C,
                 zone_temp_C_dist=zone_temp_C_dist,
                 Q0_dist=Q0_dist,
@@ -654,7 +654,7 @@ class HeatBattery:
             
             if energy_charged_ts == 0:
                 break
-            
+             
         self.__zone_temp_C_dist_initial = zone_temp_C_dist
         
         return
@@ -692,7 +692,7 @@ class HeatBattery:
         #iterating through time steps.
         for j in range(n_time_steps):
             # Processing HB zones
-            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist, Q0_dist, total_delta_temp_dist, __ = self.__process_heat_battery_zones(
+            outlet_temp_C, zone_temp_C_dist, Q0_dist, total_delta_temp_dist, __ = self.__process_heat_battery_zones(
                 inlet_temp_C=inlet_temp_C,
                 zone_temp_C_dist=zone_temp_C_dist,
                 Q0_dist=Q0_dist,
@@ -835,11 +835,11 @@ class HeatBattery:
         time_running_current_service = 0
         mode_operation = True # True: supply energy to emitter; False: running water to complete loop 
         
-        time_to_complete_water_loop =  110
+        time_to_complete_water_loop =  0
         
         while time_step_s > 0:
             # Processing HB zones
-            inlet_temp_C_Zone, outlet_temp_C, zone_temp_C_dist, Q0_dist, total_delta_temp_dist, energy_charged_ts = self.__process_heat_battery_zones(
+            outlet_temp_C, zone_temp_C_dist, Q0_dist, total_delta_temp_dist, energy_charged_ts = self.__process_heat_battery_zones(
                 inlet_temp_C=inlet_temp_C,
                 zone_temp_C_dist=zone_temp_C_dist,
                 Q0_dist=Q0_dist,
@@ -1029,7 +1029,7 @@ class HeatBattery:
         # Charging battery for the remaining of the timestep. 
         if self.__charge_control.is_on(): 
             self.__charge_battery(80)
-        
+            
         #if self.__charge_control.is_on(): 
         #    self.__energy_charged = self.__charge_battery_hidraulic(80)
         
@@ -1041,6 +1041,7 @@ class HeatBattery:
         if self.__detailed_results is not None:
             self.__service_results.append({
                 'total_charge': self.__energy_charged * self.__n_units,
+                'hb_after_only_charge_zone_temp': self.__zone_temp_C_dist_initial,
                 })
             self.__detailed_results.append(self.__service_results)
         
@@ -1071,6 +1072,7 @@ class HeatBattery:
             ]
         aux_parameters = [
             ('total_charge', 'kWh', True),
+            ('hb_after_only_charge_zone_temp','degC', False),
             ]
 
         results_per_timestep = {'auxiliary': {}}
