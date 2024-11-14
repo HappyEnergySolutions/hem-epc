@@ -246,7 +246,7 @@ class HeatBattery:
         # Set the initial charge level of the heat battery to zero.
         self.__charge_level: float = 0.0
         self.__energy_charged = 0.0
-
+        self.__temp_of_charge = 80
         # lab_test for heat battery reaching 650 degC
         # Assuming it struggles to deliver heat power at 80 degC (return temperature) 
         # from 23% of the charge level
@@ -256,7 +256,7 @@ class HeatBattery:
         # Number of zones in heat battery
         self.__n_zones = heat_battery_dict['n_zones']
         # Zone temperatures
-        self.__zone_temp_C_dist_initial = self.__n_zones * [80]
+        self.__zone_temp_C_dist_initial = self.__n_zones * [self.__temp_of_charge]
         # heat capacity zone material in kJ per K above T transition
         self.__heat_storage_zone_material_kJ_per_K_above_T_transition = heat_battery_dict[
             'heat_storage_zone_material_kJ_per_K_above_T_transition']
@@ -465,6 +465,7 @@ class HeatBattery:
                                    pwr_in=0,
                                    only_charging = False):
         outlet_temp_C = 0
+        target_temp = self.__temp_of_charge
         if not only_charging:
             inlet_temp_C_Zone = inlet_temp_C
             for i in range(len(zone_temp_C_dist)):
@@ -500,30 +501,28 @@ class HeatBattery:
 
         energy_charged = 0.0
         if pwr_in > 0:
-            pwr_left = pwr_in
+            Q_max_kJ = pwr_in * time_step_s / units.seconds_per_hour * units.kJ_per_kWh
             Q_required = len(zone_temp_C_dist) * [0]
             for i in range(len(zone_temp_C_dist) - 1, -1, -1):
-                if pwr_left > 0:
-                    if zone_temp_C_dist[i] >= 80:
+                if Q_max_kJ > 0:
+                    if zone_temp_C_dist[i] >= target_temp:
                         Q_required[i] = 0
                     else:
                         if zone_temp_C_dist[i] > self.__phase_transition_temperature_upper:
-                            Q_required[i] = self.__heat_storage_zone_material_kJ_per_K_above_T_transition * (80 - zone_temp_C_dist[i])
+                            Q_required[i] = self.__heat_storage_zone_material_kJ_per_K_above_T_transition * (target_temp - zone_temp_C_dist[i])
                         elif zone_temp_C_dist[i] > self.__phase_transition_temperature_lower:
-                            Q_required[i] = self.__heat_storage_zone_material_kJ_per_K_above_T_transition * (80 - self.__phase_transition_temperature_upper) + \
+                            Q_required[i] = self.__heat_storage_zone_material_kJ_per_K_above_T_transition * (target_temp - self.__phase_transition_temperature_upper) + \
                                             self.__heat_storage_zone_material_kJ_per_K_during_transition * (self.__phase_transition_temperature_upper - zone_temp_C_dist[i])
                         else:
-                            Q_required[i] = self.__heat_storage_zone_material_kJ_per_K_above_T_transition * (80 - self.__phase_transition_temperature_upper) + \
+                            Q_required[i] = self.__heat_storage_zone_material_kJ_per_K_above_T_transition * (target_temp - self.__phase_transition_temperature_upper) + \
                                             self.__heat_storage_zone_material_kJ_per_K_during_transition * (self.__phase_transition_temperature_upper - self.__phase_transition_temperature_lower) + \
                                             self.__heat_storage_zone_material_kJ_per_K_below_T_transition * (self.__phase_transition_temperature_lower - zone_temp_C_dist[i])
                                             
-                    Q_max_kJ = pwr_left * time_step_s / units.seconds_per_hour * units.kJ_per_kWh
-                    
                     if Q_max_kJ < Q_required[i]:
                         Q_required[i] = Q_max_kJ
-                        pwr_left = 0.0
+                        Q_max_kJ = 0.0
                     else:
-                        pwr_left -= Q_required[i] / (time_step_s / units.seconds_per_hour * units.kJ_per_kWh)
+                        Q_max_kJ -= Q_required[i]
                     
                     Q0_dist[i] -= Q_required[i] 
                     
@@ -637,6 +636,7 @@ class HeatBattery:
         # Q0 = Heat exchanged between water and zone material.
         # Q0 = Heat taken by the zone material.
         #iterating through time steps.
+        energy_charged = 0
         for j in range(n_time_steps):
             # Processing HB zones
             __, zone_temp_C_dist, Q0_dist, total_delta_temp_dist, energy_charged_ts = self.__process_heat_battery_zones(
@@ -651,13 +651,14 @@ class HeatBattery:
                 only_charging=True)
             
             self.__energy_charged += energy_charged_ts
+            energy_charged += energy_charged_ts
             
             if energy_charged_ts == 0:
                 break
              
         self.__zone_temp_C_dist_initial = zone_temp_C_dist
         
-        return
+        return energy_charged
     
     def __energy_output_max(self,
                             temp_output,
@@ -802,6 +803,7 @@ class HeatBattery:
         #n_time_steps = int(total_time_s / time_step_s)
         
         total_energy = 0
+        total_energy_low_temp = 0
         inlet_temp_C = temp_return_feed
         zone_temp_C_dist = self.__zone_temp_C_dist_initial.copy()
         
@@ -825,6 +827,8 @@ class HeatBattery:
                     'energy_delivered_HB': 0.0,
                     'energy_delivered_backup': 0.0,
                     'energy_delivered_total': 0.0,
+                    'energy_delivered_low_temp': 0.0,
+                    'energy_charged_during_service': 0.0,
                     'hb_zone_temperatures': zone_temp_C_dist,
                     'current_hb_power': 0,
                     })
@@ -836,6 +840,7 @@ class HeatBattery:
         mode_operation = True # True: supply energy to emitter; False: running water to complete loop 
         
         time_to_complete_water_loop =  0
+        energy_charged = 0
         
         while time_step_s > 0:
             # Processing HB zones
@@ -849,7 +854,9 @@ class HeatBattery:
                 reynold_number_at_1_l_per_min=reynold_number_at_1_l_per_min,
                 pwr_in=pwr_in)
             
-            self.__energy_charged += energy_charged_ts
+            if update_heat_source_state:
+                self.__energy_charged += energy_charged_ts
+            energy_charged += energy_charged_ts
             
             time_running_current_service += time_step_s
             # RN for next time step.
@@ -859,10 +866,13 @@ class HeatBattery:
             water_density_kg_per_m3 = WATER.density() * units.litres_per_cubic_metre
             flow_rate_m3_per_s = self.__flow_rate_l_per_min / units.m3_per_s_to_l_per_min
             demand_per_time_step_kwh = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * water_density_kg_per_m3 * flow_rate_m3_per_s * (outlet_temp_C - temp_return_feed))*time_step_s/units.seconds_per_hour
-        
+            #sumQ = sum(Q0_dist) / units.kJ_per_kWh
+            
+            
             if outlet_temp_C > temp_output:
                 if mode_operation:
                     total_energy += demand_per_time_step_kwh
+                    #balance = total_energy - energy_charged
                     max_instant_power = demand_per_time_step_kwh / time_step_s
             
                     time_step_s = (energy_demand - total_energy) / max_instant_power
@@ -894,6 +904,7 @@ class HeatBattery:
                     time_step_s = time_available * units.seconds_per_hour - time_running_current_service
 
             else:
+                total_energy_low_temp += demand_per_time_step_kwh
                 if total_energy > 0:
                     if time_running_current_service > 3 * time_to_complete_water_loop:
                         break
@@ -932,6 +943,8 @@ class HeatBattery:
                 'energy_delivered_HB': total_energy * self.__n_units,
                 'energy_delivered_backup': 0.0,
                 'energy_delivered_total': total_energy * self.__n_units + 0.0,
+                'energy_delivered_low_temp': total_energy_low_temp * self.__n_units,
+                'energy_charged_during_service': energy_charged * self.__n_units,
                 'hb_zone_temperatures': zone_temp_C_dist,
                 'current_hb_power': 0,
                 })
@@ -1027,11 +1040,12 @@ class HeatBattery:
 #        self.__max_output = max_output
         """
         # Charging battery for the remaining of the timestep. 
+        end_of_ts_charge = 0.0
         if self.__charge_control.is_on(): 
-            self.__charge_battery(80)
+            end_of_ts_charge = self.__charge_battery(self.__temp_of_charge)
             
         #if self.__charge_control.is_on(): 
-        #    self.__energy_charged = self.__charge_battery_hidraulic(80)
+        #    self.__energy_charged = self.__charge_battery_hidraulic(self.__temp_of_charge)
         
         self.__energy_supply_conn.demand_energy(self.__energy_charged * self.__n_units)
 
@@ -1041,6 +1055,7 @@ class HeatBattery:
         if self.__detailed_results is not None:
             self.__service_results.append({
                 'total_charge': self.__energy_charged * self.__n_units,
+                'end_of_timestep_charge': end_of_ts_charge * self.__n_units,
                 'hb_after_only_charge_zone_temp': self.__zone_temp_C_dist_initial,
                 })
             self.__detailed_results.append(self.__service_results)
@@ -1067,11 +1082,14 @@ class HeatBattery:
             ('energy_delivered_HB', 'kWh', True),
             ('energy_delivered_backup', 'kWh', True),
             ('energy_delivered_total', 'kWh', True),
+            ('energy_delivered_low_temp', 'kWh', True),
+            ('energy_charged_during_service', 'kWh', True),
             ('hb_zone_temperatures','degC', False),
             ('current_hb_power','kW', False)
             ]
         aux_parameters = [
             ('total_charge', 'kWh', True),
+            ('end_of_timestep_charge', 'kWh', True),
             ('hb_after_only_charge_zone_temp','degC', False),
             ]
 
