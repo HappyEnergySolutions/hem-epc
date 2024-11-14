@@ -25,6 +25,11 @@ the Virtual Environment by running:
 	source ./venv/bin/activate
 	pip install -r requirements_3-6.txt
 
+	# Python 3.9 on Windows 10:
+	python -m venv venv
+	venv\Scripts\activate
+	pip install -r requirements_3-9.txt
+	
 	# Python 3.12 on Windows 10:
 	python -m venv venv
 	venv\Scripts\activate
