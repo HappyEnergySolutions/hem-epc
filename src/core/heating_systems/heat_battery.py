@@ -505,9 +505,7 @@ class HeatBattery:
             Q_required = len(zone_temp_C_dist) * [0]
             for i in range(len(zone_temp_C_dist) - 1, -1, -1):
                 if Q_max_kJ > 0:
-                    if zone_temp_C_dist[i] >= target_temp:
-                        Q_required[i] = 0
-                    else:
+                    if zone_temp_C_dist[i] < target_temp:
                         if zone_temp_C_dist[i] > self.__phase_transition_temperature_upper:
                             Q_required[i] = self.__heat_storage_zone_material_kJ_per_K_above_T_transition * (target_temp - zone_temp_C_dist[i])
                         elif zone_temp_C_dist[i] > self.__phase_transition_temperature_lower:
@@ -518,34 +516,34 @@ class HeatBattery:
                                             self.__heat_storage_zone_material_kJ_per_K_during_transition * (self.__phase_transition_temperature_upper - self.__phase_transition_temperature_lower) + \
                                             self.__heat_storage_zone_material_kJ_per_K_below_T_transition * (self.__phase_transition_temperature_lower - zone_temp_C_dist[i])
                                             
-                    if Q_max_kJ < Q_required[i]:
-                        Q_required[i] = Q_max_kJ
-                        Q_max_kJ = 0.0
-                    else:
-                        Q_max_kJ -= Q_required[i]
-                    
-                    Q0_dist[i] -= Q_required[i] 
-                    
-                    energy_charged += ( Q_required[i] / units.kJ_per_kWh )
+                        if Q_max_kJ < Q_required[i]:
+                            Q_required[i] = Q_max_kJ
+                            Q_max_kJ = 0.0
+                        else:
+                            Q_max_kJ -= Q_required[i]
                         
-                    # Calculate heat ranges and temperature changes
-                    heat_ranges = [
-                        abs((self.__phase_transition_temperature_upper - self.__zone_temp_C_dist_initial[i]) * self.__heat_storage_zone_material_kJ_per_K_above_T_transition),
-                        abs((self.__phase_transition_temperature_lower - self.__phase_transition_temperature_upper) * self.__heat_storage_zone_material_kJ_per_K_during_transition),
-                        abs((-100 - self.__phase_transition_temperature_lower) * self.__heat_storage_zone_material_kJ_per_K_below_T_transition)
-                    ]
-            
-                    Q1, Q2, Q3 = self.__calculate_heat_ranges(Q0_dist[i], heat_ranges)
-                    delta_temp_1 = Q1 / self.__heat_storage_zone_material_kJ_per_K_above_T_transition
-                    delta_temp_2 = Q2 / self.__heat_storage_zone_material_kJ_per_K_during_transition
-                    delta_temp_3 = Q3 / self.__heat_storage_zone_material_kJ_per_K_below_T_transition
-                    
-                    total_delta_temp = delta_temp_1 + delta_temp_2 + delta_temp_3 - total_delta_temp_dist[i]
-                    zone_temp_C_end = zone_temp_C_dist[i] - total_delta_temp
-                    
-                    # Update values for the next iteration
-                    zone_temp_C_dist[i] = zone_temp_C_end
-                    total_delta_temp_dist[i] += total_delta_temp
+                        Q0_dist[i] -= Q_required[i] 
+                        
+                        energy_charged += ( Q_required[i] / units.kJ_per_kWh )
+                            
+                        # Calculate heat ranges and temperature changes
+                        heat_ranges = [
+                            abs((self.__phase_transition_temperature_upper - self.__zone_temp_C_dist_initial[i]) * self.__heat_storage_zone_material_kJ_per_K_above_T_transition),
+                            abs((self.__phase_transition_temperature_lower - self.__phase_transition_temperature_upper) * self.__heat_storage_zone_material_kJ_per_K_during_transition),
+                            abs((-100 - self.__phase_transition_temperature_lower) * self.__heat_storage_zone_material_kJ_per_K_below_T_transition)
+                        ]
+                
+                        Q1, Q2, Q3 = self.__calculate_heat_ranges(Q0_dist[i], heat_ranges)
+                        delta_temp_1 = Q1 / self.__heat_storage_zone_material_kJ_per_K_above_T_transition
+                        delta_temp_2 = Q2 / self.__heat_storage_zone_material_kJ_per_K_during_transition
+                        delta_temp_3 = Q3 / self.__heat_storage_zone_material_kJ_per_K_below_T_transition
+                        
+                        total_delta_temp = delta_temp_1 + delta_temp_2 + delta_temp_3 - total_delta_temp_dist[i]
+                        zone_temp_C_end = zone_temp_C_dist[i] - total_delta_temp
+                        
+                        # Update values for the next iteration
+                        zone_temp_C_dist[i] = zone_temp_C_end
+                        total_delta_temp_dist[i] += total_delta_temp
                 else:
                     break
     
@@ -658,7 +656,7 @@ class HeatBattery:
              
         self.__zone_temp_C_dist_initial = zone_temp_C_dist
         
-        return energy_charged
+        return energy_charged, zone_temp_C_dist
     
     def __energy_output_max(self,
                             temp_output,
@@ -769,7 +767,6 @@ class HeatBattery:
         # The HEM time step is divided into sub-timesteps. For each sub-timestep the zones temperature are
         # calculated (loop through zones). 
         # Discharging mode
-        
         timestep: float = self.__simulation_time.timestep()
         time_available = self.__time_available(time_start, timestep)
         # __demand_energy is called for each service in each timestep
@@ -874,8 +871,8 @@ class HeatBattery:
                     total_energy += demand_per_time_step_kwh
                     #balance = total_energy - energy_charged
                     max_instant_power = demand_per_time_step_kwh / time_step_s
-            
-                    time_step_s = (energy_demand - total_energy) / max_instant_power
+                    if max_instant_power > 0:
+                        time_step_s = (energy_demand - total_energy) / max_instant_power
                 else:
                     self.__pipe_energy += demand_per_time_step_kwh
                     
@@ -1041,8 +1038,9 @@ class HeatBattery:
         """
         # Charging battery for the remaining of the timestep. 
         end_of_ts_charge = 0.0
+        zone_temp_C_dist = self.__zone_temp_C_dist_initial
         if self.__charge_control.is_on(): 
-            end_of_ts_charge = self.__charge_battery(self.__temp_of_charge)
+            end_of_ts_charge, zone_temp_C_dist = self.__charge_battery(self.__temp_of_charge)
             
         #if self.__charge_control.is_on(): 
         #    self.__energy_charged = self.__charge_battery_hidraulic(self.__temp_of_charge)
@@ -1056,7 +1054,7 @@ class HeatBattery:
             self.__service_results.append({
                 'total_charge': self.__energy_charged * self.__n_units,
                 'end_of_timestep_charge': end_of_ts_charge * self.__n_units,
-                'hb_after_only_charge_zone_temp': self.__zone_temp_C_dist_initial,
+                'hb_after_only_charge_zone_temp': zone_temp_C_dist,
                 })
             self.__detailed_results.append(self.__service_results)
         
