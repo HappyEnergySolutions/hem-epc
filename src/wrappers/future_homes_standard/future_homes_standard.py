@@ -701,8 +701,8 @@ def create_water_heating_pattern(project_dict):
         }
     }
 
-    HW_max_soc_name = "_HW_max_soc"
-    project_dict['Control'][HW_sterlisation_max_soc_name] = {
+    HW_smart_hot_water_tank_max_soc_name = "_HW_smart_hot_water_max_soc"
+    project_dict['Control'][HW_smart_hot_water_tank_max_soc_name] = {
         "type": "SetpointTimeControl",
         "start_day": 0,
         "time_series_step": 1,
@@ -717,8 +717,8 @@ def create_water_heating_pattern(project_dict):
             }
     }
 
-    HW_min_soc_name = "_HW_min_soc"
-    project_dict['Control'][HW_sterlisation_min_soc_name] = {
+    HW_smart_hot_water_tank_min_soc_name = "_HW_smart_hot_water_min_soc"
+    project_dict['Control'][HW_smart_hot_water_tank_min_soc_name] = {
         "type": "SetpointTimeControl",
         "start_day": 0,
         "time_series_step": 1,
@@ -732,13 +732,13 @@ def create_water_heating_pattern(project_dict):
             "main":[{"value": "day", "repeat": 365}]
         }
     }
-    HW_max_temp_name = "_setpoint_temp_max"
-    project_dict["Control"][HW_sterlisation_max_temp_name] = {
+    HW_smart_hot_water_tank_temp_max_name = "_HW_smart_hot_water_tank_temp_max"
+    project_dict["Control"][HW_smart_hot_water_tank_temp_max_name] = {
             "type": "SetpointTimeControl",
             "start_day": 0,
             "time_series_step": 1,
             "schedule":{
-                "main": [{"value": 60.0, "repeat": 8760}]
+                "main": [{"value": HW_setpoint_max, "repeat": 8760}]
             }
         }
 
@@ -753,11 +753,11 @@ def create_water_heating_pattern(project_dict):
         elif hw_source_type == "SmartHotWaterTank":
             for heatsource in project_dict['HotWaterSource'][hwsource]["HeatSource"]:
                 project_dict['HotWaterSource'][hwsource]["HeatSource"][heatsource]["Controlmax"] \
-                    = HW_sterlisation_max_soc_name
+                    = HW_smart_hot_water_tank_max_soc_name
                 project_dict['HotWaterSource'][hwsource]["HeatSource"][heatsource]["Controlmin"] \
-                    = HW_sterlisation_min_soc_name
+                    = HW_smart_hot_water_tank_min_soc_name
                 project_dict['HotWaterSource'][hwsource]["HeatSource"][heatsource]["temp_setpnt_max"] \
-                    = HW_sterlisation_max_temp_name
+                    = HW_smart_hot_water_tank_temp_max_name
         elif hw_source_type in ("CombiBoiler", "PointOfUse", "HIU"):
             # Instantaneous water heating systems must be available 24 hours a day
             pass
