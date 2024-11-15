@@ -733,6 +733,9 @@ class Boiler:
             )
 
     def __fuel_demand(self):
+        """ Calculate boiler fuel demand for all services (excl. auxiliary),
+            and request this from relevant EnergySupplyConnection
+        """
         for service_data in self.__service_results:
             service_name = service_data['service_name']
             service_type = service_data['service_type']
