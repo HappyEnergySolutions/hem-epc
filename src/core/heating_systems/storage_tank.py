@@ -44,7 +44,7 @@ class StorageTank:
     __f_sto_bac_acc = 1
     #ambient temperature - degress
     #TODO - link to zone temp at timestep possibly and location of tank (in or out of heated space)
-    __temp_amb = 16
+    _temp_amb = 16
 
     # Primary pipework gains for the timestep
     __primary_gains = 0
@@ -657,7 +657,7 @@ class StorageTank:
         for i, vol_i in list(enumerate(self._Vol_n)):
             Q_ls_n[i] = (H_sto_ls * self._rho * self._Cp) \
                         * (self._Vol_n[i] / self._V_total) \
-                        * (min(temp_s7_n[i], setpntmax) - self.__temp_amb) \
+                        * (min(temp_s7_n[i], setpntmax) - self._temp_amb) \
                         * self._simulation_time.timestep()
             # Prevent double-counting of losses with multiple heat sources
             Q_ls_n[i] = max(0.0, Q_ls_n[i] - Q_ls_n_prev_heat_source[i])
@@ -723,7 +723,7 @@ class StorageTank:
         # function that also calculates pipework loss before sending on the demand energy 
         # if immersion heater, no pipework losses
         temp_flow = self._temp_flow(heat_source)
-        
+        input_energy_adj = round(input_energy_adj, 10)
         if isinstance(heat_source, ImmersionHeater):
             return(heat_source.demand_energy(input_energy_adj))
         elif isinstance(heat_source, SolarThermalSystem):
@@ -1270,7 +1270,7 @@ class SmartHotWaterTank(StorageTank):
             setpntmax,
         )
 
-        return energy_input, final_temps
+        return energy_input, final_temps, Q_ls_n
 
     def calculate_energy_for_state_of_charge(
             self,
@@ -1285,14 +1285,19 @@ class SmartHotWaterTank(StorageTank):
         temp_layers = deepcopy(initial_temps)
         energy_available = deepcopy(Q_x_in_n)
         Q_in_H_W = [0] * len(self._Vol_n)
+        Q_ls_n_already_considered = Q_ls_n_prev_heat_source
 
         for i in range(len(self._Vol_n)):
             if sum(energy_available) <= 0:
                 break
 
             # Calculate energy required for usable and max temperatures
-            energy_req_usable, temp_simulation_usable = self.energy_req_target_temp(temp_layers, energy_available, heater_layer, Q_ls_n_prev_heat_source, self.__temp_usable)
-            energy_req_max, temp_simulation_max = self.energy_req_target_temp(temp_layers, energy_available, heater_layer, Q_ls_n_prev_heat_source, self.__temp_setpnt_max.setpnt())
+            energy_req_usable, temp_simulation_usable, Q_ls_n_usable = self.energy_req_target_temp(temp_layers, energy_available, heater_layer, Q_ls_n_already_considered, self.__temp_usable)
+            energy_req_max, temp_simulation_max, Q_ls_n_max = self.energy_req_target_temp(temp_layers, energy_available, heater_layer, Q_ls_n_already_considered, self.__temp_setpnt_max.setpnt())
+
+            # Ensure energy required for usable and max temperatures are not negative
+            energy_req_usable = max(energy_req_usable, 0)
+            energy_req_max = max(energy_req_max, 0)
 
             # Calculate state of charge for usable and max temperatures
             soc_temp_usable = self.calc_state_of_charge(temp_simulation_usable)
@@ -1302,15 +1307,26 @@ class SmartHotWaterTank(StorageTank):
                 Q_in_H_W[heater_layer] += energy_req_usable
                 break
             elif soc_temp_max > soc_max:
-                Q_in_H_W[heater_layer] = np.interp(soc_max, (soc_temp_usable, soc_temp_max), (energy_req_usable, energy_req_max))
+                Q_in_H_W[heater_layer] += np.interp(soc_max, (soc_temp_usable, soc_temp_max), (energy_req_usable, energy_req_max))
                 break
+            Q_ls_n_already_considered = [sum(x) for x in zip(Q_ls_n_max, Q_ls_n_already_considered)]
             Q_in_H_W[heater_layer] += energy_req_max
             energy_available[heater_layer] -= energy_req_max
             temp_layers = temp_simulation_max
 
-            # Pump one layer to the top
-            temp_pumped_layer = temp_layers.pop(0)
-            temp_layers.append(temp_pumped_layer)
+            energy_req_bottom_layer_to_setpnt = self._rho * self._Cp * self._Vol_n[0] * temp_layers[0]
+            if sum(energy_available) <= energy_req_bottom_layer_to_setpnt:
+                # Pump partial layer to the top
+                fraction_to_pump = sum(energy_available) / energy_req_bottom_layer_to_setpnt
+                volume_to_pump = fraction_to_pump * self._Vol_n[0]
+                remaining_vols = deepcopy(self._Vol_n)
+                temp_layers = self.temps_after_pumping(volume_to_pump, remaining_vols, temp_layers)
+            else:
+                # Pump one layer to the top
+                temp_pumped_layer = temp_layers.pop(0)
+                temp_layers.append(temp_pumped_layer)
+                Q_ls_layer = Q_ls_n_already_considered.pop(0)
+                Q_ls_n_already_considered.append(Q_ls_layer)
 
         # Calculate total energy required to meet max state of charge
         energy_req_for_soc = sum(Q_in_H_W)
@@ -1323,7 +1339,7 @@ class SmartHotWaterTank(StorageTank):
                 for i in range(len(self._Vol_n))
             )
 
-        return energy_req_for_soc, Q_in_H_W, Q_layers, temp_layers
+        return energy_req_for_soc, Q_in_H_W, Q_layers, temp_layers, Q_ls_n_already_considered
 
     def calc_final_temps(
             self,
@@ -1336,10 +1352,13 @@ class SmartHotWaterTank(StorageTank):
         temp_setpntmax = self.__temp_setpnt_max.setpnt()
 
         # Tank with energy required for state of charge
-        energy_req_for_soc, Q_in_H_W, Q_layers, temp_layers = self.calculate_energy_for_state_of_charge(heat_source, temp_s3_n, Q_x_in_n, heater_layer, Q_ls_n_prev_heat_source)
+        energy_req_for_soc, Q_in_H_W_n, Q_layers, temp_layers, Q_ls_n = self.calculate_energy_for_state_of_charge(heat_source, temp_s3_n, Q_x_in_n, heater_layer, Q_ls_n_prev_heat_source)
+
+        # Calculate temperatures after energy required to hit state of charge input
+        Q_s6, temp_s6_n = self.calc_temps_with_energy_input(temp_s3_n, Q_in_H_W_n)
 
         # Rearrange tank
-        Q_h_sto_s7, temp_s7_n = self.rearrange_temperatures(temp_layers)
+        Q_h_sto_s7, temp_s7_n = self.rearrange_temperatures(temp_s6_n)
 
         # Calculate new temperatures after operation of top up pump
         temp_s7_n = self.calc_temps_after_top_up_pump(temp_s7_n, energy_req_for_soc, heater_layer)
@@ -1350,7 +1369,7 @@ class SmartHotWaterTank(StorageTank):
         # STEP 8 Thermal losses and final temperature
         Q_in_H_W, Q_ls, temp_s8_n, Q_ls_n = self.calc_temps_after_thermal_losses(
             temp_s7_n,
-            Q_in_H_W,
+            Q_in_H_W_n,
             Q_h_sto_s7,
             heater_layer,
             Q_ls_n_prev_heat_source,
@@ -1378,7 +1397,7 @@ class SmartHotWaterTank(StorageTank):
         return temp_s8_n, Q_x_in_n, Q_layers, temp_layers, temp_s7_n, Q_in_H_W, Q_ls, Q_ls_n
 
     def calc_temps_after_top_up_pump(self, temp_s7_n, Q_x_in_n, heater_layer):
-        """Calculate new temperatures uafter top up pump of Smart hot water tank """
+        """Calculate new temperatures after top up pump of Smart hot water tank """
 
         # Init for remaining volume of water in storage layers
         remaining_vols = deepcopy(self._Vol_n)
@@ -1388,6 +1407,10 @@ class SmartHotWaterTank(StorageTank):
         # Volume pumped using top up pump
         volume_pumped = self.bottom_to_top_pump_volume(temp_tank, Q_x_in_n, heater_layer, remaining_vols)
 
+        return self.temps_after_pumping(volume_pumped, remaining_vols, temp_tank)
+
+    def temps_after_pumping(self, volume_pumped, remaining_vols, temp_tank):
+        """Calculate the temperatures of the tank after volume is pumped"""
         if volume_pumped > 0:
             # Calculate water removed
             # --------------- 
@@ -1454,20 +1477,38 @@ class SmartHotWaterTank(StorageTank):
 
         return temp_tank
 
-    def bottom_to_top_pump_volume(self, temp_s6_n, Qin, heater_layer, volumes):
+    def bottom_to_top_pump_volume(self, temp_s7_n, Qin, heater_layer, volumes):
         """Calculate the volume of water pumped from bottom to top of the tank"""
 
-        top_layer_temp = temp_s6_n[-1]
+        # Initialise list of thermal losses in kWh
+        Q_ls_n =  [0] * self._NB_VOL
 
-        if top_layer_temp <= self.__temp_setpnt_max.setpnt() or Qin <= 0:
+        # Standby losses coefficient - W/K
+        H_sto_ls = self.stand_by_losses_coefficient()
+
+        # Calculate heat losses difference for each layer. 
+        # The heat losses list is used to calculate the temperature difference 
+        # required for the top layer.
+        for i, vol_i in list(enumerate(self._Vol_n)):
+            Q_ls_n[i] = (H_sto_ls * self._rho * self._Cp) \
+                      * (self._Vol_n[i] / self._V_total) \
+                      * (self.__temp_setpnt_max.setpnt() - self._temp_amb) \
+                      * self._simulation_time.timestep()
+            temp_diff_losses = Q_ls_n[i] / (self._rho * self._Cp * self._Vol_n[i])
+
+        # Top layer temperature
+        top_layer_temp = temp_s7_n[-1]
+
+        # Target temperature is increased to account for thermal losses.
+        temp_target = self.__temp_setpnt_max.setpnt() + temp_diff_losses
+
+        if top_layer_temp <= temp_target or Qin <= 0:
             # No pumping needed if top layer is below setpoint or no energy available
             return 0
 
-        temp_target = self.__temp_setpnt_max.setpnt()
-        
         # Split volumes into below the heater layer
         bottom_volumes = volumes[:heater_layer]
-        
+
         # Initialize fractions
         # 0 for layers below heater layer, 1 for heater layer and above
         temp_factors = [0] * heater_layer + [1] * (len(volumes) - heater_layer)
@@ -1479,15 +1520,15 @@ class SmartHotWaterTank(StorageTank):
             # exclude the current layer, but as the initial value of the temperature
             # factor is zero, this makes no difference in practice
  
-            numerator = sum(t * f for t, f in zip(temp_s6_n, temp_factors)) - temp_target * sum(f for f in temp_factors)
-            denominator = temp_target - temp_s6_n[current_layer]
+            numerator = sum(t * f for t, f in zip(temp_s7_n, temp_factors)) - temp_target * sum(f for f in temp_factors)
+            denominator = temp_target - temp_s7_n[current_layer]
             if denominator <= 0:
                 # If the currrent layer is at or above target temperature, pump all of it
                 temp_factors[current_layer] = 1.0
             else:
                 # Calculate the fraction of the current layer to be pumped
                 temp_factors[current_layer] = numerator / denominator
-            
+
             if temp_factors[current_layer] < 1.0:
                 # If we don't need to pump the entire layer, stop iteration
                 break
@@ -1501,7 +1542,7 @@ class SmartHotWaterTank(StorageTank):
 
         # Check that the volume pumped doesn't exceed the volume of water up to the heater layer
         assert volume_pumped <= sum(bottom_volumes)
-        
+
         # Cap volume pumped based on pump max flow rate in timestep
         max_volume_pumped = self.__max_flow_rate_pump_l_per_min * self._simulation_time.timestep() * units.minutes_per_hour
         volume_pumped = min(volume_pumped, max_volume_pumped)
