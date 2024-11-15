@@ -471,23 +471,29 @@ class HeatBattery:
         Q_required = len(zone_temp_C_dist) * [0]
 
         inlet_temp_C_Zone = inlet_temp_C
-        for i in range(len(zone_temp_C_dist)):
-            zone_temp_C_start = zone_temp_C_dist[i]
-            heat_transfer_coeff = self.__calculate_heat_transfer_coeff(self.__A, self.__B, self.__flow_rate_l_per_min, reynold_number_at_1_l_per_min)
-            heat_transfer_kW_per_K = self.__calculate_heat_transfer_kW_per_K(heat_transfer_coeff, self.__surface_area_m2) 
-    
-            # Calculate outlet temperature and heat exchange for this zone
-            outlet_temp_C = self.__calculate_outlet_temp_C(heat_transfer_kW_per_K, zone_temp_C_start, inlet_temp_C_Zone, flow_rate_kg_per_s)
-            Q0 = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * flow_rate_kg_per_s * (outlet_temp_C - inlet_temp_C_Zone) * time_step_s)
+        for j in range(len(zone_temp_C_dist)):
+            if only_charging:
+                i = len(zone_temp_C_dist) - j - 1
+                Q0 = 0
+                zone_temp_C_start = zone_temp_C_dist[i]
+            else:
+                i = j
+                zone_temp_C_start = zone_temp_C_dist[i]
+                heat_transfer_coeff = self.__calculate_heat_transfer_coeff(self.__A, self.__B, self.__flow_rate_l_per_min, reynold_number_at_1_l_per_min)
+                heat_transfer_kW_per_K = self.__calculate_heat_transfer_kW_per_K(heat_transfer_coeff, self.__surface_area_m2) 
+        
+                # Calculate outlet temperature and heat exchange for this zone
+                outlet_temp_C = self.__calculate_outlet_temp_C(heat_transfer_kW_per_K, zone_temp_C_start, inlet_temp_C_Zone, flow_rate_kg_per_s)
+                Q0 = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * flow_rate_kg_per_s * (outlet_temp_C - inlet_temp_C_Zone) * time_step_s)
                 
             Q0_delivered[i] += Q0
 
             if Q_max_kJ < 0:
                 Q_required[i] = 0
                 if zone_temp_C_start < target_temp: # zone initially below full charge
-                    if zone_temp_C_start > self.__phase_transition_temperature_upper:
+                    if zone_temp_C_start >= self.__phase_transition_temperature_upper:
                         Q_required[i] -= self.__heat_storage_zone_material_kJ_per_K_above_T_transition * (target_temp - zone_temp_C_start)
-                    elif zone_temp_C_start > self.__phase_transition_temperature_lower:
+                    elif zone_temp_C_start >= self.__phase_transition_temperature_lower:
                         Q_required[i] -= (self.__heat_storage_zone_material_kJ_per_K_above_T_transition * (target_temp - self.__phase_transition_temperature_upper) + \
                                         self.__heat_storage_zone_material_kJ_per_K_during_transition * (self.__phase_transition_temperature_upper - zone_temp_C_start))
                     else:
@@ -495,7 +501,7 @@ class HeatBattery:
                                         self.__heat_storage_zone_material_kJ_per_K_during_transition * (self.__phase_transition_temperature_upper - self.__phase_transition_temperature_lower) + \
                                         self.__heat_storage_zone_material_kJ_per_K_below_T_transition * (self.__phase_transition_temperature_lower - zone_temp_C_start))
 
-                    if Q0 > 0: # inlet water withdraws energy from battery
+                    if Q0 >= 0: # inlet water withdraws energy from battery
                         if -Q_max_kJ >= Q0: # Charging is enough to recover energy withdrawn and possibly more
                             Q_max_kJ += Q0
                             energy_charged += ( Q0 / units.kJ_per_kWh )
@@ -537,7 +543,7 @@ class HeatBattery:
                         
                                     Q0 = Q_required[i]
                 else: # zone initially fully charged
-                    if Q0 > 0: # inlet water withdraws energy from battery 
+                    if Q0 >= 0: # inlet water withdraws energy from battery 
                         if -Q_max_kJ > Q0: # Charging is enough to recover energy withdrawn
                             Q_max_kJ += Q0
                             energy_charged += ( Q0 / units.kJ_per_kWh )
@@ -547,14 +553,13 @@ class HeatBattery:
                             energy_charged += ( -Q_max_kJ / units.kJ_per_kWh )
                             Q_max_kJ = 0
                     else:
-                        print(Q0)
-                        #exit("Inlet temperature would push battery over max temp!")
+                        exit(f"Inlet temperature would push battery over max temp! {Q0}")
 
 
             delta_temp_1 = 0
             delta_temp_2 = 0
             delta_temp_3 = 0
-            if Q0 > 0:
+            if Q0 > 0: # zone delivering energy to water
                 if zone_temp_C_start >= self.__phase_transition_temperature_upper:
                     heat_range_1 = ((zone_temp_C_start - self.__phase_transition_temperature_upper)
                                      * self.__heat_storage_zone_material_kJ_per_K_above_T_transition)
@@ -606,7 +611,7 @@ class HeatBattery:
                     else:
                         if Q0 > 0.01: exit(f"Q0 too big 3 {Q0}") #delta_temp_3 = self.__phase_transition_temperature_lower - inlet_temp_C_Zone
                 
-            elif Q0 < 0:
+            elif Q0 < 0: # zone retriving energy from water
                 if zone_temp_C_start < self.__phase_transition_temperature_lower:
                     heat_range_1 = ((self.__phase_transition_temperature_upper - target_temp)
                                      * self.__heat_storage_zone_material_kJ_per_K_above_T_transition)
@@ -960,7 +965,11 @@ class HeatBattery:
         # The HEM time step is divided into sub-timesteps. For each sub-timestep the zones temperature are
         # calculated (loop through zones). 
         # Discharging mode
-        
+        #if self.__simulation_time.current_hour() == 9:
+        #    if update_heat_source_state and energy_output_required > 0:
+        #        print("here")
+            
+            
         timestep: float = self.__simulation_time.timestep()
         time_available = self.__time_available(time_start, timestep)
         # __demand_energy is called for each service in each timestep
@@ -1225,8 +1234,8 @@ class HeatBattery:
         # Charging battery for the remaining of the timestep. 
         end_of_ts_charge = 0.0
         zone_temp_C_dist = self.__zone_temp_C_dist_initial
-        #if self.__charge_control.is_on(): 
-        #    end_of_ts_charge, zone_temp_C_dist = self.__charge_battery(self.__temp_of_charge)
+        if self.__charge_control.is_on(): 
+            end_of_ts_charge, zone_temp_C_dist = self.__charge_battery(self.__temp_of_charge)
             
         #if self.__charge_control.is_on(): 
         #    self.__energy_charged = self.__charge_battery_hidraulic(self.__temp_of_charge)
