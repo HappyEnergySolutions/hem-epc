@@ -112,6 +112,9 @@ def apply_fhs_preprocessing(project_dict, is_FEE=False, sim_settings = [False, F
     for hwsource in project_dict["HotWaterSource"]:
         if project_dict["HotWaterSource"][hwsource]["type"] == "StorageTank":
             project_dict["HotWaterSource"][hwsource]["init_temp"] = HW_setpoint_max
+        elif project_dict["HotWaterSource"][hwsource]["type"] == "SmartHotWaterTank":
+            project_dict["HotWaterSource"][hwsource]["init_temp"] = HW_setpoint_max
+            project_dict["HotWaterSource"][hwsource]["temp_usable"] = HW_temperature
         elif project_dict["HotWaterSource"][hwsource]["type"] == "PointOfUse":
             project_dict["HotWaterSource"][hwsource]["setpoint_temp"] = HW_temperature
         elif project_dict["HotWaterSource"][hwsource]["type"] == "CombiBoiler":
@@ -698,6 +701,47 @@ def create_water_heating_pattern(project_dict):
         }
     }
 
+    HW_sterlisation_max_soc_name = "max_soc"
+    project_dict['Control'][HW_sterlisation_max_soc_name] = {
+        "type": "SetpointTimeControl",
+        "start_day": 0,
+        "time_series_step": 1,
+        "schedule": {
+            "day": [
+                {"value": 1.0, "repeat": 2},
+                {"value": 0.6, "repeat": 1},
+                {"value": 0.5, "repeat": 4},
+                {"value": 0.6, "repeat": 17}
+            ],
+            "main":[{"value": "day", "repeat": 365}]
+            }
+    }
+
+    HW_sterlisation_min_soc_name = "min_soc"
+    project_dict['Control'][HW_sterlisation_min_soc_name] = {
+        "type": "SetpointTimeControl",
+        "start_day": 0,
+        "time_series_step": 1,
+        "schedule": {
+            "day": [
+                {"value": 1.0, "repeat": 2},
+                {"value": 0.1, "repeat": 1},
+                {"value": 0.5, "repeat": 4},
+                {"value": 0.1, "repeat": 17}
+            ],
+            "main":[{"value": "day", "repeat": 365}]
+        }
+    }
+    HW_sterlisation_max_temp_name = "setpoint_temp_max"
+    project_dict["Control"][HW_sterlisation_max_temp_name] = {
+            "type": "SetpointTimeControl",
+            "start_day": 0,
+            "time_series_step": 1,
+            "schedule":{
+                "main": [{"value": 60.0, "repeat": 8760}]
+            }
+        }
+
     for hwsource in project_dict['HotWaterSource']:
         hw_source_type = project_dict['HotWaterSource'][hwsource]["type"]
         if hw_source_type == "StorageTank":
@@ -706,7 +750,14 @@ def create_water_heating_pattern(project_dict):
                     = HW_min_temp
                 project_dict['HotWaterSource'][hwsource]["HeatSource"][heatsource]["Controlmax"] \
                     = HW_max_temp
-
+        elif hw_source_type == "SmartHotWaterTank":
+            for heatsource in project_dict['HotWaterSource'][hwsource]["HeatSource"]:
+                project_dict['HotWaterSource'][hwsource]["HeatSource"][heatsource]["Controlmax"] \
+                    = HW_sterlisation_max_soc_name
+                project_dict['HotWaterSource'][hwsource]["HeatSource"][heatsource]["Controlmin"] \
+                    = HW_sterlisation_min_soc_name
+                project_dict['HotWaterSource'][hwsource]["HeatSource"][heatsource]["temp_setpnt_max"] \
+                    = HW_sterlisation_max_temp_name
         elif hw_source_type in ("CombiBoiler", "PointOfUse", "HIU"):
             # Instantaneous water heating systems must be available 24 hours a day
             pass
