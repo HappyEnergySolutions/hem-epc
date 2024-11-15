@@ -410,34 +410,6 @@ class HeatBattery:
               + 2 * flow_rate_kg_per_s * WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * inlet_temp_C)
              / (2 * flow_rate_kg_per_s * WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh + heat_transfer_kW_per_K))
     
-    def __calculate_heat_ranges(self,
-                                h,
-                                h_range):
-        """
-        For a given h (heat) return the corresponding part in the h_range 
-        Arguments:
-        h: heat
-        h_range: initial zone temp - transition temperature (upper limit) - transition temperature (lower limit) - min HB temperature
-        """
-        if h < h_range[0]:
-            delta_1 = h
-            delta_2 = 0
-            delta_3 = 0
-        elif h_range[0] < h < (h_range[1] + h_range[0]):
-            delta_1 = h_range[0]
-            delta_2 = h - delta_1
-            delta_3 = 0
-        elif (h_range[0] + h_range[1]) < h < (h_range[0] + h_range[1] + h_range[2]):
-            delta_1 = h_range[0]
-            delta_2 = h_range[1]
-            delta_3 = h - delta_2 - delta_1
-        else:
-            delta_1 = 0
-            delta_2 = 0
-            delta_3 = 0
-
-        return delta_1, delta_2, delta_3
-
     def __calculate_water_kinematic_viscosity_m2_per_s(self,
                                                        inlet_temp_C,
                                                        outlet_temp_C):
@@ -478,6 +450,14 @@ class HeatBattery:
                 zone_temp_C_start = zone_temp_C_dist[i]
             else:
                 i = j
+                
+                """
+                NOTE It seems there is a discrepancy between charged and delivered energy
+                Check functions: 
+                    __calculate_heat_transfer_coeff
+                    __calculate_heat_transfer_coeff
+                    __calculate_outlet_temp_C
+                """
                 zone_temp_C_start = zone_temp_C_dist[i]
                 heat_transfer_coeff = self.__calculate_heat_transfer_coeff(self.__A, self.__B, self.__flow_rate_l_per_min, reynold_number_at_1_l_per_min)
                 heat_transfer_kW_per_K = self.__calculate_heat_transfer_kW_per_K(heat_transfer_coeff, self.__surface_area_m2) 
@@ -489,17 +469,16 @@ class HeatBattery:
             Q0_delivered[i] += Q0
 
             if Q_max_kJ < 0:
-                Q_required[i] = 0
                 if zone_temp_C_start < target_temp: # zone initially below full charge
                     if zone_temp_C_start >= self.__phase_transition_temperature_upper:
-                        Q_required[i] -= self.__heat_storage_zone_material_kJ_per_K_above_T_transition * (target_temp - zone_temp_C_start)
+                        Q_required[i] = self.__heat_storage_zone_material_kJ_per_K_above_T_transition * (zone_temp_C_start - target_temp )
                     elif zone_temp_C_start >= self.__phase_transition_temperature_lower:
-                        Q_required[i] -= (self.__heat_storage_zone_material_kJ_per_K_above_T_transition * (target_temp - self.__phase_transition_temperature_upper) + \
-                                        self.__heat_storage_zone_material_kJ_per_K_during_transition * (self.__phase_transition_temperature_upper - zone_temp_C_start))
+                        Q_required[i] = self.__heat_storage_zone_material_kJ_per_K_above_T_transition * (self.__phase_transition_temperature_upper - target_temp) + \
+                                        self.__heat_storage_zone_material_kJ_per_K_during_transition * (zone_temp_C_start - self.__phase_transition_temperature_upper)
                     else:
-                        Q_required[i] -= (self.__heat_storage_zone_material_kJ_per_K_above_T_transition * (target_temp - self.__phase_transition_temperature_upper) + \
-                                        self.__heat_storage_zone_material_kJ_per_K_during_transition * (self.__phase_transition_temperature_upper - self.__phase_transition_temperature_lower) + \
-                                        self.__heat_storage_zone_material_kJ_per_K_below_T_transition * (self.__phase_transition_temperature_lower - zone_temp_C_start))
+                        Q_required[i] = self.__heat_storage_zone_material_kJ_per_K_above_T_transition * (self.__phase_transition_temperature_upper - target_temp) + \
+                                        self.__heat_storage_zone_material_kJ_per_K_during_transition * (self.__phase_transition_temperature_lower - self.__phase_transition_temperature_upper) + \
+                                        self.__heat_storage_zone_material_kJ_per_K_below_T_transition * (zone_temp_C_start - self.__phase_transition_temperature_lower )
 
                     if Q0 >= 0: # inlet water withdraws energy from battery
                         if -Q_max_kJ >= Q0: # Charging is enough to recover energy withdrawn and possibly more
@@ -565,8 +544,6 @@ class HeatBattery:
                                      * self.__heat_storage_zone_material_kJ_per_K_above_T_transition)
                     heat_range_2 = ((self.__phase_transition_temperature_upper - self.__phase_transition_temperature_lower)
                                      * self.__heat_storage_zone_material_kJ_per_K_during_transition)
-                    heat_range_3 = ((self.__phase_transition_temperature_lower - inlet_temp_C_Zone)
-                                     * self.__heat_storage_zone_material_kJ_per_K_below_T_transition)
       
                     if Q0 <= heat_range_1:
                         delta_temp_1 = Q0 / self.__heat_storage_zone_material_kJ_per_K_above_T_transition
@@ -578,47 +555,29 @@ class HeatBattery:
                             delta_temp_2 = Q0 / self.__heat_storage_zone_material_kJ_per_K_during_transition
                         else:
                             delta_temp_2 = self.__phase_transition_temperature_upper - self.__phase_transition_temperature_lower
-                            
                             Q0 -= heat_range_2
-                            if Q0 <= heat_range_3:
-                                delta_temp_3 = Q0 / self.__heat_storage_zone_material_kJ_per_K_below_T_transition
-                            else:
-                                if Q0 > 0.01: exit(f"Q0 too big 1 {Q0}") #delta_temp_3 = self.__phase_transition_temperature_lower - inlet_temp_C_Zone
+                            delta_temp_3 = Q0 / self.__heat_storage_zone_material_kJ_per_K_below_T_transition
                             
-                elif self.__phase_transition_temperature_lower < zone_temp_C_start <= self.__phase_transition_temperature_upper:
+                elif self.__phase_transition_temperature_lower <= zone_temp_C_start < self.__phase_transition_temperature_upper:
                     heat_range_2 = ((zone_temp_C_start - self.__phase_transition_temperature_lower)
                                      * self.__heat_storage_zone_material_kJ_per_K_above_T_transition)
-                    heat_range_3 = ((self.__phase_transition_temperature_lower - inlet_temp_C_Zone)
-                                     * self.__heat_storage_zone_material_kJ_per_K_below_T_transition)
                     
                     if Q0 <= heat_range_2:
                         delta_temp_2 = Q0 / self.__heat_storage_zone_material_kJ_per_K_during_transition
                     else:
                         delta_temp_2 = zone_temp_C_start - self.__phase_transition_temperature_lower
-                        
                         Q0 -= heat_range_2
-                        if Q0 <= heat_range_3:
-                            delta_temp_3 = Q0 / self.__heat_storage_zone_material_kJ_per_K_below_T_transition
-                        else:
-                            if Q0 > 0.01: exit(f"Q0 too big 2 {Q0}") #delta_temp_3 = self.__phase_transition_temperature_lower - inlet_temp_C_Zone
+                        delta_temp_3 = Q0 / self.__heat_storage_zone_material_kJ_per_K_below_T_transition
                                  
                 else:
-                    heat_range_3 = ((zone_temp_C_start - inlet_temp_C_Zone)
-                                     * self.__heat_storage_zone_material_kJ_per_K_below_T_transition)
-
-                    if Q0 <= heat_range_3:
-                        delta_temp_3 = Q0 / self.__heat_storage_zone_material_kJ_per_K_below_T_transition
-                    else:
-                        if Q0 > 0.01: exit(f"Q0 too big 3 {Q0}") #delta_temp_3 = self.__phase_transition_temperature_lower - inlet_temp_C_Zone
+                    delta_temp_3 = Q0 / self.__heat_storage_zone_material_kJ_per_K_below_T_transition
                 
             elif Q0 < 0: # zone retriving energy from water
-                if zone_temp_C_start < self.__phase_transition_temperature_lower:
-                    heat_range_1 = ((self.__phase_transition_temperature_upper - target_temp)
-                                     * self.__heat_storage_zone_material_kJ_per_K_above_T_transition)
-                    heat_range_2 = ((self.__phase_transition_temperature_lower - self.__phase_transition_temperature_upper)
-                                  * self.__heat_storage_zone_material_kJ_per_K_during_transition)
+                if zone_temp_C_start <= self.__phase_transition_temperature_lower:
                     heat_range_3 = ((zone_temp_C_start - self.__phase_transition_temperature_lower)
                                  * self.__heat_storage_zone_material_kJ_per_K_below_T_transition)
+                    heat_range_2 = ((self.__phase_transition_temperature_lower - self.__phase_transition_temperature_upper)
+                                  * self.__heat_storage_zone_material_kJ_per_K_during_transition)
                     
                     if Q0 >= heat_range_3:
                         delta_temp_3 = Q0 / self.__heat_storage_zone_material_kJ_per_K_below_T_transition
@@ -632,14 +591,9 @@ class HeatBattery:
                             delta_temp_2 = self.__phase_transition_temperature_lower - self.__phase_transition_temperature_upper
                         
                             Q0 -= heat_range_2
-                            if Q0 >= heat_range_1:
-                                delta_temp_1 = Q0 / self.__heat_storage_zone_material_kJ_per_K_above_T_transition
-                            else:
-                                if Q0 < -0.01: exit(f"Q0 too big 4 {Q0}") #delta_temp_3 = self.__phase_transition_temperature_lower - inlet_temp_C_Zone
+                            delta_temp_1 = Q0 / self.__heat_storage_zone_material_kJ_per_K_above_T_transition
                     
-                elif  self.__phase_transition_temperature_lower < zone_temp_C_start < self.__phase_transition_temperature_upper:
-                    heat_range_1 = ((self.__phase_transition_temperature_upper - target_temp)
-                                     * self.__heat_storage_zone_material_kJ_per_K_above_T_transition)
+                elif  self.__phase_transition_temperature_lower < zone_temp_C_start <= self.__phase_transition_temperature_upper:
                     heat_range_2 = ((zone_temp_C_start - self.__phase_transition_temperature_upper)
                                   * self.__heat_storage_zone_material_kJ_per_K_during_transition)
 
@@ -647,116 +601,17 @@ class HeatBattery:
                         delta_temp_2 = Q0 / self.__heat_storage_zone_material_kJ_per_K_during_transition
                     else:
                         delta_temp_2 = zone_temp_C_start - self.__phase_transition_temperature_upper
-                    
                         Q0 -= heat_range_2
-                        if Q0 >= heat_range_1:
-                            delta_temp_1 = Q0 / self.__heat_storage_zone_material_kJ_per_K_above_T_transition
-                        else:
-                            if Q0 < -0.01: exit(f"Q0 too big 5 {Q0}") #delta_temp_3 = self.__phase_transition_temperature_lower - inlet_temp_C_Zone
+                        delta_temp_1 = Q0 / self.__heat_storage_zone_material_kJ_per_K_above_T_transition
 
                 else:
-                    heat_range_1 = ((zone_temp_C_start - target_temp)
-                                     * self.__heat_storage_zone_material_kJ_per_K_above_T_transition)
-                    
-                    if Q0 >= heat_range_1:
-                        delta_temp_1 = Q0 / self.__heat_storage_zone_material_kJ_per_K_above_T_transition
-                    else:
-                        if Q0 < -0.01: exit(f"Q0 too big 6 {Q0} for heat range 1 {heat_range_1}") #delta_temp_3 = self.__phase_transition_temperature_lower - inlet_temp_C_Zone
-                        
-                        
+                    delta_temp_1 = Q0 / self.__heat_storage_zone_material_kJ_per_K_above_T_transition
 
             zone_temp_C_dist[i] = zone_temp_C_start - (delta_temp_1 + delta_temp_2 + delta_temp_3)
     
             # Update values for the next iteration
             inlet_temp_C_Zone = outlet_temp_C
-
-
-
-        """
-
-        
-        if not only_charging:
-            inlet_temp_C_Zone = inlet_temp_C
-            for i in range(len(zone_temp_C_dist)):
-                zone_temp_C_start = zone_temp_C_dist[i]
-                heat_transfer_coeff = self.__calculate_heat_transfer_coeff(self.__A, self.__B, self.__flow_rate_l_per_min, reynold_number_at_1_l_per_min)
-                heat_transfer_kW_per_K = self.__calculate_heat_transfer_kW_per_K(heat_transfer_coeff, self.__surface_area_m2) 
-        
-                # Calculate outlet temperature and heat exchange for this zone
-                outlet_temp_C = self.__calculate_outlet_temp_C(heat_transfer_kW_per_K, zone_temp_C_start, inlet_temp_C_Zone, flow_rate_kg_per_s)
-                Q0 = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * flow_rate_kg_per_s * (outlet_temp_C - inlet_temp_C_Zone) * time_step_s)
-                    
-                Q0_delivered[i] += Q0
-        
-                # Calculate heat ranges and temperature changes
-                heat_ranges = [
-                    abs((self.__phase_transition_temperature_upper - self.__zone_temp_C_dist_initial[i]) * self.__heat_storage_zone_material_kJ_per_K_above_T_transition),
-                    abs((self.__phase_transition_temperature_lower - self.__phase_transition_temperature_upper) * self.__heat_storage_zone_material_kJ_per_K_during_transition),
-                    abs((-100 - self.__phase_transition_temperature_lower) * self.__heat_storage_zone_material_kJ_per_K_below_T_transition)
-                ]
-        
-                Q1, Q2, Q3 = self.__calculate_heat_ranges(Q0_delivered[i], heat_ranges)
-                delta_temp_1 = Q1 / self.__heat_storage_zone_material_kJ_per_K_above_T_transition
-                delta_temp_2 = Q2 / self.__heat_storage_zone_material_kJ_per_K_during_transition
-                delta_temp_3 = Q3 / self.__heat_storage_zone_material_kJ_per_K_below_T_transition
-                
-                total_delta_temp = delta_temp_1 + delta_temp_2 + delta_temp_3 - total_delta_temp_dist[i]
-                zone_temp_C_end = zone_temp_C_start - total_delta_temp
-        
-                # Update values for the next iteration
-                inlet_temp_C_Zone = outlet_temp_C
-                zone_temp_C_dist[i] = zone_temp_C_end
-                total_delta_temp_dist[i] += total_delta_temp
-
-        energy_charged = 0.0
-        if pwr_in > 0:
-            Q_max_kJ = pwr_in * time_step_s / units.seconds_per_hour * units.kJ_per_kWh
-            Q_required = len(zone_temp_C_dist) * [0]
-            for i in range(len(zone_temp_C_dist) - 1, -1, -1):
-                if Q_max_kJ > 0:
-                    if zone_temp_C_dist[i] < target_temp:
-                        if zone_temp_C_dist[i] > self.__phase_transition_temperature_upper:
-                            Q_required[i] = self.__heat_storage_zone_material_kJ_per_K_above_T_transition * (target_temp - zone_temp_C_dist[i])
-                        elif zone_temp_C_dist[i] > self.__phase_transition_temperature_lower:
-                            Q_required[i] = self.__heat_storage_zone_material_kJ_per_K_above_T_transition * (target_temp - self.__phase_transition_temperature_upper) + \
-                                            self.__heat_storage_zone_material_kJ_per_K_during_transition * (self.__phase_transition_temperature_upper - zone_temp_C_dist[i])
-                        else:
-                            Q_required[i] = self.__heat_storage_zone_material_kJ_per_K_above_T_transition * (target_temp - self.__phase_transition_temperature_upper) + \
-                                            self.__heat_storage_zone_material_kJ_per_K_during_transition * (self.__phase_transition_temperature_upper - self.__phase_transition_temperature_lower) + \
-                                            self.__heat_storage_zone_material_kJ_per_K_below_T_transition * (self.__phase_transition_temperature_lower - zone_temp_C_dist[i])
-                                            
-                        if Q_max_kJ < Q_required[i]:
-                            Q_required[i] = Q_max_kJ
-                            Q_max_kJ = 0.0
-                        else:
-                            Q_max_kJ -= Q_required[i]
-                        
-                        Q0_delivered[i] -= Q_required[i] 
-                        
-                        energy_charged += ( Q_required[i] / units.kJ_per_kWh )
-                            
-                        # Calculate heat ranges and temperature changes
-                        heat_ranges = [
-                            abs((self.__phase_transition_temperature_upper - self.__zone_temp_C_dist_initial[i]) * self.__heat_storage_zone_material_kJ_per_K_above_T_transition),
-                            abs((self.__phase_transition_temperature_lower - self.__phase_transition_temperature_upper) * self.__heat_storage_zone_material_kJ_per_K_during_transition),
-                            abs((-100 - self.__phase_transition_temperature_lower) * self.__heat_storage_zone_material_kJ_per_K_below_T_transition)
-                        ]
-                
-                        Q1, Q2, Q3 = self.__calculate_heat_ranges(Q0_delivered[i], heat_ranges)
-                        delta_temp_1 = Q1 / self.__heat_storage_zone_material_kJ_per_K_above_T_transition
-                        delta_temp_2 = Q2 / self.__heat_storage_zone_material_kJ_per_K_during_transition
-                        delta_temp_3 = Q3 / self.__heat_storage_zone_material_kJ_per_K_below_T_transition
-                        
-                        total_delta_temp = delta_temp_1 + delta_temp_2 + delta_temp_3 - total_delta_temp_dist[i]
-                        zone_temp_C_end = zone_temp_C_dist[i] - total_delta_temp
-                        
-                        # Update values for the next iteration
-                        zone_temp_C_dist[i] = zone_temp_C_end
-                        total_delta_temp_dist[i] += total_delta_temp
-                else:
-                    break
-        """
-        
+       
         return outlet_temp_C, zone_temp_C_dist, Q0_delivered, energy_charged
 
     def __charge_battery_hidraulic(self,
@@ -824,34 +679,30 @@ class HeatBattery:
         else:
             pwr_in = 0.0
     
-        time_step_s = 20
+        time_step_s = time_available * units.seconds_per_hour #time_available * units.seconds_per_hour
         # Initial Reynold number
         #water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(10, 53)
         #reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__diameter_m)
         
         #flow_rate_kg_per_s = (self.__flow_rate_l_per_min / 60) * WATER.density()
-        n_time_steps = int(time_available * units.seconds_per_hour / time_step_s)
+        #n_time_steps = int(time_available * units.seconds_per_hour / time_step_s)
 
         zone_temp_C_dist = self.__zone_temp_C_dist_initial.copy()
     
         energy_charged = 0
-        for j in range(n_time_steps):
-            # Processing HB zones
-            __, zone_temp_C_dist, __ , energy_charged_ts = self.__process_heat_battery_zones(
-                inlet_temp_C=inlet_temp_C,
-                zone_temp_C_dist=zone_temp_C_dist,
-                flow_rate_kg_per_s=0,
-                time_step_s=time_step_s,
-                reynold_number_at_1_l_per_min=0,
-                pwr_in=pwr_in,
-                only_charging=True)
-            
-            self.__energy_charged += energy_charged_ts
-            energy_charged += energy_charged_ts
-            
-            if energy_charged_ts == 0:
-                break
-             
+        # Processing HB zones
+        __, zone_temp_C_dist, __ , energy_charged_ts = self.__process_heat_battery_zones(
+            inlet_temp_C=inlet_temp_C,
+            zone_temp_C_dist=zone_temp_C_dist,
+            flow_rate_kg_per_s=0,
+            time_step_s=time_step_s,
+            reynold_number_at_1_l_per_min=0,
+            pwr_in=pwr_in,
+            only_charging=True)
+        
+        self.__energy_charged += energy_charged_ts
+        energy_charged = energy_charged_ts
+
         self.__zone_temp_C_dist_initial = zone_temp_C_dist
         
         return energy_charged, zone_temp_C_dist
