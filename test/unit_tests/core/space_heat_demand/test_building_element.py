@@ -224,14 +224,14 @@ class TestBuildingElementOpaque(unittest.TestCase):
             with self.subTest(i=i):
                 self.assertAlmostEqual(be.h_re(), 4.14, msg="incorrect h_re returned")
 
-    def test_a_sol(self):
+    def test_solar_absorption_coeff(self):
         """Test that correct solar_absorption_coeff is returned when queried"""
         # Define increment between test cases
-        a_sol_inc = 0.01
+        solar_absorption_coeff_inc = 0.01
 
         for i, be in enumerate(self.test_be_objs):
             with self.subTest(i=i):
-                self.assertAlmostEqual(be.solar_absorption_coeff, 0.6 + i * a_sol_inc, msg="incorrect solar_absorption_coeff returned")
+                self.assertAlmostEqual(be.solar_absorption_coeff, 0.6 + i * solar_absorption_coeff_inc, msg="incorrect solar_absorption_coeff returned")
 
     def test_therm_rad_to_sky(self):
         """Test that correct therm_rad_to_sky is returned when queried"""
@@ -406,7 +406,7 @@ class TestBuildingElementAdjacentConditionedSpace(unittest.TestCase):
             with self.subTest(i=i):
                 self.assertAlmostEqual(be.h_re(), 0.0, msg="incorrect h_re returned")
 
-    def test_a_sol(self):
+    def test_solar_absorption_coeff(self):
         """Test that correct solar_absorption_coeff is returned when queried"""
         for i, be in enumerate(self.test_be_objs):
             with self.subTest(i=i):
@@ -761,7 +761,7 @@ class TestBuildingElementGround(unittest.TestCase):
             with self.subTest(i=i):
                 self.assertAlmostEqual(be.h_re(), 0.0, msg="incorrect h_re returned")
 
-    def test_a_sol(self):
+    def test_solar_absorption_coeff(self):
         """Test that correct solar_absorption_coeff is returned when queried"""
         for i, be in enumerate(self.test_be_objs):
             with self.subTest(i=i):
@@ -904,7 +904,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
         """Test that correct h_re is returned when queried"""
         self.assertEqual(self.be.h_re(), 4.14, "incorrect h_re returned")
 
-    def test_a_sol(self):
+    def test_solar_absorption_coeff(self):
         """Test that correct solar_absorption_coeff is returned when queried"""
         self.assertEqual(self.be.solar_absorption_coeff, 0.0, "non-zero solar_absorption_coeff returned")
 

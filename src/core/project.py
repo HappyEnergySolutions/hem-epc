@@ -228,26 +228,26 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
     return ctrl
 
 def init_resistance_or_uvalue(name, data):
-    """ Return thermal resistance of construction (r_c) based on alternative inputs
+    """ Return thermal resistance of construction (thermal_resistance_construction) based on alternative inputs
 
-    User will either provide r_c directly or provide u_value which needs to be converted
+    User will either provide thermal_resistance_construction directly or provide u_value which needs to be converted
     """
-    # If r_c has been provided directly, then use it, and print warning if
+    # If thermal_resistance_construction has been provided directly, then use it, and print warning if
     # u_value has been provided in addition
-    if 'r_c' in data.keys():
+    if 'thermal_resistance_construction' in data.keys():
         if 'u_value' in data.keys():
             print( 'Warning: For BuildingElement input object "' \
-                 + name + '" both r_c and u_value have been provided. ' \
-                 + 'The value for r_c will be used.' \
+                 + name + '" both thermal_resistance_construction and u_value have been provided. ' \
+                 + 'The value for thermal_resistance_construction will be used.' \
                  )
-        return data['r_c']
-    # If only u_value has been provided, use it to calculate r_c
+        return data['thermal_resistance_construction']
+    # If only u_value has been provided, use it to calculate thermal_resistance_construction
     else:
         if 'u_value' in data.keys():
             return BuildingElement.convert_uvalue_to_resistance(data['u_value'], data['pitch'])
         else:
             sys.exit( 'Error: For BuildingElement input object "' \
-                    + name + '" neither r_c nor u_value have been provided.' \
+                    + name + '" neither thermal_resistance_construction nor u_value have been provided.' \
                     )
 
 
@@ -299,8 +299,8 @@ def calc_HTC_HLP(proj_dict: dict):
     def calc_heatloss(name, data):
 
         building_element_type = data['type']
-        # Calculate r_c from u_value if only the latter has been provided
-        data['r_c'] = init_resistance_or_uvalue(name, data)
+        # Calculate thermal_resistance_construction from u_value if only the latter has been provided
+        data['thermal_resistance_construction'] = init_resistance_or_uvalue(name, data)
 
         if data['pitch'] >= PITCH_LIMIT_HORIZ_CEILING \
                 and data['pitch'] <= PITCH_LIMIT_HORIZ_FLOOR:
@@ -315,12 +315,12 @@ def calc_HTC_HLP(proj_dict: dict):
         data['r_se'] = 1.0 / (H_CE + H_RE)
 
         if building_element_type == 'BuildingElementOpaque':
-            U_value = 1.0 / (data['r_c'] + data['r_se'] + data['r_si'])
+            U_value = 1.0 / (data['thermal_resistance_construction'] + data['r_se'] + data['r_si'])
             fabric_heat_loss =  data['area'] * U_value
 
         elif building_element_type == 'BuildingElementTransparent':
             r_curtains_blinds = 0.04
-            U_value = 1.0 / (data['r_c'] + data['r_se'] + data['r_si'] + r_curtains_blinds)
+            U_value = 1.0 / (data['thermal_resistance_construction'] + data['r_se'] + data['r_si'] + r_curtains_blinds)
             data['area'] = data['height'] * data['width']
             fabric_heat_loss =  data['area'] * U_value
 
@@ -331,7 +331,7 @@ def calc_HTC_HLP(proj_dict: dict):
             fabric_heat_loss = 0.0
 
         elif building_element_type == 'BuildingElementAdjacentUnconditionedSpace_Simple':
-            U_value = 1.0 / (data['r_c'] + data['r_se'] + data['r_si'])
+            U_value = 1.0 / (data['thermal_resistance_construction'] + data['r_se'] + data['r_si'])
             fabric_heat_loss = data['area'] * U_value
         else:
             sys.exit( name + ': building element type ('
@@ -645,8 +645,8 @@ class Project:
         def dict_to_building_element(name, data):
             building_element_type = data['type']
 
-            # Calculate r_c from u_value if only the latter has been provided
-            data['r_c'] = init_resistance_or_uvalue(name, data)
+            # Calculate thermal_resistance_construction from u_value if only the latter has been provided
+            data['thermal_resistance_construction'] = init_resistance_or_uvalue(name, data)
 
             if building_element_type == 'BuildingElementOpaque':
 
@@ -659,9 +659,9 @@ class Project:
                     data['area'],
                     is_unheated_pitched_roof,
                     data['pitch'],
-                    data['a_sol'],
-                    data['r_c'],
-                    data['k_m'],
+                    data['solar_absorption_coeff'],
+                    data['thermal_resistance_construction'],
+                    data['areal_heat_capacity'],
                     data['mass_distribution_class'],
                     init_orientation(data['orientation360']),
                     data['base_height'],
@@ -689,7 +689,7 @@ class Project:
                     treatment = None
                 building_element = BuildingElementTransparent(
                     data['pitch'],
-                    data['r_c'],
+                    data['thermal_resistance_construction'],
                     init_orientation(data['orientation360']),
                     data['g_value'],
                     data['frame_area_fraction'],
@@ -775,8 +775,8 @@ class Project:
                     data['area'],
                     data['pitch'],
                     data['u_value'],
-                    data['r_f'],
-                    data['k_m'],
+                    data['thermal_resistance_floor_construction'],
+                    data['areal_heat_capacity'],
                     data['mass_distribution_class'],
                     data['floor_type'],
                     edge_insulation,
@@ -799,8 +799,8 @@ class Project:
                 building_element = BuildingElementAdjacentConditionedSpace(
                     data['area'],
                     data['pitch'],
-                    data['r_c'],
-                    data['k_m'],
+                    data['thermal_resistance_construction'],
+                    data['areal_heat_capacity'],
                     data['mass_distribution_class'],
                     self.__external_conditions,
                     )
@@ -808,9 +808,9 @@ class Project:
                 building_element = BuildingElementAdjacentUnconditionedSpace_Simple(
                     data['area'],
                     data['pitch'],
-                    data['r_c'],
-                    data['r_u'],
-                    data['k_m'],
+                    data['thermal_resistance_construction'],
+                    data['thermal_resistance_unconditioned_space'],
+                    data['areal_heat_capacity'],
                     data['mass_distribution_class'],
                     self.__external_conditions,
                     )
