@@ -26,7 +26,7 @@ from core.energy_supply.pv import PhotovoltaicSystem
 from core.heating_systems.emitters import Emitters
 from core.heating_systems.heat_pump import HeatPump, HeatPump_HWOnly, SourceType
 from core.heating_systems.storage_tank import \
-    ImmersionHeater, SolarThermalSystem, StorageTank, PVDiverter
+    ImmersionHeater, SolarThermalSystem, StorageTank, PVDiverter, SmartHotWaterTank
 from core.heating_systems.instant_elec_heater import InstantElecHeater
 from core.heating_systems.elec_storage_heater import ElecStorageHeater
 from core.heating_systems.boiler import Boiler, BoilerServiceWaterCombi
@@ -1309,7 +1309,7 @@ class Project:
             energy_supply_conn_names = []
 
             hw_source_type = data['type']
-            if hw_source_type == 'StorageTank':
+            if hw_source_type == 'StorageTank'or hw_source_type == 'SmartHotWaterTank':
                 # Try to get the cold water source from the available sources
                 cold_water_source = (
                     self.__cold_water_sources.get(data['ColdWaterSource']) or
@@ -1359,42 +1359,79 @@ class Project:
                             data['daily_losses'],
                             heat_exchanger_surface_area,
                             )
-                        heat_source_dict[heat_source] = heat_source_data['heater_position'], \
-                                                        heat_source_data['thermostat_position']
+                        if hw_source_type == 'SmartHotWaterTank':
+                            heat_source_dict[heat_source] = heat_source_data['heater_position'], None
+                        elif hw_source_type == 'StorageTank':
+                            heat_source_dict[heat_source] = heat_source_data['heater_position'], \
+                                    heat_source_data['thermostat_position']
                         energy_supply_conn_names.append(conn_name)
                         heat_source_names_dict[heat_source_name] = heat_source
+                
+                if hw_source_type == 'SmartHotWaterTank':
+                    values =  [value[0] for value in heat_source_dict.values()]
+                    if len(set(values)) != 1:
+                        raise ValueError( "For SmartHotWaterTank, heater position must be the same for all heat sources")
 
-                hw_source = StorageTank(
-                    data['volume'],
-                    data['daily_losses'],
-                    data['init_temp'],
-                    cold_water_source,
-                    self.__simtime,
-                    heat_source_dict,
-                    self,
-                    self.__external_conditions,
-                    self.__detailed_output_heating_cooling,
-                    24,
-                    primary_pipework_lst,
-                    energy_supply_unmet_demand.connection(name),
-                )
+                    energy_supply_pump = self.__energy_supplies[data['EnergySupply_pump']]
+                    energy_supply_conn_pump = energy_supply_pump.connection('Smart_hot_water_tank_pump: ' + name)
+                    hw_source = SmartHotWaterTank(
+                        data['volume'],
+                        data['daily_losses'],
+                        data['init_temp'],
+                        data['power_pump_kW'],
+                        data['max_flow_rate_pump_l_per_min'],
+                        data['temp_usable'],
+                        self.__controls[data['temp_setpnt_max']],
+                        cold_water_source,
+                        self.__simtime,
+                        heat_source_dict,
+                        self,
+                        self.__external_conditions,
+                        self.__detailed_output_heating_cooling,
+                        100,
+                        primary_pipework_lst,
+                        energy_supply_unmet_demand.connection(name),
+                        energy_supply_conn_pump,
+                    )
+                elif hw_source_type == 'StorageTank':
+                    hw_source = StorageTank(
+                        data['volume'],
+                        data['daily_losses'],
+                        data['init_temp'],
+                        cold_water_source,
+                        self.__simtime,
+                        heat_source_dict,
+                        self,
+                        self.__external_conditions,
+                        self.__detailed_output_heating_cooling,
+                        24,
+                        primary_pipework_lst,
+                        energy_supply_unmet_demand.connection(name),
+                    )                
+                else:
+                    sys.exit('Unknown hot water source type: ' +str(hw_source_type))
+
                 energy_supply_conn_names.append(name)
 
                 # With pre-heated tanks we allow now tanks not to have a heat source as the 'cold' feed
                 # coudl be a pre-heated source or wwhr that might be enough
                 if 'HeatSource' in data:
                     for heat_source_name, heat_source_data in data['HeatSource'].items():
+                        if heat_source_name in self.__used_heat_source_names:
+                            raise ValueError('Duplicate heat source name detected: '+str(heat_source_name))
+                        self.__used_heat_source_names.add(heat_source_name)
                         energy_supply_name = heat_source_data['EnergySupply']
-                        if energy_supply_name in diverters \
-                        and diverters[energy_supply_name]['StorageTank'] == name \
-                        and diverters[energy_supply_name]['HeatSource'] == heat_source_name:
-                            energy_supply = self.__energy_supplies[heat_source_data['EnergySupply']]
-                            pv_diverter = PVDiverter(
-                                hw_source,
-                                heat_source_names_dict[heat_source_name],
-                                )
-                            energy_supply.connect_diverter(pv_diverter)
-                            self.__diverters.append(pv_diverter)
+                        if energy_supply_name in diverters:
+                            diverter = diverters[energy_supply_name]
+                            if diverter['HeatSource'] == heat_source_name:
+                                energy_supply = self.__energy_supplies[heat_source_data['EnergySupply']]
+                                
+                                pv_diverter = PVDiverter(
+                                    hw_source,
+                                    heat_source_names_dict[heat_source_name],
+                                    )
+                                energy_supply.connect_diverter(pv_diverter)
+                                self.__diverters.append(pv_diverter)
 
             elif hw_source_type == 'CombiBoiler':
                 energy_supply_conn_name = data['HeatSourceWet'] + '_water_heating'
@@ -1440,6 +1477,9 @@ class Project:
 
         # Connection for pre-heated and hot water sources
         self.__energy_supply_conn_names_for_hot_water_source = {}
+        # Track the heat sources to ensure heat source object must have unique names
+        self.__used_heat_source_names = set()
+
         # Processing Pre-heated sources.
         if 'PreHeatedWaterSource' in proj_dict:
             self.__pre_heated_water_sources = {}
@@ -2774,7 +2814,7 @@ class Project:
             #      future to allow more than one hot water system, this code may
             #      need to be revised to handle that scenario.
 
-            if isinstance(self.__hot_water_sources['hw cylinder'], StorageTank):
+            if isinstance(self.__hot_water_sources['hw cylinder'], StorageTank) or isinstance(self.__hot_water_sources['hw cylinder'], SmartHotWaterTank):
                 hw_energy_output, unmet_energy, temp_final_drawoff, temp_average_drawoff, \
                     volume_water_remove_from_tank \
                     = self.__hot_water_sources['hw cylinder'].demand_hot_water(usage_events)
@@ -2815,7 +2855,7 @@ class Project:
             gains_internal_dhw \
                 = (pw_losses_internal + gains_internal_dhw_use) \
                 * units.W_per_kW / self.__simtime.timestep()
-            if isinstance(self.__hot_water_sources['hw cylinder'], StorageTank) \
+            if isinstance(self.__hot_water_sources['hw cylinder'], StorageTank) or isinstance(self.__hot_water_sources['hw cylinder'], SmartHotWaterTank)\
             or isinstance(self.__hot_water_sources['hw cylinder'], BoilerServiceWaterCombi):
                 gains_internal_dhw += self.__hot_water_sources['hw cylinder'].internal_gains()
 
@@ -2829,7 +2869,7 @@ class Project:
                     gains_internal_dhw += energy_lost * units.W_per_kW / self.__simtime.timestep()
 
             # Addition of primary_pipework_losses_kWh for reporting as part of investigation of issue #31225: FDEV A082
-            if isinstance(self.__hot_water_sources['hw cylinder'], StorageTank):
+            if isinstance(self.__hot_water_sources['hw cylinder'], StorageTank) or isinstance(self.__hot_water_sources['hw cylinder'], SmartHotWaterTank):
                 primary_pw_losses, storage_losses = self.__hot_water_sources['hw cylinder'].toreport()
             else:
                 primary_pw_losses = 0.0

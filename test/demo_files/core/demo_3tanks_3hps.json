@@ -48,7 +48,7 @@
 			"init_temp": 25.0,
 			"ColdWaterSource": "Example_Inst_WWHRS",
 			"HeatSource": {
-				"hp": {
+				"hp2": {
 					"type": "HeatSourceWet",
 					"name": "hp2",
 					"temp_flow_limit_upper": 65,
@@ -67,7 +67,7 @@
 			"init_temp": 35.0,
 			"ColdWaterSource": "pre-heat tank2",
 			"HeatSource": {
-				"hp": {
+				"hp1": {
 					"type": "HeatSourceWet",
 					"name": "hp1",
 					"temp_flow_limit_upper": 65,
