@@ -1404,7 +1404,7 @@ class HeatPump:
             external_conditions,
             number_of_zones,
             throughput_exhaust_air=None,
-            heat_network=None,
+            energy_supply_heat_source=None,
             output_detailed_results=False,
             boiler=None,
             cost_schedule_hybrid_hp=None,
@@ -1473,8 +1473,8 @@ class HeatPump:
         external_conditions -- reference to ExternalConditions object
         number_of_zones  -- number of zones in the project
         throughput_exhaust_air -- throughput (m3/h) of exhaust air
-        heat_network -- reference to EnergySupply object representing heat network
-                        (for HPs that use heat network as heat source)
+        energy_supply_heat_source -- reference to EnergySupply object representing heat network
+                        (for HPs that use heat network as heat source) / other heat source
         output_detailed_results -- if true, save detailed results from each timestep
                                    for later reporting
         boiler -- reference to Boiler object representing boiler
@@ -1494,6 +1494,7 @@ class HeatPump:
         self.__throughput_exhaust_air = throughput_exhaust_air
 
         self.__energy_supply_connections = {}
+        self.__energy_supply_heat_source_connections = {}
         self.__energy_supply_connection_aux \
             = self.__energy_supply.connection(energy_supply_conn_name_auxiliary)
 
@@ -1540,11 +1541,11 @@ class HeatPump:
         # HPs that use heat network as heat source require different/additional
         # initialisation, which is implemented here
         if self.__source_type == SourceType.HEAT_NETWORK:
-            if heat_network is None:
+            if energy_supply_heat_source is None:
                 sys.exit('If HP uses heat network as source, then heat network must be specified')
             self.__temp_distribution_heat_network = hp_dict['temp_distribution_heat_network']
-            self.__energy_supply_HN = heat_network
-            self.__energy_supply_HN_connections = {}
+        self.__energy_supply_heat_source = energy_supply_heat_source
+
 
         # Exhaust air HP requires different/additional initialisation, which is implemented here
         if SourceType.is_exhaust_air(self.__source_type):
@@ -1644,10 +1645,9 @@ class HeatPump:
         self.__energy_supply_connections[service_name] = \
             self.__energy_supply.connection(service_name)
 
-        # If HP uses heat network as source, then set up connection
-        if self.__source_type == SourceType.HEAT_NETWORK:
-            self.__energy_supply_HN_connections[service_name] \
-                = self.__energy_supply_HN.connection(service_name)
+        if self.__energy_supply_heat_source:
+            self.__energy_supply_heat_source_connections[service_name] \
+                = self.__energy_supply_heat_source.connection(service_name)
 
     def create_service_hot_water_combi(
             self,
@@ -2819,8 +2819,8 @@ class HeatPump:
             energy_delivered_HP = service_data['energy_delivered_HP']
             energy_input_HP = service_data['energy_input_HP']
             energy_extracted_HP = energy_delivered_HP - energy_input_HP
-            self.__energy_supply_HN_connections[service_name].demand_energy(energy_extracted_HP)
-
+            self.__energy_supply_heat_source_connections[service_name].demand_energy(energy_extracted_HP)
+          
     def timestep_end(self):
         """ Calculations to be done at the end of each timestep """
         self.__calc_energy_input()
@@ -2836,9 +2836,9 @@ class HeatPump:
         self.__calc_ancillary_energy(timestep, time_remaining_current_timestep)
         energy_standby, energy_crankcase_heater_mode, energy_off_mode \
                = self.__calc_auxiliary_energy(timestep, time_remaining_current_timestep)
-
-        if self.__source_type == SourceType.HEAT_NETWORK:
-            self.__extract_energy_from_source()
+        
+        if self.__energy_supply_heat_source:
+            self.__extract_energy_from_source()        
 
         # If detailed results are to be output, save the results from the current timestep
         if self.__detailed_results is not None:

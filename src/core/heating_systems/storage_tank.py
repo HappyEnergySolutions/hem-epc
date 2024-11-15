@@ -1794,6 +1794,7 @@ class SolarThermalSystem:
                  project,
                  controlmax,
                  contents=WATER,
+                 energy_supply_from_environment_conn = None
                  ):
         """ Construct a SolarThermalSystem object
 
@@ -1854,6 +1855,7 @@ class SolarThermalSystem:
         self.__energy_supplied = 0
         self.__project = project
         self.__controlmax = controlmax
+        self.__energy_supply_from_environment_conn = energy_supply_from_environment_conn
 
         # Water specific heat in J/kg.K
         # (defined under eqn 51 on page 40 of BS EN ISO 15316-4-3:2017)
@@ -1973,6 +1975,9 @@ class SolarThermalSystem:
             * self.__simulation_time.timestep()
             
         self.__energy_supply_conn.demand_energy(auxilliary_energy_consumption)
+        
+        if self.__energy_supply_from_environment_conn:
+            self.__energy_supply_from_environment_conn.demand_energy(self.__energy_supplied)
         
         return self.__energy_supplied
 
