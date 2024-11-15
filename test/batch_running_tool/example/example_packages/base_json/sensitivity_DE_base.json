@@ -810,9 +810,9 @@
                 "wall0": {
                     "type": "BuildingElementOpaque",
                     "is_external_door": false,
-                    "a_sol": 0.6,
+                    "solar_absorption_coeff": 0.6,
                     "u_value": 0.18,
-                    "k_m": 114450,
+                    "areal_heat_capacity": 114450,
                     "mass_distribution_class": "IE",
                     "pitch": 90,
                     "orientation360": 90,
@@ -824,9 +824,9 @@
                 "wall1": {
                     "type": "BuildingElementOpaque",
                     "is_external_door": false,
-                    "a_sol": 0.6,
+                    "solar_absorption_coeff": 0.6,
                     "u_value": 0.18,
-                    "k_m": 114450,
+                    "areal_heat_capacity": 114450,
                     "mass_distribution_class": "IE",
                     "pitch": 90,
                     "orientation360": 0,
@@ -838,9 +838,9 @@
                 "wall2": {
                     "type": "BuildingElementOpaque",
                     "is_external_door": false,
-                    "a_sol": 0.6,
+                    "solar_absorption_coeff": 0.6,
                     "u_value": 0.18,
-                    "k_m": 114450,
+                    "areal_heat_capacity": 114450,
                     "mass_distribution_class": "IE",
                     "pitch": 90,
                     "orientation360": 180,
@@ -852,9 +852,9 @@
                 "wall3": {
                     "type": "BuildingElementOpaque",
                     "is_external_door": false,
-                    "a_sol": 0.6,
+                    "solar_absorption_coeff": 0.6,
                     "u_value": 0.18,
-                    "k_m": 114450,
+                    "areal_heat_capacity": 114450,
                     "mass_distribution_class": "IE",
                     "pitch": 90,
                     "orientation360": 270,
@@ -864,27 +864,27 @@
                     "area": 6.25
                 },
                 "party_wall0": {
-                    "type": "BuildingElementAdjacentZTC",
+                    "type": "BuildingElementAdjacentConditionedSpace",
                     "area": 16.68,
                     "pitch": 90,
                     "u_value": 0.18,
-                    "k_m": 114450,
+                    "areal_heat_capacity": 114450,
                     "mass_distribution_class": "IE"
                 },
                 "party_wall1": {
-                    "type": "BuildingElementAdjacentZTC",
+                    "type": "BuildingElementAdjacentConditionedSpace",
                     "area": 15.53,
                     "pitch": 90,
                     "u_value": 0.18,
-                    "k_m": 114450,
+                    "areal_heat_capacity": 114450,
                     "mass_distribution_class": "IE"
                 },
                 "party_wall2": {
-                    "type": "BuildingElementAdjacentZTC",
+                    "type": "BuildingElementAdjacentConditionedSpace",
                     "area": 1.47,
                     "pitch": 90,
                     "u_value": 0.18,
-                    "k_m": 114450,
+                    "areal_heat_capacity": 114450,
                     "mass_distribution_class": "IE"
                 },
                 "ground0": {
@@ -893,8 +893,8 @@
                     "area": 32.65,
                     "pitch": 180,
                     "u_value": 0.13,
-                    "r_f": 6.12,
-                    "k_m": 150000,
+                    "thermal_resistance_floor_construction": 6.12,
+                    "areal_heat_capacity": 150000,
                     "mass_distribution_class": "E",
                     "perimeter": 26.2,
                     "psi_wall_floor_junc": 0.16,
@@ -902,11 +902,11 @@
                     "thickness_walls": 0.40
                 },
                 "party_ceiling0": {
-                    "type": "BuildingElementAdjacentZTC",
+                    "type": "BuildingElementAdjacentConditionedSpace",
                     "area": 32.65,
                     "pitch": 0,
                     "u_value": 0.11,
-                    "k_m": 8750,
+                    "areal_heat_capacity": 8750,
                     "mass_distribution_class": "E"
                 },
                 "window0": {
@@ -1305,9 +1305,9 @@
                 "wall0": {
                     "type": "BuildingElementOpaque",
                     "is_external_door": false,
-                    "a_sol": 0.6,
+                    "solar_absorption_coeff": 0.6,
                     "u_value": 0.18,
-                    "k_m": 114450,
+                    "areal_heat_capacity": 114450,
                     "mass_distribution_class": "IE",
                     "pitch": 90,
                     "orientation360": 90,
@@ -1319,9 +1319,9 @@
                 "wall1": {
                     "type": "BuildingElementOpaque",
                     "is_external_door": false,
-                    "a_sol": 0.6,
+                    "solar_absorption_coeff": 0.6,
                     "u_value": 0.18,
-                    "k_m": 114450,
+                    "areal_heat_capacity": 114450,
                     "mass_distribution_class": "IE",
                     "pitch": 90,
                     "orientation360": 0,
@@ -1333,9 +1333,9 @@
                 "wall2": {
                     "type": "BuildingElementOpaque",
                     "is_external_door": false,
-                    "a_sol": 0.6,
+                    "solar_absorption_coeff": 0.6,
                     "u_value": 0.18,
-                    "k_m": 114450,
+                    "areal_heat_capacity": 114450,
                     "mass_distribution_class": "IE",
                     "pitch": 90,
                     "orientation360": 180,
@@ -1347,9 +1347,9 @@
                 "wall3": {
                     "type": "BuildingElementOpaque",
                     "is_external_door": false,
-                    "a_sol": 0.6,
+                    "solar_absorption_coeff": 0.6,
                     "u_value": 0.18,
-                    "k_m": 114450,
+                    "areal_heat_capacity": 114450,
                     "mass_distribution_class": "IE",
                     "pitch": 90,
                     "orientation360": 270,
@@ -1359,27 +1359,27 @@
                     "area": 34.756
                 },
                 "party_wall0": {
-                    "type": "BuildingElementAdjacentZTC",
+                    "type": "BuildingElementAdjacentConditionedSpace",
                     "area": 1.47,
                     "pitch": 90,
                     "u_value": 0.18,
-                    "k_m": 114450,
+                    "areal_heat_capacity": 114450,
                     "mass_distribution_class": "IE"
                 },
                 "party_wall1": {
-                    "type": "BuildingElementAdjacentZTC",
+                    "type": "BuildingElementAdjacentConditionedSpace",
                     "area": 97.552,
                     "pitch": 90,
                     "u_value": 0.18,
-                    "k_m": 114450,
+                    "areal_heat_capacity": 114450,
                     "mass_distribution_class": "IE"
                 },
                 "party_wall2": {
-                    "type": "BuildingElementAdjacentZTC",
+                    "type": "BuildingElementAdjacentConditionedSpace",
                     "area": 15.53,
                     "pitch": 90,
                     "u_value": 0.18,
-                    "k_m": 114450,
+                    "areal_heat_capacity": 114450,
                     "mass_distribution_class": "IE"
                 },
                 "ground0": {
@@ -1388,8 +1388,8 @@
                     "area": 9.87,
                     "pitch": 180,
                     "u_value": 0.13,
-                    "r_f": 6.12,
-                    "k_m": 150000,
+                    "thermal_resistance_floor_construction": 6.12,
+                    "areal_heat_capacity": 150000,
                     "mass_distribution_class": "E",
                     "perimeter": 26.2,
                     "psi_wall_floor_junc": 0.16,
@@ -1397,35 +1397,35 @@
                     "thickness_walls": 0.40
                 },
                 "party_floor0": {
-                    "type": "BuildingElementAdjacentZTC",
+                    "type": "BuildingElementAdjacentConditionedSpace",
                     "area": 6.86,
                     "pitch": 180,
                     "u_value": 0.13,
-                    "k_m": 150000,
+                    "areal_heat_capacity": 150000,
                     "mass_distribution_class": "E"
                 },
                 "party_floor1": {
-                    "type": "BuildingElementAdjacentZTC",
+                    "type": "BuildingElementAdjacentConditionedSpace",
                     "area": 32.65,
                     "pitch": 180,
                     "u_value": 0.13,
-                    "k_m": 150000,
+                    "areal_heat_capacity": 150000,
                     "mass_distribution_class": "E"
                 },
                 "party_ceiling0": {
-                    "type": "BuildingElementAdjacentZTC",
+                    "type": "BuildingElementAdjacentConditionedSpace",
                     "area": 6.873,
                     "pitch": 0,
                     "u_value": 0.11,
-                    "k_m": 8750,
+                    "areal_heat_capacity": 8750,
                     "mass_distribution_class": "E"
                 },
                 "roof0": {
                     "type": "BuildingElementOpaque",
                     "is_unheated_pitched_roof": true,
-                    "a_sol": 0.6,
+                    "solar_absorption_coeff": 0.6,
                     "u_value": 0.11,
-                    "k_m": 8750,
+                    "areal_heat_capacity": 8750,
                     "mass_distribution_class": "E",
                     "pitch": 0,
                     "orientation360": 0,
@@ -1437,9 +1437,9 @@
                 "door0": {
                     "type": "BuildingElementOpaque",
                     "is_external_door": true,
-                    "a_sol": 0.65,
+                    "solar_absorption_coeff": 0.65,
                     "u_value": 2.3094688221709005,
-                    "k_m": 39000,
+                    "areal_heat_capacity": 39000,
                     "mass_distribution_class": "D",
                     "pitch": 90,
                     "orientation360": 180,

@@ -35696,65 +35696,65 @@
         "zone 1": {
             "BuildingElement": {
                 "living external wall": {
-                    "a_sol": 0.7,
+                    "solar_absorption_coeff": 0.7,
                     "area": 6.52,
                     "base_height": 10,
                     "height": 6.52,
-                    "k_m": 236972,
+                    "areal_heat_capacity": 236972,
                     "mass_distribution_class": "IE",
                     "orientation360": 0,
                     "pitch": 90,
-                    "r_c": 5.14,
+                    "thermal_resistance_construction": 5.14,
                     "type": "BuildingElementOpaque",
                     "width": 1
                 },
                 "living internal doors": {
                     "area": 3.36,
-                    "k_m": 25095,
+                    "areal_heat_capacity": 25095,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.08,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.08,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living internal walls": {
                     "area": 10.202,
-                    "k_m": 20636,
+                    "areal_heat_capacity": 20636,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.658,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.658,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living party ceiling": {
                     "area": 14.73,
-                    "k_m": 41444,
+                    "areal_heat_capacity": 41444,
                     "mass_distribution_class": "IE",
                     "pitch": 0,
-                    "r_c": 0.23,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.23,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living party floor": {
                     "area": 14.73,
-                    "k_m": 398150,
+                    "areal_heat_capacity": 398150,
                     "mass_distribution_class": "E",
                     "pitch": 180,
-                    "r_c": 0.36,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.36,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living party wall BAU_block": {
                     "area": 8.07,
-                    "k_m": 164043,
+                    "areal_heat_capacity": 164043,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.97,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.97,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living party wall internal_block": {
                     "area": 5.92,
-                    "k_m": 87218,
+                    "areal_heat_capacity": 87218,
                     "mass_distribution_class": "E",
                     "pitch": 90,
-                    "r_c": 0.25,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.25,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living window W03": {
                     "area": 3.626,
@@ -35764,7 +35764,7 @@
                     "height": 2.05,
                     "orientation360": 0,
                     "pitch": 90,
-                    "r_c": 0.554,
+                    "thermal_resistance_construction": 0.554,
                     "shading": [
                         {
                             "depth": 1.5,
@@ -35798,7 +35798,7 @@
                     "height": 1.05,
                     "orientation360": 0,
                     "pitch": 90,
-                    "r_c": 0.531,
+                    "thermal_resistance_construction": 0.531,
                     "shading": [
                         {
                             "depth": 0.2,
@@ -35842,57 +35842,57 @@
         "zone 2": {
             "BuildingElement": {
                 "bath external wall": {
-                    "a_sol": 0.7,
+                    "solar_absorption_coeff": 0.7,
                     "area": 2.33,
                     "base_height": 10,
                     "height": 2.33,
-                    "k_m": 236971,
+                    "areal_heat_capacity": 236971,
                     "mass_distribution_class": "IE",
                     "orientation360": 180,
                     "pitch": 90,
-                    "r_c": 5.145,
+                    "thermal_resistance_construction": 5.145,
                     "type": "BuildingElementOpaque",
                     "width": 1
                 },
                 "bath internal wall to bed and hall": {
                     "area": 15.16,
-                    "k_m": 20636,
+                    "areal_heat_capacity": 20636,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.658,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.658,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bath party ceiling": {
                     "area": 3.27,
-                    "k_m": 41444,
+                    "areal_heat_capacity": 41444,
                     "mass_distribution_class": "IE",
                     "pitch": 0,
-                    "r_c": 0.231,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.231,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bath party floor": {
                     "area": 3.27,
-                    "k_m": 398150,
+                    "areal_heat_capacity": 398150,
                     "mass_distribution_class": "E",
                     "pitch": 180,
-                    "r_c": 0.361,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.361,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bath party wall internal_block": {
                     "area": 6.46,
-                    "k_m": 87218,
+                    "areal_heat_capacity": 87218,
                     "mass_distribution_class": "E",
                     "pitch": 90,
-                    "r_c": 0.249,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.249,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bath to hall door": {
                     "area": 3.36,
-                    "k_m": 25095,
+                    "areal_heat_capacity": 25095,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.079,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.079,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bath window W01": {
                     "area": 0.472,
@@ -35902,7 +35902,7 @@
                     "height": 0.75,
                     "orientation360": 180,
                     "pitch": 90,
-                    "r_c": 0.503,
+                    "thermal_resistance_construction": 0.503,
                     "shading": [
                         {
                             "depth": 1.5,
@@ -35929,65 +35929,65 @@
                     "width": 0.63
                 },
                 "bed external wall": {
-                    "a_sol": 0.7,
+                    "solar_absorption_coeff": 0.7,
                     "area": 6.6,
                     "base_height": 10,
                     "height": 6.6,
-                    "k_m": 236971,
+                    "areal_heat_capacity": 236971,
                     "mass_distribution_class": "IE",
                     "orientation360": 180,
                     "pitch": 90,
-                    "r_c": 5.145,
+                    "thermal_resistance_construction": 5.145,
                     "type": "BuildingElementOpaque",
                     "width": 1
                 },
                 "bed internal wall to living": {
                     "area": 6.46,
-                    "k_m": 20636,
+                    "areal_heat_capacity": 20636,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.658,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.658,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bed party ceiling": {
                     "area": 10.1,
-                    "k_m": 41444,
+                    "areal_heat_capacity": 41444,
                     "mass_distribution_class": "IE",
                     "pitch": 0,
-                    "r_c": 0.231,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.231,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bed party floor": {
                     "area": 10.1,
-                    "k_m": 398150,
+                    "areal_heat_capacity": 398150,
                     "mass_distribution_class": "E",
                     "pitch": 180,
-                    "r_c": 0.361,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.361,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bed party wall BAU_block": {
                     "area": 6.46,
-                    "k_m": 164043,
+                    "areal_heat_capacity": 164043,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.968,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.968,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bed to hall door": {
                     "area": 3.36,
-                    "k_m": 25095,
+                    "areal_heat_capacity": 25095,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.079,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.079,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bed to hall internal wall": {
                     "area": 0.944,
-                    "k_m": 20636,
+                    "areal_heat_capacity": 20636,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.658,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.658,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bed window W02": {
                     "area": 2.009,
@@ -35997,7 +35997,7 @@
                     "height": 1.13,
                     "orientation360": 180,
                     "pitch": 90,
-                    "r_c": 0.541,
+                    "thermal_resistance_construction": 0.541,
                     "shading": [
                         {
                             "depth": 1.5,
@@ -36025,51 +36025,51 @@
                 },
                 "hall entrence door": {
                     "area": 1.68,
-                    "k_m": 21037,
+                    "areal_heat_capacity": 21037,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.196,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.196,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "hall party ceiling": {
                     "area": 1.93,
-                    "k_m": 41444,
+                    "areal_heat_capacity": 41444,
                     "mass_distribution_class": "IE",
                     "pitch": 0,
-                    "r_c": 0.231,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.231,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "hall party floor": {
                     "area": 1.93,
-                    "k_m": 398150,
+                    "areal_heat_capacity": 398150,
                     "mass_distribution_class": "E",
                     "pitch": 180,
-                    "r_c": 0.361,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.361,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "hall party walls": {
                     "area": 0.472,
-                    "k_m": 87218,
+                    "areal_heat_capacity": 87218,
                     "mass_distribution_class": "E",
                     "pitch": 90,
-                    "r_c": 0.249,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.249,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "hall to living internal doors": {
                     "area": 3.36,
-                    "k_m": 25095,
+                    "areal_heat_capacity": 25095,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.079,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.079,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "hall to living internal walls": {
                     "area": 3.742,
-                    "k_m": 20636,
+                    "areal_heat_capacity": 20636,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.658,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.658,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 }
             },
             "Lighting": {

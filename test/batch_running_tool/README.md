@@ -108,12 +108,12 @@ For definition of each variables, please refer to the HEM module building_elemen
 Table 2 Structure of a simplified fabric JSON.
 |key|Value|
 |---|-----|
-|window |{<br>“g_value”: xx,<br>“r_c”: xx<br>} |
-|wall|{<br>"a_sol": xx,<br>"r_c": xx,<br>"k_m": xx,<br>"mass_distribution_class": xx<br>}|
-|party_wall|{<br>"r_c": xx,<br>"k_m": xx,<br>"mass_distribution_class": xx<br>}|
-|door|{<br>"a_sol": xx,<br>"r_c": xx,<br>"k_m": xx,<br>"mass_distribution_class": xx<br>}|
-|ground|{<br>"floor_type": "xx",<br>"thickness_walls": xx,<br>"psi_wall_floor_junc": xx,<br>"u_value": xx,<br>"r_f": xx,<br>"k_m": xx,<br>"mass_distribution_class": xx<br>}|
-|roof|{<br>"a_sol": xx,<br>"r_c": xx,<br>"k_m": xx,<br>"mass_distribution_class": xx,<br>"is_unheated_pitched_roof": xx<br>}|
+|window |{<br>“g_value”: xx,<br>“thermal_resistance_construction”: xx<br>} |
+|wall|{<br>"solar_absorption_coeff": xx,<br>"thermal_resistance_construction": xx,<br>"areal_heat_capacity": xx,<br>"mass_distribution_class": xx<br>}|
+|party_wall|{<br>"thermal_resistance_construction": xx,<br>"areal_heat_capacity": xx,<br>"mass_distribution_class": xx<br>}|
+|door|{<br>"solar_absorption_coeff": xx,<br>"thermal_resistance_construction": xx,<br>"areal_heat_capacity": xx,<br>"mass_distribution_class": xx<br>}|
+|ground|{<br>"floor_type": "xx",<br>"thickness_walls": xx,<br>"psi_wall_floor_junc": xx,<br>"u_value": xx,<br>"r_f": xx,<br>"areal_heat_capacity": xx,<br>"mass_distribution_class": xx<br>}|
+|roof|{<br>"solar_absorption_coeff": xx,<br>"thermal_resistance_construction": xx,<br>"areal_heat_capacity": xx,<br>"mass_distribution_class": xx,<br>"is_unheated_pitched_roof": xx<br>}|
 |ThermalBridging|"TB_linear": {<br>                        "type": "ThermalBridgeLinear",<br>                        "linear_thermal_transmittance": xx<br>                    },<br>"TB_point": {<br>                        "type": "ThermalBridgePoint",<br>                        "heat_transfer_coeff": xx<br>                }|
 
 
@@ -122,7 +122,7 @@ For example if the user wishes to test windows, the user should create JSON pack
 {
         "window":{
             "g_value":xx,
-            "r_c": xx
+            "thermal_resistance_construction": xx
             }
 }
 ```
