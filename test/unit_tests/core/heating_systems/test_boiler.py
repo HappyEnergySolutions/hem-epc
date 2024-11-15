@@ -826,11 +826,13 @@ class TestBoiler(unittest.TestCase):
                              'boiler_demand_energy_hybrid_time_elapsed'}
         service_names_in_list = {entry['service_name'] for entry in self.boiler._Boiler__service_results}   
         self.assertTrue(required_services.issubset(service_names_in_list))
-        
+
+    def test_fuel_demand(self):
         # Test with Mock to check demand_energy() of energy supply was called with 0.0
         
         self.boiler._Boiler__energy_supply_connections = {
-            'mock': MagicMock()
+            'mock': MagicMock(),
+            'mock2': MagicMock(),
         }
         self.boiler._Boiler__time_available = MagicMock()
         self.boiler._Boiler__time_available.return_value = 0.0
@@ -842,7 +844,8 @@ class TestBoiler(unittest.TestCase):
                                             hybrid_service_bool = False,
                                             time_elapsed_hp = 1
                                             )
-        
+
+        self.boiler._Boiler__fuel_demand()
         self.boiler._Boiler__energy_supply_connections['mock'].demand_energy.assert_called_with(0.0)
         
         # Test with Mock to check demand_energy() of energy supply was called with given value 
@@ -852,7 +855,6 @@ class TestBoiler(unittest.TestCase):
         self.boiler._Boiler__calc_current_boiler_power = MagicMock()
         
         self.boiler._Boiler__time_available.return_value = 1.0
-        self.boiler.calc_boiler_eff.return_value = 0.9
         self.boiler._Boiler__calc_energy_output_provided.return_value = 100.0
         self.boiler._Boiler__calc_current_boiler_power.return_value = 50.0
         
@@ -864,9 +866,21 @@ class TestBoiler(unittest.TestCase):
                                             hybrid_service_bool = False,
                                             time_elapsed_hp = None
                                             )
-        self.boiler._Boiler__energy_supply_connections['mock'].demand_energy.assert_called_with(100.0 / 0.9)
-                     
-        
+        self.boiler._Boiler__fuel_demand()
+        self.boiler._Boiler__energy_supply_connections['mock'].demand_energy.assert_called_with(106.5838908884551)
+
+        self.boiler._Boiler__calc_energy_output_provided.return_value = 50.0
+        self.boiler._Boiler__demand_energy(
+                                            service_name = 'mock2',
+                                            service_type = ServiceType.SPACE,
+                                            energy_output_required = 50.0,
+                                            temp_return_feed = 37,
+                                            hybrid_service_bool = False,
+                                            time_elapsed_hp = None
+                                            )
+        self.boiler._Boiler__fuel_demand()
+        self.boiler._Boiler__energy_supply_connections['mock2'].demand_energy.assert_called_with(53.29194544422755)
+
     def test_calc_auxiliary_energy(self):
         '''Check boiler electrical consumption'''
         self.energysupply_aux = EnergySupply("electricity", self.simtime)

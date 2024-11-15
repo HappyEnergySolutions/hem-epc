@@ -341,12 +341,7 @@ class BoilerServiceSpace(BoilerService):
             ):
         """ Demand energy (in kWh) from the boiler """
         if not self.is_on():
-            if not hybrid_service_bool:
-                # If not a hybrid hp system
-                return 0.0
-            else:
-                # If hybrid hp system is off
-                return 0.0, 0.0
+            energy_demand = 0.0
 
         return self._boiler._Boiler__demand_energy(
             self.__service_name,
@@ -570,8 +565,16 @@ class Boiler:
             time_start=0.0,
             time_elapsed_hp=None,
             ):
-
         time_available = self.__time_available(time_start, time_elapsed_hp)
+        return self.__calc_boiler_eff(service_type, temp_return_feed, energy_output_required, time_available)
+
+    def __calc_boiler_eff(
+            self,
+            service_type,
+            temp_return_feed,
+            energy_output_required,
+            time_available,
+            ):
         energy_output_provided = self.__calc_energy_output_provided(energy_output_required, time_available)
 
         current_boiler_power = self.__calc_current_boiler_power(energy_output_provided, time_available)
@@ -658,6 +661,18 @@ class Boiler:
             = (timestep - total_time_running_current_timestep) * (1.0 - time_start / timestep)
         return time_available
 
+    def __time_running(self, energy_output_provided, time_available):
+        # Calculate running time of Boiler
+        current_boiler_power = self.__calc_current_boiler_power(energy_output_provided, time_available)
+        if current_boiler_power <= 0.0:
+            time_running_current_service = 0.0
+        else:
+            time_running_current_service = min(
+                energy_output_provided / current_boiler_power,
+                time_available
+                )
+        return time_running_current_service
+
     def __demand_energy(
             self,
             service_name,
@@ -680,52 +695,83 @@ class Boiler:
         #     energy_output_provided = 0.0
 
         time_available = self.__time_available(time_start, time_elapsed_hp)
-        
-        # If there is no demand on the boiler or no remaining time then no energy should be provided
-        if energy_output_required <= 0.0 or time_available <= 0.0:
-            energy_output_provided = 0.0
-            fuel_demand = 0.0
-            self.__energy_supply_connections[service_name].demand_energy(fuel_demand)
-
-        blr_eff_final = self.calc_boiler_eff(
-            service_type,
-            temp_return_feed,
-            energy_output_required,
-            time_start,
-            time_elapsed_hp,
-            )
 
         energy_output_provided = self.__calc_energy_output_provided(energy_output_required, time_available)
-        current_boiler_power = self.__calc_current_boiler_power(energy_output_provided, time_available)
 
-        fuel_demand = energy_output_provided / blr_eff_final
-        
-        if update_heat_source_state:
-            self.__energy_supply_connections[service_name].demand_energy(fuel_demand)
+        # TODO Ideally, the boiler power used for the running time calculation
+        #      would account for space heating demand for all zones, but the
+        #      calculation flow does not allow for this without circularity.
+        #      Therefore, the value for time running returned from this function
+        #      (used in the hybrid HP calculation) will be slightly inaccurate.
+        time_running_current_service = self.__time_running(energy_output_provided, time_available)
 
-        # Calculate running time of Boiler
-        if current_boiler_power <= 0.0:
-            time_running_current_service = 0.0
-        else:
-            time_running_current_service = min(
-                energy_output_provided / current_boiler_power,
-                time_available
-                )
         if update_heat_source_state:
             self.__total_time_running_current_timestep += time_running_current_service
             
             # Save results that are needed later (in the timestep_end function)
             self.__service_results.append({
                 'service_name': service_name,
-                'time_running': time_running_current_service,
-                'current_boiler_power': current_boiler_power
+                'service_type': service_type,
+                'temp_return_feed': temp_return_feed,
+                'energy_output_required': energy_output_required,
+                'energy_output_provided': energy_output_provided,
+                'time_available': time_available,
+                'time_start': time_start,
+                'time_elapsed_hp': time_elapsed_hp,
                 })
             
         if hybrid_service_bool:
             return energy_output_provided, time_running_current_service
         else:
             return energy_output_provided
-    
+
+    def __sum_space_heating_service_results(self, varname):
+        return sum(
+            x[varname]
+            for x in self.__service_results
+            if x['service_type'] == ServiceType.SPACE
+            )
+
+    def __fuel_demand(self):
+        for service_data in self.__service_results:
+            service_name = service_data['service_name']
+            service_type = service_data['service_type']
+            temp_return_feed = service_data['temp_return_feed']
+            energy_output_provided = service_data['energy_output_provided']
+
+            # Aggregate space heating services
+            # TODO This is only necessary because the model cannot handle an
+            #      emitter circuit that serves more than one zone. If/when this
+            #      capability is added, there will no longer be separate space
+            #      heating services for each zone and this aggregation can be
+            #      removed as it will not be necessary. At that point, the other
+            #      contents of this function could also be moved back to their
+            #      original locations
+            if service_type == ServiceType.SPACE:
+                combined_energy_output_required = self.__sum_space_heating_service_results('energy_output_required')
+                # Get max time available from all space heating services to use
+                # as overall time available for all space heating services. Note
+                # that for this assumption to be valid, the space heating
+                # services must be called consecutively, with no services of
+                # another type called in between.
+                time_available = max(
+                    x['time_available']
+                    for x in self.__service_results
+                    if x['service_type'] == ServiceType.SPACE
+                    )
+            else:
+                combined_energy_output_required = service_data['energy_output_required']
+                time_available = service_data['time_available']
+
+            blr_eff_final = self.__calc_boiler_eff(
+                service_type,
+                temp_return_feed,
+                combined_energy_output_required,
+                time_available,
+                )
+            fuel_demand = energy_output_provided / blr_eff_final
+            self.__energy_supply_connections[service_name].demand_energy(fuel_demand)
+
     def __calc_auxiliary_energy(self, timestep, time_remaining_current_timestep):
         """Calculation of boiler electrical consumption"""
 
@@ -743,22 +789,54 @@ class Boiler:
 
         #Overwrite flue fan electricity if boiler modulates
         #TODO does cycling below part load decrease elec consumption
+        space_heat_services_processed = False
         for service_no, service_data in enumerate(self.__service_results):
-            modulation_ratio = min(service_data['current_boiler_power'] / self.__boiler_power, 1.0)
+            # Aggregate space heating services
+            # TODO This is only necessary because the model cannot handle an
+            #      emitter circuit that serves more than one zone. If/when this
+            #      capability is added, there will no longer be separate space
+            #      heating services for each zone and this aggregation can be
+            #      removed as it will not be necessary. At that point, the other
+            #      contents of this function could also be moved back to their
+            #      original locations
+            if service_data['service_type'] == ServiceType.SPACE:
+                if space_heat_services_processed:
+                    continue
+                space_heat_services_processed = True
+
+                combined_energy_output_provided = self.__sum_space_heating_service_results('energy_output_provided')
+                # Get max time available from all space heating services to use
+                # as overall time available for all space heating services. Note
+                # that for this assumption to be valid, the space heating
+                # services must be called consecutively, with no services of
+                # another type called in between.
+                time_available = max(
+                    x['time_available']
+                    for x in self.__service_results
+                    if x['service_type'] == ServiceType.SPACE
+                    )
+            else:
+                combined_energy_output_provided = service_data['energy_output_provided']
+                time_available = service_data['time_available']
+
+            current_boiler_power = self.__calc_current_boiler_power(combined_energy_output_provided, time_available)
+            modulation_ratio = min(current_boiler_power / self.__boiler_power, 1.0)
             if self.__min_modulation_load < 1:
                 x_axis = [self.__min_modulation_load, 1.0]
                 y_axis = [self.__power_part_load, self.__power_full_load]
 
                 # Uses numpy interp
                 flue_fan_el = interp(modulation_ratio, x_axis, y_axis)
-                elec_energy_flue_fan = service_data['time_running'] \
-                                     * flue_fan_el
+                time_running = self.__time_running(combined_energy_output_provided, time_available)
+                elec_energy_flue_fan = time_running * flue_fan_el
                 energy_aux += elec_energy_flue_fan
 
         self.__energy_supply_connection_aux.demand_energy(energy_aux)
 
     def timestep_end(self):
         """" Calculations to be done at the end of each timestep"""
+        self.__fuel_demand()
+
         timestep = self.__simulation_time.timestep()
         time_remaining_current_timestep = timestep - self.__total_time_running_current_timestep
 
