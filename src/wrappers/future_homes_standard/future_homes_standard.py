@@ -701,7 +701,7 @@ def create_water_heating_pattern(project_dict):
         }
     }
 
-    HW_smart_hot_water_tank_max_soc_name = "_HW_smart_hot_water_max_soc"
+    HW_smart_hot_water_tank_max_soc_name = "_HW_smart_hot_water_tank_max_soc"
     project_dict['Control'][HW_smart_hot_water_tank_max_soc_name] = {
         "type": "SetpointTimeControl",
         "start_day": 0,
@@ -717,7 +717,7 @@ def create_water_heating_pattern(project_dict):
             }
     }
 
-    HW_smart_hot_water_tank_min_soc_name = "_HW_smart_hot_water_min_soc"
+    HW_smart_hot_water_tank_min_soc_name = "_HW_smart_hot_water_tank_min_soc"
     project_dict['Control'][HW_smart_hot_water_tank_min_soc_name] = {
         "type": "SetpointTimeControl",
         "start_day": 0,
