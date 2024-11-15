@@ -1341,7 +1341,7 @@ class SmartHotWaterTank(StorageTank):
                 for i in range(len(self._Vol_n))
             )
 
-        return energy_req_for_soc, Q_in_H_W, Q_layers, temp_layers, Q_ls_n_already_considered
+        return energy_req_for_soc, Q_in_H_W
 
     def calc_final_temps(
             self,
@@ -1354,7 +1354,7 @@ class SmartHotWaterTank(StorageTank):
         temp_setpntmax = self.__temp_setpnt_max.setpnt()
 
         # Tank with energy required for state of charge
-        energy_req_for_soc, Q_in_H_W_n, Q_layers, temp_layers, _ = self.calculate_energy_for_state_of_charge(heat_source, temp_s3_n, Q_x_in_n, heater_layer, Q_ls_n_prev_heat_source)
+        energy_req_for_soc, Q_in_H_W_n = self.calculate_energy_for_state_of_charge(heat_source, temp_s3_n, Q_x_in_n, heater_layer, Q_ls_n_prev_heat_source)
 
         # Calculate temperatures after energy required to hit state of charge input
         Q_s6, temp_s6_n = self.calc_temps_with_energy_input(temp_s3_n, Q_in_H_W_n)

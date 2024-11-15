@@ -701,7 +701,7 @@ def create_water_heating_pattern(project_dict):
         }
     }
 
-    HW_sterlisation_max_soc_name = "max_soc"
+    HW_max_soc_name = "_HW_max_soc"
     project_dict['Control'][HW_sterlisation_max_soc_name] = {
         "type": "SetpointTimeControl",
         "start_day": 0,
@@ -717,7 +717,7 @@ def create_water_heating_pattern(project_dict):
             }
     }
 
-    HW_sterlisation_min_soc_name = "min_soc"
+    HW_min_soc_name = "_HW_min_soc"
     project_dict['Control'][HW_sterlisation_min_soc_name] = {
         "type": "SetpointTimeControl",
         "start_day": 0,
@@ -732,7 +732,7 @@ def create_water_heating_pattern(project_dict):
             "main":[{"value": "day", "repeat": 365}]
         }
     }
-    HW_sterlisation_max_temp_name = "setpoint_temp_max"
+    HW_max_temp_name = "_setpoint_temp_max"
     project_dict["Control"][HW_sterlisation_max_temp_name] = {
             "type": "SetpointTimeControl",
             "start_day": 0,

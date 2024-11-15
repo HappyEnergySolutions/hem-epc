@@ -1061,8 +1061,8 @@ class TestSmartHotWaterTank(unittest.TestCase):
 
         # Also test case where heater does not heat all layers, to ensure this is handled correctly
         self.energysupplyconn2 = self.energysupply.connection("immersion2")
-        self.imheater2         = ImmersionHeater(5.0, self.energysupplyconn2, self.simtime, self.controlmin, self.controlmax2)
-        self.heat_source_dict2 = {imheater: (0.6, None)}
+        imheater2         = ImmersionHeater(5.0, self.energysupplyconn2, self.simtime, self.controlmin, self.controlmax2)
+        self.heat_source_dict2 = {imheater2: (0.6, None)}
         self.smarthotwatertank2 = SmartHotWaterTank(
                                             210.0,
                                             1.61,
@@ -1218,8 +1218,8 @@ class TestSmartHotWaterTank(unittest.TestCase):
                      0.0,
                      0.0,
                      0.0,
-                     0.0,
-                     0.0,
+                     4.5048003443,
+                     0.1954190576,
                      0.0,
                      0.0,
                     ][t_idx],
