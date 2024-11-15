@@ -723,6 +723,8 @@ class StorageTank:
         # function that also calculates pipework loss before sending on the demand energy 
         # if immersion heater, no pipework losses
         temp_flow = self._temp_flow(heat_source)
+        # Input energy rounded so that almost zero negative numbers (caused by 
+        # floating point error) do not cause errors in subsequent code
         input_energy_adj = round(input_energy_adj, 10)
         if isinstance(heat_source, ImmersionHeater):
             return(heat_source.demand_energy(input_energy_adj))
@@ -1352,7 +1354,7 @@ class SmartHotWaterTank(StorageTank):
         temp_setpntmax = self.__temp_setpnt_max.setpnt()
 
         # Tank with energy required for state of charge
-        energy_req_for_soc, Q_in_H_W_n, Q_layers, temp_layers, Q_ls_n = self.calculate_energy_for_state_of_charge(heat_source, temp_s3_n, Q_x_in_n, heater_layer, Q_ls_n_prev_heat_source)
+        energy_req_for_soc, Q_in_H_W_n, Q_layers, temp_layers, _ = self.calculate_energy_for_state_of_charge(heat_source, temp_s3_n, Q_x_in_n, heater_layer, Q_ls_n_prev_heat_source)
 
         # Calculate temperatures after energy required to hit state of charge input
         Q_s6, temp_s6_n = self.calc_temps_with_energy_input(temp_s3_n, Q_in_H_W_n)
@@ -1394,7 +1396,7 @@ class SmartHotWaterTank(StorageTank):
         # Record pump energy consumption
         self.__energy_supply_connection_pump.demand_energy(pump_energy_kWh)
 
-        return temp_s8_n, Q_x_in_n, Q_layers, temp_layers, temp_s7_n, Q_in_H_W, Q_ls, Q_ls_n
+        return temp_s8_n, Q_x_in_n, Q_s6, temp_s6_n, temp_s7_n, Q_in_H_W, Q_ls, Q_ls_n
 
     def calc_temps_after_top_up_pump(self, temp_s7_n, Q_x_in_n, heater_layer):
         """Calculate new temperatures after top up pump of Smart hot water tank """
@@ -1486,15 +1488,15 @@ class SmartHotWaterTank(StorageTank):
         # Standby losses coefficient - W/K
         H_sto_ls = self.stand_by_losses_coefficient()
 
-        # Calculate heat losses difference for each layer. 
-        # The heat losses list is used to calculate the temperature difference 
-        # required for the top layer.
+        # Calculate heat losses difference for all layers 
         for i, vol_i in list(enumerate(self._Vol_n)):
             Q_ls_n[i] = (H_sto_ls * self._rho * self._Cp) \
                       * (self._Vol_n[i] / self._V_total) \
                       * (self.__temp_setpnt_max.setpnt() - self._temp_amb) \
                       * self._simulation_time.timestep()
-            temp_diff_losses = Q_ls_n[i] / (self._rho * self._Cp * self._Vol_n[i])
+        # The heat losses list is used to calculate the temperature difference 
+        # required for the top layer.
+        temp_diff_losses = Q_ls_n[-1] / (self._rho * self._Cp * self._Vol_n[-1])
 
         # Top layer temperature
         top_layer_temp = temp_s7_n[-1]
