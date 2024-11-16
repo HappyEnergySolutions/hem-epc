@@ -560,7 +560,7 @@ class HeatBattery:
                             
                 elif self.__phase_transition_temperature_lower <= zone_temp_C_start < self.__phase_transition_temperature_upper:
                     heat_range_2 = ((zone_temp_C_start - self.__phase_transition_temperature_lower)
-                                     * self.__heat_storage_zone_material_kJ_per_K_above_T_transition)
+                                     * self.__heat_storage_zone_material_kJ_per_K_during_transition)
                     
                     if Q0 <= heat_range_2:
                         delta_temp_2 = Q0 / self.__heat_storage_zone_material_kJ_per_K_during_transition
@@ -819,7 +819,6 @@ class HeatBattery:
         #if self.__simulation_time.current_hour() == 9:
         #    if update_heat_source_state and energy_output_required > 0:
         #        print("here")
-            
             
         timestep: float = self.__simulation_time.timestep()
         time_available = self.__time_available(time_start, timestep)
