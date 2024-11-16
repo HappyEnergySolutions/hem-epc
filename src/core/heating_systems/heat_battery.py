@@ -226,7 +226,7 @@ class HeatBattery:
         output_detailed_results -- flag to create detailed emitter output results
                                  
         """
-        self.__hb_time_step = 1
+        self.__hb_time_step = 20
 
         self.__energy_supply = energy_supply
         self.__energy_supply_conn = energy_supply_conn
