@@ -226,6 +226,7 @@ class HeatBattery:
         output_detailed_results -- flag to create detailed emitter output results
                                  
         """
+        self.__hb_time_step = 1
 
         self.__energy_supply = energy_supply
         self.__energy_supply_conn = energy_supply_conn
@@ -631,7 +632,7 @@ class HeatBattery:
     # It follows the same methodology as energy_demand function.
     # TODO Create code to be used in both functions.
         total_time_s = self.__simulation_time.timestep() * units.seconds_per_hour
-        time_step_s = 20
+        time_step_s = self.__hb_time_step
         # Initial Reynold number
         water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(10, 53)
         reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__diameter_m)
@@ -749,7 +750,7 @@ class HeatBattery:
         # TODO create code to be used in both functions.
         
         total_time_s = self.__simulation_time.timestep() * units.seconds_per_hour
-        time_step_s = 20
+        time_step_s = self.__hb_time_step
         
         if self.__charge_control.is_on():
             pwr_in = self.__pwr_in
@@ -952,8 +953,8 @@ class HeatBattery:
                 else:
                     self.__pipe_energy += energy_delivered_ts
                     
-                if time_step_s > 20:
-                    time_step_s = 20
+                if time_step_s > self.__hb_time_step:
+                    time_step_s = self.__hb_time_step
                     
                 if (energy_demand - energy_delivered_HB) < 0.0001:
                     #Energy supplied, run to complete water loop
@@ -966,8 +967,8 @@ class HeatBattery:
                     else:
                         time_extra -= time_step_s
 
-                    if time_extra > 20:
-                        time_step_s = 20
+                    if time_extra > self.__hb_time_step:
+                        time_step_s = self.__hb_time_step
                     else:
                         time_step_s = time_extra
                         
@@ -988,8 +989,8 @@ class HeatBattery:
                     else:
                         time_extra -= time_step_s
 
-                    if time_extra > 20:
-                        time_step_s = 20
+                    if time_extra > self.__hb_time_step:
+                        time_step_s = self.__hb_time_step
                     else:
                         time_step_s = time_extra
                 else:
