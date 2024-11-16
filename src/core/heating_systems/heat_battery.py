@@ -27,6 +27,11 @@ class ServiceType(Enum):
     WATER_REGULAR = auto()
     SPACE = auto()
 
+class OperationMode(Enum):
+    NORMAL = auto()
+    ONLY_CHARGING = auto()
+    LOSSES = auto()
+    
 class HeatBatteryService:
     """ A base class for objects representing services (e.g. water heating) provided by a heat battery.
 
@@ -436,7 +441,7 @@ class HeatBattery:
                                    time_step_s, 
                                    reynold_number_at_1_l_per_min,
                                    pwr_in=0,
-                                   only_charging = False):
+                                   mode = OperationMode.NORMAL):
         outlet_temp_C = 0
         target_temp = self.__temp_of_charge
         Q0_delivered = self.__n_zones * [0]
@@ -447,20 +452,19 @@ class HeatBattery:
 
         inlet_temp_C_Zone = inlet_temp_C
         for j in range(len(zone_temp_C_dist)):
-            if only_charging:
+            if mode == OperationMode.ONLY_CHARGING:
                 i = len(zone_temp_C_dist) - j - 1
                 Q0 = 0
                 zone_temp_C_start = zone_temp_C_dist[i]
-            else:
+            elif mode == OperationMode.LOSSES:
                 i = j
-                
-                """
-                NOTE It seems there is a discrepancy between charged and delivered energy
-                Check functions: 
-                    __calculate_heat_transfer_coeff
-                    __calculate_heat_transfer_coeff
-                    __calculate_outlet_temp_C
-                """
+                zone_temp_C_start = zone_temp_C_dist[i]
+                if zone_temp_C_start > inlet_temp_C:
+                    Q0 = Q_max_kJ / len(zone_temp_C_dist)
+                else:
+                    Q0 = 0
+            elif mode == OperationMode.NORMAL:
+                i = j
                 zone_temp_C_start = zone_temp_C_dist[i]
                 heat_transfer_coeff = self.__calculate_heat_transfer_coeff(self.__A, self.__B, self.__flow_rate_l_per_min, reynold_number_at_1_l_per_min)
                 heat_transfer_kW_per_K = self.__calculate_heat_transfer_kW_per_K(heat_transfer_coeff, self.__surface_area_m2) 
@@ -468,6 +472,9 @@ class HeatBattery:
                 # Calculate outlet temperature and heat exchange for this zone
                 outlet_temp_C = self.__calculate_outlet_temp_C(heat_transfer_kW_per_K, zone_temp_C_start, inlet_temp_C_Zone, flow_rate_kg_per_s)
                 Q0 = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * flow_rate_kg_per_s * (outlet_temp_C - inlet_temp_C_Zone) * time_step_s)
+            else:
+                exit("Battery operation mode error.")
+                
                 
             Q0_delivered[i] += Q0
 
@@ -701,7 +708,7 @@ class HeatBattery:
             time_step_s=time_step_s,
             reynold_number_at_1_l_per_min=0,
             pwr_in=pwr_in,
-            only_charging=True)
+            mode=OperationMode.ONLY_CHARGING)
         
         self.__energy_charged += energy_charged_ts
         energy_charged = energy_charged_ts
@@ -709,6 +716,27 @@ class HeatBattery:
         self.__zone_temp_C_dist_initial = zone_temp_C_dist
         
         return energy_charged, zone_temp_C_dist
+
+    def __battery_heat_loss(self):
+        # Battery losses
+        timestep: float = self.__simulation_time.timestep()
+        time_step_s = timestep * units.seconds_per_hour #time_available * units.seconds_per_hour
+
+        zone_temp_C_dist = self.__zone_temp_C_dist_initial.copy()
+    
+        # Processing HB zones
+        __, zone_temp_C_dist, energy_loss , __ = self.__process_heat_battery_zones(
+            inlet_temp_C=22, # Replace with room temperature
+            zone_temp_C_dist=zone_temp_C_dist,
+            flow_rate_kg_per_s=0,
+            time_step_s=time_step_s,
+            reynold_number_at_1_l_per_min=0,
+            pwr_in=-self.__max_rated_losses,
+            mode=OperationMode.LOSSES)
+        
+        self.__zone_temp_C_dist_initial = zone_temp_C_dist
+        
+        return sum(energy_loss) / units.kJ_per_kWh, zone_temp_C_dist
     
     def __energy_output_max(self,
                             temp_output,
@@ -748,7 +776,7 @@ class HeatBattery:
                 flow_rate_kg_per_s=flow_rate_kg_per_s,
                 time_step_s=time_step_s,
                 reynold_number_at_1_l_per_min=reynold_number_at_1_l_per_min,
-                pwr_in=0)
+                pwr_in=pwr_in)
                 
             # RN for next time step.
             water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(inlet_temp_C, outlet_temp_C)
@@ -1084,11 +1112,15 @@ class HeatBattery:
         
 #        self.__max_output = max_output
         """
+        
+        # Accounting for battery losses
+        battery_losses, zone_temp_C_after_losses = self.__battery_heat_loss()
+        
         # Charging battery for the remaining of the timestep. 
         end_of_ts_charge = 0.0
-        zone_temp_C_dist = self.__zone_temp_C_dist_initial
+        zone_temp_C_after_charging = self.__zone_temp_C_dist_initial
         if self.__charge_control.is_on(): 
-            end_of_ts_charge, zone_temp_C_dist = self.__charge_battery(self.__temp_of_charge)
+            end_of_ts_charge, zone_temp_C_after_charging = self.__charge_battery(self.__temp_of_charge)
             
         #if self.__charge_control.is_on(): 
         #    self.__energy_charged = self.__charge_battery_hidraulic(self.__temp_of_charge)
@@ -1100,9 +1132,11 @@ class HeatBattery:
         
         if self.__detailed_results is not None:
             self.__service_results.append({
+                'battery_losses': battery_losses * self.__n_units,
+                'Temps_after_losses': zone_temp_C_after_losses,
                 'total_charge': self.__energy_charged * self.__n_units,
                 'end_of_timestep_charge': end_of_ts_charge * self.__n_units,
-                'hb_after_only_charge_zone_temp': zone_temp_C_dist,
+                'hb_after_only_charge_zone_temp': zone_temp_C_after_charging,
                 })
             self.__detailed_results.append(self.__service_results)
         
@@ -1134,6 +1168,8 @@ class HeatBattery:
             ('current_hb_power','kW', False)
             ]
         aux_parameters = [
+            ('battery_losses', 'kWh', True),
+            ('Temps_after_losses','degC', False),
             ('total_charge', 'kWh', True),
             ('end_of_timestep_charge', 'kWh', True),
             ('hb_after_only_charge_zone_temp','degC', False),

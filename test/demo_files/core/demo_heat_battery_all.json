@@ -238,7 +238,7 @@
 			"rated_charge_power": 20.0,
 			"heat_storage_capacity": 80.0,
 			"max_rated_heat_output": 15.0,
-			"max_rated_losses": 0.22,
+			"max_rated_losses": 0.1,
 			"number_of_units": 1,
 			"simultaneous_charging_and_discharging": false,
 			"ControlCharge": "hb_charge_control",
