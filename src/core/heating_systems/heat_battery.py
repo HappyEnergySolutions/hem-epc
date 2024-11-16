@@ -444,7 +444,7 @@ class HeatBattery:
                                    pwr_in=0,
                                    mode = OperationMode.NORMAL):
         outlet_temp_C = 0
-        target_temp = self.__temp_of_charge
+        target_temp = self.__temp_of_charge * self.__charge_control.target_charge()
         Q0_delivered = self.__n_zones * [0]
         energy_charged = 0
         
@@ -484,12 +484,21 @@ class HeatBattery:
                     if zone_temp_C_start >= self.__phase_transition_temperature_upper:
                         Q_required[i] = self.__heat_storage_zone_material_kJ_per_K_above_T_transition * (zone_temp_C_start - target_temp )
                     elif zone_temp_C_start >= self.__phase_transition_temperature_lower:
-                        Q_required[i] = self.__heat_storage_zone_material_kJ_per_K_above_T_transition * (self.__phase_transition_temperature_upper - target_temp) + \
+                        if target_temp > self.__phase_transition_temperature_upper:
+                            Q_required[i] = self.__heat_storage_zone_material_kJ_per_K_above_T_transition * (self.__phase_transition_temperature_upper - target_temp) + \
                                         self.__heat_storage_zone_material_kJ_per_K_during_transition * (zone_temp_C_start - self.__phase_transition_temperature_upper)
+                        else:
+                            Q_required[i] = self.__heat_storage_zone_material_kJ_per_K_during_transition * (zone_temp_C_start - target_temp)
                     else:
-                        Q_required[i] = self.__heat_storage_zone_material_kJ_per_K_above_T_transition * (self.__phase_transition_temperature_upper - target_temp) + \
-                                        self.__heat_storage_zone_material_kJ_per_K_during_transition * (self.__phase_transition_temperature_lower - self.__phase_transition_temperature_upper) + \
-                                        self.__heat_storage_zone_material_kJ_per_K_below_T_transition * (zone_temp_C_start - self.__phase_transition_temperature_lower )
+                        if target_temp > self.__phase_transition_temperature_upper:
+                            Q_required[i] = self.__heat_storage_zone_material_kJ_per_K_above_T_transition * (self.__phase_transition_temperature_upper - target_temp) + \
+                                            self.__heat_storage_zone_material_kJ_per_K_during_transition * (self.__phase_transition_temperature_lower - self.__phase_transition_temperature_upper) + \
+                                            self.__heat_storage_zone_material_kJ_per_K_below_T_transition * (zone_temp_C_start - self.__phase_transition_temperature_lower )
+                        elif target_temp > self.__phase_transition_temperature_lower:
+                            Q_required[i] = self.__heat_storage_zone_material_kJ_per_K_during_transition * (self.__phase_transition_temperature_lower - target_temp) + \
+                                            self.__heat_storage_zone_material_kJ_per_K_below_T_transition * (zone_temp_C_start - self.__phase_transition_temperature_lower )
+                        else:
+                            Q_required[i] = self.__heat_storage_zone_material_kJ_per_K_below_T_transition * (zone_temp_C_start - target_temp )
 
                     if Q0 >= 0: # inlet water withdraws energy from battery
                         if -Q_max_kJ >= Q0: # Charging is enough to recover energy withdrawn and possibly more
@@ -676,9 +685,7 @@ class HeatBattery:
         
         return total_charge
 
-    def __charge_battery(self,
-                      inlet_temp_C,
-                      ):
+    def __charge_battery(self):
     # Charge the battery (update the zones temperature).
     # It follows the same methodology as energy_demand function.
     # TODO Create code to be used in both functions.
@@ -703,7 +710,7 @@ class HeatBattery:
         energy_charged = 0
         # Processing HB zones
         __, zone_temp_C_dist, __ , energy_charged_ts = self.__process_heat_battery_zones(
-            inlet_temp_C=inlet_temp_C,
+            inlet_temp_C=0,
             zone_temp_C_dist=zone_temp_C_dist,
             flow_rate_kg_per_s=0,
             time_step_s=time_step_s,
@@ -1121,7 +1128,7 @@ class HeatBattery:
         end_of_ts_charge = 0.0
         zone_temp_C_after_charging = self.__zone_temp_C_dist_initial
         if self.__charge_control.is_on(): 
-            end_of_ts_charge, zone_temp_C_after_charging = self.__charge_battery(self.__temp_of_charge)
+            end_of_ts_charge, zone_temp_C_after_charging = self.__charge_battery()
             
         #if self.__charge_control.is_on(): 
         #    self.__energy_charged = self.__charge_battery_hidraulic(self.__temp_of_charge)

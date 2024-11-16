@@ -119,7 +119,8 @@
 			"type": "ChargeControl",
 			"start_day": 0,
 			"time_series_step": 1,
-			"charge_level": 0.2,
+			"logic_type": "heat_battery",
+			"charge_level": 0.8,
 			"schedule": {
 				"main": [{"value": true, "repeat": 4}, {"value": false, "repeat": 7}, {"value": true, "repeat": 6}, {"value": true, "repeat": 7}]
 			}
