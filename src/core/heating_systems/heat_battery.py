@@ -246,7 +246,6 @@ class HeatBattery:
         # Set the initial charge level of the heat battery to zero.
         self.__charge_level: float = 0.0
         self.__energy_charged = 0.0
-        self.__temp_of_charge = 80
         # lab_test for heat battery reaching 650 degC
         # Assuming it struggles to deliver heat power at 80 degC (return temperature) 
         # from 23% of the charge level
@@ -255,6 +254,10 @@ class HeatBattery:
 
         # Number of zones in heat battery
         self.__n_zones = heat_battery_dict['n_zones']
+        # Simultaneous charging allows while discharging
+        self.__simultaneous_charging_and_discharging =heat_battery_dict['simultaneous_charging_and_discharging']
+        # Max temperature allowed, [temp of charge]
+        self.__temp_of_charge = heat_battery_dict['max_temperature']
         # Zone temperatures
         self.__zone_temp_C_dist_initial = self.__n_zones * [self.__temp_of_charge]
         # heat capacity zone material in kJ per K above T transition
@@ -828,10 +831,10 @@ class HeatBattery:
         if self.__flag_first_call:
             self.__first_call()
         
-        if self.__charge_control.is_on():
-            pwr_in = self.__pwr_in
-        else:
-            pwr_in = 0.0
+        pwr_in = 0.0
+        if self.__simultaneous_charging_and_discharging:
+            if self.__charge_control.is_on():
+                pwr_in = self.__pwr_in
         
         
         if energy_output_required > self.__pipe_energy:
