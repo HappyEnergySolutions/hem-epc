@@ -226,7 +226,7 @@ class HeatBattery:
         output_detailed_results -- flag to create detailed emitter output results
                                  
         """
-        self.__hb_time_step = 20
+        self.__hb_time_step = 20 # 20secs is the current preferred timestep to run the heat battery iterative calculations
 
         self.__energy_supply = energy_supply
         self.__energy_supply_conn = energy_supply_conn
@@ -430,6 +430,9 @@ class HeatBattery:
                                    reynold_number_at_1_l_per_min,
                                    pwr_in=0,
                                    mode = OperationMode.NORMAL):
+        
+        flag_1_warning = True
+        
         outlet_temp_C = 0
         target_temp = self.__temp_of_charge * self.__charge_control.target_charge()
         Q0_delivered = self.__n_zones * [0]
@@ -515,7 +518,9 @@ class HeatBattery:
                             Q0 = Q_required[i]
                         else: # inlet temperature + charging can take zone temperature to target temp
                             if Q0 < Q_required[i]: # inlet temperature would take zone temperature over target temperature!
-                                exit("Inet temperature pushing over battery max temp!")
+                                if flag_1_warning:
+                                    print("Warning: Inlet temperature pushing over battery max temp!")
+                                    flag_1_warning = False
                             else:
                                 if Q_max_kJ > Q_required[i] - Q0: # Charging cannot take zone temperature to target after zone warmed by inlet water...
                                     Q_required[i] = Q_max_kJ + Q0
