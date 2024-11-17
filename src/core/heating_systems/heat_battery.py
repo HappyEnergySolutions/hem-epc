@@ -227,6 +227,7 @@ class HeatBattery:
                                  
         """
         self.__hb_time_step = 20 # 20secs is the current preferred timestep to run the heat battery iterative calculations
+        self.__minimum_time_required_to_run = 120 # 120secs minimum time required for battery to deliver energy to services.
 
         self.__energy_supply = energy_supply
         self.__energy_supply_conn = energy_supply_conn
@@ -288,7 +289,7 @@ class HeatBattery:
         self.__surface_area_m2 = heat_battery_dict['surface_area_m2']
         self.__flow_rate_l_per_min = heat_battery_dict['flow_rate']
         
-        self.__pipe_energy = 0
+        self.__pipe_energy = {}
 
         self.__service_results = []
         self.__output_detailed_results = output_detailed_results
@@ -311,6 +312,10 @@ class HeatBattery:
         # Set up EnergySupplyConnection for this service
         self.__energy_supply_connections[service_name] = \
             self.__energy_supply.connection(service_name)
+    
+        # Set up PipeEnergy for this service to store extra
+        # energy pushed into the pipe to run the battery and temperature
+        self.__pipe_energy[service_name] = { 'energy': 0.0, 'temperature': 0.0 }
     
     def create_service_hot_water_regular(
             self,
@@ -813,12 +818,14 @@ class HeatBattery:
         if self.__simultaneous_charging_and_discharging:
             pwr_in = self.__electric_charge()
         
-        if energy_output_required > self.__pipe_energy:
-            energy_output_required -= self.__pipe_energy
-            self.__pipe_energy = 0
-        else:
-            self.__pipe_energy -= energy_output_required
-            energy_output_required = 0
+        if temp_output <= self.__pipe_energy[service_name]['temperature']:
+            if energy_output_required > self.__pipe_energy[service_name]['energy']:
+                energy_output_required -= self.__pipe_energy[service_name]['energy']
+                self.__pipe_energy[service_name]['energy'] = 0.0
+                self.__pipe_energy[service_name]['temperature'] = 0.0
+            else:
+                self.__pipe_energy[service_name]['energy'] -= energy_output_required
+                energy_output_required = 0
         
         # Distributing energy demand through all units
         energy_demand: float = energy_output_required / self.__n_units
@@ -844,6 +851,8 @@ class HeatBattery:
                     'temp_output': temp_output,
                     'temp_inlet': temp_return_feed,
                     'time_running': 0,
+                    'energy_left_in_pipe': self.__pipe_energy[service_name]['energy'],
+                    'temperature_left_in_pipe': self.__pipe_energy[service_name]['temperature'],
                     'energy_delivered_HB': 0.0,
                     'energy_delivered_backup': 0.0,
                     'energy_delivered_total': 0.0,
@@ -857,9 +866,8 @@ class HeatBattery:
         #for j in range(n_time_steps):
         time_step_s = 1
         time_running_current_service = 0
-        mode_operation = True # True: supply energy to emitter; False: running water to complete loop 
         
-        minimum_time_required_to_run = 0
+        flag_minimum_run = False # False: supply energy to emitter; True: running water to complete loop 
         energy_charged = 0
         
         while time_step_s > 0:
@@ -883,26 +891,32 @@ class HeatBattery:
             
             energy_delivered_ts = sum(Q0_delivered) / units.kJ_per_kWh
             if outlet_temp_C > temp_output:
-                if mode_operation:
+                if not flag_minimum_run:
                     energy_delivered_HB += energy_delivered_ts #demand_per_time_step_kwh
                     #balance = total_energy - energy_charged
                     max_instant_power = energy_delivered_ts / time_step_s
                     if max_instant_power > 0:
                         time_step_s = (energy_demand - energy_delivered_HB) / max_instant_power
                 else:
-                    self.__pipe_energy += energy_delivered_ts
+                    if energy_delivered_ts != 0:
+                        current_energy = self.__pipe_energy[service_name]['energy']
+                        current_temperature = self.__pipe_energy[service_name]['temperature']
+                        new_temperature = ((current_temperature * current_energy) + (outlet_temp_C * energy_delivered_ts)) / (current_energy + energy_delivered_ts)
+                        
+                        self.__pipe_energy[service_name]['energy'] += energy_delivered_ts
+                        self.__pipe_energy[service_name]['temperature'] = new_temperature
                     
                 if time_step_s > self.__hb_time_step:
                     time_step_s = self.__hb_time_step
                     
                 if (energy_demand - energy_delivered_HB) < 0.0001:
                     #Energy supplied, run to complete water loop
-                    if time_running_current_service > minimum_time_required_to_run:
+                    if time_running_current_service > self.__minimum_time_required_to_run:
                         break
                     
-                    if mode_operation:
-                        time_extra = minimum_time_required_to_run - time_running_current_service
-                        mode_operation = False
+                    if not flag_minimum_run:
+                        time_extra = self.__minimum_time_required_to_run - time_running_current_service
+                        flag_minimum_run = True
                     else:
                         time_extra -= time_step_s
 
@@ -916,15 +930,15 @@ class HeatBattery:
                 if time_running_current_service + time_step_s >  time_available * units.seconds_per_hour:
                     time_step_s = time_available * units.seconds_per_hour - time_running_current_service
 
-            else:
+            else: # outlet_temp_C is below required temperature
                 total_energy_low_temp += energy_delivered_ts
                 if energy_delivered_HB > 0:
-                    if time_running_current_service > minimum_time_required_to_run:
+                    if time_running_current_service > self.__minimum_time_required_to_run:
                         break
                     
-                    if mode_operation:
-                        time_extra = minimum_time_required_to_run - time_running_current_service
-                        mode_operation = False
+                    if not flag_minimum_run:
+                        time_extra = self.__minimum_time_required_to_run - time_running_current_service
+                        flag_minimum_run = True
                     else:
                         time_extra -= time_step_s
 
@@ -948,6 +962,8 @@ class HeatBattery:
                 'temp_output': temp_output,
                 'temp_inlet': temp_return_feed,
                 'time_running': time_running_current_service,
+                'energy_left_in_pipe': self.__pipe_energy[service_name]['energy'],
+                'temperature_left_in_pipe': self.__pipe_energy[service_name]['temperature'],
                 'energy_delivered_HB': energy_delivered_HB * self.__n_units,
                 'energy_delivered_backup': 0.0,
                 'energy_delivered_total': energy_delivered_HB * self.__n_units + 0.0,
@@ -970,6 +986,8 @@ class HeatBattery:
         energy_aux += self.__power_standby * time_remaining_current_timestep
 
         self.__energy_supply_conn.demand_energy(energy_aux)
+        
+        return energy_aux
 
     def timestep_end(self):
         """" Calculations to be done at the end of each timestep"""
@@ -980,14 +998,13 @@ class HeatBattery:
             self.__first_call()
         self.__flag_first_call = True
         
-        # Consider how much of self.__pipe_energy is useful in next timestep
-        # 1st aprox, only 85% is useful
-        self.__pipe_energy *= 1.0
-
         # Calculatin auxiliary energy to provide services during timestep
-        self.__calc_auxiliary_energy(timestep, time_remaining_current_timestep)
+        energy_aux = self.__calc_auxiliary_energy(timestep, time_remaining_current_timestep)
         
-        # Accounting for battery losses
+        # Calculating heat battery losses in timestep to correct charge level
+        # Currently assumed all losses are to the exterior independently of the 
+        # heat battery location
+        # TODO: Assign thermal losses to relevant zone if heat battery is not outdoors.
         battery_losses, zone_temp_C_after_losses = self.__battery_heat_loss()
         
         # Charging battery for the remaining of the timestep. 
@@ -1005,6 +1022,7 @@ class HeatBattery:
         
         if self.__detailed_results is not None:
             self.__service_results.append({
+                'energy_aux': energy_aux * self.__n_units,
                 'battery_losses': battery_losses * self.__n_units,
                 'Temps_after_losses': zone_temp_C_after_losses,
                 'total_charge': self.__energy_charged * self.__n_units,
@@ -1032,6 +1050,8 @@ class HeatBattery:
             ('temp_output', 'degC', False),
             ('temp_inlet', 'degC', False),
             ('time_running', 'secs', True),
+            ('energy_left_in_pipe', 'kWh', True),
+            ('temperature_left_in_pipe', 'degC', False),
             ('energy_delivered_HB', 'kWh', True),
             ('energy_delivered_backup', 'kWh', True),
             ('energy_delivered_total', 'kWh', True),
@@ -1041,6 +1061,7 @@ class HeatBattery:
             ('current_hb_power','kW', False)
             ]
         aux_parameters = [
+            ('energy_aux', 'kWh', True),
             ('battery_losses', 'kWh', True),
             ('Temps_after_losses','degC', False),
             ('total_charge', 'kWh', True),
