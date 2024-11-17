@@ -150,7 +150,7 @@
 			"inverter_peak_power_dc": 3.5,
 			"inverter_peak_power_ac": 2.4,
 			"inverter_is_inside": false,
-			"inverter_type": "optimised_inverter"			
+			"inverter_type": "optimised_inverter"
 		}
 	},
 	"Control": {
@@ -159,9 +159,25 @@
 			"start_day": 0,
 			"time_series_step": 1,
 			"logic_type": "heat_battery",
-			"charge_level": 1.0,
+			"charge_level": {
+				"main": [
+					{"value": 1.0, "repeat": 31},
+					{"value": 1.0, "repeat": 28},
+					{"value": 0.9, "repeat": 31},
+					{"value": 0.8, "repeat": 30},
+					{"value": 0.7, "repeat": 31},
+					{"value": 0.4, "repeat": 30},
+					{"value": 0.4, "repeat": 31},
+					{"value": 0.4, "repeat": 31},
+					{"value": 0.4, "repeat": 30},
+					{"value": 0.5, "repeat": 31},
+					{"value": 0.9, "repeat": 30},
+					{"value": 1.0, "repeat": 31},
+					{"value": 1.0, "repeat": 1}
+				]
+			},
 			"schedule": {
-				"day": [{"value": true, "repeat": 4}, {"value": false, "repeat": 7}, {"value": true, "repeat": 6}, {"value": true, "repeat": 7}],
+				"day": [{"value": true, "repeat": 7}, {"value": false, "repeat": 9}, {"value": false, "repeat": 8}],
 				"main": [{"repeat": 365, "value": "day"}]
 			}
 		},

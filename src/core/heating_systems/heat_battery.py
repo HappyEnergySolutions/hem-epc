@@ -298,6 +298,8 @@ class HeatBattery:
         else:
             self.__detailed_results = None
 
+        self.__flag_1_warning = [ True, True ]
+
         
     def __create_service_connection(self, service_name):
         #Create an EnergySupplyConnection for the service name given 
@@ -431,8 +433,6 @@ class HeatBattery:
                                    pwr_in=0,
                                    mode = OperationMode.NORMAL):
         
-        flag_1_warning = True
-        
         outlet_temp_C = 0
         target_temp = self.__temp_of_charge * self.__charge_control.target_charge()
         Q0_delivered = self.__n_zones * [0]
@@ -518,9 +518,9 @@ class HeatBattery:
                             Q0 = Q_required[i]
                         else: # inlet temperature + charging can take zone temperature to target temp
                             if Q0 < Q_required[i]: # inlet temperature would take zone temperature over target temperature!
-                                if flag_1_warning:
-                                    print("Warning: Inlet temperature pushing over battery max temp!")
-                                    flag_1_warning = False
+                                if self.__flag_1_warning[0]:
+                                    print(f"\nWarning: Inlet temperature pushing over battery max temp! {Q0}")
+                                    self.__flag_1_warning[0] = False
                             else:
                                 if Q_max_kJ > Q_required[i] - Q0: # Charging cannot take zone temperature to target after zone warmed by inlet water...
                                     Q_required[i] = Q_max_kJ + Q0
@@ -544,7 +544,9 @@ class HeatBattery:
                             energy_charged += ( -Q_max_kJ / units.kJ_per_kWh )
                             Q_max_kJ = 0
                     else:
-                        exit(f"Inlet temperature would push battery over max temp! {Q0}")
+                        if self.__flag_1_warning[1]:
+                            print(f"\nWarning: Inlet temperature pushing over battery max temp! {Q0}")
+                            self.__flag_1_warning[1] = False
 
 
             delta_temp_1 = 0
@@ -857,7 +859,7 @@ class HeatBattery:
         time_running_current_service = 0
         mode_operation = True # True: supply energy to emitter; False: running water to complete loop 
         
-        minimum_time_required_to_run =  0
+        minimum_time_required_to_run = 0
         energy_charged = 0
         
         while time_step_s > 0:
