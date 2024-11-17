@@ -465,9 +465,16 @@ class TestHeatBattery(unittest.TestCase):
                             hb_time_step=20,
                             minimum_time_required_to_run=120
                             ) 
-        
+
+        # Define expected zone_temp_C_dist values for each timestep
+        expected_zone_temp_C_dist = [
+            [79.71165314809511, 79.85379912318692, 79.92587158056449, 79.96241457173316, 
+             79.98094301175232, 79.99033751063061, 79.99510081553287, 79.99751596017077],  # First timestep
+            [78.48854379731785, 78.76743300209962, 78.90934369283018, 78.9815529739174, 
+             79.01829519996613, 79.03699050188325, 79.04650298972031, 79.05134304583224]  # Second timestep
+        ]
+                
         self.heatbattery._HeatBattery__create_service_connection('new_service')
-        
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):        
                 self.assertAlmostEqual(self.heatbattery._HeatBattery__demand_energy(
@@ -486,9 +493,12 @@ class TestHeatBattery(unittest.TestCase):
                                        [0.0, 0.0][t_idx])
                 self.assertAlmostEqual(self.heatbattery._HeatBattery__total_time_running_current_timestep, 
                                        [0.0002777777777777778,0.0002777777777777778][t_idx])
+                # Assert zone temperatures
+                self.assertListEqual(self.heatbattery._HeatBattery__zone_temp_C_dist_initial,
+                                     expected_zone_temp_C_dist[t_idx])
+    
             self.heatbattery.timestep_end()
-
-
+        
     def test_calc_auxiliary_energy(self):  
         """Check heat battery auxilary energy consumption"""
         

@@ -743,7 +743,7 @@ class HeatBattery:
         # TODO create code to be used in both functions.
         
         total_time_s = self.__simulation_time.timestep() * units.seconds_per_hour
-        time_step_s = self.__hb_time_step * 5
+        time_step_s = min(self.__hb_time_step * 5, 100)
         
         pwr_in = self.__electric_charge()
 
