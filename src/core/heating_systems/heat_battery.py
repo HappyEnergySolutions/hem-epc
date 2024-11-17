@@ -202,6 +202,9 @@ class HeatBattery:
                 energy_supply_conn,
                 simulation_time,
                 ext_cond,
+                n_zones=8,
+                hb_time_step=20,
+                minimum_time_required_to_run = 120,
                 output_detailed_results=False,
                 ):
         
@@ -226,8 +229,10 @@ class HeatBattery:
         output_detailed_results -- flag to create detailed emitter output results
                                  
         """
-        self.__hb_time_step = 20 # 20secs is the current preferred timestep to run the heat battery iterative calculations
-        self.__minimum_time_required_to_run = 120 # 120secs minimum time required for battery to deliver energy to services.
+        self.__hb_time_step = hb_time_step # 20secs is the current preferred timestep to run the heat battery iterative calculations
+        self.__minimum_time_required_to_run = minimum_time_required_to_run # 120secs minimum time required for battery to deliver energy to services.
+        # Number of zones in heat battery
+        self.__n_zones = n_zones
 
         self.__energy_supply = energy_supply
         self.__energy_supply_conn = energy_supply_conn
@@ -257,8 +262,6 @@ class HeatBattery:
         # TODO: Possibly need for more curves at different return temperatures that might affect
         # the lower data points in the curve.
 
-        # Number of zones in heat battery
-        self.__n_zones = heat_battery_dict['n_zones']
         # Simultaneous charging allows while discharging
         self.__simultaneous_charging_and_discharging =heat_battery_dict['simultaneous_charging_and_discharging']
         # Max temperature allowed, [temp of charge]

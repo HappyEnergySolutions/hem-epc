@@ -271,7 +271,6 @@ class TestHeatBattery(unittest.TestCase):
                             "number_of_units": 1,
                             "simultaneous_charging_and_discharging": False,
                             "ControlCharge": "hb_charge_control",
-                            "n_zones": 8,
                             "heat_storage_zone_material_kJ_per_K_above_T_transition": 47.6875,
                             "heat_storage_zone_material_kJ_per_K_below_T_transition": 38.15,
                             "heat_storage_zone_material_kJ_per_K_during_transition": 1539.625,
@@ -355,7 +354,10 @@ class TestHeatBattery(unittest.TestCase):
                 self.energysupply,
                 self.energysupplyconn,
                 self.simtime,
-                self.extcond
+                self.extcond,
+                n_zones=8,
+                hb_time_step=20,
+                minimum_time_required_to_run=120
                 )
 
     def test_create_service_connection(self):
@@ -396,7 +398,10 @@ class TestHeatBattery(unittest.TestCase):
                             self.energysupply,
                             self.energysupplyconn,
                             self.simtime,
-                            self.extcond
+                            self.extcond,
+                            n_zones=8,
+                            hb_time_step=20,
+                            minimum_time_required_to_run=120
                             ) 
         # __charge_control is on
         self.assertAlmostEqual(self.heatbattery._HeatBattery__electric_charge(),20.0)
@@ -421,7 +426,10 @@ class TestHeatBattery(unittest.TestCase):
                             self.energysupply,
                             self.energysupplyconn,
                             self.simtime,
-                            self.extcond
+                            self.extcond,
+                            n_zones=8,
+                            hb_time_step=20,
+                            minimum_time_required_to_run=120
                             ) 
         
         for t_idx, _, _ in self.simtime:
@@ -452,7 +460,10 @@ class TestHeatBattery(unittest.TestCase):
                             self.energysupply,
                             self.energysupplyconn,
                             self.simtime,
-                            self.extcond
+                            self.extcond,
+                            n_zones=8,
+                            hb_time_step=20,
+                            minimum_time_required_to_run=120
                             ) 
         
         self.heatbattery._HeatBattery__create_service_connection('new_service')
@@ -516,7 +527,10 @@ class TestHeatBattery(unittest.TestCase):
                             self.energysupply,
                             self.energysupplyconn,
                             self.simtime,
-                            self.extcond
+                            self.extcond,
+                            n_zones=8,
+                            hb_time_step=20,
+                            minimum_time_required_to_run=120
                             )
         
         self.heatbattery._HeatBattery__create_service_connection('new_timestep_end_service')
@@ -566,7 +580,10 @@ class TestHeatBattery(unittest.TestCase):
                             self.energysupply,
                             self.energysupplyconn,
                             self.simtime,
-                            self.extcond
+                            self.extcond,
+                            n_zones=8,
+                            hb_time_step=20,
+                            minimum_time_required_to_run=120
                             )        
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):        

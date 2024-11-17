@@ -1163,7 +1163,10 @@ class Project:
                     energy_supply_conn,
                     self.__simtime,
                     self.__external_conditions,
-                    self.__detailed_output_heating_cooling,
+                    8, # n_zones=data['n_zones'],
+                    20, #hb_time_step=data['hb_time_step'],
+                    120, #minimum_time_required_to_run = data['minimum_time_required_to_run'],
+                    output_detailed_results=self.__detailed_output_heating_cooling,
                     )
                 self.__timestep_end_calcs.append(heat_source)
             else:
