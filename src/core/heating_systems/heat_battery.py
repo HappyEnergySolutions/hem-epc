@@ -1051,10 +1051,26 @@ class HeatBattery:
         results_per_timestep = {'auxiliary': {}}
         # Report auxiliary parameters (not specific to a service)
         for parameter, param_unit, _ in aux_parameters:
-            results_per_timestep['auxiliary'][(parameter, param_unit)] = []
-            for t_idx, service_results in enumerate(self.__detailed_results):
-                result = service_results[-1][parameter]
-                results_per_timestep['auxiliary'][(parameter, param_unit)].append(result)
+            # Check if the parameter is a list to handle individual elements
+            if parameter in ['Temps_after_losses', 'hb_after_only_charge_zone_temp']:
+                # Create labels for each element in the list
+                labels = None
+                for t_idx, service_results in enumerate(self.__detailed_results):
+                    # Determine the number of elements in the list for this parameter
+                    if labels is None:
+                        labels = [f"{parameter}{i}" for i in range(len(service_results[-1][parameter]))]
+                        for label in labels:
+                            results_per_timestep['auxiliary'][(label, param_unit)] = []
+                    # Append each element of the list to the respective label
+                    for label, result in zip(labels, service_results[-1][parameter]):
+                        results_per_timestep['auxiliary'][(label, param_unit)].append(result)
+            else:
+                # Default behaviour for scalar parameters
+                results_per_timestep['auxiliary'][(parameter, param_unit)] = []
+                for t_idx, service_results in enumerate(self.__detailed_results):
+                    result = service_results[-1][parameter]
+                    results_per_timestep['auxiliary'][(parameter, param_unit)].append(result)
+        
         # For each service, report required output parameters
         for service_idx, service_name in enumerate(self.__energy_supply_connections.keys()):
             results_per_timestep[service_name] = {}
