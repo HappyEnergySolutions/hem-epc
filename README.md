@@ -11,6 +11,7 @@ Please note that HEM is currently in development and should not be used for any 
 This program has been tested on the following platforms:
 
 - Python 3.6 running on Red Hat Enterprise Linux 7 or CentOS 7
+- Python 3.9 running on Microsoft Windows 10
 - Python 3.12 running on Microsoft Windows 10
 
 ## Installing dependencies
