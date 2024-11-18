@@ -923,18 +923,63 @@ def create_lighting_gains(project_dict, TFA, N_occupants):
     the average of zone lighting efficacies weighted by zone
     floor area.
     '''
-    lighting_efficacy = 0
-    for zone in project_dict["Zone"]:
-        if "Lighting"  not in project_dict["Zone"][zone].keys():
-            sys.exit("missing lighting in zone "+ zone)
-        if "efficacy" not in project_dict["Zone"][zone]["Lighting"].keys():
-            sys.exit("missing lighting efficacy in zone "+ zone)
-        lighting_efficacy += project_dict["Zone"][zone]["Lighting"]["efficacy"] * project_dict["Zone"][zone]["area"] / TFA
-        
+    # Initialize variables for overall calculations
+    total_weighted_efficacy = 0.0
+    total_capacity = 0.0
+    total_area = 0.0
+
+    # Loop through each zone to calculate zone efficacies and capacities
+    for zone_name, zone_data in project_dict["Zone"].items():
+        if "Lighting" not in zone_data:
+            sys.exit("Missing lighting in zone " + zone_name)
+        if "bulbs" not in zone_data["Lighting"]:
+            sys.exit("Missing bulb details in zone " + zone_name)
+        bulbs = zone_data["Lighting"]["bulbs"]
+
+        zone_total_lumens = 0.0
+        zone_total_wattage = 0.0
+        zone_capacity = 0.0
+
+        for bulb_name, bulb in bulbs.items():
+            # Check for necessary bulb details
+            if "efficacy" not in bulb or "power" not in bulb or "count" not in bulb:
+                sys.exit(f"Missing bulb details (efficacy, power, count) for bulb '{bulb_name}' in zone '{zone_name}'")
+
+            bulb_efficacy = bulb["efficacy"]  # in lumens per watt
+            bulb_power = bulb["power"]        # in watts
+            bulb_count = bulb["count"]        # number of bulbs
+
+            # Calculate total lumens and wattage for the bulb
+            bulb_lumens = bulb_efficacy * bulb_power * bulb_count
+            bulb_wattage = bulb_power * bulb_count
+            bulb_capacity = bulb_lumens
+
+            # Accumulate totals for the zone
+            zone_total_lumens += bulb_lumens
+            zone_total_wattage += bulb_wattage
+            zone_capacity += bulb_capacity
+
+        if zone_total_wattage == 0:
+            sys.exit("Total wattage is zero in zone " + zone_name)
+
+        # Calculate zone efficacy
+        zone_efficacy = zone_total_lumens / zone_total_wattage
+        zone_area = zone_data["area"]
+
+        # Accumulate weighted efficacy and capacities
+        total_weighted_efficacy += zone_efficacy * zone_area
+        total_capacity += zone_capacity
+        total_area += zone_area
+
+    if total_area == 0:
+        sys.exit("Total area is zero")
+
+    # Calculate overall lighting efficacy as area-weighted average
+    lighting_efficacy = total_weighted_efficacy / total_area
+
     if lighting_efficacy == 0:
-        sys.exit('invalid/missing lighting efficacy for all zones')
+        sys.exit('Invalid/missing lighting efficacy calculated from bulb details for all zones')
         
-    
     # TODO Consider defining large tables like this in a separate file rather than inline
     avg_monthly_halfhr_profiles = [
         [0.029235831, 0.02170637, 0.016683155, 0.013732757, 0.011874713, 0.010023118, 0.008837131, 0.007993816,
@@ -1013,13 +1058,13 @@ def create_lighting_gains(project_dict, TFA, N_occupants):
     #from analysis of EFUS 2017 data (updated to derive from harmonic mean)
     lumens = 1139 * (TFA * N_occupants) ** 0.39
 
-    topup = top_up_lighting(project_dict, lumens)
+    topup = top_up_lighting(project_dict, lumens, total_capacity) 
     
     topup = topup / 21.3 #assumed efficacy of top up lighting
     topupperday = topup / 365
 
     #dropped 1/3 - 2/3 split based on SAP2012 assumptions about portable lighting
-    kWhperyear = lumens/lighting_efficacy
+    kWhperyear = lumens / lighting_efficacy
     kWhperday = kWhperyear / 365
     factor = daylight_factor(project_dict,TFA) 
 
@@ -2294,7 +2339,7 @@ def shading_factor(project_dict,base_height, height, width, orientation, shading
     
     return dir_shade
 
-def top_up_lighting (project_dict, l_req):
+def top_up_lighting(project_dict, l_req, total_capacity):
     
     capacity_tot = 0
     
@@ -2312,7 +2357,7 @@ def top_up_lighting (project_dict, l_req):
     TFA = calc_TFA(project_dict)
     capacity_ref = 330 * TFA 
     
-    l_prov = l_req * (capacity_tot / capacity_ref)
+    l_prov = l_req * (total_capacity / capacity_ref)
     
     l_topup = 0
     if l_prov < (l_req / 3):
