@@ -1282,7 +1282,7 @@ class Project:
 
                 heat_source = HeatPump_HWOnly(
                     data['power_max'],
-                    data['test_data_EN14825'],
+                    data['test_data'],
                     data['vol_hw_daily_average'],
                     volume,
                     daily_losses,
