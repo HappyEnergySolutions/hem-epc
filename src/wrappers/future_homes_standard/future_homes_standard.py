@@ -677,6 +677,42 @@ def create_water_heating_pattern(project_dict):
     HW_min_temp = "_HW_min_temp"
     HW_max_temp = "_HW_max_temp"
 
+    HW_PV_diverter_max_temp_base_name = "_HW_pv_diverter_max_temp"
+    HW_PV_diverter_smart_hw_tank_ctrl_base_name = "_HW_pv_diverter_smart_hw_tank_ctrl"
+
+    for energysupply, energysupplydata in project_dict['EnergySupply'].items():
+        if "diverter" in energysupplydata:
+            for hwsource in project_dict['HotWaterSource']:
+                hw_source_type = project_dict['HotWaterSource'][hwsource]["type"]
+                if hw_source_type == "StorageTank":
+                    control_name = f"{HW_PV_diverter_max_temp_base_name}_{hwsource}"
+                    project_dict["EnergySupply"][energysupply]["diverter"]["Controlmax"] = control_name
+                    project_dict["Control"][control_name] = {
+                        "type": "SetpointTimeControl",
+                        "start_day": 0,
+                        "time_series_step": 0.5,
+                        "schedule": {
+                            "main": [{"value": "day", "repeat": 365}],
+                            "day": [
+                                {"value": HW_setpoint_max, "repeat": 48}
+                            ]
+                        }
+                    }
+                elif hw_source_type == "SmartHotWaterTank":
+                    control_name = f"{HW_PV_diverter_smart_hw_tank_ctrl_base_name}_{hwsource}"
+                    project_dict["EnergySupply"][energysupply]["diverter"]["Controlmax"] = control_name
+                    project_dict["Control"][control_name] = {
+                        "type": "SetpointTimeControl",
+                        "start_day": 0,
+                        "time_series_step": 0.5,
+                        "schedule": {
+                            "main": [{"value": "day", "repeat": 365}],
+                            "day": [
+                                {"value": 1.0, "repeat": 48}
+                            ]
+                        }
+                    }
+
     project_dict['Control'][HW_min_temp] = {
         "type": "SetpointTimeControl",
         "start_day": 0,

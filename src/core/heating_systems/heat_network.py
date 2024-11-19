@@ -114,8 +114,8 @@ class HeatNetworkServiceWaterStorage(HeatNetworkService):
             self,
             heat_network,
             service_name,
-            controlmin=None,
-            controlmax=None
+            controlmin,
+            controlmax
             ):
         """ Construct a HeatNetworkWaterStorage object
 
@@ -279,7 +279,7 @@ class HeatNetwork:
             self.__simulation_time
             )
 
-    def create_service_hot_water_storage(self, service_name, controlmin=None, controlmax=None):
+    def create_service_hot_water_storage(self, service_name, controlmin, controlmax):
         """ Return a HeatNetworkSeriviceWaterStorage object and create an EnergySupplyConnection for it
 
         Arguments:
