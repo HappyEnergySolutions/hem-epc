@@ -526,7 +526,7 @@ def edit_add_default_space_heating_system(project_dict, design_capacity_overall)
             "source_type": "OutsideAir",
             "temp_lower_operating_limit": -10,
             "temp_return_feed_max": 60,
-            "test_data": [
+            "test_data_EN14825": [
                 {
                     "capacity": capacity_results_dict_35['A'],
                     "cop": 2.79,

@@ -196,7 +196,7 @@
 				"pump_fixed_flow_rate": 15,
 				"pump_power_at_flow_rate": 0.040
 			},
-			"test_data": [
+			"test_data_EN14825": [
 				{
 					"test_letter": "A",
 					"capacity": 8.4,

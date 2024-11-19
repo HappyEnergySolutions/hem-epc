@@ -196,7 +196,7 @@
 			"power_off": 0.015,
 			"power_max_backup": 3.0,
 			"MechanicalVentilation": "mechvent1",
-			"test_data": [
+			"test_data_EN14825": [
 				{
 					"air_flow_rate": 100.0,
 					"test_letter": "A",
