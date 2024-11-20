@@ -1949,18 +1949,8 @@ def minimum_air_change_rate(project_dict, TFA,total_volume, bedroom_number):
 
 def create_vent_opening_schedule(project_dict):
     """ Set min and max vent opening thresholds """
-    TFA = calc_TFA(project_dict)
-    bedroom_number = project_dict['NumberOfBedrooms']
-    total_volume = 0
-    for zones, zone_data in project_dict['Zone'].items():
-        total_volume += zone_data['volume']
 
-    vent_adjust_min_ach = minimum_air_change_rate(
-        project_dict,
-        TFA,
-        total_volume,
-        bedroom_number,
-        )
+    vent_adjust_min_ach = 1.9
     vent_adjust_max_ach = 2.0
 
     project_dict['Control']["_vent_adjust_min_ach"] = {
