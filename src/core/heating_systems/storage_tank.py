@@ -760,7 +760,7 @@ class StorageTank:
         if setpntmax is None and setpntmin is not None:
             raise ValueError("setpntmin must be None if setpntmax is None")
         if setpntmin is not None and setpntmax is not None and setpntmin > setpntmax:
-            raise ValueError(f"setpntmin: {setpntmin} must not be greater than than setpntmax: {setpntmax}")
+            raise ValueError(f"setpntmin: {setpntmin} must not be greater than setpntmax: {setpntmax}")
 
         return setpntmin, setpntmax
     
