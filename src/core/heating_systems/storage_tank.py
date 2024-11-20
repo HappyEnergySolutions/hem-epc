@@ -579,7 +579,7 @@ class StorageTank:
         if controlmax_diverter is not None:
             setpntmax = controlmax_diverter.setpnt()
         else:
-            _, setpntmax = heat_source.temp_setpnt()
+            _, setpntmax = self._retrieve_setpnt(heat_source)
 
         Q_s6, temp_s6_n = self.calc_temps_with_energy_input(temp_s3_n, Q_x_in_n)
 
@@ -751,7 +751,7 @@ class StorageTank:
             # TODO - how are these gains reflected in the calculations? allocation by zone?
             return(heat_source_output)
 
-    def _retrieve_setpnt(self, heat_source, controlmax_diverter = None):
+    def _retrieve_setpnt(self, heat_source):
         #No demand from heat source if the temperature of the tank at the 
         #thermostat position is below the set point
         #Trigger heating to start when temperature falls below the minimum
@@ -760,7 +760,7 @@ class StorageTank:
         if setpntmax is None and setpntmin is not None:
             raise ValueError("setpntmin must be None if setpntmax is None")
         if setpntmin is not None and setpntmax is not None and setpntmin > setpntmax:
-            raise ValueError(f"setpntmin: {setpntmin} needs to be less than setpntmax: {setpntmax}")
+            raise ValueError(f"setpntmin: {setpntmin} must not be greater than than setpntmax: {setpntmax}")
 
         return setpntmin, setpntmax
     
@@ -1190,8 +1190,8 @@ class SmartHotWaterTank(StorageTank):
         self.__temp_setpnt_max = temp_setpnt_max
         self.__energy_supply_connection_pump = energy_supply_conn_pump
 
-    def _retrieve_setpnt(self, heat_source, controlmax_diverter = None):
-        setpntmin, setpntmax = super()._retrieve_setpnt(heat_source, controlmax_diverter)
+    def _retrieve_setpnt(self, heat_source):
+        setpntmin, setpntmax = super()._retrieve_setpnt(heat_source)
 
         if setpntmin is not None:
             if not 0 <= setpntmin <= 1:
@@ -1305,7 +1305,7 @@ class SmartHotWaterTank(StorageTank):
         if controlmax_diverter is not None:
             soc_max = controlmax_diverter.setpnt()
         else:
-            _, soc_max = heat_source.temp_setpnt()
+            _, soc_max = self._retrieve_setpnt(heat_source)
         temp_layers = deepcopy(initial_temps)
         energy_available = deepcopy(Q_x_in_n)
         Q_in_H_W = [0] * len(self._Vol_n)

@@ -281,7 +281,10 @@ class BoilerServiceWaterRegular(BoilerService):
         service_on = self.is_on()
         if not service_on:
             energy_demand = 0.0
-        
+
+        if temp_return is None and energy_demand != 0.0:
+            raise ValueError("temp_return is None and energy_demand is not 0.0")
+
         return self._boiler._Boiler__demand_energy(
             self.__service_name,
             ServiceType.WATER_REGULAR,
