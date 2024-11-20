@@ -1350,11 +1350,15 @@ class TestHeatPump(unittest.TestCase):
         self.temp_limit_upper = 60.0
         self.coldfeed = ColdWaterSource([1.0, 1.2], self.simtime, 0, 1)
         self.temp_hot_water = 50
-    
+
+        controlmin = SetpointTimeControl([52, 52, None, 52], self.simtime, 0, 1)
+        controlmax = SetpointTimeControl([60, 60, 60, 60], self.simtime, 0, 1)
+
         heatpump_servicewater_obj = self.heat_pump.create_service_hot_water(self.service_name,
-                                                self.temp_hot_water,
                                                 self.temp_limit_upper,
                                                 self.coldfeed,
+                                                controlmin = controlmin,
+                                                controlmax = controlmax,
                                                 )
     
         self.assertTrue(isinstance(heatpump_servicewater_obj, HeatPumpServiceWater))
@@ -1377,17 +1381,16 @@ class TestHeatPump(unittest.TestCase):
         self.heat_pump_with_boiler.create_service_hot_water(self.service_name,
                                                 self.temp_limit_upper,
                                                 self.coldfeed,
-                                                None,
-                                                None
+                                                controlmin = controlmin,
+                                                controlmax = controlmax,
                                                 )
         self.heat_pump_with_boiler._HeatPump__boiler. \
             create_service_hot_water_regular.assert_called_once_with(
                                 self.service_name,
                                 self.coldfeed,
-                                None,
-                                None
-                                )       
-    
+                                controlmin,
+                                controlmax,
+                                )
     
     def test_create_service_space_heating(self):
         ''' Check the function returns HeatPumpServiceSpace object'''        
@@ -2914,11 +2917,14 @@ class TestHeatPump_HWOnly(unittest.TestCase):
         self.daily_losses_declared = 1.2
 
     def test_calc_efficiency(self):
+        controlmin = SetpointTimeControl([52, 52, None, 52], self.simtime, 0, 1)
+        controlmax = SetpointTimeControl([60, 60, 60, 60], self.simtime, 0, 1)
+
         heat_pump = HeatPump_HWOnly(self.power_max, self.heat_dict, self.vol_daily_average,
                                     self.tank_volume, self.daily_losses, self.heat_exchanger_surface_area,
                                     self.in_use_factor_mismatch, self.tank_volume_declared,
                                     self.heat_exchanger_surface_area_declared, self.daily_losses_declared,
-                                    self.energy_supply_conn_name, self.simtime)
+                                    self.energy_supply_conn_name, self.simtime, controlmin=controlmin, controlmax=controlmax)
 
         self.assertAlmostEqual(heat_pump.calc_efficiency(), 1.738556406)
 

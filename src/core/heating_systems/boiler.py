@@ -242,8 +242,8 @@ class BoilerServiceWaterRegular(BoilerService):
                  service_name,
                  cold_feed,
                  simulation_time,
-                 controlmin=None,
-                 controlmax=None,
+                 controlmin,
+                 controlmax,
                 ):
         """ Construct a BoilerServiceWaterRegular object
 
@@ -281,7 +281,10 @@ class BoilerServiceWaterRegular(BoilerService):
         service_on = self.is_on()
         if not service_on:
             energy_demand = 0.0
-        
+
+        if temp_return is None and energy_demand != 0.0:
+            raise ValueError("temp_return is None and energy_demand is not 0.0")
+
         return self._boiler._Boiler__demand_energy(
             self.__service_name,
             ServiceType.WATER_REGULAR,
@@ -482,8 +485,8 @@ class Boiler:
             self,
             service_name,
             cold_feed,
-            controlmin=None,
-            controlmax=None,
+            controlmin,
+            controlmax,
             ):
             """ Return a BoilerServiceWaterRegular object and create an EnergySupplyConnection for it
 
@@ -766,13 +769,16 @@ class Boiler:
                 combined_energy_output_required = service_data['energy_output_required']
                 time_available = service_data['time_available']
 
-            blr_eff_final = self.__calc_boiler_eff(
-                service_type,
-                temp_return_feed,
-                combined_energy_output_required,
-                time_available,
-                )
-            fuel_demand = energy_output_provided / blr_eff_final
+            if temp_return_feed is not None:
+                blr_eff_final = self.__calc_boiler_eff(
+                    service_type,
+                    temp_return_feed,
+                    combined_energy_output_required,
+                    time_available,
+                    )
+                fuel_demand = energy_output_provided / blr_eff_final
+            else:
+                fuel_demand = 0.0
             self.__energy_supply_connections[service_name].demand_energy(fuel_demand)
 
     def __calc_auxiliary_energy(self, timestep, time_remaining_current_timestep):

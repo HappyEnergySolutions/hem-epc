@@ -96,7 +96,7 @@
 			"start_day": 0,
 			"time_series_step": 1,
 			"schedule":{
-				"main": [{"value": 52.0, "repeat": 24}]
+				"main": [null, 52, null, 52, {"value": 52.0, "repeat": 20}] 
 			}
 		},
 		"setpoint_temp_max":{
@@ -104,7 +104,7 @@
 			"start_day": 0,
 			"time_series_step": 1,
 			"schedule":{
-				"main": [{"value": 55.0, "repeat": 24}]
+				"main": [null, 55, null, 55, {"value": 55.0, "repeat": 20}] 
 			}
 		},
 		"space heat timer": {

@@ -89,7 +89,8 @@
 			"fuel": "electricity",
 			"diverter": {
 				"StorageTank": "hw cylinder",
-				"HeatSource": "immersion"
+				"HeatSource": "immersion",
+				"Controlmax":"controlmax_diverter"
 			},
 			"is_export_capable": true
 		}
@@ -122,7 +123,7 @@
 			"start_day": 212,
 			"time_series_step": 1,
 			"schedule":{
-				"main": [{"value": 52.0, "repeat": 24}]
+				"main": [50, 50, 50, 50, {"value": null, "repeat": 20}]
 			}
 		},
 		"setpoint_temp_max":{
@@ -130,7 +131,7 @@
 			"start_day": 212,
 			"time_series_step": 1,
 			"schedule":{
-				"main": [{"value": 55.0, "repeat": 24}]
+				"main": [60, 60, 60, 60, {"value": null, "repeat": 20}]
 			}
 		},
 		"main__hw timer__converted_from_OnOffTimeControl": {
@@ -147,6 +148,14 @@
 			"time_series_step": 1,
 			"schedule": {
 				"main": [{"value": 25.0, "repeat": 24}]
+			}
+		},
+		"controlmax_diverter" : {
+			"type": "SetpointTimeControl",
+			"start_day": 212,
+			"time_series_step": 1,
+			"schedule":{
+				"main": [60, 60, 60, 60, {"value": 55, "repeat": 20}]
 			}
 		}
 	},

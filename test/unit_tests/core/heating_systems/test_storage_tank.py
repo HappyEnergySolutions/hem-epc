@@ -429,7 +429,7 @@ class Test_StorageTank(unittest.TestCase):
                          [5.0, 10.0, 1162.227533460803, 20.0], 
                          [5.0, 10.0, 591.1137667304015, 591.1137667304015], 
                          3.3040040740740793, 0.03525407407407408, 
-                            [0.0, 0.0, 0.01762703703703704, 0.01762703703703704]))
+                         [0.0, 0.0, 0.01762703703703704, 0.01762703703703704]))
         
     def test_calculate_temperatures(self):
         
@@ -452,8 +452,7 @@ class Test_StorageTank(unittest.TestCase):
                  [10.0, 37.944550669216056, 65.88910133843211, 93.83365200764818], 
                  33.86817074074074, 
                  0.04517246913580247, 
-                 [0.0, 0.009918395061728393, 0.01762703703703704, 0.01762703703703704])
-              )
+                 [0.0, 0.009918395061728393, 0.01762703703703704, 0.01762703703703704]))
     
     def test_extract_hot_water(self):
         
@@ -495,16 +494,17 @@ class Test_StorageTank(unittest.TestCase):
         
         heat_source = self.imheater
         energy_input = 5.0
+        setpnt_diverter = SetpointTimeControl([60, 60, 60, 60], self.simtime, 0, 1)
         
         self.storagetank._StorageTank__Q_ls_n_prev_heat_source = [0.0,0.1,0.2,0.3]
-        self.assertEqual(self.storagetank.additional_energy_input(heat_source, energy_input),
-                         0.01762703703703572)
+        self.assertEqual(self.storagetank.additional_energy_input(heat_source, energy_input, setpnt_diverter),
+                         0.8915535802469137)
         
         # Test with no energy input
         heat_source = self.imheater2
         energy_input = 0.0
         self.storagetank._StorageTank__Q_ls_n_prev_heat_source = [0.0,0.1,0.2,0.3]
-        self.assertEqual(self.storagetank.additional_energy_input(heat_source, energy_input),
+        self.assertEqual(self.storagetank.additional_energy_input(heat_source, energy_input, setpnt_diverter),
                          0.0)
         
     def test_internal_gains(self):
@@ -735,6 +735,7 @@ class TestPVDiverter(unittest.TestCase):
         energysupplyconn      = self.energysupply.connection("shower")
         controlmin            = SetpointTimeControl([52, 52, None, 52], self.simtime, 0, 1)
         controlmax            = SetpointTimeControl([60, 60, 60, 60], self.simtime, 0, 1)
+        setpnt_diverter_control = SetpointTimeControl([60, 60, 60, 60], self.simtime, 0, 1)
         self.immersionheater  = ImmersionHeater(50, energysupplyconn, self.simtime, controlmin, controlmax)
         self.heat_source_dict = {self.immersionheater : (0.1, 0.33)}
         self.windspeed = [3.7, 3.8, 3.9, 4.0, 4.1, 4.2, 4.3, 4.4]
@@ -785,7 +786,7 @@ class TestPVDiverter(unittest.TestCase):
             self.shading_segments
             )
         self.storagetank = StorageTank(150.0, 1.68, 55.0, self.coldfeed, self.simtime, self.heat_source_dict, DummyProject(20), self.extcond)
-        self.pvdiverter = PVDiverter(self.storagetank,self.immersionheater)
+        self.pvdiverter = PVDiverter(self.storagetank,self.immersionheater, setpnt_diverter_control)
         
     def test_divert_surplus(self):
         

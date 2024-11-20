@@ -102,6 +102,7 @@ class StorageTank:
         self._detailed_output = detailed_output
         self._NB_VOL         = nb_vol
         self._detailed_results = []
+        self.__temp_flow_prev = None
 
         #total volume in litres
         self._V_total = volume
@@ -572,9 +573,14 @@ class StorageTank:
             Q_x_in_n,
             heater_layer,
             Q_ls_n_prev_heat_source,
+            controlmax_diverter = None,
             ):
-        _, setpntmax = heat_source.temp_setpnt()
-        
+
+        if controlmax_diverter is not None:
+            setpntmax = controlmax_diverter.setpnt()
+        else:
+            _, setpntmax = self._retrieve_setpnt(heat_source)
+
         Q_s6, temp_s6_n = self.calc_temps_with_energy_input(temp_s3_n, Q_x_in_n)
 
         #6.4.3.9 STEP 7 Re-arrange the temperatures in the storage after energy input
@@ -634,7 +640,8 @@ class StorageTank:
                        Q_h_sto_s7,
                        heater_layer,
                        Q_ls_n_prev_heat_source,
-                       setpntmax):
+                       temp_setpntmax,
+                       ):
         """Thermal losses are calculated with respect to the impact of the temperature set point"""
         Q_x_in_adj = sum(Q_x_in_n)
 
@@ -655,9 +662,10 @@ class StorageTank:
         # necessary to convert the rate of heat loss to a total heat loss over
         # the time period
         for i, vol_i in list(enumerate(self._Vol_n)):
+            temp_before_losses = min(temp_s7_n[i], temp_setpntmax) if temp_setpntmax is not None else temp_s7_n[i]
             Q_ls_n[i] = (H_sto_ls * self._rho * self._Cp) \
                         * (self._Vol_n[i] / self._V_total) \
-                        * (min(temp_s7_n[i], setpntmax) - self._temp_amb) \
+                        * (temp_before_losses - self._temp_amb) \
                         * self._simulation_time.timestep()
             # Prevent double-counting of losses with multiple heat sources
             Q_ls_n[i] = max(0.0, Q_ls_n[i] - Q_ls_n_prev_heat_source[i])
@@ -671,14 +679,14 @@ class StorageTank:
         #the temperature for each volume are limited to the set point for any volume controlled
         for i, vol_i in list(enumerate(self._Vol_n)):
             # Need to check for heating input below, otherwise temperature will be wrongly
-            # capped at setpntmax in cases where tank temperature already exceeded setpntmax
-            # without any contribution from the heat source. This could happen if the setpntmax
+            # capped at temp_setpntmax in cases where tank temperature already exceeded temp_setpntmax
+            # without any contribution from the heat source. This could happen if the temp_setpntmax
             # setting is lower in the current timestep than the previous timestep, or if
-            # another heat source has a higher setpntmax (and therefore heated the tank to a
+            # another heat source has a higher temp_setpntmax (and therefore heated the tank to a
             # higher temperature) than the heat source currently being considered
-            if Q_x_in_adj > 0.0 and temp_s7_n[i] > setpntmax:
+            if Q_x_in_adj > 0.0 and temp_setpntmax is not None and temp_s7_n[i] > temp_setpntmax:
                 #Case 2 - Temperature exceeding the set point
-                temp_s8_n[i] = setpntmax
+                temp_s8_n[i] = temp_setpntmax
             else:
                 #Case 1 - Temperature below the set point
                 #TODO - spreadsheet accounts for total thermal losses not just layer
@@ -701,11 +709,11 @@ class StorageTank:
             #       heat source currently being considered is capable of heating,
             #       i.e. excluding those below the heater position.
             energy_surplus = 0.0
-            if temp_s7_n[heater_layer] > setpntmax:
+            if temp_setpntmax is not None and temp_s7_n[heater_layer] > temp_setpntmax:
                 for i in range(heater_layer, self._NB_VOL):
                     energy_surplus \
                         += Q_h_sto_s7[i] - Q_ls_n[i] \
-                         - (self._rho * self._Cp * self._Vol_n[i] * setpntmax)
+                         - (self._rho * self._Cp * self._Vol_n[i] * temp_setpntmax)
 
             #the thermal energy provided to the system (from heat sources) shall be limited
             #adjustment of the energy delivered to the storage according with the set temperature
@@ -748,6 +756,12 @@ class StorageTank:
         #thermostat position is below the set point
         #Trigger heating to start when temperature falls below the minimum
         setpntmin, setpntmax = heat_source.temp_setpnt()
+        # Ensure that if setpntmax is None then setpntmin must be None too
+        if setpntmax is None and setpntmin is not None:
+            raise ValueError("setpntmin must be None if setpntmax is None")
+        if setpntmin is not None and setpntmax is not None and setpntmin > setpntmax:
+            raise ValueError(f"setpntmin: {setpntmin} must not be greater than setpntmax: {setpntmax}")
+
         return setpntmin, setpntmax
     
     def _determine_heat_source_switch_on(self, temp_s3_n, heat_source, heater_layer, thermostat_layer):
@@ -757,11 +771,14 @@ class StorageTank:
     
     def _determine_heat_source_switch_off(self, temp_s8_n, heat_source, heater_layer, thermostat_layer):
         _, setpntmax = self._retrieve_setpnt(heat_source)
-        if temp_s8_n[thermostat_layer] >= setpntmax:
+        if setpntmax is None or temp_s8_n[thermostat_layer] >= setpntmax:
             self._heating_active[heat_source] = False
    
     def _temp_flow(self, heat_source):
         _, setpntmax = self._retrieve_setpnt(heat_source)
+        if setpntmax is None:
+            setpntmax = self.__temp_flow_prev
+        self.__temp_flow_prev = setpntmax
         return setpntmax
 
     def temp_surrounding_primary_pipework(self, pipework_data):
@@ -1001,7 +1018,7 @@ class StorageTank:
         # Return the remaining storage volumes, volume used, new temperature distribution, and the met/unmet targets
         return self.__temp_average_drawoff
 
-    def additional_energy_input(self, heat_source, energy_input):
+    def additional_energy_input(self, heat_source, energy_input, controlmax_diverter):
         if energy_input == 0.0:
             return 0.0
         for heat_source_ref, heat_source_data in self.__heat_source_data:
@@ -1019,6 +1036,7 @@ class StorageTank:
                 Q_x_in_n,
                 heater_layer,
                 self.__Q_ls_n_prev_heat_source,
+                controlmax_diverter,
                 )
         for i, Q_ls_n in enumerate(Q_ls_n_this_heat_source):
             self.__Q_ls_n_prev_heat_source[i] += Q_ls_n
@@ -1040,7 +1058,7 @@ class StorageTank:
         return self.__Q_sto_h_ls_rbl * units.W_per_kW / self._simulation_time.timestep() \
         + primary_gains_timestep
 
-    def __primary_pipework_losses(self, input_energy_adj, setpnt_max):
+    def __primary_pipework_losses(self, input_energy_adj, temp_flow):
         primary_pipework_losses_kWh = 0.0
         primary_gains_W = 0.0
         #TODO multiple heat source for primary pipework
@@ -1049,14 +1067,14 @@ class StorageTank:
         if input_energy_adj > 0.0 and self.__input_energy_adj_prev_timestep == 0.0:
             for pipework_data in self.__primary_pipework_lst:
                 primary_pipework_losses_kWh \
-                    += pipework_data.cool_down_loss(setpnt_max, self.temp_surrounding_primary_pipework(pipework_data))
+                    += pipework_data.cool_down_loss(temp_flow, self.temp_surrounding_primary_pipework(pipework_data))
 
         # During heating event
         if input_energy_adj > 0.0:
             for pipework_data in self.__primary_pipework_lst:
                 # Primary losses for the timestep calculated from temperature difference
                 primary_pipework_losses_W \
-                    = pipework_data.heat_loss(setpnt_max, self.temp_surrounding_primary_pipework(pipework_data))
+                    = pipework_data.heat_loss(temp_flow, self.temp_surrounding_primary_pipework(pipework_data))
                 # Check if pipework location is internal
                 location = pipework_data.get_location()
                 if location == Location.INTERNAL:
@@ -1070,7 +1088,7 @@ class StorageTank:
                 location = pipework_data.get_location()
                 if location == Location.INTERNAL:
                     primary_gains_W \
-                        += pipework_data.cool_down_loss(setpnt_max, self.temp_surrounding_primary_pipework(pipework_data)) \
+                        += pipework_data.cool_down_loss(temp_flow, self.temp_surrounding_primary_pipework(pipework_data)) \
                             * units.W_per_kW / self._simulation_time.timestep()
 
         #keeping primary_pipework_losses_kWh for reporting as part of investigation of issue #31225: FDEV A082
@@ -1223,7 +1241,7 @@ class SmartHotWaterTank(StorageTank):
         T_c = self._cold_feed.temperature()
 
         # Max set point temperature
-        T_sp = self.__temp_setpnt_max.setpnt() 
+        T_sp = self.__temp_setpnt_max.setpnt()
     
         # Calculate state of charge
         soc_numerator_total = 0.0
@@ -1253,7 +1271,7 @@ class SmartHotWaterTank(StorageTank):
             energy_available,
             heater_layer,
             Q_ls_n_prev_heat_source,
-            setpntmax
+            temp_setpntmax
         ):
         """Calculate energy required to hit target temperature"""
         # Calculate temps with energy_available
@@ -1269,7 +1287,7 @@ class SmartHotWaterTank(StorageTank):
             stored_heat,
             heater_layer,
             Q_ls_n_prev_heat_source,
-            setpntmax,
+            temp_setpntmax,
         )
 
         return energy_input, final_temps, Q_ls_n
@@ -1281,9 +1299,13 @@ class SmartHotWaterTank(StorageTank):
             Q_x_in_n,
             heater_layer,
             Q_ls_n_prev_heat_source,
+            controlmax_diverter = None,
         ):
         """Calculate energy required for state of charge"""
-        _, soc_max = self._retrieve_setpnt(heat_source)
+        if controlmax_diverter is not None:
+            soc_max = controlmax_diverter.setpnt()
+        else:
+            _, soc_max = self._retrieve_setpnt(heat_source)
         temp_layers = deepcopy(initial_temps)
         energy_available = deepcopy(Q_x_in_n)
         Q_in_H_W = [0] * len(self._Vol_n)
@@ -1350,11 +1372,12 @@ class SmartHotWaterTank(StorageTank):
             Q_x_in_n,
             heater_layer,
             Q_ls_n_prev_heat_source,
+            controlmax_diverter = None,
         ):
         temp_setpntmax = self.__temp_setpnt_max.setpnt()
 
         # Tank with energy required for state of charge
-        energy_req_for_soc, Q_in_H_W_n = self.calculate_energy_for_state_of_charge(heat_source, temp_s3_n, Q_x_in_n, heater_layer, Q_ls_n_prev_heat_source)
+        energy_req_for_soc, Q_in_H_W_n = self.calculate_energy_for_state_of_charge(heat_source, temp_s3_n, Q_x_in_n, heater_layer, Q_ls_n_prev_heat_source, controlmax_diverter)
 
         # Calculate temperatures after energy required to hit state of charge input
         Q_s6, temp_s6_n = self.calc_temps_with_energy_input(temp_s3_n, Q_in_H_W_n)
@@ -1718,12 +1741,14 @@ class ImmersionHeater:
 class PVDiverter:
     """ An object to represent a PV diverter """
 
-    def __init__(self, storage_tank, immersion_heater):
+    def __init__(self, storage_tank, immersion_heater, controlmax):
         """ Construct a PVDiverter object
         
         Arguments:
         storage_tank -- reference to the StorageTank or SmartHotWaterTank object fed by the diverter
         immersion_heater -- reference to the ImmersionHeater object fed by the diverter
+        controlmax -- reference to a control object which must select current
+                                the maximum timestep temperature for the diverter
 
         Other variables:
         capacity_already_in_use -- variable to track heater output that would
@@ -1731,6 +1756,7 @@ class PVDiverter:
         """
         self.__storage_tank = storage_tank
         self.__immersion_heater = immersion_heater
+        self.__controlmax = controlmax
         self.__capacity_already_in_use = 0.0
 
         self.__immersion_heater.connect_diverter(self)
@@ -1758,6 +1784,7 @@ class PVDiverter:
         energy_diverted = self.__storage_tank.additional_energy_input(
             self.__immersion_heater,
             energy_diverted_max,
+            self.__controlmax,
             )
 
         return energy_diverted

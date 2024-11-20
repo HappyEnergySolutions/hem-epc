@@ -1433,10 +1433,11 @@ class Project:
                             diverter = diverters[energy_supply_name]
                             if diverter['HeatSource'] == heat_source_name:
                                 energy_supply = self.__energy_supplies[heat_source_data['EnergySupply']]
-                                
+                                controlmax = self.__controls[diverter['Controlmax']]
                                 pv_diverter = PVDiverter(
                                     hw_source,
                                     heat_source_names_dict[heat_source_name],
+                                    controlmax,
                                     )
                                 energy_supply.connect_diverter(pv_diverter)
                                 self.__diverters.append(pv_diverter)

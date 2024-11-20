@@ -72,8 +72,8 @@ class HeatBatteryServiceWaterRegular(HeatBatteryService):
                  service_name,
                  cold_feed,
                  simulation_time,
-                 controlmin=None,
-                 controlmax=None
+                 controlmin,
+                 controlmax
                 ):
         """ Construct a HeatBatteryServiceWaterRegular object
 
@@ -270,8 +270,8 @@ class HeatBattery:
             heat_battery_data,
             service_name,
             cold_feed,
-            controlmin=None,
-            controlmax=None,
+            controlmin,
+            controlmax,
             ):
             """ Return a HeatBatteryServiceWaterRegular object and create an EnergySupplyConnection for it
 

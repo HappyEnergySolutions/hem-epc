@@ -1057,8 +1057,8 @@ class HeatPumpServiceWater(HeatPumpService):
             service_name,
             temp_limit_upper,
             cold_feed,
-            controlmin=None,
-            controlmax=None,
+            controlmin,
+            controlmax,
             boiler_service_water_regular=None,
             ):
         """ Construct a BoilerServiceWater object
@@ -1091,7 +1091,7 @@ class HeatPumpServiceWater(HeatPumpService):
             spent on higher-priority services
         """
         temp_return_K = Celcius2Kelvin(temp_return)
-        if not self.is_on():
+        if not self.is_on() or temp_return is None:
             return 0.0
 
         temp_hot_water = Celcius2Kelvin(self.__controlmax.setpnt())
@@ -1105,14 +1105,18 @@ class HeatPumpServiceWater(HeatPumpService):
 
     def demand_energy(self, energy_demand, temp_return):
         """ Demand energy (in kWh) from the heat pump """
-        temp_cold_water = Celcius2Kelvin(self.__cold_feed.temperature())
-        temp_return_K = Celcius2Kelvin(temp_return)
-        
         service_on = self.is_on()
-        if not service_on:
+        if not service_on or temp_return is None:
             energy_demand = 0.0
 
-        temp_hot_water = Celcius2Kelvin(self.__controlmax.setpnt())
+        temp_cold_water = Celcius2Kelvin(self.__cold_feed.temperature())
+        temp_return_K = Celcius2Kelvin(temp_return, True)
+        if temp_return_K is None and energy_demand != 0.0:
+            raise ValueError("temp_return_K is None and energy_demand is not 0.0")
+
+        temp_hot_water = Celcius2Kelvin(self.__controlmax.setpnt(), True)
+        if temp_hot_water is None and energy_demand != 0.0:
+            raise ValueError("temp_hot_water is None and energy_demand is not 0.0")
 
         return self._HeatPumpService__hp._HeatPump__demand_energy(
             self._HeatPumpService__service_name,
@@ -1674,8 +1678,8 @@ class HeatPump:
             service_name,
             temp_limit_upper,
             cold_feed,
-            controlmin=None,
-            controlmax=None
+            controlmin,
+            controlmax,
             ):
         """ Return a HeatPumpServiceWater object and create an EnergySupplyConnection for it
 
@@ -2079,7 +2083,7 @@ class HeatPump:
             temp_limit_upper
             ):
         """ Calculate energy output limited by upper temperature """
-        if temp_output > temp_limit_upper:
+        if temp_output is not None and temp_output > temp_limit_upper:
         # If required output temp is above upper limit
             if temp_output == temp_used_for_scaling:
             # If flow and return temps are equal
@@ -2280,8 +2284,9 @@ class HeatPump:
         # Adding buffer tank losses to the energy required to be delivered by the HP
         energy_output_required += heat_loss_buffer_kWh
 
-        temp_output += flow_temp_increase_due_to_buffer
-        
+        if temp_output is not None:
+            temp_output += flow_temp_increase_due_to_buffer
+
         if temp_used_for_scaling is None:
             temp_used_for_scaling = temp_return_feed
 
@@ -2296,19 +2301,27 @@ class HeatPump:
 
         temp_source = self.__get_temp_source() # Kelvin
         # From here onwards, output temp to be used is subject to the upper limit
-        temp_output = min(temp_output, temp_limit_upper) # Kelvin
+        if temp_output is not None:
+            temp_output = min(temp_output, temp_limit_upper) # Kelvin
 
         # Get thermal capacity, CoP and degradation coeff at operating conditions
-        thermal_capacity_op_cond = self.__thermal_capacity_op_cond(temp_output, temp_source)
-        cop_op_cond, deg_coeff_op_cond = self.__cop_deg_coeff_op_cond(
-            service_type,
-            temp_output,
-            temp_source,
-            temp_spread_correction,
-            )
+        if temp_output is not None:
+            thermal_capacity_op_cond = self.__thermal_capacity_op_cond(temp_output, temp_source)
+            cop_op_cond, deg_coeff_op_cond = self.__cop_deg_coeff_op_cond(
+                service_type,
+                temp_output,
+                temp_source,
+                temp_spread_correction,
+                )
+        else:
+            thermal_capacity_op_cond = None
+            cop_op_cond = deg_coeff_op_cond = None
 
         # Calculate running time of HP
-        time_required = energy_output_limited / thermal_capacity_op_cond
+        if thermal_capacity_op_cond is None:
+            time_required = 0.0
+        else:
+            time_required = energy_output_limited / thermal_capacity_op_cond
         time_available = self.__time_available(time_start, timestep, additional_time_unavailable)
         time_running_current_service = min(time_required, time_available)
 
@@ -2323,17 +2336,20 @@ class HeatPump:
                 timestep
                 )
 
-        use_backup_heater_only = self.__use_backup_heater_only(
-            cop_op_cond,
-            energy_output_required,
-            thermal_capacity_op_cond,
-            temp_output,
-            time_available,
-            time_start,
-            temp_return_feed,
-            hybrid_boiler_service,
-            boiler_eff,
-            )
+        if temp_output is not None:
+            use_backup_heater_only = self.__use_backup_heater_only(
+                cop_op_cond,
+                energy_output_required,
+                thermal_capacity_op_cond,
+                temp_output,
+                time_available,
+                time_start,
+                temp_return_feed,
+                hybrid_boiler_service,
+                boiler_eff,
+                )
+        else:
+            use_backup_heater_only = False
 
         # Calculate energy delivered by HP
         if not self.__compressor_is_running(service_on, use_backup_heater_only):
@@ -2471,6 +2487,9 @@ class HeatPump:
             time_constant_for_service,
             service_type,
             ):
+        if thermal_capacity_op_cond is None:
+            return 0.0, 1.0, 0.0
+
         compressor_power_full_load = thermal_capacity_op_cond / cop_op_cond
 
         # CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.5.10, step 1:
@@ -3025,8 +3044,8 @@ class HeatPump_HWOnly:
             daily_losses_declared,
             energy_supply_conn,
             simulation_time,
-            controlmin=None,
-            controlmax=None,
+            controlmin,
+            controlmax,
             ):
         """ Construct a HeatPump_HWOnly object
 

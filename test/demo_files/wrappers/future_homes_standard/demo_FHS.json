@@ -91,7 +91,10 @@
 				"battery_location": "inside",
 				"grid_charging_possible": true
 			},
-			"is_export_capable": true
+			"is_export_capable": true,
+			"diverter": {
+				"HeatSource": "immersion"
+			}
 		},
 		"mains gas": {
 			"fuel": "mains_gas",

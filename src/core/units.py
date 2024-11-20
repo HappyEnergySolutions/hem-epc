@@ -26,11 +26,13 @@ def average_monthly_to_annual(list_monthly_averages):
         ]) \
         / sum(days_in_month)
 
-def Celcius2Kelvin(temp_C):
+def Celcius2Kelvin(temp_C, allow_none = False):
+    if allow_none and temp_C is None: return None
     assert temp_C >= -273.15
     return temp_C + 273.15
 
-def Kelvin2Celcius(temp_K):
+def Kelvin2Celcius(temp_K, allow_none = False):
+    if allow_none and temp_K is None: return None
     assert temp_K >= 0
     return temp_K - 273.15
 
