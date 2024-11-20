@@ -3081,7 +3081,7 @@ class Project:
             if not isinstance(energy_supply_conn_names, list):
                 energy_supply_conn_names = [energy_supply_conn_names]
             for fuel_name, fuel_summary in results_end_user.items():
-                if fuel_name == '_unmet_demand':
+                if fuel_name in ('_unmet_demand', '_energy_from_environment'):
                     continue
                 for conn_name, energy_cons in fuel_summary.items():
                     if conn_name in energy_supply_conn_names:
