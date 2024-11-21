@@ -356,6 +356,13 @@
 			"design_flow_temp": 55,
 			"Zone": "zone 1"
 		},
+		"zone 1 backup": {
+			"type": "InstantElecHeater",
+			"temp_setback": 20.0,
+			"rated_power": 6.0,
+			"frac_convective": 0.4,
+			"EnergySupply": "mains elec"
+		},
 		"zone 2 radiators": {
 			"type": "WetDistribution",
 			"wet_emitter_type": "radiators",
@@ -392,11 +399,27 @@
 				"min_flow_temp": 30},
 			"design_flow_temp": 55,
 			"Zone": "zone 2"
+		},
+		"zone 2 backup": {
+			"type": "InstantElecHeater",
+			"temp_setback": 20.0,
+			"rated_power": 6.0,
+			"frac_convective": 0.4,
+			"EnergySupply": "mains elec"
 		}
 	},
 	"SpaceCoolSystem": {
 		"cooling system 1": {
 			"type": "AirConditioning",
+			"advanced_start": 1.0,
+			"cooling_capacity": 3.0,
+			"efficiency": 4.3,
+			"frac_convective": 0.95,
+			"EnergySupply": "mains elec"
+		},
+		"cooling system 1 backup": {
+			"type": "AirConditioning",
+			"temp_setback": 25.0,
 			"cooling_capacity": 3.0,
 			"efficiency": 4.3,
 			"frac_convective": 0.95,
@@ -404,6 +427,16 @@
 		},
 		"cooling system 2": {
 			"type": "AirConditioning",
+			"advanced_start": 1.0,
+			"temp_setback": 25.0,
+			"cooling_capacity": 3.0,
+			"efficiency": 4.3,
+			"frac_convective": 0.95,
+			"EnergySupply": "mains elec"
+		},
+		"cooling system 2 backup": {
+			"type": "AirConditioning",
+			"temp_setback": 25.0,
 			"cooling_capacity": 3.0,
 			"efficiency": 4.3,
 			"frac_convective": 0.95,
@@ -472,8 +505,8 @@
 	},
 	"Zone": {
 		"zone 1": {
-			"SpaceHeatSystem": "zone 1 radiators",
-			"SpaceCoolSystem": "cooling system 1",
+			"SpaceHeatSystem": ["zone 1 radiators", "zone 1 backup"],
+			"SpaceCoolSystem": ["cooling system 1", "cooling system 1 backup"],
 			"SpaceHeatControl":"livingroom",
 			"area": 80.0,
 			"volume": 250.0,
@@ -631,8 +664,8 @@
 			}
 		},
 		"zone 2": {
-			"SpaceHeatSystem": "zone 2 radiators",
-			"SpaceCoolSystem": "cooling system 2",
+			"SpaceHeatSystem": ["zone 2 radiators", "zone 2 backup"],
+			"SpaceCoolSystem": ["cooling system 2", "cooling system 2 backup"],
 			"SpaceHeatControl":"restofdwelling",
 			"area": 80.0,
 			"volume": 250.0,
