@@ -304,7 +304,6 @@ class BoilerServiceWaterRegular(BoilerService):
             return 0.0
 
         return self._boiler._Boiler__energy_output_max(
-            temp_flow,
             time_elapsed_hp=time_elapsed_hp,
             )
 
@@ -363,7 +362,7 @@ class BoilerServiceSpace(BoilerService):
         if not self.is_on():
             return 0.0
 
-        return self._boiler._Boiler__energy_output_max(temp_output, time_start, time_elapsed_hp)
+        return self._boiler._Boiler__energy_output_max(time_start, time_elapsed_hp)
 
 
 class Boiler:
@@ -856,7 +855,7 @@ class Boiler:
         self.__total_time_running_current_timestep = 0.0
         self.__service_results = []
         
-    def __energy_output_max(self, temp_output, time_start=0.0, time_elapsed_hp = None):
+    def __energy_output_max(self, time_start=0.0, time_elapsed_hp = None):
         time_available = self.__time_available(time_start, time_elapsed_hp)
         return self.__boiler_power * time_available
     
