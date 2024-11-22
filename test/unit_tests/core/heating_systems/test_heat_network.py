@@ -162,7 +162,11 @@ class TestHeatNetworkServiceWaterStorage(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.heat_network_service_water_storage.demand_energy(energy_demanded[t_idx],None),
+                    self.heat_network_service_water_storage.demand_energy(
+                        energy_demanded[t_idx],
+                        None,
+                        None,
+                        ),
                     [7.0, 2.0][t_idx],
                     msg="incorrect energy_output_provided"
                     )
@@ -170,15 +174,18 @@ class TestHeatNetworkServiceWaterStorage(unittest.TestCase):
     
     def test_energy_output_max(self):
         """ Test that Heat Network object returns correct energy output """
-        
+        temp_flow = [15.0, 20.0]
         temp_return = [10.0, 15.0]
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.heat_network_service_water_storage.energy_output_max(temp_return[t_idx]),
-                        [7.0, 7.0][t_idx],
-                        3
-                        )
+                    self.heat_network_service_water_storage.energy_output_max(
+                        temp_flow[t_idx],
+                        temp_return[t_idx],
+                        ),
+                    [7.0, 7.0][t_idx],
+                    3
+                    )
             self.heat_network.timestep_end()
 
 

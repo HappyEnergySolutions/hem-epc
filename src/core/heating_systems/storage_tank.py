@@ -550,12 +550,16 @@ class StorageTank:
         else:
 
             self._determine_heat_source_switch_on(temp_s3_n, heat_source, heater_layer, thermostat_layer)
-            temp_flow = self._temp_flow(heat_source)
             if self._heating_active[heat_source]:
-                energy_potential = heat_source.energy_output_max(temp_flow)
+                if isinstance(heat_source, ImmersionHeater):
+                    energy_potential = heat_source.energy_output_max()
+                else:
+                    # TODO Use different temperatures for flow and return in the call to
+                    #      heat_source.energy_output_max below
+                    temp_flow = self._temp_flow(heat_source)
+                    energy_potential = heat_source.energy_output_max(temp_flow, temp_flow)
 
-                # TODO Consolidate checks for systems with/without primary pipework
-                if type(heat_source) not in (ImmersionHeater,):
+                    # TODO Consolidate checks for systems with/without primary pipework
                     primary_pipework_losses_kWh, _ \
                         = self.__primary_pipework_losses(energy_potential, temp_flow)
                     energy_potential -= primary_pipework_losses_kWh
@@ -742,7 +746,11 @@ class StorageTank:
             primary_pipework_losses_kWh, primary_gains \
                 = self.__primary_pipework_losses(input_energy_adj, temp_flow)
             input_energy_adj += primary_pipework_losses_kWh
-            heat_source_output = heat_source.demand_energy(input_energy_adj, temp_flow) - primary_pipework_losses_kWh
+            # TODO Use different temperatures for flow and return in the call to
+            #      heat_source.demand_energy below
+            heat_source_output \
+                = heat_source.demand_energy(input_energy_adj, temp_flow, temp_flow) \
+                - primary_pipework_losses_kWh
             # Save input energy for next timestep
             self.__input_energy_adj_prev_timestep = input_energy_adj
             # Save primary gains for internal gains calculation
@@ -755,7 +763,7 @@ class StorageTank:
         #No demand from heat source if the temperature of the tank at the 
         #thermostat position is below the set point
         #Trigger heating to start when temperature falls below the minimum
-        setpntmin, setpntmax = heat_source.temp_setpnt()
+        setpntmin, setpntmax = heat_source.setpnt()
         # Ensure that if setpntmax is None then setpntmin must be None too
         if setpntmax is None and setpntmin is not None:
             raise ValueError("setpntmin must be None if setpntmax is None")
@@ -1693,7 +1701,8 @@ class ImmersionHeater:
         self.__controlmax         = controlmax
         self.__diverter = None
 
-    def temp_setpnt(self):
+    def setpnt(self):
+        """ Return setpoint (not necessarily temperature) """
         return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
     def connect_diverter(self, diverter):
@@ -1704,7 +1713,7 @@ class ImmersionHeater:
     def demand_energy(self, energy_demand):
         """ Demand energy (in kWh) from the heater """
         if energy_demand < 0.0:
-            raise ValueError("Negative energy demand on ImmersionHeater")
+            raise ValueError("Negative energy demand on ImmersionHeater: " + str(energy_demand))
 
         # Account for time control where present. If no control present, assume
         # system is always active (except for basic thermostatic control, which
@@ -1723,7 +1732,7 @@ class ImmersionHeater:
         self.__energy_supply_conn.demand_energy(energy_supplied)
         return energy_supplied
 
-    def energy_output_max(self, return_temp, ignore_standard_ctrl=False):
+    def energy_output_max(self, ignore_standard_ctrl=False):
         """ Calculate the maximum energy output (in kWh) from the heater """
 
         # Account for time control where present. If no control present, assume
@@ -1773,7 +1782,7 @@ class PVDiverter:
         """
         # Check how much spare capacity the immersion heater has
         imm_heater_max_capacity_spare \
-            = self.__immersion_heater.energy_output_max(0, ignore_standard_ctrl=True) \
+            = self.__immersion_heater.energy_output_max(ignore_standard_ctrl=True) \
             - self.__capacity_already_in_use
 
         # Calculate the maximum energy that could be diverted
@@ -1888,7 +1897,8 @@ class SolarThermalSystem:
         # (defined under eqn 51 on page 40 of BS EN ISO 15316-4-3:2017)
         self.__Cp = contents.specific_heat_capacity()
 
-    def temp_setpnt(self):
+    def setpnt(self):
+        """ Return setpoint (not necessarily temperature) """
         return self.__controlmax.setpnt(), self.__controlmax.setpnt()
 
     def energy_output_max(self, storage_tank, temp_storage_tank_s3_n):

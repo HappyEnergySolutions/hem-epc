@@ -394,7 +394,7 @@ class TestBoilerServiceWaterRegular(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.boiler_service_water.temp_setpnt(),
+                    self.boiler_service_water.setpnt(),
                     (52, 60)
                     )
                                        

@@ -1083,10 +1083,11 @@ class HeatPumpServiceWater(HeatPumpService):
         self.__cold_feed = cold_feed
         self.__hybrid_boiler_service = boiler_service_water_regular
 
-    def temp_setpnt(self):
+    def setpnt(self):
+        """ Return water heating setpoint (not necessarily temperature) """
         return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
-    def energy_output_max(self, temp_return):
+    def energy_output_max(self, temp_flow, temp_return):
         """ Calculate the maximum energy output of the HP, accounting for time
             spent on higher-priority services
         """
@@ -1094,35 +1095,35 @@ class HeatPumpServiceWater(HeatPumpService):
         if not self.is_on() or temp_return is None:
             return 0.0
 
-        temp_hot_water = Celcius2Kelvin(self.__controlmax.setpnt())
+        temp_flow_K = Celcius2Kelvin(temp_flow)
 
         return self._HeatPumpService__hp._HeatPump__energy_output_max(
-            temp_hot_water,
+            temp_flow_K,
             temp_return_K,
             self.__hybrid_boiler_service,
             self.__SERVICE_TYPE,
             )
 
-    def demand_energy(self, energy_demand, temp_return):
+    def demand_energy(self, energy_demand, temp_flow, temp_return):
         """ Demand energy (in kWh) from the heat pump """
         service_on = self.is_on()
         if not service_on or temp_return is None:
             energy_demand = 0.0
 
         temp_cold_water = Celcius2Kelvin(self.__cold_feed.temperature())
+        if temp_return is None and energy_demand != 0.0:
+            raise ValueError("temp_return is None and energy_demand is not 0.0")
         temp_return_K = Celcius2Kelvin(temp_return, True)
-        if temp_return_K is None and energy_demand != 0.0:
-            raise ValueError("temp_return_K is None and energy_demand is not 0.0")
 
-        temp_hot_water = Celcius2Kelvin(self.__controlmax.setpnt(), True)
-        if temp_hot_water is None and energy_demand != 0.0:
-            raise ValueError("temp_hot_water is None and energy_demand is not 0.0")
+        if temp_flow is None and energy_demand != 0.0:
+            raise ValueError("temp_flow is None and energy_demand is not 0.0")
+        temp_flow_K = Celcius2Kelvin(temp_flow, True)
 
         return self._HeatPumpService__hp._HeatPump__demand_energy(
             self._HeatPumpService__service_name,
             self.__SERVICE_TYPE,
             energy_demand,
-            temp_hot_water,
+            temp_flow_K,
             temp_return_K,
             self.__temp_limit_upper,
             self.__TIME_CONSTANT_WATER,
@@ -1880,6 +1881,7 @@ class HeatPump:
         if hybrid_boiler_service is not None:
             if isinstance(hybrid_boiler_service, BoilerServiceWaterRegular):
                 energy_output_max = hybrid_boiler_service.energy_output_max(
+                    Kelvin2Celcius(temp_output),
                     Kelvin2Celcius(temp_return_feed),
                     time_elapsed_hp=time_elapsed_hp,
                     )
@@ -2595,6 +2597,7 @@ class HeatPump:
                 service_results['energy_output_delivered_boiler'], time_running_boiler = \
                     hybrid_boiler_service.demand_energy(
                         service_results['energy_output_required_boiler'],
+                        Kelvin2Celcius(temp_output),
                         Kelvin2Celcius(temp_return_feed),
                         hybrid_service_bool,
                         time_elapsed_hp,
@@ -3167,10 +3170,11 @@ class HeatPump_HWOnly:
 
         return self.__initial_efficiency * in_use_factor_mismatch
 
-    def temp_setpnt(self):
+    def setpnt(self):
+        """ Return water heating setpoint (not necessarily temperature) """
         return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
-    def demand_energy(self, energy_demand, temp_return):
+    def demand_energy(self, energy_demand, temp_flow, temp_return):
         """ Demand energy (in kWh) from the heat pump """
         # Account for time control where present. If no control present, assume
         # system is always active (except for basic thermostatic control, which
@@ -3185,7 +3189,7 @@ class HeatPump_HWOnly:
         self.__energy_supply_conn.demand_energy(energy_required)
         return energy_supplied
 
-    def energy_output_max(self, temp_return):
+    def energy_output_max(self, temp_flow, temp_return):
         """ Calculate the maximum energy output (in kWh) from the heater """
 
         # Account for time control where present. If no control present, assume
