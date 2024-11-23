@@ -313,18 +313,18 @@
 			"number_of_units": 1,
 			"simultaneous_charging_and_discharging": false,
 			"ControlCharge": "hb_charge_control",
-			"heat_storage_zone_material_kJ_per_K_above_T_transition": 47.6875,
-			"heat_storage_zone_material_kJ_per_K_below_T_transition": 38.15,
-			"heat_storage_zone_material_kJ_per_K_during_transition": 1539.625,
+			"heat_storage_zone_material_kJ_per_K_above_Phase_transition": 47.6875,
+			"heat_storage_zone_material_kJ_per_K_below_Phase_transition": 38.15,
+			"heat_storage_zone_material_kJ_per_K_during_Phase_transition": 1539.625,
 			"phase_transition_temperature_upper": 59,
 			"phase_transition_temperature_lower": 57,
 			"max_temperature": 80,
 			"velocity_in_HEX_tube_at_1_l_per_min_m_per_s": 0.035,
-			"diameter_m": 0.0065,
+			"capillary_diameter_m": 0.0065,
 			"A": 19.744,
 			"B": -105.5,
-			"surface_area_m2": 8.83,
-			"flow_rate": 10 
+			"heat_exchanger_surface_area_m2": 8.83,
+			"flow_rate_l_per_min": 10 
 		}
 	},
 	"WWHRS": {
