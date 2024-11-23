@@ -222,8 +222,8 @@ class HeatBattery:
         self.__minimum_time_required_to_run = minimum_time_required_to_run # 120secs minimum time required for battery to deliver energy to services.
         # Number of zones in heat battery
         self.__n_zones = n_zones
-        self.__initial_inlet_temp = initial_inlet_temp
-        self.__estimated_outlet_temp = estimated_outlet_temp
+        self.__initial_inlet_temp = initial_inlet_temp #initial inlet temperature to calculate first Reynolds in HeatBattery module
+        self.__estimated_outlet_temp = estimated_outlet_temp #estimated outlet temperature to calculate first Reynolds in HeatBattery module
         
         self.__energy_supply = energy_supply
         self.__energy_supply_conn = energy_supply_conn
@@ -595,7 +595,13 @@ class HeatBattery:
                             print(f"\nWarning: Inlet temperature pushing over battery max temp! {energy_transf}")
                             self.__flag_1_warning[1] = False
 
-
+            """
+            ranges _1, _2, and _3 refer to:
+            _1: temperature of PCM above transition phase
+            _2: temperature of PCM within transition phase
+            _3: temperature of PCM below transition phase
+            
+            """
             delta_temp_1 = 0
             delta_temp_2 = 0
             delta_temp_3 = 0
@@ -787,10 +793,10 @@ class HeatBattery:
         pwr_in = self.__electric_charge()
 
         # Initial Reynold number
-        water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(10, 53)
+        water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(self.__initial_inlet_temp, self.__estimated_outlet_temp)
         reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__capillary_diameter_m)
         
-        flow_rate_kg_per_s = (self.__flow_rate_l_per_min / 60) * WATER.density()
+        flow_rate_kg_per_s = (self.__flow_rate_l_per_min / units.seconds_per_minute) * WATER.density()
         
         zone_temp_C_dist = self.__zone_temp_C_dist_initial.copy()
         energy_delivered_HB = 0
@@ -873,7 +879,7 @@ class HeatBattery:
         energy_demand: float = energy_output_required / self.__n_units
         
         # Initial Reynold number
-        water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(10, 53)
+        water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(self.__initial_inlet_temp, self.__estimated_outlet_temp)
         reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__capillary_diameter_m)
         
         flow_rate_kg_per_s = (self.__flow_rate_l_per_min / units.seconds_per_minute) * WATER.density()
@@ -904,8 +910,7 @@ class HeatBattery:
                     'current_hb_power': 0,
                     })
             return energy_delivered_HB
-        # iterating through time steps.
-        #for j in range(n_time_steps):
+
         time_step_s = 1
         time_running_current_service = 0
         

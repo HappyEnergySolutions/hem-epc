@@ -1163,11 +1163,11 @@ class Project:
                     energy_supply_conn,
                     self.__simtime,
                     self.__external_conditions,
-                    8, # n_zones=data['n_zones'],
-                    20, #hb_time_step=data['hb_time_step'],
-                    120, #minimum_time_required_to_run = data['minimum_time_required_to_run'],
-                    10, #initial inlet temperature to calculate first Reynolds in HeatBattery module
-                    53, #estimated outlet temperature to calculate first Reynolds in HeatBattery module
+                    8,
+                    20,
+                    120,
+                    10,
+                    53,
                     output_detailed_results=self.__detailed_output_heating_cooling,
                     )
                 self.__timestep_end_calcs.append(heat_source)
