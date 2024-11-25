@@ -264,14 +264,15 @@ class BoilerServiceWaterRegular(BoilerService):
         self.__simulation_time = simulation_time
         self.__controlmin = controlmin
         self.__controlmax = controlmax
-        self.__temp_hot_water = self.__controlmax.setpnt()
 
-    def temp_setpnt(self):
+    def setpnt(self):
+        """ Return setpoint (not necessarily temperature) """
         return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
     def demand_energy(
             self,
             energy_demand,
+            temp_flow,
             temp_return,
             hybrid_service_bool=False,
             time_elapsed_hp = None,
@@ -296,14 +297,13 @@ class BoilerServiceWaterRegular(BoilerService):
             )
 
 
-    def energy_output_max(self, temp_return, time_elapsed_hp = None):
+    def energy_output_max(self, temp_flow, temp_return, time_elapsed_hp = None):
         """ Calculate the maximum energy output of the boiler"""
         service_on = self.is_on()
         if not service_on:
             return 0.0
 
         return self._boiler._Boiler__energy_output_max(
-            self.__temp_hot_water,
             time_elapsed_hp=time_elapsed_hp,
             )
 
@@ -362,7 +362,7 @@ class BoilerServiceSpace(BoilerService):
         if not self.is_on():
             return 0.0
 
-        return self._boiler._Boiler__energy_output_max(temp_output, time_start, time_elapsed_hp)
+        return self._boiler._Boiler__energy_output_max(time_start, time_elapsed_hp)
 
 
 class Boiler:
@@ -855,7 +855,7 @@ class Boiler:
         self.__total_time_running_current_timestep = 0.0
         self.__service_results = []
         
-    def __energy_output_max(self, temp_output, time_start=0.0, time_elapsed_hp = None):
+    def __energy_output_max(self, time_start=0.0, time_elapsed_hp = None):
         time_available = self.__time_available(time_start, time_elapsed_hp)
         return self.__boiler_power * time_available
     

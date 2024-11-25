@@ -394,7 +394,7 @@ class TestBoilerServiceWaterRegular(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.boiler_service_water.temp_setpnt(),
+                    self.boiler_service_water.setpnt(),
                     (52, 60)
                     )
                                        
@@ -934,11 +934,15 @@ class TestBoiler(unittest.TestCase):
     
     def test_energy_output_max(self):
         
-        self.assertAlmostEqual(self.boiler._Boiler__energy_output_max( temp_output = 30, time_elapsed_hp = 0),
-                               24.0)
-        
-        self.assertAlmostEqual(self.boiler._Boiler__energy_output_max( temp_output = 30, time_elapsed_hp = 0.5),
-                               12.0)
+        self.assertAlmostEqual(
+            self.boiler._Boiler__energy_output_max(time_elapsed_hp = 0),
+            24.0,
+            )
+
+        self.assertAlmostEqual(
+            self.boiler._Boiler__energy_output_max(time_elapsed_hp = 0.5),
+            12.0,
+            )
         
     def test_effvsreturntemp(self):
         '''Check boiler efficiency returned at different return temperatures '''

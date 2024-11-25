@@ -97,10 +97,11 @@ class HeatBatteryServiceWaterRegular(HeatBatteryService):
         self.__controlmax = controlmax
 
 
-    def temp_setpnt(self):
+    def setpnt(self):
+        """ Return setpoint (not necessarily temperature) """
         return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
-    def demand_energy(self, energy_demand, temp_return):
+    def demand_energy(self, energy_demand, temp_flow, temp_return):
         """ Demand energy (in kWh) from the heat_battery """
         service_on = self.is_on()
         if not service_on:
@@ -113,13 +114,13 @@ class HeatBatteryServiceWaterRegular(HeatBatteryService):
             temp_return
             )
 
-    def energy_output_max(self, temp_return):
+    def energy_output_max(self, temp_flow, temp_return):
         """ Calculate the maximum energy output of the heat_battery"""
         service_on = self.is_on()
         if not service_on:
             return 0.0
 
-        return self._heat_battery._HeatBattery__energy_output_max(self.__controlmax.setpnt())
+        return self._heat_battery._HeatBattery__energy_output_max(temp_flow)
 
 class HeatBatteryServiceSpace(HeatBatteryService):
     """ An object to represent a space heating service provided by a heat_battery to e.g. radiators.

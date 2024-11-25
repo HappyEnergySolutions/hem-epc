@@ -133,10 +133,11 @@ class HeatNetworkServiceWaterStorage(HeatNetworkService):
 
         self.__service_name = service_name
 
-    def temp_setpnt(self):
+    def setpnt(self):
+        """ Return setpoint (not necessarily temperature) """
         return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
-    def demand_energy(self, energy_demand, temp_return):
+    def demand_energy(self, energy_demand, temp_flow, temp_return):
         """ Demand energy (in kWh) from the heat network """
         if not self.is_on():
             return 0.0
@@ -147,12 +148,12 @@ class HeatNetworkServiceWaterStorage(HeatNetworkService):
             energy_demand,
             )
 
-    def energy_output_max(self, temp_return):
+    def energy_output_max(self, temp_flow, temp_return):
         """ Calculate the maximum energy output of the heat network"""
         if not self.is_on():
             return 0.0
 
-        return self._heat_network._HeatNetwork__energy_output_max(self.__controlmax.setpnt())
+        return self._heat_network._HeatNetwork__energy_output_max()
 
 
 class HeatNetworkServiceSpace(HeatNetworkService):
@@ -191,7 +192,7 @@ class HeatNetworkServiceSpace(HeatNetworkService):
         if not self.is_on():
             return 0.0
 
-        return self._heat_network._HeatNetwork__energy_output_max(temp_output, time_start)
+        return self._heat_network._HeatNetwork__energy_output_max(time_start)
 
     def temp_setpnt(self):
         return self.__control.setpnt()
@@ -304,7 +305,7 @@ class HeatNetwork:
 
         return HeatNetworkServiceSpace(self, service_name, control)
 
-    def __energy_output_max(self, temp_output, time_start=0.0):
+    def __energy_output_max(self, time_start=0.0):
         """ Calculate the maximum energy output of the heat network, accounting
             for time spent on higher-priority services.
 
@@ -332,7 +333,7 @@ class HeatNetwork:
             update_heat_source_state=True
             ):
         """ Calculate energy required by heat network to satisfy demand for the service indicated."""
-        energy_output_max = self.__energy_output_max(None)
+        energy_output_max = self.__energy_output_max()
         if energy_output_max == 0.0:
             return 0.0
         energy_output_provided = max(0.0, min(energy_output_required, energy_output_max))

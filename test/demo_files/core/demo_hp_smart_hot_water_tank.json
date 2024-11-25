@@ -67,7 +67,7 @@
 			"start_day": 0,
 			"time_series_step": 1,
 			"schedule": {
-				"main": [0.1, 0.1, 0.1, {"value": 0.1, "repeat": 24}]
+				"main": [0.1, 0.1, 0.1, {"value": 0.85, "repeat": 24}]
 			}
 		},
 		"max_soc":{

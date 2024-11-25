@@ -710,18 +710,18 @@ class Test_ImmersionHeater(unittest.TestCase):
                 
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.assertEqual(self.immersionheater.energy_output_max(return_temp = 55.0, 
-                                                                        ignore_standard_ctrl=True),
-                                [50.0, 50.0, 50.0, 50.0][t_idx])
-                
+                self.assertEqual(self.immersionheater.energy_output_max(ignore_standard_ctrl=True),
+                [50.0, 50.0, 50.0, 50.0][t_idx],
+                )
+
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.assertEqual(self.immersionheater.energy_output_max(return_temp = 40.0, 
-                                                                        ignore_standard_ctrl=False),
-                                [50.0, 50.0, 0.0, 50.0][t_idx])
-                
-    
+                self.assertEqual(self.immersionheater.energy_output_max(ignore_standard_ctrl=False),
+                [50.0, 50.0, 0.0, 50.0][t_idx],
+                )
+
+
 class TestPVDiverter(unittest.TestCase):
     '''Unit tests for TestPVDiverter class'''    
 
