@@ -1047,6 +1047,7 @@ class HeatBattery:
 
             self.__total_time_running_current_timestep += time_running_current_service / units.seconds_per_hour
             #
+            # TODO: Clarify whether Heat Batteries can have direct electric backup if depleted
             self.__service_results.append({
                 'service_name': service_name,
                 'service_type': service_type,
