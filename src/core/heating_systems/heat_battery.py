@@ -70,8 +70,8 @@ class HeatBatteryServiceWaterRegular(HeatBatteryService):
                  service_name,
                  cold_feed,
                  simulation_time,
-                 controlmin=None,
-                 controlmax=None
+                 controlmin,
+                 controlmax
                 ):
         """ Construct a HeatBatteryServiceWaterRegular object
 
@@ -95,7 +95,8 @@ class HeatBatteryServiceWaterRegular(HeatBatteryService):
         self.__controlmax = controlmax
         #self.__temp_hot_water = self.get_temp_hot_water()
 
-    def temp_setpnt(self):
+    def setpnt(self):
+        """ Return setpoint (not necessarily temperature) """
         return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
     def get_cold_water_source(self):
@@ -163,13 +164,13 @@ class HeatBatteryServiceWaterRegular(HeatBatteryService):
             update_heat_source_state = update_heat_source_state
             )
 
-    def energy_output_max(self, temp_return):
+    def energy_output_max(self, temp_flow, temp_return):
         """ Calculate the maximum energy output of the heat_battery"""
         service_on = self.is_on()
         if not service_on:
             return 0.0
 
-        return self._heat_battery._HeatBattery__energy_output_max(self.__controlmax.setpnt())
+        return self._heat_battery._HeatBattery__energy_output_max(temp_flow)
 
 class HeatBatteryServiceSpace(HeatBatteryService):
     """ An object to represent a space heating service provided by a heat_battery to e.g. radiators.
@@ -362,8 +363,8 @@ class HeatBattery:
             heat_battery_data,
             service_name,
             cold_feed,
-            controlmin=None,
-            controlmax=None,
+            controlmin,
+            controlmax,
             ):
             """ Return a HeatBatteryServiceWaterRegular object and create an EnergySupplyConnection for it
 

@@ -22,7 +22,7 @@ import numpy as np
 from wrappers.future_homes_standard.FHS_HW_events import HW_event_adjust_allocate, HW_events_generator
 from copy import deepcopy
 from wrappers.future_homes_standard.FHS_appliance import FHS_appliance
-from core.units import W_per_kW, days_per_year
+from core.units import W_per_kW, days_per_year, hours_per_day
 from copy import deepcopy
 
 this_directory = os.path.dirname(os.path.relpath(__file__))
@@ -112,6 +112,9 @@ def apply_fhs_preprocessing(project_dict, is_FEE=False, sim_settings = [False, F
     for hwsource in project_dict["HotWaterSource"]:
         if project_dict["HotWaterSource"][hwsource]["type"] == "StorageTank":
             project_dict["HotWaterSource"][hwsource]["init_temp"] = HW_setpoint_max
+        elif project_dict["HotWaterSource"][hwsource]["type"] == "SmartHotWaterTank":
+            project_dict["HotWaterSource"][hwsource]["init_temp"] = HW_setpoint_max
+            project_dict["HotWaterSource"][hwsource]["temp_usable"] = HW_temperature
         elif project_dict["HotWaterSource"][hwsource]["type"] == "PointOfUse":
             project_dict["HotWaterSource"][hwsource]["setpoint_temp"] = HW_temperature
         elif project_dict["HotWaterSource"][hwsource]["type"] == "CombiBoiler":
@@ -573,91 +576,103 @@ def create_heating_pattern(project_dict):
             if project_dict['Zone'][zone]["SpaceHeatControl"] == "livingroom":
                 project_dict['Zone'][zone]['temp_setpnt_init'] = livingroom_setpoint_fhs
 
-                project_dict['Control']['HeatingPattern_LivingRoom'] = {
-                    "type": "SetpointTimeControl",
-                    "start_day" : 0,
-                    "time_series_step":0.5,
-                    "schedule": {
-                        "main": [{"repeat": 53, "value": "week"}],
-                        "week": [{"repeat": 5, "value": "weekday"},
-                                 {"repeat": 2, "value": "weekend"}],
-                        "weekday": [livingroom_setpoint_fhs if x
-                                    else None
-                                    for x in heating_fhs_weekday],
-                        "weekend": [livingroom_setpoint_fhs if x
-                                    else None
-                                    for x in heating_fhs_weekend],
-                    }
-                }
                 if "SpaceHeatSystem" in project_dict["Zone"][zone].keys():
-                    spaceheatsystem = project_dict["Zone"][zone]["SpaceHeatSystem"]
-                    project_dict["SpaceHeatSystem"][spaceheatsystem]["Control"] = "HeatingPattern_LivingRoom"
-                    if 'temp_setback' in project_dict["SpaceHeatSystem"][spaceheatsystem].keys():
-                        project_dict['Control']['HeatingPattern_LivingRoom']['setpoint_min'] \
-                            = project_dict["SpaceHeatSystem"][spaceheatsystem]['temp_setback']
-                    if 'advanced_start' in project_dict["SpaceHeatSystem"][spaceheatsystem].keys():
-                        project_dict['Control']['HeatingPattern_LivingRoom']['advanced_start'] \
-                            = project_dict["SpaceHeatSystem"][spaceheatsystem]['advanced_start']
+                    spaceheatsystemlist = project_dict["Zone"][zone]["SpaceHeatSystem"]
+                    if not isinstance(spaceheatsystemlist, list):
+                        spaceheatsystemlist = [spaceheatsystemlist]
+                    for spaceheatsystem in spaceheatsystemlist:
+                        ctrlname = f"HeatingPattern_{spaceheatsystem}"
+                        project_dict["SpaceHeatSystem"][spaceheatsystem]["Control"] = ctrlname
+                        project_dict['Control'][ctrlname] = {
+                            "type": "SetpointTimeControl",
+                            "start_day" : 0,
+                            "time_series_step":0.5,
+                            "schedule": {
+                                "main": [{"repeat": 53, "value": "week"}],
+                                "week": [{"repeat": 5, "value": "weekday"},
+                                         {"repeat": 2, "value": "weekend"}],
+                                "weekday": [livingroom_setpoint_fhs if x
+                                            else None
+                                            for x in heating_fhs_weekday],
+                                "weekend": [livingroom_setpoint_fhs if x
+                                            else None
+                                            for x in heating_fhs_weekend],
+                            }
+                        }
+                        if 'temp_setback' in project_dict["SpaceHeatSystem"][spaceheatsystem].keys():
+                            project_dict['Control'][ctrlname]['setpoint_min'] \
+                                = project_dict["SpaceHeatSystem"][spaceheatsystem]['temp_setback']
+                        if 'advanced_start' in project_dict["SpaceHeatSystem"][spaceheatsystem].keys():
+                            project_dict['Control'][ctrlname]['advanced_start'] \
+                                = project_dict["SpaceHeatSystem"][spaceheatsystem]['advanced_start']
             
             elif project_dict['Zone'][zone]["SpaceHeatControl"] == "restofdwelling" \
             and controltype == 2:
                 project_dict['Zone'][zone]['temp_setpnt_init'] = restofdwelling_setpoint_fhs
 
-                project_dict['Control']['HeatingPattern_RestOfDwelling'] =  {
-                    "type": "SetpointTimeControl",
-                    "start_day" : 0,
-                    "time_series_step":0.5,
-                    "schedule":{
-                        "main": [{"repeat": 53, "value": "week"}],
-                        "week": [{"repeat": 5, "value": "weekday"},
-                                 {"repeat": 2, "value": "weekend"}],
-                        "weekday": [restofdwelling_setpoint_fhs if x
-                                    else None
-                                    for x in heating_fhs_weekday],
-                        "weekend": [restofdwelling_setpoint_fhs if x
-                                    else None
-                                    for x in heating_fhs_weekend],
-                    }
-                }
                 if "SpaceHeatSystem" in project_dict["Zone"][zone].keys():
-                    spaceheatsystem = project_dict["Zone"][zone]["SpaceHeatSystem"]
-                    project_dict["SpaceHeatSystem"][spaceheatsystem]["Control"] = "HeatingPattern_RestOfDwelling"
-                    if 'temp_setback' in project_dict["SpaceHeatSystem"][spaceheatsystem].keys():
-                        project_dict['Control']['HeatingPattern_RestOfDwelling']['setpoint_min'] \
-                            = project_dict["SpaceHeatSystem"][spaceheatsystem]['temp_setback']
-                    if 'advanced_start' in project_dict["SpaceHeatSystem"][spaceheatsystem].keys():
-                        project_dict['Control']['HeatingPattern_RestOfDwelling']['advanced_start'] \
-                            = project_dict["SpaceHeatSystem"][spaceheatsystem]['advanced_start']
+                    spaceheatsystemlist = project_dict["Zone"][zone]["SpaceHeatSystem"]
+                    if not isinstance(spaceheatsystemlist, list):
+                        spaceheatsystemlist = [spaceheatsystemlist]
+                    for spaceheatsystem in spaceheatsystemlist:
+                        ctrlname = f"HeatingPattern_{spaceheatsystem}"
+                        project_dict["SpaceHeatSystem"][spaceheatsystem]["Control"] = ctrlname
+                        project_dict['Control'][ctrlname] =  {
+                            "type": "SetpointTimeControl",
+                            "start_day" : 0,
+                            "time_series_step":0.5,
+                            "schedule":{
+                                "main": [{"repeat": 53, "value": "week"}],
+                                "week": [{"repeat": 5, "value": "weekday"},
+                                         {"repeat": 2, "value": "weekend"}],
+                                "weekday": [restofdwelling_setpoint_fhs if x
+                                            else None
+                                            for x in heating_fhs_weekday],
+                                "weekend": [restofdwelling_setpoint_fhs if x
+                                            else None
+                                            for x in heating_fhs_weekend],
+                            }
+                        }
+                        if 'temp_setback' in project_dict["SpaceHeatSystem"][spaceheatsystem].keys():
+                            project_dict['Control'][ctrlname]['setpoint_min'] \
+                                = project_dict["SpaceHeatSystem"][spaceheatsystem]['temp_setback']
+                        if 'advanced_start' in project_dict["SpaceHeatSystem"][spaceheatsystem].keys():
+                            project_dict['Control'][ctrlname]['advanced_start'] \
+                                = project_dict["SpaceHeatSystem"][spaceheatsystem]['advanced_start']
             
             elif project_dict['Zone'][zone]["SpaceHeatControl"] == "restofdwelling" \
             and controltype == 3:
                 project_dict['Zone'][zone]['temp_setpnt_init'] = restofdwelling_setpoint_fhs
 
-                project_dict['Control']['HeatingPattern_RestOfDwelling'] =  {
-                    "type": "SetpointTimeControl",
-                    "start_day" : 0,
-                    "time_series_step":0.5,
-                    "schedule":{
-                        "main": [{"repeat": 53, "value": "week"}],
-                        "week": [{"repeat": 5, "value": "weekday"},
-                                 {"repeat": 2, "value": "weekend"}],
-                        "weekday": [restofdwelling_setpoint_fhs if x
-                                    else None
-                                    for x in heating_nonlivingarea_fhs_weekday],
-                        "weekend": [restofdwelling_setpoint_fhs if x
-                                    else None
-                                    for x in heating_fhs_weekend],
-                    }
-                }
                 if "SpaceHeatSystem" in project_dict["Zone"][zone].keys():
-                    spaceheatsystem = project_dict["Zone"][zone]["SpaceHeatSystem"]
-                    project_dict["SpaceHeatSystem"][spaceheatsystem]["Control"] = "HeatingPattern_RestOfDwelling"
-                    if 'temp_setback' in project_dict["SpaceHeatSystem"][spaceheatsystem].keys():
-                        project_dict['Control']['HeatingPattern_RestOfDwelling']['setpoint_min'] \
-                            = project_dict["SpaceHeatSystem"][spaceheatsystem]['temp_setback']
-                    if 'advanced_start' in project_dict["SpaceHeatSystem"][spaceheatsystem].keys():
-                        project_dict['Control']['HeatingPattern_RestOfDwelling']['advanced_start'] \
-                            = project_dict["SpaceHeatSystem"][spaceheatsystem]['advanced_start']
+                    spaceheatsystemlist = project_dict["Zone"][zone]["SpaceHeatSystem"]
+                    if not isinstance(spaceheatsystemlist, list):
+                        spaceheatsystemlist = [spaceheatsystemlist]
+                    for spaceheatsystem in spaceheatsystemlist:
+                        ctrlname = f"HeatingPattern_{spaceheatsystem}"
+                        project_dict["SpaceHeatSystem"][spaceheatsystem]["Control"] = ctrlname
+                        project_dict['Control'][ctrlname] =  {
+                            "type": "SetpointTimeControl",
+                            "start_day" : 0,
+                            "time_series_step":0.5,
+                            "schedule":{
+                                "main": [{"repeat": 53, "value": "week"}],
+                                "week": [{"repeat": 5, "value": "weekday"},
+                                         {"repeat": 2, "value": "weekend"}],
+                                "weekday": [restofdwelling_setpoint_fhs if x
+                                            else None
+                                            for x in heating_nonlivingarea_fhs_weekday],
+                                "weekend": [restofdwelling_setpoint_fhs if x
+                                            else None
+                                            for x in heating_fhs_weekend],
+                            }
+                        }
+                        if 'temp_setback' in project_dict["SpaceHeatSystem"][spaceheatsystem].keys():
+                            project_dict['Control'][ctrlname]['setpoint_min'] \
+                                = project_dict["SpaceHeatSystem"][spaceheatsystem]['temp_setback']
+                        if 'advanced_start' in project_dict["SpaceHeatSystem"][spaceheatsystem].keys():
+                            project_dict['Control'][ctrlname]['advanced_start'] \
+                                = project_dict["SpaceHeatSystem"][spaceheatsystem]['advanced_start']
         #todo: else condition to deal with zone that doesnt have specified livingroom/rest of dwelling
 
 def create_water_heating_pattern(project_dict):
@@ -673,6 +688,42 @@ def create_water_heating_pattern(project_dict):
     '''
     HW_min_temp = "_HW_min_temp"
     HW_max_temp = "_HW_max_temp"
+
+    HW_PV_diverter_max_temp_base_name = "_HW_pv_diverter_max_temp"
+    HW_PV_diverter_smart_hw_tank_ctrl_base_name = "_HW_pv_diverter_smart_hw_tank_ctrl"
+
+    for energysupply, energysupplydata in project_dict['EnergySupply'].items():
+        if "diverter" in energysupplydata:
+            for hwsource in project_dict['HotWaterSource']:
+                hw_source_type = project_dict['HotWaterSource'][hwsource]["type"]
+                if hw_source_type == "StorageTank":
+                    control_name = f"{HW_PV_diverter_max_temp_base_name}_{hwsource}"
+                    project_dict["EnergySupply"][energysupply]["diverter"]["Controlmax"] = control_name
+                    project_dict["Control"][control_name] = {
+                        "type": "SetpointTimeControl",
+                        "start_day": 0,
+                        "time_series_step": 0.5,
+                        "schedule": {
+                            "main": [{"value": "day", "repeat": 365}],
+                            "day": [
+                                {"value": HW_setpoint_max, "repeat": 48}
+                            ]
+                        }
+                    }
+                elif hw_source_type == "SmartHotWaterTank":
+                    control_name = f"{HW_PV_diverter_smart_hw_tank_ctrl_base_name}_{hwsource}"
+                    project_dict["EnergySupply"][energysupply]["diverter"]["Controlmax"] = control_name
+                    project_dict["Control"][control_name] = {
+                        "type": "SetpointTimeControl",
+                        "start_day": 0,
+                        "time_series_step": 0.5,
+                        "schedule": {
+                            "main": [{"value": "day", "repeat": 365}],
+                            "day": [
+                                {"value": 1.0, "repeat": 48}
+                            ]
+                        }
+                    }
 
     project_dict['Control'][HW_min_temp] = {
         "type": "SetpointTimeControl",
@@ -698,6 +749,47 @@ def create_water_heating_pattern(project_dict):
         }
     }
 
+    HW_smart_hot_water_tank_max_soc_name = "_HW_smart_hot_water_tank_max_soc"
+    project_dict['Control'][HW_smart_hot_water_tank_max_soc_name] = {
+        "type": "SetpointTimeControl",
+        "start_day": 0,
+        "time_series_step": 1,
+        "schedule": {
+            "day": [
+                {"value": 1.0, "repeat": 2},
+                {"value": 0.6, "repeat": 1},
+                {"value": 0.5, "repeat": 4},
+                {"value": 0.6, "repeat": 17}
+            ],
+            "main":[{"value": "day", "repeat": 365}]
+            }
+    }
+
+    HW_smart_hot_water_tank_min_soc_name = "_HW_smart_hot_water_tank_min_soc"
+    project_dict['Control'][HW_smart_hot_water_tank_min_soc_name] = {
+        "type": "SetpointTimeControl",
+        "start_day": 0,
+        "time_series_step": 1,
+        "schedule": {
+            "day": [
+                {"value": 1.0, "repeat": 2},
+                {"value": 0.1, "repeat": 1},
+                {"value": 0.5, "repeat": 4},
+                {"value": 0.1, "repeat": 17}
+            ],
+            "main":[{"value": "day", "repeat": 365}]
+        }
+    }
+    HW_smart_hot_water_tank_temp_max_name = "_HW_smart_hot_water_tank_temp_max"
+    project_dict["Control"][HW_smart_hot_water_tank_temp_max_name] = {
+            "type": "SetpointTimeControl",
+            "start_day": 0,
+            "time_series_step": 1,
+            "schedule":{
+                "main": [{"value": HW_setpoint_max, "repeat": 8760}]
+            }
+        }
+
     for hwsource in project_dict['HotWaterSource']:
         hw_source_type = project_dict['HotWaterSource'][hwsource]["type"]
         if hw_source_type == "StorageTank":
@@ -706,7 +798,14 @@ def create_water_heating_pattern(project_dict):
                     = HW_min_temp
                 project_dict['HotWaterSource'][hwsource]["HeatSource"][heatsource]["Controlmax"] \
                     = HW_max_temp
-
+        elif hw_source_type == "SmartHotWaterTank":
+            for heatsource in project_dict['HotWaterSource'][hwsource]["HeatSource"]:
+                project_dict['HotWaterSource'][hwsource]["HeatSource"][heatsource]["Controlmax"] \
+                    = HW_smart_hot_water_tank_max_soc_name
+                project_dict['HotWaterSource'][hwsource]["HeatSource"][heatsource]["Controlmin"] \
+                    = HW_smart_hot_water_tank_min_soc_name
+                project_dict['HotWaterSource'][hwsource]["HeatSource"][heatsource]["temp_setpnt_max"] \
+                    = HW_smart_hot_water_tank_temp_max_name
         elif hw_source_type in ("CombiBoiler", "PointOfUse", "HIU"):
             # Instantaneous water heating systems must be available 24 hours a day
             pass
@@ -872,18 +971,63 @@ def create_lighting_gains(project_dict, TFA, N_occupants):
     the average of zone lighting efficacies weighted by zone
     floor area.
     '''
-    lighting_efficacy = 0
-    for zone in project_dict["Zone"]:
-        if "Lighting"  not in project_dict["Zone"][zone].keys():
-            sys.exit("missing lighting in zone "+ zone)
-        if "efficacy" not in project_dict["Zone"][zone]["Lighting"].keys():
-            sys.exit("missing lighting efficacy in zone "+ zone)
-        lighting_efficacy += project_dict["Zone"][zone]["Lighting"]["efficacy"] * project_dict["Zone"][zone]["area"] / TFA
-        
+    # Initialize variables for overall calculations
+    total_weighted_efficacy = 0.0
+    total_capacity = 0.0
+    total_area = 0.0
+
+    # Loop through each zone to calculate zone efficacies and capacities
+    for zone_name, zone_data in project_dict["Zone"].items():
+        if "Lighting" not in zone_data:
+            sys.exit("Missing lighting in zone " + zone_name)
+        if "bulbs" not in zone_data["Lighting"]:
+            sys.exit("Missing bulb details in zone " + zone_name)
+        bulbs = zone_data["Lighting"]["bulbs"]
+
+        zone_total_lumens = 0.0
+        zone_total_wattage = 0.0
+        zone_capacity = 0.0
+
+        for bulb_name, bulb in bulbs.items():
+            # Check for necessary bulb details
+            if "efficacy" not in bulb or "power" not in bulb or "count" not in bulb:
+                sys.exit(f"Missing bulb details (efficacy, power, count) for bulb '{bulb_name}' in zone '{zone_name}'")
+
+            bulb_efficacy = bulb["efficacy"]  # in lumens per watt
+            bulb_power = bulb["power"]        # in watts
+            bulb_count = bulb["count"]        # number of bulbs
+
+            # Calculate total lumens and wattage for the bulb
+            bulb_lumens = bulb_efficacy * bulb_power * bulb_count
+            bulb_wattage = bulb_power * bulb_count
+            bulb_capacity = bulb_lumens
+
+            # Accumulate totals for the zone
+            zone_total_lumens += bulb_lumens
+            zone_total_wattage += bulb_wattage
+            zone_capacity += bulb_capacity
+
+        if zone_total_wattage == 0:
+            sys.exit("Total wattage is zero in zone " + zone_name)
+
+        # Calculate zone efficacy
+        zone_efficacy = zone_total_lumens / zone_total_wattage
+        zone_area = zone_data["area"]
+
+        # Accumulate weighted efficacy and capacities
+        total_weighted_efficacy += zone_efficacy * zone_area
+        total_capacity += zone_capacity
+        total_area += zone_area
+
+    if total_area == 0:
+        sys.exit("Total area is zero")
+
+    # Calculate overall lighting efficacy as area-weighted average
+    lighting_efficacy = total_weighted_efficacy / total_area
+
     if lighting_efficacy == 0:
-        sys.exit('invalid/missing lighting efficacy for all zones')
+        sys.exit('Invalid/missing lighting efficacy calculated from bulb details for all zones')
         
-    
     # TODO Consider defining large tables like this in a separate file rather than inline
     avg_monthly_halfhr_profiles = [
         [0.029235831, 0.02170637, 0.016683155, 0.013732757, 0.011874713, 0.010023118, 0.008837131, 0.007993816,
@@ -962,13 +1106,13 @@ def create_lighting_gains(project_dict, TFA, N_occupants):
     #from analysis of EFUS 2017 data (updated to derive from harmonic mean)
     lumens = 1139 * (TFA * N_occupants) ** 0.39
 
-    topup = top_up_lighting(project_dict, lumens)
+    topup = top_up_lighting(project_dict, lumens, total_capacity) 
     
     topup = topup / 21.3 #assumed efficacy of top up lighting
     topupperday = topup / 365
 
     #dropped 1/3 - 2/3 split based on SAP2012 assumptions about portable lighting
-    kWhperyear = lumens/lighting_efficacy
+    kWhperyear = lumens / lighting_efficacy
     kWhperday = kWhperyear / 365
     factor = daylight_factor(project_dict,TFA) 
 
@@ -1057,21 +1201,21 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "use": None,
             "standby": 0,
             "gains_frac": 1.0,
-            "prof": flatEFUSprofile
+            "prof": [1 / hours_per_day for x in range(hours_per_day * days_per_year)]
         },
         "Freezer": {
             "util_unit": 1,
             "use": None,
             "standby": 0,
             "gains_frac": 1.0,
-            "prof": flatEFUSprofile
+            "prof": [1 / hours_per_day for x in range(hours_per_day * days_per_year)]
         },
         "Fridge-Freezer": {
             "util_unit": 1,
             "use": None,
             "standby": 0,
             "gains_frac": 1.0,
-            "prof": flatEFUSprofile
+            "prof": [1 / hours_per_day for x in range(hours_per_day * days_per_year)]
         },
         "Otherdevices": {
             "util_unit": 1,
@@ -1116,7 +1260,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
             "util_unit":1,
             "use":  cookparams["Oven"]["eventcount"],         #analysis of HES - see folder
             "standby": 0.50,
-            "gains_frac": 0.5,
+            "gains_frac": 1.0,
             "prof": flat_annual_propensities['Cooking Electric Oven'],
             "dur": 0.5,
             "dur_devation": 0.7,
@@ -1898,18 +2042,8 @@ def minimum_air_change_rate(project_dict, TFA,total_volume, bedroom_number):
 
 def create_vent_opening_schedule(project_dict):
     """ Set min and max vent opening thresholds """
-    TFA = calc_TFA(project_dict)
-    bedroom_number = project_dict['NumberOfBedrooms']
-    total_volume = 0
-    for zones, zone_data in project_dict['Zone'].items():
-        total_volume += zone_data['volume']
 
-    vent_adjust_min_ach = minimum_air_change_rate(
-        project_dict,
-        TFA,
-        total_volume,
-        bedroom_number,
-        )
+    vent_adjust_min_ach = 1.9
     vent_adjust_max_ach = 2.0
 
     project_dict['Control']["_vent_adjust_min_ach"] = {
@@ -2052,46 +2186,54 @@ def create_cooling(project_dict):
     for zone in project_dict['Zone']:
         if "SpaceHeatControl" in project_dict['Zone'][zone]:
             if project_dict['Zone'][zone]["SpaceHeatControl"] == "livingroom" and "SpaceCoolSystem" in project_dict['Zone'][zone]:
-                project_dict['Control']['Cooling_LivingRoom'] = {
-                    "type": "SetpointTimeControl",
-                    "start_day" : 0,
-                    "time_series_step":0.5,
-                    "schedule": {
-                        "main": [{"repeat": 53, "value": "week"}],
-                        "week": [{"repeat": 5, "value": "weekday"},
-                                 {"repeat": 2, "value": "weekend"}],
-                        "weekday": cooling_subschedule_livingroom_weekday,
-                        "weekend": cooling_subschedule_livingroom_weekend,
+                spacecoolsystemlist = project_dict["Zone"][zone]["SpaceCoolSystem"]
+                if not isinstance(spacecoolsystemlist, list):
+                    spacecoolsystemlist = [spacecoolsystemlist]
+                for spacecoolsystem in spacecoolsystemlist:
+                    ctrlname = f"Cooling_{spacecoolsystem}"
+                    project_dict["SpaceCoolSystem"][spacecoolsystem]["Control"] = ctrlname
+                    project_dict['Control'][ctrlname] = {
+                        "type": "SetpointTimeControl",
+                        "start_day" : 0,
+                        "time_series_step":0.5,
+                        "schedule": {
+                            "main": [{"repeat": 53, "value": "week"}],
+                            "week": [{"repeat": 5, "value": "weekday"},
+                                     {"repeat": 2, "value": "weekend"}],
+                            "weekday": cooling_subschedule_livingroom_weekday,
+                            "weekend": cooling_subschedule_livingroom_weekend,
+                        }
                     }
-                }
-                spacecoolsystem = project_dict["Zone"][zone]["SpaceCoolSystem"]
-                project_dict["SpaceCoolSystem"][spacecoolsystem]["Control"] = "Cooling_LivingRoom"
-                if 'temp_setback' in project_dict["SpaceCoolSystem"][spacecoolsystem].keys():
-                    project_dict['Control']['Cooling_LivingRoom']['setpoint_max'] \
-                        = project_dict["SpaceCoolSystem"][spacecoolsystem]['temp_setback']
-                if 'advanced_start' in project_dict["SpaceCoolSystem"][spacecoolsystem].keys():
-                    project_dict['Control']['Cooling_LivingRoom']['advanced_start'] \
-                        = project_dict["SpaceCoolSystem"][spacecoolsystem]['advanced_start']
+                    if 'temp_setback' in project_dict["SpaceCoolSystem"][spacecoolsystem].keys():
+                        project_dict['Control'][ctrlname]['setpoint_max'] \
+                            = project_dict["SpaceCoolSystem"][spacecoolsystem]['temp_setback']
+                    if 'advanced_start' in project_dict["SpaceCoolSystem"][spacecoolsystem].keys():
+                        project_dict['Control'][ctrlname]['advanced_start'] \
+                            = project_dict["SpaceCoolSystem"][spacecoolsystem]['advanced_start']
 
             elif project_dict['Zone'][zone]["SpaceHeatControl"] == "restofdwelling" and "SpaceCoolSystem" in project_dict['Zone'][zone]:
-                project_dict['Control']['Cooling_RestOfDwelling'] = {
-                    "type": "SetpointTimeControl",
-                    "start_day" : 0,
-                    "time_series_step":0.5,
-                    "schedule": {
-                        "main": [{"repeat": 365, "value": "day"}],
-                        "day": cooling_subschedule_restofdwelling
-                    }
-                }
         
-                spacecoolsystem = project_dict["Zone"][zone]["SpaceCoolSystem"]
-                project_dict["SpaceCoolSystem"][spacecoolsystem]["Control"] = "Cooling_RestOfDwelling"
-                if 'temp_setback' in project_dict["SpaceCoolSystem"][spacecoolsystem].keys():
-                    project_dict['Control']['Cooling_RestOfDwelling']['setpoint_max'] \
-                        = project_dict["SpaceCoolSystem"][spacecoolsystem]['temp_setback']
-                if 'advanced_start' in project_dict["SpaceCoolSystem"][spacecoolsystem].keys():
-                    project_dict['Control']['Cooling_RestOfDwelling']['advanced_start'] \
-                        = project_dict["SpaceCoolSystem"][spacecoolsystem]['advanced_start']
+                spacecoolsystemlist = project_dict["Zone"][zone]["SpaceCoolSystem"]
+                if not isinstance(spacecoolsystemlist, list):
+                    spacecoolsystemlist = [spacecoolsystemlist]
+                for spacecoolsystem in spacecoolsystemlist:
+                    ctrlname = f"Cooling_{spacecoolsystem}"
+                    project_dict["SpaceCoolSystem"][spacecoolsystem]["Control"] = ctrlname
+                    project_dict['Control'][ctrlname] = {
+                        "type": "SetpointTimeControl",
+                        "start_day" : 0,
+                        "time_series_step":0.5,
+                        "schedule": {
+                            "main": [{"repeat": 365, "value": "day"}],
+                            "day": cooling_subschedule_restofdwelling
+                        }
+                    }
+                    if 'temp_setback' in project_dict["SpaceCoolSystem"][spacecoolsystem].keys():
+                        project_dict['Control'][ctrlname]['setpoint_max'] \
+                            = project_dict["SpaceCoolSystem"][spacecoolsystem]['temp_setback']
+                    if 'advanced_start' in project_dict["SpaceCoolSystem"][spacecoolsystem].keys():
+                        project_dict['Control'][ctrlname]['advanced_start'] \
+                            = project_dict["SpaceCoolSystem"][spacecoolsystem]['advanced_start']
 
 def create_cold_water_feed_temps(project_dict):
     
@@ -2243,7 +2385,7 @@ def shading_factor(project_dict,base_height, height, width, orientation, shading
     
     return dir_shade
 
-def top_up_lighting (project_dict, l_req):
+def top_up_lighting(project_dict, l_req, total_capacity):
     
     capacity_tot = 0
     
@@ -2261,7 +2403,7 @@ def top_up_lighting (project_dict, l_req):
     TFA = calc_TFA(project_dict)
     capacity_ref = 330 * TFA 
     
-    l_prov = l_req * (capacity_tot / capacity_ref)
+    l_prov = l_req * (total_capacity / capacity_ref)
     
     l_topup = 0
     if l_prov < (l_req / 3):

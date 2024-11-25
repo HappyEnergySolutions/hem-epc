@@ -105,9 +105,10 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
     def test_demand_energy(self, mock_is_on):
         ''' Test demand energy with service on'''
         energy_demand = 10.0  
+        temp_flow = 45.0
         temp_return = 40.0  
         # Call the method under test
-        result = self.heat_battery_service.demand_energy(energy_demand, temp_return)
+        result = self.heat_battery_service.demand_energy(energy_demand, temp_flow, temp_return)
         # Check if the heat battery's demand_energy method was called correctly
         self.mock_heat_battery._HeatBattery__demand_energy.assert_called_once_with(
                         self.service_name,
@@ -123,9 +124,10 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
     def test_demand_energy_service_off(self, mock_is_on):
         ''' Test demand energy with service off'''
         energy_demand = 10.0  
+        temp_flow = 50.0
         temp_return = 40.0  
         # Call the method under test
-        result = self.heat_battery_service.demand_energy(energy_demand, temp_return)
+        result = self.heat_battery_service.demand_energy(energy_demand, temp_flow, temp_return)
         # Check if the heat battery's demand_energy method was called with zero energy demand
         self.mock_heat_battery._HeatBattery__demand_energy.assert_called_once_with(
                         self.service_name,
@@ -140,9 +142,10 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
     @patch.object(HeatBatteryServiceWaterRegular, 'is_on', return_value=True)
     def test_energy_output_max_service_on(self, mock_is_on):
         ''' Test maximum energy output function is called with correct arguments'''
+        temp_flow = 55.0
         temp_return = 40.0
         # Call the method under test
-        self.heat_battery_service.energy_output_max(temp_return)
+        self.heat_battery_service.energy_output_max(temp_flow, temp_return)
         # Check if the heat battery's __energy_output_max method was called correctly
         self.mock_heat_battery.\
                 _HeatBattery__energy_output_max.assert_called_once_with(55)
@@ -151,9 +154,10 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
     @patch.object(HeatBatteryServiceWaterRegular, 'is_on', return_value=False)
     def test_energy_output_max_service_off(self, mock_is_on):
         ''' Test maximum energy output function when service is off'''
+        temp_flow = 50.0
         temp_return = 40.0
         # Call the method under test
-        result = self.heat_battery_service.energy_output_max(temp_return)
+        result = self.heat_battery_service.energy_output_max(temp_flow, temp_return)
         # Check the result
         self.assertEqual(result, 0.0)
 

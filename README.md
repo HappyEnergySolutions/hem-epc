@@ -12,6 +12,7 @@ This program has been tested on the following platforms:
 
 - Python 3.6 running on Red Hat Enterprise Linux 7 or CentOS 7
 - Python 3.9 running on Microsoft Windows 10
+- Python 3.12 running on Microsoft Windows 10
 
 ## Installing dependencies
 In order to run the code in this repository, it is recommended that you set up a Python Virtual
@@ -29,6 +30,11 @@ the Virtual Environment by running:
 	python -m venv venv
 	venv\Scripts\activate
 	pip install -r requirements_3-9.txt
+	
+	# Python 3.12 on Windows 10:
+	python -m venv venv
+	venv\Scripts\activate
+	pip install -r requirements_3-12.txt
 
 ## Running calculations
 To run the program, activate the Virtual Environment if it is not active already, and run the hem.py
