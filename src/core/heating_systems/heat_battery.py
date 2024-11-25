@@ -93,10 +93,59 @@ class HeatBatteryServiceWaterRegular(HeatBatteryService):
         self.__simulation_time = simulation_time
         self.__controlmin = controlmin
         self.__controlmax = controlmax
-
+        #self.__temp_hot_water = self.get_temp_hot_water()
 
     def temp_setpnt(self):
         return self.__controlmin.setpnt(), self.__controlmax.setpnt()
+
+    def get_cold_water_source(self):
+        return self.__cold_feed
+
+    def get_temp_hot_water(self):
+        volume = 20 # Nominal volumen to calculate water temperature from battery
+        inlet_temp = self.__cold_feed.temperature()
+
+        return self._heat_battery._HeatBattery__get_temp_hot_water(
+                            inlet_temp,
+                            volume)
+
+    def demand_hot_water(self, usage_events):
+        """ Demand volume from boiler. Currently combi only """
+        timestep = self.__simulation_time.timestep()
+
+        energy_demand = 0.0
+        self.__temp_hot_water = 0.0
+
+        if usage_events is not None:
+            # Filtering out IES events that don't get added a 'warm_volume' when processing 
+            # the dhw_demand calculation
+            filtered_events = filter(lambda e: 'warm_volume' in e, usage_events)
+            for event in filtered_events:
+                warm_temp = event['temperature']
+                warm_volume = event['warm_volume']
+
+                if warm_temp > self.__temp_hot_water:
+                    self.__temp_hot_water = warm_temp
+                    
+                energy_content_kWh_per_litre = WATER.volumetric_energy_content_kWh_per_litre(
+                    warm_temp,
+                    self.__cold_feed.temperature()
+                    )
+                energy_demand += warm_volume * energy_content_kWh_per_litre
+
+        service_on = self.is_on()
+        if not service_on:
+            energy_demand = 0.0
+            
+        return self._heat_battery._HeatBattery__demand_energy(
+            self.__service_name,
+            ServiceType.WATER_REGULAR,
+            energy_demand,
+            self.__cold_feed.temperature(),
+            self.__temp_hot_water,
+            service_on,
+            update_heat_source_state = True
+            )
 
     def demand_energy(self, energy_demand, temp_return, time_start=0.0, update_heat_source_state=True):
         """ Demand energy (in kWh) from the heat_battery """
@@ -822,6 +871,47 @@ class HeatBattery:
         
         return sum(energy_loss) / units.kJ_per_kWh, zone_temp_C_dist
     
+    def __get_temp_hot_water(self, inlet_temp: float, volume: float) -> float:
+
+        total_time_s = volume / self.__flow_rate_l_per_min * units.seconds_per_minute
+        
+        time_step_s = min(self.__hb_time_step * 5, 100)
+        
+        pwr_in = self.__electric_charge()
+
+        # Initial Reynold number
+        water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(self.__initial_inlet_temp, self.__estimated_outlet_temp)
+        reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__capillary_diameter_m)
+        
+        flow_rate_kg_per_s = (self.__flow_rate_l_per_min / units.seconds_per_minute) * WATER.density()
+        
+        zone_temp_C_dist = self.__zone_temp_C_dist_initial.copy()
+        inlet_temp_C = inlet_temp
+        
+        if total_time_s > time_step_s:
+            n_time_steps = int(total_time_s / time_step_s)
+        else:
+            n_time_steps = 1
+        
+        #iterating through time steps.
+        for j in range(n_time_steps):
+            # Processing HB zones
+            outlet_temp_C, zone_temp_C_dist, __, __ = self.__process_heat_battery_zones(
+                inlet_temp_C=inlet_temp_C,
+                zone_temp_C_dist=zone_temp_C_dist,
+                flow_rate_kg_per_s=flow_rate_kg_per_s,
+                time_step_s=time_step_s,
+                reynold_number_at_1_l_per_min=reynold_number_at_1_l_per_min,
+                pwr_in=pwr_in)
+                
+            # RN for next time step.
+            water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(inlet_temp_C, outlet_temp_C)
+            reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__capillary_diameter_m)
+            
+            inlet_temp_C = outlet_temp_C
+            
+        return outlet_temp_C
+    
     def __energy_output_max(self,
                             temp_output,
                             time_start=0.0):
@@ -951,7 +1041,7 @@ class HeatBattery:
                     'energy_delivered_low_temp': 0.0,
                     'energy_charged_during_service': 0.0,
                     'hb_zone_temperatures': zone_temp_C_dist,
-                    'current_hb_power': 0,
+                    'current_hb_power': "",
                     })
             return energy_delivered_HB
 
@@ -1044,7 +1134,11 @@ class HeatBattery:
             self.__zone_temp_C_dist_initial = zone_temp_C_dist
 
             self.__total_time_running_current_timestep += time_running_current_service / units.seconds_per_hour
-            #
+            
+            if time_running_current_service >0:
+                current_hb_power = energy_delivered_HB * units.seconds_per_hour / time_running_current_service
+            else:
+                current_hb_power = ""
             # TODO: Clarify whether Heat Batteries can have direct electric backup if depleted
             self.__service_results.append({
                 'service_name': service_name,
@@ -1062,7 +1156,7 @@ class HeatBattery:
                 'energy_delivered_low_temp': total_energy_low_temp * self.__n_units,
                 'energy_charged_during_service': energy_charged * self.__n_units,
                 'hb_zone_temperatures': zone_temp_C_dist,
-                'current_hb_power': 0,
+                'current_hb_power': current_hb_power,
                 })
             
         return energy_delivered_HB * self.__n_units
