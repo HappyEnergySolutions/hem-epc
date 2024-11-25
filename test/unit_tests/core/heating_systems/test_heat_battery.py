@@ -108,7 +108,7 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
         temp_flow = 45.0
         temp_return = 40.0  
         # Call the method under test
-        result = self.heat_battery_service.demand_energy(energy_demand, temp_flow, temp_return)
+        result = self.heat_battery_service.demand_energy(energy_demand, temp_return)
         # Check if the heat battery's demand_energy method was called correctly
         self.mock_heat_battery._HeatBattery__demand_energy.assert_called_once_with(
                         self.service_name,
@@ -127,7 +127,7 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
         temp_flow = 50.0
         temp_return = 40.0  
         # Call the method under test
-        result = self.heat_battery_service.demand_energy(energy_demand, temp_flow, temp_return)
+        result = self.heat_battery_service.demand_energy(energy_demand, temp_return)
         # Check if the heat battery's demand_energy method was called with zero energy demand
         self.mock_heat_battery._HeatBattery__demand_energy.assert_called_once_with(
                         self.service_name,

@@ -1490,6 +1490,8 @@ class Project:
                     data,
                     energy_supply_conn_name,
                     cold_water_source,
+                    controlmin=None,
+                    controlmax=None
                     )
             else:
                 sys.exit(name + ': hot water source type (' + hw_source_type + ') not recognised.')

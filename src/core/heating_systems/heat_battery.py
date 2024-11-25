@@ -1001,7 +1001,7 @@ class HeatBattery:
         if self.__simultaneous_charging_and_discharging:
             pwr_in = self.__electric_charge()
         
-        if temp_output <= self.__pipe_energy[service_name]['temperature']:
+        if temp_output is None or temp_output <= self.__pipe_energy[service_name]['temperature']:
             if energy_output_required > self.__pipe_energy[service_name]['energy']:
                 energy_output_required -= self.__pipe_energy[service_name]['energy']
                 self.__pipe_energy[service_name]['energy'] = 0.0
@@ -1072,7 +1072,7 @@ class HeatBattery:
             reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__capillary_diameter_m)
             
             energy_delivered_ts = sum(energy_transf_delivered) / units.kJ_per_kWh
-            if outlet_temp_C > temp_output:
+            if temp_output is None or outlet_temp_C > temp_output:
                 if not flag_minimum_run:
                     energy_delivered_HB += energy_delivered_ts #demand_per_time_step_kwh
                     #balance = total_energy - energy_charged
