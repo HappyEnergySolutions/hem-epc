@@ -470,7 +470,214 @@ class HeatBattery:
                (velocity_in_HEX_tube_at_1_l_per_min_m_per_s * diameter_m)
                / water_kinematic_viscosity_m2_per_s
                )
+    def __get_zone_properties(self, 
+                              index, 
+                              mode, 
+                              zone_temp_C_dist, 
+                              inlet_temp_C, 
+                              inlet_temp_C_Zone, 
+                              Q_max_kJ, 
+                              reynold_number_at_1_l_per_min, 
+                              flow_rate_kg_per_s, 
+                              time_step_s):
+        outlet_temp_C = 0
+        if mode == OperationMode.ONLY_CHARGING:
+            zone_index = len(zone_temp_C_dist) - index - 1
+            energy_transf = 0
+            zone_temp_C_start = zone_temp_C_dist[zone_index]
+        elif mode == OperationMode.LOSSES:
+            zone_index = index
+            zone_temp_C_start = zone_temp_C_dist[zone_index]
+            if zone_temp_C_start > inlet_temp_C:
+                energy_transf = Q_max_kJ / len(zone_temp_C_dist)
+            else:
+                energy_transf = 0
+        elif mode == OperationMode.NORMAL: # NORMAL mode include battery primarily hidraulicly charging or discharing with or without simultaneous electric charging.
+            zone_index = index
+            zone_temp_C_start = zone_temp_C_dist[zone_index]
+            heat_transfer_coeff = self.__calculate_heat_transfer_coeff(self.__A, self.__B, self.__flow_rate_l_per_min, reynold_number_at_1_l_per_min)
+            heat_transfer_kW_per_K = self.__calculate_heat_transfer_kW_per_K(heat_transfer_coeff, self.__heat_exchanger_surface_area_m2) 
     
+            # Calculate outlet temperature and heat exchange for this zone
+            outlet_temp_C = self.__calculate_outlet_temp_C(heat_transfer_kW_per_K, zone_temp_C_start, inlet_temp_C_Zone, flow_rate_kg_per_s)
+            energy_transf = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * flow_rate_kg_per_s * (outlet_temp_C - inlet_temp_C_Zone) * time_step_s)
+        else:
+            sys.exit("Battery operation mode error.")
+            
+        return energy_transf, zone_index, zone_temp_C_start, outlet_temp_C
+    
+    def __calculate_zone_energy_required(self, zone_temp_C_start, target_temp):
+        Q_required = 0
+        if zone_temp_C_start >= self.__phase_transition_temperature_upper:
+            Q_required = self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition * (zone_temp_C_start - target_temp )
+        elif zone_temp_C_start >= self.__phase_transition_temperature_lower:
+            if target_temp > self.__phase_transition_temperature_upper:
+                Q_required = self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition * (self.__phase_transition_temperature_upper - target_temp) + \
+                            self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition * (zone_temp_C_start - self.__phase_transition_temperature_upper)
+            else:
+                Q_required = self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition * (zone_temp_C_start - target_temp)
+        else:
+            if target_temp > self.__phase_transition_temperature_upper:
+                Q_required = self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition * (self.__phase_transition_temperature_upper - target_temp) + \
+                                self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition * (self.__phase_transition_temperature_lower - self.__phase_transition_temperature_upper) + \
+                                self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition * (zone_temp_C_start - self.__phase_transition_temperature_lower )
+            elif target_temp > self.__phase_transition_temperature_lower:
+                Q_required = self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition * (self.__phase_transition_temperature_lower - target_temp) + \
+                                self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition * (zone_temp_C_start - self.__phase_transition_temperature_lower )
+            else:
+                Q_required = self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition * (zone_temp_C_start - target_temp )
+        
+        return Q_required
+    
+    def __process_zone_simultaneous_charging(self, zone_temp_C_start, target_temp, Q_max_kJ, energy_transf, energy_charged):
+        Q_required = 0
+        
+        if zone_temp_C_start < target_temp: # zone initially below full charge
+            Q_required = self.__calculate_zone_energy_required(zone_temp_C_start, target_temp)
+
+            if energy_transf >= 0: # inlet water withdraws energy from battery
+                if -Q_max_kJ >= energy_transf: # Charging is enough to recover energy withdrawn and possibly more
+                    Q_max_kJ += energy_transf
+                    energy_charged += ( energy_transf / units.kJ_per_kWh )
+                    energy_transf = 0
+                    
+                    if Q_max_kJ > Q_required: # Charging is not enough to push zone temperature to target
+                        Q_required = Q_max_kJ
+                        energy_charged += ( -Q_max_kJ / units.kJ_per_kWh )
+                        Q_max_kJ = 0.0
+                    else: # Charging is enough to push zone temperature to target temperature
+                        Q_max_kJ -= Q_required
+                        energy_charged += ( -Q_required / units.kJ_per_kWh)
+                    # Update zone temperature with energy from charging
+                    energy_transf += Q_required
+                else: # Charging can only recover partially the energy withdrawn
+                    energy_transf += Q_max_kJ
+                    energy_charged += ( -Q_max_kJ / units.kJ_per_kWh )
+                    Q_max_kJ = 0
+            else: # inlet water adds energy to battery
+                if Q_max_kJ + energy_transf > Q_required: # inlet water + charging is not enough to push zone temperature to target
+                    Q_required = Q_max_kJ + energy_transf
+                    energy_charged += ( -Q_max_kJ / units.kJ_per_kWh )
+                    Q_max_kJ = 0.0
+                    
+                    energy_transf = Q_required
+                else: # inlet temperature + charging can take zone temperature to target temp
+                    if energy_transf < Q_required: # inlet temperature would take zone temperature over target temperature!
+                        if self.__flag_1_warning[0]:
+                            print(f"\nWarning: Inlet temperature pushing over battery max temp! {energy_transf}")
+                            self.__flag_1_warning[0] = False
+                    else:
+                        if Q_max_kJ > Q_required - energy_transf: # Charging cannot take zone temperature to target after zone warmed by inlet water...
+                            Q_required = Q_max_kJ + energy_transf
+                            energy_charged += ( -Q_max_kJ / units.kJ_per_kWh )
+                            Q_max_kJ = 0.0
+                            
+                            energy_transf += Q_required
+                        else: # There is plenty of charging after taking zone temperature to target
+                            Q_max_kJ -= (Q_required - energy_transf)
+                            energy_charged += ( -(Q_required - energy_transf) / units.kJ_per_kWh )
+                
+                            energy_transf = Q_required
+        else: # zone initially fully charged
+            if energy_transf >= 0: # inlet water withdraws energy from battery 
+                if -Q_max_kJ > energy_transf: # Charging is enough to recover energy withdrawn
+                    Q_max_kJ += energy_transf
+                    energy_charged += ( energy_transf / units.kJ_per_kWh )
+                    energy_transf = 0
+                else: # Charging can only recover partially the energy withdrawn
+                    energy_transf += Q_max_kJ
+                    energy_charged += ( -Q_max_kJ / units.kJ_per_kWh )
+                    Q_max_kJ = 0
+            else:
+                if self.__flag_1_warning[1]:
+                    print(f"\nWarning: Inlet temperature pushing over battery max temp! {energy_transf}")
+                    self.__flag_1_warning[1] = False
+                    
+        return Q_max_kJ, energy_charged, energy_transf
+
+    def __calculate_new_zone_temperature(self, zone_temp_C_start, energy_transf):
+        """
+        ranges _1, _2, and _3 refer to:
+        _1: temperature of PCM above transition phase
+        _2: temperature of PCM within transition phase
+        _3: temperature of PCM below transition phase
+        
+        """
+        delta_temp_1 = 0
+        delta_temp_2 = 0
+        delta_temp_3 = 0
+        if energy_transf > 0: # zone delivering energy to water
+            if zone_temp_C_start >= self.__phase_transition_temperature_upper:
+                heat_range_1 = ((zone_temp_C_start - self.__phase_transition_temperature_upper)
+                                 * self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition)
+                heat_range_2 = ((self.__phase_transition_temperature_upper - self.__phase_transition_temperature_lower)
+                                 * self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition)
+  
+                if energy_transf <= heat_range_1:
+                    delta_temp_1 = energy_transf / self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition
+                else:
+                    delta_temp_1 = zone_temp_C_start - self.__phase_transition_temperature_upper 
+                    
+                    energy_transf -= heat_range_1
+                    if energy_transf <= heat_range_2:
+                        delta_temp_2 = energy_transf / self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition
+                    else:
+                        delta_temp_2 = self.__phase_transition_temperature_upper - self.__phase_transition_temperature_lower
+                        energy_transf -= heat_range_2
+                        delta_temp_3 = energy_transf / self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition
+                        
+            elif self.__phase_transition_temperature_lower <= zone_temp_C_start < self.__phase_transition_temperature_upper:
+                heat_range_2 = ((zone_temp_C_start - self.__phase_transition_temperature_lower)
+                                 * self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition)
+                
+                if energy_transf <= heat_range_2:
+                    delta_temp_2 = energy_transf / self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition
+                else:
+                    delta_temp_2 = zone_temp_C_start - self.__phase_transition_temperature_lower
+                    energy_transf -= heat_range_2
+                    delta_temp_3 = energy_transf / self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition
+                             
+            else:
+                delta_temp_3 = energy_transf / self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition
+            
+        elif energy_transf < 0: # zone retriving energy from water
+            if zone_temp_C_start <= self.__phase_transition_temperature_lower:
+                heat_range_3 = ((zone_temp_C_start - self.__phase_transition_temperature_lower)
+                             * self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition)
+                heat_range_2 = ((self.__phase_transition_temperature_lower - self.__phase_transition_temperature_upper)
+                              * self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition)
+                
+                if energy_transf >= heat_range_3:
+                    delta_temp_3 = energy_transf / self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition
+                else:
+                    delta_temp_3 = zone_temp_C_start - self.__phase_transition_temperature_lower
+                    
+                    energy_transf -= heat_range_3
+                    if energy_transf >= heat_range_2:
+                        delta_temp_2 = energy_transf / self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition
+                    else:
+                        delta_temp_2 = self.__phase_transition_temperature_lower - self.__phase_transition_temperature_upper
+                    
+                        energy_transf -= heat_range_2
+                        delta_temp_1 = energy_transf / self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition
+                
+            elif  self.__phase_transition_temperature_lower < zone_temp_C_start <= self.__phase_transition_temperature_upper:
+                heat_range_2 = ((zone_temp_C_start - self.__phase_transition_temperature_upper)
+                              * self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition)
+
+                if energy_transf >= heat_range_2:
+                    delta_temp_2 = energy_transf / self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition
+                else:
+                    delta_temp_2 = zone_temp_C_start - self.__phase_transition_temperature_upper
+                    energy_transf -= heat_range_2
+                    delta_temp_1 = energy_transf / self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition
+
+            else:
+                delta_temp_1 = energy_transf / self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition
+
+        return zone_temp_C_start - (delta_temp_1 + delta_temp_2 + delta_temp_3)
+
+
     def __process_heat_battery_zones(self, 
                                    inlet_temp_C, 
                                    zone_temp_C_dist, 
@@ -480,201 +687,40 @@ class HeatBattery:
                                    pwr_in=0,
                                    mode = OperationMode.NORMAL):
         
-        outlet_temp_C = 0
         target_temp = self.__max_temp_of_charge * self.__charge_control.target_charge()
         energy_transf_delivered = self.__n_zones * [0]
         energy_charged = 0
         
         Q_max_kJ = -pwr_in * time_step_s / units.seconds_per_hour * units.kJ_per_kWh
-        Q_required = len(zone_temp_C_dist) * [0]
 
         inlet_temp_C_Zone = inlet_temp_C
         for j in range(len(zone_temp_C_dist)):
-            if mode == OperationMode.ONLY_CHARGING:
-                zone_index = len(zone_temp_C_dist) - j - 1
-                energy_transf = 0
-                zone_temp_C_start = zone_temp_C_dist[zone_index]
-            elif mode == OperationMode.LOSSES:
-                zone_index = j
-                zone_temp_C_start = zone_temp_C_dist[zone_index]
-                if zone_temp_C_start > inlet_temp_C:
-                    energy_transf = Q_max_kJ / len(zone_temp_C_dist)
-                else:
-                    energy_transf = 0
-            elif mode == OperationMode.NORMAL: # NORMAL mode include battery primarily hidraulicly charging or discharing with or without simultaneous electric charging.
-                zone_index = j
-                zone_temp_C_start = zone_temp_C_dist[zone_index]
-                heat_transfer_coeff = self.__calculate_heat_transfer_coeff(self.__A, self.__B, self.__flow_rate_l_per_min, reynold_number_at_1_l_per_min)
-                heat_transfer_kW_per_K = self.__calculate_heat_transfer_kW_per_K(heat_transfer_coeff, self.__heat_exchanger_surface_area_m2) 
-        
-                # Calculate outlet temperature and heat exchange for this zone
-                outlet_temp_C = self.__calculate_outlet_temp_C(heat_transfer_kW_per_K, zone_temp_C_start, inlet_temp_C_Zone, flow_rate_kg_per_s)
-                energy_transf = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * flow_rate_kg_per_s * (outlet_temp_C - inlet_temp_C_Zone) * time_step_s)
-            else:
-                sys.exit("Battery operation mode error.")
-                
+            # Get zone index, starting temperature, outlet temperature and energy_transfer based on operation mode
+            energy_transf, zone_index, zone_temp_C_start, outlet_temp_C = self.__get_zone_properties(j,
+                                                                                      mode, 
+                                                                                      zone_temp_C_dist, 
+                                                                                      inlet_temp_C,
+                                                                                      inlet_temp_C_Zone, 
+                                                                                      Q_max_kJ, 
+                                                                                      reynold_number_at_1_l_per_min, 
+                                                                                      flow_rate_kg_per_s, 
+                                                                                      time_step_s)
                 
             energy_transf_delivered[zone_index] += energy_transf
 
+            # Process energy transfer in zone with simultaneous charging.
             if Q_max_kJ < 0:
-                if zone_temp_C_start < target_temp: # zone initially below full charge
-                    if zone_temp_C_start >= self.__phase_transition_temperature_upper:
-                        Q_required[zone_index] = self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition * (zone_temp_C_start - target_temp )
-                    elif zone_temp_C_start >= self.__phase_transition_temperature_lower:
-                        if target_temp > self.__phase_transition_temperature_upper:
-                            Q_required[zone_index] = self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition * (self.__phase_transition_temperature_upper - target_temp) + \
-                                        self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition * (zone_temp_C_start - self.__phase_transition_temperature_upper)
-                        else:
-                            Q_required[zone_index] = self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition * (zone_temp_C_start - target_temp)
-                    else:
-                        if target_temp > self.__phase_transition_temperature_upper:
-                            Q_required[zone_index] = self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition * (self.__phase_transition_temperature_upper - target_temp) + \
-                                            self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition * (self.__phase_transition_temperature_lower - self.__phase_transition_temperature_upper) + \
-                                            self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition * (zone_temp_C_start - self.__phase_transition_temperature_lower )
-                        elif target_temp > self.__phase_transition_temperature_lower:
-                            Q_required[zone_index] = self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition * (self.__phase_transition_temperature_lower - target_temp) + \
-                                            self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition * (zone_temp_C_start - self.__phase_transition_temperature_lower )
-                        else:
-                            Q_required[zone_index] = self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition * (zone_temp_C_start - target_temp )
-
-                    if energy_transf >= 0: # inlet water withdraws energy from battery
-                        if -Q_max_kJ >= energy_transf: # Charging is enough to recover energy withdrawn and possibly more
-                            Q_max_kJ += energy_transf
-                            energy_charged += ( energy_transf / units.kJ_per_kWh )
-                            energy_transf = 0
-                            
-                            if Q_max_kJ > Q_required[zone_index]: # Charging is not enough to push zone temperature to target
-                                Q_required[zone_index] = Q_max_kJ
-                                energy_charged += ( -Q_max_kJ / units.kJ_per_kWh )
-                                Q_max_kJ = 0.0
-                            else: # Charging is enough to push zone temperature to target temperature
-                                Q_max_kJ -= Q_required[zone_index]
-                                energy_charged += ( -Q_required[zone_index] / units.kJ_per_kWh)
-                            # Update zone temperature with energy from charging
-                            energy_transf += Q_required[zone_index]
-                        else: # Charging can only recover partially the energy withdrawn
-                            energy_transf += Q_max_kJ
-                            energy_charged += ( -Q_max_kJ / units.kJ_per_kWh )
-                            Q_max_kJ = 0
-                    else: # inlet water adds energy to battery
-                        if Q_max_kJ + energy_transf > Q_required[zone_index]: # inlet water + charging is not enough to push zone temperature to target
-                            Q_required[zone_index] = Q_max_kJ + energy_transf
-                            energy_charged += ( -Q_max_kJ / units.kJ_per_kWh )
-                            Q_max_kJ = 0.0
-                            
-                            energy_transf = Q_required[zone_index]
-                        else: # inlet temperature + charging can take zone temperature to target temp
-                            if energy_transf < Q_required[zone_index]: # inlet temperature would take zone temperature over target temperature!
-                                if self.__flag_1_warning[0]:
-                                    print(f"\nWarning: Inlet temperature pushing over battery max temp! {energy_transf}")
-                                    self.__flag_1_warning[0] = False
-                            else:
-                                if Q_max_kJ > Q_required[zone_index] - energy_transf: # Charging cannot take zone temperature to target after zone warmed by inlet water...
-                                    Q_required[zone_index] = Q_max_kJ + energy_transf
-                                    energy_charged += ( -Q_max_kJ / units.kJ_per_kWh )
-                                    Q_max_kJ = 0.0
-                                    
-                                    energy_transf += Q_required[zone_index]
-                                else: # There is plenty of charging after taking zone temperature to target
-                                    Q_max_kJ -= (Q_required[zone_index] - energy_transf)
-                                    energy_charged += ( -(Q_required[zone_index] - energy_transf) / units.kJ_per_kWh )
-                        
-                                    energy_transf = Q_required[zone_index]
-                else: # zone initially fully charged
-                    if energy_transf >= 0: # inlet water withdraws energy from battery 
-                        if -Q_max_kJ > energy_transf: # Charging is enough to recover energy withdrawn
-                            Q_max_kJ += energy_transf
-                            energy_charged += ( energy_transf / units.kJ_per_kWh )
-                            energy_transf = 0
-                        else: # Charging can only recover partially the energy withdrawn
-                            energy_transf += Q_max_kJ
-                            energy_charged += ( -Q_max_kJ / units.kJ_per_kWh )
-                            Q_max_kJ = 0
-                    else:
-                        if self.__flag_1_warning[1]:
-                            print(f"\nWarning: Inlet temperature pushing over battery max temp! {energy_transf}")
-                            self.__flag_1_warning[1] = False
-
-            """
-            ranges _1, _2, and _3 refer to:
-            _1: temperature of PCM above transition phase
-            _2: temperature of PCM within transition phase
-            _3: temperature of PCM below transition phase
-            
-            """
-            delta_temp_1 = 0
-            delta_temp_2 = 0
-            delta_temp_3 = 0
-            if energy_transf > 0: # zone delivering energy to water
-                if zone_temp_C_start >= self.__phase_transition_temperature_upper:
-                    heat_range_1 = ((zone_temp_C_start - self.__phase_transition_temperature_upper)
-                                     * self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition)
-                    heat_range_2 = ((self.__phase_transition_temperature_upper - self.__phase_transition_temperature_lower)
-                                     * self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition)
-      
-                    if energy_transf <= heat_range_1:
-                        delta_temp_1 = energy_transf / self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition
-                    else:
-                        delta_temp_1 = zone_temp_C_start - self.__phase_transition_temperature_upper 
-                        
-                        energy_transf -= heat_range_1
-                        if energy_transf <= heat_range_2:
-                            delta_temp_2 = energy_transf / self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition
-                        else:
-                            delta_temp_2 = self.__phase_transition_temperature_upper - self.__phase_transition_temperature_lower
-                            energy_transf -= heat_range_2
-                            delta_temp_3 = energy_transf / self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition
-                            
-                elif self.__phase_transition_temperature_lower <= zone_temp_C_start < self.__phase_transition_temperature_upper:
-                    heat_range_2 = ((zone_temp_C_start - self.__phase_transition_temperature_lower)
-                                     * self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition)
-                    
-                    if energy_transf <= heat_range_2:
-                        delta_temp_2 = energy_transf / self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition
-                    else:
-                        delta_temp_2 = zone_temp_C_start - self.__phase_transition_temperature_lower
-                        energy_transf -= heat_range_2
-                        delta_temp_3 = energy_transf / self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition
-                                 
-                else:
-                    delta_temp_3 = energy_transf / self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition
+                Q_max_kJ, energy_charged, energy_transf = self.__process_zone_simultaneous_charging(zone_temp_C_start, 
+                                                                                                    target_temp, 
+                                                                                                    Q_max_kJ, 
+                                                                                                    energy_transf,
+                                                                                                    energy_charged)
                 
-            elif energy_transf < 0: # zone retriving energy from water
-                if zone_temp_C_start <= self.__phase_transition_temperature_lower:
-                    heat_range_3 = ((zone_temp_C_start - self.__phase_transition_temperature_lower)
-                                 * self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition)
-                    heat_range_2 = ((self.__phase_transition_temperature_lower - self.__phase_transition_temperature_upper)
-                                  * self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition)
-                    
-                    if energy_transf >= heat_range_3:
-                        delta_temp_3 = energy_transf / self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition
-                    else:
-                        delta_temp_3 = zone_temp_C_start - self.__phase_transition_temperature_lower
-                        
-                        energy_transf -= heat_range_3
-                        if energy_transf >= heat_range_2:
-                            delta_temp_2 = energy_transf / self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition
-                        else:
-                            delta_temp_2 = self.__phase_transition_temperature_lower - self.__phase_transition_temperature_upper
-                        
-                            energy_transf -= heat_range_2
-                            delta_temp_1 = energy_transf / self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition
-                    
-                elif  self.__phase_transition_temperature_lower < zone_temp_C_start <= self.__phase_transition_temperature_upper:
-                    heat_range_2 = ((zone_temp_C_start - self.__phase_transition_temperature_upper)
-                                  * self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition)
+            # Recalculate zone temperatures after enerty transfer
+            zone_temp_C_dist[zone_index] = self.__calculate_new_zone_temperature(zone_temp_C_start,
+                                                                                 energy_transf,
+                                                                                 )
 
-                    if energy_transf >= heat_range_2:
-                        delta_temp_2 = energy_transf / self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition
-                    else:
-                        delta_temp_2 = zone_temp_C_start - self.__phase_transition_temperature_upper
-                        energy_transf -= heat_range_2
-                        delta_temp_1 = energy_transf / self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition
-
-                else:
-                    delta_temp_1 = energy_transf / self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition
-
-            zone_temp_C_dist[zone_index] = zone_temp_C_start - (delta_temp_1 + delta_temp_2 + delta_temp_3)
     
             # Update values for the next iteration
             inlet_temp_C_Zone = outlet_temp_C
