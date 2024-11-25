@@ -775,7 +775,6 @@ class HeatBattery:
     def __charge_battery(self):
     # Charge the battery (update the zones temperature).
     # It follows the same methodology as energy_demand function.
-    # TODO Create code to be used in both functions.
         timestep: float = self.__simulation_time.timestep()
         time_available = self.__time_available(0.0, timestep)
 
@@ -831,7 +830,6 @@ class HeatBattery:
         # is constant during HEM time step equal to the required emitter temperature (temp_output)
         # Maximun energy for a given HB zones temperature distribution and inlet temperature.
         # The calculation methodology is the same as described in the demand_energy function.
-        # TODO create code to be used in both functions.
         
         total_time_s = self.__simulation_time.timestep() * units.seconds_per_hour
         time_step_s = min(self.__hb_time_step * 5, 100)
