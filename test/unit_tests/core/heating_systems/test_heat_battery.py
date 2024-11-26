@@ -267,7 +267,6 @@ class TestHeatBattery(unittest.TestCase):
         self.heat_dict  = {
                             "type": "HeatBattery",
                             "EnergySupply":    "mains elec",
-                            "heat_battery_location": "internal",
                             "electricity_circ_pump": 0.0600,
                             "electricity_standby" : 0.0244,
                             "rated_charge_power": 20.0,
