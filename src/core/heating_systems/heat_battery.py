@@ -227,7 +227,7 @@ class HeatBattery:
         heat sources (heat pumps, solar thermal, etc.) in addition to electricity.
         
         Currently electric charging is implemented and the function to charge the battery
-        hidralically (with Heat Pump or solar thermal) is ready but not connected to the
+        hydraulic (with Heat Pump or solar thermal) is ready but not connected to the
         rest of the HEM code. 
     """
 
@@ -433,6 +433,8 @@ class HeatBattery:
                                          flow_rate_l_per_min,
                                          reynold_number_at_1_l_per_min):
 
+        # Equations parameters A and B are based on test data.
+        # Consider adding further documentation and evidence for this in future updates.
         return A * np.log(reynold_number_at_1_l_per_min * flow_rate_l_per_min) + B
 
     def __calculate_heat_transfer_kW_per_K(self,
@@ -538,7 +540,7 @@ class HeatBattery:
                 energy_transf = Q_max_kJ / len(zone_temp_C_dist)
             else:
                 energy_transf = 0
-        elif mode == OperationMode.NORMAL: # NORMAL mode include battery primarily hidraulicly charging or discharing with or without simultaneous electric charging.
+        elif mode == OperationMode.NORMAL: # NORMAL mode include battery primarily hydraulic charging or discharing with or without simultaneous electric charging.
             zone_index = index
             zone_temp_C_start = zone_temp_C_dist[zone_index]
             heat_transfer_coeff = self.__calculate_heat_transfer_coeff(self.__A, self.__B, self.__flow_rate_l_per_min, reynold_number_at_1_l_per_min)
@@ -1201,6 +1203,8 @@ class HeatBattery:
         if self.__charge_control.is_on(): 
             end_of_ts_charge, zone_temp_C_after_charging = self.__charge_battery()
 
+        # TODO: Area for improvement when we confirm if the battery can be charged by hidraulic
+        # methods in addition to electrically.
         #if self.__charge_control.is_on(): 
         #    self.__energy_charged = self.__charge_battery_hydraulic(self.__max_temp_of_charge)
 
