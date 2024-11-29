@@ -808,6 +808,7 @@ def write_core_output_file_summary(
         step +=1
             
     # Delivered energy by end-use and by fuel
+    # TODO: Ensure end_uses not consuming fuel directly are filtered out on this report
     delivered_energy_dict = {'total':{'total':0}}
     for fuel,end_uses in results_end_user.items():
         if fuel not in ['_unmet_demand','hw cylinder']:

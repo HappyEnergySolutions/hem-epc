@@ -9,6 +9,7 @@ kJ_per_kWh = 3600
 J_per_kJ = 1000
 W_per_kW = 1000
 litres_per_cubic_metre = 1000
+m3_per_s_to_l_per_min = 60000
 minutes_per_hour = 60
 seconds_per_minute = 60
 seconds_per_hour = 3600

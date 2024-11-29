@@ -30,7 +30,7 @@ from core.heating_systems.storage_tank import \
 from core.heating_systems.instant_elec_heater import InstantElecHeater
 from core.heating_systems.elec_storage_heater import ElecStorageHeater
 from core.heating_systems.boiler import Boiler, BoilerServiceWaterCombi
-from core.heating_systems.heat_battery import HeatBattery
+from core.heating_systems.heat_battery import HeatBattery, HeatBatteryServiceWaterRegular
 from core.heating_systems.heat_network import HeatNetwork
 from core.space_heat_demand.zone import Zone, calc_vent_heat_transfer_coeff
 from core.space_heat_demand.building_element import \
@@ -1166,6 +1166,12 @@ class Project:
                     energy_supply_conn,
                     self.__simtime,
                     self.__external_conditions,
+                    8,
+                    20,
+                    120,
+                    10,
+                    53,
+                    output_detailed_results=self.__detailed_output_heating_cooling,
                     )
                 self.__timestep_end_calcs.append(heat_source)
             else:
@@ -1477,8 +1483,16 @@ class Project:
                     cold_water_source,
                     )
             elif hw_source_type == 'HeatBattery':
-                # TODO MC - add PCM heat battery in here
-                pass
+                energy_supply_conn_name = data['HeatSourceWet'] + '_water_heating'
+                energy_supply_conn_names.append(energy_supply_conn_name)
+                cold_water_source = self.__cold_water_sources[data['ColdWaterSource']]
+                hw_source = self.__heat_sources_wet[data['HeatSourceWet']].create_service_hot_water_regular(
+                    data,
+                    energy_supply_conn_name,
+                    cold_water_source,
+                    controlmin=None,
+                    controlmax=None
+                    )
             else:
                 sys.exit(name + ': hot water source type (' + hw_source_type + ') not recognised.')
                 # TODO Exit just the current case instead of whole program entirely?
@@ -2838,6 +2852,18 @@ class Project:
                         temp_average_drawoff,
                         temp_hot_water,
                         vol_hot_water_equiv_elec_shower,
+                        )
+            elif isinstance(self.__hot_water_sources['hw cylinder'], HeatBatteryServiceWaterRegular):
+                hw_energy_output \
+                    = self.__hot_water_sources['hw cylinder'].demand_hot_water(usage_events)
+            
+                pw_losses_internal, pw_losses_external, gains_internal_dhw_use \
+                    = self.__pipework_losses_and_internal_gains_from_hw(
+                        delta_t_h,
+                        hw_vol_at_tapping_points,
+                        hw_duration,
+                        no_events,
+                        temp_hot_water,
                         )
             else:
                 hw_energy_output \
