@@ -762,7 +762,7 @@ class HeatBattery:
                                                                                                     energy_transf,
                                                                                                     energy_charged)
 
-            # Recalculate zone temperatures after enerty transfer
+            # Recalculate zone temperatures after energy transfer
             zone_temp_C_dist[zone_index] = self.__calculate_new_zone_temperature(zone_temp_C_start,
                                                                                  energy_transf,
                                                                                  )
@@ -807,9 +807,9 @@ class HeatBattery:
             water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(inlet_temp_C, outlet_temp_C)
             reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(water_kinematic_viscosity_m2_per_s, self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s, self.__capillary_diameter_m)
 
-            energy_charged_ts = sum(energy_transf_charged)
+            energy_charged_during_battery_time_step = sum(energy_transf_charged)
             if outlet_temp_C < inlet_temp_C:
-                total_charge += energy_charged_ts
+                total_charge += energy_charged_during_battery_time_step
             else:
                 break
 
@@ -830,7 +830,7 @@ class HeatBattery:
         zone_temp_C_dist = self.__zone_temp_C_dist_initial.copy()
 
         # Processing HB zones
-        __, zone_temp_C_dist, __ , energy_charged_ts = self.__process_heat_battery_zones(
+        __, zone_temp_C_dist, __ , energy_charged_during_battery_time_step = self.__process_heat_battery_zones(
             inlet_temp_C=0,
             zone_temp_C_dist=zone_temp_C_dist,
             flow_rate_kg_per_s=0,
@@ -839,8 +839,8 @@ class HeatBattery:
             pwr_in=pwr_in,
             mode=OperationMode.ONLY_CHARGING)
 
-        self.__energy_charged += energy_charged_ts
-        energy_charged = energy_charged_ts
+        self.__energy_charged += energy_charged_during_battery_time_step
+        energy_charged = energy_charged_during_battery_time_step
 
         self.__zone_temp_C_dist_initial = zone_temp_C_dist
 
@@ -1057,7 +1057,7 @@ class HeatBattery:
 
         while time_step_s > 0:
             # Processing HB zones
-            outlet_temp_C, zone_temp_C_dist, energy_transf_delivered, energy_charged_ts = self.__process_heat_battery_zones(
+            outlet_temp_C, zone_temp_C_dist, energy_transf_delivered, energy_charged_during_battery_time_step = self.__process_heat_battery_zones(
                 inlet_temp_C=inlet_temp_C,
                 zone_temp_C_dist=zone_temp_C_dist,
                 flow_rate_kg_per_s=flow_rate_kg_per_s,
@@ -1066,8 +1066,8 @@ class HeatBattery:
                 pwr_in=pwr_in)
 
             if update_heat_source_state:
-                self.__energy_charged += energy_charged_ts
-            energy_charged += energy_charged_ts
+                self.__energy_charged += energy_charged_during_battery_time_step
+            energy_charged += energy_charged_during_battery_time_step
 
             time_running_current_service += time_step_s
             # RN for next time step.
