@@ -20,6 +20,7 @@ class LogicType(Enum):
     AUTOMATIC = auto()
     CELECT = auto()
     HHRSH = auto()
+    HB = auto()
 
     @classmethod
     def from_string(cls, strval):
@@ -32,6 +33,8 @@ class LogicType(Enum):
             return cls.CELECT
         elif strval == 'hhrsh':
             return cls.HHRSH
+        elif strval == 'heat_battery':
+            return cls.HB
         else:
             sys.exit(f'LogicType ({strval}) not valid.')
             # TODO Exit just the current case instead of whole program entirely?
@@ -132,6 +135,9 @@ class ChargeControl:
             self.__energy_to_store = 0.0
 
             # TODO: Consider adding solar data for HHRSH logic in addition to heating degree hours.
+        elif logic_type == LogicType.HB:
+            self.__energy_to_store = 0.0
+            
         else:
             sys.exit("Invalid logic type for charge control.")
 
@@ -157,7 +163,7 @@ class ChargeControl:
         
         logic_type = LogicType.from_string(self.__logic_type)
         
-        if logic_type == LogicType.MANUAL:
+        if logic_type == LogicType.MANUAL or logic_type == LogicType.HB:
             target_charge = target_charge_nominal
         else:
             """ automatic, celect and hhrsh control include temperature charge cut logic """

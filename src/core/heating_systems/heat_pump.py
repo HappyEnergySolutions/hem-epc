@@ -1057,8 +1057,8 @@ class HeatPumpServiceWater(HeatPumpService):
             service_name,
             temp_limit_upper,
             cold_feed,
-            controlmin=None,
-            controlmax=None,
+            controlmin,
+            controlmax,
             boiler_service_water_regular=None,
             ):
         """ Construct a BoilerServiceWater object
@@ -1083,42 +1083,47 @@ class HeatPumpServiceWater(HeatPumpService):
         self.__cold_feed = cold_feed
         self.__hybrid_boiler_service = boiler_service_water_regular
 
-    def temp_setpnt(self):
+    def setpnt(self):
+        """ Return water heating setpoint (not necessarily temperature) """
         return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
-    def energy_output_max(self, temp_return):
+    def energy_output_max(self, temp_flow, temp_return):
         """ Calculate the maximum energy output of the HP, accounting for time
             spent on higher-priority services
         """
         temp_return_K = Celcius2Kelvin(temp_return)
-        if not self.is_on():
+        if not self.is_on() or temp_return is None:
             return 0.0
 
-        temp_hot_water = Celcius2Kelvin(self.__controlmax.setpnt())
+        temp_flow_K = Celcius2Kelvin(temp_flow)
 
         return self._HeatPumpService__hp._HeatPump__energy_output_max(
-            temp_hot_water,
+            temp_flow_K,
             temp_return_K,
             self.__hybrid_boiler_service,
             self.__SERVICE_TYPE,
             )
 
-    def demand_energy(self, energy_demand, temp_return):
+    def demand_energy(self, energy_demand, temp_flow, temp_return):
         """ Demand energy (in kWh) from the heat pump """
-        temp_cold_water = Celcius2Kelvin(self.__cold_feed.temperature())
-        temp_return_K = Celcius2Kelvin(temp_return)
-        
         service_on = self.is_on()
-        if not service_on:
+        if not service_on or temp_return is None:
             energy_demand = 0.0
 
-        temp_hot_water = Celcius2Kelvin(self.__controlmax.setpnt())
+        temp_cold_water = Celcius2Kelvin(self.__cold_feed.temperature())
+        if temp_return is None and energy_demand != 0.0:
+            raise ValueError("temp_return is None and energy_demand is not 0.0")
+        temp_return_K = Celcius2Kelvin(temp_return, True)
+
+        if temp_flow is None and energy_demand != 0.0:
+            raise ValueError("temp_flow is None and energy_demand is not 0.0")
+        temp_flow_K = Celcius2Kelvin(temp_flow, True)
 
         return self._HeatPumpService__hp._HeatPump__demand_energy(
             self._HeatPumpService__service_name,
             self.__SERVICE_TYPE,
             energy_demand,
-            temp_hot_water,
+            temp_flow_K,
             temp_return_K,
             self.__temp_limit_upper,
             self.__TIME_CONSTANT_WATER,
@@ -1404,7 +1409,7 @@ class HeatPump:
             external_conditions,
             number_of_zones,
             throughput_exhaust_air=None,
-            heat_network=None,
+            energy_supply_heat_source=None,
             output_detailed_results=False,
             boiler=None,
             cost_schedule_hybrid_hp=None,
@@ -1414,7 +1419,7 @@ class HeatPump:
 
         Arguments:
         hp_dict -- dictionary of heat pump characteristics, with the following elements:
-            - test_data -- EN 14825 test data (list of dictionaries)
+            - test_data_EN14825 -- EN 14825 test data (list of dictionaries)
             - SourceType -- string specifying heat source type, one of:
                 - "Ground"
                 - "OutsideAir"
@@ -1473,8 +1478,8 @@ class HeatPump:
         external_conditions -- reference to ExternalConditions object
         number_of_zones  -- number of zones in the project
         throughput_exhaust_air -- throughput (m3/h) of exhaust air
-        heat_network -- reference to EnergySupply object representing heat network
-                        (for HPs that use heat network as heat source)
+        energy_supply_heat_source -- reference to EnergySupply object representing heat network
+                        (for HPs that use heat network as heat source) / other heat source
         output_detailed_results -- if true, save detailed results from each timestep
                                    for later reporting
         boiler -- reference to Boiler object representing boiler
@@ -1494,6 +1499,7 @@ class HeatPump:
         self.__throughput_exhaust_air = throughput_exhaust_air
 
         self.__energy_supply_connections = {}
+        self.__energy_supply_heat_source_connections = {}
         self.__energy_supply_connection_aux \
             = self.__energy_supply.connection(energy_supply_conn_name_auxiliary)
 
@@ -1540,18 +1546,18 @@ class HeatPump:
         # HPs that use heat network as heat source require different/additional
         # initialisation, which is implemented here
         if self.__source_type == SourceType.HEAT_NETWORK:
-            if heat_network is None:
+            if energy_supply_heat_source is None:
                 sys.exit('If HP uses heat network as source, then heat network must be specified')
             self.__temp_distribution_heat_network = hp_dict['temp_distribution_heat_network']
-            self.__energy_supply_HN = heat_network
-            self.__energy_supply_HN_connections = {}
+        self.__energy_supply_heat_source = energy_supply_heat_source
+
 
         # Exhaust air HP requires different/additional initialisation, which is implemented here
         if SourceType.is_exhaust_air(self.__source_type):
-            lowest_air_flow_rate_in_test_data, hp_dict['test_data'] \
+            lowest_air_flow_rate_in_test_data, hp_dict['test_data_EN14825'] \
                 = interpolate_exhaust_air_heat_pump_test_data(
                     throughput_exhaust_air,
-                    hp_dict['test_data'],
+                    hp_dict['test_data_EN14825'],
                     self.__source_type,
                     )
             self.__overvent_ratio = max(
@@ -1572,18 +1578,18 @@ class HeatPump:
         # For exhaust air HPs, this should have been eliminated in the
         # interpolation above and for other HPs, it should not be present in the
         # first place.
-        for test_data_record in hp_dict['test_data']:
+        for test_data_record in hp_dict['test_data_EN14825']:
             if 'air_flow_rate' in test_data_record:
                 sys.exit('Unexpected test data specific to an air flow rate')
 
         # Parse and initialise heat pump test data
-        self.__test_data = HeatPumpTestData(hp_dict['test_data'])
+        self.__test_data = HeatPumpTestData(hp_dict['test_data_EN14825'])
 
         # Mixed exhaust air heat pumps
         if self.__source_type == SourceType.EXHAUST_AIR_MIXED:
             self.__eahp_mixed_max_temp = hp_dict['eahp_mixed_max_temp']
             self.__eahp_mixed_min_temp = hp_dict['eahp_mixed_min_temp']
-            ext_air_ratio_list = [test_data['ext_air_ratio'] for test_data in hp_dict['test_data']]
+            ext_air_ratio_list = [test_data['ext_air_ratio'] for test_data in hp_dict['test_data_EN14825']]
             same_ext_air_ratio = len(set(ext_air_ratio_list))
             if same_ext_air_ratio > 1:
                 sys.exit('Error: More than one unique external air ratio entered.')
@@ -1644,10 +1650,9 @@ class HeatPump:
         self.__energy_supply_connections[service_name] = \
             self.__energy_supply.connection(service_name)
 
-        # If HP uses heat network as source, then set up connection
-        if self.__source_type == SourceType.HEAT_NETWORK:
-            self.__energy_supply_HN_connections[service_name] \
-                = self.__energy_supply_HN.connection(service_name)
+        if self.__energy_supply_heat_source:
+            self.__energy_supply_heat_source_connections[service_name] \
+                = self.__energy_supply_heat_source.connection(service_name)
 
     def create_service_hot_water_combi(
             self,
@@ -1674,8 +1679,8 @@ class HeatPump:
             service_name,
             temp_limit_upper,
             cold_feed,
-            controlmin=None,
-            controlmax=None
+            controlmin,
+            controlmax,
             ):
         """ Return a HeatPumpServiceWater object and create an EnergySupplyConnection for it
 
@@ -1876,6 +1881,7 @@ class HeatPump:
         if hybrid_boiler_service is not None:
             if isinstance(hybrid_boiler_service, BoilerServiceWaterRegular):
                 energy_output_max = hybrid_boiler_service.energy_output_max(
+                    Kelvin2Celcius(temp_output),
                     Kelvin2Celcius(temp_return_feed),
                     time_elapsed_hp=time_elapsed_hp,
                     )
@@ -2079,7 +2085,7 @@ class HeatPump:
             temp_limit_upper
             ):
         """ Calculate energy output limited by upper temperature """
-        if temp_output > temp_limit_upper:
+        if temp_output is not None and temp_output > temp_limit_upper:
         # If required output temp is above upper limit
             if temp_output == temp_used_for_scaling:
             # If flow and return temps are equal
@@ -2280,8 +2286,9 @@ class HeatPump:
         # Adding buffer tank losses to the energy required to be delivered by the HP
         energy_output_required += heat_loss_buffer_kWh
 
-        temp_output += flow_temp_increase_due_to_buffer
-        
+        if temp_output is not None:
+            temp_output += flow_temp_increase_due_to_buffer
+
         if temp_used_for_scaling is None:
             temp_used_for_scaling = temp_return_feed
 
@@ -2296,19 +2303,27 @@ class HeatPump:
 
         temp_source = self.__get_temp_source() # Kelvin
         # From here onwards, output temp to be used is subject to the upper limit
-        temp_output = min(temp_output, temp_limit_upper) # Kelvin
+        if temp_output is not None:
+            temp_output = min(temp_output, temp_limit_upper) # Kelvin
 
         # Get thermal capacity, CoP and degradation coeff at operating conditions
-        thermal_capacity_op_cond = self.__thermal_capacity_op_cond(temp_output, temp_source)
-        cop_op_cond, deg_coeff_op_cond = self.__cop_deg_coeff_op_cond(
-            service_type,
-            temp_output,
-            temp_source,
-            temp_spread_correction,
-            )
+        if temp_output is not None:
+            thermal_capacity_op_cond = self.__thermal_capacity_op_cond(temp_output, temp_source)
+            cop_op_cond, deg_coeff_op_cond = self.__cop_deg_coeff_op_cond(
+                service_type,
+                temp_output,
+                temp_source,
+                temp_spread_correction,
+                )
+        else:
+            thermal_capacity_op_cond = None
+            cop_op_cond = deg_coeff_op_cond = None
 
         # Calculate running time of HP
-        time_required = energy_output_limited / thermal_capacity_op_cond
+        if thermal_capacity_op_cond is None:
+            time_required = 0.0
+        else:
+            time_required = energy_output_limited / thermal_capacity_op_cond
         time_available = self.__time_available(time_start, timestep, additional_time_unavailable)
         time_running_current_service = min(time_required, time_available)
 
@@ -2323,17 +2338,20 @@ class HeatPump:
                 timestep
                 )
 
-        use_backup_heater_only = self.__use_backup_heater_only(
-            cop_op_cond,
-            energy_output_required,
-            thermal_capacity_op_cond,
-            temp_output,
-            time_available,
-            time_start,
-            temp_return_feed,
-            hybrid_boiler_service,
-            boiler_eff,
-            )
+        if temp_output is not None:
+            use_backup_heater_only = self.__use_backup_heater_only(
+                cop_op_cond,
+                energy_output_required,
+                thermal_capacity_op_cond,
+                temp_output,
+                time_available,
+                time_start,
+                temp_return_feed,
+                hybrid_boiler_service,
+                boiler_eff,
+                )
+        else:
+            use_backup_heater_only = False
 
         # Calculate energy delivered by HP
         if not self.__compressor_is_running(service_on, use_backup_heater_only):
@@ -2471,6 +2489,9 @@ class HeatPump:
             time_constant_for_service,
             service_type,
             ):
+        if thermal_capacity_op_cond is None:
+            return 0.0, 1.0, 0.0
+
         compressor_power_full_load = thermal_capacity_op_cond / cop_op_cond
 
         # CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.5.10, step 1:
@@ -2576,6 +2597,7 @@ class HeatPump:
                 service_results['energy_output_delivered_boiler'], time_running_boiler = \
                     hybrid_boiler_service.demand_energy(
                         service_results['energy_output_required_boiler'],
+                        Kelvin2Celcius(temp_output),
                         Kelvin2Celcius(temp_return_feed),
                         hybrid_service_bool,
                         time_elapsed_hp,
@@ -2819,8 +2841,8 @@ class HeatPump:
             energy_delivered_HP = service_data['energy_delivered_HP']
             energy_input_HP = service_data['energy_input_HP']
             energy_extracted_HP = energy_delivered_HP - energy_input_HP
-            self.__energy_supply_HN_connections[service_name].demand_energy(energy_extracted_HP)
-
+            self.__energy_supply_heat_source_connections[service_name].demand_energy(energy_extracted_HP)
+          
     def timestep_end(self):
         """ Calculations to be done at the end of each timestep """
         self.__calc_energy_input()
@@ -2836,9 +2858,9 @@ class HeatPump:
         self.__calc_ancillary_energy(timestep, time_remaining_current_timestep)
         energy_standby, energy_crankcase_heater_mode, energy_off_mode \
                = self.__calc_auxiliary_energy(timestep, time_remaining_current_timestep)
-
-        if self.__source_type == SourceType.HEAT_NETWORK:
-            self.__extract_energy_from_source()
+        
+        if self.__energy_supply_heat_source:
+            self.__extract_energy_from_source()        
 
         # If detailed results are to be output, save the results from the current timestep
         if self.__detailed_results is not None:
@@ -3025,8 +3047,8 @@ class HeatPump_HWOnly:
             daily_losses_declared,
             energy_supply_conn,
             simulation_time,
-            controlmin=None,
-            controlmax=None,
+            controlmin,
+            controlmax,
             ):
         """ Construct a HeatPump_HWOnly object
 
@@ -3148,10 +3170,11 @@ class HeatPump_HWOnly:
 
         return self.__initial_efficiency * in_use_factor_mismatch
 
-    def temp_setpnt(self):
+    def setpnt(self):
+        """ Return water heating setpoint (not necessarily temperature) """
         return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
-    def demand_energy(self, energy_demand, temp_return):
+    def demand_energy(self, energy_demand, temp_flow, temp_return):
         """ Demand energy (in kWh) from the heat pump """
         # Account for time control where present. If no control present, assume
         # system is always active (except for basic thermostatic control, which
@@ -3166,7 +3189,7 @@ class HeatPump_HWOnly:
         self.__energy_supply_conn.demand_energy(energy_required)
         return energy_supplied
 
-    def energy_output_max(self, temp_return):
+    def energy_output_max(self, temp_flow, temp_return):
         """ Calculate the maximum energy output (in kWh) from the heater """
 
         # Account for time control where present. If no control present, assume

@@ -51900,18 +51900,18 @@
                 },
                 "ceiling": {
                     "area": 44.84,
-                    "k_m": 20032.32,
+                    "areal_heat_capacity": 20032.32,
                     "mass_distribution_class": "D",
                     "pitch": 0,
-                    "r_c": 1.76,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 1.76,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "external wall 1": {
-                    "a_sol": 0.7,
+                    "solar_absorption_coeff": 0.7,
                     "area": 18.56,
                     "base_height": 4,
                     "height": 3.2,
-                    "k_m": 591912,
+                    "areal_heat_capacity": 591912,
                     "mass_distribution_class": "D",
                     "orientation360": 90,
                     "pitch": 90,
@@ -51920,11 +51920,11 @@
                     "width": 5.8
                 },
                 "external wall 2": {
-                    "a_sol": 0.7,
+                    "solar_absorption_coeff": 0.7,
                     "area": 4.63,
                     "base_height": 4,
                     "height": 3.2,
-                    "k_m": 591912,
+                    "areal_heat_capacity": 591912,
                     "mass_distribution_class": "D",
                     "orientation360": 135,
                     "pitch": 90,
@@ -51933,11 +51933,11 @@
                     "width": 1.71
                 },
                 "external wall 3": {
-                    "a_sol": 0.7,
+                    "solar_absorption_coeff": 0.7,
                     "area": 1.73,
                     "base_height": 4,
                     "height": 3.2,
-                    "k_m": 591912,
+                    "areal_heat_capacity": 591912,
                     "mass_distribution_class": "D",
                     "orientation360": 180,
                     "pitch": 90,
@@ -51946,11 +51946,11 @@
                     "width": 1.66
                 },
                 "external wall 4": {
-                    "a_sol": 0.7,
+                    "solar_absorption_coeff": 0.7,
                     "area": 3.27,
                     "base_height": 4,
                     "height": 3.2,
-                    "k_m": 591912,
+                    "areal_heat_capacity": 591912,
                     "mass_distribution_class": "D",
                     "orientation360": 225,
                     "pitch": 90,
@@ -51959,11 +51959,11 @@
                     "width": 1.71
                 },
                 "external wall 5": {
-                    "a_sol": 0.7,
+                    "solar_absorption_coeff": 0.7,
                     "area": 7.94,
                     "base_height": 4,
                     "height": 3.2,
-                    "k_m": 591912,
+                    "areal_heat_capacity": 591912,
                     "mass_distribution_class": "D",
                     "orientation360": 0,
                     "pitch": 90,
@@ -51973,91 +51973,91 @@
                 },
                 "floor": {
                     "area": 44.84,
-                    "k_m": 38431.71,
+                    "areal_heat_capacity": 38431.71,
                     "mass_distribution_class": "D",
                     "pitch": 180,
-                    "r_c": 1.22,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 1.22,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "kitchen internal door": {
                     "area": 1.89,
-                    "k_m": 25095,
+                    "areal_heat_capacity": 25095,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.079,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.079,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "kitchen internal walls": {
                     "area": 12.19,
-                    "k_m": 117852,
+                    "areal_heat_capacity": 117852,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.122,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.122,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "kitchen internal walls skirt": {
                     "area": 0.64,
-                    "k_m": 143934,
+                    "areal_heat_capacity": 143934,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.237,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.237,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living internal ceiling": {
                     "area": 27.9,
-                    "k_m": 20032.32,
+                    "areal_heat_capacity": 20032.32,
                     "mass_distribution_class": "I",
                     "pitch": 0,
-                    "r_c": 1.76,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 1.76,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living internal door": {
                     "area": 1.68,
-                    "k_m": 25095,
+                    "areal_heat_capacity": 25095,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.08,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.08,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living internal floor": {
                     "area": 27.9,
-                    "k_m": 38431.71,
+                    "areal_heat_capacity": 38431.71,
                     "mass_distribution_class": "I",
                     "pitch": 180,
-                    "r_c": 1.22,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 1.22,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living internal wall": {
                     "area": 17.8,
-                    "k_m": 117852,
+                    "areal_heat_capacity": 117852,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.243,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.243,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living internal wall skirt": {
                     "area": 1.04,
-                    "k_m": 143934,
+                    "areal_heat_capacity": 143934,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.24,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.24,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living internal wall skirt to non-living": {
                     "area": 0.12,
-                    "k_m": 143934,
+                    "areal_heat_capacity": 143934,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.237,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.237,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "living internal wall to non-living": {
                     "area": 18.68,
-                    "k_m": 117852,
+                    "areal_heat_capacity": 117852,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.122,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.122,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 }
             },
             "Lighting": {
@@ -52092,7 +52092,7 @@
                     "mid_height": 2.1,
                     "orientation360": 180,
                     "pitch": 90,
-                    "r_c": 0.458,
+                    "thermal_resistance_construction": 0.458,
                     "security_risk": false,
                     "shading": [
                         {
@@ -52131,7 +52131,7 @@
                     "mid_height": 1.9,
                     "orientation360": 180,
                     "pitch": 90,
-                    "r_c": 0.463,
+                    "thermal_resistance_construction": 0.463,
                     "security_risk": false,
                     "shading": [
                         {
@@ -52170,7 +52170,7 @@
                     "mid_height": 1.9,
                     "orientation360": 0,
                     "pitch": 90,
-                    "r_c": 0.499,
+                    "thermal_resistance_construction": 0.499,
                     "security_risk": false,
                     "shading": [
                         {
@@ -52209,7 +52209,7 @@
                     "mid_height": 1.9,
                     "orientation360": 0,
                     "pitch": 90,
-                    "r_c": 0.453,
+                    "thermal_resistance_construction": 0.453,
                     "security_risk": false,
                     "shading": [
                         {
@@ -52238,194 +52238,194 @@
                 },
                 "back beds internal doors": {
                     "area": 7.14,
-                    "k_m": 25095,
+                    "areal_heat_capacity": 25095,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.0789,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.0789,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "back beds internal walls": {
                     "area": 38.78,
-                    "k_m": 117852,
+                    "areal_heat_capacity": 117852,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.122,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.122,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "back beds internal walls skirts": {
                     "area": 1.44,
-                    "k_m": 143934,
+                    "areal_heat_capacity": 143934,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.237,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.237,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "back beds to kitchen internal walls": {
                     "area": 9.6,
-                    "k_m": 117852,
+                    "areal_heat_capacity": 117852,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.122,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.122,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "back beds to kitchen internal walls skirts": {
                     "area": 0.64,
-                    "k_m": 143934,
+                    "areal_heat_capacity": 143934,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.237,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.237,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bath internal doors": {
                     "area": 3.36,
-                    "k_m": 25095,
+                    "areal_heat_capacity": 25095,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.0789,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.0789,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bath internal walls": {
                     "area": 27.28,
-                    "k_m": 117852,
+                    "areal_heat_capacity": 117852,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.122,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.122,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "bath internal walls skirts": {
                     "area": 1.36,
-                    "k_m": 143934,
+                    "areal_heat_capacity": 143934,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.237,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.237,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "ceiling": {
                     "area": 60.08,
-                    "k_m": 20032,
+                    "areal_heat_capacity": 20032,
                     "mass_distribution_class": "D",
                     "pitch": 0,
-                    "r_c": 1.76,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 1.76,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "entrence door": {
                     "area": 1.89,
-                    "k_m": 25000,
+                    "areal_heat_capacity": 25000,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "type": "BuildingElementAdjacentZTC",
+                    "type": "BuildingElementAdjacentConditionedSpace",
                     "u_value": 1.778
                 },
                 "external wall 1": {
-                    "a_sol": 0.7,
+                    "solar_absorption_coeff": 0.7,
                     "area": 13.44,
                     "base_height": 4,
                     "height": 3.2,
-                    "k_m": 591912,
+                    "areal_heat_capacity": 591912,
                     "mass_distribution_class": "D",
                     "orientation360": 0,
                     "pitch": 90,
-                    "r_c": 0.627,
+                    "thermal_resistance_construction": 0.627,
                     "type": "BuildingElementOpaque",
                     "width": 6
                 },
                 "external wall 2": {
-                    "a_sol": 0.7,
+                    "solar_absorption_coeff": 0.7,
                     "area": 4.88,
                     "base_height": 4,
                     "height": 3.2,
-                    "k_m": 591912,
+                    "areal_heat_capacity": 591912,
                     "mass_distribution_class": "D",
                     "orientation360": 180,
                     "pitch": 90,
-                    "r_c": 0.627,
+                    "thermal_resistance_construction": 0.627,
                     "type": "BuildingElementOpaque",
                     "width": 3.8
                 },
                 "external wall 3": {
-                    "a_sol": 0.7,
+                    "solar_absorption_coeff": 0.7,
                     "area": 3.06,
                     "base_height": 4,
                     "height": 3.2,
-                    "k_m": 591912,
+                    "areal_heat_capacity": 591912,
                     "mass_distribution_class": "D",
                     "orientation360": 180,
                     "pitch": 90,
-                    "r_c": 0.627,
+                    "thermal_resistance_construction": 0.627,
                     "type": "BuildingElementOpaque",
                     "width": 1.519
                 },
                 "floor": {
                     "area": 60.08,
-                    "k_m": 38431,
+                    "areal_heat_capacity": 38431,
                     "mass_distribution_class": "D",
                     "pitch": 180,
-                    "r_c": 1.22,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 1.22,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "front bed internal doors": {
                     "area": 3.78,
-                    "k_m": 25095,
+                    "areal_heat_capacity": 25095,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.0789,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.0789,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "front bed internal walls": {
                     "area": 26.58,
-                    "k_m": 117852,
+                    "areal_heat_capacity": 117852,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.12,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.12,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "front bed internal walls skirts": {
                     "area": 1.64,
-                    "k_m": 143934,
+                    "areal_heat_capacity": 143934,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.24,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.24,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "front bed to living internal walls": {
                     "area": 14.72,
-                    "k_m": 117852,
+                    "areal_heat_capacity": 117852,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.122,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.122,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "hall doors to living": {
                     "area": 3.57,
-                    "k_m": 25095,
+                    "areal_heat_capacity": 25095,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.079,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.079,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "hall internal walls skirts to living": {
                     "area": 0.12,
-                    "k_m": 143934,
+                    "areal_heat_capacity": 143934,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.237,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.237,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "hall internal walls to living": {
                     "area": 6.55,
-                    "k_m": 117852,
+                    "areal_heat_capacity": 117852,
                     "mass_distribution_class": "D",
                     "pitch": 90,
-                    "r_c": 0.122,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.122,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 },
                 "sheltered wall 1": {
                     "area": 33.28,
-                    "k_m": 117852,
+                    "areal_heat_capacity": 117852,
                     "mass_distribution_class": "M",
                     "pitch": 90,
-                    "r_c": 0.122,
-                    "type": "BuildingElementAdjacentZTC"
+                    "thermal_resistance_construction": 0.122,
+                    "type": "BuildingElementAdjacentConditionedSpace"
                 }
             },
             "Lighting": {

@@ -1195,32 +1195,6 @@ class TestExternalConditions(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.extcond_shading_value.get_segment()
     
-    
-        # Empty shading segment 
-        self.shading_segments_empty= []
-    
-        self.extcond_shading_empty = ExternalConditions(self.simtime,
-                                          self.airtemp,
-                                          self.windspeed,
-                                          self.wind_direction,
-                                          self.diffuse_horizontal_radiation,
-                                          self.direct_beam_radiation,
-                                          self.solar_reflectivity_of_ground,
-                                          self.latitude,
-                                          self.longitude,
-                                          self.timezone,
-                                          self.start_day,
-                                          self.end_day,
-                                          self.time_series_step,
-                                          self.january_first,
-                                          self.daylight_savings,
-                                          self.leap_day_included,
-                                          self.direct_beam_conversion_needed,
-                                          self.shading_segments_empty
-                                        )
-    
-        with self.assertRaises(SystemExit):
-            self.extcond_shading_empty.get_segment()
 
     def test_obstacle_shading_height(self):
         
@@ -1571,3 +1545,27 @@ class TestExternalConditions(unittest.TestCase):
                      
                 for actual_value, expected_value in zip(actual_result, expected_result):
                     self.assertAlmostEqual(actual_value, expected_value)                
+    
+    
+    def test_no_shading_segments(self):
+        ''' Check ExternalConditions object can be created without shading_segments'''
+        
+        extcond = ExternalConditions(self.simtime,
+                                          self.airtemp,
+                                          self.windspeed,
+                                          self.wind_direction,
+                                          self.diffuse_horizontal_radiation,
+                                          self.direct_beam_radiation,
+                                          self.solar_reflectivity_of_ground,
+                                          self.latitude,
+                                          self.longitude,
+                                          self.timezone,
+                                          self.start_day,
+                                          self.end_day,
+                                          self.time_series_step,
+                                          self.january_first,
+                                          self.daylight_savings,
+                                          self.leap_day_included,
+                                          self.direct_beam_conversion_needed,
+                                        )    
+        self.assertIsNotNone(extcond)

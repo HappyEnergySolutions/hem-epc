@@ -9,6 +9,7 @@ kJ_per_kWh = 3600
 J_per_kJ = 1000
 W_per_kW = 1000
 litres_per_cubic_metre = 1000
+m3_per_s_to_l_per_min = 60000
 minutes_per_hour = 60
 seconds_per_minute = 60
 seconds_per_hour = 3600
@@ -26,11 +27,13 @@ def average_monthly_to_annual(list_monthly_averages):
         ]) \
         / sum(days_in_month)
 
-def Celcius2Kelvin(temp_C):
+def Celcius2Kelvin(temp_C, allow_none = False):
+    if allow_none and temp_C is None: return None
     assert temp_C >= -273.15
     return temp_C + 273.15
 
-def Kelvin2Celcius(temp_K):
+def Kelvin2Celcius(temp_K, allow_none = False):
+    if allow_none and temp_K is None: return None
     assert temp_K >= 0
     return temp_K - 273.15
 

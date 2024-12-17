@@ -16,7 +16,7 @@ import cython
 import core.units as units
 from core.material_properties import AIR
 from core.space_heat_demand.building_element import \
-    BuildingElementAdjacentZTU_Simple, BuildingElementAdjacentZTC, \
+    BuildingElementAdjacentUnconditionedSpace_Simple, BuildingElementAdjacentConditionedSpace, \
     BuildingElementGround, BuildingElementOpaque, BuildingElementTransparent
 
 # Convective fractions
@@ -358,7 +358,7 @@ class Zone:
             f_sh_dir, f_sh_dif = eli.shading_factors_direct_diffuse()
             vector_b[idx] = (eli.k_pli[i] / delta_t) * temp_prev[idx] \
                           + (eli.h_ce() + eli.h_re()) * eli.temp_ext() \
-                          + eli.a_sol * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir) \
+                          + eli.solar_absorption_coeff * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir) \
                           - eli.therm_rad_to_sky
 
             # Inside node(s), if any (eqn 40)
@@ -548,7 +548,7 @@ class Zone:
                 hb_fabric_ext_air_radiative += eli.area \
                      * (eli.h_re()) * (eli.temp_ext() - temp_ext_surface)
                 hb_fabric_ext_sol += eli.area \
-                    * eli.a_sol * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir)
+                    * eli.solar_absorption_coeff * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir)
                 hb_fabric_ext_sky += eli.area * (- eli.therm_rad_to_sky)
                 #fabric heat loss per building element type
                 hb_fabric_ext = eli.area \
@@ -556,7 +556,7 @@ class Zone:
                      + eli.area \
                      * (eli.h_re()) * (eli.temp_ext() - temp_ext_surface) \
                      + eli.area \
-                     * eli.a_sol * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir) \
+                     * eli.solar_absorption_coeff * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir) \
                      + eli.area * (- eli.therm_rad_to_sky)
                 if type(eli) in (BuildingElementOpaque,):
                     hb_fabric_ext_opaque += hb_fabric_ext
@@ -564,9 +564,9 @@ class Zone:
                     hb_fabric_ext_transparent += hb_fabric_ext
                 elif type(eli) in (BuildingElementGround,):
                     hb_fabric_ext_ground += hb_fabric_ext
-                elif type(eli) in (BuildingElementAdjacentZTC,):
+                elif type(eli) in (BuildingElementAdjacentConditionedSpace,):
                     hb_fabric_ext_ZTC += hb_fabric_ext
-                elif type(eli) in (BuildingElementAdjacentZTU_Simple,):
+                elif type(eli) in (BuildingElementAdjacentUnconditionedSpace_Simple,):
                     hb_fabric_ext_ZTU += hb_fabric_ext
             heat_balance_dict['external_boundary'] = {
                 'solar gains': gains_solar,
@@ -1215,9 +1215,9 @@ class Zone:
         total_heat_loss_area: cython.double = 0
         for be in self.__building_elements:
             if type(be) in (BuildingElementOpaque, BuildingElementTransparent,
-             BuildingElementGround, BuildingElementAdjacentZTU_Simple):
+             BuildingElementGround, BuildingElementAdjacentUnconditionedSpace_Simple):
                 total_heat_loss_area += be.area
-            elif type(be) in (BuildingElementAdjacentZTC,):
+            elif type(be) in (BuildingElementAdjacentConditionedSpace,):
                 continue
             else:
                 sys.exit(f"Building element {type(be)} is not recognised. \

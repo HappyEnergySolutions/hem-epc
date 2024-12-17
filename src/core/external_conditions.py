@@ -43,7 +43,7 @@ class ExternalConditions:
             daylight_savings,
             leap_day_included,
             direct_beam_conversion_needed,
-            shading_segments,
+            shading_segments = None,
             ):
         """ Construct an ExternalConditions object
 
@@ -93,7 +93,6 @@ class ExternalConditions:
         self.__direct_beam_conversion_needed = direct_beam_conversion_needed
         self.__shading_segments = shading_segments
         self.__time_series_step = time_series_step
-
         # Initialise results cache (to improve performance)
         self.__cached_results = {}
         self.__cached_timestep = None
@@ -1147,17 +1146,18 @@ class ExternalConditions:
         azimuth = self.__solar_azimuth_angle[current_hour]
         
         previous_segment_end = None
-        for segment in self.__shading_segments:
-            if previous_segment_end != None and previous_segment_end != segment["start"]: 
-                sys.exit("Error: No gaps between segments allowed")
-            previous_segment_end = segment["end"]
-            if segment["end"] > segment["start"]:
-                sys.exit("Error: End orientation is less than the start orientation. Check shading inputs")
-            if (azimuth < segment["start"] and azimuth > segment["end"]):
-                return segment
-        #if not exited function yet then segment has not been found and there
-        #is some sort of error
-        sys.exit("solar segment not found. Check shading inputs")
+        if self.__shading_segments:
+            for segment in self.__shading_segments:
+                if previous_segment_end != None and previous_segment_end != segment["start"]: 
+                    sys.exit("Error: No gaps between segments allowed")
+                previous_segment_end = segment["end"]
+                if segment["end"] > segment["start"]:
+                    sys.exit("Error: End orientation is less than the start orientation. Check shading inputs")
+                if (azimuth < segment["start"] and azimuth > segment["end"]):
+                    return segment
+            #if not exited function yet then segment has not been found and there
+            #is some sort of error
+            sys.exit("solar segment not found. Check shading inputs")
 
     def obstacle_shading_height(self, Hkbase, Hobst, Lkobst ):
         """ calculates the height of the shading on the shaded surface (k),
@@ -1435,112 +1435,112 @@ class ExternalConditions:
         arc_ang, rarc_ang, deg_arc = arc_angle(arc_srt, arc_fsh)
         
         f_sky_new = 0. # Initialise new f_sky value
-        
-        for segment in self.__shading_segments:
-            if "start360" in segment:
-                seg_srt = segment["start360"] # Segment start angle (clockwise)
-            elif "start" in segment:
-                seg_srt = 180. - segment["start"] # Segment start angle (clockwise)
-            else:
-                raise IndexError("Missing segment start input")
-            if "end360" in segment:
-                seg_fsh = segment["end360"] # Segment end angle (clockwise)
-            elif "end" in segment:
-                seg_fsh = 180. - segment["end"] # Segment end angle (clockwise)
-            else:
-                raise IndexError("Missing segment end input")
-
-            # Define segment
-            seg_ang, deg_seg = seg_angle(seg_srt, seg_fsh)
-            
-            # Compare sub-arcs and sub-segments for overlap - front
-            ap00 = interval_intersect(arc_ang[0],seg_ang[0])
-            ap11 = interval_intersect(arc_ang[1],seg_ang[1])
-            ap01 = interval_intersect(arc_ang[0],seg_ang[1])
-            ap10 = interval_intersect(arc_ang[1],seg_ang[0])
-
-            # Proportion of front arc shaded by segment
-            arc_prop = (ap00 + ap11 + ap01 + ap10) / deg_arc
-
-            # Compare sub-arcs and sub-segments for overlap - rear
-            rap00 = interval_intersect(rarc_ang[0],seg_ang[0])
-            rap11 = interval_intersect(rarc_ang[1],seg_ang[1])
-            rap01 = interval_intersect(rarc_ang[0],seg_ang[1])
-            rap10 = interval_intersect(rarc_ang[1],seg_ang[0])
-
-            # Proportion of rearward arc within segment
-            rarc_prop = (rap00 + rap11 + rap01 + rap10) / deg_arc                               
-                                 
-            # Segment f_sky contribution in forward direction
-            if tilt == 0:
-                f_sky_seg_front = f_sky * (deg_seg / 360.)
-            else:
-                f_sky_seg_front = arc_prop * min(0.5, f_sky)
+        if self.__shading_segments:
+            for segment in self.__shading_segments:
+                if "start360" in segment:
+                    seg_srt = segment["start360"] # Segment start angle (clockwise)
+                elif "start" in segment:
+                    seg_srt = 180. - segment["start"] # Segment start angle (clockwise)
+                else:
+                    raise IndexError("Missing segment start input")
+                if "end360" in segment:
+                    seg_fsh = segment["end360"] # Segment end angle (clockwise)
+                elif "end" in segment:
+                    seg_fsh = 180. - segment["end"] # Segment end angle (clockwise)
+                else:
+                    raise IndexError("Missing segment end input")
+    
+                # Define segment
+                seg_ang, deg_seg = seg_angle(seg_srt, seg_fsh)
                 
-            # For tilted surface, segment f_sky contribution in rear direction
-            if tilt > 0. and tilt < 90.:
-                f_sky_seg_rear = rarc_prop * max(0., (f_sky - 0.5))
-            elif tilt == 0. or tilt >= 90.:
-                f_sky_seg_rear = 0.
-                
-            f_sky_ft = f_sky_seg_front
-            f_sky_rr = f_sky_seg_rear
-              
-            if "shading" in segment.keys():
-                for shade_obj in segment["shading"]:
-                    if shade_obj["type"] == "obstacle":
-                        H_shade = max(0., shade_obj["height"] - base_height) # height of shading object relative to element base
-
-                        if f_sky == 1.: # Horizontal Element (tilt = 0)
-                            alpha_obst = degrees(atan(H_shade / shade_obj["distance"])) # angle between midpoint of shaded section and obstacle
-                            f_sky_ft = min(f_sky_ft, f_sky_seg_front * cos(radians(alpha_obst)))
-                                                                        
-                        elif f_sky > 0.:
-                            if f_sky_seg_front > 0.:
-                                H_above = max(0., height - H_shade) # height element is above obstacle (zero if not)
-                                P_above = H_above / height # proportion of element above obstacle
-                                alpha_obst = degrees(atan((H_shade - (min(height, H_shade) / 2.)) / shade_obj["distance"])) # angle between midpoint of shaded section and obstacle
-                                # Determine if obstacle gives largest reduction to the segment f_sky contribution
-                                f_sky_ft =  min(f_sky_ft, max(0., f_sky_seg_front - 0.5 * arc_prop * (1. - cos(radians(alpha_obst))) * (1. - P_above)))
-                                
-                            if f_sky_seg_rear > 0.:
-                                # Determine if potential for shading from obstacles to rear of tilted surface exist                       
-                                H_eff = height + (shade_obj["distance"] * tan(radians(tilt))) # Projected height of element at obstacle distance
-                                if H_eff < H_shade:
-                                    alpha_obst = degrees(atan(H_shade / shade_obj["distance"])) # angle from element midpoint to top of obstacle
-                                    # Determine new rear sky view factor directly from shading angle (alpha_obst) using standard 0.5 x cos(angle) method
-                                    # as shadng is now determined by this angle not the tilt angle which is smaller
-                                    f_sky_rr = min(f_sky_rr, rarc_prop * 0.5 * cos(radians(alpha_obst))) 
-
-                    elif shade_obj["type"] == "overhang":
-                        H_shade = max(0., shade_obj["height"] - base_height) # base height of overhang object relative to element base
-                        
-                        if f_sky == 1.: # Horizontal Element (tilt = 0)
-                            alpha_ovh = degrees(atan(H_shade / shade_obj["distance"])) # angle between midpoint of shaded section and obstacle
-                            f_sky_ft = min(f_sky_ft, f_sky_seg_front * (1. - cos(radians(alpha_ovh))))
-                            
-                        elif f_sky > 0.:
-                            if f_sky_seg_front > 0.:
-                                H_below = min(height, H_shade) # height element is below overhang (zero if not)
-                                P_below = H_below / height # proportion of element below overhang
-                                alpha_ovh = degrees(atan((H_shade - (min(height, H_shade) / 2.)) / shade_obj["distance"])) # angle between midpoint of shaded section and overhang
-                                # Determine if overhang gives largest reduction to the segment f_sky contribution
-                                f_sky_ft = min(f_sky_ft, 0.5 * arc_prop * (1. - cos(radians(alpha_ovh))) * P_below)
-                                
-                            if f_sky_seg_rear > 0.:
-                                # Determine if potential for shading from overhangs to rear of tilted surface exist                       
-                                H_eff = height + (shade_obj["distance"] * tan(radians(tilt))) # Projected height of element at overhang distance
-                                if H_eff < H_shade:
-                                    alpha_ovh = degrees(atan(H_shade / shade_obj["distance"])) # angle from element midpoint to top of obstacle
-                                    f_sky_rr = min(f_sky_rr, rarc_prop * 0.5 * (cos(radians(tilt)) - cos(radians(alpha_ovh))))
+                # Compare sub-arcs and sub-segments for overlap - front
+                ap00 = interval_intersect(arc_ang[0],seg_ang[0])
+                ap11 = interval_intersect(arc_ang[1],seg_ang[1])
+                ap01 = interval_intersect(arc_ang[0],seg_ang[1])
+                ap10 = interval_intersect(arc_ang[1],seg_ang[0])
+    
+                # Proportion of front arc shaded by segment
+                arc_prop = (ap00 + ap11 + ap01 + ap10) / deg_arc
+    
+                # Compare sub-arcs and sub-segments for overlap - rear
+                rap00 = interval_intersect(rarc_ang[0],seg_ang[0])
+                rap11 = interval_intersect(rarc_ang[1],seg_ang[1])
+                rap01 = interval_intersect(rarc_ang[0],seg_ang[1])
+                rap10 = interval_intersect(rarc_ang[1],seg_ang[0])
+    
+                # Proportion of rearward arc within segment
+                rarc_prop = (rap00 + rap11 + rap01 + rap10) / deg_arc                               
+                                     
+                # Segment f_sky contribution in forward direction
+                if tilt == 0:
+                    f_sky_seg_front = f_sky * (deg_seg / 360.)
+                else:
+                    f_sky_seg_front = arc_prop * min(0.5, f_sky)
+                    
+                # For tilted surface, segment f_sky contribution in rear direction
+                if tilt > 0. and tilt < 90.:
+                    f_sky_seg_rear = rarc_prop * max(0., (f_sky - 0.5))
+                elif tilt == 0. or tilt >= 90.:
+                    f_sky_seg_rear = 0.
+                    
+                f_sky_ft = f_sky_seg_front
+                f_sky_rr = f_sky_seg_rear
+                  
+                if "shading" in segment.keys():
+                    for shade_obj in segment["shading"]:
+                        if shade_obj["type"] == "obstacle":
+                            H_shade = max(0., shade_obj["height"] - base_height) # height of shading object relative to element base
+    
+                            if f_sky == 1.: # Horizontal Element (tilt = 0)
+                                alpha_obst = degrees(atan(H_shade / shade_obj["distance"])) # angle between midpoint of shaded section and obstacle
+                                f_sky_ft = min(f_sky_ft, f_sky_seg_front * cos(radians(alpha_obst)))
+                                                                            
+                            elif f_sky > 0.:
+                                if f_sky_seg_front > 0.:
+                                    H_above = max(0., height - H_shade) # height element is above obstacle (zero if not)
+                                    P_above = H_above / height # proportion of element above obstacle
+                                    alpha_obst = degrees(atan((H_shade - (min(height, H_shade) / 2.)) / shade_obj["distance"])) # angle between midpoint of shaded section and obstacle
+                                    # Determine if obstacle gives largest reduction to the segment f_sky contribution
+                                    f_sky_ft =  min(f_sky_ft, max(0., f_sky_seg_front - 0.5 * arc_prop * (1. - cos(radians(alpha_obst))) * (1. - P_above)))
                                     
-                                else:
-                                    f_sky_rr = 0.
-                                    
-                    else:
-                        sys.exit("shading object type " + shade_obj["type"] + " not recognised")
+                                if f_sky_seg_rear > 0.:
+                                    # Determine if potential for shading from obstacles to rear of tilted surface exist                       
+                                    H_eff = height + (shade_obj["distance"] * tan(radians(tilt))) # Projected height of element at obstacle distance
+                                    if H_eff < H_shade:
+                                        alpha_obst = degrees(atan(H_shade / shade_obj["distance"])) # angle from element midpoint to top of obstacle
+                                        # Determine new rear sky view factor directly from shading angle (alpha_obst) using standard 0.5 x cos(angle) method
+                                        # as shadng is now determined by this angle not the tilt angle which is smaller
+                                        f_sky_rr = min(f_sky_rr, rarc_prop * 0.5 * cos(radians(alpha_obst))) 
+    
+                        elif shade_obj["type"] == "overhang":
+                            H_shade = max(0., shade_obj["height"] - base_height) # base height of overhang object relative to element base
                             
-            f_sky_new += f_sky_ft + f_sky_rr
+                            if f_sky == 1.: # Horizontal Element (tilt = 0)
+                                alpha_ovh = degrees(atan(H_shade / shade_obj["distance"])) # angle between midpoint of shaded section and obstacle
+                                f_sky_ft = min(f_sky_ft, f_sky_seg_front * (1. - cos(radians(alpha_ovh))))
+                                
+                            elif f_sky > 0.:
+                                if f_sky_seg_front > 0.:
+                                    H_below = min(height, H_shade) # height element is below overhang (zero if not)
+                                    P_below = H_below / height # proportion of element below overhang
+                                    alpha_ovh = degrees(atan((H_shade - (min(height, H_shade) / 2.)) / shade_obj["distance"])) # angle between midpoint of shaded section and overhang
+                                    # Determine if overhang gives largest reduction to the segment f_sky contribution
+                                    f_sky_ft = min(f_sky_ft, 0.5 * arc_prop * (1. - cos(radians(alpha_ovh))) * P_below)
+                                    
+                                if f_sky_seg_rear > 0.:
+                                    # Determine if potential for shading from overhangs to rear of tilted surface exist                       
+                                    H_eff = height + (shade_obj["distance"] * tan(radians(tilt))) # Projected height of element at overhang distance
+                                    if H_eff < H_shade:
+                                        alpha_ovh = degrees(atan(H_shade / shade_obj["distance"])) # angle from element midpoint to top of obstacle
+                                        f_sky_rr = min(f_sky_rr, rarc_prop * 0.5 * (cos(radians(tilt)) - cos(radians(alpha_ovh))))
+                                        
+                                    else:
+                                        f_sky_rr = 0.
+                                        
+                        else:
+                            sys.exit("shading object type " + shade_obj["type"] + " not recognised")
+                                
+                f_sky_new += f_sky_ft + f_sky_rr
 
         # Calculate Fdiff for remote obstacles
         # Allow for tilt = 180deg (i.e. f_sky = 0) case
@@ -1954,5 +1954,5 @@ def create_external_conditions(external_conditions_dict: dict, simtime: Simulati
         None,  # external_conditions_dict['daylight_savings'],
         None,  # external_conditions_dict['leap_day_included'],
         dir_beam_conversion,
-        convert_shading(external_conditions_dict['shading_segments']),
+        convert_shading(external_conditions_dict['shading_segments']) if 'shading_segments' in external_conditions_dict else None,
     )

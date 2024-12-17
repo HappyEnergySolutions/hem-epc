@@ -100,10 +100,11 @@ def run_project(
     if external_conditions_dict is not None:
         # Note: Shading segments are an assessor input regardless, so save them
         # before overwriting the ExternalConditions and re-insert after
-        shading_segments = project_dict["ExternalConditions"]["shading_segments"]
+        # Check if shading_segments exists in the current ExternalConditions
+        shading_segments = project_dict["ExternalConditions"].get("shading_segments")
         project_dict["ExternalConditions"] = external_conditions_dict
-        project_dict["ExternalConditions"]["shading_segments"] = shading_segments
-
+        if shading_segments:
+            project_dict["ExternalConditions"]["shading_segments"] = shading_segments
     # Apply required preprocessing steps, if any
     # TODO Implement notional runs (the below treats them the same as the
     #      equivalent non-notional runs)
@@ -807,6 +808,7 @@ def write_core_output_file_summary(
         step +=1
             
     # Delivered energy by end-use and by fuel
+    # TODO: Ensure end_uses not consuming fuel directly are filtered out on this report
     delivered_energy_dict = {'total':{'total':0}}
     for fuel,end_uses in results_end_user.items():
         if fuel not in ['_unmet_demand','hw cylinder']:

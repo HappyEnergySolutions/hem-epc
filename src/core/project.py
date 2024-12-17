@@ -26,16 +26,16 @@ from core.energy_supply.pv import PhotovoltaicSystem
 from core.heating_systems.emitters import Emitters
 from core.heating_systems.heat_pump import HeatPump, HeatPump_HWOnly, SourceType
 from core.heating_systems.storage_tank import \
-    ImmersionHeater, SolarThermalSystem, StorageTank, PVDiverter
+    ImmersionHeater, SolarThermalSystem, StorageTank, PVDiverter, SmartHotWaterTank
 from core.heating_systems.instant_elec_heater import InstantElecHeater
 from core.heating_systems.elec_storage_heater import ElecStorageHeater
 from core.heating_systems.boiler import Boiler, BoilerServiceWaterCombi
-from core.heating_systems.heat_battery import HeatBattery
+from core.heating_systems.heat_battery import HeatBattery, HeatBatteryServiceWaterRegular
 from core.heating_systems.heat_network import HeatNetwork
 from core.space_heat_demand.zone import Zone, calc_vent_heat_transfer_coeff
 from core.space_heat_demand.building_element import \
     BuildingElementOpaque, BuildingElementTransparent, BuildingElementGround, \
-    BuildingElementAdjacentZTC, BuildingElementAdjacentZTU_Simple, \
+    BuildingElementAdjacentConditionedSpace, BuildingElementAdjacentUnconditionedSpace_Simple, \
     BuildingElement, HeatFlowDirection, H_CE, H_RE, \
     R_SI_HORIZONTAL, R_SI_UPWARDS, R_SI_DOWNWARDS,\
     PITCH_LIMIT_HORIZ_CEILING, PITCH_LIMIT_HORIZ_FLOOR
@@ -52,6 +52,7 @@ import core.water_heat_demand.misc as misc
 import core.heating_systems.wwhrs as wwhrs
 from core.heating_systems.point_of_use import PointOfUse
 from core.units import Kelvin2Celcius, seconds_per_hour
+from core.material_properties import WATER
 
 
 # Constants
@@ -228,26 +229,26 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
     return ctrl
 
 def init_resistance_or_uvalue(name, data):
-    """ Return thermal resistance of construction (r_c) based on alternative inputs
+    """ Return thermal resistance of construction (thermal_resistance_construction) based on alternative inputs
 
-    User will either provide r_c directly or provide u_value which needs to be converted
+    User will either provide thermal_resistance_construction directly or provide u_value which needs to be converted
     """
-    # If r_c has been provided directly, then use it, and print warning if
+    # If thermal_resistance_construction has been provided directly, then use it, and print warning if
     # u_value has been provided in addition
-    if 'r_c' in data.keys():
+    if 'thermal_resistance_construction' in data.keys():
         if 'u_value' in data.keys():
             print( 'Warning: For BuildingElement input object "' \
-                 + name + '" both r_c and u_value have been provided. ' \
-                 + 'The value for r_c will be used.' \
+                 + name + '" both thermal_resistance_construction and u_value have been provided. ' \
+                 + 'The value for thermal_resistance_construction will be used.' \
                  )
-        return data['r_c']
-    # If only u_value has been provided, use it to calculate r_c
+        return data['thermal_resistance_construction']
+    # If only u_value has been provided, use it to calculate thermal_resistance_construction
     else:
         if 'u_value' in data.keys():
             return BuildingElement.convert_uvalue_to_resistance(data['u_value'], data['pitch'])
         else:
             sys.exit( 'Error: For BuildingElement input object "' \
-                    + name + '" neither r_c nor u_value have been provided.' \
+                    + name + '" neither thermal_resistance_construction nor u_value have been provided.' \
                     )
 
 
@@ -299,8 +300,8 @@ def calc_HTC_HLP(proj_dict: dict):
     def calc_heatloss(name, data):
 
         building_element_type = data['type']
-        # Calculate r_c from u_value if only the latter has been provided
-        data['r_c'] = init_resistance_or_uvalue(name, data)
+        # Calculate thermal_resistance_construction from u_value if only the latter has been provided
+        data['thermal_resistance_construction'] = init_resistance_or_uvalue(name, data)
 
         if data['pitch'] >= PITCH_LIMIT_HORIZ_CEILING \
                 and data['pitch'] <= PITCH_LIMIT_HORIZ_FLOOR:
@@ -315,23 +316,23 @@ def calc_HTC_HLP(proj_dict: dict):
         data['r_se'] = 1.0 / (H_CE + H_RE)
 
         if building_element_type == 'BuildingElementOpaque':
-            U_value = 1.0 / (data['r_c'] + data['r_se'] + data['r_si'])
+            U_value = 1.0 / (data['thermal_resistance_construction'] + data['r_se'] + data['r_si'])
             fabric_heat_loss =  data['area'] * U_value
 
         elif building_element_type == 'BuildingElementTransparent':
             r_curtains_blinds = 0.04
-            U_value = 1.0 / (data['r_c'] + data['r_se'] + data['r_si'] + r_curtains_blinds)
+            U_value = 1.0 / (data['thermal_resistance_construction'] + data['r_se'] + data['r_si'] + r_curtains_blinds)
             data['area'] = data['height'] * data['width']
             fabric_heat_loss =  data['area'] * U_value
 
         elif building_element_type == 'BuildingElementGround':
             fabric_heat_loss = data['area'] * data['u_value']
 
-        elif building_element_type == 'BuildingElementAdjacentZTC':
+        elif building_element_type == 'BuildingElementAdjacentConditionedSpace':
             fabric_heat_loss = 0.0
 
-        elif building_element_type == 'BuildingElementAdjacentZTU_Simple':
-            U_value = 1.0 / (data['r_c'] + data['r_se'] + data['r_si'])
+        elif building_element_type == 'BuildingElementAdjacentUnconditionedSpace_Simple':
+            U_value = 1.0 / (data['thermal_resistance_construction'] + data['r_se'] + data['r_si'])
             fabric_heat_loss = data['area'] * U_value
         else:
             sys.exit( name + ': building element type ('
@@ -500,6 +501,8 @@ class Project:
         self.__energy_supplies = {}
         energy_supply_unmet_demand = EnergySupply('unmet_demand', self.__simtime)
         self.__energy_supplies['_unmet_demand'] = energy_supply_unmet_demand
+        energy_supply_from_environment = EnergySupply('energy_from_environment', self.__simtime)
+        self.__energy_supplies['_energy_from_environment'] = energy_supply_from_environment
         diverters = {}
         for name, data in proj_dict['EnergySupply'].items():
             if 'tariff' not in data:
@@ -645,8 +648,8 @@ class Project:
         def dict_to_building_element(name, data):
             building_element_type = data['type']
 
-            # Calculate r_c from u_value if only the latter has been provided
-            data['r_c'] = init_resistance_or_uvalue(name, data)
+            # Calculate thermal_resistance_construction from u_value if only the latter has been provided
+            data['thermal_resistance_construction'] = init_resistance_or_uvalue(name, data)
 
             if building_element_type == 'BuildingElementOpaque':
 
@@ -659,9 +662,9 @@ class Project:
                     data['area'],
                     is_unheated_pitched_roof,
                     data['pitch'],
-                    data['a_sol'],
-                    data['r_c'],
-                    data['k_m'],
+                    data['solar_absorption_coeff'],
+                    data['thermal_resistance_construction'],
+                    data['areal_heat_capacity'],
                     data['mass_distribution_class'],
                     init_orientation(data['orientation360']),
                     data['base_height'],
@@ -689,7 +692,7 @@ class Project:
                     treatment = None
                 building_element = BuildingElementTransparent(
                     data['pitch'],
-                    data['r_c'],
+                    data['thermal_resistance_construction'],
                     init_orientation(data['orientation360']),
                     data['g_value'],
                     data['frame_area_fraction'],
@@ -775,8 +778,8 @@ class Project:
                     data['area'],
                     data['pitch'],
                     data['u_value'],
-                    data['r_f'],
-                    data['k_m'],
+                    data['thermal_resistance_floor_construction'],
+                    data['areal_heat_capacity'],
                     data['mass_distribution_class'],
                     data['floor_type'],
                     edge_insulation,
@@ -795,22 +798,22 @@ class Project:
                     self.__external_conditions,
                     self.__simtime,
                     )
-            elif building_element_type == 'BuildingElementAdjacentZTC':
-                building_element = BuildingElementAdjacentZTC(
+            elif building_element_type == 'BuildingElementAdjacentConditionedSpace':
+                building_element = BuildingElementAdjacentConditionedSpace(
                     data['area'],
                     data['pitch'],
-                    data['r_c'],
-                    data['k_m'],
+                    data['thermal_resistance_construction'],
+                    data['areal_heat_capacity'],
                     data['mass_distribution_class'],
                     self.__external_conditions,
                     )
-            elif building_element_type == 'BuildingElementAdjacentZTU_Simple':
-                building_element = BuildingElementAdjacentZTU_Simple(
+            elif building_element_type == 'BuildingElementAdjacentUnconditionedSpace_Simple':
+                building_element = BuildingElementAdjacentUnconditionedSpace_Simple(
                     data['area'],
                     data['pitch'],
-                    data['r_c'],
-                    data['r_u'],
-                    data['k_m'],
+                    data['thermal_resistance_construction'],
+                    data['thermal_resistance_unconditioned_space'],
+                    data['areal_heat_capacity'],
                     data['mass_distribution_class'],
                     self.__external_conditions,
                     )
@@ -1062,11 +1065,11 @@ class Project:
                     proj_obj = None
 
                 if SourceType.from_string(data['source_type']) == SourceType.HEAT_NETWORK:
-                    energy_supply_HN = self.__energy_supplies[data['EnergySupply_heat_network']]
+                    energy_supply_heat_source = self.__energy_supplies[data['EnergySupply_heat_network']]
                     # TODO Check that EnergySupply object representing heat source
                     #      has an appropriate fuel type
                 else:
-                    energy_supply_HN = None
+                    energy_supply_heat_source = self.__energy_supplies['_energy_from_environment']
 
 
                 if 'boiler' in data:
@@ -1100,7 +1103,7 @@ class Project:
                     self.__external_conditions,
                     len(proj_dict['Zone'].items()),
                     throughput_exhaust_air,
-                    energy_supply_HN,
+                    energy_supply_heat_source,
                     self.__detailed_output_heating_cooling,
                     boiler,
                     cost_schedule_hybrid_hp,
@@ -1162,6 +1165,12 @@ class Project:
                     energy_supply_conn,
                     self.__simtime,
                     self.__external_conditions,
+                    8,
+                    20,
+                    120,
+                    10,
+                    53,
+                    output_detailed_results=self.__detailed_output_heating_cooling,
                     )
                 self.__timestep_end_calcs.append(heat_source)
             else:
@@ -1214,7 +1223,10 @@ class Project:
                 # TODO Need to handle error if EnergySupply name is invalid.
                 energy_supply_conn_name = name
                 energy_supply_conn = energy_supply.connection(name)
-
+                
+                energy_supply_from_environment = self.__energy_supplies['_energy_from_environment']
+                energy_supply_from_environment_conn = energy_supply_from_environment.connection(name)
+                contents = WATER
                 heat_source = SolarThermalSystem(
                     data['sol_loc'],
                     data['area_module'],
@@ -1234,6 +1246,8 @@ class Project:
                     self.__simtime,
                     self,
                     ctrlmax,
+                    contents,
+                    energy_supply_from_environment_conn
                     )
                 
             elif heat_source_type == 'HeatSourceWet':
@@ -1308,7 +1322,7 @@ class Project:
             energy_supply_conn_names = []
 
             hw_source_type = data['type']
-            if hw_source_type == 'StorageTank':
+            if hw_source_type == 'StorageTank'or hw_source_type == 'SmartHotWaterTank':
                 # Try to get the cold water source from the available sources
                 cold_water_source = (
                     self.__cold_water_sources.get(data['ColdWaterSource']) or
@@ -1358,42 +1372,80 @@ class Project:
                             data['daily_losses'],
                             heat_exchanger_surface_area,
                             )
-                        heat_source_dict[heat_source] = heat_source_data['heater_position'], \
-                                                        heat_source_data['thermostat_position']
+                        if hw_source_type == 'SmartHotWaterTank':
+                            heat_source_dict[heat_source] = heat_source_data['heater_position'], None
+                        elif hw_source_type == 'StorageTank':
+                            heat_source_dict[heat_source] = heat_source_data['heater_position'], \
+                                    heat_source_data['thermostat_position']
                         energy_supply_conn_names.append(conn_name)
                         heat_source_names_dict[heat_source_name] = heat_source
+                
+                if hw_source_type == 'SmartHotWaterTank':
+                    values =  [value[0] for value in heat_source_dict.values()]
+                    if len(set(values)) != 1:
+                        raise ValueError( "For SmartHotWaterTank, heater position must be the same for all heat sources")
 
-                hw_source = StorageTank(
-                    data['volume'],
-                    data['daily_losses'],
-                    data['init_temp'],
-                    cold_water_source,
-                    self.__simtime,
-                    heat_source_dict,
-                    self,
-                    self.__external_conditions,
-                    self.__detailed_output_heating_cooling,
-                    24,
-                    primary_pipework_lst,
-                    energy_supply_unmet_demand.connection(name),
-                )
+                    energy_supply_pump = self.__energy_supplies[data['EnergySupply_pump']]
+                    energy_supply_conn_pump = energy_supply_pump.connection('Smart_hot_water_tank_pump: ' + name)
+                    hw_source = SmartHotWaterTank(
+                        data['volume'],
+                        data['daily_losses'],
+                        data['init_temp'],
+                        data['power_pump_kW'],
+                        data['max_flow_rate_pump_l_per_min'],
+                        data['temp_usable'],
+                        self.__controls[data['temp_setpnt_max']],
+                        cold_water_source,
+                        self.__simtime,
+                        heat_source_dict,
+                        self,
+                        self.__external_conditions,
+                        self.__detailed_output_heating_cooling,
+                        100,
+                        primary_pipework_lst,
+                        energy_supply_unmet_demand.connection(name),
+                        energy_supply_conn_pump,
+                    )
+                elif hw_source_type == 'StorageTank':
+                    hw_source = StorageTank(
+                        data['volume'],
+                        data['daily_losses'],
+                        data['init_temp'],
+                        cold_water_source,
+                        self.__simtime,
+                        heat_source_dict,
+                        self,
+                        self.__external_conditions,
+                        self.__detailed_output_heating_cooling,
+                        24,
+                        primary_pipework_lst,
+                        energy_supply_unmet_demand.connection(name),
+                    )                
+                else:
+                    sys.exit('Unknown hot water source type: ' +str(hw_source_type))
+
                 energy_supply_conn_names.append(name)
 
                 # With pre-heated tanks we allow now tanks not to have a heat source as the 'cold' feed
                 # coudl be a pre-heated source or wwhr that might be enough
                 if 'HeatSource' in data:
                     for heat_source_name, heat_source_data in data['HeatSource'].items():
+                        if heat_source_name in self.__used_heat_source_names:
+                            raise ValueError('Duplicate heat source name detected: '+str(heat_source_name))
+                        self.__used_heat_source_names.add(heat_source_name)
                         energy_supply_name = heat_source_data['EnergySupply']
-                        if energy_supply_name in diverters \
-                        and diverters[energy_supply_name]['StorageTank'] == name \
-                        and diverters[energy_supply_name]['HeatSource'] == heat_source_name:
-                            energy_supply = self.__energy_supplies[heat_source_data['EnergySupply']]
-                            pv_diverter = PVDiverter(
-                                hw_source,
-                                heat_source_names_dict[heat_source_name],
-                                )
-                            energy_supply.connect_diverter(pv_diverter)
-                            self.__diverters.append(pv_diverter)
+                        if energy_supply_name in diverters:
+                            diverter = diverters[energy_supply_name]
+                            if diverter['HeatSource'] == heat_source_name:
+                                energy_supply = self.__energy_supplies[heat_source_data['EnergySupply']]
+                                controlmax = self.__controls[diverter['Controlmax']]
+                                pv_diverter = PVDiverter(
+                                    hw_source,
+                                    heat_source_names_dict[heat_source_name],
+                                    controlmax,
+                                    )
+                                energy_supply.connect_diverter(pv_diverter)
+                                self.__diverters.append(pv_diverter)
 
             elif hw_source_type == 'CombiBoiler':
                 energy_supply_conn_name = data['HeatSourceWet'] + '_water_heating'
@@ -1430,8 +1482,16 @@ class Project:
                     cold_water_source,
                     )
             elif hw_source_type == 'HeatBattery':
-                # TODO MC - add PCM heat battery in here
-                pass
+                energy_supply_conn_name = data['HeatSourceWet'] + '_water_heating'
+                energy_supply_conn_names.append(energy_supply_conn_name)
+                cold_water_source = self.__cold_water_sources[data['ColdWaterSource']]
+                hw_source = self.__heat_sources_wet[data['HeatSourceWet']].create_service_hot_water_regular(
+                    data,
+                    energy_supply_conn_name,
+                    cold_water_source,
+                    controlmin=None,
+                    controlmax=None
+                    )
             else:
                 sys.exit(name + ': hot water source type (' + hw_source_type + ') not recognised.')
                 # TODO Exit just the current case instead of whole program entirely?
@@ -1439,6 +1499,9 @@ class Project:
 
         # Connection for pre-heated and hot water sources
         self.__energy_supply_conn_names_for_hot_water_source = {}
+        # Track the heat sources to ensure heat source object must have unique names
+        self.__used_heat_source_names = set()
+
         # Processing Pre-heated sources.
         if 'PreHeatedWaterSource' in proj_dict:
             self.__pre_heated_water_sources = {}
@@ -2773,7 +2836,7 @@ class Project:
             #      future to allow more than one hot water system, this code may
             #      need to be revised to handle that scenario.
 
-            if isinstance(self.__hot_water_sources['hw cylinder'], StorageTank):
+            if isinstance(self.__hot_water_sources['hw cylinder'], StorageTank) or isinstance(self.__hot_water_sources['hw cylinder'], SmartHotWaterTank):
                 hw_energy_output, unmet_energy, temp_final_drawoff, temp_average_drawoff, \
                     volume_water_remove_from_tank \
                     = self.__hot_water_sources['hw cylinder'].demand_hot_water(usage_events)
@@ -2788,6 +2851,18 @@ class Project:
                         temp_average_drawoff,
                         temp_hot_water,
                         vol_hot_water_equiv_elec_shower,
+                        )
+            elif isinstance(self.__hot_water_sources['hw cylinder'], HeatBatteryServiceWaterRegular):
+                hw_energy_output \
+                    = self.__hot_water_sources['hw cylinder'].demand_hot_water(usage_events)
+            
+                pw_losses_internal, pw_losses_external, gains_internal_dhw_use \
+                    = self.__pipework_losses_and_internal_gains_from_hw(
+                        delta_t_h,
+                        hw_vol_at_tapping_points,
+                        hw_duration,
+                        no_events,
+                        temp_hot_water,
                         )
             else:
                 hw_energy_output \
@@ -2814,7 +2889,7 @@ class Project:
             gains_internal_dhw \
                 = (pw_losses_internal + gains_internal_dhw_use) \
                 * units.W_per_kW / self.__simtime.timestep()
-            if isinstance(self.__hot_water_sources['hw cylinder'], StorageTank) \
+            if isinstance(self.__hot_water_sources['hw cylinder'], StorageTank) or isinstance(self.__hot_water_sources['hw cylinder'], SmartHotWaterTank)\
             or isinstance(self.__hot_water_sources['hw cylinder'], BoilerServiceWaterCombi):
                 gains_internal_dhw += self.__hot_water_sources['hw cylinder'].internal_gains()
 
@@ -2828,7 +2903,7 @@ class Project:
                     gains_internal_dhw += energy_lost * units.W_per_kW / self.__simtime.timestep()
 
             # Addition of primary_pipework_losses_kWh for reporting as part of investigation of issue #31225: FDEV A082
-            if isinstance(self.__hot_water_sources['hw cylinder'], StorageTank):
+            if isinstance(self.__hot_water_sources['hw cylinder'], StorageTank) or isinstance(self.__hot_water_sources['hw cylinder'], SmartHotWaterTank):
                 primary_pw_losses, storage_losses = self.__hot_water_sources['hw cylinder'].toreport()
             else:
                 primary_pw_losses = 0.0
@@ -3031,7 +3106,7 @@ class Project:
             if not isinstance(energy_supply_conn_names, list):
                 energy_supply_conn_names = [energy_supply_conn_names]
             for fuel_name, fuel_summary in results_end_user.items():
-                if fuel_name == '_unmet_demand':
+                if fuel_name in ('_unmet_demand', '_energy_from_environment'):
                     continue
                 for conn_name, energy_cons in fuel_summary.items():
                     if conn_name in energy_supply_conn_names:
