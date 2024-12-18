@@ -1369,8 +1369,8 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
                             appliancemap[appliancename]["util_unit"]
             else:
                 continue
-            #todo - check normalisation of flat profile here
-            flatschedule = [W_per_kW /days_per_year * frac * annualkWh for frac in flatEFUSprofile]
+            
+            flatschedule = [W_per_kW /days_per_year * frac * annualkWh for frac in appliancemap[appliancename]['prof']]
             power_scheds.update({appliancename:flatschedule})
             priority[appliancename] = [None, kWhcycle]
             project_dict['ApplianceGains'][appliancename] = {
