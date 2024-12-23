@@ -170,8 +170,6 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
             data['time_series_step'],
             data['time_on_daily'],
         )
-    elif ctrl_type == 'SmartApplianceControl':
-        return None
     elif ctrl_type == 'CombinationTimeControl':        
         def collect_controls(control_dict, current_key, visited=None):
             """
@@ -986,18 +984,20 @@ class Project:
                                                 )
         
         #setup smart control for loadshifting
-        if "Control" in proj_dict.keys() and "SmartApplianceControl" in proj_dict["Control"].keys():
-            try:
-                self.__controls["SmartApplianceControl"] = SmartApplianceControl(\
-                    proj_dict["Control"]["SmartApplianceControl"]["power_timeseries"],
-                    proj_dict["Control"]["SmartApplianceControl"]["time_series_step"],
-                    self.__simtime,
-                    proj_dict["Control"]["SmartApplianceControl"]["non_appliance_demand_24hr"],
-                    proj_dict["Control"]["SmartApplianceControl"]["battery24hr"],
-                    self.__energy_supplies,
-                    proj_dict["Control"]["SmartApplianceControl"]['appliances'])
-            except:
-                sys.exit("invalid appliance load shifting inputs")
+        self.__smart_appliance_controls ={}
+        if "SmartApplianceControls" in proj_dict.keys():
+            for smartappname, smartappctrldata in proj_dict["SmartApplianceControls"].items():
+                try:
+                    self.__smart_appliance_controls[smartappname] = SmartApplianceControl(\
+                        smartappctrldata["power_timeseries"],
+                        smartappctrldata["time_series_step"],
+                        self.__simtime,
+                        smartappctrldata["non_appliance_demand_24hr"],
+                        smartappctrldata["battery24hr"],
+                        self.__energy_supplies,
+                        smartappctrldata['appliances'])
+                except:
+                    sys.exit("invalid appliance load shifting inputs")
         # Add internal gains from applicances to the internal gains dictionary and
         # create an energy supply connection for appliances
             #work out order in which to process loadshifting appliances
@@ -1023,7 +1023,7 @@ class Project:
                                                  self.__simtime,
                                                  data,
                                                  self.__total_floor_area,
-                                                 self.__controls.get(data.get('control'))
+                                                 self.__smart_appliance_controls.get(data.get('control'))
                                                  )
             else:
                 # Convert energy supplied to appliances from W to W / m2
@@ -2972,8 +2972,8 @@ class Project:
             for diverter in self.__diverters:
                 diverter.timestep_end()
             
-            if "SmartApplianceControl" in self.__controls.keys():
-                self.__controls["SmartApplianceControl"].update_demand_buffer(t_idx)
+            for name in self.__smart_appliance_controls.keys():
+                self.__smart_appliance_controls[name].update_demand_buffer(t_idx)
         
                 
             if self.__display_progress:

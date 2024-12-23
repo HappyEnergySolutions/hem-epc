@@ -4101,7 +4101,7 @@
 				]
 			},
 			"time_series_step": 1,
-			"type": "smartappliance",
+			"type": "SmartApplianceControl",
 			"weight_timeseries": {
 				"mains elec": [
 					18.8,
