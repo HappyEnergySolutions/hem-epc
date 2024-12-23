@@ -155,12 +155,14 @@ class EventApplianceGains:
                 t_idx = min((start_idx + i), self.__simulation_time.total_steps() - 1)
                 self.__total_power_supply[t_idx] += power
                 if self.__max_shift >= 0:
+                    print(power)
                     self.__smartcontrol.add_appliance_demand(t_idx, power / units.W_per_kW * self.__simulation_time.timestep(), self.__energy_supply_name)
 
     def __process_event(self, eventdict):
         start_idx, power_list_over_timesteps = self.__event_to_schedule(eventdict)
         if self.__max_shift >= 0:
             start_shift = self.__shift_iterative(start_idx, power_list_over_timesteps, eventdict)
+            print(start_shift)
             return start_idx + start_shift, power_list_over_timesteps
         return start_idx, power_list_over_timesteps
     
@@ -177,6 +179,7 @@ class EventApplianceGains:
         #the max shift time.
         #the lowest value in this list will represent the time at which the usage event would result in the
         #lowest demand.
+        test_list = [[] for x in range(ceil(self.__max_shift))]
         pos_list = [0 for x in range(ceil(self.__max_shift))]
         for start_shift in range(len(pos_list)):
             for i, power in enumerate(power_list_over_timesteps):
@@ -191,12 +194,20 @@ class EventApplianceGains:
                     break
                 otherdemand = self.__smartcontrol.get_demand(t_idx,self.__energy_supply_name)
                 newdemand = power / units.W_per_kW * self.__simulation_time.timestep()#
+                test_list[start_shift].append((newdemand + otherdemand) * self.__weight_timeseries[series_idx])
                 pos_list[start_shift] += (newdemand + otherdemand) * self.__weight_timeseries[series_idx]
             if self.__demand_limit > 0 and pos_list[start_shift] < self.__demand_limit:
                 #demand is below the limit, good enough, no need to look further into the future
+                for row in test_list:
+                    print(row)
                 return start_shift
         
         start_shift = pos_list.index(min(pos_list))
+        #print("adkjfgaljdgfljahddlfh")
+        #print("")
+        #print("")
+        #for i, row in enumerate(test_list):
+        #    print([0.0 for x in range(i)] + row + [0.0 for x in range(len(test_list) - i)])
         return start_shift
     
     def __event_to_schedule(self, eventdict):
