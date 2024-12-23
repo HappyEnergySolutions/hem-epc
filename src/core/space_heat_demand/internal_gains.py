@@ -179,7 +179,6 @@ class EventApplianceGains:
         #the max shift time.
         #the lowest value in this list will represent the time at which the usage event would result in the
         #lowest demand.
-        test_list = [[] for x in range(ceil(self.__max_shift))]
         pos_list = [0 for x in range(ceil(self.__max_shift))]
         for start_shift in range(len(pos_list)):
             for i, power in enumerate(power_list_over_timesteps):
@@ -194,20 +193,12 @@ class EventApplianceGains:
                     break
                 otherdemand = self.__smartcontrol.get_demand(t_idx,self.__energy_supply_name)
                 newdemand = power / units.W_per_kW * self.__simulation_time.timestep()#
-                test_list[start_shift].append((newdemand + otherdemand) * self.__weight_timeseries[series_idx])
                 pos_list[start_shift] += (newdemand + otherdemand) * self.__weight_timeseries[series_idx]
             if self.__demand_limit > 0 and pos_list[start_shift] < self.__demand_limit:
                 #demand is below the limit, good enough, no need to look further into the future
-                for row in test_list:
-                    print(row)
                 return start_shift
         
         start_shift = pos_list.index(min(pos_list))
-        #print("adkjfgaljdgfljahddlfh")
-        #print("")
-        #print("")
-        #for i, row in enumerate(test_list):
-        #    print([0.0 for x in range(i)] + row + [0.0 for x in range(len(test_list) - i)])
         return start_shift
     
     def __event_to_schedule(self, eventdict):
