@@ -155,14 +155,12 @@ class EventApplianceGains:
                 t_idx = min((start_idx + i), self.__simulation_time.total_steps() - 1)
                 self.__total_power_supply[t_idx] += power
                 if self.__max_shift >= 0:
-                    print(power)
                     self.__smartcontrol.add_appliance_demand(t_idx, power / units.W_per_kW * self.__simulation_time.timestep(), self.__energy_supply_name)
 
     def __process_event(self, eventdict):
         start_idx, power_list_over_timesteps = self.__event_to_schedule(eventdict)
         if self.__max_shift >= 0:
             start_shift = self.__shift_iterative(start_idx, power_list_over_timesteps, eventdict)
-            print(start_shift)
             return start_idx + start_shift, power_list_over_timesteps
         return start_idx, power_list_over_timesteps
     
