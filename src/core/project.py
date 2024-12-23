@@ -995,7 +995,7 @@ class Project:
                         smartappctrldata["non_appliance_demand_24hr"],
                         smartappctrldata["battery24hr"],
                         self.__energy_supplies,
-                        smartappctrldata['appliances'])
+                        smartappctrldata['Appliances'])
                 except:
                     sys.exit("invalid appliance load shifting inputs")
         # Add internal gains from applicances to the internal gains dictionary and
@@ -1023,7 +1023,7 @@ class Project:
                                                  self.__simtime,
                                                  data,
                                                  self.__total_floor_area,
-                                                 self.__smart_appliance_controls.get(data["loadshifting"].get('control'))\
+                                                 self.__smart_appliance_controls.get(data["loadshifting"].get('Control'))\
                                                  if "loadshifting" in data.keys() else None
                                                  )
             else:
