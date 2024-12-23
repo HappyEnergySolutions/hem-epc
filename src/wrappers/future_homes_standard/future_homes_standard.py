@@ -1346,7 +1346,7 @@ def create_appliance_gains(project_dict,TFA,N_occupants, appliance_propensities)
                     priority[appliancename] = [None, kWhcycle]
                 
                 project_dict['ApplianceGains'][appliancename].update({"loadshifting":project_dict["Appliances"][appliancename]["loadshifting"]})
-                project_dict["ApplianceGains"][appliancename].update({"control":"SmartApplianceControl"})
+                project_dict["ApplianceGains"][appliancename]["loadshifting"].update({"control":"SmartApplianceControl"})
                 #create year long cost profile
                 #loadshifting is also intended to respond to CO2, primary energy factors instead of cost, for example
                 #so the weight timeseries is generic.

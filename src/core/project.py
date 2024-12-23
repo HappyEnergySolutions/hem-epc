@@ -1023,7 +1023,8 @@ class Project:
                                                  self.__simtime,
                                                  data,
                                                  self.__total_floor_area,
-                                                 self.__smart_appliance_controls.get(data.get('control'))
+                                                 self.__smart_appliance_controls.get(data["loadshifting"].get('control'))\
+                                                 if "loadshifting" in data.keys() else None
                                                  )
             else:
                 # Convert energy supplied to appliances from W to W / m2

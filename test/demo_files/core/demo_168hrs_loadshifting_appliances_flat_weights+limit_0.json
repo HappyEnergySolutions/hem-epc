@@ -72,12 +72,11 @@
             ],
             "Standby": 0.7065107073567372,
             "gains_fraction": 0.3,
-            "control":"SmartApplianceControl",
             "loadshifting": {
+                "control":"SmartApplianceControl",
                 "demand_limit_weighted": 0,
                 "max_shift_hrs": 12,
                 "priority": 2,
-                "weight": "Tariff",
                 "weight_timeseries": [
                     1.0,
                     1.0,
@@ -280,12 +279,11 @@
             ],
             "Standby": 0.7852328048336227,
             "gains_fraction": 0.3,
-            "control":"SmartApplianceControl",
             "loadshifting": {
+                "control":"SmartApplianceControl",
                 "demand_limit_weighted": 0,
                 "max_shift_hrs": 12,
                 "priority": 1,
-                "weight": "Tariff",
                 "weight_timeseries": [
                     1.0,
                     1.0,
