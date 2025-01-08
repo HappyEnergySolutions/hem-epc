@@ -72,8 +72,8 @@
             ],
             "Standby": 0.7065107073567372,
             "gains_fraction": 0.3,
-            "control":"SmartApplianceControl1",
             "loadshifting": {
+                "Control":"SmartApplianceControl1",
                 "demand_limit_weighted": 14,
                 "max_shift_hrs": 12,
                 "priority": 2,
@@ -281,8 +281,8 @@
             ],
             "Standby": 0.7852328048336227,
             "gains_fraction": 0.3,
-            "control":"SmartApplianceControl2",
             "loadshifting": {
+                "Control":"SmartApplianceControl2",
                 "demand_limit_weighted": 14,
                 "max_shift_hrs": 12,
                 "priority": 1,
@@ -3048,7 +3048,7 @@
     },
     "SmartApplianceControls":{
         "SmartApplianceControl1": {
-            "appliances": [
+            "Appliances": [
                 "Dishwasher",
                 "Clothes_washing",
                 "Clothes_drying",
@@ -4119,7 +4119,7 @@
             "time_series_step": 1
         },
         "SmartApplianceControl2": {
-            "appliances": [
+            "Appliances": [
             ],
             "battery24hr": {
                 "battery_state_of_charge": {
