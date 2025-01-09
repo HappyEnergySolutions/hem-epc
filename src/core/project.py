@@ -991,7 +991,8 @@ class Project:
         if "SmartApplianceControls" in proj_dict.keys():
             for smartappname, smartappctrldata in proj_dict["SmartApplianceControls"].items():
                 try:
-                    #TODO - obtain power_timeseries here from list of Appliances,
+                    #TODO - power_timeseries is a redundant input, 
+                    #we could obtain power_timeseries here from the list smartappctrldata['Appliances'],
                     #by looking up each string in the list in proj_dict['ApplianceGains'], and
                     #summing together the demand schedules of listed items
                     #this will require the use of EventApplianceGains.__event_to_schedule()
