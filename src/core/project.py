@@ -974,7 +974,7 @@ class Project:
             return total_energy_supply
         
         #Internal gains is an ordered dict. This is because load shifting behaviours 
-        #of appliance gains depend on other demand in the dwelling at any given time,
+        #of appliance gains depend on other energy demand in the dwelling at any given time,
         #so depend on the order in which gains are considered by the engine. See check_priority() below
         self.__internal_gains = OrderedDict()
         if 'InternalGains' in proj_dict:
@@ -991,7 +991,11 @@ class Project:
         if "SmartApplianceControls" in proj_dict.keys():
             for smartappname, smartappctrldata in proj_dict["SmartApplianceControls"].items():
                 try:
-                    #TODO - obtain power_timeseries here from list of Appliances
+                    #TODO - obtain power_timeseries here from list of Appliances,
+                    #by looking up each string in the list in proj_dict['ApplianceGains'], and
+                    #summing together the demand schedules of listed items
+                    #this will require the use of EventApplianceGains.__event_to_schedule()
+                    #for event based appliance use
                     self.__smart_appliance_controls[smartappname] = SmartApplianceControl(\
                         smartappctrldata["power_timeseries"],
                         smartappctrldata["time_series_step"],
