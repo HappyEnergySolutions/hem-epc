@@ -3080,7 +3080,8 @@
 				"Microwave",
 				"Hobs",
 				"Otherdevices",
-				"Fridge-Freezer"
+				"Fridge-Freezer",
+				"lighting",
 			],
 			"battery24hr": {
 				"battery_state_of_charge": {

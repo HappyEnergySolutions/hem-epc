@@ -3047,16 +3047,17 @@
     "SmartApplianceControls":{
         "SmartApplianceControl": {
             "Appliances": [
-                "Dishwasher",
-                "Clothes_washing",
-                "Clothes_drying",
-                "Fridge",
-                "Oven",
+               "Clothes_drying", 
+               "Clothes_washing", 
+               "Dishwasher", 
+               "Fridge", 
+               "Fridge-Freezer",
+                "Hobs", 
                 "Kettle",
-                "Microwave",
-                "Hobs",
-                "Otherdevices",
-                "Fridge-Freezer"
+                "Microwave", 
+                "Otherdevices", 
+                "Oven", 
+                "lighting"
             ],
             "battery24hr": {
                 "battery_state_of_charge": {

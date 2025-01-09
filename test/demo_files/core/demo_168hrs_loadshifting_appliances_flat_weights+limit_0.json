@@ -75,7 +75,7 @@
             "loadshifting": {
                 "Control":"SmartApplianceControl",
                 "demand_limit_weighted": 0,
-                "max_shift_hrs": 9,
+                "max_shift_hrs": 12,
                 "priority": 2,
                 "weight_timeseries": [
                     1.0,
@@ -282,7 +282,7 @@
             "loadshifting": {
                 "Control":"SmartApplianceControl",
                 "demand_limit_weighted": 0,
-                "max_shift_hrs": 9,
+                "max_shift_hrs": 12,
                 "priority": 1,
                 "weight_timeseries": [
                     1.0,
@@ -1597,7 +1597,7 @@
             "kg_load": 7.0,
             "loadshifting": {
                 "demand_limit_weighted": 0,
-                "max_shift_hrs": 9,
+                "max_shift_hrs": 12,
                 "priority": 2,
                 "weight": "Tariff",
                 "weight_timeseries": [
@@ -1776,7 +1776,7 @@
             "kWh_per_100cycle": 92.0,
             "loadshifting": {
                 "demand_limit_weighted": 0,
-                "max_shift_hrs": 9,
+                "max_shift_hrs": 12,
                 "priority": 1,
                 "weight": "Tariff",
                 "weight_timeseries": [
@@ -3043,16 +3043,17 @@
     "SmartApplianceControls":{
         "SmartApplianceControl": {
             "Appliances": [
-                "Dishwasher",
-                "Clothes_washing",
-                "Clothes_drying",
-                "Fridge",
-                "Oven",
-                "Kettle",
-                "Microwave",
-                "Hobs",
-                "Otherdevices",
-                "Fridge-Freezer"
+               "Clothes_drying", 
+               "Clothes_washing", 
+               "Dishwasher", 
+               "Fridge", 
+               "Fridge-Freezer",
+               "Hobs", 
+               "Kettle",
+               "Microwave", 
+               "Otherdevices", 
+               "Oven", 
+               "lighting"
             ],
             "battery24hr": {
                 "battery_state_of_charge": {
