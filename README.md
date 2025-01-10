@@ -41,20 +41,17 @@ To run the program, activate the Virtual Environment if it is not active already
 file, e.g. (assuming the working directory is the top-level folder of the repository):
 
 	# RHEL 7 / CentOS 7:
-	python3 src/hem.py test/demo_files/core/demo.json
-
-	# Windows 10:
-	python src\hem.py test\demo_files\core\demo.json
-
-Note that the above requires an entire year's weather data to be provided in the input file.
-Alternatively, a weather file can be provided in EnergyPlus (epw) format, after the appropriate
-flag, e.g.:
-
-	# RHEL 7 / CentOS 7:
 	python3 src/hem.py test/demo_files/core/demo.json --epw-file /path/to/weather_files/GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
 
 	# Windows 10:
 	python src\hem.py test\demo_files\core\demo.json --epw-file C:\path\to\weather_files\GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
+
+Note that the above requires an entire year's weather data to be provided in a weather file.
+In this example, this is provided in EnergyPlus (epw) format, but HEM also accepts weather files in
+CIBSE weather file format, using the `--CIBSE-weather-file` flag in place of the `--epw-file` flag.
+It is also possible to specify the weather data in the input file directly, in which case a separate
+weather file is not required. This repository does not provide any weather files but files in .epw
+format can be downloaded from [climate.onebuilding.org](https://climate.onebuilding.org).
 
 To run the calculation with a pre-/post-processing wrapper, add the appropriate wrapper flag to the
 command line (note that the inputs required in the input file may be slightly different than when
@@ -62,10 +59,10 @@ running just the core calculation). For example, to run the simulation with Futu
 assumptions:
 
 	# RHEL 7 / CentOS 7:
-	python3 src/hem.py test/demo_files/wrappers/future_homes_standard/demo_FHS.json --future-homes-standard
+	python3 src/hem.py test/demo_files/wrappers/future_homes_standard/demo_FHS.json --future-homes-standard --epw-file /path/to/weather_files/GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
 
 	# Windows 10:
-	python src\hem.py test\demo_files\wrappers\future_homes_standard\demo_FHS.json --future-homes-standard
+	python src\hem.py test\demo_files\wrappers\future_homes_standard\demo_FHS.json --future-homes-standard --epw-file C:\path\to\weather_files\GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
 
 For a full list of command-line options, run the following:
 
