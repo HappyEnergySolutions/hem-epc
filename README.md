@@ -74,6 +74,17 @@ For a full list of command-line options, run the following:
 	# Windows 10:
 	python src\hem.py --help
 
+### Outputs
+For each input file, HEM creates a results directory in the same directory as the input file, and saves
+output files to this directory. The name of the output directory is based on the name of the input
+file, with the file extension removed and "\_\_results" added to the end, so for example if the input
+file is `test/demo_files/core/demo.json` then the outputs will be written to the folder
+`test/demo_files/core/demo__results/` along with a copy of the input file that produced those
+results. The names of the output files all start with the name of the input file (with the file
+extension removed), followed by whether the file contains core calculation results ("\_\_core\_\_") or
+wrapper results (e.g. "\_\_FHS\_\_" for the Future Homes Standard wrapper), followed by the name of the
+specific output file.
+
 
 # Build and Test
 ## Unit tests
