@@ -74,6 +74,7 @@
 			"type": "SetpointTimeControl",
 			"start_day": 0,
 			"time_series_step": 1,
+			"setpoint_min": 20.0,
 			"schedule": {
 				"main": [21.0, null, null, {"value": 21.0, "repeat": 5}]
 			}
