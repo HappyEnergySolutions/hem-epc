@@ -3081,7 +3081,7 @@
 				"Hobs",
 				"Otherdevices",
 				"Fridge-Freezer",
-				"lighting",
+				"lighting"
 			],
 			"battery24hr": {
 				"battery_state_of_charge": {
