@@ -53,6 +53,7 @@ It is also possible to specify the weather data in the input file directly, in w
 weather file is not required. This repository does not provide any weather files but files in .epw
 format can be downloaded from [climate.onebuilding.org](https://climate.onebuilding.org).
 
+### Running with wrappers
 To run the calculation with a pre-/post-processing wrapper, add the appropriate wrapper flag to the
 command line (note that the inputs required in the input file may be slightly different than when
 running just the core calculation). For example, to run the simulation with Future Homes Standard
@@ -64,6 +65,7 @@ assumptions:
 	# Windows 10:
 	python src\hem.py test\demo_files\wrappers\future_homes_standard\demo_FHS.json --future-homes-standard --epw-file C:\path\to\weather_files\GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
 
+### Full list of command-line options
 For a full list of command-line options, run the following:
 
 	# RHEL 7 / CentOS 7:
