@@ -53,6 +53,27 @@ It is also possible to specify the weather data in the input file directly, in w
 weather file is not required. This repository does not provide any weather files but files in .epw
 format can be downloaded from [climate.onebuilding.org](https://climate.onebuilding.org).
 
+Note that where the input file specifies an electric battery that can be charged from the grid, the
+input file specifies the name of an electricity tariff for which data must be provided in a separate
+file, e.g.:
+
+	# RHEL 7 / CentOS 7:
+	python3 src/hem.py test/demo_files/core/demo_elec_battery.json --tariff-file test/demo_files/tariff_data_demo_files_24timesteps.csv --epw-file /path/to/weather_files/GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
+
+	# Windows 10:
+	python src\hem.py test\demo_files\core\demo_elec_battery.json --tariff-file test\demo_files\tariff_data_demo_files_24timesteps.csv --epw-file C:\path\to\weather_files\GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
+
+The tariff file can provide data for more than one tariff, with the name of the tariff specified at
+the top of each column, and HEM will look up the column where the heading matches the name of the
+tariff specified in the input file. The timestep of the data in the tariff file must match the
+timestep of the simulation being run, and the data in the tariff file must start at the same
+timestep as the simulation being run. For example, if running a half-hourly simulation starting on
+1st July, then the tariff file must contain half-hourly data starting on 1st July. Two example
+tariff files are provided in test/demo_files for use with the example json files provided:
+
+* `tariff_data_demo_files_24timesteps.csv` provides hourly tariff data for 24 hours
+* `tariff_data_25-06-2024.csv` provides half-hourly tariff data for an entire year
+
 ### Running with wrappers
 To run the calculation with a pre-/post-processing wrapper, add the appropriate wrapper flag to the
 command line (note that the inputs required in the input file may be slightly different than when
@@ -60,10 +81,13 @@ running just the core calculation). For example, to run the simulation with Futu
 assumptions:
 
 	# RHEL 7 / CentOS 7:
-	python3 src/hem.py test/demo_files/wrappers/future_homes_standard/demo_FHS.json --future-homes-standard --epw-file /path/to/weather_files/GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
+	python3 src/hem.py test/demo_files/wrappers/future_homes_standard/demo_FHS.json --future-homes-standard --tariff-file test/demo_files/tariff_data_25-06-2024.csv --epw-file /path/to/weather_files/GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
 
 	# Windows 10:
-	python src\hem.py test\demo_files\wrappers\future_homes_standard\demo_FHS.json --future-homes-standard --epw-file C:\path\to\weather_files\GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
+	python src\hem.py test\demo_files\wrappers\future_homes_standard\demo_FHS.json --future-homes-standard --tariff-file test\demo_files\tariff_data_25-06-2024.csv --epw-file C:\path\to\weather_files\GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
+
+Note that this particular input file also requires a tariff file to be provided, but this will not
+always be the case.
 
 ### Full list of command-line options
 For a full list of command-line options, run the following:
