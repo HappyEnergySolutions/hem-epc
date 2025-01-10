@@ -149,17 +149,21 @@ Then you run the following commands to convert and run the C version of HEM.
 
 ### RHEL 7 / CentOS 7:
 1. Convert specific .py files to C using Cython and save them to a new directory called "build_directory": 
-``` python3 setup.py build_ext -–inplace ```
+
+	```python3 setup.py build_ext --inplace```
 
 2. Then you can run HEM with a similar command, but looking at the build_directory/ rather than src/: 
-``` python3 build_directory/hem.py test/demo_files/core/demo.json ```
+
+	```python3 build_directory/hem.py test/demo_files/core/demo.json --epw-file /path/to/weather_files/GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw```
 
 ### Windows 10:
 1. Convert specific .py files to C using Cython and save them to a new directory called "build_directory": 
-``` python setup.py build_ext -–inplace ```
+
+	```python setup.py build_ext --inplace```
 
 2. Then you can run HEM with a similar command, but looking at the build_directory/ rather than src/: 
-``` python build_directory\hem.py test\demo_files\core\demo.json ```
+
+	```python build_directory\hem.py test\demo_files\core\demo.json --epw-file C:\path\to\weather_files\GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw```
 
 
 # Contribute
