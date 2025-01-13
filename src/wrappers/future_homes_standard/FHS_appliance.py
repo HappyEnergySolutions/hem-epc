@@ -63,6 +63,12 @@ class FHS_appliance:
                     #break out of loop if Fappliance does not change by more than convergence threshold
                     break
             
+            #TODO - analytical method is simpler than the above:s
+            #P_e = self.op_kWh * W_per_kW /(self.event_duration)
+            #Fappliance = ((P_e - self.standby_W)* self.event_duration * norm_events/ W_per_kW)\
+            #            / (self.annual_expected_demand - hours_per_day * days_per_year * self.standby_W / W_per_kW)
+            
+            
             expected_demand_W_event = self.op_kWh * W_per_kW / self.event_duration
             eventlist = []
             sched = [self.standby_W for x in range(len(flatprofile))]

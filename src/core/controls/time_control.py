@@ -480,7 +480,6 @@ class SmartApplianceControl:
 
     def __init__(self,
                  power_timeseries,
-                 weight_timeseries,
                  timeseries_step,
                  simulation_time,
                  non_appliance_demand_24hr,
@@ -502,7 +501,7 @@ class SmartApplianceControl:
         battery_24hr              - dictionary of lists containing 24 hour buffers of 
                                      battery state of charge for each energy supply
         energysupplies            - dictionary of energysupply objects in the simulation
-        appliances                - dictionary of appliancegains data, used to obtain names of appliances
+        appliances                - list of names of all appliance objects in the simulation
         """
         
         self.__appliances = appliances
@@ -515,16 +514,13 @@ class SmartApplianceControl:
                     "battery_state_of_charge":battery_24hr["battery_state_of_charge"][name]
                 }
         for energysupply in self.__energy_supplies.keys():
-            if len(power_timeseries[energysupply]) != len(weight_timeseries[energysupply]):
-                sys.exit('ERROR: loadshifting weight and power timeseries not equal in length')
             if len(power_timeseries[energysupply]) * timeseries_step <\
                 simulation_time.total_steps() * simulation_time.timestep():
-                sys.exit('ERROR: loadshifting weight+power timeseries shorter than simulation length')
+                sys.exit('ERROR: loadshifting power timeseries shorter than simulation length')
             
         
         #timeseries objects
         self.__ts_power = power_timeseries
-        self.__ts_weight = weight_timeseries
         self.__ts_step = timeseries_step
         self.__simulation_time = simulation_time
         #timeseries may have time resolution different to that of the HEM calculation
@@ -596,16 +592,13 @@ class SmartApplianceControl:
             #(users for whom demand is negative)
             #to make it more or less preferable to use it immediately or export/charge battery
             self.__non_appliance_demand_24hr[name][idx_24hr]\
-                = sum(user for (name,user) in supply.results_by_end_user_single_step(t_idx).items() if name not in self.__appliances.keys())
+                = sum(user for (name,user) in supply.results_by_end_user_single_step(t_idx).items() if name not in self.__appliances)
             
             if supply.has_battery():
                 #TODO - communicate with charge control
                 charge = supply.get_battery_available_charge()
                 chargeeff = supply.get_battery_charge_efficiency()
                 self.__batteries[name]["battery_state_of_charge"][idx_24hr] = charge * chargeeff
-        
-    def get_weight(self,t_idx, energysupply):
-        return self.__ts_weight[energysupply][self.ts_step(t_idx)]
 
 
 class SupportedOperation(Enum):

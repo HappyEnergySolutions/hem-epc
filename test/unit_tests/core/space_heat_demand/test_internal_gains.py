@@ -182,7 +182,6 @@ class TestEventApplianceGains(unittest.TestCase):
         }
         self.__smartcontrol = SmartApplianceControl(\
             {"mains elec":self.appliance_data["loadshifting"]["power_timeseries"]},
-            {"mains elec":self.appliance_data["loadshifting"]["weight_timeseries"]},
             self.appliance_data["time_series_step"],
             self.simtime,
             self.non_appliance_demand_24hr,
