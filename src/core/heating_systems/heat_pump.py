@@ -2785,7 +2785,7 @@ class HeatPump:
             else:
                 energy_ancillary_when_off = 0.0
 
-            if not use_backup_heater_only and hp_operating_in_onoff_mode:
+            if self.__compressor_is_running(service_on, use_backup_heater_only) and hp_operating_in_onoff_mode:
                 energy_input_HP = energy_ancillary_when_off / energy_input_HP_divisor
             else:
                 energy_input_HP = 0.0
