@@ -2106,7 +2106,7 @@ class Project:
                                                     report_effective_flow_rate = True,
                                                     )
         air_changes_per_hour = incoming_air_flow / self.__total_volume
-        return air_changes_per_hour
+        return float(air_changes_per_hour)
 
     def __heat_cool_system_output_min(
             self,

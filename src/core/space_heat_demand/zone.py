@@ -46,8 +46,6 @@ class Zone:
     __useful_area: cython.double
     __volume: cython.double
     __building_elements: list
-    __vent_elements: list
-    __vent_cool_extra: object
     __tb_heat_trans_coeff: cython.double
     __area_el_total: cython.double
     __c_int: cython.double
@@ -57,18 +55,21 @@ class Zone:
     __temp_prev: cython.double[:]
     __print_heat_balance: cython.bint
     __use_fast_solver  : cython.bint
+    __vent_obj: object
     __control_obj : object
+    __temp_setpnt_basis: str
+    __temp_setpnt_init: cython.double
 
     def __init__(
             self,
             area: cython.double,
             volume: cython.double,
             building_elements: list,
-            thermal_bridging: list,
+            thermal_bridging,
             vent_obj : object,
             temp_ext_air_init: cython.double,
             temp_setpnt_init: cython.double,
-            temp_setpnt_basis,
+            temp_setpnt_basis: str,
             control_obj : object = None,
             print_heat_balance: cython.bint=False,
             use_fast_solver: cython.bint=False,
