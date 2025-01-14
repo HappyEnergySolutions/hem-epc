@@ -55,5 +55,11 @@
         "wrapper_postproc":{
             "heating_schedule":["bi_z1_21_z2_off", "bi_z1_21_z2_16"]
             }
+    },
+    "tariff_file":{
+        "base_json":["ESPr_DE"],
+        "wrapper_flags":["future-homes-standard"],
+        "tariff_file":["tariff_data_25-06-2024"],
+        "heat_battery":["heat_battery"]
     }
 }
