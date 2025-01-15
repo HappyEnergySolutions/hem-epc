@@ -550,6 +550,7 @@ def reformat_results_post_ground_changes(
         update_columns_dict[(f'{energy_supply} import', '[kWh]')] = (f'{energy_supply}: import', '[kWh]')
         update_columns_dict[(f'{energy_supply} to storage', '[kWh]')] = (f'{energy_supply}: to storage', '[kWh]')
         update_columns_dict[(f'{energy_supply} total', '[kWh]')] = (f'{energy_supply}: total', '[kWh]')
+    update_columns_dict[('hw cylinder', '[kWh]')] = ('_unmet_demand: hw cylinder', '[kWh]')
     
     if 'HeatSource' in input_dict['HotWaterSource']['hw cylinder'].keys():
         for cylinder_source, c_source_dict in input_dict['HotWaterSource']['hw cylinder']['HeatSource'].items():
@@ -705,6 +706,8 @@ def create_all_results_df(
                                 }
                             }
                         }
+                    if (f"{energy_supply}: Ventilation system", "kWh") not in results_df.columns:
+                        results_df[(f"{energy_supply}: Ventilation system", "[kWh]")] = 0.0
             
             if df_name == "heat_balance_air_node_results_df":
                 # correct mismapped columns
