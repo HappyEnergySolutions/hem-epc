@@ -43,7 +43,9 @@ def get_kwh_headings(project_dict, results_df):
         'space heat demand',
         'space cool demand',
         ]
+    headings_dict['space heat unmet demand Total'] = []
     for z_name in project_dict['Zone'].keys():
+        headings_dict['space heat unmet demand Total'].append(f'_unmet_demand: {z_name}')
         for space_heading in space_headings:
             if f'{space_heading} Total' in headings_dict.keys():
                 headings_dict[f'{space_heading} Total'].append(f'{z_name}: {space_heading}')
