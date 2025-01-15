@@ -1,6 +1,7 @@
 import pandas as pd
 import argparse
 import os
+import warnings
 
 import reformat_data_historic_results as reformat_data_historic
 import impact_assessment_figures as figures
@@ -30,6 +31,11 @@ def perform_impact_assessment(
         impact_testing_results_folder - path to the folder that will hold all impact assessment outputs.
     '''
     # TODO improve docstring once script will be finalised.
+    
+    # trigger warning message
+    warnings.warn("The impact assessment tool was developed for compatibility with "
+                  "input and result files up to HEM v0.32, "
+                  "and was tested on a limited set of files.", stacklevel=2)
     
     # read in model version summary table
     model_version_summary = reformat_data_historic.read_model_version_summary(model_version_summary_path)
