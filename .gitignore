@@ -19,6 +19,7 @@ build_directory/
 
 # Ignore calculation results
 /**/*__results/*
+/.pytest_cache/
 
 # Ignore jupyter notebook checkpoint files
 /**/.ipynb_checkpoints/
