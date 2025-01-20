@@ -28,10 +28,10 @@ def _test_demo_file(root: str, file: str, external_conditions_dict: dict):
     demo_dir = dirs[2:]
     demo_base = file[:-5]  # Remove the trailing .json
     demo_file = os.path.join(root, f"{file}")
-    hem_flags = ["--future-homes-standard"] if "future_homes_standard" in root else []
-    # cmd = f"{python_exe} {hem_py} -w \"{weather_file}\" {' '.join(hem_flags)} {demo_file}"
-    # _run_command(cmd)
-    run_project(demo_file, external_conditions_dict=external_conditions_dict)
+
+    fhs_assumptions = True if "future_homes_standard" in root else False
+    run_project(demo_file, external_conditions_dict=external_conditions_dict, fhs_assumptions=fhs_assumptions)
+
     demo_type = "FHS" if (dirs[2] == "wrappers" and dirs[3] == "future_homes_standard") else dirs[2]
     # Results will be output in test/demo_files/{*demo_dir}/{demo_base}__results/{demo_file}__{demo_type}__results.csv
     results_file = os.path.join(root, f"{demo_base}__results", f"{demo_base}__{demo_type}__results.csv")
