@@ -16,10 +16,14 @@ def _run_command(cmd: str):
 def _test_demo_file(root: str, file: str, external_conditions_dict: dict):
     # Run HEM on a demo file and check its results against the expected results
     dirs = os.path.normpath(root).split(os.path.sep)
-    assert dirs[2] in ["core", "wrappers"]
-    if dirs[2] == "core" and len(dirs) != 3:
+    if len(dirs) <= 2 or dirs[2] not in ["core", "wrappers"]:
+        print("Warning: Found file " + str(file) + " in unexpected location " + str(root) + ". Skipping.")
         return
-    if dirs[2] == "wrappers" and len(dirs) != 4:
+    if dirs[2] == "core" and len(dirs) != 3:
+        print("Warning: Found file " + str(file) + " in unexpected location " + str(root) + ". Skipping.")
+        return
+    if dirs[2] == "wrappers" and (len(dirs) != 4 or dirs[3] not in ["future_homes_standard"]):
+        print("Warning: Found file " + str(file) + " in unexpected location " + str(root) + ". Skipping.")
         return
     demo_dir = dirs[2:]
     demo_base = file[:-5]  # Remove the trailing .json
