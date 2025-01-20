@@ -3,7 +3,7 @@ import subprocess
 
 import pytest
 
-from src.hem import CIBSE_weather_data_to_dict, run_project
+from hem import CIBSE_weather_data_to_dict, run_project
 
 
 def _run_command(cmd: str):
