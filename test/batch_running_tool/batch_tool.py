@@ -297,6 +297,13 @@ def create_json(run, packages_folder_path, filepath, external_conditions_dict, d
                                where keys are package headers (folder name) and values are package names (JSON package name).
         packages_folder_path - path to packages folder.
         filepath             - filepath for collecting the JSON file for the run.
+        external_conditions_dict - dictionary holding weather data information extracted from weather file,
+                               to be applied to the input JSON file before running the simulation.
+        debug_JSONs          - flag to configure input JSON files to run for the first 10 hours of the year, 
+                               to help debugging faulty packages.
+        sim_settings         - This is a dictionary holding additional information on the simulation, 
+                               it is required for applying certain FHS wrapper assumptions.
+                               For further information, please refer to the hem.py module.
     '''
     #collect base json snippet, 
     #this will form the core of the base case and 
