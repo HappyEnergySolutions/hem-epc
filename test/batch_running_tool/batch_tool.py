@@ -288,7 +288,7 @@ def delete_r_c_u_value(bd_element_data_dict):
     if 'u_value' in bd_element_data_dict.keys():
         del bd_element_data_dict['u_value']
 
-def create_json(run, packages_folder_path, filepath, external_conditions_dict, debug_JSONs):
+def create_json(run, packages_folder_path, filepath, external_conditions_dict, debug_JSONs, sim_settings):
     '''
     Create JSON input file for a single run
     
@@ -297,6 +297,13 @@ def create_json(run, packages_folder_path, filepath, external_conditions_dict, d
                                where keys are package headers (folder name) and values are package names (JSON package name).
         packages_folder_path - path to packages folder.
         filepath             - filepath for collecting the JSON file for the run.
+        external_conditions_dict - dictionary holding weather data information extracted from weather file,
+                               to be applied to the input JSON file before running the simulation.
+        debug_JSONs          - flag to configure input JSON files to run for the first 10 hours of the year, 
+                               to help debugging faulty packages.
+        sim_settings         - This is a dictionary holding additional information on the simulation, 
+                               it is required for applying certain FHS wrapper assumptions.
+                               For further information, please refer to the hem.py module.
     '''
     #collect base json snippet, 
     #this will form the core of the base case and 
@@ -360,7 +367,8 @@ def create_json(run, packages_folder_path, filepath, external_conditions_dict, d
                            "simplified_fabric",
                            "wrapper_flags",
                            "wrapper_preproc",
-                           "wrapper_postproc"]:
+                           "wrapper_postproc",
+                           "tariff_file"]:
             try:
                 path = batch_package_folder(packages_folder_path,package)
                 dict = json_package(path + '/',run[package])
@@ -439,7 +447,7 @@ def create_json(run, packages_folder_path, filepath, external_conditions_dict, d
                                                        fhs_FEE_notA_assumptions,
                                                        fhs_FEE_notB_assumptions)
         if fhs_assumptions or fhs_notA_assumptions or fhs_notB_assumptions:
-            project_dict = apply_fhs_preprocessing(project_dict)
+            project_dict = apply_fhs_preprocessing(project_dict,sim_settings = sim_settings)
         elif fhs_FEE_assumptions or fhs_FEE_notA_assumptions or fhs_FEE_notB_assumptions:
             project_dict = apply_fhs_FEE_preprocessing(project_dict)
     
@@ -505,8 +513,21 @@ def process_config(config_filepath,
             
             summary[f_name] = collect_summary(packages_folder_path, run)
             
+            # if tariff-file needs to be used, use the demo tariff-file.csv
+            if "tariff_file" in run.keys():
+                folder = os.path.join(packages_folder_path,"tariff_file")
+                tariff_filepath = os.path.join(folder,run["tariff_file"]+".csv")
+            else:
+                tariff_filepath = None
+            sim_settings = [True, True, True, tariff_filepath]
+
             filepath = os.path.join(results_path, f"{f_name}.json")
-            create_json(run, packages_folder_path, filepath, external_conditions_dict, debug_JSONs)
+            create_json(run,
+                        packages_folder_path,
+                        filepath,
+                        external_conditions_dict,
+                        debug_JSONs,
+                        sim_settings)
             config_count += 1
             
             #wrappers are be specified in flags,
@@ -525,6 +546,7 @@ def process_config(config_filepath,
                     fhs_FEE_notB_assumptions = False,
                     heat_balance = True,
                     detailed_output_heating_cooling = True,
+                    tariff_data_filename = tariff_filepath,
                     )
     
     #write summary to csv

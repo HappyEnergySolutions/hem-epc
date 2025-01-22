@@ -14,7 +14,7 @@
         },
         "Bath": {
             "bath1": {
-                "size": 73,
+                "size": 100,
                 "ColdWaterSource": "mains water",
                 "flowrate": 12
             }
@@ -129,119 +129,23 @@
             }
         }
     },
-    "ApplianceGains": {
-        "lighting": {
-            "type": "lighting",
-            "start_day": 0,
-            "time_series_step": 0.5,
-            "gains_fraction": 1,
-            "EnergySupply": "mains elec",
-            "schedule": {
-                "main": [
-                    {
-                        "value": "week",
-                        "repeat": 53
-                    }
-                ],
-                "week": [
-                    {
-                        "value": "weekday",
-                        "repeat": 5
-                    },
-                    {
-                        "value": "weekend",
-                        "repeat": 2
-                    }
-                ],
-                "weekday": [
-                    {
-                        "value": 1.0,
-                        "repeat": 48
-                    }
-                ],
-                "weekend": [
-                    {
-                        "value": 1.0,
-                        "repeat": 48
-                    }
-                ]
-            }
-        },
-        "Eleccooking": {
-            "type": "cooking",
-            "start_day": 0,
-            "time_series_step": 0.5,
-            "gains_fraction": 1,
-            "EnergySupply": "mains elec",
-            "schedule": {
-                "main": [
-                    {
-                        "value": "week",
-                        "repeat": 53
-                    }
-                ],
-                "week": [
-                    {
-                        "value": "weekday",
-                        "repeat": 5
-                    },
-                    {
-                        "value": "weekend",
-                        "repeat": 2
-                    }
-                ],
-                "weekday": [
-                    {
-                        "value": 1.0,
-                        "repeat": 48
-                    }
-                ],
-                "weekend": [
-                    {
-                        "value": 1.0,
-                        "repeat": 48
-                    }
-                ]
-            }
-        },
-        "appliances": {
-            "type": "appliances",
-            "start_day": 0,
-            "time_series_step": 0.5,
-            "gains_fraction": 1,
-            "EnergySupply": "mains elec",
-            "schedule": {
-                "main": [
-                    {
-                        "value": "week",
-                        "repeat": 53
-                    }
-                ],
-                "week": [
-                    {
-                        "value": "weekday",
-                        "repeat": 5
-                    },
-                    {
-                        "value": "weekend",
-                        "repeat": 2
-                    }
-                ],
-                "weekday": [
-                    {
-                        "value": 1.0,
-                        "repeat": 48
-                    }
-                ],
-                "weekend": [
-                    {
-                        "value": 1.0,
-                        "repeat": 48
-                    }
-                ]
-            }
-        }
-    },
+	"Appliances":{
+		"Dishwasher": "Default",
+		"Clothes_washing": "Default",
+		"Clothes_drying":  "Default",
+		"Fridge": "Default",
+		"Freezer": "Default",
+		"Oven":{
+			"Energysupply" : "mains elec",
+			"kWh_per_cycle": 0.8
+		},
+		"Kettle": "Default",
+		"Microwave": "Default",
+		"Hobs":{
+			"Energysupply" : "mains gas",
+			"kWh_per_cycle": 0.8
+		}
+	},
     "ColdWaterSource": {
         "mains water": {
             "start_day": 0,
@@ -729,8 +633,9 @@
     "InfiltrationVentilation": {
         "cross_vent_factor": true,
         "shield_class": "Normal",
-        "terrain_class": "Country",
+        "terrain_class": "OpenField",
         "altitude": 30,
+        "ventilation_zone_base_height": 0,
         "noise_nuisance" : true,
         "Vents": {
             "vent1": {
@@ -804,7 +709,14 @@
             "temp_setpnt_cool": 24,
             "temp_setpnt_init": 21,
             "Lighting": {
-                "efficacy": 100
+                "efficacy": 100,
+                "bulbs": {
+                    "led":{
+                       "count": 100,
+                       "power": 3,
+                       "efficacy": 100
+                       }
+                }
             },
             "BuildingElement": {
                 "wall0": {
@@ -1299,7 +1211,14 @@
             "temp_setpnt_cool": 24,
             "temp_setpnt_init": 16,
             "Lighting": {
-                "efficacy": 100
+                "efficacy": 100,
+                "bulbs": {
+                    "led":{
+                       "count": 100,
+                       "power": 3,
+                       "efficacy": 100
+                       }
+                }
             },
             "BuildingElement": {
                 "wall0": {
