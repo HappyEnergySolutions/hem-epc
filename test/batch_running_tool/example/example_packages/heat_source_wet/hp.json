@@ -17,7 +17,7 @@
             "source_type": "OutsideAir",
             "temp_lower_operating_limit": -273,
             "temp_return_feed_max": 70.0,
-            "test_data": [
+            "test_data_EN14825": [
                 {
                     "capacity": 4.72,
                     "cop": 2.69,
