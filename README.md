@@ -141,8 +141,11 @@ be set up pointing to the weather file to be used:
 	set HEM_WEATHER_FILE=<path to the weather filename>
 	pytest test\e2e
 
-The results in the expected_results folder were generated using the `Leeds_TRY_2020High50_.csv` file
-from CIBSE.
+The results in the expected_results folder were generated using:
+
+* Python 3.12
+* The library versions specified in `requirements_3-12.txt`
+* The `Leeds_TRY_2020High50_.csv` weather file from CIBSE
 
 Make sure that the number of tests that ran is greater than zero. If any of the tests failed, the
 output from running the pytest module should indicate the issue(s) that need to be resolved.
