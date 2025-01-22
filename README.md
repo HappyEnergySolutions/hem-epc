@@ -128,18 +128,24 @@ If the tests were successful, you should see output that looks similar to the be
 	
 	OK
 
-In order to run the end-to-end tests you will require the environment HEM_WEATHER_FILE to be setup pointing to the latest weather file:
+## End-to-end tests
+
+In order to run the end-to-end tests you will require the environment variable HEM_WEATHER_FILE to
+be set up pointing to the weather file to be used:
 
 	# RHEL 7 / CentOS 7:
-    export HEM_WEATHER_FILE=<path to the weather filename>
+	export HEM_WEATHER_FILE=<path to the weather filename>
 	pytest test/e2e
 
 	# Windows 10:
-    set HEM_WEATHER_FILE=<path to the weather filename>
+	set HEM_WEATHER_FILE=<path to the weather filename>
 	pytest test\e2e
 
+The results in the expected_results folder were generated using the `Leeds_TRY_2020High50_.csv` file
+from CIBSE.
+
 Make sure that the number of tests that ran is greater than zero. If any of the tests failed, the
-output from running the unittest module should indicate the issue(s) that need to be resolved.
+output from running the pytest module should indicate the issue(s) that need to be resolved.
 
 ## Running using Cython
 Cython can be used to compile Python code to C to improve the runtime of HEM. To do this you need to run slightly different commands.
