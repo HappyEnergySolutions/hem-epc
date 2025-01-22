@@ -29,8 +29,18 @@ def _test_demo_file(root: str, file: str, external_conditions_dict: dict):
     demo_base = file[:-5]  # Remove the trailing .json
     demo_file = os.path.join(root, f"{file}")
 
+    if dirs[2] == "core":
+        tariff_data_filename = os.path.join("test", "demo_files", "tariff_data_demo_files_24timesteps.csv")
+    elif dirs[2] == "wrappers" and dirs[3] == "future_homes_standard":
+        tariff_data_filename = os.path.join("test", "demo_files", "tariff_data_25-06-2024.csv")
+
     fhs_assumptions = True if "future_homes_standard" in root else False
-    run_project(demo_file, external_conditions_dict=external_conditions_dict, fhs_assumptions=fhs_assumptions)
+    run_project(
+        demo_file,
+        external_conditions_dict=external_conditions_dict,
+        fhs_assumptions=fhs_assumptions,
+        tariff_data_filename=tariff_data_filename,
+        )
 
     demo_type = "FHS" if (dirs[2] == "wrappers" and dirs[3] == "future_homes_standard") else dirs[2]
     # Results will be output in test/demo_files/{*demo_dir}/{demo_base}__results/{demo_file}__{demo_type}__results.csv
