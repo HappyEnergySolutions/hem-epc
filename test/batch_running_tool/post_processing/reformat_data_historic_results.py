@@ -550,6 +550,7 @@ def reformat_results_post_ground_changes(
         update_columns_dict[(f'{energy_supply} import', '[kWh]')] = (f'{energy_supply}: import', '[kWh]')
         update_columns_dict[(f'{energy_supply} to storage', '[kWh]')] = (f'{energy_supply}: to storage', '[kWh]')
         update_columns_dict[(f'{energy_supply} total', '[kWh]')] = (f'{energy_supply}: total', '[kWh]')
+    update_columns_dict[('hw cylinder', '[kWh]')] = ('_unmet_demand: hw cylinder', '[kWh]')
     
     if 'HeatSource' in input_dict['HotWaterSource']['hw cylinder'].keys():
         for cylinder_source, c_source_dict in input_dict['HotWaterSource']['hw cylinder']['HeatSource'].items():
@@ -657,8 +658,6 @@ def create_all_results_df(
     # looping through commit ids using  model_version_summary as it's critical results from each commit are processed chronologically
     for index, model_version in model_version_summary.iterrows():
         commit_id = model_version['commit_id']
-        if model_version["date"] > pd.to_datetime(["2024-08-08"]):
-            warnings.warn("The impact assessment tool was developed for compatibility with input and result files up to HEM v0.32.")
         # collect results for all the archetypes
         results_for_current_commit = pd.DataFrame(columns= ["archetype"]).set_index("archetype")
         for archetype, archetype_dict in results_dict[model_version['commit_id']].items():
@@ -705,6 +704,8 @@ def create_all_results_df(
                                 }
                             }
                         }
+                    if (f"{energy_supply}: Ventilation system", "kWh") not in results_df.columns:
+                        results_df[(f"{energy_supply}: Ventilation system", "[kWh]")] = 0.0
             
             if df_name == "heat_balance_air_node_results_df":
                 # correct mismapped columns

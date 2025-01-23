@@ -223,6 +223,8 @@ def create_monthly_heat_balance_figures(
                         'Total' in column]
     all_heat_balance_results_df = all_heat_balance_results_df.loc[:, filtered_columns]
 
+    all_heat_balance_results_df = all_heat_balance_results_df.sort_values(by=['chronology'])
+
     monthly_heat_balance_df = all_heat_balance_results_df.groupby(
         ['archetype', all_heat_balance_results_df.index.get_level_values('datetime').month, 'test_suite_id']).sum()
 
@@ -235,10 +237,6 @@ def create_monthly_heat_balance_figures(
         # number of stacks in each group for a tick location
         # i.e. number of commit IDs
         stacks = len(test_suite_IDs)
-
-        # number of elements
-        # i.e. number of columns in the dataframe
-        NUMBER_OF_VALUES = len(monthly_heat_balance_df.columns.tolist())
 
         # set the width
         w = 0.5
@@ -253,13 +251,23 @@ def create_monthly_heat_balance_figures(
         fig, ax = plt.subplots()
 
         # setup list of colors and shadings
-        colors = list(af_colour_palette_categorical.values())
+        colours_list = list(af_colour_palette_categorical.values())
+        colours = {}
+        for i, k in enumerate(archetype_df.columns.tolist()):
+            colours[k] = colours_list[i]
 
         for m in range(1, 13):  # loop through each month (X axis groups)
-            for s in range(len(test_suite_IDs)):  # Loop through each commit ID index (Horizontal group items)
+            for s in range(stacks):  # Loop through each commit ID index (Horizontal group items)
                 test_suite_ID = test_suite_IDs[s]
+
+                # order column names inline with sorted values for labeling
+                col_v_dict = {}
+                for col in archetype_df.columns.tolist():
+                    col_v_dict[col]=archetype_df.loc[archetype, m, test_suite_ID][col]
+                sorted_dict = dict(sorted(col_v_dict.items(), key=lambda x:x[1]))
+                sorted_dict = list(sorted_dict.keys())
+
                 values = sorted(archetype_df.loc[archetype, m, test_suite_ID].values)
-                keys = list(archetype_df.loc[archetype, m, test_suite_ID].to_dict().keys())
 
                 # Calculate the very bottom of the negative bars
                 bottom = 0
@@ -268,31 +276,35 @@ def create_monthly_heat_balance_figures(
                     x = X(m, s)  # get x-coordinate of the bar
                     height = abs(v)  # get height of the bar
                     # plot the bar
-                    ax.bar(x=x, height=height, width= 0.7 * w, bottom=bottom, color=colors[i])
+                    ax.bar(x=x, height=height, width= 0.7 * w, bottom=bottom, color=colours[sorted_dict[i]])
                     bottom += height  # update the bottom for the next bar
                 # label the bar
                 ax.annotate(str(s + 1), (x, bottom), xytext=(0, 2), textcoords='offset points', ha='center',
                             va='bottom', fontsize=6)
 
         # hash bars to identify the commit ID and include legend
-        number_labels = ''.join(f"{s + 1} - {test_suite_IDs[s]}\n" for s in range(len(test_suite_IDs)))
+        number_labels = ''.join(f"{s + 1} - {test_suite_IDs[s]}\n" for s in range(stacks))
         plt.text(0.65, -0.2, number_labels, fontsize=8, transform=plt.gcf().transFigure,
                  bbox=dict(facecolor='none', edgecolor='lightgrey'))
 
         # include legend for column names
-        columns = [c[0] for c in archetype_df.columns.to_list()]
-        value_handles = [mpatches.Patch(color=colors[i]) for i in range(len(columns))]
+        columns = []
+        value_handles = []
+        for i, k in enumerate(sorted_dict):
+            columns.append(k[0])
+            value_handles.append(mpatches.Patch(color=colours[k]))
+
         ax.legend(value_handles, columns, bbox_to_anchor=(0, -0.1), loc="upper left", title="Gains and Losses",
                   fontsize=8)
 
         # add ticks for each month and label them 1 to 12
-        ticks = [X(m, stacks / 2) for m in range(12)]
+        ticks = [X(m, 1) for m in range(1, 13)]
         labels = [str(m + 1) for m in range(12)]
         ax.set_xticks(ticks)
         ax.set_xticklabels(labels)
 
         ax.set_xlabel("Month")
-        ax.set_ylabel("[kWh / m$\mathregular{^2}$]")
+        ax.set_ylabel(r"[kWh / m$\mathregular{^2}$]")
 
         plt.title(f"{file_name}: {archetype}")
 
