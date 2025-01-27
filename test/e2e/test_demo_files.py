@@ -1,6 +1,6 @@
 import os
 import subprocess
-
+import platform
 import pytest
 
 from hem import CIBSE_weather_data_to_dict, run_project
@@ -50,7 +50,16 @@ def _test_demo_file(root: str, file: str, external_conditions_dict: dict):
         "test", "e2e", "expected_results", *demo_dir, f"{demo_base}__results", f"{demo_base}__{demo_type}__results.csv"
     )
     # Compare the 2 files
-    cmd = f"diff {results_file} {expected_results_file}"
+    # Note: This has not been tested on MacOS (Darwin), but it is included here to avoid putting up
+    #       unnecessary barriers to running on MacOS.
+    # TODO: Implement the comparison in a way that is platform-independent and produces better
+    #       messages about non-matching results
+    if platform.system() in ('Linux', 'Darwin'):
+        cmd = f"diff {results_file} {expected_results_file}"
+    elif platform.system() == 'Windows':
+        cmd = f"fc {results_file} {expected_results_file}"
+    else:
+        sys.exit("Unsupported platform: " + str(platform.system()))
     _run_command(cmd)
 
 
