@@ -17,8 +17,10 @@
 *.so
 build_directory/
 
-# Ignore calculation results
+# Ignore calculation results, except those used for e2e test comparison
 /**/*__results/*
+/.pytest_cache/
+!/test/e2e/expected_results/**/*__results/*
 
 # Ignore jupyter notebook checkpoint files
 /**/.ipynb_checkpoints/

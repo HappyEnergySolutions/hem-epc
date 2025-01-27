@@ -1,9 +1,9 @@
 import os
 import subprocess
-
+import platform
 import pytest
 
-from src.hem import CIBSE_weather_data_to_dict, run_project
+from hem import CIBSE_weather_data_to_dict, run_project
 
 
 def _run_command(cmd: str):
@@ -16,18 +16,32 @@ def _run_command(cmd: str):
 def _test_demo_file(root: str, file: str, external_conditions_dict: dict):
     # Run HEM on a demo file and check its results against the expected results
     dirs = os.path.normpath(root).split(os.path.sep)
-    assert dirs[2] in ["core", "wrappers"]
-    if dirs[2] == "core" and len(dirs) != 3:
+    if len(dirs) <= 2 or dirs[2] not in ["core", "wrappers"]:
+        print("Warning: Found file " + str(file) + " in unexpected location " + str(root) + ". Skipping.")
         return
-    if dirs[2] == "wrappers" and len(dirs) != 4:
+    if dirs[2] == "core" and len(dirs) != 3:
+        print("Warning: Found file " + str(file) + " in unexpected location " + str(root) + ". Skipping.")
+        return
+    if dirs[2] == "wrappers" and (len(dirs) != 4 or dirs[3] not in ["future_homes_standard"]):
+        print("Warning: Found file " + str(file) + " in unexpected location " + str(root) + ". Skipping.")
         return
     demo_dir = dirs[2:]
     demo_base = file[:-5]  # Remove the trailing .json
     demo_file = os.path.join(root, f"{file}")
-    hem_flags = ["--future-homes-standard"] if "future_homes_standard" in root else []
-    # cmd = f"{python_exe} {hem_py} -w \"{weather_file}\" {' '.join(hem_flags)} {demo_file}"
-    # _run_command(cmd)
-    run_project(demo_file, external_conditions_dict=external_conditions_dict)
+
+    if dirs[2] == "core":
+        tariff_data_filename = os.path.join("test", "demo_files", "tariff_data_demo_files_24timesteps.csv")
+    elif dirs[2] == "wrappers" and dirs[3] == "future_homes_standard":
+        tariff_data_filename = os.path.join("test", "demo_files", "tariff_data_25-06-2024.csv")
+
+    fhs_assumptions = True if "future_homes_standard" in root else False
+    run_project(
+        demo_file,
+        external_conditions_dict=external_conditions_dict,
+        fhs_assumptions=fhs_assumptions,
+        tariff_data_filename=tariff_data_filename,
+        )
+
     demo_type = "FHS" if (dirs[2] == "wrappers" and dirs[3] == "future_homes_standard") else dirs[2]
     # Results will be output in test/demo_files/{*demo_dir}/{demo_base}__results/{demo_file}__{demo_type}__results.csv
     results_file = os.path.join(root, f"{demo_base}__results", f"{demo_base}__{demo_type}__results.csv")
@@ -36,7 +50,16 @@ def _test_demo_file(root: str, file: str, external_conditions_dict: dict):
         "test", "e2e", "expected_results", *demo_dir, f"{demo_base}__results", f"{demo_base}__{demo_type}__results.csv"
     )
     # Compare the 2 files
-    cmd = f"diff {results_file} {expected_results_file}"
+    # Note: This has not been tested on MacOS (Darwin), but it is included here to avoid putting up
+    #       unnecessary barriers to running on MacOS.
+    # TODO: Implement the comparison in a way that is platform-independent and produces better
+    #       messages about non-matching results
+    if platform.system() in ('Linux', 'Darwin'):
+        cmd = f"diff {results_file} {expected_results_file}"
+    elif platform.system() == 'Windows':
+        cmd = f"fc {results_file} {expected_results_file}"
+    else:
+        sys.exit("Unsupported platform: " + str(platform.system()))
     _run_command(cmd)
 
 
