@@ -11,10 +11,9 @@ pool:
 
 strategy:
   matrix:
-    Python39:
-      python.version: '3.9'
     Python312:
       python.version: '3.12'
+      requirementsFile: 'requirements_3-12.txt'
 
 steps:
 - task: UsePythonVersion@0
@@ -24,7 +23,7 @@ steps:
 
 - script: |
     python -m pip install --upgrade pip
-    pip install -r requirements_3-9.txt
+    pip install -r $(requirementsFile)
   displayName: 'Install dependencies'
 
 - script: |
