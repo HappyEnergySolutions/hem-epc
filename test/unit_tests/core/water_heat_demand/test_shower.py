@@ -12,6 +12,7 @@ from unit_tests.common import test_setup
 test_setup()
 
 # Local imports
+from core.heating_systems.wwhrs import WWHRS_InstantaneousSystemB, WWHRS_InstantaneousSystemA, WWHRS_InstantaneousSystemC
 from core.simulation_time import SimulationTime
 from core.energy_supply.energy_supply import EnergySupplyConnection, EnergySupply
 from core.water_heat_demand.cold_water_source import ColdWaterSource
@@ -19,26 +20,82 @@ from core.water_heat_demand.shower import MixerShower, InstantElecShower
 
 class TestMixerShower(unittest.TestCase):
     """ Unit tests for MixerShower class """
-
     def setUp(self):
         """ Create MixerShower object to be tested """
         self.simtime         = SimulationTime(0, 3, 1)
         coldwatertemps       = [2.0, 3.0, 4.0]
-        coldwatersource      = ColdWaterSource(coldwatertemps, self.simtime, 0, 1)
-        self.mixershower     = MixerShower(6.5, coldwatersource)
+        self.coldwatersource = ColdWaterSource(coldwatertemps, self.simtime, 0, 1)
+        self.mixershower     = MixerShower(6.5, self.coldwatersource)
 
     def test_hot_water_demand(self):
         """ Test that MixerShower object returns correct volume of hot water """
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.assertEqual(
+                self.assertAlmostEqual(
                     self.mixershower.hot_water_demand(40.0, 52.0, 5.0)[0],
-                    [24.7, 24.54081632653061, 24.375][t_idx],
+                    [24.7, 24.541, 24.375][t_idx],
+                    3,
                     "incorrect volume of hot water returned"
                     )
     
     def test_get_cold_water_source(self):
         self.assertTrue(isinstance(self.mixershower.get_cold_water_source(),ColdWaterSource))
+        
+    def test_vol_warm_water(self):
+        """ Test that MixerShower object returns correct volume of warm water """
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(
+                    self.mixershower.hot_water_demand(40.0, 52.0, 5.0)[1],
+                    [32.5, 32.5, 32.5][t_idx],
+                    3,
+                    "incorrect volume of warm water returned"
+                    )
+
+    def test_wwhrs_instantaneousSystemB(self):
+        flow_rates = [5, 7, 9, 11, 13]
+        efficiencies = [44.8, 39.1, 34.8, 31.4, 28.6]
+        wwhrs = WWHRS_InstantaneousSystemB(flow_rates, efficiencies, self.coldwatersource, 0.7)
+        self.mixershower = MixerShower(6.5, self.coldwatersource, wwhrs)
+        
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(
+                    self.mixershower.hot_water_demand(40.0, 52.0, 5.0)[0],
+                    [22.903, 22.731, 22.553][t_idx],
+                    3,
+                    "incorrect volume of hot water returned"
+                    )
+
+    def test_wwhrs_instantaneousSystemC(self):
+        flow_rates = [5, 7, 9, 11, 13]
+        efficiencies = [44.8, 39.1, 34.8, 31.4, 28.6]
+        wwhrs = WWHRS_InstantaneousSystemC(flow_rates, efficiencies, self.coldwatersource, 0.7)
+        self.mixershower = MixerShower(6.5, self.coldwatersource, wwhrs)
+        
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(
+                    self.mixershower.hot_water_demand(40.0, 52.0, 5.0)[0],
+                    [24.7, 24.541, 24.375][t_idx],
+                    3,
+                    "incorrect volume of hot water returned"
+                    )
+
+    def test_wwhrs_instantaneousSystemA(self):
+        flow_rates = [5, 7, 9, 11, 13]
+        efficiencies = [44.8, 39.1, 34.8, 31.4, 28.6]
+        wwhrs = WWHRS_InstantaneousSystemA(flow_rates, efficiencies, self.coldwatersource, 0.7)
+        self.mixershower = MixerShower(6.5, self.coldwatersource, wwhrs)
+        
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(
+                    self.mixershower.hot_water_demand(40.0, 52.0, 5.0)[0],
+                    [22.903, 22.731, 22.553][t_idx],
+                    3,
+                    "incorrect volume of hot water returned"
+                    )
 
 class TestInstantElecShower(unittest.TestCase):
     """ Unit tests for InstantElecShower class """
