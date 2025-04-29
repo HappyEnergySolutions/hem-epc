@@ -80,6 +80,14 @@ class TestWWHRS_InstantaneousSystemC(unittest.TestCase):
         self.assertAlmostEqual(self.wwhrsc.get_efficiency_from_flowrate(flowrate = 7.0),
                                39.1)
         
+    def test_temperature(self):
+        '''Test that the temperature is taken from the cold water source'''
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(
+                    self.wwhrsc.temperature(),
+                    [17.1, 17.1, 17.1][t_idx]
+                    )
 
 class TestWWHRS_InstantaneousSystemA(unittest.TestCase):
 
@@ -112,3 +120,12 @@ class TestWWHRS_InstantaneousSystemA(unittest.TestCase):
         
         self.assertAlmostEqual(self.wwhrsa.get_efficiency_from_flowrate(flowrate = 8.0),
                                36.95)
+        
+    def test_temperature(self):
+        '''Test that the temperature is taken from the cold water source'''
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(
+                    self.wwhrsa.temperature(),
+                    [17.1, 17.1, 17.1][t_idx]
+                    )
