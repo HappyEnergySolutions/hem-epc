@@ -19,7 +19,7 @@ from core.water_heat_demand.cold_water_source import ColdWaterSource
 class TestWWHRS_InstantaneousSystemB(unittest.TestCase):
 
     def setUp(self):
-        self.simtime = SimulationTime(0, 2, 1)
+        self.simtime = SimulationTime(0, 3, 1)
         self.cold_water_source = ColdWaterSource(cold_water_temps = [17.0,17.0,17.0],
                                                  simulation_time = self.simtime, 
                                                  start_day = 0,
@@ -51,7 +51,7 @@ class TestWWHRS_InstantaneousSystemB(unittest.TestCase):
 class TestWWHRS_InstantaneousSystemC(unittest.TestCase):
 
     def setUp(self):
-        self.simtime = SimulationTime(0, 2, 1)
+        self.simtime = SimulationTime(0, 3, 1)
         self.cold_water_source = ColdWaterSource(cold_water_temps = [17.1,17.2,17.3],
                                                  simulation_time = self.simtime, 
                                                  start_day = 0,
@@ -81,18 +81,20 @@ class TestWWHRS_InstantaneousSystemC(unittest.TestCase):
                                39.1)
         
     def test_temperature(self):
-        '''Test that the temperature is taken from the cold water source'''
+        '''Test that the temperature is taken from the cold water source or set temperature'''
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
+                if t_idx == 2:
+                    self.wwhrsc.set_temperature_for_return(16)
                 self.assertEqual(
                     self.wwhrsc.temperature(),
-                    [17.1, 17.1, 17.1][t_idx]
+                    [17.1, 17.1, 16][t_idx]
                     )
 
 class TestWWHRS_InstantaneousSystemA(unittest.TestCase):
 
     def setUp(self):
-        self.simtime = SimulationTime(0, 2, 1)
+        self.simtime = SimulationTime(0, 3, 1)
         self.cold_water_source = ColdWaterSource(cold_water_temps = [17.1,17.2,17.3],
                                                  simulation_time = self.simtime, 
                                                  start_day = 0,
@@ -122,10 +124,12 @@ class TestWWHRS_InstantaneousSystemA(unittest.TestCase):
                                36.95)
         
     def test_temperature(self):
-        '''Test that the temperature is taken from the cold water source'''
+        '''Test that the temperature is taken from the cold water source or set temperature'''
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
+                if t_idx == 2:
+                    self.wwhrsa.set_temperature_for_return(16)
                 self.assertEqual(
                     self.wwhrsa.temperature(),
-                    [17.1, 17.1, 17.1][t_idx]
+                    [17.1, 17.1, 16][t_idx]
                     )
