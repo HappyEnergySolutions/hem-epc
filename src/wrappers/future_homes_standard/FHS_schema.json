@@ -1,0 +1,1354 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+        "PartGcompliance": {"type": "boolean"},
+        "PartO_active_cooling_required": {"type": "boolean"},
+        "GroundFloorArea": {"type": "number"},
+        "NumberOfBedrooms": {"type": "integer"},
+        "NumberOfWetRooms": {"type": "integer"},
+        "HeatingControlType": {"enum": ["SeparateTempControl", "SeparateTimeAndTempControl"]},
+        "SimulationTime": {"type": "object"},
+        "ExternalConditions": {
+            "type": "object",
+            "required": ["shading_segments"],
+            "properties": {
+                "air_temperatures": {
+                    "type": "array",
+                    "items": {"type": "number"}
+                },
+                "wind_speeds": {
+                    "type": "array",
+                    "items": {"type": "number"}
+                },
+                "diffuse_horizontal_radiation": {
+                    "type": "array",
+                    "items": {"type": "number"}
+                },
+                "direct_beam_radiation": {
+                    "type": "array",
+                    "items": {"type": "number"}
+                },
+                "solar_reflectivity_of_ground": {
+                    "type": "array",
+                    "items": {"type": "number"}
+                },
+                "latitude": {"type": "number"},
+                "longitude": {"type": "number"},
+                "timezone": {"type": "number"},
+                "start_day": {"type": "number"},
+                "end_day": {"type": "number"},
+                "time_series_step": {"type": "number"},
+                "january_first": {"type": "number"},
+                "daylight_savings": {"type": "string"},
+                "leap_day_included": {"type": "boolean"},
+                "direct_beam_conversion_needed": {"type": "boolean"},
+                "shading_segments": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "required": ["start360", "end360"],
+                        "properties": {
+                            "number": {"type": "number"},
+                            "start360": {"type": "number"},
+                            "end360": {"type": "number"},
+                            "shading": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "required": [
+                                        "type",
+                                        "height",
+                                        "distance"
+                                    ],
+                                    "properties": {
+                                        "type": {"enum": ["obstacle", "overhang"]},
+                                        "height": {"type": "number"},
+                                        "distance": {"type": "number"}
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "Appliances":{
+            "type": "object",
+            "propertyNames": {
+                "enum": [
+                    "Oven",
+                    "Hobs",
+                    "Kettle",
+                    "Microwave",
+                    "Dishwasher",
+                    "Clothes_washing",
+                    "Clothes_drying",
+                    "Fridge",
+                    "Freezer",
+                    "Fridge-Freezer",
+                    "Otherdevices"
+                ]
+            },
+            "patternProperties":{
+                ".*": {
+                    "oneOf":[
+                        {
+                            "enum": ["Not Installed", "Default"]
+                        },
+                        {
+                            "type": "object",
+                            "properties":{
+                                "Energysupply": {"type": "string"},
+                                "kWh_per_cycle": {"type": "number"},
+                                "kWh_per_100cycle": {"type": "number"},
+                                "kWh_per_annum": {"type": "number"},
+                                "kg_load": {"type": "number"}
+                            },
+                            "oneOf": [
+                                {"required": ["kWh_per_cycle"]},
+                                {"required": ["kWh_per_100cycle"]},
+                                {"required": ["kWh_per_annum"]}
+                            ]
+                        }
+                    ]
+                },
+                "clothes*": {
+                    "required": ["kg_load"]
+                }
+            },
+            "properties": {
+                "Hobs": {
+                    "required": ["Energysupply"]
+                },
+                "Oven": {
+                    "required": ["Energysupply"]
+                }
+            }
+        },
+        "ColdWaterSource":{
+            "type": "object",
+            "properties": {
+                "header tank": {"type": "object"},
+                "mains water": {"type": "object"}
+            },
+            "oneOf": [
+                {"required": ["header tank"]},
+                {"required": ["mains water"]}
+            ]
+        },
+        "EnergySupply":{
+            "type": "object",
+            "additionalProperties":{
+                "type": "object",
+                "required": ["fuel", "is_export_capable"],
+                "properties":{
+                    "fuel": {"type": "string"},
+                    "is_export_capable": {"type": "boolean"},
+                    "threshold_charges":{
+                        "type": "array",
+                        "items": {"type": "number"}
+                    },
+                    "threshold_prices":{
+                        "type": "array",
+                        "items": {"type": "number"}
+                    },
+                    "tariff": {"type": "string"},
+                    "ElectricBattery":{
+                        "type": "object",
+                        "properties":{
+                            "capacity": {"type": "number"},
+                            "charge_discharge_efficiency_round_trip": {"type": "number"},
+                            "battery_age": {"type": "number"},
+                            "minimum_charge_rate_one_way_trip": {"type": "number"},
+                            "maximum_charge_rate_one_way_trip": {"type": "number"},
+                            "maximum_discharge_rate_one_way_trip": {"type": "number"},
+                            "battery_location": {"type": "string"},
+                            "grid_charging_possible": {"type": "boolean"}
+                        }
+                    },
+                    "diverter":{
+                        "type": "object",
+                        "properties":{
+                            "HeatSource": {"type": "string"},
+                            "Controlmax": {"type": "string"}
+                        }
+                    }
+                }
+            }
+        },
+        "OnSiteGeneration":{
+            "type": "object",
+            "additionalProperties":{
+                "type": "object",
+                "required": [
+                    "type",
+                    "peak_power",
+                    "ventilation_strategy",
+                    "pitch",
+                    "orientation360",
+                    "base_height",
+                    "height",
+                    "width",
+                    "EnergySupply",
+                    "shading",
+                    "inverter_peak_power_dc",
+                    "inverter_peak_power_ac",
+                    "inverter_is_inside",
+                    "inverter_type"
+                ],
+                "properties":{
+                    "type": {"enum": ["PhotovoltaicSystem"]},
+                    "peak_power": {"type": "number"},
+                    "ventilation_strategy": {"type": "string"},
+                    "pitch": {"type": "number"},
+                    "orientation360": {"type": "number"},
+                    "base_height": {"type": "number"},
+                    "height": {"type": "number"},
+                    "width": {"type": "number"},
+                    "EnergySupply": {"type": "string"},
+                    "shading":{
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": [
+                                "type",
+                                "depth",
+                                "distance"
+                            ],
+                            "properties": {
+                                "type": {"enum": ["reveal", "obstacle", "overhang", "sidefinleft", "sidefinright"]},
+                                "depth": {"type": "number"},
+                                "distance": {"type": "number"}
+                            }
+                        }
+                    },
+                    "inverter_peak_power_dc": {"type": "number"},
+                    "inverter_peak_power_ac": {"type": "number"},
+                    "inverter_is_inside": {"type": "boolean"},
+                    "inverter_type": {"enum": ["string_inverter", "optimised_inverter"]}
+                }
+            }
+        },
+        "Control":{"type": "object"},
+        "HotWaterSource":{
+            "type": "object",
+            "properties":{
+                "hw cylinder": {
+                    "type": "object",
+                    "properties":{
+                        "type": {
+                            "enum": [
+                                "StorageTank",
+                                "SmartHotWaterTank",
+                                "CombiBoiler",
+                                "PointOfUse",
+                                "HIU",
+                                "HeatBattery"
+                            ]
+                        },
+                        "volume": {"type": "number"},
+                        "daily_losses": {"type": "number"},
+                        "min_temp": {"type": "number"},
+                        "setpoint_temp": {"type": "number"},
+                        "init_temp": {"type": "number"},
+                        "temp_usable": {"type": "number"},
+                        "temp_setpnt_max": {"type": "string"},
+                        "ColdWaterSource": {"enum": ["header tank", "mains water"]},
+                        "power_pump_kW": {"type": "number"},
+                        "max_flow_rate_pump_l_per_min": {"type": "number"},
+                        "EnergySupply": {"type": "string"},
+                        "EnergySupply_pump": {"type": "string"},
+                        "efficiency": {"type": "number"},
+                        "HeatSource":{
+                            "type": "object",
+                            "additionalProperties":{
+                                "type": "object",
+                                "properties":{
+                                    "type": {
+                                        "enum": [
+                                            "ImmersionHeater",
+                                            "SolarThermalSystem",
+                                            "HeatSourceWet",
+                                            "HeatPump_HWOnly"
+                                        ]
+                                    },
+                                    "power": {"type": "number"},
+                                    "EnergySupply": {"type": "string"},
+                                    "Control": {"type": "string"},
+                                    "Controlmin": {"type": "string"},
+                                    "Controlmax": {"type": "string"},
+                                    "heater_position": {"type": "number"},
+                                    "thermostat_position": {"type": "number"}
+                                }
+                            }
+                        },
+                        "primary_pipework": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "required": [
+                                    "location",
+                                    "internal_diameter_mm",
+                                    "external_diameter_mm",
+                                    "length",
+                                    "insulation_thermal_conductivity",
+                                    "insulation_thickness_mm",
+                                    "surface_reflectivity",
+                                    "pipe_contents"
+                                ],
+                                "properties": {
+                                    "location": {"enum": ["internal", "external"]},
+                                    "internal_diameter_mm": {"type": "number"},
+                                    "external_diameter_mm": {"type": "number"},
+                                    "length": {"type": "number"},
+                                    "insulation_thermal_conductivity": {"type": "number"},
+                                    "insulation_thickness_mm": {"type": "number"},
+                                    "surface_reflectivity": {"type": "boolean"},
+                                    "pipe_contents": {"enum": ["air", "water", "glycol25"]}
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "HotWaterDemand":{
+            "type": "object",
+            "required": ["Distribution"],
+            "properties":{
+                "Shower":{
+                    "type": "object",
+                    "additionalProperties":{
+                        "type": "object",
+                        "required": [
+                            "type",
+                            "ColdWaterSource"
+                        ],
+                        "properties":{
+                            "type": {"enum": ["MixerShower", "InstantElecShower"]},
+                            "ColdWaterSource": {"enum": ["header tank", "mains water"]}
+                        },
+                        "if": {
+                            "properties": {
+                                "type": {"const": "MixerShower"}
+                            }
+                        },
+                        "then": {
+                            "required": ["flowrate"],
+                            "properties": {
+                                "flowrate": {"type": "number"},
+                                "WWHRS": {"type": "string"}
+                            }
+                        },
+                        "else": {
+                            "required": [
+                                "rated_power",
+                                "EnergySupply"
+                            ],
+                            "properties": {
+                                "rated_power": {"type": "number"},
+                                "EnergySupply": {"type": "string"}
+                            }
+                        }
+                    }
+                },
+                "Bath":{
+                    "type": "object",
+                    "additionalProperties":{
+                        "type": "object",
+                        "required": [
+                            "size",
+                            "flowrate",
+                            "ColdWaterSource"
+                        ],
+                        "properties":{
+                            "size": {"type": "number"},
+                            "flowrate": {"type": "number"},
+                            "ColdWaterSource": {"enum": ["header tank", "mains water"]}
+                        }
+                    }
+                },
+                "Other":{
+                    "type": "object",
+                    "additionalProperties":{
+                        "type": "object",
+                        "required": [
+                            "flowrate",
+                            "ColdWaterSource"
+                        ],
+                        "properties":{
+                            "flowrate": {"type": "number"},
+                            "ColdWaterSource": {"enum": ["header tank", "mains water"]}
+                        }
+                    }
+                },
+                "Distribution":{
+                    "type": "array",
+                    "items":{
+                        "type": "object",
+                        "required": [
+                            "location",
+                            "internal_diameter_mm",
+                            "length"
+                        ],
+                        "properties":{
+                            "location": {"enum": ["internal", "external"]},
+                            "internal_diameter_mm": {"type": "number"},
+                            "length": {"type": "number"}
+                        }
+                    }
+                }
+            }
+        },
+        "Events":{"type": "object"},
+        "WWHRS":{
+            "type": "object",
+            "additionalProperties":{
+                "type": "object",
+                "required": [
+                    "type",
+                    "ColdWaterSource",
+                    "flow_rates",
+                    "efficiencies",
+                    "utilisation_factor",
+                    "electrical_consumption"
+                ],
+                "properties":{
+                    "type": {
+                        "enum": [
+                            "WWHRS_InstantaneousSystemA",
+                            "WWHRS_InstantaneousSystemB",
+                            "WWHRS_InstantaneousSystemC"
+                        ]
+                    },
+                    "ColdWaterSource": {"enum": ["header tank", "mains water"]},
+                    "flow_rates":{
+                        "type": "array",
+                        "items": {"type": "number"}
+                    },
+                    "efficiencies":{
+                        "type": "array",
+                        "items": {"type": "number"}
+                    },
+                    "utilisation_factor": {"type": "number"},
+                    "electrical_consumption": {"type": "number"}
+                }
+            }
+        },
+        "SpaceHeatSystem": {
+            "type": "object",
+            "additionalProperties": {
+                "type": "object",
+                "required": ["type"],
+                "properties": {
+                    "type": {
+                        "enum": [
+                            "ElecStorageHeater",
+                            "InstantElecHeater",
+                            "WetDistribution",
+                            "WarmAir"
+                        ]
+                    },
+                    "advanced_start": {"type": "number"}
+                },
+                "allOf": [
+                    {
+                        "if": {
+                            "type": "object",
+                            "properties": {
+                                "type": {"const": "ElecStorageHeater"}
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "pwr_in",
+                                "rated_power_instant",
+                                "storage_capacity",
+                                "air_flow_type",
+                                "frac_convective",
+                                "fan_pwr",
+                                "n_units",
+                                "EnergySupply",
+                                "ControlCharger",
+                                "Zone",
+                                "ESH_min_output",
+                                "ESH_max_output"
+                            ],
+                            "properties": {
+                                "pwr_in": {"type": "number"},
+                                "rated_power_instant": {"type": "number"},
+                                "storage_capacity": {"type": "number"},
+                                "air_flow_type": {"enum": ["fan-assisted", "damper-only"]},
+                                "frac_convective": {"type": "number"},
+                                "fan_pwr": {"type": "number"},
+                                "n_units": {"type": "integer"},
+                                "EnergySupply": {"type": "string"},
+                                "Control": {"type": "string"},
+                                "ControlCharger": {"type": "string"},
+                                "Zone": {"type": "string"},
+                                "ESH_min_output": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "array",
+                                        "items": {"type": "number"}
+                                    }
+                                },
+                                "ESH_max_output": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "array",
+                                        "items": {"type": "number"}
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "if": {
+                            "type": "object",
+                            "properties": {
+                                "type": {"const": "InstantElecHeater"}
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "rated_power",
+                                "frac_convective",
+                                "EnergySupply"
+                            ],
+                            "properties": {
+                                "rated_power": {"type": "number"},
+                                "frac_convective": {"type": "number"},
+                                "EnergySupply": {"type": "string"},
+                                "temp_setback": {"type": "number"}
+                            }
+                        }
+                    },
+                    {
+                        "if": {
+                            "type": "object",
+                            "properties": {
+                                "type": {"const": "WetDistribution"}
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "emitters",
+                                "temp_diff_emit_dsgn",
+                                "variable_flow",
+                                "HeatSource",
+                                "ecodesign_controller",
+                                "design_flow_temp",
+                                "Zone"
+                            ],
+                            "properties": {
+                                "EnergySupply": {"type": "string"},
+                                "emitters": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "required": [
+                                            "wet_emitter_type",
+                                            "frac_convective"
+                                        ],
+                                        "properties": {
+                                            "wet_emitter_type": {
+                                                "enum": ["radiator", "ufh", "fancoil"]
+                                            },
+                                            "frac_convective": {"type": "number"}
+                                        },
+                                        "allOf": [
+                                            {
+                                                "if": {
+                                                    "properties": {
+                                                        "wet_emitter_type": {"const": "radiator"}
+                                                    }
+                                                },
+                                                "then": {
+                                                    "required": ["c", "n"],
+                                                    "properties": {
+                                                        "c": {"type": "number"},
+                                                        "n": {"type": "number"}
+                                                    }
+                                                }
+                                            },
+                                            {
+                                                "if": {
+                                                    "properties": {
+                                                        "wet_emitter_type": {"const": "ufh"}
+                                                    }
+                                                },
+                                                "then": {
+                                                    "required": [
+                                                        "equivalent_specific_thermal_mass",
+                                                        "system_performance_factor",
+                                                        "emitter_floor_area"
+                                                    ],
+                                                    "properties": {
+                                                        "equivalent_specific_thermal_mass": {"type": "number"},
+                                                        "system_performance_factor": {"type": "number"},
+                                                        "emitter_floor_area": {"type": "number"}
+                                                    }
+                                                }
+                                            },
+                                            {
+                                                "if": {
+                                                    "properties": {
+                                                        "wet_emitter_type": {"const": "fancoil"}
+                                                    }
+                                                },
+                                                "then": {
+                                                    "required": [
+                                                        "n_units",
+                                                        "fancoil_test_data"
+                                                    ],
+                                                    "properties": {
+                                                        "n_units": {"type": "integer"},
+                                                        "fancoil_test_data": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "fan_speed_data",
+                                                                "fan_power_W"
+                                                            ],
+                                                            "properties": {
+                                                                "fan_speed_data": {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "type": "object",
+                                                                        "required": [
+                                                                            "temperature_diff",
+                                                                            "power_output"
+                                                                        ],
+                                                                        "properties": {
+                                                                            "temperature_diff": {"type": "number"},
+                                                                            "power_output": {
+                                                                                "type": "array",
+                                                                                "items": {"type": "number"}
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "fan_power_W": {
+                                                                    "type": "array",
+                                                                    "items": {"type": "number"}
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        ]
+                                    }
+                                },
+                                "temp_diff_emit_dsgn": {"type": "number"},
+                                "variable_flow": {"type": "boolean"},
+                                "HeatSource": {
+                                    "type": "object",
+                                    "required": ["name"],
+                                    "properties": {
+                                        "name": {"type": "string"},
+                                        "temp_flow_limit_upper": {"type": "number"}
+                                    }
+                                },
+                                "Control": {"type": "string"},
+                                "ecodesign_controller": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ecodesign_control_class": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 8
+                                        },
+                                        "min_outdoor_temp": {"type": "number"},
+                                        "max_outdoor_temp": {"type": "number"},
+                                        "min_flow_temp": {"type": "number"}
+                                    }
+                                },
+                                "design_flow_temp": {"type": "number"},
+                                "Zone": {"type": "string"}
+                            },
+                            "allOf": [
+                                {
+                                    "if": {
+                                        "properties": {
+                                            "variable_flow": {"const": true}
+                                        }
+                                    },
+                                    "then": {
+                                        "required": ["min_flow_rate", "max_flow_rate"],
+                                        "properties": {
+                                            "min_flow_rate": {"type": "number"},
+                                            "max_flow_rate": {"type": "number"}
+                                        }
+                                    },
+                                    "else": {
+                                        "required": ["design_flow_rate"],
+                                        "properties": {
+                                            "design_flow_rate": {"type": "number"}
+                                        }
+                                    }
+                                },
+                                {
+                                    "if": {
+                                        "properties": {
+                                            "emitters": {
+                                                "type": "array",
+                                                "contains": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "wet_emitter_type": {"const": "radiator"}
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "then": {
+                                        "required": ["thermal_mass"],
+                                        "properties": {
+                                            "thermal_mass": {"type": "number"}
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "if": {
+                            "type": "object",
+                            "properties": {
+                                "type": {"const": "WarmAir"}
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "rated_power",
+                                "frac_convective",
+                                "HeatSource"
+                            ],
+                            "properties": {
+                                "temp_diff_emit_dsgn": {"type": "number"},
+                                "frac_convective": {"type": "number"},
+                                "HeatSource": {
+                                    "type": "object",
+                                    "required": ["name"],
+                                    "properties": {
+                                        "name": {"type": "string"},
+                                        "temp_flow_limit_upper": {"type": "number"}
+                                    }
+                                },
+                                "Control": {"type": "string"}
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "SpaceCoolSystem": {
+            "type": "object",
+            "additionalProperties": {
+                "type": "object",
+                "required": [
+                    "type",
+                    "cooling_capacity",
+                    "efficiency",
+                    "frac_convective",
+                    "EnergySupply"
+                ],
+                "properties": {
+                    "type": {"enum": ["AirConditioning"]},
+                    "cooling_capacity": {"type": "number"},
+                    "efficiency": {"type": "number"},
+                    "frac_convective": {"type": "number"},
+                    "EnergySupply": {"type": "string"}
+                }
+            }
+        },
+        "General": {
+            "type": "object",
+            "required": [
+                "storeys_in_building",
+                "build_type"
+            ],
+            "properties": {
+                "storeys_in_building": {"type": "integer"},
+                "build_type": {"enum": ["flat", "house"]}
+            }
+        },
+        "InfiltrationVentilation": {
+            "type": "object",
+            "required": [
+                "cross_vent_factor",
+                "shield_class",
+                "terrain_class",
+                "ventilation_zone_base_height",
+                "altitude",
+                "noise_nuisance",
+                "Vents",
+                "Leaks",
+                "CombustionAppliances"
+            ],
+            "properties": {
+                "cross_vent_factor": {"type": "boolean"},
+                "shield_class": {
+                    "enum": [
+                        "Open",
+                        "Normal",
+                        "Shielded"
+                    ]
+                },
+                "terrain_class": {
+                    "enum": [
+                        "OpenWater",
+                        "OpenField",
+                        "Suburban",
+                        "Urban"
+                    ]
+                },
+                "ventilation_zone_base_height": {"type": "number"},
+                "altitude": {"type": "number"},
+                "noise_nuisance": {"type": "boolean"},
+                "Vents": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "object",
+                        "required": [
+                            "mid_height_air_flow_path",
+                            "area_cm2",
+                            "pressure_difference_ref",
+                            "orientation360",
+                            "pitch"
+                        ],
+                        "properties": {
+                            "mid_height_air_flow_path": {"type": "number"},
+                            "area_cm2": {"type": "number"},
+                            "pressure_difference_ref": {"type": "number"},
+                            "orientation360": {"type": "number"},
+                            "pitch": {"type": "number"}
+                        }
+                    }
+                },
+                "Leaks": {
+                    "type": "object",
+                    "required": [
+                        "ventilation_zone_height",
+                        "test_pressure",
+                        "test_result",
+                        "env_area"
+                    ],
+                    "properties": {
+                        "ventilation_zone_height": {"type": "number"},
+                        "test_pressure": {"type": "number"},
+                        "test_result": {"type": "number"},
+                        "env_area": {"type": "number"}
+                    }
+                },
+                "MechanicalVentilation": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "object",
+                        "required": [
+                            "sup_air_flw_ctrl",
+                            "sup_air_temp_ctrl",
+                            "vent_type",
+                            "EnergySupply",
+                            "design_outdoor_air_flow_rate"
+                        ],
+                        "properties": {
+                            "sup_air_flw_ctrl": {"enum": ["ODA", "LOAD"]},
+                            "sup_air_temp_ctrl": {"enum": ["NO_CTRL", "CONST"]},
+                            "design_zone_cooling_covered_by_mech_vent": {"type": "number"},
+                            "design_zone_heating_covered_by_mech_vent": {"type": "number"},
+                            "vent_type": {
+                                "enum": [
+                                    "Decentralised continuous MEV",
+                                    "Centralised continuous MEV",
+                                    "MVHR",
+                                    "Intermittent MEV"
+                                ]
+                            },
+                            "EnergySupply": {"type": "string"},
+                            "design_outdoor_air_flow_rate": {"type": "number"}
+                        },
+                        "allOf": [
+                            {
+                                "if": {
+                                    "type": "object",
+                                    "properties": {
+                                        "vent_type": {"const": "MVHR"}
+                                    }
+                                },
+                                "then": {
+                                    "required": ["mvhr_eff"],
+                                    "properties": {
+                                        "mvhr_eff": {"type": "number"}
+                                    }
+                                }
+                            },
+                            {
+                                "if": {
+                                    "type": "object",
+                                    "properties": {
+                                        "vent_type": {"const": ["Decentralised continuous MEV", "Intermittent MEV"]}
+                                    }
+                                },
+                                "then": {
+                                    "required": ["SFP"],
+                                    "properties": {
+                                        "SFP": {"type": "number"}
+                                    }
+                                }
+                            },
+                            {
+                                "if": {
+                                    "type": "object",
+                                    "properties": {
+                                        "vent_type": {"const": ["Centralised continuous MEV", "MVHR"]}
+                                    }
+                                },
+                                "then": {
+                                    "required": ["measured_fan_power", "measured_air_flow_rate"],
+                                    "properties": {
+                                        "measured_fan_power": {"type": "number"},
+                                        "measured_air_flow_rate": {"type": "number"}
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                },
+                "PDUs": {
+                    "type": "object"
+                },
+                "Cowls": {
+                    "type": "object"
+                },
+                "CombustionAppliances": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "object",
+                        "required": [
+                            "supply_situation",
+                            "exhaust_situation",
+                            "fuel_type",
+                            "appliance_type"
+                        ],
+                        "properties": {
+                            "supply_situation": {"enum": ["room_air", "outside"]},
+                            "exhaust_situation": {"enum": ["into_room", "into_separate_duct", "into_mech_vent"]},
+                            "fuel_type": {"enum": ["wood", "gas", "oil", "coal"]}
+                        },
+                        "allOf": [
+                            {
+                                "if": {
+                                    "type": "object",
+                                    "properties": {
+                                        "fuel_type": {"const": "wood"}
+                                    }
+                                },
+                                "then": {
+                                    "properties": {
+                                        "appliance_type": {"enum": ["open_fireplace"]}
+                                    }
+                                }
+                            },
+                            {
+                                "if": {
+                                    "type": "object",
+                                    "properties": {
+                                        "fuel_type": {"const": "gas"}
+                                    }
+                                },
+                                "then": {
+                                    "properties": {
+                                        "appliance_type": {"enum": ["closed_with_fan", "open_gas_flue_balancer", "open_gas_kitchen_stove", "open_gas_fire"]}
+                                    }
+                                }
+                            },
+                            {
+                                "if": {
+                                    "type": "object",
+                                    "properties": {
+                                        "fuel_type": {"const": ["oil", "coal"]}
+                                    }
+                                },
+                                "then": {
+                                    "properties": {
+                                        "appliance_type": {"enum": ["closed_fire"]}
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                }
+            }
+        },
+        "Zone": {
+            "type": "object",
+            "additionalProperties": {
+                "type": "object",
+                "required": [
+                    "area",
+                    "volume",
+                    "Lighting",
+                    "BuildingElement",
+                    "ThermalBridging"
+                ],
+                "properties": {
+                    "SpaceHeatSystem": {
+                        "type": ["string", "array"],
+                        "items": {"type": "string"}
+                    },
+                    "SpaceCoolSystem": {
+                        "type": ["string", "array"],
+                        "items": {"type": "string"}
+                    },
+                    "SpaceHeatControl": {"enum": ["livingroom", "restofdwelling"]},
+                    "area": {"type": "number"},
+                    "volume": {"type": "number"},
+                    "Lighting": {
+                        "type": "object",
+                        "required": [
+                            "bulbs"
+                        ],
+                        "properties": {
+                            "bulbs": {
+                                "type": "object",
+                                "anyOf": [
+                                    {"required": ["incandescent"]},
+                                    {"required": ["led"]}
+                                ],
+                                "properties": {
+                                    "incandescent": {
+                                        "type": "object",
+                                        "required": [
+                                            "count",
+                                            "power",
+                                            "efficacy"
+                                        ],
+                                        "properties": {
+                                            "count": {"type": "integer"},
+                                            "power": {"type": "integer"},
+                                            "efficacy": {"type": "integer"}
+                                        }
+                                    },
+                                    "led": {
+                                        "type": "object",
+                                        "required": [
+                                            "count",
+                                            "power",
+                                            "efficacy"
+                                        ],
+                                        "properties": {
+                                            "count": {"type": "integer"},
+                                            "power": {"type": "integer"},
+                                            "efficacy": {"type": "integer"}
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "BuildingElement": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "enum": [
+                                        "BuildingElementAdjacentConditionedSpace",
+                                        "BuildingElementAdjacentUnconditionedSpace_Simple",
+                                        "BuildingElementGround",
+                                        "BuildingElementOpaque",
+                                        "BuildingElementTransparent"
+                                    ]
+                                },
+                                "pitch": {"type": "number"},
+                                "thermal_resistance_construction": {"type": "number"},
+                                "u_value": {"type": "number"}
+                            },
+                            "anyOf": [
+                                {"required": ["thermal_resistance_construction"]},
+                                {"required": ["u_value"]}
+                            ],
+                            "required": ["type", "pitch"],
+                            "allOf": [
+                                {
+                                    "if": {
+                                        "type": "object",
+                                        "properties": {
+                                            "type": {
+                                                "const": [
+                                                    "BuildingElementAdjacentConditionedSpace",
+                                                    "BuildingElementAdjacentUnconditionedSpace_Simple"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "then": {
+                                        "required": [
+                                            "area",
+                                            "areal_heat_capacity",
+                                            "mass_distribution_class"
+                                        ],
+                                        "properties": {
+                                            "areal_heat_capacity": {"type": "number"},
+                                            "mass_distribution_class": {"enum": ["I", "E", "IE", "D", "M"]},
+                                            "area": {"type": "number"}
+                                        }
+                                    }
+                                },
+                                {
+                                    "if": {
+                                        "type": "object",
+                                        "properties": {
+                                            "type": {"const": "BuildingElementAdjacentUnconditionedSpace_Simple"}
+                                        }
+                                    },
+                                    "then": {
+                                        "required": [
+                                            "thermal_resistance_unconditioned_space"
+                                        ],
+                                        "properties": {
+                                            "thermal_resistance_unconditioned_space": {"type": "number"}
+                                        }
+                                    }
+                                },
+                                {
+                                    "if": {
+                                        "type": "object",
+                                        "properties": {
+                                            "type": {"const": "BuildingElementGround"}
+                                        }
+                                    },
+                                    "then": {
+                                        "required": [
+                                            "u_value",
+                                            "total_area",
+                                            "floor_type",
+                                            "thickness_walls",
+                                            "perimeter",
+                                            "psi_wall_floor_junc",
+                                            "thermal_resistance_floor_construction",
+                                            "areal_heat_capacity",
+                                            "mass_distribution_class",
+                                            "area"
+                                        ],
+                                        "properties": {
+                                            "total_area": {"type": "number"},
+                                            "floor_type": {
+                                                "enum": ["Slab_no_edge_insulation", "Slab_edge_insulation", "Suspended_floor", "Heated_basement", "Unheated_basement"]
+                                            },
+                                            "thickness_walls": {"type": "number"},
+                                            "perimeter": {"type": "number"},
+                                            "psi_wall_floor_junc": {"type": "number"},
+                                            "thermal_resistance_floor_construction": {"type": "number"},
+                                            "areal_heat_capacity": {"type": "number"},
+                                            "mass_distribution_class": {"enum": ["I", "E", "IE", "D", "M"]},
+                                            "area": {"type": "number"}
+                                        }
+                                    }
+                                },
+                                {
+                                    "if": {
+                                        "type": "object",
+                                        "properties": {
+                                            "type": {"const": "BuildingElementOpaque"}
+                                        }
+                                    },
+                                    "then": {
+                                        "required": [
+                                            "solar_absorption_coeff",
+                                            "areal_heat_capacity",
+                                            "mass_distribution_class",
+                                            "orientation360",
+                                            "base_height",
+                                            "height",
+                                            "width",
+                                            "area"
+                                        ],
+                                        "properties": {
+                                            "is_unheated_pitched_roof": {"type": "boolean"},
+                                            "is_external_door": {"type": "boolean"},
+                                            "solar_absorption_coeff": {"type": "number"},
+                                            "areal_heat_capacity": {"type": "number"},
+                                            "mass_distribution_class": {"enum": ["I", "E", "IE", "D", "M"]},
+                                            "orientation360": {"type": "number"},
+                                            "base_height": {"type": "number"},
+                                            "height": {"type": "number"},
+                                            "width": {"type": "number"},
+                                            "area": {"type": "number"}
+                                        },
+                                        "allOf": [
+                                            {
+                                                "if": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "pitch": {
+                                                            "type": "number",
+                                                            "minimum": 60,
+                                                            "maximum": 120
+                                                        }
+                                                    }
+                                                },
+                                                "then": {
+                                                    "required": ["is_external_door"]
+                                                }
+                                            },
+                                            {
+                                                "if": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "pitch": {
+                                                            "type": "number",
+                                                            "maximum": 60
+                                                        }
+                                                    }
+                                                },
+                                                "then": {
+                                                    "required": ["is_unheated_pitched_roof"]
+                                                }
+                                            }
+                                        ]
+                                    }
+                                },
+                                {
+                                    "if": {
+                                        "type": "object",
+                                        "properties": {
+                                            "type": {"const": "BuildingElementTransparent"}
+                                        }
+                                    },
+                                    "then": {
+                                        "required": [
+                                            "frame_area_fraction",
+                                            "g_value",
+                                            "mid_height",
+                                            "max_window_open_area",
+                                            "security_risk",
+                                            "window_part_list",
+                                            "shading",
+                                            "orientation360",
+                                            "base_height",
+                                            "height",
+                                            "width"
+                                        ],
+                                        "properties": {
+                                            "frame_area_fraction": {"type": "number"},
+                                            "g_value": {"type": "number"},
+                                            "free_area_height": {"type": "number"},
+                                            "mid_height": {"type": "number"},
+                                            "max_window_open_area": {"type": "number"},
+                                            "security_risk" : {"type": "boolean"},
+                                            "window_part_list": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "object",
+                                                    "required": ["mid_height_air_flow_path"],
+                                                    "properties": {
+                                                        "mid_height_air_flow_path": {"type": "number"}
+                                                    }
+                                                }
+                                            },
+                                            "shading": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "type",
+                                                        "depth",
+                                                        "distance"
+                                                    ],
+                                                    "properties": {
+                                                        "type": {"enum": ["obstacle", "overhang", "sidefinleft", "sidefinright"]},
+                                                        "depth": {"type": "number"},
+                                                        "distance": {"type": "number"}
+                                                    }
+                                                }
+                                            },
+                                            "orientation360": {"type": "number"},
+                                            "base_height": {"type": "number"},
+                                            "height": {"type": "number"},
+                                            "width": {"type": "number"}
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "ThermalBridging": {
+                        "type": ["object", "number"],
+                        "additionalProperties": {
+                            "type": "object",
+                            "properties": {
+                                "type": {"enum": ["ThermalBridgeLinear", "ThermalBridgePoint"]}
+                            },
+                            "required": ["type"],
+                            "allOf": [
+                                {
+                                    "if": {
+                                        "type": "object",
+                                        "properties": {
+                                            "type": {"const": "ThermalBridgeLinear"}
+                                        }
+                                    },
+                                    "then": {
+                                        "required": [
+                                            "linear_thermal_transmittance",
+                                            "length",
+                                            "junction_type"
+                                        ],
+                                        "properties": {
+                                            "linear_thermal_transmittance": {"type": "number"},
+                                            "length": {"type": "number"},
+                                            "junction_type": {
+                                                "enum": [
+                                                    "E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E9", "E10",  "E11", "E12", "E13", "E14", "E15", "E16", "E17", "E18", "E19", "E20", "E21", "E22", "E23", "E24", "E25",
+                                                    "P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8",
+                                                    "R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10",  "R11"
+                                                ]
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "if": {
+                                        "type": "object",
+                                        "properties": {
+                                            "type": {"const": "ThermalBridgePoint"}
+                                        },
+                                        "required": ["type"]
+                                    },
+                                    "then": {
+                                        "required": ["heat_transfer_coeff"],
+                                        "properties": {
+                                            "heat_transfer_coeff": {"type": "number"}
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "required": [
+        "PartGcompliance",
+        "NumberOfBedrooms",
+        "HeatingControlType",
+        "SimulationTime",
+        "ExternalConditions",
+        "Appliances",
+        "ColdWaterSource",
+        "EnergySupply",
+        "Control",
+        "HotWaterSource",
+        "HotWaterDemand",
+        "Events",
+        "SpaceHeatSystem",
+        "General",
+        "InfiltrationVentilation",
+        "Zone"
+    ]
+}
