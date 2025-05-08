@@ -1854,10 +1854,6 @@ class Project:
         """
         return self.__temp_internal_air_prev
 
-    def temp_external_air(self):
-        """Return the external air temperature"""
-        return self.__external_conditions.air_temp()
-
     def __pipework_losses_and_internal_gains_from_hw(
             self,
             delta_t_h,
