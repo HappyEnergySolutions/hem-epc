@@ -15,7 +15,7 @@ test_setup()
 # Local imports
 from core.simulation_time import SimulationTime
 from core.external_conditions import ExternalConditions
-from core.controls.time_control import SetpointTimeControl
+from core.controls.time_control import SetpointTimeControl, OnOffTimeControl
 from core.heating_systems.heat_network import HeatNetwork, HeatNetworkServiceWaterDirect, \
 HeatNetworkServiceWaterStorage, HeatNetworkServiceSpace, HeatNetworkService
 from core.water_heat_demand.cold_water_source import ColdWaterSource
@@ -87,13 +87,13 @@ class TestHeatNetworkServiceWaterDirect(unittest.TestCase):
 
         # Set up HeatNetworkServiceWaterDirect
         coldwatertemps = [1.0, 1.2]
-        coldfeed = ColdWaterSource(coldwatertemps, self.simtime, 0, 1)
+        self.coldfeed = ColdWaterSource(coldwatertemps, self.simtime, 0, 1)
         return_temp = 60
         self.heat_network_service_water_direct = HeatNetworkServiceWaterDirect(
             self.heat_network,
             "heat_network_test", 
             return_temp,
-            coldfeed,
+            self.coldfeed,
             self.simtime
             )
 
@@ -114,6 +114,18 @@ class TestHeatNetworkServiceWaterDirect(unittest.TestCase):
                     msg="incorrect energy_output_provided"
                     )
             self.heat_network.timestep_end()
+    
+    def test_get_cold_water_source(self):
+        """ Test that the given cold water source is returned from get_cold_water_source """
+        self.assertEqual(self.heat_network_service_water_direct.get_cold_water_source(), self.coldfeed)
+        
+    def test_get_temp_hot_water(self):
+        """ Test that the correct temperature is returned from get_temp_hot_water """
+        self.assertEqual(self.heat_network_service_water_direct.get_temp_hot_water(), 60)
+        
+    def test_demand_hot_water_empty_volume_demanded_target(self):
+        """ Test that a zero value is returned from demand_hot_water without 'temp_hot_water' """
+        self.assertEqual(self.heat_network_service_water_direct.demand_hot_water({}), 0)
 
 
 class TestHeatNetworkServiceWaterStorage(unittest.TestCase):
@@ -129,8 +141,8 @@ class TestHeatNetworkServiceWaterStorage(unittest.TestCase):
         energy_supply_conn_name_building_level_distribution_losses \
                     = 'HeatNetwork_building_level_distribution_losses'
 
-        controlmin = SetpointTimeControl([52, 52], self.simtime, 0, 1)
-        controlmax = SetpointTimeControl([60, 60], self.simtime, 0, 1)
+        self.controlmin = SetpointTimeControl([52, 52], self.simtime, 0, 1)
+        self.controlmax = SetpointTimeControl([60, 60], self.simtime, 0, 1)
 
         # Set up HeatNetwork
         self.heat_network = HeatNetwork(
@@ -151,8 +163,8 @@ class TestHeatNetworkServiceWaterStorage(unittest.TestCase):
         self.heat_network_service_water_storage= HeatNetworkServiceWaterStorage(
             self.heat_network,
             "heat_network_test",
-            controlmin,
-            controlmax,
+            self.controlmin,
+            self.controlmax,
             )
 
     def test_heat_network_service_water_storage(self):
@@ -187,6 +199,33 @@ class TestHeatNetworkServiceWaterStorage(unittest.TestCase):
                     3
                     )
             self.heat_network.timestep_end()
+            
+    def test_demand_energy_if_off(self):
+        """ Test that there is no demand when the control is off """
+        control = OnOffTimeControl([False, False], self.simtime, 0, 1)
+        
+        self.heat_network_service_water_storage= HeatNetworkServiceWaterStorage(
+            self.heat_network,
+            "heat_network_test",
+            control,
+            self.controlmax,
+            )
+        
+        self.assertEqual(self.heat_network_service_water_storage.demand_energy(10, None, None), 0)
+        
+    def test_energy_output_max_if_off(self):
+        """ Test that the maximum energy output is zero when the control is off """
+        control = OnOffTimeControl([False, False], self.simtime, 0, 1)
+        
+        self.heat_network_service_water_storage= HeatNetworkServiceWaterStorage(
+            self.heat_network,
+            "heat_network_test",
+            control,
+            self.controlmax,
+            )
+        
+        self.assertEqual(self.heat_network_service_water_storage.energy_output_max(10, 10), 0)
+        
 
 
 class TestHeatNetworkServiceSpace(unittest.TestCase):
@@ -257,7 +296,20 @@ class TestHeatNetworkServiceSpace(unittest.TestCase):
                     3
                     )
             self.heat_network.timestep_end()
-
+            
+    def test_temp_setpnt(self):
+        """ Test that the correct setpoints are returned from temp_setpnt """
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(
+                    self.heat_network_service_space.temp_setpnt(), [21, 21, None][t_idx])
+                
+    def test_in_required_period(self):
+        """ Test that the correct values are returned from in_required_period """
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(
+                    self.heat_network_service_space.in_required_period(), [True, True, False][t_idx])
 
 class TestHeatNetwork(unittest.TestCase):
     """ Unit tests for HeatNetwork class """
@@ -393,8 +445,24 @@ class TestHeatNetwork(unittest.TestCase):
             _HeatNetwork__energy_supply_connection_building_level_distribution_losses.\
             demand_energy.assert_called_once_with(20)
                 
+    def test_create_service_hot_water_storage(self):
+        """ Test that the correct set points are returned from setpnt """
+        controlmin = SetpointTimeControl([52, 52], self.simtime, 0, 1)
+        controlmax = SetpointTimeControl([60, 60], self.simtime, 0, 1)
+        water_storage = self.heat_network.create_service_hot_water_storage("name", controlmin, controlmax)
+        self.assertEqual(water_storage.setpnt(), (52, 60))
     
-    
-
-
-
+    def test_demand_energy_with_zero_power(self):
+        """ Test that there is zero demand energy when the maximum power is zero """
+        self.heat_network = HeatNetwork(
+            0, # power_max
+            0.24, # HIU daily loss
+            0.8, # Building level distribution losses
+            self.energysupply,
+            'heat_network_auxiliary_new',
+            'HeatNetwork_building_level_distribution_losses_new',
+            self.simtime,
+            )
+        
+        self.assertEqual(self.heat_network._HeatNetwork__demand_energy("name", 10), 0)
+        
