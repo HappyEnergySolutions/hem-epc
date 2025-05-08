@@ -59,7 +59,12 @@ class TestPointOfUse(unittest.TestCase):
         self.assertAlmostEqual(self.point_of_use.demand_energy(energy_demand),
                                2.0)
         
-    
+    def test_get_cold_water_source(self):
+        ''' Test that the correct cold water source is returned from get_cold_water_source '''
+        self.assertEqual(self.point_of_use.get_cold_water_source(), self.coldfeed)
         
+    def test_get_temp_hot_water(self):
+        ''' Test that the hot water temperature is returned by get_temp_hot_water '''
+        self.assertEqual(self.point_of_use.get_temp_hot_water(), 55)
         
        
