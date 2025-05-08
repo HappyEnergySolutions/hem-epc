@@ -32,6 +32,16 @@ steps:
   displayName: 'Install dependencies'
 
 - script: |
+    ruff check
+  displayName: Ruff check
+
+- script: |
+    ruff format --check
+  displayName: Ruff format check
+  # Don't fix formatting, just check it and fail if not compliant.
+  # Pre-commit should have fixed formatting before pushing anyway.
+
+- script: |
     python3 -m unittest discover test/
   displayName: 'Run unit tests'
 
