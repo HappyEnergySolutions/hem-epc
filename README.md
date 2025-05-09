@@ -170,8 +170,23 @@ Then you run the following commands to convert and run the C version of HEM.
 
 ## Linting checks
 
-We use an AzureDevOps pipeline to enforce linting and formatting checks, and also use
-[pre-commit](https://pre-commit.com/) to run these same checks before commit/push.
+We use an AzureDevOps pipeline to enforce linting and formatting checks.
+
+We use [pre-commit](https://pre-commit.com/) to run our linting checks before commit/push,
+to avoid re-running AzureDevOps pipelines and eating through the usage quota.
+
+### Installing pre-commit
+You will need a system level installation of [git](https://git-scm.com/), so if you are
+only using an IDE-plugin then you will also need to install git on your system.
+
+You will then need to run (once):
+```shell
+pre-commit install
+```
+
+After that, any commit/push actions should run our pre-commit checks.
+
+## Linting
 
 We use [Ruff](https://docs.astral.sh/ruff/) for linting and auto-formatting python code.
 (Some files are excluded until we have full test-coverage and then fix any linting issues)
