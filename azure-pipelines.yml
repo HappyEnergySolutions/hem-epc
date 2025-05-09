@@ -32,6 +32,10 @@ steps:
   displayName: 'Install dependencies'
 
 - script: |
+    pre-commit run --all-files
+  displayName: Run pre-commit checks
+
+- script: |
     python3 -m unittest discover test/
   displayName: 'Run unit tests'
 

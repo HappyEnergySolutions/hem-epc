@@ -1,5 +1,6 @@
 # Ignore .pyc files
 /**/*.pyc
+/**/__pycache__/*
 
 # Ignore Python Virtual Environment
 /venv/*
@@ -11,15 +12,21 @@
 # Ignore Visual Studio project config files
 /.vs
 
+# Ignore InteliJ/PyCharm project config files
+.idea/
+
 # Ignore Cython build related files
 *.pyd
 *.c
 *.so
 build_directory/
 
+# Ignore development tool caches
+.pytest_cache/
+.ruff_cache/
+
 # Ignore calculation results, except those used for e2e test comparison
 /**/*__results/*
-/.pytest_cache/
 !/test/e2e/expected_results/**/*__results/*
 
 # Ignore jupyter notebook checkpoint files

@@ -1,5 +1,5 @@
-# Introduction 
-The Home Energy Model (HEM) is the UK Government’s proposed National Calculation Methodology 
+# Introduction
+The Home Energy Model (HEM) is the UK Government’s proposed National Calculation Methodology
 for assessing the energy performance of dwellings. HEM was previously known as SAP 11 and any
 references to SAP 11 should be interpreted as references to HEM.
 
@@ -112,14 +112,14 @@ To run all unit tests (with the top level of the repository as your working dire
 
 	# Ubuntu:
 	python3 -m unittest discover test/
-	
+
 	# Windows:
 	python -m unittest discover test\
 
 If the tests were successful, you should see output that looks similar to the below:
 
 	Ran 4 tests in 0.001s
-	
+
 	OK
 
 ## End-to-end tests
@@ -151,26 +151,48 @@ Before running make sure you have activated the Virtual Environment and installe
 Then you run the following commands to convert and run the C version of HEM.
 
 ### Ubuntu:
-1. Convert specific .py files to C using Cython and save them to a new directory called "build_directory": 
+1. Convert specific .py files to C using Cython and save them to a new directory called "build_directory":
 
 	```python3 setup.py build_ext --inplace```
 
-2. Then you can run HEM with a similar command, but looking at the build_directory/ rather than src/: 
+2. Then you can run HEM with a similar command, but looking at the build_directory/ rather than src/:
 
 	```python3 build_directory/hem.py test/demo_files/core/demo.json --epw-file /path/to/weather_files/GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw```
 
 ### Windows:
-1. Convert specific .py files to C using Cython and save them to a new directory called "build_directory": 
+1. Convert specific .py files to C using Cython and save them to a new directory called "build_directory":
 
 	```python setup.py build_ext --inplace```
 
-2. Then you can run HEM with a similar command, but looking at the build_directory/ rather than src/: 
+2. Then you can run HEM with a similar command, but looking at the build_directory/ rather than src/:
 
 	```python build_directory\hem.py test\demo_files\core\demo.json --epw-file C:\path\to\weather_files\GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw```
 
+## Linting checks
+
+We use an AzureDevOps pipeline to enforce linting and formatting checks.
+
+We use [pre-commit](https://pre-commit.com/) to run our linting checks before commit/push,
+to avoid re-running AzureDevOps pipelines and eating through the usage quota.
+
+### Installing pre-commit
+You will need a system level installation of [git](https://git-scm.com/), so if you are
+only using an IDE-plugin then you will also need to install git on your system.
+
+You will then need to run (once):
+```shell
+pre-commit install
+```
+
+After that, any commit/push actions should run our pre-commit checks.
+
+## Linting
+
+We use [Ruff](https://docs.astral.sh/ruff/) for linting and auto-formatting python code.
+(Some files are excluded until we have full test-coverage and then fix any linting issues)
 
 # Contribute
-HEM is currently not at a stage where we are in a position to accept external contributions 
+HEM is currently not at a stage where we are in a position to accept external contributions
 to the codebase.
 
 # Licence
