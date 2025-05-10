@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 import subprocess
 import platform
 import pytest
@@ -64,13 +65,10 @@ def _test_demo_file(root: str, file: str, external_conditions_dict: dict):
 
 
 def test_all_demo_files():
-    # Run HEM with all the files under the directory test/demo_files
-    weather_file = os.getenv("HEM_WEATHER_FILE")
-    if not weather_file:
-        print("No weather file defined. Please set its filename using the env var HEM_WEATHER_FILE")
-        exit(1)
-
+    weather_file = Path(__file__).resolve().parents[1] / "demo_files" / "London_weather_CIBSE_format.csv"
     external_conditions_dict = CIBSE_weather_data_to_dict(weather_file)
+
+    # Run HEM with all the files under the directory test/demo_files
     for root, dirs, files in os.walk(os.path.join("test", "demo_files")):
         for file in files:
             if file.endswith(".json"):

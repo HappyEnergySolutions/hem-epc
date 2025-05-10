@@ -123,23 +123,19 @@ If the tests were successful, you should see output that looks similar to the be
 	OK
 
 ## End-to-end tests
-
-In order to run the end-to-end tests you will require the environment variable HEM_WEATHER_FILE to
-be set up pointing to the weather file to be used:
+In order to run the end-to-end tests, run the following:
 
 	# Ubuntu:
-	export HEM_WEATHER_FILE=<path to the weather filename>
 	pytest test/e2e
 
 	# Windows:
-	set HEM_WEATHER_FILE=<path to the weather filename>
 	pytest test\e2e
 
 The results in the expected_results folder were generated using:
 
 * Python 3.12
 * The library versions specified in `requirements_3-12.txt`
-* The `Leeds_TRY_2020High50_.csv` weather file from CIBSE
+* The `London_weather_CIBSE_format.csv` weather file in the `test/demo_files/` folder
 
 Make sure that the number of tests that ran is greater than zero. If any of the tests failed, the
 output from running the pytest module should indicate the issue(s) that need to be resolved.
@@ -197,3 +193,5 @@ to the codebase.
 
 # Licence
 This software is available under the [MIT License](LICENCE).
+
+Contains public sector information licensed under the Open Government Licence (example weather files derived from MIDAS Open data).
