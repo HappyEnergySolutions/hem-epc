@@ -7,6 +7,9 @@ import pandas
 from hem import CIBSE_weather_data_to_dict, run_project
 
 
+PATH_ROOT = Path(__file__).parent.parent.parent
+
+
 def _test_demo_file(root: str, file: str, external_conditions_dict: dict):
     # Run HEM on a demo file and check its results against the expected results
     dirs = os.path.normpath(root).split(os.path.sep)
@@ -61,8 +64,18 @@ def test_all_demo_files():
                 _test_demo_file(root, file, external_conditions_dict)
 
 
-def _compare_results_files(actual: Path, expected: Path):
+def _compare_results_files(
+    actual: Path, expected: Path
+):
     header = [0, 1]
     actual_df = pandas.read_csv(actual, header=header, dtype=np.float64)
     expected_df = pandas.read_csv(expected, header=header, dtype=np.float64)
-    pandas.testing.assert_frame_equal(actual_df, expected_df, atol=1e-6)
+
+    try:
+        pandas.testing.assert_frame_equal(
+            actual_df, expected_df, atol=1e-6
+        )
+    except AssertionError as ex:
+        ex.add_note(f"Actual file: {actual.relative_to(PATH_ROOT)}")
+        ex.add_note(f"Expected file: {expected.relative_to(PATH_ROOT)}")
+        raise ex
