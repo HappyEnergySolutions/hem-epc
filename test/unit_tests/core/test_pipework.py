@@ -12,8 +12,12 @@ from unit_tests.common import test_setup
 test_setup()
 
 # Local imports
+from math import pi
+from core import material_properties
+from core.ductwork import EXTERNAL_REFLECTIVE_HTC, EXTERNAL_NONREFLECTIVE_HTC
 from core.simulation_time import SimulationTime
-from core.pipework import Pipework,Pipework_Simple,Location
+from core.pipework import Pipework,Pipework_Simple,Location, INTERNAL_HTC_WATER,\
+    INTERNAL_HTC_GLYCOL25, INTERNAL_HTC_AIR
 
 class TestLocation(unittest.TestCase):
     
@@ -28,6 +32,10 @@ class TestLocation(unittest.TestCase):
                 result,
                 "incorrect location returned",
                 )
+    
+    def test_invalid_string(self):
+        with self.assertRaises(SystemExit):
+            Location.from_string("invalid")
 
 class TestPipework(unittest.TestCase):
     """ Unit tests for Pipework class """
@@ -82,18 +90,46 @@ class TestPipework(unittest.TestCase):
                                  5,
                                  msg="incorrect cool down loss returned")
                 
-                
+    def test_invalid_diameter(self):
+        with self.assertRaises(SystemExit):
+            Pipework("internal", 2, 1, 1.0, 0.035, 0.038, False, 'water')
+            
+    def test_invalid_contents(self):
+        with self.assertRaises(SystemExit):
+            Pipework("internal", 1, 2, 1.0, 0.035, 0.038, False, 'invalid')
+            
+    def test_interior_surface_resistance_from_contents(self):
+        pipework = Pipework("internal", 1, 2, 1, 1, 1, False, 'water')
+        self.assertEqual(pipework._Pipework__interior_surface_resistance, 1 / (INTERNAL_HTC_WATER * pi))
+        
+        pipework = Pipework("internal", 1, 2, 1, 1, 1, False, 'glycol25')
+        self.assertEqual(pipework._Pipework__interior_surface_resistance, 1 / (INTERNAL_HTC_GLYCOL25 * pi))
+        
+        pipework = Pipework("internal", 1, 2, 1, 1, 1, False, 'air')
+        self.assertEqual(pipework._Pipework__interior_surface_resistance, 1 / (INTERNAL_HTC_AIR * pi))
+        
+    def test_external_surface_resistance_from_reflective(self):
+        pipework = Pipework("internal", 1, 2, 1, 1, 1, False, 'water')
+        self.assertEqual(pipework._Pipework__external_surface_resistance, 1 / (EXTERNAL_NONREFLECTIVE_HTC * pi * 4))
+        
+        pipework = Pipework("internal", 1, 2, 1, 1, 1, True, 'water')
+        self.assertEqual(pipework._Pipework__external_surface_resistance, 1 / (EXTERNAL_REFLECTIVE_HTC * pi * 4))
+                       
 class TestPipework_Simple(unittest.TestCase):
     """ Unit tests for Pipework_Simple class """
     
     def setUp(self):
         self.internal_pipe = Pipework_Simple(Location.INTERNAL,0.025, 2.5, 'water')
         self.external_pipe = Pipework_Simple(Location.EXTERNAL,0.05, 7, 'water')
+    
+    def test_glycol(self):
+        pipe = Pipework_Simple(Location.INTERNAL, 0.05, 7, 'glycol25')
+        self.assertEqual(pipe._Pipework_Simple__contents_properties, material_properties.GLYCOL25)
         
     def test_invalid_contents(self):
-        '''Check system exits if contents are not water'''
+        '''Check system exits if contents are not valid'''
         with self.assertRaises(SystemExit):
-            self.pipe = Pipework_Simple(Location.EXTERNAL,0.05, 7, 'air')
+            self.pipe = Pipework_Simple(Location.EXTERNAL,0.05, 7, 'invalid')
         
     def test_get_location(self):
         
@@ -111,4 +147,3 @@ class TestPipework_Simple(unittest.TestCase):
         self.assertAlmostEqual(self.internal_pipe.cool_down_loss(20.0,10.0), 0.014262612481141163)
         self.assertAlmostEqual(self.internal_pipe.cool_down_loss(25.0,30.0), -0.007131306240570581)
                          
-
