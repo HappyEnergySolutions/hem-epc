@@ -1,17 +1,9 @@
 import os
 from pathlib import Path
-import subprocess
-import platform
-import pytest
+
+import pandas
 
 from hem import CIBSE_weather_data_to_dict, run_project
-
-
-def _run_command(cmd: str):
-    print(f"executing cmd: {cmd}")
-    # TODO: Use subprocess.run
-    ret = os.system(cmd)
-    assert ret == 0, f"{cmd}"
 
 
 def _test_demo_file(root: str, file: str, external_conditions_dict: dict):
@@ -50,18 +42,11 @@ def _test_demo_file(root: str, file: str, external_conditions_dict: dict):
     expected_results_file = os.path.join(
         "test", "e2e", "expected_results", *demo_dir, f"{demo_base}__results", f"{demo_base}__{demo_type}__results.csv"
     )
-    # Compare the 2 files
-    # Note: This has not been tested on MacOS (Darwin), but it is included here to avoid putting up
-    #       unnecessary barriers to running on MacOS.
-    # TODO: Implement the comparison in a way that is platform-independent and produces better
-    #       messages about non-matching results
-    if platform.system() in ('Linux', 'Darwin'):
-        cmd = f"diff {results_file} {expected_results_file}"
-    elif platform.system() == 'Windows':
-        cmd = f"fc {results_file} {expected_results_file}"
-    else:
-        sys.exit("Unsupported platform: " + str(platform.system()))
-    _run_command(cmd)
+
+    _compare_results_files(
+        actual=results_file,
+        expected=expected_results_file,
+    )
 
 
 def test_all_demo_files():
@@ -73,3 +58,9 @@ def test_all_demo_files():
         for file in files:
             if file.endswith(".json"):
                 _test_demo_file(root, file, external_conditions_dict)
+
+
+def _compare_results_files(actual: Path, expected: Path):
+    actual_df = pandas.read_csv(actual)
+    expected_df = pandas.read_csv(expected)
+    pandas.testing.assert_frame_equal(actual_df, expected_df, atol=1e-6)
