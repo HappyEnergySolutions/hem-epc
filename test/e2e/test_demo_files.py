@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 
+import numpy as np
 import pandas
 
 from hem import CIBSE_weather_data_to_dict, run_project
@@ -61,6 +62,7 @@ def test_all_demo_files():
 
 
 def _compare_results_files(actual: Path, expected: Path):
-    actual_df = pandas.read_csv(actual)
-    expected_df = pandas.read_csv(expected)
+    header = [0, 1]
+    actual_df = pandas.read_csv(actual, header=header, dtype=np.float64)
+    expected_df = pandas.read_csv(expected, header=header, dtype=np.float64)
     pandas.testing.assert_frame_equal(actual_df, expected_df, atol=1e-6)
