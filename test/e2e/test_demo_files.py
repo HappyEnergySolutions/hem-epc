@@ -1,6 +1,8 @@
 import os
 import subprocess
 import platform
+import sys
+
 import pytest
 
 from hem import CIBSE_weather_data_to_dict, run_project
