@@ -113,7 +113,7 @@
                         }
                     ]
                 },
-                "clothes*": {
+                "Clothes*": {
                     "required": ["kg_load"]
                 }
             },
