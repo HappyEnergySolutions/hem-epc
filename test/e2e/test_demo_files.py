@@ -63,15 +63,27 @@ def _test_demo_file(root: str, file: str, external_conditions_dict: dict):
     _run_command(cmd)
 
 
-def test_all_demo_files():
-    # Run HEM with all the files under the directory test/demo_files
+@pytest.fixture
+def external_conditions_dict():
     weather_file = os.getenv("HEM_WEATHER_FILE")
     if not weather_file:
         print("No weather file defined. Please set its filename using the env var HEM_WEATHER_FILE")
         exit(1)
 
-    external_conditions_dict = CIBSE_weather_data_to_dict(weather_file)
-    for root, dirs, files in os.walk(os.path.join("test", "demo_files")):
+    return CIBSE_weather_data_to_dict(weather_file)
+
+
+def test_core_demo_files(external_conditions_dict):
+    # Run HEM with all the files under the directory test/demo_files/core
+    for root, dirs, files in os.walk(os.path.join("test", "demo_files", "core")):
+        for file in files:
+            if file.endswith(".json"):
+                _test_demo_file(root, file, external_conditions_dict)
+
+
+def test_wrappers_demo_files(external_conditions_dict):
+    # Run HEM with all the files under the directory test/demo_files/wrappers
+    for root, dirs, files in os.walk(os.path.join("test", "demo_files", "wrappers")):
         for file in files:
             if file.endswith(".json"):
                 _test_demo_file(root, file, external_conditions_dict)
