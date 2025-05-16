@@ -66,10 +66,8 @@ def _test_demo_file(root: str, file: str, external_conditions_dict: dict):
 
 @pytest.fixture
 def external_conditions_dict():
-    weather_file = os.getenv("HEM_WEATHER_FILE")
-    if not weather_file:
-        print("No weather file defined. Please set its filename using the env var HEM_WEATHER_FILE")
-        exit(1)
+    default_weather_file = os.path.join("test", "demo_files", "London_weather_CIBSE_format.csv")
+    weather_file = os.getenv("HEM_WEATHER_FILE", default_weather_file)
 
     if weather_file.endswith(".csv"):
         external_conditions = CIBSE_weather_data_to_dict(weather_file)
