@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-from hem import CIBSE_weather_data_to_dict, run_project
+from hem import CIBSE_weather_data_to_dict, run_project, weather_data_to_dict
 
 
 def _run_command(cmd: str):
@@ -71,7 +71,15 @@ def external_conditions_dict():
         print("No weather file defined. Please set its filename using the env var HEM_WEATHER_FILE")
         exit(1)
 
-    return CIBSE_weather_data_to_dict(weather_file)
+    if weather_file.endswith(".csv"):
+        external_conditions = CIBSE_weather_data_to_dict(weather_file)
+    elif weather_file.endswith(".epw"):
+        external_conditions = weather_data_to_dict(weather_file)
+    else:
+        print(f"Unknown format of HEM_WEATHER_FILE '{weather_file}', expected .csv or .epw")
+        exit(1)
+
+    return external_conditions
 
 
 def test_core_demo_files(external_conditions_dict):
