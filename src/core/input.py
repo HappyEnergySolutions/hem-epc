@@ -870,7 +870,7 @@ class WindowShadingObject1(BaseModel):
     type: Optional[Literal["obstacle"]] = None
 
 
-class Type(Enum):
+class WindowShadingType(Enum):
     OVERHANG = "overhang"
     SIDEFINRIGHT = "sidefinright"
     SIDEFINLEFT = "sidefinleft"
@@ -883,7 +883,7 @@ class WindowShadingObject2(BaseModel):
     )
     depth: float
     distance: float
-    type: Optional[Type] = None
+    type: Optional[WindowShadingType] = None
 
 
 class WindowShadingObject(RootModel[Union[WindowShadingObject1, WindowShadingObject2]]):
