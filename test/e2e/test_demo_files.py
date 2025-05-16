@@ -1,4 +1,5 @@
 import os
+import pathlib
 import platform
 import sys
 
@@ -80,17 +81,15 @@ def external_conditions_dict():
     return external_conditions
 
 
-def test_core_demo_files(external_conditions_dict):
-    # Run HEM with all the files under the directory test/demo_files/core
-    for root, dirs, files in os.walk(os.path.join("test", "demo_files", "core")):
-        for file in files:
-            if file.endswith(".json"):
-                _test_demo_file(root, file, external_conditions_dict)
+def _demo_files(path):
+    return [(str(file.parent), file.name) for file in path.rglob("*.json")]
 
 
-def test_wrappers_demo_files(external_conditions_dict):
-    # Run HEM with all the files under the directory test/demo_files/wrappers
-    for root, dirs, files in os.walk(os.path.join("test", "demo_files", "wrappers")):
-        for file in files:
-            if file.endswith(".json"):
-                _test_demo_file(root, file, external_conditions_dict)
+@pytest.mark.parametrize("root,file", _demo_files(pathlib.Path("test", "demo_files", "core")))
+def test_core_demo_file(root, file, external_conditions_dict):
+    _test_demo_file(root, file, external_conditions_dict)
+
+
+@pytest.mark.parametrize("root,file", _demo_files(pathlib.Path("test", "demo_files", "wrappers", "future_homes_standard")))
+def test_fhs_demo_file(root, file, external_conditions_dict):
+    _test_demo_file(root, file, external_conditions_dict)
