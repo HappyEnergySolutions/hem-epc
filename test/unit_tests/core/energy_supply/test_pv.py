@@ -6,6 +6,7 @@ This module contains unit tests for the Photovoltaic System module
 
 # Standard library imports
 import unittest
+from unittest.mock import MagicMock
 
 # Set path to include modules to be tested (must be before local imports)
 from unit_tests.common import test_setup
@@ -190,4 +191,40 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                     places=6,
                     msg=f"incorrect electricity lost from pv returned for timestep {t_idx}"
                 )
-                
+    def test_inverter_efficiency_lookup(self):
+        """ Test that each combination of inverter efficiency types are correct below and above thresholds """
+        self.assertAlmostEqual(
+            self.pv_system._PhotovoltaicSystem__inverter_efficiency_lookup('string_inverter', 0.9),
+            0.8613180000000007)
+        self.assertAlmostEqual(
+            self.pv_system._PhotovoltaicSystem__inverter_efficiency_lookup('string_inverter', 0.5),
+            0.7419000000000002)
+        self.assertAlmostEqual(
+            self.pv_system._PhotovoltaicSystem__inverter_efficiency_lookup('optimised_inverter', 0.9),
+            0.993716)
+        self.assertAlmostEqual(
+            self.pv_system._PhotovoltaicSystem__inverter_efficiency_lookup('optimised_inverter', 0.3),
+            1)
+        
+    def test_inverter_efficiency_lookup_invalid_type(self):
+        """ Test that an invalid inverter efficiency returns None from inverter_efficiency_lookup """
+        self.assertEqual(
+            self.pv_system._PhotovoltaicSystem__inverter_efficiency_lookup('invalid', 0.5),
+            None)
+        
+    def test_produce_energy_invalid_inverter_type(self):
+        """ Test that an invalid inverter efficiency throws from produce_energy """
+        self.pv_system._PhotovoltaicSystem__external_conditions = MagicMock()
+        self.pv_system._PhotovoltaicSystem__external_conditions.\
+            shading_reduction_factor_direct_diffuse.return_value = (0.8, 1)
+        self.pv_system._PhotovoltaicSystem__external_conditions.\
+            calculated_direct_diffuse_total_irradiance.return_value = (0.5, 0.5, 0.5)
+        self.pv_system._PhotovoltaicSystem__inverter_type = 'invalid'
+        
+        with self.assertRaises(SystemExit):
+            self.pv_system.produce_energy()
+    
+    def test_product_energy_zero_ratio_of_rated_output(self):
+        """ Test that ratio_of_rated_output of 0 returns 0 energy """
+        self.pv_system._PhotovoltaicSystem__peak_power = 0
+        self.assertEqual(self.pv_system.produce_energy(), (0, 0))
