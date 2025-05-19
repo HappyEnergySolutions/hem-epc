@@ -143,17 +143,14 @@
                 "type": "object",
                 "required": ["fuel", "is_export_capable"],
                 "properties":{
-                    "fuel": {"type": "string"},
-                    "is_export_capable": {"type": "boolean"},
-                    "threshold_charges":{
-                        "type": "array",
-                        "items": {"type": "number"}
+                "allOf": [
+                    {
+                        "if": {
+                            "properties": {"fuel": {"const": "electricity"}}
                     },
-                    "threshold_prices":{
-                        "type": "array",
-                        "items": {"type": "number"}
-                    },
-                    "tariff": {"type": "string"},
+                        "then": {
+                            "properties": {
+                                "priority": {"enum": ["ElectricBattery", "diverter"]},
                     "ElectricBattery":{
                         "type": "object",
                         "properties":{
@@ -174,7 +171,54 @@
                             "Controlmax": {"type": "string"}
                         }
                     }
-                }
+                            },
+                            "if": {
+                                "required": ["ElectricBattery"],
+                                "properties": {
+                                    "ElectricBattery": {
+                                        "properties": {"grid_charging_possible": {"const": true}}
+                                    }
+                                }
+                            },
+                            "then": {
+                                "required": ["threshold_charges", "threshold_prices", "tariff"],
+                                "properties": {
+                                    "threshold_charges":{
+                                        "type": "array",
+                                        "items": {"type": "number"}
+                                    },
+                                    "threshold_prices":{
+                                        "type": "array",
+                                        "items": {"type": "number"}
+                                    },
+                                    "tariff": {"type": "string"}
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "if": {
+                            "properties": {"fuel": {"const": "custom"}}
+                        },
+                        "then": {
+                            "properties": {
+                                "factor": {
+                                    "type": "object",
+                                    "required": [
+                                        "Emissions Factor kgCO2e/kWh",
+                                        "Emissions Factor kgCO2e/kWh including out-of-scope emissions",
+                                        "Primary Energy Factor kWh/kWh delivered"
+                                    ],
+                                    "properties": {
+                                        "Emissions Factor kgCO2e/kWh": {"type": "number"},
+                                        "Emissions Factor kgCO2e/kWh including out-of-scope emissions": {"type": "number"},
+                                        "Primary Energy Factor kWh/kWh delivered": {"type": "number"}
+                                    }
+                                }
+                            }
+                        }
+                    }
+                ]
             }
         },
         "OnSiteGeneration":{
@@ -671,9 +715,8 @@
                             "allOf": [
                                 {
                                     "if": {
-                                        "properties": {
-                                            "variable_flow": {"const": true}
-                                        }
+                                        "required": ["variable_flow"],
+                                        "properties": {"variable_flow": {"const": true}}
                                     },
                                     "then": {
                                         "required": ["min_flow_rate", "max_flow_rate"],

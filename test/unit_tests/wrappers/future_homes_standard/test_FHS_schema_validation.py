@@ -187,3 +187,33 @@ class TestApplySchemaValidation(unittest.TestCase):
         assert str(error_context.exception) == """FHS input validation failed:
 ['SpaceHeatSystem', 'main 1', 'emitters', 0]: 'n' is a required property
 ['SpaceHeatSystem', 'main 2', 'emitters', 0]: 'emitter_floor_area' is a required property"""
+
+    def test_conditions_apply_to_non_required_properties(self):
+        # Given a SpaceHeatSystem of type WetDistribution, it always needs:
+        wet_distribution_baseline = {
+            "type": "WetDistribution",
+            "emitters": [],
+            "temp_diff_emit_dsgn": 1,
+            "HeatSource": {"name": "hp"},
+            "ecodesign_controller": {
+                "ecodesign_control_class": 1
+            },
+            "design_flow_temp": 20,
+            "Zone": "zone1"
+        }
+        self.project_dict["SpaceHeatSystem"]["main 1"] = deepcopy(wet_distribution_baseline)
+        self.project_dict["SpaceHeatSystem"]["main 2"] = deepcopy(wet_distribution_baseline)
+        self.project_dict["SpaceHeatSystem"]["main 3"] = deepcopy(wet_distribution_baseline)
+        # When variable flow is present and true
+        # then min_flow_rate, max_flow_rate are required
+        self.project_dict["SpaceHeatSystem"]["main 1"] |= {"variable_flow": True}
+        # When variable flow is present and false, or when not present
+        # then design_flow_rate is required
+        self.project_dict["SpaceHeatSystem"]["main 2"] |= {"variable_flow": False}
+        with self.assertRaises(ValueError) as error_context:
+            apply_schema_validation(self.project_dict)
+        assert str(error_context.exception) == """FHS input validation failed:
+['SpaceHeatSystem', 'main 1']: 'min_flow_rate' is a required property
+['SpaceHeatSystem', 'main 1']: 'max_flow_rate' is a required property
+['SpaceHeatSystem', 'main 2']: 'design_flow_rate' is a required property
+['SpaceHeatSystem', 'main 3']: 'design_flow_rate' is a required property"""
