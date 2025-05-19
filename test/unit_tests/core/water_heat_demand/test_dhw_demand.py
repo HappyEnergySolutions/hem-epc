@@ -6,17 +6,17 @@ This module contains unit tests for the shower module
 
 # Standard library imports
 import unittest
+from unittest.mock import MagicMock
 
 # Set path to include modules to be tested (must be before local imports)
 from unit_tests.common import test_setup
 test_setup()
 
 # Local imports
-from core.simulation_time import SimulationTime
-from core.energy_supply.energy_supply import EnergySupplyConnection, EnergySupply
-from core.water_heat_demand.cold_water_source import ColdWaterSource
-from core.water_heat_demand.shower import MixerShower, InstantElecShower
+from core.energy_supply.energy_supply import EnergySupply
 from core.heating_systems.wwhrs import WWHRS_InstantaneousSystemB
+from core.simulation_time import SimulationTime
+from core.water_heat_demand.cold_water_source import ColdWaterSource
 from core.water_heat_demand.dhw_demand import DHWDemand
 
 class TestDHWDemand(unittest.TestCase):
@@ -67,7 +67,7 @@ class TestDHWDemand(unittest.TestCase):
                                        7: [{'start': 7, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'mixer'}, 
                                            {'start': 7, 'duration': 1, 'temperature': 41.0, 'type': 'Other', 'name': 'other'}], 
                                        8: [{'start': 8, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'mixer'}, 
-                                           {'start': 8, 'duration': 3, 'temperature': 41.0, 'type': 'Bath', 'name': 'mixer'}], 
+                                           {'start': 8, 'duration': 3, 'temperature': 41.0, 'type': 'Bath', 'name': 'medium'}], 
                                        9: None, 10: None, 11: None, 12: None, 13: None, 14: None, 15: None, 16: None, 
                                        17: None, 18: None, 19: None, 20: None, 21: None, 22: None, 23: None} 
         
@@ -110,13 +110,15 @@ class TestDHWDemand(unittest.TestCase):
                                           'name': 'mixer', 'warm_volume': 48.0, 'pipework_volume': 7.556577529434648}, 
                                          {'start': 7, 'duration': 1, 'temperature': 41.0, 'type': 'Other', 
                                           'name': 'other', 'warm_volume': 8.0, 'pipework_volume': 7.556577529434648}], 0.0),
-                                     (39.92207133670446, {'41.0': {'warm_temp': 41.0, 'warm_vol': 48.0}, 
-                                        'temp_hot_water': {'warm_temp': 55.0, 'warm_vol': 39.92207133670446}}, 32.365493807269814,
-                                         6.0, 1.0, 1.9184107029362394, 
+                                     (64.89041357202146,
+                                         {'41.0': {'warm_temp': 41.0, 'warm_vol': 72.0},
+                                          'temp_hot_water': {'warm_temp': 55.0, 'warm_vol': 64.89041357202146}},
+                                         49.77725851315216, 9.0, 2.0, 2.9504640362695724,
                                          [{'start': 8, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'mixer',
-                                            'warm_volume': 48.0, 'pipework_volume': 7.556577529434648}, 
-                                           {'start': 8, 'duration': 3, 'temperature': 41.0, 'type': 'Bath', 'name': 'mixer',
-                                             'pipework_volume': 7.556577529434648}], 0.0),
+                                           'warm_volume': 48.0, 'pipework_volume': 7.556577529434648},
+                                          {'start': 8, 'duration': 3, 'temperature': 41.0, 'type': 'Bath', 'name': 'medium',
+                                           'warm_volume': 24.0, 'pipework_volume': 7.556577529434648}],
+                                         0.0),
                                      (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
                                      (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
                                      (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
@@ -170,9 +172,63 @@ class TestDHWDemand(unittest.TestCase):
                     (0.0, 0.0),
                     (0.0, 0.0),
                     (0.0, 0.0)][t_idx])
-                    
-
+    
+    def test_calc_pipework_losses_with_no_pipework(self):
+        self.energy_supplies = {
+            '_unmet_demand': EnergySupply("unmet_demand", self.simtime), 
+            'mains elec': EnergySupply("electricity", self.simtime)
+            }
+        hw_pipework_list = []
         
-    
-    
+        dhw_demand = DHWDemand(self.shower_dict,
+                               self.baths_dict,
+                               self.other_hw_users_dict,
+                               hw_pipework_list,
+                               self.cold_water_sources,
+                               self.wwhrs,
+                               self.energy_supplies,
+                               self.event_schedules)
+        
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(dhw_demand.calc_pipework_losses(delta_t_h = 1,
+                                                                 hw_duration = 0,
+                                                                 no_of_hw_events = 0,
+                                                                 demand_water_temperature = 55.0,
+                                                                 internal_air_temperature = 20.0,
+                                                                 external_air_temperature = 5.0), (0.0, 0.0))
+        
+    def test_calc_pipework_losses_with_invalid_location(self):
+        pipework = MagicMock()
+        pipework.get_location.return_value = "UNKNOWN_LOCATION"
+        pipework._Pipework_Simple__location = "UNKNOWN_LOCATION"
+        self.dhw_demand._DHWDemand__hw_distribution_pipework = [pipework]
+        
+        with self.assertRaises(ValueError):
+            self.dhw_demand.calc_pipework_losses(delta_t_h = 1,
+                                                 hw_duration = 0,
+                                                 no_of_hw_events = 0,
+                                                 demand_water_temperature = 55.0,
+                                                 internal_air_temperature = 20.0,
+                                                 external_air_temperature = 5.0)
+
+    def test_init_invalid_shower_type(self):
+        self.energy_supplies = {
+            '_unmet_demand': EnergySupply("unmet_demand", self.simtime), 
+            'mains elec': EnergySupply("electricity", self.simtime)
+            }
+        
+        shower_dict = {
+            'mixer':  {'type': 'InvalidType', 'flowrate': 8.0, 'ColdWaterSource': 'mains water', 'WWHRS': 'Example_Inst_WWHRS'} 
+            }
+        
+        with self.assertRaises(SystemExit):
+            DHWDemand(shower_dict,
+                      self.baths_dict,
+                      self.other_hw_users_dict,
+                      self.hw_pipework_list,
+                      self.cold_water_sources,
+                      self.wwhrs,
+                      self.energy_supplies,
+                      self.event_schedules)
             
