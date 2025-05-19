@@ -1,3 +1,4 @@
+from copy import deepcopy
 import json
 import os
 import unittest
@@ -131,7 +132,7 @@ class TestApplySchemaValidation(unittest.TestCase):
 ['SpaceHeatSystem', 'main 2']: 'ESH_max_output' is a required property"""
 
     def test_any_of_conditions(self):
-        # Key for lighting must be `led` or `incandescent`
+        # Lighting must have at least one of `led` or `incandescent`
         self.project_dict["Zone"]["zone 1"]["Lighting"]["bulbs"] = {
             "wrong": {}
         }
@@ -150,8 +151,10 @@ class TestApplySchemaValidation(unittest.TestCase):
             "temp_diff_emit_dsgn": 12,
             "variable_flow": True,
             "HeatSource": {"name": "something"},
-            "ecodesign_controller": {},
-            "design_flow_temp": 12,
+            "ecodesign_controller": {
+                "ecodesign_control_class": 1
+            },
+            "design_flow_temp": 20,
             "Zone": "zone 1",
             "min_flow_rate": 12,
             "max_flow_rate": 12,
@@ -159,18 +162,19 @@ class TestApplySchemaValidation(unittest.TestCase):
             "emitters": [{
                 "wet_emitter_type": "radiator",
                 "frac_convective": 12,
-                "c": 12
+                "c": 1
             }]
         }
         # Whereas ufh emitter expects `emitter_floor_area` as a property
         self.project_dict["SpaceHeatSystem"]["main 2"] = {
             "type": "WetDistribution",
-            "type": "WetDistribution",
             "temp_diff_emit_dsgn": 12,
             "variable_flow": True,
             "HeatSource": {"name": "something"},
-            "ecodesign_controller": {},
-            "design_flow_temp": 12,
+            "ecodesign_controller": {
+                "ecodesign_control_class": 1
+            },
+            "design_flow_temp": 20,
             "Zone": "zone 1",
             "min_flow_rate": 12,
             "max_flow_rate": 12,
@@ -254,3 +258,10 @@ class TestApplySchemaValidation(unittest.TestCase):
 ['SpaceHeatSystem', 'main 1']: 'max_flow_rate' is a required property
 ['SpaceHeatSystem', 'main 2']: 'design_flow_rate' is a required property
 ['SpaceHeatSystem', 'main 3']: 'design_flow_rate' is a required property"""
+
+    def test_value_out_of_range_raises(self):
+        self.project_dict["NumberOfBedrooms"] = -1
+        with self.assertRaises(ValueError) as error_context:
+            apply_schema_validation(self.project_dict)
+        assert str(error_context.exception) == """FHS input validation failed:
+['NumberOfBedrooms']: -1 is less than the minimum of 0"""
