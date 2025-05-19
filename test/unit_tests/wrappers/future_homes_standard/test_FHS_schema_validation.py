@@ -188,6 +188,43 @@ class TestApplySchemaValidation(unittest.TestCase):
 ['SpaceHeatSystem', 'main 1', 'emitters', 0]: 'n' is a required property
 ['SpaceHeatSystem', 'main 2', 'emitters', 0]: 'emitter_floor_area' is a required property"""
 
+    def test_conditions_apply_to_multiple_values(self):
+        # MechanicalVents must always have:
+        self.project_dict["InfiltrationVentilation"]["MechanicalVentilation"] = {
+            "vent1": {
+                "sup_air_flw_ctrl": "ODA",
+                "sup_air_temp_ctrl": "NO_CTRL",
+                "EnergySupply": "mains elec",
+                "design_outdoor_air_flow_rate": 1
+            },
+            "vent2": {
+                "sup_air_flw_ctrl": "ODA",
+                "sup_air_temp_ctrl": "NO_CTRL",
+                "EnergySupply": "mains elec",
+                "design_outdoor_air_flow_rate": 1
+            }
+        }
+        # Centralised continuous MEV and MVHR must have
+        # measured_fan_power and measured_air_flow_rate
+        # This stacks with MVHR individual requirements of mvhr_eff, mvhr_location, ductwork
+        self.project_dict["InfiltrationVentilation"]["MechanicalVentilation"]["vent1"] |= {
+            "vent_type": "MVHR",
+            "mvhr_eff": 1,
+            "mvhr_location": "inside",
+            "measured_air_flow_rate": 1
+        }
+        # whereas Decentralised continuous MEV and Intermittent MEV
+        # must provide SFP directly
+        self.project_dict["InfiltrationVentilation"]["MechanicalVentilation"]["vent2"] |= {
+            "vent_type": "Intermittent MEV"
+        }
+        with self.assertRaises(ValueError) as error_context:
+            apply_schema_validation(self.project_dict)
+        assert str(error_context.exception) == """FHS input validation failed:
+['InfiltrationVentilation', 'MechanicalVentilation', 'vent1']: 'ductwork' is a required property
+['InfiltrationVentilation', 'MechanicalVentilation', 'vent1']: 'measured_fan_power' is a required property
+['InfiltrationVentilation', 'MechanicalVentilation', 'vent2']: 'SFP' is a required property"""
+
     def test_conditions_apply_to_non_required_properties(self):
         # Given a SpaceHeatSystem of type WetDistribution, it always needs:
         wet_distribution_baseline = {

@@ -930,10 +930,14 @@
                             },
                             {
                                 "if": {
-                                    "type": "object",
-                                    "properties": {
-                                        "vent_type": {"const": ["Decentralised continuous MEV", "Intermittent MEV"]}
+                                    "anyOf": [
+                                        {
+                                            "properties": {"vent_type": {"const": "Decentralised continuous MEV"}}
+                                        },
+                                        {
+                                            "properties": {"vent_type": {"const": "Intermittent MEV"}}
                                     }
+                                    ]
                                 },
                                 "then": {
                                     "required": ["SFP"],
@@ -944,10 +948,14 @@
                             },
                             {
                                 "if": {
-                                    "type": "object",
-                                    "properties": {
-                                        "vent_type": {"const": ["Centralised continuous MEV", "MVHR"]}
+                                    "anyOf": [
+                                        {
+                                            "properties": {"vent_type": {"const": "Centralised continuous MEV"}}
+                                        },
+                                        {
+                                            "properties": {"vent_type": {"const": "MVHR"}}
                                     }
+                                    ]
                                 },
                                 "then": {
                                     "required": ["measured_fan_power", "measured_air_flow_rate"],
@@ -1010,10 +1018,14 @@
                             },
                             {
                                 "if": {
-                                    "type": "object",
-                                    "properties": {
-                                        "fuel_type": {"const": ["oil", "coal"]}
+                                    "anyOf": [
+                                        {
+                                            "properties": {"fuel_type": {"const": "oil"}}
+                                        },
+                                        {
+                                            "properties": {"fuel_type": {"const": "coal"}}
                                     }
+                                    ]
                                 },
                                 "then": {
                                     "properties": {
@@ -1118,15 +1130,18 @@
                             "allOf": [
                                 {
                                     "if": {
-                                        "type": "object",
+                                        "anyOf": [
+                                            {
                                         "properties": {
-                                            "type": {
-                                                "const": [
-                                                    "BuildingElementAdjacentConditionedSpace",
-                                                    "BuildingElementAdjacentUnconditionedSpace_Simple"
-                                                ]
+                                                    "type": {"const": "BuildingElementAdjacentConditionedSpace"}
+                                                }
+                                            },
+                                            {
+                                                "properties": {
+                                                    "type": {"const": "BuildingElementAdjacentUnconditionedSpace_Simple"}
                                             }
                                         }
+                                        ]
                                     },
                                     "then": {
                                         "required": [
