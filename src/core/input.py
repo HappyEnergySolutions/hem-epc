@@ -93,14 +93,6 @@ class ColdWaterSourceDetails(BaseModel):
     type: Optional[str] = None
 
 
-class ColdWaterSourceInput(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-    header_tank: Annotated[Optional[ColdWaterSourceDetails], Field(alias="header tank")] = None
-    mains_water: Annotated[Optional[ColdWaterSourceDetails], Field(alias="mains water")] = None
-
-
 class ColdWaterSourceType(StrEnum):
     MAINS_WATER = "mains water"
     HEADER_TANK = "header tank"
@@ -2156,7 +2148,7 @@ class Input(BaseModel):
         Optional[Dict[str, ApplianceGainsDetails]], Field(alias="ApplianceGains")
     ] = None
     appliances: Annotated[Optional[Dict[str, Any]], Field(alias="Appliances")] = None
-    cold_water_source: Annotated[ColdWaterSourceInput, Field(alias="ColdWaterSource")]
+    cold_water_source: Annotated[dict[str, ColdWaterSourceDetails], Field(alias="ColdWaterSource")]
     control: Annotated[Control, Field(alias="Control")]
     energy_supply: Annotated[Dict[str, EnergySupplyDetails], Field(alias="EnergySupply")]
     events: Annotated[WaterHeatingEvents, Field(alias="Events")]

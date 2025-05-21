@@ -47,7 +47,11 @@
       "title": "Appliances"
     },
     "ColdWaterSource": {
-      "$ref": "#/$defs/ColdWaterSourceInput"
+      "additionalProperties": {
+        "$ref": "#/$defs/ColdWaterSourceDetails"
+      },
+      "title": "Coldwatersource",
+      "type": "object"
     },
     "Control": {
       "$ref": "#/$defs/Control"
@@ -1378,35 +1382,6 @@
         "time_series_step"
       ],
       "title": "ColdWaterSourceDetails",
-      "type": "object"
-    },
-    "ColdWaterSourceInput": {
-      "additionalProperties": false,
-      "properties": {
-        "header tank": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ColdWaterSourceDetails"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "mains water": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ColdWaterSourceDetails"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        }
-      },
-      "title": "ColdWaterSourceInput",
       "type": "object"
     },
     "ColdWaterSourceType": {

@@ -14,23 +14,26 @@ def path_root() -> Path:
     return PATH_ROOT
 
 
-@pytest.fixture(scope="session")
-def path_demo_files() -> Path:
-    return PATH_DEMO_FILES
+def _demo_file_parameters(*args: Path) -> list[Path]:
+    # Generate each JSON demo file in one or more paths
+    return [
+        file
+        # Only JSON files directly within these directories will be run.
+        for dir in args
+        for file in dir.iterdir()
+        if file.is_file() and file.suffix == ".json"
+    ]
+
+
+def _demo_file_label(demo_file: Path) -> Path:
+    # Generate a pytest id/label for each demo file using the relative path from the ROOT directory
+    return str(demo_file.relative_to(PATH_ROOT))
 
 
 @pytest.fixture(
     scope="function",
-    params=[
-        file
-        # Only JSON files directly within these directories will be run.
-        for demo_dir in [PATH_DEMO_FILES_CORE, PATH_DEMO_FILES_FHS]
-        for file in demo_dir.iterdir()
-        if file.is_file() and file.suffix == ".json"
-    ],
-    ids=lambda demo_file: str(
-        demo_file.relative_to(PATH_ROOT)
-    ),  # Labels each test-case by the relative file-path
+    params=_demo_file_parameters(PATH_DEMO_FILES_CORE, PATH_DEMO_FILES_FHS),
+    ids=_demo_file_label,
 )
 def demo_file(request: pytest.FixtureRequest) -> Path:
     """
@@ -38,4 +41,18 @@ def demo_file(request: pytest.FixtureRequest) -> Path:
     Pytest params are used, so that pytest can report on each individual test case
     passing/failing, and so that xdist can run them in parallel.
     """
+    return request.param
+
+
+@pytest.fixture(
+    scope="function", params=_demo_file_parameters(PATH_DEMO_FILES_CORE), ids=_demo_file_label
+)
+def demo_file_core(request: pytest.FixtureRequest) -> Path:
+    return request.param
+
+
+@pytest.fixture(
+    scope="function", params=_demo_file_parameters(PATH_DEMO_FILES_FHS), ids=_demo_file_label
+)
+def demo_file_fhs(request: pytest.FixtureRequest) -> Path:
     return request.param

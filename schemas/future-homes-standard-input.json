@@ -1,0 +1,5570 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema#",
+  "title": "InputFHS",
+  "description": "Version of the HEM inputs for the FHS wrapper.",
+  "type": "object",
+  "required": [
+    "ColdWaterSource",
+    "Control",
+    "EnergySupply",
+    "Events",
+    "ExternalConditions",
+    "General",
+    "HotWaterDemand",
+    "HotWaterSource",
+    "InfiltrationVentilation",
+    "InternalGains",
+    "SimulationTime",
+    "Zone"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "ApplianceGains": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/ApplianceGainsDetails"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Appliancegains"
+    },
+    "Appliances": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Appliances"
+    },
+    "ColdWaterSource": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ColdWaterSourceDetails"
+      },
+      "description": "Requires specific keys for FHS wrapper",
+      "propertyNames": {
+        "$ref": "#/$defs/ColdWaterSourceType"
+      },
+      "title": "Coldwatersource",
+      "type": "object"
+    },
+    "Control": {
+      "$ref": "#/$defs/Control"
+    },
+    "EnergySupply": {
+      "additionalProperties": {
+        "$ref": "#/$defs/EnergySupplyDetails"
+      },
+      "title": "Energysupply",
+      "type": "object"
+    },
+    "Events": {
+      "$ref": "#/$defs/WaterHeatingEvents"
+    },
+    "ExternalConditions": {
+      "$ref": "#/$defs/ExternalConditionsInput"
+    },
+    "General": {
+      "$ref": "#/$defs/General"
+    },
+    "GroundFloorArea": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "For a house, the area of the ground floor (unit: m\u00b2)",
+      "title": "Groundfloorarea"
+    },
+    "HeatSourceWet": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Heatsourcewet"
+    },
+    "HeatingControlType": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/HeatingControlType"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "HotWaterDemand": {
+      "$ref": "#/$defs/HotWaterDemand"
+    },
+    "HotWaterSource": {
+      "$ref": "#/$defs/HotWaterSource"
+    },
+    "InfiltrationVentilation": {
+      "$ref": "#/$defs/InfiltrationVentilation"
+    },
+    "InternalGains": {
+      "$ref": "#/$defs/InternalGains"
+    },
+    "NumberOfBedrooms": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Numberofbedrooms"
+    },
+    "NumberOfWetRooms": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Numberofwetrooms"
+    },
+    "OnSiteGeneration": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Onsitegeneration"
+    },
+    "PartGcompliance": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Partgcompliance"
+    },
+    "PartO_active_cooling_required": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Parto Active Cooling Required"
+    },
+    "PreHeatedWaterSource": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/StorageTank"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Preheatedwatersource"
+    },
+    "SimulationTime": {
+      "$ref": "#/$defs/SimulationTime"
+    },
+    "SmartApplianceControls": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/SmartApplianceControlDetails"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Smartappliancecontrols"
+    },
+    "SpaceCoolSystem": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Spacecoolsystem"
+    },
+    "SpaceHeatSystem": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Spaceheatsystem"
+    },
+    "Tariff": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Tariff"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "WWHRS": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Wwhrs"
+    },
+    "WaterHeatSchedDefault": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WaterHeatingSchedule"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "Window_Opening_For_Cooling": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WindowOpeningForCooling"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "Zone": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ZoneInput"
+      },
+      "title": "Zone",
+      "type": "object"
+    },
+    "temp_internal_air_static_calcs": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Temp Internal Air Static Calcs"
+    }
+  },
+  "$defs": {
+    "ApplianceGainsDetails": {
+      "additionalProperties": false,
+      "properties": {
+        "Events": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/ApplianceGainsDetailsEvent"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "List of appliance usage events",
+          "title": "Events"
+        },
+        "Standby": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Appliance power consumption when not in use (unit: W)",
+          "title": "Standby"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "gains_fraction": {
+          "description": "Proportion of appliance demand turned into heat gains (no unit)",
+          "title": "Gains Fraction",
+          "type": "number"
+        },
+        "loadshifting": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ApplianceLoadShifting"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "priority": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Priority"
+        },
+        "schedule": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScheduleForDouble"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "start_day": {
+          "description": "First day of the time series, day of the year, 0 to 365",
+          "minimum": 0,
+          "title": "Start Day",
+          "type": "integer"
+        },
+        "time_series_step": {
+          "description": "Timestep of the time series data (unit: hours)",
+          "title": "Time Series Step",
+          "type": "number"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Type"
+        }
+      },
+      "required": [
+        "EnergySupply",
+        "gains_fraction",
+        "start_day",
+        "time_series_step"
+      ],
+      "title": "ApplianceGainsDetails",
+      "type": "object"
+    },
+    "ApplianceGainsDetailsEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "demand_W": {
+          "title": "Demand W",
+          "type": "number"
+        },
+        "duration": {
+          "title": "Duration",
+          "type": "number"
+        },
+        "start": {
+          "title": "Start",
+          "type": "number"
+        }
+      },
+      "required": [
+        "demand_W",
+        "duration",
+        "start"
+      ],
+      "title": "ApplianceGainsDetailsEvent",
+      "type": "object"
+    },
+    "ApplianceKey": {
+      "enum": [
+        "Clothes_drying",
+        "Clothes_washing",
+        "Dishwasher",
+        "Fridge",
+        "Fridge-Freezer",
+        "Freezer",
+        "Hobs",
+        "Kettle",
+        "Microwave",
+        "Otherdevices",
+        "Oven",
+        "lighting"
+      ],
+      "title": "ApplianceKey",
+      "type": "string"
+    },
+    "ApplianceLoadShifting": {
+      "additionalProperties": false,
+      "properties": {
+        "Control": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Control"
+        },
+        "demand_limit_weighted": {
+          "title": "Demand Limit Weighted",
+          "type": "number"
+        },
+        "demand_timeseries": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Demand Timeseries"
+        },
+        "max_shift_hrs": {
+          "title": "Max Shift Hrs",
+          "type": "number"
+        },
+        "priority": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Priority"
+        },
+        "weight": {
+          "anyOf": [
+            {
+              "const": "Tariff",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weight"
+        },
+        "weight_timeseries": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weight Timeseries"
+        }
+      },
+      "required": [
+        "demand_limit_weighted",
+        "max_shift_hrs"
+      ],
+      "title": "ApplianceLoadShifting",
+      "type": "object"
+    },
+    "BathDetails": {
+      "additionalProperties": false,
+      "properties": {
+        "ColdWaterSource": {
+          "$ref": "#/$defs/ColdWaterSourceType"
+        },
+        "flowrate": {
+          "description": "Tap/outlet flow rate (unit: litre/minute)",
+          "title": "Flowrate",
+          "type": "number"
+        },
+        "size": {
+          "description": "Volume held by bath (unit: litre)",
+          "title": "Size",
+          "type": "number"
+        }
+      },
+      "required": [
+        "ColdWaterSource",
+        "flowrate",
+        "size"
+      ],
+      "title": "BathDetails",
+      "type": "object"
+    },
+    "Baths": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/BathDetails"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Baths"
+    },
+    "BatteryLocation": {
+      "enum": [
+        "inside",
+        "outside"
+      ],
+      "title": "BatteryLocation",
+      "type": "string"
+    },
+    "BoilerHotWaterTest": {
+      "enum": [
+        "M&L",
+        "M&S",
+        "M_only",
+        "No_additional_tests"
+      ],
+      "title": "BoilerHotWaterTest",
+      "type": "string"
+    },
+    "BuildType": {
+      "enum": [
+        "house",
+        "flat"
+      ],
+      "title": "BuildType",
+      "type": "string"
+    },
+    "BuildingElement": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BuildingElement1"
+        },
+        {
+          "$ref": "#/$defs/BuildingElement2"
+        },
+        {
+          "$ref": "#/$defs/BuildingElement3"
+        },
+        {
+          "$ref": "#/$defs/BuildingElement4"
+        },
+        {
+          "$ref": "#/$defs/BuildingElement5"
+        }
+      ],
+      "title": "BuildingElement"
+    },
+    "BuildingElement1": {
+      "additionalProperties": false,
+      "properties": {
+        "area": {
+          "description": "Net area of the opaque building element (i.e. minus any windows / doors / etc.) (unit: m\u00b2)",
+          "title": "Area",
+          "type": "number"
+        },
+        "areal_heat_capacity": {
+          "description": "Areal heat capacity (unit: J/m\u00b2.K)",
+          "title": "Areal Heat Capacity",
+          "type": "number"
+        },
+        "base_height": {
+          "description": "The distance between the ground and the lowest edge of the element (unit: m)",
+          "title": "Base Height",
+          "type": "number"
+        },
+        "h_ce": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "H Ce"
+        },
+        "h_ci": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "H Ci"
+        },
+        "h_re": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "H Re"
+        },
+        "h_ri": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "H Ri"
+        },
+        "height": {
+          "description": "The height of the building element (unit: m)",
+          "title": "Height",
+          "type": "number"
+        },
+        "is_external_door": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Is External Door"
+        },
+        "is_unheated_pitched_roof": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Is Unheated Pitched Roof"
+        },
+        "mass_distribution_class": {
+          "$ref": "#/$defs/MassDistributionClass"
+        },
+        "orientation360": {
+          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
+          "title": "Orientation360",
+          "type": "number"
+        },
+        "pitch": {
+          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "title": "Pitch",
+          "type": "number"
+        },
+        "solar_absorption_coeff": {
+          "description": "Solar absorption coefficient at the external surface (dimensionless)",
+          "title": "Solar Absorption Coeff",
+          "type": "number"
+        },
+        "thermal_resistance_construction": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Thermal resistance (unit: m\u00b2.K/W)",
+          "title": "Thermal Resistance Construction"
+        },
+        "type": {
+          "const": "BuildingElementOpaque",
+          "title": "Type",
+          "type": "string"
+        },
+        "u_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "U Value"
+        },
+        "width": {
+          "description": "The width of the building element (unit: m)",
+          "title": "Width",
+          "type": "number"
+        }
+      },
+      "required": [
+        "area",
+        "areal_heat_capacity",
+        "base_height",
+        "height",
+        "mass_distribution_class",
+        "orientation360",
+        "pitch",
+        "solar_absorption_coeff",
+        "type",
+        "width"
+      ],
+      "title": "BuildingElement1",
+      "type": "object"
+    },
+    "BuildingElement2": {
+      "additionalProperties": false,
+      "properties": {
+        "Control_WindowOpenable": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Control Windowopenable"
+        },
+        "area": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Area"
+        },
+        "base_height": {
+          "description": "The distance between the ground and the lowest edge of the element (unit: m)",
+          "title": "Base Height",
+          "type": "number"
+        },
+        "frame_area_fraction": {
+          "description": "The frame area fraction of window, ratio of the projected frame area to the overall projected area of the glazed element of the window",
+          "title": "Frame Area Fraction",
+          "type": "number"
+        },
+        "free_area_height": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Free Area Height"
+        },
+        "g_value": {
+          "description": "Total solar energy transmittance of the transparent part of the window",
+          "title": "G Value",
+          "type": "number"
+        },
+        "height": {
+          "description": "The height of the building element (unit: m)",
+          "title": "Height",
+          "type": "number"
+        },
+        "max_window_open_area": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Window Open Area"
+        },
+        "mid_height": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mid Height"
+        },
+        "orientation360": {
+          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
+          "title": "Orientation360",
+          "type": "number"
+        },
+        "pitch": {
+          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "title": "Pitch",
+          "type": "number"
+        },
+        "security_risk": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Security Risk"
+        },
+        "shading": {
+          "items": {
+            "$ref": "#/$defs/WindowShadingObject"
+          },
+          "title": "Shading",
+          "type": "array"
+        },
+        "thermal_resistance_construction": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Thermal resistance (unit: m\u00b2.K/W)",
+          "title": "Thermal Resistance Construction"
+        },
+        "treatment": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/WindowTreatment"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Treatment"
+        },
+        "type": {
+          "const": "BuildingElementTransparent",
+          "title": "Type",
+          "type": "string"
+        },
+        "u_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "U Value"
+        },
+        "width": {
+          "description": "The width of the building element (unit: m)",
+          "title": "Width",
+          "type": "number"
+        },
+        "window_part_list": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/WindowPart"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Window Part List"
+        }
+      },
+      "required": [
+        "base_height",
+        "frame_area_fraction",
+        "g_value",
+        "height",
+        "orientation360",
+        "pitch",
+        "shading",
+        "type",
+        "width"
+      ],
+      "title": "BuildingElement2",
+      "type": "object"
+    },
+    "BuildingElement3": {
+      "additionalProperties": false,
+      "properties": {
+        "area": {
+          "description": "Area of this building element within the zone (unit: m\u00b2)",
+          "title": "Area",
+          "type": "number"
+        },
+        "area_per_perimeter_vent": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Area of ventilation openings per perimeter (unit: m\u00b2/m)",
+          "title": "Area Per Perimeter Vent"
+        },
+        "areal_heat_capacity": {
+          "description": "Areal heat capacity of the ground floor element (unit: J/m2.K)",
+          "title": "Areal Heat Capacity",
+          "type": "number"
+        },
+        "depth_basement_floor": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Depth of basement floor below ground level (unit: m)",
+          "title": "Depth Basement Floor"
+        },
+        "edge_insulation": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/EdgeInsulation"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Edge Insulation"
+        },
+        "floor_type": {
+          "$ref": "#/$defs/FloorType"
+        },
+        "height_basement_walls": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Height of the basement walls above ground level (unit: m)",
+          "title": "Height Basement Walls"
+        },
+        "height_upper_surface": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height Upper Surface"
+        },
+        "mass_distribution_class": {
+          "$ref": "#/$defs/MassDistributionClass"
+        },
+        "perimeter": {
+          "description": "Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)",
+          "title": "Perimeter",
+          "type": "number"
+        },
+        "pitch": {
+          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "title": "Pitch",
+          "type": "number"
+        },
+        "psi_wall_floor_junc": {
+          "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
+          "title": "Psi Wall Floor Junc",
+          "type": "number"
+        },
+        "shield_fact_location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WindShieldLocation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Wind shielding factor"
+        },
+        "thermal_resistance_floor_construction": {
+          "description": "Total thermal resistance of all layers in the floor construction (unit: m\u00b2.K/W)",
+          "title": "Thermal Resistance Floor Construction",
+          "type": "number"
+        },
+        "thermal_resist_insul": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Thermal resistance of insulation on base of underfloor space (unit: m\u00b2.K/W)",
+          "title": "Thermal Resist Insul"
+        },
+        "thermal_resist_walls_base": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Thermal resistance of walls of the basement (unit: m\u00b2.K/W)",
+          "title": "Thermal Resist Walls Base"
+        },
+        "thermal_transm_envi_base": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Thermal transmittance of floor above basement (unit: W/m\u00b2.K)",
+          "title": "Thermal Transm Envi Base"
+        },
+        "thermal_transm_walls": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Thermal transmittance of walls above ground (unit: W/m\u00b2.K)",
+          "title": "Thermal Transm Walls"
+        },
+        "thickness_walls": {
+          "description": "Thickness of the walls (unit: m)",
+          "title": "Thickness Walls",
+          "type": "number"
+        },
+        "total_area": {
+          "description": "Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m\u00b2)",
+          "title": "Total Area",
+          "type": "number"
+        },
+        "type": {
+          "const": "BuildingElementGround",
+          "title": "Type",
+          "type": "string"
+        },
+        "u_value": {
+          "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
+          "title": "U Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "area",
+        "areal_heat_capacity",
+        "floor_type",
+        "mass_distribution_class",
+        "perimeter",
+        "pitch",
+        "psi_wall_floor_junc",
+        "thermal_resistance_floor_construction",
+        "thickness_walls",
+        "total_area",
+        "type",
+        "u_value"
+      ],
+      "title": "BuildingElement3",
+      "type": "object"
+    },
+    "BuildingElement4": {
+      "additionalProperties": false,
+      "properties": {
+        "area": {
+          "title": "Area",
+          "type": "number"
+        },
+        "areal_heat_capacity": {
+          "description": "Areal heat capacity (unit: J/m\u00b2.K)",
+          "title": "Areal Heat Capacity",
+          "type": "number"
+        },
+        "mass_distribution_class": {
+          "$ref": "#/$defs/MassDistributionClass"
+        },
+        "pitch": {
+          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "title": "Pitch",
+          "type": "number"
+        },
+        "thermal_resistance_construction": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Thermal resistance (unit: m\u00b2.K/W)",
+          "title": "Thermal Resistance Construction"
+        },
+        "type": {
+          "const": "BuildingElementAdjacentConditionedSpace",
+          "title": "Type",
+          "type": "string"
+        },
+        "u_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "U Value"
+        }
+      },
+      "required": [
+        "area",
+        "areal_heat_capacity",
+        "mass_distribution_class",
+        "pitch",
+        "type"
+      ],
+      "title": "BuildingElement4",
+      "type": "object"
+    },
+    "BuildingElement5": {
+      "additionalProperties": false,
+      "properties": {
+        "area": {
+          "description": "Area of this building element (unit: m\u00b2)",
+          "title": "Area",
+          "type": "number"
+        },
+        "areal_heat_capacity": {
+          "description": "Areal heat capacity (unit: J/m2.K)",
+          "title": "Areal Heat Capacity",
+          "type": "number"
+        },
+        "mass_distribution_class": {
+          "$ref": "#/$defs/MassDistributionClass"
+        },
+        "pitch": {
+          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "title": "Pitch",
+          "type": "number"
+        },
+        "thermal_resistance_construction": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Thermal resistance (unit: m2.K/W)",
+          "title": "Thermal Resistance Construction"
+        },
+        "thermal_resistance_unconditioned_space": {
+          "description": "Effective thermal resistance of unheated space (unit: m\u00b2.K/W)",
+          "title": "Thermal Resistance Unconditioned Space",
+          "type": "number"
+        },
+        "type": {
+          "const": "BuildingElementAdjacentUnconditionedSpace_Simple",
+          "title": "Type",
+          "type": "string"
+        },
+        "u_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "U Value"
+        }
+      },
+      "required": [
+        "area",
+        "areal_heat_capacity",
+        "mass_distribution_class",
+        "pitch",
+        "thermal_resistance_unconditioned_space",
+        "type"
+      ],
+      "title": "BuildingElement5",
+      "type": "object"
+    },
+    "ChargeLevel": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        {
+          "$ref": "#/$defs/ScheduleForDouble"
+        }
+      ],
+      "title": "ChargeLevel"
+    },
+    "ColdWaterSourceDetails": {
+      "additionalProperties": false,
+      "properties": {
+        "start_day": {
+          "description": "First day of the time series, day of the year, 0 to 365",
+          "minimum": 0,
+          "title": "Start Day",
+          "type": "integer"
+        },
+        "temperatures": {
+          "description": "List of cold water temperatures, one entry per hour (unit: \u02daC)",
+          "items": {
+            "type": "number"
+          },
+          "title": "Temperatures",
+          "type": "array"
+        },
+        "time_series_step": {
+          "description": "Timestep of the time series data (unit: hours)",
+          "title": "Time Series Step",
+          "type": "number"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Type"
+        }
+      },
+      "required": [
+        "start_day",
+        "temperatures",
+        "time_series_step"
+      ],
+      "title": "ColdWaterSourceDetails",
+      "type": "object"
+    },
+    "ColdWaterSourceType": {
+      "enum": [
+        "mains water",
+        "header tank"
+      ],
+      "title": "ColdWaterSourceType",
+      "type": "string"
+    },
+    "CombustionAirSupplySituation": {
+      "enum": [
+        "room_air",
+        "outside"
+      ],
+      "title": "CombustionAirSupplySituation",
+      "type": "string"
+    },
+    "CombustionAppliance": {
+      "additionalProperties": false,
+      "properties": {
+        "appliance_type": {
+          "$ref": "#/$defs/CombustionApplianceType"
+        },
+        "exhaust_situation": {
+          "$ref": "#/$defs/FlueGasExhaustSituation"
+        },
+        "fuel_type": {
+          "$ref": "#/$defs/CombustionFuelType"
+        },
+        "supply_situation": {
+          "$ref": "#/$defs/CombustionAirSupplySituation"
+        }
+      },
+      "required": [
+        "appliance_type",
+        "exhaust_situation",
+        "fuel_type",
+        "supply_situation"
+      ],
+      "title": "CombustionAppliance",
+      "type": "object"
+    },
+    "CombustionApplianceType": {
+      "enum": [
+        "open_fireplace",
+        "closed_with_fan",
+        "open_gas_flue_balancer",
+        "open_gas_kitchen_stove",
+        "open_gas_fire",
+        "closed_fire"
+      ],
+      "title": "CombustionApplianceType",
+      "type": "string"
+    },
+    "CombustionFuelType": {
+      "enum": [
+        "wood",
+        "gas",
+        "oil",
+        "coal"
+      ],
+      "title": "CombustionFuelType",
+      "type": "string"
+    },
+    "Control": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/ControlDetails"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Control"
+    },
+    "ControlCombination": {
+      "additionalProperties": false,
+      "properties": {
+        "controls": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "title": "Controls",
+          "type": "array"
+        },
+        "operation": {
+          "$ref": "#/$defs/ControlCombinationOperation"
+        }
+      },
+      "required": [
+        "controls",
+        "operation"
+      ],
+      "title": "ControlCombination",
+      "type": "object"
+    },
+    "ControlCombinationOperation": {
+      "enum": [
+        "AND",
+        "OR",
+        "XOR",
+        "NOT",
+        "MAX",
+        "MIN",
+        "MEAN"
+      ],
+      "title": "ControlCombinationOperation",
+      "type": "string"
+    },
+    "ControlCombinations": {
+      "properties": {
+        "main": {
+          "$ref": "#/$defs/ControlCombination"
+        }
+      },
+      "required": [
+        "main"
+      ],
+      "title": "ControlCombinations",
+      "type": "object"
+    },
+    "ControlDetails": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ControlDetails1"
+        },
+        {
+          "$ref": "#/$defs/ControlDetails2"
+        },
+        {
+          "$ref": "#/$defs/ControlDetails3"
+        },
+        {
+          "$ref": "#/$defs/ControlDetails4"
+        },
+        {
+          "$ref": "#/$defs/ControlDetails5"
+        }
+      ],
+      "title": "ControlDetails"
+    },
+    "ControlDetails1": {
+      "additionalProperties": false,
+      "properties": {
+        "allow_null": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Allow Null"
+        },
+        "logic_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ControlLogicType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "schedule": {
+          "$ref": "#/$defs/ScheduleForBoolean",
+          "description": "List of boolean values where true means on, one entry per hour"
+        },
+        "start_day": {
+          "description": "First day of the time series, day of the year, 0 to 365",
+          "minimum": 0,
+          "title": "Start Day",
+          "type": "integer"
+        },
+        "time_series_step": {
+          "description": "Timestep of the time series data (unit: hours)",
+          "title": "Time Series Step",
+          "type": "number"
+        },
+        "type": {
+          "const": "OnOffTimeControl",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schedule",
+        "start_day",
+        "time_series_step",
+        "type"
+      ],
+      "title": "ControlDetails1",
+      "type": "object"
+    },
+    "ControlDetails2": {
+      "additionalProperties": false,
+      "properties": {
+        "logic_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ControlLogicType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "schedule": {
+          "$ref": "#/$defs/ScheduleForDouble",
+          "description": "List of cost values (one entry per time_series_step)"
+        },
+        "start_day": {
+          "description": "First day of the time series, day of the year, 0 to 365",
+          "minimum": 0,
+          "title": "Start Day",
+          "type": "integer"
+        },
+        "time_on_daily": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Number of 'on' hours to be set per day",
+          "title": "Time On Daily"
+        },
+        "time_series_step": {
+          "description": "Timestep of the time series data (unit: hours)",
+          "title": "Time Series Step",
+          "type": "number"
+        },
+        "type": {
+          "const": "OnOffCostMinimisingTimeControl",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schedule",
+        "start_day",
+        "time_series_step",
+        "type"
+      ],
+      "title": "ControlDetails2",
+      "type": "object"
+    },
+    "ControlDetails3": {
+      "additionalProperties": false,
+      "properties": {
+        "advanced_start": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How long before heating period the system should switch on (unit: hours)",
+          "title": "Advanced Start"
+        },
+        "default_to_max": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "If both min and max limits are set but setpoint is not, whether to default to min (false) or max (true)",
+          "title": "Default To Max"
+        },
+        "logic_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ControlLogicType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "schedule": {
+          "$ref": "#/$defs/ScheduleForDouble",
+          "description": "List of temperature values, one entry per hour (unit: \u02daC)"
+        },
+        "setpoint_max": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Maximum setpoint allowed (unit: \u02daC)",
+          "title": "Setpoint Max"
+        },
+        "setpoint_min": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Minimum setpoint allowed (unit: \u02daC)",
+          "title": "Setpoint Min"
+        },
+        "start_day": {
+          "description": "First day of the time series, day of the year, 0 to 365",
+          "minimum": 0,
+          "title": "Start Day",
+          "type": "integer"
+        },
+        "time_series_step": {
+          "description": "Timestep of the time series data (unit: hours)",
+          "title": "Time Series Step",
+          "type": "number"
+        },
+        "type": {
+          "const": "SetpointTimeControl",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schedule",
+        "start_day",
+        "time_series_step",
+        "type"
+      ],
+      "title": "ControlDetails3",
+      "type": "object"
+    },
+    "ControlDetails4": {
+      "additionalProperties": false,
+      "properties": {
+        "charge_level": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChargeLevel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Proportion of the charge targeted for each day"
+        },
+        "external_sensor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExternalSensor"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "full_charge_temp_diff": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Full Charge Temp Diff"
+        },
+        "logic_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ControlLogicType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "min_target_charge_factor": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Target Charge Factor"
+        },
+        "schedule": {
+          "$ref": "#/$defs/ScheduleForBoolean",
+          "description": "List of boolean values where true means 'on' (one entry per hour)"
+        },
+        "start_day": {
+          "description": "First day of the time series, day of the year, 0 to 365",
+          "minimum": 0,
+          "title": "Start Day",
+          "type": "integer"
+        },
+        "target_charge": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "(Ignored and likely not part of final specification)",
+          "title": "Target Charge"
+        },
+        "temp_charge_cut": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Temp Charge Cut"
+        },
+        "temp_charge_cut_delta": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScheduleForDouble"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "time_series_step": {
+          "description": "Timestep of the time series data (unit: hours)",
+          "title": "Time Series Step",
+          "type": "number"
+        },
+        "type": {
+          "const": "ChargeControl",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schedule",
+        "start_day",
+        "time_series_step",
+        "type"
+      ],
+      "title": "ControlDetails4",
+      "type": "object"
+    },
+    "ControlDetails5": {
+      "properties": {
+        "combination": {
+          "$ref": "#/$defs/ControlCombinations"
+        },
+        "start_day": {
+          "title": "Start Day",
+          "type": "integer"
+        },
+        "time_series_step": {
+          "title": "Time Series Step",
+          "type": "number"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "const": "CombinationTimeControl",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Type"
+        }
+      },
+      "required": [
+        "combination",
+        "start_day",
+        "time_series_step"
+      ],
+      "title": "ControlDetails5",
+      "type": "object"
+    },
+    "ControlLogicType": {
+      "enum": [
+        "celect",
+        "heat_battery",
+        "hhrsh",
+        "Automatic",
+        "Manual"
+      ],
+      "title": "ControlLogicType",
+      "type": "string"
+    },
+    "CustomEnergySourceFactor": {
+      "additionalProperties": false,
+      "properties": {
+        "Emissions Factor kgCO2e/kWh": {
+          "title": "Emissions Factor Kgco2E/Kwh",
+          "type": "number"
+        },
+        "Emissions Factor kgCO2e/kWh including out-of-scope emissions": {
+          "title": "Emissions Factor Kgco2E/Kwh Including Out-Of-Scope Emissions",
+          "type": "number"
+        },
+        "Primary Energy Factor kWh/kWh delivered": {
+          "title": "Primary Energy Factor Kwh/Kwh Delivered",
+          "type": "number"
+        }
+      },
+      "required": [
+        "Emissions Factor kgCO2e/kWh",
+        "Emissions Factor kgCO2e/kWh including out-of-scope emissions",
+        "Primary Energy Factor kWh/kWh delivered"
+      ],
+      "title": "CustomEnergySourceFactor",
+      "type": "object"
+    },
+    "DaylightSavingsConfig": {
+      "enum": [
+        "applicable and taken into account",
+        "applicable but not taken into account",
+        "not applicable"
+      ],
+      "title": "DaylightSavingsConfig",
+      "type": "string"
+    },
+    "DiverterHeatSourceType": {
+      "const": "immersion",
+      "title": "DiverterHeatSourceType",
+      "type": "string"
+    },
+    "DuctShape": {
+      "enum": [
+        "circular",
+        "rectangular"
+      ],
+      "title": "DuctShape",
+      "type": "string"
+    },
+    "DuctType": {
+      "enum": [
+        "intake",
+        "supply",
+        "extract",
+        "exhaust"
+      ],
+      "title": "DuctType",
+      "type": "string"
+    },
+    "EdgeInsulation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EdgeInsulation1"
+        },
+        {
+          "$ref": "#/$defs/EdgeInsulation2"
+        }
+      ],
+      "title": "EdgeInsulation"
+    },
+    "EdgeInsulation1": {
+      "properties": {
+        "edge_thermal_resistance": {
+          "title": "Edge Thermal Resistance",
+          "type": "number"
+        },
+        "type": {
+          "const": "horizontal",
+          "title": "Type",
+          "type": "string"
+        },
+        "width": {
+          "title": "Width",
+          "type": "number"
+        }
+      },
+      "required": [
+        "edge_thermal_resistance",
+        "type",
+        "width"
+      ],
+      "title": "EdgeInsulation1",
+      "type": "object"
+    },
+    "EdgeInsulation2": {
+      "properties": {
+        "depth": {
+          "title": "Depth",
+          "type": "number"
+        },
+        "edge_thermal_resistance": {
+          "title": "Edge Thermal Resistance",
+          "type": "number"
+        },
+        "type": {
+          "const": "vertical",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "depth",
+        "edge_thermal_resistance",
+        "type"
+      ],
+      "title": "EdgeInsulation2",
+      "type": "object"
+    },
+    "ElectricBattery": {
+      "additionalProperties": false,
+      "properties": {
+        "battery_age": {
+          "title": "Battery Age",
+          "type": "number"
+        },
+        "battery_location": {
+          "$ref": "#/$defs/BatteryLocation"
+        },
+        "capacity": {
+          "title": "Capacity",
+          "type": "number"
+        },
+        "charge_discharge_efficiency_round_trip": {
+          "title": "Charge Discharge Efficiency Round Trip",
+          "type": "number"
+        },
+        "grid_charging_possible": {
+          "title": "Grid Charging Possible",
+          "type": "boolean"
+        },
+        "maximum_charge_rate_one_way_trip": {
+          "title": "Maximum Charge Rate One Way Trip",
+          "type": "number"
+        },
+        "maximum_discharge_rate_one_way_trip": {
+          "title": "Maximum Discharge Rate One Way Trip",
+          "type": "number"
+        },
+        "minimum_charge_rate_one_way_trip": {
+          "title": "Minimum Charge Rate One Way Trip",
+          "type": "number"
+        }
+      },
+      "required": [
+        "battery_age",
+        "battery_location",
+        "capacity",
+        "charge_discharge_efficiency_round_trip",
+        "grid_charging_possible",
+        "maximum_charge_rate_one_way_trip",
+        "maximum_discharge_rate_one_way_trip",
+        "minimum_charge_rate_one_way_trip"
+      ],
+      "title": "ElectricBattery",
+      "type": "object"
+    },
+    "EnergyDiverter": {
+      "additionalProperties": false,
+      "properties": {
+        "Controlmax": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Controlmax"
+        },
+        "HeatSource": {
+          "$ref": "#/$defs/DiverterHeatSourceType"
+        },
+        "StorageTank": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StorageTankType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "HeatSource"
+      ],
+      "title": "EnergyDiverter",
+      "type": "object"
+    },
+    "EnergySupplyDetails": {
+      "additionalProperties": false,
+      "properties": {
+        "ElectricBattery": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ElectricBattery"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "diverter": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EnergyDiverter"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "factor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CustomEnergySourceFactor"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "fuel": {
+          "$ref": "#/$defs/FuelType"
+        },
+        "is_export_capable": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Denotes that this energy supply can export its surplus supply",
+          "title": "Is Export Capable"
+        },
+        "priority": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SecondarySupplyType"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Priority"
+        },
+        "tariff": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tariff"
+        },
+        "threshold_charges": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ThresholdCharges"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "threshold_prices": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ThresholdPrices"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "fuel"
+      ],
+      "title": "EnergySupplyDetails",
+      "type": "object"
+    },
+    "ExternalConditionsInput": {
+      "additionalProperties": false,
+      "properties": {
+        "air_temperatures": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "List of external air temperatures, one entry per hour (unit: \u02daC)",
+          "title": "Air Temperatures"
+        },
+        "daylight_savings": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DaylightSavingsConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How daylight savings are handled in the climate data"
+        },
+        "diffuse_horizontal_radiation": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "List of diffuse horizontal radiation values, one entry per hour (unit: W/m\u00b2)",
+          "title": "Diffuse Horizontal Radiation"
+        },
+        "direct_beam_conversion_needed": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A flag to indicate whether direct beam radiation from climate data needs to be converted from horizontal to normal incidence; if normal direct beam radiation values are provided then no conversion is needed",
+          "title": "Direct Beam Conversion Needed"
+        },
+        "direct_beam_radiation": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "List of direct beam radiation values, one entry per hour (unit: W/m\u00b2)",
+          "title": "Direct Beam Radiation"
+        },
+        "end_day": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Last day of the time series, day of the year, 0 to 365",
+          "title": "End Day"
+        },
+        "ground_temperatures": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "(Not used)",
+          "title": "Ground Temperatures"
+        },
+        "january_first": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Day of the week for January 1st, Monday to Sunday, 1 to 7",
+          "title": "January First"
+        },
+        "latitude": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Latitude of weather station, angle from south (unit: \u02da)",
+          "title": "Latitude"
+        },
+        "leap_day_included": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Whether climate data includes a leap day",
+          "title": "Leap Day Included"
+        },
+        "longitude": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Longitude of weather station, easterly +ve westerly -ve (unit: \u02da)",
+          "title": "Longitude"
+        },
+        "shading_segments": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/ShadingSegment"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Data splitting the ground plane into segments (8-36) and giving height and distance to shading objects surrounding the building",
+          "title": "Shading Segments"
+        },
+        "solar_reflectivity_of_ground": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "List of ground reflectivity values, 0 to 1, one entry per hour",
+          "title": "Solar Reflectivity Of Ground"
+        },
+        "start_day": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "First day of the time series, day of the year, 0 to 365",
+          "title": "Start Day"
+        },
+        "time_series_step": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Timestep of the time series data (unit: hours)",
+          "title": "Time Series Step"
+        },
+        "timezone": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Timezone of weather station, -12 to 12",
+          "title": "Timezone"
+        },
+        "wind_directions": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "List of wind directions in degrees where North=0, East=90, South=180, West=270. Values range: 0 to 360. Wind direction is reported by the direction from which it originates, e.g. a southernly (180 degree) wind blows from the south to the north. (unit: \u02da)",
+          "title": "Wind Directions"
+        },
+        "wind_speeds": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "List of wind speeds, one entry per hour (unit: m/s)",
+          "title": "Wind Speeds"
+        }
+      },
+      "title": "ExternalConditionsInput",
+      "type": "object"
+    },
+    "ExternalSensor": {
+      "additionalProperties": false,
+      "properties": {
+        "correlation": {
+          "items": {
+            "$ref": "#/$defs/ExternalSensorCorrelation"
+          },
+          "title": "Correlation",
+          "type": "array"
+        }
+      },
+      "required": [
+        "correlation"
+      ],
+      "title": "ExternalSensor",
+      "type": "object"
+    },
+    "ExternalSensorCorrelation": {
+      "additionalProperties": false,
+      "properties": {
+        "temperature": {
+          "title": "Temperature",
+          "type": "number"
+        },
+        "max_charge": {
+          "title": "Max Charge",
+          "type": "number"
+        }
+      },
+      "required": [
+        "temperature",
+        "max_charge"
+      ],
+      "title": "ExternalSensorCorrelation",
+      "type": "object"
+    },
+    "FloorType": {
+      "enum": [
+        "Slab_no_edge_insulation",
+        "Slab_edge_insulation",
+        "Suspended_floor",
+        "Heated_basement",
+        "Unheated_basement"
+      ],
+      "title": "FloorType",
+      "type": "string"
+    },
+    "FlueGasExhaustSituation": {
+      "enum": [
+        "into_room",
+        "into_separate_duct",
+        "into_mech_vent"
+      ],
+      "title": "FlueGasExhaustSituation",
+      "type": "string"
+    },
+    "FuelType": {
+      "enum": [
+        "LPG_bottled",
+        "LPG_bulk",
+        "LPG_condition_11F",
+        "custom",
+        "electricity",
+        "energy_from_environment",
+        "mains_gas",
+        "unmet_demand"
+      ],
+      "title": "FuelType",
+      "type": "string"
+    },
+    "General": {
+      "additionalProperties": false,
+      "properties": {
+        "build_type": {
+          "$ref": "#/$defs/BuildType"
+        },
+        "storey_of_dwelling": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Storey Of Dwelling"
+        },
+        "storeys_in_building": {
+          "minimum": 0,
+          "title": "Storeys In Building",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "build_type",
+        "storeys_in_building"
+      ],
+      "title": "General",
+      "type": "object"
+    },
+    "HeatPumpHotWaterOnlyTestDatum": {
+      "additionalProperties": false,
+      "properties": {
+        "cop_dhw": {
+          "title": "Cop Dhw",
+          "type": "number"
+        },
+        "energy_input_measured": {
+          "title": "Energy Input Measured",
+          "type": "number"
+        },
+        "hw_tapping_prof_daily_total": {
+          "title": "Hw Tapping Prof Daily Total",
+          "type": "number"
+        },
+        "hw_vessel_loss_daily": {
+          "title": "Hw Vessel Loss Daily",
+          "type": "number"
+        },
+        "power_standby": {
+          "title": "Power Standby",
+          "type": "number"
+        }
+      },
+      "required": [
+        "cop_dhw",
+        "energy_input_measured",
+        "hw_tapping_prof_daily_total",
+        "hw_vessel_loss_daily",
+        "power_standby"
+      ],
+      "title": "HeatPumpHotWaterOnlyTestDatum",
+      "type": "object"
+    },
+    "HeatPumpHotWaterTestData": {
+      "additionalProperties": false,
+      "properties": {
+        "L": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeatPumpHotWaterOnlyTestDatum"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "M": {
+          "$ref": "#/$defs/HeatPumpHotWaterOnlyTestDatum"
+        }
+      },
+      "required": [
+        "M"
+      ],
+      "title": "HeatPumpHotWaterTestData",
+      "type": "object"
+    },
+    "HeatSource": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/HeatSource1"
+        },
+        {
+          "$ref": "#/$defs/HeatSource2"
+        },
+        {
+          "$ref": "#/$defs/HeatSource3"
+        },
+        {
+          "$ref": "#/$defs/HeatSource4"
+        }
+      ],
+      "title": "HeatSource"
+    },
+    "HeatSource1": {
+      "additionalProperties": false,
+      "properties": {
+        "Control": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeatSourceControlType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "Controlmax": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Controlmax"
+        },
+        "Controlmin": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Controlmin"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "heater_position": {
+          "title": "Heater Position",
+          "type": "number"
+        },
+        "power": {
+          "title": "Power",
+          "type": "number"
+        },
+        "thermostat_position": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Thermostat Position"
+        },
+        "type": {
+          "const": "ImmersionHeater",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "EnergySupply",
+        "heater_position",
+        "power",
+        "type"
+      ],
+      "title": "HeatSource1",
+      "type": "object"
+    },
+    "HeatSource2": {
+      "additionalProperties": false,
+      "properties": {
+        "Controlmax": {
+          "title": "Controlmax",
+          "type": "string"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "area_module": {
+          "title": "Area Module",
+          "type": "number"
+        },
+        "collector_mass_flow_rate": {
+          "title": "Collector Mass Flow Rate",
+          "type": "number"
+        },
+        "control": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeatSourceControlType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "first_order_hlc": {
+          "title": "First Order Hlc",
+          "type": "number"
+        },
+        "heater_position": {
+          "title": "Heater Position",
+          "type": "number"
+        },
+        "incidence_angle_modifier": {
+          "title": "Incidence Angle Modifier",
+          "type": "number"
+        },
+        "modules": {
+          "minimum": 0,
+          "title": "Modules",
+          "type": "integer"
+        },
+        "orientation360": {
+          "title": "Orientation360",
+          "type": "number"
+        },
+        "peak_collector_efficiency": {
+          "title": "Peak Collector Efficiency",
+          "type": "number"
+        },
+        "power_pump": {
+          "title": "Power Pump",
+          "type": "number"
+        },
+        "power_pump_control": {
+          "title": "Power Pump Control",
+          "type": "number"
+        },
+        "second_order_hlc": {
+          "title": "Second Order Hlc",
+          "type": "number"
+        },
+        "sol_loc": {
+          "$ref": "#/$defs/SolarCellLocation"
+        },
+        "solar_loop_piping_hlc": {
+          "title": "Solar Loop Piping Hlc",
+          "type": "number"
+        },
+        "thermostat_position": {
+          "title": "Thermostat Position",
+          "type": "number"
+        },
+        "tilt": {
+          "title": "Tilt",
+          "type": "number"
+        },
+        "type": {
+          "const": "SolarThermalSystem",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "Controlmax",
+        "EnergySupply",
+        "area_module",
+        "collector_mass_flow_rate",
+        "first_order_hlc",
+        "heater_position",
+        "incidence_angle_modifier",
+        "modules",
+        "orientation360",
+        "peak_collector_efficiency",
+        "power_pump",
+        "power_pump_control",
+        "second_order_hlc",
+        "sol_loc",
+        "solar_loop_piping_hlc",
+        "thermostat_position",
+        "tilt",
+        "type"
+      ],
+      "title": "HeatSource2",
+      "type": "object"
+    },
+    "HeatSource3": {
+      "additionalProperties": false,
+      "properties": {
+        "ColdWaterSource": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ColdWaterSourceType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "Control": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeatSourceControlType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "Controlmax": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Controlmax"
+        },
+        "Controlmin": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Controlmin"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "heater_position": {
+          "title": "Heater Position",
+          "type": "number"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "temp_flow_limit_upper": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Temp Flow Limit Upper"
+        },
+        "temp_return": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Temp Return"
+        },
+        "thermostat_position": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Thermostat Position"
+        },
+        "type": {
+          "const": "HeatSourceWet",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "EnergySupply",
+        "heater_position",
+        "name",
+        "type"
+      ],
+      "title": "HeatSource3",
+      "type": "object"
+    },
+    "HeatSource4": {
+      "additionalProperties": false,
+      "properties": {
+        "Control": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeatSourceControlType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "Controlmax": {
+          "title": "Controlmax",
+          "type": "string"
+        },
+        "Controlmin": {
+          "title": "Controlmin",
+          "type": "string"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "daily_losses_declared": {
+          "title": "Daily Losses Declared",
+          "type": "number"
+        },
+        "heat_exchanger_surface_area_declared": {
+          "title": "Heat Exchanger Surface Area Declared",
+          "type": "number"
+        },
+        "heater_position": {
+          "title": "Heater Position",
+          "type": "number"
+        },
+        "in_use_factor_mismatch": {
+          "title": "In Use Factor Mismatch",
+          "type": "number"
+        },
+        "power_max": {
+          "title": "Power Max",
+          "type": "number"
+        },
+        "tank_volume_declared": {
+          "title": "Tank Volume Declared",
+          "type": "number"
+        },
+        "test_data": {
+          "$ref": "#/$defs/HeatPumpHotWaterTestData"
+        },
+        "thermostat_position": {
+          "title": "Thermostat Position",
+          "type": "number"
+        },
+        "type": {
+          "const": "HeatPump_HWOnly",
+          "title": "Type",
+          "type": "string"
+        },
+        "vol_hw_daily_average": {
+          "title": "Vol Hw Daily Average",
+          "type": "number"
+        }
+      },
+      "required": [
+        "Controlmax",
+        "Controlmin",
+        "EnergySupply",
+        "daily_losses_declared",
+        "heat_exchanger_surface_area_declared",
+        "heater_position",
+        "in_use_factor_mismatch",
+        "power_max",
+        "tank_volume_declared",
+        "test_data",
+        "thermostat_position",
+        "type",
+        "vol_hw_daily_average"
+      ],
+      "title": "HeatSource4",
+      "type": "object"
+    },
+    "HeatSourceControlType": {
+      "enum": [
+        "hw timer",
+        "window opening",
+        "WindowOpening_LivingRoom",
+        "WindowOpening_RestOfDwelling",
+        "always off"
+      ],
+      "title": "HeatSourceControlType",
+      "type": "string"
+    },
+    "HeatSourceWetType": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/HeatSourceWetType1"
+        },
+        {
+          "$ref": "#/$defs/HeatSourceWetType2"
+        }
+      ],
+      "title": "HeatSourceWetType"
+    },
+    "HeatSourceWetType1": {
+      "enum": [
+        "boiler",
+        "HeatNetwork",
+        "hp"
+      ],
+      "title": "HeatSourceWetType1",
+      "type": "string"
+    },
+    "HeatSourceWetType2": {
+      "additionalProperties": false,
+      "properties": {
+        "Other": {
+          "title": "Other",
+          "type": "string"
+        }
+      },
+      "required": [
+        "Other"
+      ],
+      "title": "HeatSourceWetType2",
+      "type": "object"
+    },
+    "HeatingControlType": {
+      "enum": [
+        "SeparateTimeAndTempControl",
+        "SeparateTempControl"
+      ],
+      "title": "HeatingControlType",
+      "type": "string"
+    },
+    "HotWaterDemand": {
+      "additionalProperties": false,
+      "properties": {
+        "Bath": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Baths"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "Distribution": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/WaterPipeworkSimple"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Distribution"
+        },
+        "Other": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OtherWaterUses"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "Shower": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Showers"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "HotWaterDemand",
+      "type": "object"
+    },
+    "HotWaterSource": {
+      "additionalProperties": false,
+      "properties": {
+        "hw cylinder": {
+          "$ref": "#/$defs/HotWaterSourceDetails"
+        }
+      },
+      "required": [
+        "hw cylinder"
+      ],
+      "title": "HotWaterSource",
+      "type": "object"
+    },
+    "HotWaterSourceDetails": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StorageTank"
+        },
+        {
+          "$ref": "#/$defs/HotWaterSourceDetails1"
+        },
+        {
+          "$ref": "#/$defs/HotWaterSourceDetails2"
+        },
+        {
+          "$ref": "#/$defs/HotWaterSourceDetails3"
+        },
+        {
+          "$ref": "#/$defs/HotWaterSourceDetails4"
+        },
+        {
+          "$ref": "#/$defs/HotWaterSourceDetails5"
+        }
+      ],
+      "title": "HotWaterSourceDetails"
+    },
+    "HotWaterSourceDetails1": {
+      "additionalProperties": false,
+      "properties": {
+        "ColdWaterSource": {
+          "$ref": "#/$defs/ColdWaterSourceType"
+        },
+        "HeatSourceWet": {
+          "$ref": "#/$defs/HeatSourceWetType"
+        },
+        "Control": {
+          "$ref": "#/$defs/HeatSourceControlType"
+        },
+        "daily_HW_usage": {
+          "title": "Daily Hw Usage",
+          "type": "number"
+        },
+        "fuel_energy_2": {
+          "title": "Fuel Energy 2",
+          "type": "number"
+        },
+        "rejected_energy_1": {
+          "title": "Rejected Energy 1",
+          "type": "number"
+        },
+        "rejected_energy_2": {
+          "title": "Rejected Energy 2",
+          "type": "number"
+        },
+        "rejected_factor_3": {
+          "title": "Rejected Factor 3",
+          "type": "number"
+        },
+        "separate_DHW_tests": {
+          "$ref": "#/$defs/BoilerHotWaterTest"
+        },
+        "setpoint_temp": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Setpoint Temp"
+        },
+        "storage_loss_factor_2": {
+          "title": "Storage Loss Factor 2",
+          "type": "number"
+        },
+        "type": {
+          "const": "CombiBoiler",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ColdWaterSource",
+        "HeatSourceWet",
+        "Control",
+        "daily_HW_usage",
+        "fuel_energy_2",
+        "rejected_energy_1",
+        "rejected_energy_2",
+        "rejected_factor_3",
+        "separate_DHW_tests",
+        "storage_loss_factor_2",
+        "type"
+      ],
+      "title": "HotWaterSourceDetails1",
+      "type": "object"
+    },
+    "HotWaterSourceDetails2": {
+      "additionalProperties": false,
+      "properties": {
+        "ColdWaterSource": {
+          "$ref": "#/$defs/ColdWaterSourceType"
+        },
+        "HeatSourceWet": {
+          "$ref": "#/$defs/HeatSourceWetType"
+        },
+        "Control": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeatSourceControlType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "setpoint_temp": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Setpoint Temp"
+        },
+        "type": {
+          "const": "HIU",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ColdWaterSource",
+        "HeatSourceWet",
+        "type"
+      ],
+      "title": "HotWaterSourceDetails2",
+      "type": "object"
+    },
+    "HotWaterSourceDetails3": {
+      "additionalProperties": false,
+      "properties": {
+        "ColdWaterSource": {
+          "$ref": "#/$defs/ColdWaterSourceType"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "efficiency": {
+          "title": "Efficiency",
+          "type": "number"
+        },
+        "setpoint_temp": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Setpoint Temp"
+        },
+        "type": {
+          "const": "PointOfUse",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ColdWaterSource",
+        "EnergySupply",
+        "efficiency",
+        "type"
+      ],
+      "title": "HotWaterSourceDetails3",
+      "type": "object"
+    },
+    "HotWaterSourceDetails4": {
+      "additionalProperties": false,
+      "properties": {
+        "ColdWaterSource": {
+          "$ref": "#/$defs/ColdWaterSourceType"
+        },
+        "EnergySupply_pump": {
+          "title": "Energysupply Pump",
+          "type": "string"
+        },
+        "HeatSource": {
+          "additionalProperties": {
+            "$ref": "#/$defs/HeatSource"
+          },
+          "title": "Heatsource",
+          "type": "object"
+        },
+        "daily_losses": {
+          "title": "Daily Losses",
+          "type": "number"
+        },
+        "init_temp": {
+          "title": "Init Temp",
+          "type": "number"
+        },
+        "max_flow_rate_pump_l_per_min": {
+          "title": "Max Flow Rate Pump L Per Min",
+          "type": "number"
+        },
+        "power_pump_kW": {
+          "title": "Power Pump Kw",
+          "type": "number"
+        },
+        "primary_pipework": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/WaterPipeworkSimple"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Primary Pipework"
+        },
+        "temp_setpnt_max": {
+          "title": "Temp Setpnt Max",
+          "type": "string"
+        },
+        "temp_usable": {
+          "title": "Temp Usable",
+          "type": "number"
+        },
+        "type": {
+          "const": "SmartHotWaterTank",
+          "title": "Type",
+          "type": "string"
+        },
+        "volume": {
+          "title": "Volume",
+          "type": "number"
+        }
+      },
+      "required": [
+        "ColdWaterSource",
+        "EnergySupply_pump",
+        "HeatSource",
+        "daily_losses",
+        "init_temp",
+        "max_flow_rate_pump_l_per_min",
+        "power_pump_kW",
+        "temp_setpnt_max",
+        "temp_usable",
+        "type",
+        "volume"
+      ],
+      "title": "HotWaterSourceDetails4",
+      "type": "object"
+    },
+    "HotWaterSourceDetails5": {
+      "additionalProperties": false,
+      "properties": {
+        "ColdWaterSource": {
+          "$ref": "#/$defs/ColdWaterSourceType"
+        },
+        "Control": {
+          "title": "Control",
+          "type": "string"
+        },
+        "HeatSourceWet": {
+          "title": "Heatsourcewet",
+          "type": "string"
+        },
+        "type": {
+          "const": "HeatBattery",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ColdWaterSource",
+        "Control",
+        "HeatSourceWet",
+        "type"
+      ],
+      "title": "HotWaterSourceDetails5",
+      "type": "object"
+    },
+    "InfiltrationVentilation": {
+      "additionalProperties": false,
+      "properties": {
+        "AirTerminalDevices": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Airterminaldevices"
+        },
+        "CombustionAppliances": {
+          "additionalProperties": {
+            "$ref": "#/$defs/CombustionAppliance"
+          },
+          "title": "Combustionappliances",
+          "type": "object"
+        },
+        "Control_VentAdjustMax": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Control Ventadjustmax"
+        },
+        "Control_VentAdjustMin": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Control Ventadjustmin"
+        },
+        "Control_WindowAdjust": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Control Windowadjust"
+        },
+        "Cowls": {
+          "additionalProperties": {
+            "type": "null"
+          },
+          "title": "Cowls",
+          "type": "object"
+        },
+        "Leaks": {
+          "$ref": "#/$defs/VentilationLeaks"
+        },
+        "MechanicalVentilation": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/MechanicalVentilation"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mechanicalventilation"
+        },
+        "PDUs": {
+          "additionalProperties": {
+            "type": "null"
+          },
+          "title": "Pdus",
+          "type": "object"
+        },
+        "Vents": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Vent"
+          },
+          "title": "Vents",
+          "type": "object"
+        },
+        "ach_max_static_calcs": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ach Max Static Calcs"
+        },
+        "ach_min_static_calcs": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ach Min Static Calcs"
+        },
+        "altitude": {
+          "title": "Altitude",
+          "type": "number"
+        },
+        "cross_vent_factor": {
+          "title": "Cross Vent Factor",
+          "type": "boolean"
+        },
+        "noise_nuisance": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Noise Nuisance"
+        },
+        "shield_class": {
+          "$ref": "#/$defs/VentilationShieldClass"
+        },
+        "terrain_class": {
+          "$ref": "#/$defs/TerrainClass"
+        },
+        "ventilation_zone_base_height": {
+          "description": "Base height of the ventilation zone relative to ground (m)",
+          "title": "Ventilation Zone Base Height",
+          "type": "number"
+        },
+        "vent_opening_ratio_init": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vent Opening Ratio Init"
+        }
+      },
+      "required": [
+        "CombustionAppliances",
+        "Cowls",
+        "Leaks",
+        "PDUs",
+        "Vents",
+        "altitude",
+        "cross_vent_factor",
+        "shield_class",
+        "terrain_class",
+        "ventilation_zone_base_height"
+      ],
+      "title": "InfiltrationVentilation",
+      "type": "object"
+    },
+    "InternalGains": {
+      "additionalProperties": false,
+      "properties": {
+        "ColdWaterLosses": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InternalGainsDetails"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "EvaporativeLosses": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InternalGainsDetails"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "metabolic gains": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InternalGainsDetails"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "other": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InternalGainsDetails"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "total internal gains": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InternalGainsDetails"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "total_internal_gains": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InternalGainsDetails"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "InternalGains",
+      "type": "object"
+    },
+    "InternalGainsDetails": {
+      "additionalProperties": false,
+      "properties": {
+        "schedule": {
+          "$ref": "#/$defs/ScheduleForDouble"
+        },
+        "start_day": {
+          "minimum": 0,
+          "title": "Start Day",
+          "type": "integer"
+        },
+        "time_series_step": {
+          "title": "Time Series Step",
+          "type": "number"
+        }
+      },
+      "required": [
+        "schedule",
+        "start_day",
+        "time_series_step"
+      ],
+      "title": "InternalGainsDetails",
+      "type": "object"
+    },
+    "MVHRLocation": {
+      "enum": [
+        "inside",
+        "outside"
+      ],
+      "title": "MVHRLocation",
+      "type": "string"
+    },
+    "MassDistributionClass": {
+      "enum": [
+        "D",
+        "E",
+        "I",
+        "IE",
+        "M"
+      ],
+      "title": "MassDistributionClass",
+      "type": "string"
+    },
+    "MechanicalVentilation": {
+      "additionalProperties": false,
+      "properties": {
+        "Control": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Control"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "SFP": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Specific fan power, inclusive of any in use factors (unit: W/l/s)",
+          "title": "Sfp"
+        },
+        "design_outdoor_air_flow_rate": {
+          "description": "(unit: m\u00b3/hour)",
+          "title": "Design Outdoor Air Flow Rate",
+          "type": "number"
+        },
+        "design_zone_cooling_covered_by_mech_vent": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Design Zone Cooling Covered By Mech Vent"
+        },
+        "design_zone_heating_covered_by_mech_vent": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Design Zone Heating Covered By Mech Vent"
+        },
+        "ductwork": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/MechanicalVentilationDuctwork"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ductwork"
+        },
+        "measured_air_flow_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Measured Air Flow Rate"
+        },
+        "measured_fan_power": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Measured Fan Power"
+        },
+        "mvhr_eff": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "MVHR efficiency",
+          "title": "Mvhr Eff"
+        },
+        "mvhr_location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MVHRLocation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "sup_air_flw_ctrl": {
+          "$ref": "#/$defs/SupplyAirFlowRateControlType"
+        },
+        "sup_air_temp_ctrl": {
+          "$ref": "#/$defs/SupplyAirTemperatureControlType"
+        },
+        "vent_sys_op": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vent Sys Op"
+        },
+        "vent_type": {
+          "$ref": "#/$defs/VentType"
+        }
+      },
+      "required": [
+        "EnergySupply",
+        "design_outdoor_air_flow_rate",
+        "sup_air_flw_ctrl",
+        "sup_air_temp_ctrl",
+        "vent_type"
+      ],
+      "title": "MechanicalVentilation",
+      "type": "object"
+    },
+    "MechanicalVentilationDuctwork": {
+      "additionalProperties": false,
+      "properties": {
+        "cross_section_shape": {
+          "$ref": "#/$defs/DuctShape"
+        },
+        "duct_perimeter_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duct Perimeter Mm"
+        },
+        "duct_type": {
+          "$ref": "#/$defs/DuctType"
+        },
+        "external_diameter_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "External Diameter Mm"
+        },
+        "insulation_thermal_conductivity": {
+          "title": "Insulation Thermal Conductivity",
+          "type": "number"
+        },
+        "insulation_thickness_mm": {
+          "title": "Insulation Thickness Mm",
+          "type": "number"
+        },
+        "internal_diameter_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Internal Diameter Mm"
+        },
+        "length": {
+          "title": "Length",
+          "type": "number"
+        },
+        "reflective": {
+          "title": "Reflective",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "cross_section_shape",
+        "duct_type",
+        "insulation_thermal_conductivity",
+        "insulation_thickness_mm",
+        "length",
+        "reflective"
+      ],
+      "title": "MechanicalVentilationDuctwork",
+      "type": "object"
+    },
+    "OtherWaterUseDetails": {
+      "additionalProperties": false,
+      "properties": {
+        "ColdWaterSource": {
+          "$ref": "#/$defs/ColdWaterSourceType"
+        },
+        "flowrate": {
+          "description": "Tap/outlet flow rate (unit: litre/minute)",
+          "title": "Flowrate",
+          "type": "number"
+        }
+      },
+      "required": [
+        "ColdWaterSource",
+        "flowrate"
+      ],
+      "title": "OtherWaterUseDetails",
+      "type": "object"
+    },
+    "OtherWaterUses": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/OtherWaterUseDetails"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "OtherWaterUses"
+    },
+    "ScheduleEntryForBoolean": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "$ref": "#/$defs/ScheduleRepeaterForBoolean"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "ScheduleEntryForBoolean"
+    },
+    "ScheduleEntryForDouble": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "#/$defs/ScheduleRepeaterForDouble"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "ScheduleEntryForDouble"
+    },
+    "ScheduleForBoolean": {
+      "properties": {
+        "main": {
+          "items": {
+            "$ref": "#/$defs/ScheduleEntryForBoolean"
+          },
+          "title": "Main",
+          "type": "array"
+        }
+      },
+      "required": [
+        "main"
+      ],
+      "title": "ScheduleForBoolean",
+      "type": "object"
+    },
+    "ScheduleForDouble": {
+      "properties": {
+        "main": {
+          "items": {
+            "$ref": "#/$defs/ScheduleEntryForDouble"
+          },
+          "title": "Main",
+          "type": "array"
+        }
+      },
+      "required": [
+        "main"
+      ],
+      "title": "ScheduleForDouble",
+      "type": "object"
+    },
+    "ScheduleRepeaterEntryForBoolean": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "ScheduleRepeaterEntryForBoolean"
+    },
+    "ScheduleRepeaterEntryForDouble": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "ScheduleRepeaterEntryForDouble"
+    },
+    "ScheduleRepeaterForBoolean": {
+      "properties": {
+        "repeat": {
+          "minimum": 0,
+          "title": "Repeat",
+          "type": "integer"
+        },
+        "value": {
+          "$ref": "#/$defs/ScheduleRepeaterValueForBoolean"
+        }
+      },
+      "required": [
+        "repeat",
+        "value"
+      ],
+      "title": "ScheduleRepeaterForBoolean",
+      "type": "object"
+    },
+    "ScheduleRepeaterForDouble": {
+      "properties": {
+        "repeat": {
+          "minimum": 0,
+          "title": "Repeat",
+          "type": "integer"
+        },
+        "value": {
+          "$ref": "#/$defs/ScheduleRepeaterValueForDouble"
+        }
+      },
+      "required": [
+        "repeat",
+        "value"
+      ],
+      "title": "ScheduleRepeaterForDouble",
+      "type": "object"
+    },
+    "ScheduleRepeaterValueForBoolean": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/ScheduleRepeaterEntryForBoolean"
+        }
+      ],
+      "title": "ScheduleRepeaterValueForBoolean"
+    },
+    "ScheduleRepeaterValueForDouble": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/ScheduleRepeaterEntryForDouble"
+        }
+      ],
+      "title": "ScheduleRepeaterValueForDouble"
+    },
+    "SecondarySupplyType": {
+      "enum": [
+        "ElectricBattery",
+        "diverter"
+      ],
+      "title": "SecondarySupplyType",
+      "type": "string"
+    },
+    "ShadingObject": {
+      "properties": {
+        "distance": {
+          "title": "Distance",
+          "type": "number"
+        },
+        "height": {
+          "title": "Height",
+          "type": "number"
+        },
+        "type": {
+          "$ref": "#/$defs/ShadingObjectType"
+        }
+      },
+      "required": [
+        "distance",
+        "height",
+        "type"
+      ],
+      "title": "ShadingObject",
+      "type": "object"
+    },
+    "ShadingObjectType": {
+      "enum": [
+        "obstacle",
+        "overhang"
+      ],
+      "title": "ShadingObjectType",
+      "type": "string"
+    },
+    "ShadingSegment": {
+      "properties": {
+        "end360": {
+          "title": "End360",
+          "type": "number"
+        },
+        "number": {
+          "minimum": 0,
+          "title": "Number",
+          "type": "integer"
+        },
+        "shading": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/ShadingObject"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shading"
+        },
+        "start360": {
+          "title": "Start360",
+          "type": "number"
+        }
+      },
+      "required": [
+        "end360",
+        "number",
+        "start360"
+      ],
+      "title": "ShadingSegment",
+      "type": "object"
+    },
+    "Shower": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Shower1"
+        },
+        {
+          "$ref": "#/$defs/Shower2"
+        }
+      ],
+      "title": "Shower"
+    },
+    "Shower1": {
+      "additionalProperties": false,
+      "properties": {
+        "ColdWaterSource": {
+          "$ref": "#/$defs/ColdWaterSourceType"
+        },
+        "WWHRS": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wwhrs"
+        },
+        "flowrate": {
+          "description": "Tap/outlet flow rate (unit: litre/minute)",
+          "title": "Flowrate",
+          "type": "number"
+        },
+        "type": {
+          "const": "MixerShower",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ColdWaterSource",
+        "flowrate",
+        "type"
+      ],
+      "title": "Shower1",
+      "type": "object"
+    },
+    "Shower2": {
+      "additionalProperties": false,
+      "properties": {
+        "ColdWaterSource": {
+          "$ref": "#/$defs/ColdWaterSourceType"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "rated_power": {
+          "title": "Rated Power",
+          "type": "number"
+        },
+        "type": {
+          "const": "InstantElecShower",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ColdWaterSource",
+        "EnergySupply",
+        "rated_power",
+        "type"
+      ],
+      "title": "Shower2",
+      "type": "object"
+    },
+    "Showers": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/Shower"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Showers"
+    },
+    "SimulationTime": {
+      "properties": {
+        "end": {
+          "title": "End",
+          "type": "number"
+        },
+        "start": {
+          "title": "Start",
+          "type": "number"
+        },
+        "step": {
+          "title": "Step",
+          "type": "number"
+        }
+      },
+      "required": [
+        "end",
+        "start",
+        "step"
+      ],
+      "title": "SimulationTime",
+      "type": "object"
+    },
+    "SmartApplianceBattery": {
+      "additionalProperties": false,
+      "properties": {
+        "battery_state_of_charge": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "title": "Battery State Of Charge",
+          "type": "object"
+        },
+        "energy_into_battery_from_generation": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "title": "Energy Into Battery From Generation",
+          "type": "object"
+        },
+        "energy_into_battery_from_grid": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "title": "Energy Into Battery From Grid",
+          "type": "object"
+        },
+        "energy_out_of_battery": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "title": "Energy Out Of Battery",
+          "type": "object"
+        }
+      },
+      "required": [
+        "battery_state_of_charge",
+        "energy_into_battery_from_generation",
+        "energy_into_battery_from_grid",
+        "energy_out_of_battery"
+      ],
+      "title": "SmartApplianceBattery",
+      "type": "object"
+    },
+    "SmartApplianceControlDetails": {
+      "additionalProperties": false,
+      "properties": {
+        "Appliances": {
+          "items": {
+            "$ref": "#/$defs/ApplianceKey"
+          },
+          "title": "Appliances",
+          "type": "array"
+        },
+        "battery24hr": {
+          "$ref": "#/$defs/SmartApplianceBattery"
+        },
+        "non_appliance_demand_24hr": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "title": "Non Appliance Demand 24Hr",
+          "type": "object"
+        },
+        "power_timeseries": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "title": "Power Timeseries",
+          "type": "object"
+        },
+        "time_series_step": {
+          "title": "Time Series Step",
+          "type": "number"
+        }
+      },
+      "required": [
+        "Appliances",
+        "battery24hr",
+        "non_appliance_demand_24hr",
+        "power_timeseries",
+        "time_series_step"
+      ],
+      "title": "SmartApplianceControlDetails",
+      "type": "object"
+    },
+    "SolarCellLocation": {
+      "enum": [
+        "OUT",
+        "HS",
+        "NHS"
+      ],
+      "title": "SolarCellLocation",
+      "type": "string"
+    },
+    "SpaceHeatControlType": {
+      "enum": [
+        "livingroom",
+        "restofdwelling"
+      ],
+      "title": "SpaceHeatControlType",
+      "type": "string"
+    },
+    "StorageTank": {
+      "additionalProperties": false,
+      "properties": {
+        "ColdWaterSource": {
+          "title": "Coldwatersource",
+          "type": "string"
+        },
+        "Control_hold_at_setpnt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Control Hold At Setpnt"
+        },
+        "HeatSource": {
+          "additionalProperties": {
+            "$ref": "#/$defs/HeatSource"
+          },
+          "title": "Heatsource",
+          "type": "object"
+        },
+        "daily_losses": {
+          "description": "Measured standby losses due to cylinder insulation at standardised conditions (unit: kWh/24h)",
+          "title": "Daily Losses",
+          "type": "number"
+        },
+        "heat_exchanger_surface_area": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Heat Exchanger Surface Area"
+        },
+        "init_temp": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Init Temp"
+        },
+        "min_temp": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Minimum temperature required for domestic hot water (unit: \u02daC)",
+          "title": "Min Temp"
+        },
+        "primary_pipework": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/WaterPipework"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Primary Pipework"
+        },
+        "setpoint_temp": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Setpoint temperature (unit: \u02daC)",
+          "title": "Setpoint Temp"
+        },
+        "type": {
+          "const": "StorageTank",
+          "title": "Type",
+          "type": "string"
+        },
+        "volume": {
+          "description": "Total volume of tank (unit: litre)",
+          "title": "Volume",
+          "type": "number"
+        }
+      },
+      "required": [
+        "ColdWaterSource",
+        "HeatSource",
+        "daily_losses",
+        "type",
+        "volume"
+      ],
+      "title": "StorageTank",
+      "type": "object"
+    },
+    "StorageTankType": {
+      "const": "hw cylinder",
+      "title": "StorageTankType",
+      "type": "string"
+    },
+    "SupplyAirFlowRateControlType": {
+      "enum": [
+        "ODA",
+        "LOAD"
+      ],
+      "title": "SupplyAirFlowRateControlType",
+      "type": "string"
+    },
+    "SupplyAirTemperatureControlType": {
+      "enum": [
+        "CONST",
+        "NO_CTRL",
+        "LOAD_COM"
+      ],
+      "title": "SupplyAirTemperatureControlType",
+      "type": "string"
+    },
+    "Tariff": {
+      "additionalProperties": false,
+      "properties": {
+        "schedule": {
+          "$ref": "#/$defs/ScheduleForDouble"
+        }
+      },
+      "required": [
+        "schedule"
+      ],
+      "title": "Tariff",
+      "type": "object"
+    },
+    "TerrainClass": {
+      "enum": [
+        "OpenWater",
+        "OpenField",
+        "Suburban",
+        "Urban"
+      ],
+      "title": "TerrainClass",
+      "type": "string"
+    },
+    "ThermalBridging": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/ThermalBridgingDetails"
+          },
+          "type": "object"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "title": "ThermalBridging"
+    },
+    "ThermalBridgingDetails": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ThermalBridgingDetails1"
+        },
+        {
+          "$ref": "#/$defs/ThermalBridgingDetails2"
+        }
+      ],
+      "title": "ThermalBridgingDetails"
+    },
+    "ThermalBridgingDetails1": {
+      "additionalProperties": false,
+      "properties": {
+        "length": {
+          "title": "Length",
+          "type": "number"
+        },
+        "linear_thermal_transmittance": {
+          "title": "Linear Thermal Transmittance",
+          "type": "number"
+        },
+        "type": {
+          "const": "ThermalBridgeLinear",
+          "title": "Type",
+          "type": "string"
+        },
+        "junction_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Junction Type"
+        }
+      },
+      "required": [
+        "length",
+        "linear_thermal_transmittance",
+        "type"
+      ],
+      "title": "ThermalBridgingDetails1",
+      "type": "object"
+    },
+    "ThermalBridgingDetails2": {
+      "additionalProperties": false,
+      "properties": {
+        "heat_transfer_coeff": {
+          "title": "Heat Transfer Coeff",
+          "type": "number"
+        },
+        "type": {
+          "const": "ThermalBridgePoint",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "heat_transfer_coeff",
+        "type"
+      ],
+      "title": "ThermalBridgingDetails2",
+      "type": "object"
+    },
+    "ThresholdCharges": {
+      "items": {
+        "type": "number"
+      },
+      "maxItems": 12,
+      "minItems": 12,
+      "title": "ThresholdCharges",
+      "type": "array"
+    },
+    "ThresholdPrices": {
+      "items": {
+        "type": "number"
+      },
+      "maxItems": 12,
+      "minItems": 12,
+      "title": "ThresholdPrices",
+      "type": "array"
+    },
+    "Vent": {
+      "additionalProperties": false,
+      "properties": {
+        "area_cm2": {
+          "title": "Area Cm2",
+          "type": "number"
+        },
+        "mid_height_air_flow_path": {
+          "title": "Mid Height Air Flow Path",
+          "type": "number"
+        },
+        "orientation360": {
+          "title": "Orientation360",
+          "type": "number"
+        },
+        "pitch": {
+          "title": "Pitch",
+          "type": "number"
+        },
+        "pressure_difference_ref": {
+          "description": "Reference pressure difference for an air terminal device (unit: Pa)",
+          "title": "Pressure Difference Ref",
+          "type": "number"
+        }
+      },
+      "required": [
+        "area_cm2",
+        "mid_height_air_flow_path",
+        "orientation360",
+        "pitch",
+        "pressure_difference_ref"
+      ],
+      "title": "Vent",
+      "type": "object"
+    },
+    "VentType": {
+      "enum": [
+        "Intermittent MEV",
+        "Centralised continuous MEV",
+        "Decentralised continuous MEV",
+        "MVHR",
+        "PIV"
+      ],
+      "title": "VentType",
+      "type": "string"
+    },
+    "VentilationLeaks": {
+      "additionalProperties": false,
+      "properties": {
+        "area_facades": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Surface area of facades (unit: m\u00b2)",
+          "title": "Area Facades"
+        },
+        "area_roof": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Surface area of the roof of the ventilation zone (unit: m\u00b2)",
+          "title": "Area Roof"
+        },
+        "env_area": {
+          "description": "Reference area of the envelope airtightness index",
+          "title": "Env Area",
+          "type": "number"
+        },
+        "test_pressure": {
+          "description": "Reference pressure difference (unit: Pa)",
+          "title": "Test Pressure",
+          "type": "number"
+        },
+        "test_result": {
+          "description": "Flow rate through",
+          "title": "Test Result",
+          "type": "number"
+        },
+        "ventilation_zone_height": {
+          "title": "Ventilation Zone Height",
+          "type": "number"
+        }
+      },
+      "required": [
+        "env_area",
+        "test_pressure",
+        "test_result",
+        "ventilation_zone_height"
+      ],
+      "title": "VentilationLeaks",
+      "type": "object"
+    },
+    "VentilationShieldClass": {
+      "enum": [
+        "Open",
+        "Normal",
+        "Shielded"
+      ],
+      "title": "VentilationShieldClass",
+      "type": "string"
+    },
+    "WaterHeatingEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "duration": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration"
+        },
+        "start": {
+          "title": "Start",
+          "type": "number"
+        },
+        "temperature": {
+          "title": "Temperature",
+          "type": "number"
+        },
+        "volume": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Volume"
+        }
+      },
+      "required": [
+        "start",
+        "temperature"
+      ],
+      "title": "WaterHeatingEvent",
+      "type": "object"
+    },
+    "WaterHeatingEvents": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/$defs/WaterHeatingEvent"
+              },
+              "type": "array"
+            },
+            "type": "object"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "WaterHeatingEvents"
+    },
+    "WaterHeatingSchedule": {
+      "enum": [
+        "AllDay",
+        "HeatingHours"
+      ],
+      "title": "WaterHeatingSchedule",
+      "type": "string"
+    },
+    "WaterPipeContentsType": {
+      "enum": [
+        "water",
+        "air",
+        "glycol25"
+      ],
+      "title": "WaterPipeContentsType",
+      "type": "string"
+    },
+    "WaterPipework": {
+      "additionalProperties": false,
+      "properties": {
+        "external_diameter_mm": {
+          "title": "External Diameter Mm",
+          "type": "number"
+        },
+        "insulation_thermal_conductivity": {
+          "title": "Insulation Thermal Conductivity",
+          "type": "number"
+        },
+        "insulation_thickness_mm": {
+          "title": "Insulation Thickness Mm",
+          "type": "number"
+        },
+        "internal_diameter_mm": {
+          "title": "Internal Diameter Mm",
+          "type": "number"
+        },
+        "length": {
+          "title": "Length",
+          "type": "number"
+        },
+        "location": {
+          "$ref": "#/$defs/WaterPipeworkLocation"
+        },
+        "pipe_contents": {
+          "$ref": "#/$defs/WaterPipeContentsType"
+        },
+        "surface_reflectivity": {
+          "title": "Surface Reflectivity",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "external_diameter_mm",
+        "insulation_thermal_conductivity",
+        "insulation_thickness_mm",
+        "internal_diameter_mm",
+        "length",
+        "location",
+        "pipe_contents",
+        "surface_reflectivity"
+      ],
+      "title": "WaterPipework",
+      "type": "object"
+    },
+    "WaterPipeworkLocation": {
+      "enum": [
+        "internal",
+        "external"
+      ],
+      "title": "WaterPipeworkLocation",
+      "type": "string"
+    },
+    "WaterPipeworkSimple": {
+      "additionalProperties": false,
+      "properties": {
+        "external_diameter_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "External Diameter Mm"
+        },
+        "insulation_thermal_conductivity": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Insulation Thermal Conductivity"
+        },
+        "insulation_thickness_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Insulation Thickness Mm"
+        },
+        "internal_diameter_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Internal Diameter Mm"
+        },
+        "length": {
+          "title": "Length",
+          "type": "number"
+        },
+        "location": {
+          "$ref": "#/$defs/WaterPipeworkLocation"
+        },
+        "pipe_contents": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WaterPipeContentsType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "surface_reflectivity": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Surface Reflectivity"
+        }
+      },
+      "required": [
+        "length",
+        "location"
+      ],
+      "title": "WaterPipeworkSimple",
+      "type": "object"
+    },
+    "WindShieldLocation": {
+      "enum": [
+        "Sheltered",
+        "Average",
+        "Exposed"
+      ],
+      "title": "WindShieldLocation",
+      "type": "string"
+    },
+    "WindowOpeningForCooling": {
+      "additionalProperties": false,
+      "properties": {
+        "equivalent_area": {
+          "title": "Equivalent Area",
+          "type": "number"
+        }
+      },
+      "required": [
+        "equivalent_area"
+      ],
+      "title": "WindowOpeningForCooling",
+      "type": "object"
+    },
+    "WindowPart": {
+      "additionalProperties": false,
+      "properties": {
+        "mid_height_air_flow_path": {
+          "title": "Mid Height Air Flow Path",
+          "type": "number"
+        }
+      },
+      "required": [
+        "mid_height_air_flow_path"
+      ],
+      "title": "WindowPart",
+      "type": "object"
+    },
+    "WindowShadingObject": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WindowShadingObject1"
+        },
+        {
+          "$ref": "#/$defs/WindowShadingObject2"
+        }
+      ],
+      "title": "WindowShadingObject"
+    },
+    "WindowShadingObject1": {
+      "additionalProperties": false,
+      "properties": {
+        "height": {
+          "title": "Height",
+          "type": "number"
+        },
+        "distance": {
+          "title": "Distance",
+          "type": "number"
+        },
+        "transparency": {
+          "title": "Transparency",
+          "type": "number"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "const": "obstacle",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Type"
+        }
+      },
+      "required": [
+        "height",
+        "distance",
+        "transparency"
+      ],
+      "title": "WindowShadingObject1",
+      "type": "object"
+    },
+    "WindowShadingObject2": {
+      "additionalProperties": false,
+      "properties": {
+        "depth": {
+          "title": "Depth",
+          "type": "number"
+        },
+        "distance": {
+          "title": "Distance",
+          "type": "number"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WindowShadingType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "depth",
+        "distance"
+      ],
+      "title": "WindowShadingObject2",
+      "type": "object"
+    },
+    "WindowShadingType": {
+      "enum": [
+        "overhang",
+        "sidefinright",
+        "sidefinleft",
+        "reveal"
+      ],
+      "title": "WindowShadingType",
+      "type": "string"
+    },
+    "WindowTreatment": {
+      "additionalProperties": false,
+      "properties": {
+        "Control_closing_irrad": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Control Closing Irrad"
+        },
+        "Control_open": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Control Open"
+        },
+        "Control_opening_irrad": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Control Opening Irrad"
+        },
+        "closing_irrad": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Closing Irrad"
+        },
+        "controls": {
+          "$ref": "#/$defs/WindowTreatmentControl"
+        },
+        "delta_r": {
+          "title": "Delta R",
+          "type": "number"
+        },
+        "is_open": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "This field should be a boolean - any string provided will be ignored and treated as a null.",
+          "title": "Is Open"
+        },
+        "opening_delay_hrs": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Opening Delay Hrs"
+        },
+        "opening_irrad": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Opening Irrad"
+        },
+        "trans_red": {
+          "title": "Trans Red",
+          "type": "number"
+        },
+        "type": {
+          "$ref": "#/$defs/WindowTreatmentType"
+        },
+        "waking_hour": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Waking Hour"
+        }
+      },
+      "required": [
+        "controls",
+        "delta_r",
+        "trans_red",
+        "type"
+      ],
+      "title": "WindowTreatment",
+      "type": "object"
+    },
+    "WindowTreatmentControl": {
+      "enum": [
+        "auto_motorised",
+        "combined_light_blind_HVAC",
+        "manual",
+        "manual_motorised"
+      ],
+      "title": "WindowTreatmentControl",
+      "type": "string"
+    },
+    "WindowTreatmentType": {
+      "enum": [
+        "blinds",
+        "curtains"
+      ],
+      "title": "WindowTreatmentType",
+      "type": "string"
+    },
+    "ZoneInput": {
+      "additionalProperties": false,
+      "properties": {
+        "BuildingElement": {
+          "additionalProperties": {
+            "$ref": "#/$defs/BuildingElement"
+          },
+          "title": "Buildingelement",
+          "type": "object"
+        },
+        "Control_WindowOpening": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeatSourceControlType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "Lighting": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ZoneLighting"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "SpaceCoolSystem": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Spacecoolsystem"
+        },
+        "SpaceHeatControl": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SpaceHeatControlType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "SpaceHeatSystem": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Spaceheatsystem"
+        },
+        "ThermalBridging": {
+          "$ref": "#/$defs/ThermalBridging"
+        },
+        "area": {
+          "description": "Useful floor area of the zone (unit: m\u00b2)",
+          "title": "Area",
+          "type": "number"
+        },
+        "temp_setpnt_basis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ZoneTemperatureControlBasis"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "temp_setpnt_cool": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Temp Setpnt Cool"
+        },
+        "temp_setpnt_heat": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Temp Setpnt Heat"
+        },
+        "temp_setpnt_init": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Setpoint temperature to use during initialisation (unit: \u02daC)",
+          "title": "Temp Setpnt Init"
+        },
+        "volume": {
+          "title": "Volume",
+          "type": "number"
+        }
+      },
+      "required": [
+        "BuildingElement",
+        "ThermalBridging",
+        "area",
+        "volume"
+      ],
+      "title": "ZoneInput",
+      "type": "object"
+    },
+    "ZoneLighting": {
+      "additionalProperties": false,
+      "properties": {
+        "efficacy": {
+          "title": "Efficacy",
+          "type": "number"
+        },
+        "bulbs": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/ZoneLightingBulbs"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bulbs"
+        }
+      },
+      "required": [
+        "efficacy"
+      ],
+      "title": "ZoneLighting",
+      "type": "object"
+    },
+    "ZoneLightingBulbs": {
+      "properties": {
+        "count": {
+          "description": "The number of bulbs present.",
+          "minimum": 0,
+          "title": "Count",
+          "type": "integer"
+        },
+        "efficacy": {
+          "title": "Efficacy",
+          "type": "number"
+        },
+        "power": {
+          "minimum": 0.0,
+          "title": "Power",
+          "type": "number"
+        }
+      },
+      "required": [
+        "count",
+        "efficacy",
+        "power"
+      ],
+      "title": "ZoneLightingBulbs",
+      "type": "object"
+    },
+    "ZoneTemperatureControlBasis": {
+      "enum": [
+        "air",
+        "operative"
+      ],
+      "title": "ZoneTemperatureControlBasis",
+      "type": "string"
+    }
+  }
+}
