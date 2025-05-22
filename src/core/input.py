@@ -221,14 +221,6 @@ class ElectricBattery(BaseModel):
     minimum_charge_rate_one_way_trip: float
 
 
-class ThresholdCharges(RootModel[List[float]]):
-    root: Annotated[List[float], Field(max_length=12, min_length=12)]
-
-
-class ThresholdPrices(RootModel[List[float]]):
-    root: Annotated[List[float], Field(max_length=12, min_length=12)]
-
-
 class ExternalSensorCorrelation(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -415,21 +407,17 @@ class HeatSourceWetDetails4(BaseModel):
     type: Literal["HIU"]
 
 
-class HeatSourceWetType1(StrEnum):
+class HeatSourceWetType(StrEnum):
     BOILER = "boiler"
     HEAT_NETWORK = "HeatNetwork"
     HP = "hp"
 
 
-class HeatSourceWetType2(BaseModel):
+class HeatSourceWetOther(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
     other: Annotated[str, Field(alias="Other")]
-
-
-class HeatSourceWetType(RootModel[Union[HeatSourceWetType1, HeatSourceWetType2]]):
-    root: Union[HeatSourceWetType1, HeatSourceWetType2]
 
 
 class HotWaterSourceDetails1(BaseModel):
@@ -437,7 +425,9 @@ class HotWaterSourceDetails1(BaseModel):
         extra="forbid",
     )
     cold_water_source: Annotated[ColdWaterSourceType, Field(alias="ColdWaterSource")]
-    heat_source_wet: Annotated[HeatSourceWetType, Field(alias="HeatSourceWet")]
+    heat_source_wet: Annotated[
+        Union[HeatSourceWetType, HeatSourceWetOther], Field(alias="HeatSourceWet")
+    ]
     control: Annotated[HeatSourceControlType, Field(alias="Control")]
     daily_hw_usage: Annotated[float, Field(alias="daily_HW_usage")]
     fuel_energy_2: float
@@ -455,7 +445,9 @@ class HotWaterSourceDetails2(BaseModel):
         extra="forbid",
     )
     cold_water_source: Annotated[ColdWaterSourceType, Field(alias="ColdWaterSource")]
-    heat_source_wet: Annotated[HeatSourceWetType, Field(alias="HeatSourceWet")]
+    heat_source_wet: Annotated[
+        Union[HeatSourceWetType, HeatSourceWetOther], Field(alias="HeatSourceWet")
+    ]
     control: Annotated[Optional[HeatSourceControlType], Field(alias="Control")] = None
     setpoint_temp: Optional[float] = None
     type: Literal["HIU"]
@@ -633,14 +625,6 @@ class SolarCellLocation(StrEnum):
 
 class SpaceCoolSystemType(StrEnum):
     AIR_CONDITIONING = "AirConditioning"
-
-
-class EshMaxOutput(RootModel[List[float]]):
-    root: Annotated[List[float], Field(max_length=2, min_length=2)]
-
-
-class EshMinOutput(RootModel[List[float]]):
-    root: Annotated[List[float], Field(max_length=2, min_length=2)]
 
 
 class AirFlowType(StrEnum):
@@ -1177,8 +1161,8 @@ class EnergySupplyDetails(BaseModel):
     ] = None
     priority: Optional[List[SecondarySupplyType]] = None
     tariff: Optional[str] = None
-    threshold_charges: Optional[ThresholdCharges] = None
-    threshold_prices: Optional[ThresholdPrices] = None
+    threshold_charges: Optional[Annotated[List[float], Field(max_length=12, min_length=12)]] = None
+    threshold_prices: Optional[Annotated[List[float], Field(max_length=12, min_length=12)]] = None
 
 
 class ExternalSensor(BaseModel):
@@ -1470,8 +1454,14 @@ class SpaceHeatSystemDetails2(BaseModel):
         extra="forbid",
     )
     control_charger: Annotated[str, Field(alias="ControlCharger")]
-    esh_max_output: Annotated[List[EshMaxOutput], Field(alias="ESH_max_output")]
-    esh_min_output: Annotated[List[EshMinOutput], Field(alias="ESH_min_output")]
+    esh_max_output: Annotated[
+        List[Annotated[List[float], Field(max_length=2, min_length=2)]],
+        Field(alias="ESH_max_output"),
+    ]
+    esh_min_output: Annotated[
+        List[Annotated[List[float], Field(max_length=2, min_length=2)]],
+        Field(alias="ESH_min_output"),
+    ]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     air_flow_type: AirFlowType
     control: Annotated[Optional[str], Field(alias="Control")] = None

@@ -2116,24 +2116,36 @@
         "threshold_charges": {
           "anyOf": [
             {
-              "$ref": "#/$defs/ThresholdCharges"
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 12,
+              "minItems": 12,
+              "type": "array"
             },
             {
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "title": "Threshold Charges"
         },
         "threshold_prices": {
           "anyOf": [
             {
-              "$ref": "#/$defs/ThresholdPrices"
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 12,
+              "minItems": 12,
+              "type": "array"
             },
             {
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "title": "Threshold Prices"
         }
       },
       "required": [
@@ -2964,27 +2976,7 @@
       "title": "HeatSourceControlType",
       "type": "string"
     },
-    "HeatSourceWetType": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/HeatSourceWetType1"
-        },
-        {
-          "$ref": "#/$defs/HeatSourceWetType2"
-        }
-      ],
-      "title": "HeatSourceWetType"
-    },
-    "HeatSourceWetType1": {
-      "enum": [
-        "boiler",
-        "HeatNetwork",
-        "hp"
-      ],
-      "title": "HeatSourceWetType1",
-      "type": "string"
-    },
-    "HeatSourceWetType2": {
+    "HeatSourceWetOther": {
       "additionalProperties": false,
       "properties": {
         "Other": {
@@ -2995,8 +2987,17 @@
       "required": [
         "Other"
       ],
-      "title": "HeatSourceWetType2",
+      "title": "HeatSourceWetOther",
       "type": "object"
+    },
+    "HeatSourceWetType": {
+      "enum": [
+        "boiler",
+        "HeatNetwork",
+        "hp"
+      ],
+      "title": "HeatSourceWetType",
+      "type": "string"
     },
     "HotWaterDemand": {
       "additionalProperties": false,
@@ -3096,7 +3097,15 @@
           "$ref": "#/$defs/ColdWaterSourceType"
         },
         "HeatSourceWet": {
-          "$ref": "#/$defs/HeatSourceWetType"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeatSourceWetType"
+            },
+            {
+              "$ref": "#/$defs/HeatSourceWetOther"
+            }
+          ],
+          "title": "Heatsourcewet"
         },
         "Control": {
           "$ref": "#/$defs/HeatSourceControlType"
@@ -3169,7 +3178,15 @@
           "$ref": "#/$defs/ColdWaterSourceType"
         },
         "HeatSourceWet": {
-          "$ref": "#/$defs/HeatSourceWetType"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeatSourceWetType"
+            },
+            {
+              "$ref": "#/$defs/HeatSourceWetOther"
+            }
+          ],
+          "title": "Heatsourcewet"
         },
         "Control": {
           "anyOf": [
@@ -4576,24 +4593,6 @@
       ],
       "title": "ThermalBridgingPoint",
       "type": "object"
-    },
-    "ThresholdCharges": {
-      "items": {
-        "type": "number"
-      },
-      "maxItems": 12,
-      "minItems": 12,
-      "title": "ThresholdCharges",
-      "type": "array"
-    },
-    "ThresholdPrices": {
-      "items": {
-        "type": "number"
-      },
-      "maxItems": 12,
-      "minItems": 12,
-      "title": "ThresholdPrices",
-      "type": "array"
     },
     "Vent": {
       "additionalProperties": false,
