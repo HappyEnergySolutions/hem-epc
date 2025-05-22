@@ -72,19 +72,6 @@
     "General": {
       "$ref": "#/$defs/General"
     },
-    "GroundFloorArea": {
-      "anyOf": [
-        {
-          "type": "number"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "description": "For a house, the area of the ground floor (unit: m\u00b2)",
-      "title": "Groundfloorarea"
-    },
     "HeatSourceWet": {
       "anyOf": [
         {
@@ -97,17 +84,6 @@
       ],
       "default": null,
       "title": "Heatsourcewet"
-    },
-    "HeatingControlType": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/HeatingControlType"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null
     },
     "HotWaterDemand": {
       "$ref": "#/$defs/HotWaterDemand"
@@ -3073,14 +3049,6 @@
       ],
       "title": "HeatSourceWetType2",
       "type": "object"
-    },
-    "HeatingControlType": {
-      "enum": [
-        "SeparateTimeAndTempControl",
-        "SeparateTempControl"
-      ],
-      "title": "HeatingControlType",
-      "type": "string"
     },
     "HotWaterDemand": {
       "additionalProperties": false,

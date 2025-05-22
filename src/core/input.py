@@ -417,11 +417,6 @@ class HeatSourceWetType(RootModel[Union[HeatSourceWetType1, HeatSourceWetType2]]
     root: Union[HeatSourceWetType1, HeatSourceWetType2]
 
 
-class HeatingControlType(StrEnum):
-    SEPARATE_TIME_AND_TEMP_CONTROL = "SeparateTimeAndTempControl"
-    SEPARATE_TEMP_CONTROL = "SeparateTempControl"
-
-
 class HotWaterSourceDetails1(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -2152,17 +2147,7 @@ class Input(BaseModel):
     events: Annotated[WaterHeatingEvents, Field(alias="Events")]
     external_conditions: Annotated[ExternalConditionsInput, Field(alias="ExternalConditions")]
     general: Annotated[General, Field(alias="General")]
-    ground_floor_area: Annotated[
-        Optional[float],
-        Field(
-            alias="GroundFloorArea",
-            description="For a house, the area of the ground floor (unit: m²)",
-        ),
-    ] = None
     heat_source_wet: Annotated[Optional[Dict[str, Any]], Field(alias="HeatSourceWet")] = None
-    heating_control_type: Annotated[
-        Optional[HeatingControlType], Field(alias="HeatingControlType")
-    ] = None
     hot_water_demand: Annotated[HotWaterDemand, Field(alias="HotWaterDemand")]
     hot_water_source: Annotated[HotWaterSource, Field(alias="HotWaterSource")]
     infiltration_ventilation: Annotated[

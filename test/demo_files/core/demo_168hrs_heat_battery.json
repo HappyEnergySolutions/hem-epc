@@ -5986,8 +5986,6 @@
 	"General": {
 		"build_type": "house"
 	},
-	"GroundFloorArea": 50,
-	"HeatingControlType": "SeparateTempControl",
 	"HotWaterDemand": {
 		"Bath": {
 			"medium": {

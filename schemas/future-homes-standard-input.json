@@ -77,19 +77,6 @@
     "General": {
       "$ref": "#/$defs/GeneralFHS"
     },
-    "GroundFloorArea": {
-      "anyOf": [
-        {
-          "type": "number"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "description": "For a house, the area of the ground floor (unit: m\u00b2)",
-      "title": "Groundfloorarea"
-    },
     "HeatSourceWet": {
       "anyOf": [
         {
@@ -102,17 +89,6 @@
       ],
       "default": null,
       "title": "Heatsourcewet"
-    },
-    "HeatingControlType": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/HeatingControlType"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null
     },
     "HotWaterDemand": {
       "$ref": "#/$defs/HotWaterDemand"
@@ -312,6 +288,30 @@
       ],
       "default": null,
       "title": "Temp Internal Air Static Calcs"
+    },
+    "GroundFloorArea": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "For a house, the area of the ground floor (unit: m\u00b2)",
+      "title": "Groundfloorarea"
+    },
+    "HeatingControlType": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/HeatingControlType"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "$defs": {

@@ -1,10 +1,16 @@
-from typing import Annotated
+from enum import StrEnum
+from typing import Annotated, Optional
 
 from pydantic import Field
 
 from core.input import Input
 from core.input import ColdWaterSourceType, ColdWaterSourceDetails
 from core.input import General
+
+
+class HeatingControlType(StrEnum):
+    SEPARATE_TIME_AND_TEMP_CONTROL = "SeparateTimeAndTempControl"
+    SEPARATE_TEMP_CONTROL = "SeparateTempControl"
 
 
 class GeneralFHS(General):
@@ -22,3 +28,15 @@ class InputFHS(Input):
         dict[ColdWaterSourceType, ColdWaterSourceDetails],
         Field(alias="ColdWaterSource", description="Requires specific keys for FHS wrapper"),
     ]
+
+    # New fields for the FHS wrapper only
+    ground_floor_area: Annotated[
+        Optional[float],
+        Field(
+            alias="GroundFloorArea",
+            description="For a house, the area of the ground floor (unit: m²)",
+        ),
+    ] = None
+    heating_control_type: Annotated[
+        Optional[HeatingControlType], Field(alias="HeatingControlType")
+    ] = None
