@@ -227,7 +227,7 @@ class BoilerServiceWaterCombi(BoilerService):
 
     def energy_output_max(self):
         """ Calculate the maximum energy output of the boiler"""
-        return self._boiler._Boiler__energy_output_max(self.__temp_hot_water)
+        return self._boiler._Boiler__energy_output_max()
 
 
 class BoilerServiceWaterRegular(BoilerService):
