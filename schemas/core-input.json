@@ -33,19 +33,6 @@
       "default": null,
       "title": "Appliancegains"
     },
-    "Appliances": {
-      "anyOf": [
-        {
-          "additionalProperties": true,
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Appliances"
-    },
     "ColdWaterSource": {
       "additionalProperties": {
         "$ref": "#/$defs/ColdWaterSourceDetails"

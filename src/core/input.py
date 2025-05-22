@@ -2116,7 +2116,6 @@ class Input(BaseModel):
     appliance_gains: Annotated[
         Optional[Dict[str, ApplianceGainsDetails]], Field(alias="ApplianceGains")
     ] = None
-    appliances: Annotated[Optional[Dict[str, Any]], Field(alias="Appliances")] = None
     cold_water_source: Annotated[dict[str, ColdWaterSourceDetails], Field(alias="ColdWaterSource")]
     control: Annotated[Control, Field(alias="Control")]
     energy_supply: Annotated[Dict[str, EnergySupplyDetails], Field(alias="EnergySupply")]

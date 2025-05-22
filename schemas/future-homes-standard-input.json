@@ -15,7 +15,8 @@
     "InfiltrationVentilation",
     "InternalGains",
     "SimulationTime",
-    "Zone"
+    "Zone",
+    "Appliances"
   ],
   "additionalProperties": false,
   "properties": {
@@ -33,19 +34,6 @@
       ],
       "default": null,
       "title": "Appliancegains"
-    },
-    "Appliances": {
-      "anyOf": [
-        {
-          "additionalProperties": true,
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Appliances"
     },
     "ColdWaterSource": {
       "additionalProperties": {
@@ -252,6 +240,9 @@
       "default": null,
       "title": "Temp Internal Air Static Calcs"
     },
+    "Appliances": {
+      "$ref": "#/$defs/Appliances"
+    },
     "NumberOfBedrooms": {
       "anyOf": [
         {
@@ -315,6 +306,31 @@
     }
   },
   "$defs": {
+    "ApplianceEnergyPerAnnum": {
+      "additionalProperties": false,
+      "properties": {
+        "loadshifting": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LoadShifting"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "kWh_per_annum": {
+          "title": "Kwh Per Annum",
+          "type": "number"
+        }
+      },
+      "required": [
+        "kWh_per_annum"
+      ],
+      "title": "ApplianceEnergyPerAnnum",
+      "type": "object"
+    },
     "ApplianceGainsDetails": {
       "additionalProperties": false,
       "properties": {
@@ -549,6 +565,190 @@
         "max_shift_hrs"
       ],
       "title": "ApplianceLoadShifting",
+      "type": "object"
+    },
+    "Appliances": {
+      "additionalProperties": false,
+      "description": "The keys of this object match with the ApplianceKey enum.\nEach appliance type is determined by its key.\n\"Lighting\" is not included in the FHS applianced mapping.",
+      "properties": {
+        "Clothes_drying": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ClothesDrying"
+            },
+            {
+              "enum": [
+                "Default",
+                "Not Installed"
+              ],
+              "type": "string"
+            }
+          ],
+          "default": "Not Installed",
+          "title": "Clothes Drying"
+        },
+        "Clothes_washing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ClothesWashing"
+            },
+            {
+              "enum": [
+                "Default",
+                "Not Installed"
+              ],
+              "type": "string"
+            }
+          ],
+          "default": "Not Installed",
+          "title": "Clothes Washing"
+        },
+        "Dishwasher": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Dishwasher"
+            },
+            {
+              "enum": [
+                "Default",
+                "Not Installed"
+              ],
+              "type": "string"
+            }
+          ],
+          "default": "Not Installed",
+          "title": "Dishwasher"
+        },
+        "Fridge": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fridge"
+            },
+            {
+              "enum": [
+                "Default",
+                "Not Installed"
+              ],
+              "type": "string"
+            }
+          ],
+          "default": "Not Installed",
+          "title": "Fridge"
+        },
+        "Fridge-Freezer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FridgeFreezer"
+            },
+            {
+              "enum": [
+                "Default",
+                "Not Installed"
+              ],
+              "type": "string"
+            }
+          ],
+          "default": "Not Installed",
+          "title": "Fridge-Freezer"
+        },
+        "Freezer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Freezer"
+            },
+            {
+              "enum": [
+                "Default",
+                "Not Installed"
+              ],
+              "type": "string"
+            }
+          ],
+          "default": "Not Installed",
+          "title": "Freezer"
+        },
+        "Hobs": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Hobs"
+            },
+            {
+              "enum": [
+                "Default",
+                "Not Installed"
+              ],
+              "type": "string"
+            }
+          ],
+          "default": "Not Installed",
+          "title": "Hobs"
+        },
+        "Kettle": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Kettle"
+            },
+            {
+              "enum": [
+                "Default",
+                "Not Installed"
+              ],
+              "type": "string"
+            }
+          ],
+          "default": "Not Installed",
+          "title": "Kettle"
+        },
+        "Microwave": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Microwave"
+            },
+            {
+              "enum": [
+                "Default",
+                "Not Installed"
+              ],
+              "type": "string"
+            }
+          ],
+          "default": "Not Installed",
+          "title": "Microwave"
+        },
+        "Otherdevices": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ApplianceEnergyPerAnnum"
+            },
+            {
+              "enum": [
+                "Default",
+                "Not Installed"
+              ],
+              "type": "string"
+            }
+          ],
+          "default": "Not Installed",
+          "title": "Otherdevices"
+        },
+        "Oven": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Oven"
+            },
+            {
+              "enum": [
+                "Default",
+                "Not Installed"
+              ],
+              "type": "string"
+            }
+          ],
+          "default": "Not Installed",
+          "title": "Oven"
+        }
+      },
+      "title": "Appliances",
       "type": "object"
     },
     "BathDetails": {
@@ -1346,6 +1546,66 @@
       ],
       "title": "ChargeLevel"
     },
+    "ClothesDrying": {
+      "additionalProperties": false,
+      "properties": {
+        "loadshifting": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LoadShifting"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "kWh_per_100cycle": {
+          "title": "Kwh Per 100Cycle",
+          "type": "number"
+        },
+        "kg_load": {
+          "title": "Kg Load",
+          "type": "number"
+        }
+      },
+      "required": [
+        "kWh_per_100cycle",
+        "kg_load"
+      ],
+      "title": "ClothesDrying",
+      "type": "object"
+    },
+    "ClothesWashing": {
+      "additionalProperties": false,
+      "properties": {
+        "loadshifting": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LoadShifting"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "kWh_per_100cycle": {
+          "title": "Kwh Per 100Cycle",
+          "type": "number"
+        },
+        "kg_load": {
+          "title": "Kg Load",
+          "type": "number"
+        }
+      },
+      "required": [
+        "kWh_per_100cycle",
+        "kg_load"
+      ],
+      "title": "ClothesWashing",
+      "type": "object"
+    },
     "ColdWaterSourceDetails": {
       "additionalProperties": false,
       "properties": {
@@ -1949,6 +2209,31 @@
       "title": "DaylightSavingsConfig",
       "type": "string"
     },
+    "Dishwasher": {
+      "additionalProperties": false,
+      "properties": {
+        "loadshifting": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LoadShifting"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "kWh_per_100cycle": {
+          "title": "Kwh Per 100Cycle",
+          "type": "number"
+        }
+      },
+      "required": [
+        "kWh_per_100cycle"
+      ],
+      "title": "Dishwasher",
+      "type": "object"
+    },
     "DiverterHeatSourceType": {
       "const": "immersion",
       "title": "DiverterHeatSourceType",
@@ -2114,6 +2399,14 @@
       ],
       "title": "EnergyDiverter",
       "type": "object"
+    },
+    "EnergySupply": {
+      "enum": [
+        "mains elec",
+        "mains gas"
+      ],
+      "title": "EnergySupply",
+      "type": "string"
     },
     "EnergySupplyDetails": {
       "additionalProperties": false,
@@ -2546,6 +2839,81 @@
       ],
       "title": "FlueGasExhaustSituation",
       "type": "string"
+    },
+    "Freezer": {
+      "additionalProperties": false,
+      "properties": {
+        "loadshifting": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LoadShifting"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "kWh_per_annum": {
+          "title": "Kwh Per Annum",
+          "type": "number"
+        }
+      },
+      "required": [
+        "kWh_per_annum"
+      ],
+      "title": "Freezer",
+      "type": "object"
+    },
+    "Fridge": {
+      "additionalProperties": false,
+      "properties": {
+        "loadshifting": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LoadShifting"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "kWh_per_annum": {
+          "title": "Kwh Per Annum",
+          "type": "number"
+        }
+      },
+      "required": [
+        "kWh_per_annum"
+      ],
+      "title": "Fridge",
+      "type": "object"
+    },
+    "FridgeFreezer": {
+      "additionalProperties": false,
+      "properties": {
+        "loadshifting": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LoadShifting"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "kWh_per_annum": {
+          "title": "Kwh Per Annum",
+          "type": "number"
+        }
+      },
+      "required": [
+        "kWh_per_annum"
+      ],
+      "title": "FridgeFreezer",
+      "type": "object"
     },
     "FuelType": {
       "enum": [
@@ -3092,6 +3460,35 @@
       ],
       "title": "HeatingControlType",
       "type": "string"
+    },
+    "Hobs": {
+      "additionalProperties": false,
+      "properties": {
+        "loadshifting": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LoadShifting"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "kWh_per_cycle": {
+          "title": "Kwh Per Cycle",
+          "type": "number"
+        },
+        "Energysupply": {
+          "$ref": "#/$defs/EnergySupply"
+        }
+      },
+      "required": [
+        "kWh_per_cycle",
+        "Energysupply"
+      ],
+      "title": "Hobs",
+      "type": "object"
     },
     "HotWaterDemand": {
       "additionalProperties": false,
@@ -3726,6 +4123,31 @@
       "title": "InternalGainsDetails",
       "type": "object"
     },
+    "Kettle": {
+      "additionalProperties": false,
+      "properties": {
+        "loadshifting": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LoadShifting"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "kWh_per_cycle": {
+          "title": "Kwh Per Cycle",
+          "type": "number"
+        }
+      },
+      "required": [
+        "kWh_per_cycle"
+      ],
+      "title": "Kettle",
+      "type": "object"
+    },
     "Lighting": {
       "additionalProperties": false,
       "properties": {
@@ -3756,6 +4178,7 @@
       "type": "object"
     },
     "LightingBulbs": {
+      "additionalProperties": false,
       "properties": {
         "count": {
           "description": "The number of bulbs present.",
@@ -3779,6 +4202,36 @@
         "power"
       ],
       "title": "LightingBulbs",
+      "type": "object"
+    },
+    "LoadShifting": {
+      "additionalProperties": false,
+      "properties": {
+        "priority": {
+          "title": "Priority",
+          "type": "integer"
+        },
+        "max_shift_hrs": {
+          "title": "Max Shift Hrs",
+          "type": "integer"
+        },
+        "demand_limit_weighted": {
+          "title": "Demand Limit Weighted",
+          "type": "integer"
+        },
+        "weight": {
+          "const": "Tariff",
+          "title": "Weight",
+          "type": "string"
+        }
+      },
+      "required": [
+        "priority",
+        "max_shift_hrs",
+        "demand_limit_weighted",
+        "weight"
+      ],
+      "title": "LoadShifting",
       "type": "object"
     },
     "MVHRLocation": {
@@ -4029,6 +4482,31 @@
       "title": "MechanicalVentilationDuctwork",
       "type": "object"
     },
+    "Microwave": {
+      "additionalProperties": false,
+      "properties": {
+        "loadshifting": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LoadShifting"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "kWh_per_cycle": {
+          "title": "Kwh Per Cycle",
+          "type": "number"
+        }
+      },
+      "required": [
+        "kWh_per_cycle"
+      ],
+      "title": "Microwave",
+      "type": "object"
+    },
     "OtherWaterUseDetails": {
       "additionalProperties": false,
       "properties": {
@@ -4062,6 +4540,35 @@
       ],
       "default": null,
       "title": "OtherWaterUses"
+    },
+    "Oven": {
+      "additionalProperties": false,
+      "properties": {
+        "loadshifting": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LoadShifting"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "kWh_per_cycle": {
+          "title": "Kwh Per Cycle",
+          "type": "number"
+        },
+        "Energysupply": {
+          "$ref": "#/$defs/EnergySupply"
+        }
+      },
+      "required": [
+        "kWh_per_cycle",
+        "Energysupply"
+      ],
+      "title": "Oven",
+      "type": "object"
     },
     "ScheduleEntryForBoolean": {
       "anyOf": [
