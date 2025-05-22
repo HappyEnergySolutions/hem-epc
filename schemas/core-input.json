@@ -3505,18 +3505,6 @@
           "title": "Cross Vent Factor",
           "type": "boolean"
         },
-        "noise_nuisance": {
-          "anyOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Noise Nuisance"
-        },
         "shield_class": {
           "$ref": "#/$defs/VentilationShieldClass"
         },

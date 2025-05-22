@@ -2003,7 +2003,6 @@ class InfiltrationVentilation(BaseModel):
     ach_min_static_calcs: Optional[float] = None
     altitude: float
     cross_vent_factor: bool
-    noise_nuisance: Optional[bool] = None
     shield_class: VentilationShieldClass
     terrain_class: TerrainClass
     ventilation_zone_base_height: Annotated[

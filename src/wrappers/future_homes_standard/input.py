@@ -6,6 +6,7 @@ from pydantic import Field
 from core.input import Input
 from core.input import ColdWaterSourceType, ColdWaterSourceDetails
 from core.input import General
+from core.input import InfiltrationVentilation
 
 
 class HeatingControlType(StrEnum):
@@ -15,6 +16,10 @@ class HeatingControlType(StrEnum):
 
 class GeneralFHS(General):
     storeys_in_building: Annotated[int, Field(ge=1)]
+
+
+class InfiltrationVentilationFHS(InfiltrationVentilation):
+    noise_nuisance: bool
 
 
 class InputFHS(Input):
@@ -27,6 +32,9 @@ class InputFHS(Input):
     cold_water_source: Annotated[
         dict[ColdWaterSourceType, ColdWaterSourceDetails],
         Field(alias="ColdWaterSource", description="Requires specific keys for FHS wrapper"),
+    ]
+    infiltration_ventilation: Annotated[
+        InfiltrationVentilationFHS, Field(alias="InfiltrationVentilation")
     ]
 
     # New fields for the FHS wrapper only

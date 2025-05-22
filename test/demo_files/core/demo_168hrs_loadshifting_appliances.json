@@ -6072,7 +6072,6 @@
         },
         "altitude": 30,
         "cross_vent_factor": true,
-        "noise_nuisance": true,
         "shield_class": "Normal",
         "terrain_class": "OpenField",
         "ventilation_zone_base_height": 2.5
