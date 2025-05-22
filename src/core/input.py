@@ -6,7 +6,7 @@
 from __future__ import annotations
 from pydantic import BaseModel, ConfigDict, Field, RootModel
 from typing import Annotated, Any, Dict, List, Literal, Optional, Union
-from enum import StrEnum
+from enum import StrEnum, IntEnum
 
 
 class AirTerminalDevice(BaseModel):
@@ -172,8 +172,24 @@ class DuctType(StrEnum):
     EXHAUST = "exhaust"
 
 
-class EcoDesignControllerClass(RootModel[int]):
-    root: Annotated[int, Field(ge=1, le=8)]
+class EcoDesignControllerClass(IntEnum):
+    # TODO Duplicates src/core/heating_systems/emitters.py, reconcile these.
+    CLASS_I = 1
+    "On/off room thermostat"
+    CLASS_II = 2
+    "Weather compensator with modulating heaters"
+    CLASS_III = 3
+    "Weather compensator with on/off heaters"
+    CLASS_IV = 4
+    "TPI room thermostat with on/off heaters"
+    CLASS_V = 5
+    "Modulating room thermostat with modulating heaters"
+    CLASS_VI = 6
+    "Weather compensator with room sensor for modulating heaters"
+    CLASS_VII = 7
+    "Weather compensator with room sensor for on/off heaters"
+    CLASS_VIII = 8
+    "Multi room temperature control with modulating heaters"
 
 
 class EdgeInsulation1(BaseModel):
