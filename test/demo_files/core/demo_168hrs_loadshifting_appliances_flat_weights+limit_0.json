@@ -3043,16 +3043,16 @@
     "SmartApplianceControls":{
         "SmartApplianceControl": {
             "Appliances": [
-               "Clothes_drying", 
-               "Clothes_washing", 
-               "Dishwasher", 
-               "Fridge", 
+               "Clothes_drying",
+               "Clothes_washing",
+               "Dishwasher",
+               "Fridge",
                "Fridge-Freezer",
-               "Hobs", 
+               "Hobs",
                "Kettle",
-               "Microwave", 
-               "Otherdevices", 
-               "Oven", 
+               "Microwave",
+               "Otherdevices",
+               "Oven",
                "lighting"
             ],
             "battery24hr": {
@@ -5956,8 +5956,7 @@
         ]
     },
     "General": {
-        "build_type": "house",
-        "storeys_in_building": 1
+        "build_type": "house"
     },
     "GroundFloorArea": 50,
     "HeatingControlType": "SeparateTempControl",

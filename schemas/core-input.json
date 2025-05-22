@@ -2561,29 +2561,10 @@
       "properties": {
         "build_type": {
           "$ref": "#/$defs/BuildType"
-        },
-        "storey_of_dwelling": {
-          "anyOf": [
-            {
-              "minimum": 0,
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Storey Of Dwelling"
-        },
-        "storeys_in_building": {
-          "minimum": 0,
-          "title": "Storeys In Building",
-          "type": "integer"
         }
       },
       "required": [
-        "build_type",
-        "storeys_in_building"
+        "build_type"
       ],
       "title": "General",
       "type": "object"

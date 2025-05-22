@@ -8982,13 +8982,11 @@
 	"Window_Opening_For_Cooling": {
 		"equivalent_area": 3.0
 	},
-	
+
 	"General": {
-	    "storeys_in_building": 2,
-	    "storey_of_dwelling": 1,
 	    "build_type": "flat"
     },
-	
+
 	"InfiltrationVentilation": {
 		"cross_vent_factor": true,
 		"shield_class": "Normal",
@@ -9055,7 +9053,7 @@
 				"living external wall": {
 					"type": "BuildingElementOpaque",
 					"area": 6.52,
-					"solar_absorption_coeff": 0.7, 
+					"solar_absorption_coeff": 0.7,
 					"thermal_resistance_construction": 5.145,
 					"areal_heat_capacity": 51000,
 					"mass_distribution_class": "I",
@@ -9207,7 +9205,7 @@
 				"bath external wall": {
 					"type": "BuildingElementOpaque",
 					"area": 2.33,
-					"solar_absorption_coeff": 0.7, 
+					"solar_absorption_coeff": 0.7,
 					"thermal_resistance_construction": 5.145,
 					"areal_heat_capacity": 51000,
 					"mass_distribution_class": "I",
@@ -9220,7 +9218,7 @@
 				"bed external wall": {
 					"type": "BuildingElementOpaque",
 					"area": 6.6,
-					"solar_absorption_coeff": 0.7, 
+					"solar_absorption_coeff": 0.7,
 					"thermal_resistance_construction": 5.145,
 					"areal_heat_capacity": 51000,
 					"mass_distribution_class": "I",

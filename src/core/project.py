@@ -481,11 +481,6 @@ class Project:
 
         self.__external_conditions = create_external_conditions(proj_dict["ExternalConditions"], self.__simtime)
 
-        if 'flat' in proj_dict['General']['build_type']:
-            storey_of_dwelling = proj_dict['General']['storey_of_dwelling']
-        else:
-            storey_of_dwelling = None
-
         # Loop trough zones to sum up volume to avoid infiltration redundant input.
         total_volume = 0
         for zones, zone_data in proj_dict['Zone'].items():

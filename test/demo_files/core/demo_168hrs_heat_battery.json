@@ -5984,8 +5984,7 @@
 		]
 	},
 	"General": {
-		"build_type": "house",
-		"storeys_in_building": 1
+		"build_type": "house"
 	},
 	"GroundFloorArea": 50,
 	"HeatingControlType": "SeparateTempControl",
@@ -6986,7 +6985,7 @@
 			"A": 19.744,
 			"B": -105.5,
 			"heat_exchanger_surface_area_m2": 8.83,
-			"flow_rate_l_per_min": 10 
+			"flow_rate_l_per_min": 10
 		}
 	},
 		"SpaceHeatSystem": {

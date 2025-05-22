@@ -75,7 +75,7 @@
       "$ref": "#/$defs/ExternalConditionsInput"
     },
     "General": {
-      "$ref": "#/$defs/General"
+      "$ref": "#/$defs/GeneralFHS"
     },
     "GroundFloorArea": {
       "anyOf": [
@@ -2561,27 +2561,14 @@
       "title": "FuelType",
       "type": "string"
     },
-    "General": {
+    "GeneralFHS": {
       "additionalProperties": false,
       "properties": {
         "build_type": {
           "$ref": "#/$defs/BuildType"
         },
-        "storey_of_dwelling": {
-          "anyOf": [
-            {
-              "minimum": 0,
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Storey Of Dwelling"
-        },
         "storeys_in_building": {
-          "minimum": 0,
+          "minimum": 1,
           "title": "Storeys In Building",
           "type": "integer"
         }
@@ -2590,7 +2577,7 @@
         "build_type",
         "storeys_in_building"
       ],
-      "title": "General",
+      "title": "GeneralFHS",
       "type": "object"
     },
     "HeatPumpHotWaterOnlyTestDatum": {

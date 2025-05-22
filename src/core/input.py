@@ -268,8 +268,6 @@ class General(BaseModel):
         extra="forbid",
     )
     build_type: BuildType
-    storey_of_dwelling: Annotated[Optional[int], Field(ge=0)] = None
-    storeys_in_building: Annotated[int, Field(ge=0)]
 
 
 class HeatPumpBackupControlType(StrEnum):

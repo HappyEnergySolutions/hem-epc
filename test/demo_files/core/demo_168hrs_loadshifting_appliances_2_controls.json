@@ -7022,8 +7022,7 @@
         ]
     },
     "General": {
-        "build_type": "house",
-        "storeys_in_building": 1
+        "build_type": "house"
     },
     "GroundFloorArea": 50,
     "HeatingControlType": "SeparateTempControl",

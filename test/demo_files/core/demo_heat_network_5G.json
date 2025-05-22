@@ -10,7 +10,7 @@
 		    {"number": 1, "start360": 0, "end360": 45},
 			{"number": 2, "start360": 45, "end360": 90},
 			{"number": 3, "start360": 90, "end360": 135},
-			{"number": 4, "start360": 135, "end360": 180, 
+			{"number": 4, "start360": 135, "end360": 180,
 				"shading": [
 					{"type": "obstacle", "height": 10.5, "distance": 12}
 				]
@@ -20,7 +20,7 @@
 			{"number": 7, "start360": 270, "end360": 315},
 			{"number": 8, "start360": 315, "end360": 360}
 		]
-		
+
 	},
 	"InternalGains": {
 		"total_internal_gains": {
@@ -384,12 +384,11 @@
 			"Zone": "zone 2"
 		}
 	},
-	
+
 	"General": {
-	    "storeys_in_building": 1,
 	    "build_type": "house"
 	},
-	
+
 	"InfiltrationVentilation": {
 		"cross_vent_factor": true,
 		"shield_class": "Normal",
