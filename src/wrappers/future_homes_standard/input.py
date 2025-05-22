@@ -7,11 +7,17 @@ from core.input import Input
 from core.input import ColdWaterSourceType, ColdWaterSourceDetails
 from core.input import General
 from core.input import InfiltrationVentilation
+from core.input import Zone
 
 
 class HeatingControlType(StrEnum):
     SEPARATE_TIME_AND_TEMP_CONTROL = "SeparateTimeAndTempControl"
     SEPARATE_TEMP_CONTROL = "SeparateTempControl"
+
+
+class SpaceHeatControlType(StrEnum):
+    LIVINGROOM = "livingroom"
+    RESTOFDWELLING = "restofdwelling"
 
 
 class GeneralFHS(General):
@@ -20,6 +26,13 @@ class GeneralFHS(General):
 
 class InfiltrationVentilationFHS(InfiltrationVentilation):
     noise_nuisance: bool
+
+
+class ZoneFHS(Zone):
+    space_heat_control: Annotated[
+        Optional[SpaceHeatControlType], Field(alias="SpaceHeatControl")
+        # TODO Not technically required by existing code, but should be
+    ] = None
 
 
 class InputFHS(Input):
@@ -36,6 +49,7 @@ class InputFHS(Input):
     infiltration_ventilation: Annotated[
         InfiltrationVentilationFHS, Field(alias="InfiltrationVentilation")
     ]
+    zone: Annotated[dict[str, ZoneFHS], Field(alias="Zone")]
 
     # New fields for the FHS wrapper only
     number_of_bedrooms: Annotated[Optional[int], Field(alias="NumberOfBedrooms", ge=0)] = None

@@ -620,11 +620,6 @@ class SpaceCoolSystemType(RootModel[Literal["AirConditioning"]]):
     root: Literal["AirConditioning"]
 
 
-class SpaceHeatControlType(StrEnum):
-    LIVINGROOM = "livingroom"
-    RESTOFDWELLING = "restofdwelling"
-
-
 class EshMaxOutput(RootModel[List[float]]):
     root: Annotated[List[float], Field(max_length=2, min_length=2)]
 
@@ -2047,7 +2042,7 @@ class StorageTank(BaseModel):
     volume: Annotated[float, Field(description="Total volume of tank (unit: litre)")]
 
 
-class ZoneInput(BaseModel):
+class Zone(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
@@ -2058,9 +2053,6 @@ class ZoneInput(BaseModel):
     lighting: Annotated[Optional[ZoneLighting], Field(alias="Lighting")] = None
     space_cool_system: Annotated[
         Optional[Union[str, List[str]]], Field(alias="SpaceCoolSystem")
-    ] = None
-    space_heat_control: Annotated[
-        Optional[SpaceHeatControlType], Field(alias="SpaceHeatControl")
     ] = None
     space_heat_system: Annotated[
         Optional[Union[str, List[str]]], Field(alias="SpaceHeatSystem")
@@ -2173,5 +2165,5 @@ class Input(BaseModel):
     window_opening_for_cooling: Annotated[
         Optional[WindowOpeningForCooling], Field(alias="Window_Opening_For_Cooling")
     ] = None
-    zone: Annotated[Dict[str, ZoneInput], Field(alias="Zone")]
+    zone: Annotated[Dict[str, Zone], Field(alias="Zone")]
     temp_internal_air_static_calcs: Optional[float] = None

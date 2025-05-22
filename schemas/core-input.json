@@ -230,7 +230,7 @@
     },
     "Zone": {
       "additionalProperties": {
-        "$ref": "#/$defs/ZoneInput"
+        "$ref": "#/$defs/Zone"
       },
       "title": "Zone",
       "type": "object"
@@ -4371,14 +4371,6 @@
       "title": "SolarCellLocation",
       "type": "string"
     },
-    "SpaceHeatControlType": {
-      "enum": [
-        "livingroom",
-        "restofdwelling"
-      ],
-      "title": "SpaceHeatControlType",
-      "type": "string"
-    },
     "StorageTank": {
       "additionalProperties": false,
       "properties": {
@@ -5249,7 +5241,7 @@
       "title": "WindowTreatmentType",
       "type": "string"
     },
-    "ZoneInput": {
+    "Zone": {
       "additionalProperties": false,
       "properties": {
         "BuildingElement": {
@@ -5298,17 +5290,6 @@
           ],
           "default": null,
           "title": "Spacecoolsystem"
-        },
-        "SpaceHeatControl": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/SpaceHeatControlType"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
         },
         "SpaceHeatSystem": {
           "anyOf": [
@@ -5395,7 +5376,7 @@
         "area",
         "volume"
       ],
-      "title": "ZoneInput",
+      "title": "Zone",
       "type": "object"
     },
     "ZoneLighting": {

@@ -7197,7 +7197,6 @@
                 "efficacy": 56.0
             },
             "SpaceCoolSystem": "cooling system 1",
-            "SpaceHeatControl": "livingroom",
             "SpaceHeatSystem": "main 1",
             "ThermalBridging": {
                 "TB1": {
@@ -7350,7 +7349,6 @@
                 "efficacy": 56.0
             },
             "SpaceCoolSystem": "cooling system 2",
-            "SpaceHeatControl": "restofdwelling",
             "SpaceHeatSystem": "main 2",
             "ThermalBridging": 1.0,
             "area": 400.0,
