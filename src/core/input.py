@@ -514,16 +514,12 @@ class OnSiteGenerationVentilationStrategy(StrEnum):
     REAR_SURFACE_FREE = "rear_surface_free"
 
 
-class OtherWaterUseDetails(BaseModel):
+class OtherWaterUse(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
     cold_water_source: Annotated[ColdWaterSourceType, Field(alias="ColdWaterSource")]
     flowrate: Annotated[float, Field(description="Tap/outlet flow rate (unit: litre/minute)")]
-
-
-class OtherWaterUses(RootModel[Optional[Dict[str, OtherWaterUseDetails]]]):
-    root: Optional[Dict[str, OtherWaterUseDetails]] = None
 
 
 class ScheduleRepeaterEntryForBoolean(RootModel[Optional[bool]]):
@@ -1276,7 +1272,7 @@ class HotWaterDemand(BaseModel):
     )
     bath: Annotated[Optional[Baths], Field(alias="Bath")] = None
     distribution: Annotated[Optional[List[WaterPipeworkSimple]], Field(alias="Distribution")] = None
-    other: Annotated[Optional[OtherWaterUses], Field(alias="Other")] = None
+    other: Annotated[Optional[Dict[str, OtherWaterUse]], Field(alias="Other")] = None
     shower: Annotated[Optional[Showers], Field(alias="Shower")] = None
 
 

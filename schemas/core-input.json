@@ -3031,13 +3031,17 @@
         "Other": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OtherWaterUses"
+              "additionalProperties": {
+                "$ref": "#/$defs/OtherWaterUse"
+              },
+              "type": "object"
             },
             {
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "title": "Other"
         },
         "Shower": {
           "anyOf": [
@@ -3891,7 +3895,7 @@
       "title": "MechanicalVentilationDuctwork",
       "type": "object"
     },
-    "OtherWaterUseDetails": {
+    "OtherWaterUse": {
       "additionalProperties": false,
       "properties": {
         "ColdWaterSource": {
@@ -3907,23 +3911,8 @@
         "ColdWaterSource",
         "flowrate"
       ],
-      "title": "OtherWaterUseDetails",
+      "title": "OtherWaterUse",
       "type": "object"
-    },
-    "OtherWaterUses": {
-      "anyOf": [
-        {
-          "additionalProperties": {
-            "$ref": "#/$defs/OtherWaterUseDetails"
-          },
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "OtherWaterUses"
     },
     "ScheduleEntryForBoolean": {
       "anyOf": [
