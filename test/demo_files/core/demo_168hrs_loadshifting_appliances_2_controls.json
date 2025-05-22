@@ -7953,7 +7953,6 @@
             "time_series_step": 0.5
         }
     },
-    "NumberOfBedrooms": 2,
     "NumberOfWetRooms": 2,
     "OnSiteGeneration": {
         "PV 1": {
@@ -7973,8 +7972,6 @@
             "width": 1
         }
     },
-    "PartGcompliance": true,
-    "PartO_active_cooling_required": true,
     "SimulationTime": {
         "end": 168,
         "start": 0,

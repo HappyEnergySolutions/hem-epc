@@ -30,6 +30,11 @@ class InputFHS(Input):
     ]
 
     # New fields for the FHS wrapper only
+    number_of_bedrooms: Annotated[Optional[int], Field(alias="NumberOfBedrooms", ge=0)] = None
+    part_gcompliance: Annotated[Optional[bool], Field(alias="PartGcompliance")] = None
+    part_o_active_cooling_required: Annotated[
+        Optional[bool], Field(alias="PartO_active_cooling_required")
+    ] = None
     ground_floor_area: Annotated[
         Optional[float],
         Field(

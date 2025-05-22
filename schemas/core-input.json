@@ -97,19 +97,6 @@
     "InternalGains": {
       "$ref": "#/$defs/InternalGains"
     },
-    "NumberOfBedrooms": {
-      "anyOf": [
-        {
-          "minimum": 0,
-          "type": "integer"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Numberofbedrooms"
-    },
     "NumberOfWetRooms": {
       "anyOf": [
         {
@@ -135,30 +122,6 @@
       ],
       "default": null,
       "title": "Onsitegeneration"
-    },
-    "PartGcompliance": {
-      "anyOf": [
-        {
-          "type": "boolean"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Partgcompliance"
-    },
-    "PartO_active_cooling_required": {
-      "anyOf": [
-        {
-          "type": "boolean"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Parto Active Cooling Required"
     },
     "PreHeatedWaterSource": {
       "anyOf": [

@@ -2154,13 +2154,9 @@ class Input(BaseModel):
         InfiltrationVentilation, Field(alias="InfiltrationVentilation")
     ]
     internal_gains: Annotated[InternalGains, Field(alias="InternalGains")]
-    number_of_bedrooms: Annotated[Optional[int], Field(alias="NumberOfBedrooms", ge=0)] = None
+
     number_of_wet_rooms: Annotated[Optional[int], Field(alias="NumberOfWetRooms", ge=0)] = None
     on_site_generation: Annotated[Optional[Dict[str, Any]], Field(alias="OnSiteGeneration")] = None
-    part_gcompliance: Annotated[Optional[bool], Field(alias="PartGcompliance")] = None
-    part_o_active_cooling_required: Annotated[
-        Optional[bool], Field(alias="PartO_active_cooling_required")
-    ] = None
     pre_heated_water_source: Annotated[
         Optional[Dict[str, StorageTank]], Field(alias="PreHeatedWaterSource")
     ] = None
