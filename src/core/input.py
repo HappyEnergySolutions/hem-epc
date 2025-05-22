@@ -6,7 +6,7 @@
 from __future__ import annotations
 from pydantic import BaseModel, ConfigDict, Field, RootModel
 from typing import Annotated, Any, Dict, List, Literal, Optional, Union
-from enum import Enum
+from enum import StrEnum
 
 
 class AirTerminalDevice(BaseModel):
@@ -26,7 +26,7 @@ class ApplianceGainsDetailsEvent(BaseModel):
     start: float
 
 
-class ApplianceKey(Enum):
+class ApplianceKey(StrEnum):
     CLOTHES_DRYING = "Clothes_drying"
     CLOTHES_WASHING = "Clothes_washing"
     DISHWASHER = "Dishwasher"
@@ -54,24 +54,24 @@ class ApplianceLoadShifting(BaseModel):
     weight_timeseries: Optional[List[float]] = None
 
 
-class ApplianceReference(Enum):
+class ApplianceReference(StrEnum):
     DEFAULT = "Default"
     NOT_INSTALLED = "Not Installed"
 
 
-class BatteryLocation(Enum):
+class BatteryLocation(StrEnum):
     INSIDE = "inside"
     OUTSIDE = "outside"
 
 
-class BoilerHotWaterTest(Enum):
+class BoilerHotWaterTest(StrEnum):
     M_L = "M&L"
     M_S = "M&S"
     M_ONLY = "M_only"
     NO_ADDITIONAL_TESTS = "No_additional_tests"
 
 
-class BuildType(Enum):
+class BuildType(StrEnum):
     HOUSE = "house"
     FLAT = "flat"
 
@@ -101,17 +101,17 @@ class ColdWaterSourceInput(BaseModel):
     mains_water: Annotated[Optional[ColdWaterSourceDetails], Field(alias="mains water")] = None
 
 
-class ColdWaterSourceType(Enum):
+class ColdWaterSourceType(StrEnum):
     MAINS_WATER = "mains water"
     HEADER_TANK = "header tank"
 
 
-class CombustionAirSupplySituation(Enum):
+class CombustionAirSupplySituation(StrEnum):
     ROOM_AIR = "room_air"
     OUTSIDE = "outside"
 
 
-class CombustionApplianceType(Enum):
+class CombustionApplianceType(StrEnum):
     OPEN_FIREPLACE = "open_fireplace"
     CLOSED_WITH_FAN = "closed_with_fan"
     OPEN_GAS_FLUE_BALANCER = "open_gas_flue_balancer"
@@ -120,14 +120,14 @@ class CombustionApplianceType(Enum):
     CLOSED_FIRE = "closed_fire"
 
 
-class CombustionFuelType(Enum):
+class CombustionFuelType(StrEnum):
     WOOD = "wood"
     GAS = "gas"
     OIL = "oil"
     COAL = "coal"
 
 
-class ControlCombinationOperation(Enum):
+class ControlCombinationOperation(StrEnum):
     AND_ = "AND"
     OR_ = "OR"
     XOR = "XOR"
@@ -137,7 +137,7 @@ class ControlCombinationOperation(Enum):
     MEAN = "MEAN"
 
 
-class ControlLogicType(Enum):
+class ControlLogicType(StrEnum):
     CELECT = "celect"
     HEAT_BATTERY = "heat_battery"
     HHRSH = "hhrsh"
@@ -158,7 +158,7 @@ class CustomEnergySourceFactor(BaseModel):
     ]
 
 
-class DaylightSavingsConfig(Enum):
+class DaylightSavingsConfig(StrEnum):
     APPLICABLE_AND_TAKEN_INTO_ACCOUNT = "applicable and taken into account"
     APPLICABLE_BUT_NOT_TAKEN_INTO_ACCOUNT = "applicable but not taken into account"
     NOT_APPLICABLE = "not applicable"
@@ -168,12 +168,12 @@ class DiverterHeatSourceType(RootModel[Literal["immersion"]]):
     root: Literal["immersion"]
 
 
-class DuctShape(Enum):
+class DuctShape(StrEnum):
     CIRCULAR = "circular"
     RECTANGULAR = "rectangular"
 
 
-class DuctType(Enum):
+class DuctType(StrEnum):
     INTAKE = "intake"
     SUPPLY = "supply"
     EXTRACT = "extract"
@@ -246,7 +246,7 @@ class FancoilTestData(BaseModel):
     fan_speed_data: List[FanSpeedData]
 
 
-class FloorType(Enum):
+class FloorType(StrEnum):
     SLAB_NO_EDGE_INSULATION = "Slab_no_edge_insulation"
     SLAB_EDGE_INSULATION = "Slab_edge_insulation"
     SUSPENDED_FLOOR = "Suspended_floor"
@@ -254,13 +254,13 @@ class FloorType(Enum):
     UNHEATED_BASEMENT = "Unheated_basement"
 
 
-class FlueGasExhaustSituation(Enum):
+class FlueGasExhaustSituation(StrEnum):
     INTO_ROOM = "into_room"
     INTO_SEPARATE_DUCT = "into_separate_duct"
     INTO_MECH_VENT = "into_mech_vent"
 
 
-class FuelType(Enum):
+class FuelType(StrEnum):
     LPG_BOTTLED = "LPG_bottled"
     LPG_BULK = "LPG_bulk"
     LPG_CONDITION_11_F = "LPG_condition_11F"
@@ -280,7 +280,7 @@ class General(BaseModel):
     storeys_in_building: Annotated[int, Field(ge=0)]
 
 
-class HeatPumpBackupControlType(Enum):
+class HeatPumpBackupControlType(StrEnum):
     NONE = "None"
     TOP_UP = "TopUp"
     SUBSTITUTE = "Substitute"
@@ -315,13 +315,13 @@ class HeatPumpHotWaterTestData(BaseModel):
     m: Annotated[HeatPumpHotWaterOnlyTestDatum, Field(alias="M")]
 
 
-class HeatPumpSinkType(Enum):
+class HeatPumpSinkType(StrEnum):
     WATER = "Water"
     AIR = "Air"
     GLYCOL25 = "Glycol25"
 
 
-class HeatPumpSourceType(Enum):
+class HeatPumpSourceType(StrEnum):
     GROUND = "Ground"
     OUTSIDE_AIR = "OutsideAir"
     EXHAUST_AIR_MEV = "ExhaustAirMEV"
@@ -332,7 +332,7 @@ class HeatPumpSourceType(Enum):
     HEAT_NETWORK = "HeatNetwork"
 
 
-class HeatSourceControlType(Enum):
+class HeatSourceControlType(StrEnum):
     HW_TIMER = "hw timer"
     WINDOW_OPENING = "window opening"
     WINDOW_OPENING_LIVING_ROOM = "WindowOpening_LivingRoom"
@@ -340,7 +340,7 @@ class HeatSourceControlType(Enum):
     ALWAYS_OFF = "always off"
 
 
-class HeatSourceLocation(Enum):
+class HeatSourceLocation(StrEnum):
     INTERNAL = "internal"
     EXTERNAL = "external"
 
@@ -410,7 +410,7 @@ class HeatSourceWetDetails4(BaseModel):
     type: Literal["HIU"]
 
 
-class HeatSourceWetType1(Enum):
+class HeatSourceWetType1(StrEnum):
     BOILER = "boiler"
     HEAT_NETWORK = "HeatNetwork"
     HP = "hp"
@@ -427,7 +427,7 @@ class HeatSourceWetType(RootModel[Union[HeatSourceWetType1, HeatSourceWetType2]]
     root: Union[HeatSourceWetType1, HeatSourceWetType2]
 
 
-class HeatingControlType(Enum):
+class HeatingControlType(StrEnum):
     SEPARATE_TIME_AND_TEMP_CONTROL = "SeparateTimeAndTempControl"
     SEPARATE_TEMP_CONTROL = "SeparateTempControl"
 
@@ -482,17 +482,17 @@ class HotWaterSourceDetails5(BaseModel):
     type: Literal["HeatBattery"]
 
 
-class InverterType(Enum):
+class InverterType(StrEnum):
     OPTIMISED_INVERTER = "optimised_inverter"
     STRING_INVERTER = "string_inverter"
 
 
-class MVHRLocation(Enum):
+class MVHRLocation(StrEnum):
     INSIDE = "inside"
     OUTSIDE = "outside"
 
 
-class MassDistributionClass(Enum):
+class MassDistributionClass(StrEnum):
     D = "D"
     E = "E"
     I = "I"  # noqa: E741  # Ambiguous variable name: `I`
@@ -515,7 +515,7 @@ class MechanicalVentilationDuctwork(BaseModel):
     reflective: bool
 
 
-class OnSiteGenerationVentilationStrategy(Enum):
+class OnSiteGenerationVentilationStrategy(StrEnum):
     UNVENTILATED = "unventilated"
     MODERATELY_VENTILATED = "moderately_ventilated"
     STRONGLY_OR_FORCED_VENTILATED = "strongly_or_forced_ventilated"
@@ -560,12 +560,12 @@ class ScheduleRepeaterForDouble(BaseModel):
     value: ScheduleRepeaterValueForDouble
 
 
-class SecondarySupplyType(Enum):
+class SecondarySupplyType(StrEnum):
     ELECTRIC_BATTERY = "ElectricBattery"
     DIVERTER = "diverter"
 
 
-class ShadingObjectType(Enum):
+class ShadingObjectType(StrEnum):
     OBSTACLE = "obstacle"
     OVERHANG = "overhang"
 
@@ -625,7 +625,7 @@ class SmartApplianceControlDetails(BaseModel):
     time_series_step: float
 
 
-class SolarCellLocation(Enum):
+class SolarCellLocation(StrEnum):
     OUT = "OUT"
     HS = "HS"
     NHS = "NHS"
@@ -635,7 +635,7 @@ class SpaceCoolSystemType(RootModel[Literal["AirConditioning"]]):
     root: Literal["AirConditioning"]
 
 
-class SpaceHeatControlType(Enum):
+class SpaceHeatControlType(StrEnum):
     LIVINGROOM = "livingroom"
     RESTOFDWELLING = "restofdwelling"
 
@@ -648,7 +648,7 @@ class EshMinOutput(RootModel[List[float]]):
     root: Annotated[List[float], Field(max_length=2, min_length=2)]
 
 
-class AirFlowType(Enum):
+class AirFlowType(StrEnum):
     FAN_ASSISTED = "fan-assisted"
     DAMPER_ONLY = "damper-only"
 
@@ -665,25 +665,25 @@ class StorageTankType(RootModel[Literal["hw cylinder"]]):
     root: Literal["hw cylinder"]
 
 
-class SupplyAirFlowRateControlType(Enum):
+class SupplyAirFlowRateControlType(StrEnum):
     ODA = "ODA"
     LOAD = "LOAD"
 
 
-class SupplyAirTemperatureControlType(Enum):
+class SupplyAirTemperatureControlType(StrEnum):
     CONST = "CONST"
     NO_CTRL = "NO_CTRL"
     LOAD_COM = "LOAD_COM"
 
 
-class TerrainClass(Enum):
+class TerrainClass(StrEnum):
     OPEN_WATER = "OpenWater"
     OPEN_FIELD = "OpenField"
     SUBURBAN = "Suburban"
     URBAN = "Urban"
 
 
-class TestLetter(Enum):
+class TestLetter(StrEnum):
     A = "A"
     B = "B"
     C = "C"
@@ -728,7 +728,7 @@ class Vent(BaseModel):
     ]
 
 
-class VentType(Enum):
+class VentType(StrEnum):
     INTERMITTENT_MEV = "Intermittent MEV"
     CENTRALISED_CONTINUOUS_MEV = "Centralised continuous MEV"
     DECENTRALISED_CONTINUOUS_MEV = "Decentralised continuous MEV"
@@ -755,7 +755,7 @@ class VentilationLeaks(BaseModel):
     ventilation_zone_height: float
 
 
-class VentilationShieldClass(Enum):
+class VentilationShieldClass(StrEnum):
     OPEN = "Open"
     NORMAL = "Normal"
     SHIELDED = "Shielded"
@@ -775,18 +775,18 @@ class WaterHeatingEvents(RootModel[Optional[Dict[str, Dict[str, List[WaterHeatin
     root: Optional[Dict[str, Dict[str, List[WaterHeatingEvent]]]] = None
 
 
-class WaterHeatingSchedule(Enum):
+class WaterHeatingSchedule(StrEnum):
     ALL_DAY = "AllDay"
     HEATING_HOURS = "HeatingHours"
 
 
-class WaterPipeContentsType(Enum):
+class WaterPipeContentsType(StrEnum):
     WATER = "water"
     AIR = "air"
     GLYCOL25 = "glycol25"
 
 
-class WaterPipeworkLocation(Enum):
+class WaterPipeworkLocation(StrEnum):
     INTERNAL = "internal"
     EXTERNAL = "external"
 
@@ -840,7 +840,7 @@ class WetEmitter(RootModel[Union[WetEmitter1, WetEmitter2, WetEmitter3]]):
     root: Union[WetEmitter1, WetEmitter2, WetEmitter3]
 
 
-class WindShieldLocation(Enum):
+class WindShieldLocation(StrEnum):
     SHELTERED = "Sheltered"
     AVERAGE = "Average"
     EXPOSED = "Exposed"
@@ -870,7 +870,7 @@ class WindowShadingObject1(BaseModel):
     type: Optional[Literal["obstacle"]] = None
 
 
-class WindowShadingType(Enum):
+class WindowShadingType(StrEnum):
     OVERHANG = "overhang"
     SIDEFINRIGHT = "sidefinright"
     SIDEFINLEFT = "sidefinleft"
@@ -890,19 +890,19 @@ class WindowShadingObject(RootModel[Union[WindowShadingObject1, WindowShadingObj
     root: Union[WindowShadingObject1, WindowShadingObject2]
 
 
-class WindowTreatmentControl(Enum):
+class WindowTreatmentControl(StrEnum):
     AUTO_MOTORISED = "auto_motorised"
     COMBINED_LIGHT_BLIND_HVAC = "combined_light_blind_HVAC"
     MANUAL = "manual"
     MANUAL_MOTORISED = "manual_motorised"
 
 
-class WindowTreatmentType(Enum):
+class WindowTreatmentType(StrEnum):
     BLINDS = "blinds"
     CURTAINS = "curtains"
 
 
-class WwhrsType(Enum):
+class WwhrsType(StrEnum):
     WWHRS_INSTANTANEOUS_SYSTEM_A = "WWHRS_InstantaneousSystemA"
     WWHRS_INSTANTANEOUS_SYSTEM_B = "WWHRS_InstantaneousSystemB"
     WWHRS_INSTANTANEOUS_SYSTEM_C = "WWHRS_InstantaneousSystemC"
@@ -914,7 +914,7 @@ class ZoneLightingBulbs(BaseModel):
     power: Annotated[float, Field(ge=0.0)]
 
 
-class ZoneTemperatureControlBasis(Enum):
+class ZoneTemperatureControlBasis(StrEnum):
     AIR = "air"
     OPERATIVE = "operative"
 
