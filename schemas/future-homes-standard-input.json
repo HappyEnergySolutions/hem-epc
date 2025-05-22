@@ -2235,7 +2235,9 @@
       "type": "object"
     },
     "DiverterHeatSourceType": {
-      "const": "immersion",
+      "enum": [
+        "immersion"
+      ],
       "title": "DiverterHeatSourceType",
       "type": "string"
     },
@@ -5144,7 +5146,9 @@
       "type": "object"
     },
     "StorageTankType": {
-      "const": "hw cylinder",
+      "enum": [
+        "hw cylinder"
+      ],
       "title": "StorageTankType",
       "type": "string"
     },

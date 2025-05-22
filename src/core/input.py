@@ -156,8 +156,8 @@ class DaylightSavingsConfig(StrEnum):
     NOT_APPLICABLE = "not applicable"
 
 
-class DiverterHeatSourceType(RootModel[Literal["immersion"]]):
-    root: Literal["immersion"]
+class DiverterHeatSourceType(StrEnum):
+    IMMERSION = "immersion"
 
 
 class DuctShape(StrEnum):
@@ -616,8 +616,8 @@ class SolarCellLocation(StrEnum):
     NHS = "NHS"
 
 
-class SpaceCoolSystemType(RootModel[Literal["AirConditioning"]]):
-    root: Literal["AirConditioning"]
+class SpaceCoolSystemType(StrEnum):
+    AIR_CONDITIONING = "AirConditioning"
 
 
 class EshMaxOutput(RootModel[List[float]]):
@@ -641,8 +641,8 @@ class SpaceHeatSystemHeatSource(BaseModel):
     temp_flow_limit_upper: Optional[float] = None
 
 
-class StorageTankType(RootModel[Literal["hw cylinder"]]):
-    root: Literal["hw cylinder"]
+class StorageTankType(StrEnum):
+    HOT_WATER_CYLINDER = "hw cylinder"
 
 
 class SupplyAirFlowRateControlType(StrEnum):
