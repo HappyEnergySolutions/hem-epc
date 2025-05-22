@@ -3726,6 +3726,61 @@
       "title": "InternalGainsDetails",
       "type": "object"
     },
+    "Lighting": {
+      "additionalProperties": false,
+      "properties": {
+        "efficacy": {
+          "title": "Efficacy",
+          "type": "number"
+        },
+        "bulbs": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/LightingBulbs"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bulbs"
+        }
+      },
+      "required": [
+        "efficacy"
+      ],
+      "title": "Lighting",
+      "type": "object"
+    },
+    "LightingBulbs": {
+      "properties": {
+        "count": {
+          "description": "The number of bulbs present.",
+          "minimum": 0,
+          "title": "Count",
+          "type": "integer"
+        },
+        "efficacy": {
+          "title": "Efficacy",
+          "type": "number"
+        },
+        "power": {
+          "minimum": 0.0,
+          "title": "Power",
+          "type": "number"
+        }
+      },
+      "required": [
+        "count",
+        "efficacy",
+        "power"
+      ],
+      "title": "LightingBulbs",
+      "type": "object"
+    },
     "MVHRLocation": {
       "enum": [
         "inside",
@@ -5355,17 +5410,6 @@
           ],
           "default": null
         },
-        "Lighting": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ZoneLighting"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
         "SpaceCoolSystem": {
           "anyOf": [
             {
@@ -5472,70 +5516,19 @@
             }
           ],
           "default": null
+        },
+        "Lighting": {
+          "$ref": "#/$defs/Lighting"
         }
       },
       "required": [
         "BuildingElement",
         "ThermalBridging",
         "area",
-        "volume"
+        "volume",
+        "Lighting"
       ],
       "title": "ZoneFHS",
-      "type": "object"
-    },
-    "ZoneLighting": {
-      "additionalProperties": false,
-      "properties": {
-        "efficacy": {
-          "title": "Efficacy",
-          "type": "number"
-        },
-        "bulbs": {
-          "anyOf": [
-            {
-              "additionalProperties": {
-                "$ref": "#/$defs/ZoneLightingBulbs"
-              },
-              "type": "object"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Bulbs"
-        }
-      },
-      "required": [
-        "efficacy"
-      ],
-      "title": "ZoneLighting",
-      "type": "object"
-    },
-    "ZoneLightingBulbs": {
-      "properties": {
-        "count": {
-          "description": "The number of bulbs present.",
-          "minimum": 0,
-          "title": "Count",
-          "type": "integer"
-        },
-        "efficacy": {
-          "title": "Efficacy",
-          "type": "number"
-        },
-        "power": {
-          "minimum": 0.0,
-          "title": "Power",
-          "type": "number"
-        }
-      },
-      "required": [
-        "count",
-        "efficacy",
-        "power"
-      ],
-      "title": "ZoneLightingBulbs",
       "type": "object"
     },
     "ZoneTemperatureControlBasis": {

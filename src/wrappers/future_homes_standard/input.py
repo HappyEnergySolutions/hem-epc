@@ -1,7 +1,7 @@
 from enum import StrEnum
 from typing import Annotated, Optional
 
-from pydantic import Field
+from pydantic import Field, BaseModel, ConfigDict
 
 from core.input import Input
 from core.input import ColdWaterSourceType, ColdWaterSourceDetails
@@ -24,6 +24,20 @@ class GeneralFHS(General):
     storeys_in_building: Annotated[int, Field(ge=1)]
 
 
+class LightingBulbs(BaseModel):
+    count: Annotated[int, Field(description="The number of bulbs present.", ge=0)]
+    efficacy: float
+    power: Annotated[float, Field(ge=0.0)]
+
+
+class Lighting(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    efficacy: float
+    bulbs: Optional[dict[str, LightingBulbs]] = None
+
+
 class InfiltrationVentilationFHS(InfiltrationVentilation):
     noise_nuisance: bool
 
@@ -33,6 +47,7 @@ class ZoneFHS(Zone):
         Optional[SpaceHeatControlType], Field(alias="SpaceHeatControl")
         # TODO Not technically required by existing code, but should be
     ] = None
+    lighting: Annotated[Lighting, Field(alias="Lighting")]
 
 
 class InputFHS(Input):

@@ -7193,9 +7193,6 @@
                     ]
                 }
             },
-            "Lighting": {
-                "efficacy": 56.0
-            },
             "SpaceCoolSystem": "cooling system 1",
             "SpaceHeatSystem": "main 1",
             "ThermalBridging": {
@@ -7344,9 +7341,6 @@
                         }
                     ]
                 }
-            },
-            "Lighting": {
-                "efficacy": 56.0
             },
             "SpaceCoolSystem": "cooling system 2",
             "SpaceHeatSystem": "main 2",

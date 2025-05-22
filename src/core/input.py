@@ -888,12 +888,6 @@ class WwhrsType(StrEnum):
     WWHRS_INSTANTANEOUS_SYSTEM_C = "WWHRS_InstantaneousSystemC"
 
 
-class ZoneLightingBulbs(BaseModel):
-    count: Annotated[int, Field(description="The number of bulbs present.", ge=0)]
-    efficacy: float
-    power: Annotated[float, Field(ge=0.0)]
-
-
 class ZoneTemperatureControlBasis(StrEnum):
     AIR = "air"
     OPERATIVE = "operative"
@@ -1599,14 +1593,6 @@ class WindowTreatment(BaseModel):
     waking_hour: Optional[int] = None
 
 
-class ZoneLighting(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-    efficacy: float
-    bulbs: Optional[Dict[str, ZoneLightingBulbs]] = None
-
-
 class ApplianceGainsDetails(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -2050,7 +2036,6 @@ class Zone(BaseModel):
     control_window_opening: Annotated[
         Optional[HeatSourceControlType], Field(alias="Control_WindowOpening")
     ] = None
-    lighting: Annotated[Optional[ZoneLighting], Field(alias="Lighting")] = None
     space_cool_system: Annotated[
         Optional[Union[str, List[str]]], Field(alias="SpaceCoolSystem")
     ] = None
