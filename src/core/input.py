@@ -1249,9 +1249,10 @@ class GenericHeatSourceWet(BaseModel):
         extra="forbid",
     )
     type: Literal["HeatSourceWet"]
-    cold_water_source: Annotated[Optional[ColdWaterSourceType], Field(alias="ColdWaterSource")] = (
-        None
-    )
+    cold_water_source: Annotated[
+        Optional[ColdWaterSourceType],
+        Field(alias="ColdWaterSource"),
+    ] = None
     control: Annotated[Optional[HeatSourceControlType], Field(alias="Control")] = None
     controlmax: Annotated[Optional[str], Field(alias="Controlmax")] = None
     controlmin: Annotated[Optional[str], Field(alias="Controlmin")] = None
@@ -2050,11 +2051,13 @@ class Zone(BaseModel):
     control_window_opening: Annotated[
         Optional[HeatSourceControlType], Field(alias="Control_WindowOpening")
     ] = None
-    space_cool_system: Annotated[Optional[Union[str, set[str]]], Field(alias="SpaceCoolSystem")] = (
-        None
-    )
+    space_cool_system: Annotated[
+        Optional[Union[str, set[str]]],
+        Field(alias="SpaceCoolSystem"),
+    ] = None
     space_heat_system: Annotated[
-        Optional[Union[str, list[str]]], Field(alias="SpaceHeatSystem")
+        Optional[Union[str, set[str]]],
+        Field(alias="SpaceHeatSystem"),
     ] = None
     thermal_bridging: Annotated[
         Union[float, dict[str, ThermalBridging]],
@@ -2088,15 +2091,17 @@ class InternalGains(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    cold_water_losses: Annotated[Optional[InternalGainsDetails], Field(alias="ColdWaterLosses")] = (
-        None
-    )
+    cold_water_losses: Annotated[
+        Optional[InternalGainsDetails],
+        Field(alias="ColdWaterLosses"),
+    ] = None
     evaporative_losses: Annotated[
         Optional[InternalGainsDetails], Field(alias="EvaporativeLosses")
     ] = None
-    metabolic_gains: Annotated[Optional[InternalGainsDetails], Field(alias="metabolic gains")] = (
-        None
-    )
+    metabolic_gains: Annotated[
+        Optional[InternalGainsDetails],
+        Field(alias="metabolic gains"),
+    ] = None
     other: Optional[InternalGainsDetails] = None
     total_internal_gains: Annotated[
         Optional[InternalGainsDetails], Field(alias="total internal gains")
@@ -2126,9 +2131,10 @@ class Input(BaseModel):
     events: Annotated[WaterHeatingEvents, Field(alias="Events")]
     external_conditions: Annotated[ExternalConditionsInput, Field(alias="ExternalConditions")]
     general: Annotated[General, Field(alias="General")]
-    heat_source_wet: Annotated[Optional[dict[str, HeatSourceWet]], Field(alias="HeatSourceWet")] = (
-        None
-    )
+    heat_source_wet: Annotated[
+        Optional[dict[str, HeatSourceWet]],
+        Field(alias="HeatSourceWet"),
+    ] = None
     hot_water_demand: Annotated[HotWaterDemand, Field(alias="HotWaterDemand")]
     hot_water_source: Annotated[HotWaterSource, Field(alias="HotWaterSource")]
     infiltration_ventilation: Annotated[
