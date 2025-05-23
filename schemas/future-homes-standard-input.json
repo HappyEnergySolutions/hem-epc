@@ -37,7 +37,7 @@
     },
     "ColdWaterSource": {
       "additionalProperties": {
-        "$ref": "#/$defs/ColdWaterSourceDetails"
+        "$ref": "#/$defs/ColdWaterSource"
       },
       "description": "Requires specific keys for FHS wrapper",
       "propertyNames": {
@@ -1613,7 +1613,7 @@
       "title": "ClothesWashing",
       "type": "object"
     },
-    "ColdWaterSourceDetails": {
+    "ColdWaterSource": {
       "additionalProperties": false,
       "properties": {
         "start_day": {
@@ -1653,7 +1653,7 @@
         "temperatures",
         "time_series_step"
       ],
-      "title": "ColdWaterSourceDetails",
+      "title": "ColdWaterSource",
       "type": "object"
     },
     "ColdWaterSourceType": {

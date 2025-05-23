@@ -76,7 +76,7 @@ class BuildType(StrEnum):
     FLAT = "flat"
 
 
-class ColdWaterSourceDetails(BaseModel):
+class ColdWaterSource(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
@@ -2098,7 +2098,7 @@ class Input(BaseModel):
     appliance_gains: Annotated[
         Optional[Dict[str, ApplianceGainsDetails]], Field(alias="ApplianceGains")
     ] = None
-    cold_water_source: Annotated[dict[str, ColdWaterSourceDetails], Field(alias="ColdWaterSource")]
+    cold_water_source: Annotated[dict[str, ColdWaterSource], Field(alias="ColdWaterSource")]
     control: Annotated[Control, Field(alias="Control")]
     energy_supply: Annotated[Dict[str, EnergySupplyDetails], Field(alias="EnergySupply")]
     events: Annotated[WaterHeatingEvents, Field(alias="Events")]

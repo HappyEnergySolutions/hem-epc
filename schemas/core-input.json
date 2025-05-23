@@ -35,7 +35,7 @@
     },
     "ColdWaterSource": {
       "additionalProperties": {
-        "$ref": "#/$defs/ColdWaterSourceDetails"
+        "$ref": "#/$defs/ColdWaterSource"
       },
       "title": "Coldwatersource",
       "type": "object"
@@ -1274,7 +1274,7 @@
       ],
       "title": "ChargeLevel"
     },
-    "ColdWaterSourceDetails": {
+    "ColdWaterSource": {
       "additionalProperties": false,
       "properties": {
         "start_day": {
@@ -1314,7 +1314,7 @@
         "temperatures",
         "time_series_step"
       ],
-      "title": "ColdWaterSourceDetails",
+      "title": "ColdWaterSource",
       "type": "object"
     },
     "ColdWaterSourceType": {
