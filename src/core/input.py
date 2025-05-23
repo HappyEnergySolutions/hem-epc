@@ -1259,7 +1259,7 @@ class HeatPumpHotWaterOnly(BaseModel):
     vol_hw_daily_average: float
 
 
-HeatSource = Union[ImmersionHeater, SolarThermalSystem, HeatSourceWet, HeatPumpHotWaterOnly]
+HotWaterHeatSource = Union[ImmersionHeater, SolarThermalSystem, HeatSourceWet, HeatPumpHotWaterOnly]
 
 
 class HotWaterDemand(BaseModel):
@@ -1279,7 +1279,7 @@ class HotWaterSourceSmartHotWaterTank(BaseModel):
     type: Literal["SmartHotWaterTank"]
     cold_water_source: Annotated[ColdWaterSourceType, Field(alias="ColdWaterSource")]
     energy_supply_pump: Annotated[str, Field(alias="EnergySupply_pump")]
-    heat_source: Annotated[Dict[str, HeatSource], Field(alias="HeatSource")]
+    heat_source: Annotated[Dict[str, HotWaterHeatSource], Field(alias="HeatSource")]
     daily_losses: float
     init_temp: float
     max_flow_rate_pump_l_per_min: float
@@ -1976,7 +1976,7 @@ class StorageTank(BaseModel):
     type: Literal["StorageTank"]
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     control_hold_at_setpnt: Annotated[Optional[str], Field(alias="Control_hold_at_setpnt")] = None
-    heat_source: Annotated[Dict[str, HeatSource], Field(alias="HeatSource")]
+    heat_source: Annotated[Dict[str, HotWaterHeatSource], Field(alias="HeatSource")]
     daily_losses: Annotated[
         float,
         Field(
