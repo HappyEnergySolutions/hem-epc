@@ -420,10 +420,11 @@ class HeatSourceWetOther(BaseModel):
     other: Annotated[str, Field(alias="Other")]
 
 
-class HotWaterSourceDetails1(BaseModel):
+class HotWaterSourceCombiBoiler(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["CombiBoiler"]
     cold_water_source: Annotated[ColdWaterSourceType, Field(alias="ColdWaterSource")]
     heat_source_wet: Annotated[
         Union[HeatSourceWetType, HeatSourceWetOther], Field(alias="HeatSourceWet")
@@ -437,41 +438,40 @@ class HotWaterSourceDetails1(BaseModel):
     separate_dhw_tests: Annotated[BoilerHotWaterTest, Field(alias="separate_DHW_tests")]
     setpoint_temp: Optional[float] = None
     storage_loss_factor_2: float
-    type: Literal["CombiBoiler"]
 
 
-class HotWaterSourceDetails2(BaseModel):
+class HotWaterSourceHUI(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["HIU"]
     cold_water_source: Annotated[ColdWaterSourceType, Field(alias="ColdWaterSource")]
     heat_source_wet: Annotated[
         Union[HeatSourceWetType, HeatSourceWetOther], Field(alias="HeatSourceWet")
     ]
     control: Annotated[Optional[HeatSourceControlType], Field(alias="Control")] = None
     setpoint_temp: Optional[float] = None
-    type: Literal["HIU"]
 
 
-class HotWaterSourceDetails3(BaseModel):
+class HotWaterSourcePointOfUse(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["PointOfUse"]
     cold_water_source: Annotated[ColdWaterSourceType, Field(alias="ColdWaterSource")]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     efficiency: float
     setpoint_temp: Optional[float] = None
-    type: Literal["PointOfUse"]
 
 
-class HotWaterSourceDetails5(BaseModel):
+class HotWaterSourceHeatBattery(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["HeatBattery"]
     cold_water_source: Annotated[ColdWaterSourceType, Field(alias="ColdWaterSource")]
     control: Annotated[str, Field(alias="Control")]
     heat_source_wet: Annotated[str, Field(alias="HeatSourceWet")]
-    type: Literal["HeatBattery"]
 
 
 class InverterType(StrEnum):
@@ -1271,10 +1271,11 @@ class HotWaterDemand(BaseModel):
     shower: Annotated[Optional[Dict[str, Shower]], Field(alias="Shower")] = None
 
 
-class HotWaterSourceDetails4(BaseModel):
+class HotWaterSourceSmartHotWaterTank(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["SmartHotWaterTank"]
     cold_water_source: Annotated[ColdWaterSourceType, Field(alias="ColdWaterSource")]
     energy_supply_pump: Annotated[str, Field(alias="EnergySupply_pump")]
     heat_source: Annotated[Dict[str, HeatSource], Field(alias="HeatSource")]
@@ -1285,7 +1286,6 @@ class HotWaterSourceDetails4(BaseModel):
     primary_pipework: Optional[List[WaterPipeworkSimple]] = None
     temp_setpnt_max: str
     temp_usable: float
-    type: Literal["SmartHotWaterTank"]
     volume: float
 
 
@@ -1996,6 +1996,7 @@ class StorageTank(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["StorageTank"]
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     control_hold_at_setpnt: Annotated[Optional[str], Field(alias="Control_hold_at_setpnt")] = None
     heat_source: Annotated[Dict[str, HeatSource], Field(alias="HeatSource")]
@@ -2015,7 +2016,6 @@ class StorageTank(BaseModel):
     setpoint_temp: Annotated[
         Optional[float], Field(description="Setpoint temperature (unit: ˚C)")
     ] = None
-    type: Literal["StorageTank"]
     volume: Annotated[float, Field(description="Total volume of tank (unit: litre)")]
 
 
@@ -2052,26 +2052,14 @@ class Control(RootModel[Optional[Dict[str, ControlDetails]]]):
     root: Optional[Dict[str, ControlDetails]] = None
 
 
-class HotWaterSourceDetails(
-    RootModel[
-        Union[
-            StorageTank,
-            HotWaterSourceDetails1,
-            HotWaterSourceDetails2,
-            HotWaterSourceDetails3,
-            HotWaterSourceDetails4,
-            HotWaterSourceDetails5,
-        ]
-    ]
-):
-    root: Union[
-        StorageTank,
-        HotWaterSourceDetails1,
-        HotWaterSourceDetails2,
-        HotWaterSourceDetails3,
-        HotWaterSourceDetails4,
-        HotWaterSourceDetails5,
-    ]
+HotWaterSourceDetails = Union[
+    StorageTank,
+    HotWaterSourceCombiBoiler,
+    HotWaterSourceHUI,
+    HotWaterSourcePointOfUse,
+    HotWaterSourceSmartHotWaterTank,
+    HotWaterSourceHeatBattery,
+]
 
 
 class InternalGains(BaseModel):

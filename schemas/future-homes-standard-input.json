@@ -3563,7 +3563,27 @@
       "additionalProperties": false,
       "properties": {
         "hw cylinder": {
-          "$ref": "#/$defs/HotWaterSourceDetails"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StorageTank"
+            },
+            {
+              "$ref": "#/$defs/HotWaterSourceCombiBoiler"
+            },
+            {
+              "$ref": "#/$defs/HotWaterSourceHUI"
+            },
+            {
+              "$ref": "#/$defs/HotWaterSourcePointOfUse"
+            },
+            {
+              "$ref": "#/$defs/HotWaterSourceSmartHotWaterTank"
+            },
+            {
+              "$ref": "#/$defs/HotWaterSourceHeatBattery"
+            }
+          ],
+          "title": "Hw Cylinder"
         }
       },
       "required": [
@@ -3572,32 +3592,14 @@
       "title": "HotWaterSource",
       "type": "object"
     },
-    "HotWaterSourceDetails": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/StorageTank"
-        },
-        {
-          "$ref": "#/$defs/HotWaterSourceDetails1"
-        },
-        {
-          "$ref": "#/$defs/HotWaterSourceDetails2"
-        },
-        {
-          "$ref": "#/$defs/HotWaterSourceDetails3"
-        },
-        {
-          "$ref": "#/$defs/HotWaterSourceDetails4"
-        },
-        {
-          "$ref": "#/$defs/HotWaterSourceDetails5"
-        }
-      ],
-      "title": "HotWaterSourceDetails"
-    },
-    "HotWaterSourceDetails1": {
+    "HotWaterSourceCombiBoiler": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "CombiBoiler",
+          "title": "Type",
+          "type": "string"
+        },
         "ColdWaterSource": {
           "$ref": "#/$defs/ColdWaterSourceType"
         },
@@ -3653,14 +3655,10 @@
         "storage_loss_factor_2": {
           "title": "Storage Loss Factor 2",
           "type": "number"
-        },
-        "type": {
-          "const": "CombiBoiler",
-          "title": "Type",
-          "type": "string"
         }
       },
       "required": [
+        "type",
         "ColdWaterSource",
         "HeatSourceWet",
         "Control",
@@ -3670,15 +3668,19 @@
         "rejected_energy_2",
         "rejected_factor_3",
         "separate_DHW_tests",
-        "storage_loss_factor_2",
-        "type"
+        "storage_loss_factor_2"
       ],
-      "title": "HotWaterSourceDetails1",
+      "title": "HotWaterSourceCombiBoiler",
       "type": "object"
     },
-    "HotWaterSourceDetails2": {
+    "HotWaterSourceHUI": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "HIU",
+          "title": "Type",
+          "type": "string"
+        },
         "ColdWaterSource": {
           "$ref": "#/$defs/ColdWaterSourceType"
         },
@@ -3715,24 +3717,53 @@
           ],
           "default": null,
           "title": "Setpoint Temp"
-        },
+        }
+      },
+      "required": [
+        "type",
+        "ColdWaterSource",
+        "HeatSourceWet"
+      ],
+      "title": "HotWaterSourceHUI",
+      "type": "object"
+    },
+    "HotWaterSourceHeatBattery": {
+      "additionalProperties": false,
+      "properties": {
         "type": {
-          "const": "HIU",
+          "const": "HeatBattery",
           "title": "Type",
+          "type": "string"
+        },
+        "ColdWaterSource": {
+          "$ref": "#/$defs/ColdWaterSourceType"
+        },
+        "Control": {
+          "title": "Control",
+          "type": "string"
+        },
+        "HeatSourceWet": {
+          "title": "Heatsourcewet",
           "type": "string"
         }
       },
       "required": [
+        "type",
         "ColdWaterSource",
-        "HeatSourceWet",
-        "type"
+        "Control",
+        "HeatSourceWet"
       ],
-      "title": "HotWaterSourceDetails2",
+      "title": "HotWaterSourceHeatBattery",
       "type": "object"
     },
-    "HotWaterSourceDetails3": {
+    "HotWaterSourcePointOfUse": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "PointOfUse",
+          "title": "Type",
+          "type": "string"
+        },
         "ColdWaterSource": {
           "$ref": "#/$defs/ColdWaterSourceType"
         },
@@ -3755,25 +3786,25 @@
           ],
           "default": null,
           "title": "Setpoint Temp"
-        },
-        "type": {
-          "const": "PointOfUse",
-          "title": "Type",
-          "type": "string"
         }
       },
       "required": [
+        "type",
         "ColdWaterSource",
         "EnergySupply",
-        "efficiency",
-        "type"
+        "efficiency"
       ],
-      "title": "HotWaterSourceDetails3",
+      "title": "HotWaterSourcePointOfUse",
       "type": "object"
     },
-    "HotWaterSourceDetails4": {
+    "HotWaterSourceSmartHotWaterTank": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "SmartHotWaterTank",
+          "title": "Type",
+          "type": "string"
+        },
         "ColdWaterSource": {
           "$ref": "#/$defs/ColdWaterSourceType"
         },
@@ -3827,17 +3858,13 @@
           "title": "Temp Usable",
           "type": "number"
         },
-        "type": {
-          "const": "SmartHotWaterTank",
-          "title": "Type",
-          "type": "string"
-        },
         "volume": {
           "title": "Volume",
           "type": "number"
         }
       },
       "required": [
+        "type",
         "ColdWaterSource",
         "EnergySupply_pump",
         "HeatSource",
@@ -3847,39 +3874,9 @@
         "power_pump_kW",
         "temp_setpnt_max",
         "temp_usable",
-        "type",
         "volume"
       ],
-      "title": "HotWaterSourceDetails4",
-      "type": "object"
-    },
-    "HotWaterSourceDetails5": {
-      "additionalProperties": false,
-      "properties": {
-        "ColdWaterSource": {
-          "$ref": "#/$defs/ColdWaterSourceType"
-        },
-        "Control": {
-          "title": "Control",
-          "type": "string"
-        },
-        "HeatSourceWet": {
-          "title": "Heatsourcewet",
-          "type": "string"
-        },
-        "type": {
-          "const": "HeatBattery",
-          "title": "Type",
-          "type": "string"
-        }
-      },
-      "required": [
-        "ColdWaterSource",
-        "Control",
-        "HeatSourceWet",
-        "type"
-      ],
-      "title": "HotWaterSourceDetails5",
+      "title": "HotWaterSourceSmartHotWaterTank",
       "type": "object"
     },
     "InfiltrationVentilationFHS": {
