@@ -1404,7 +1404,7 @@ class ShadingSegment(BaseModel):
     start360: float
 
 
-class SpaceCoolSystemDetails(BaseModel):
+class SpaceCoolSystem(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
@@ -2022,9 +2022,9 @@ class Zone(BaseModel):
     control_window_opening: Annotated[
         Optional[HeatSourceControlType], Field(alias="Control_WindowOpening")
     ] = None
-    space_cool_system: Annotated[
-        Optional[Union[str, List[str]]], Field(alias="SpaceCoolSystem")
-    ] = None
+    space_cool_system: Annotated[Optional[Union[str, set[str]]], Field(alias="SpaceCoolSystem")] = (
+        None
+    )
     space_heat_system: Annotated[
         Optional[Union[str, List[str]]], Field(alias="SpaceHeatSystem")
     ] = None
@@ -2118,7 +2118,9 @@ class Input(BaseModel):
     smart_appliance_controls: Annotated[
         Optional[Dict[str, SmartApplianceControl]], Field(alias="SmartApplianceControls")
     ] = None
-    space_cool_system: Annotated[Optional[Dict[str, Any]], Field(alias="SpaceCoolSystem")] = None
+    space_cool_system: Annotated[
+        Optional[Dict[str, SpaceCoolSystem]], Field(alias="SpaceCoolSystem")
+    ] = None
     space_heat_system: Annotated[Optional[Dict[str, Any]], Field(alias="SpaceHeatSystem")] = None
     tariff: Annotated[Optional[Tariff], Field(alias="Tariff")] = None
     wwhrs: Annotated[Optional[Dict[str, Any]], Field(alias="WWHRS")] = None

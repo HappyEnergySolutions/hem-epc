@@ -148,7 +148,9 @@
     "SpaceCoolSystem": {
       "anyOf": [
         {
-          "additionalProperties": true,
+          "additionalProperties": {
+            "$ref": "#/$defs/SpaceCoolSystem"
+          },
           "type": "object"
         },
         {
@@ -4496,6 +4498,84 @@
       "title": "SolarThermalSystem",
       "type": "object"
     },
+    "SpaceCoolSystem": {
+      "additionalProperties": false,
+      "properties": {
+        "Control": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Control"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "advanced_start": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Advanced Start"
+        },
+        "cooling_capacity": {
+          "description": "Maximum cooling capacity of the system (unit: kW)",
+          "title": "Cooling Capacity",
+          "type": "number"
+        },
+        "efficiency": {
+          "title": "Efficiency",
+          "type": "number"
+        },
+        "frac_convective": {
+          "description": "Convective fraction for cooling",
+          "title": "Frac Convective",
+          "type": "number"
+        },
+        "temp_setback": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Temp Setback"
+        },
+        "type": {
+          "$ref": "#/$defs/SpaceCoolSystemType"
+        }
+      },
+      "required": [
+        "EnergySupply",
+        "cooling_capacity",
+        "efficiency",
+        "frac_convective",
+        "type"
+      ],
+      "title": "SpaceCoolSystem",
+      "type": "object"
+    },
+    "SpaceCoolSystemType": {
+      "enum": [
+        "AirConditioning"
+      ],
+      "title": "SpaceCoolSystemType",
+      "type": "string"
+    },
     "StorageTank": {
       "additionalProperties": false,
       "properties": {
@@ -5343,7 +5423,8 @@
               "items": {
                 "type": "string"
               },
-              "type": "array"
+              "type": "array",
+              "uniqueItems": true
             },
             {
               "type": "null"
