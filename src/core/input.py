@@ -1420,10 +1420,11 @@ class SpaceCoolSystem(BaseModel):
     type: SpaceCoolSystemType
 
 
-class SpaceHeatSystemDetails1(BaseModel):
+class SpaceHeatSystemInstantElectricHeater(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["InstantElecHeater"]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     heat_source: Annotated[Optional[SpaceHeatSystemHeatSource], Field(alias="HeatSource")] = None
     zone: Annotated[Optional[str], Field(alias="Zone")] = None
@@ -1432,13 +1433,13 @@ class SpaceHeatSystemDetails1(BaseModel):
     frac_convective: Annotated[float, Field(description="Convective fraction for heating")]
     rated_power: Annotated[float, Field(description="(unit: kW)")]
     temp_setback: Optional[float] = None
-    type: Literal["InstantElecHeater"]
 
 
-class SpaceHeatSystemDetails2(BaseModel):
+class SpaceHeatSystemElectricStorageHeater(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["ElecStorageHeater"]
     control_charger: Annotated[str, Field(alias="ControlCharger")]
     esh_max_output: Annotated[
         List[Annotated[List[float], Field(max_length=2, min_length=2)]],
@@ -1457,7 +1458,6 @@ class SpaceHeatSystemDetails2(BaseModel):
     pwr_in: float
     rated_power_instant: Annotated[float, Field(description="(instant backup) (unit: kW)")]
     storage_capacity: float
-    type: Literal["ElecStorageHeater"]
     zone: Annotated[
         str, Field(alias="Zone", description="The zone where the unit(s) is/are installed")
     ]
@@ -1466,10 +1466,11 @@ class SpaceHeatSystemDetails2(BaseModel):
     advanced_start: Optional[float] = None
 
 
-class SpaceHeatSystemDetails3(BaseModel):
+class SpaceHeatSystemWetDistribution(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["WetDistribution"]
     heat_source: Annotated[SpaceHeatSystemHeatSource, Field(alias="HeatSource")]
     advanced_start: Optional[float] = None
     bypass_percentage_recirculated: Optional[float] = None
@@ -1484,7 +1485,7 @@ class SpaceHeatSystemDetails3(BaseModel):
     temp_diff_emit_dsgn: float
     temp_setback: Optional[float] = None
     thermal_mass: Optional[float] = None
-    type: Literal["WetDistribution"]
+
     variable_flow: Optional[bool] = None
     wet_emitter_type: Optional[str] = None
     control: Annotated[Optional[str], Field(alias="Control")] = None
@@ -1492,35 +1493,25 @@ class SpaceHeatSystemDetails3(BaseModel):
     zone: Annotated[str, Field(alias="Zone")]
 
 
-class SpaceHeatSystemDetails4(BaseModel):
+class SpaceHeatSystemWarmAir(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["WarmAir"]
     heat_source: Annotated[SpaceHeatSystemHeatSource, Field(alias="HeatSource")]
     control: Annotated[Optional[str], Field(alias="Control")] = None
     frac_convective: float
     temp_diff_emit_dsgn: float
     advanced_start: Optional[float] = None
     temp_setback: Optional[float] = None
-    type: Literal["WarmAir"]
 
 
-class SpaceHeatSystemDetails(
-    RootModel[
-        Union[
-            SpaceHeatSystemDetails1,
-            SpaceHeatSystemDetails2,
-            SpaceHeatSystemDetails3,
-            SpaceHeatSystemDetails4,
-        ]
-    ]
-):
-    root: Union[
-        SpaceHeatSystemDetails1,
-        SpaceHeatSystemDetails2,
-        SpaceHeatSystemDetails3,
-        SpaceHeatSystemDetails4,
-    ]
+SpaceHeatSystem = Union[
+    SpaceHeatSystemInstantElectricHeater,
+    SpaceHeatSystemElectricStorageHeater,
+    SpaceHeatSystemWetDistribution,
+    SpaceHeatSystemWarmAir,
+]
 
 
 class Tariff(BaseModel):
@@ -2121,7 +2112,9 @@ class Input(BaseModel):
     space_cool_system: Annotated[
         Optional[Dict[str, SpaceCoolSystem]], Field(alias="SpaceCoolSystem")
     ] = None
-    space_heat_system: Annotated[Optional[Dict[str, Any]], Field(alias="SpaceHeatSystem")] = None
+    space_heat_system: Annotated[
+        Optional[Dict[str, SpaceHeatSystem]], Field(alias="SpaceHeatSystem")
+    ] = None
     tariff: Annotated[Optional[Tariff], Field(alias="Tariff")] = None
     wwhrs: Annotated[Optional[Dict[str, Any]], Field(alias="WWHRS")] = None
     water_heat_sched_default: Annotated[

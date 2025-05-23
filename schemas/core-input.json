@@ -163,7 +163,22 @@
     "SpaceHeatSystem": {
       "anyOf": [
         {
-          "additionalProperties": true,
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SpaceHeatSystemInstantElectricHeater"
+              },
+              {
+                "$ref": "#/$defs/SpaceHeatSystemElectricStorageHeater"
+              },
+              {
+                "$ref": "#/$defs/SpaceHeatSystemWetDistribution"
+              },
+              {
+                "$ref": "#/$defs/SpaceHeatSystemWarmAir"
+              }
+            ]
+          },
           "type": "object"
         },
         {
@@ -240,6 +255,14 @@
     }
   },
   "$defs": {
+    "AirFlowType": {
+      "enum": [
+        "fan-assisted",
+        "damper-only"
+      ],
+      "title": "AirFlowType",
+      "type": "string"
+    },
     "ApplianceGainsDetails": {
       "additionalProperties": false,
       "properties": {
@@ -1913,6 +1936,69 @@
       "title": "DuctType",
       "type": "string"
     },
+    "EcoDesignController": {
+      "additionalProperties": false,
+      "properties": {
+        "ecodesign_control_class": {
+          "$ref": "#/$defs/EcoDesignControllerClass"
+        },
+        "max_outdoor_temp": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Outdoor Temp"
+        },
+        "min_flow_temp": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Flow Temp"
+        },
+        "min_outdoor_temp": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Outdoor Temp"
+        }
+      },
+      "required": [
+        "ecodesign_control_class"
+      ],
+      "title": "EcoDesignController",
+      "type": "object"
+    },
+    "EcoDesignControllerClass": {
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "title": "EcoDesignControllerClass",
+      "type": "integer"
+    },
     "EdgeInsulationHorizontal": {
       "properties": {
         "type": {
@@ -2467,6 +2553,53 @@
         "max_charge"
       ],
       "title": "ExternalSensorCorrelation",
+      "type": "object"
+    },
+    "FanSpeedData": {
+      "additionalProperties": false,
+      "properties": {
+        "power_output": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Power Output",
+          "type": "array"
+        },
+        "temperature_diff": {
+          "title": "Temperature Diff",
+          "type": "number"
+        }
+      },
+      "required": [
+        "power_output",
+        "temperature_diff"
+      ],
+      "title": "FanSpeedData",
+      "type": "object"
+    },
+    "FancoilTestData": {
+      "additionalProperties": false,
+      "properties": {
+        "fan_power_W": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Fan Power W",
+          "type": "array"
+        },
+        "fan_speed_data": {
+          "items": {
+            "$ref": "#/$defs/FanSpeedData"
+          },
+          "title": "Fan Speed Data",
+          "type": "array"
+        }
+      },
+      "required": [
+        "fan_power_W",
+        "fan_speed_data"
+      ],
+      "title": "FancoilTestData",
       "type": "object"
     },
     "FloorType": {
@@ -4576,6 +4709,549 @@
       "title": "SpaceCoolSystemType",
       "type": "string"
     },
+    "SpaceHeatSystemElectricStorageHeater": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "ElecStorageHeater",
+          "title": "Type",
+          "type": "string"
+        },
+        "ControlCharger": {
+          "title": "Controlcharger",
+          "type": "string"
+        },
+        "ESH_max_output": {
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "title": "Esh Max Output",
+          "type": "array"
+        },
+        "ESH_min_output": {
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "title": "Esh Min Output",
+          "type": "array"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "air_flow_type": {
+          "$ref": "#/$defs/AirFlowType"
+        },
+        "Control": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Control"
+        },
+        "fan_pwr": {
+          "description": "Fan power (unit: W)",
+          "title": "Fan Pwr",
+          "type": "number"
+        },
+        "frac_convective": {
+          "description": "Convective fraction for heating",
+          "title": "Frac Convective",
+          "type": "number"
+        },
+        "n_units": {
+          "minimum": 0,
+          "title": "N Units",
+          "type": "integer"
+        },
+        "pwr_in": {
+          "title": "Pwr In",
+          "type": "number"
+        },
+        "rated_power_instant": {
+          "description": "(instant backup) (unit: kW)",
+          "title": "Rated Power Instant",
+          "type": "number"
+        },
+        "storage_capacity": {
+          "title": "Storage Capacity",
+          "type": "number"
+        },
+        "Zone": {
+          "description": "The zone where the unit(s) is/are installed",
+          "title": "Zone",
+          "type": "string"
+        },
+        "HeatSource": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SpaceHeatSystemHeatSource"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "temp_setback": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Temp Setback"
+        },
+        "advanced_start": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Advanced Start"
+        }
+      },
+      "required": [
+        "type",
+        "ControlCharger",
+        "ESH_max_output",
+        "ESH_min_output",
+        "EnergySupply",
+        "air_flow_type",
+        "fan_pwr",
+        "frac_convective",
+        "n_units",
+        "pwr_in",
+        "rated_power_instant",
+        "storage_capacity",
+        "Zone"
+      ],
+      "title": "SpaceHeatSystemElectricStorageHeater",
+      "type": "object"
+    },
+    "SpaceHeatSystemHeatSource": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "temp_flow_limit_upper": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Temp Flow Limit Upper"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "SpaceHeatSystemHeatSource",
+      "type": "object"
+    },
+    "SpaceHeatSystemInstantElectricHeater": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "InstantElecHeater",
+          "title": "Type",
+          "type": "string"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "HeatSource": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SpaceHeatSystemHeatSource"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "Zone": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Zone"
+        },
+        "Control": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Control"
+        },
+        "advanced_start": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Advanced Start"
+        },
+        "frac_convective": {
+          "description": "Convective fraction for heating",
+          "title": "Frac Convective",
+          "type": "number"
+        },
+        "rated_power": {
+          "description": "(unit: kW)",
+          "title": "Rated Power",
+          "type": "number"
+        },
+        "temp_setback": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Temp Setback"
+        }
+      },
+      "required": [
+        "type",
+        "EnergySupply",
+        "frac_convective",
+        "rated_power"
+      ],
+      "title": "SpaceHeatSystemInstantElectricHeater",
+      "type": "object"
+    },
+    "SpaceHeatSystemWarmAir": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "WarmAir",
+          "title": "Type",
+          "type": "string"
+        },
+        "HeatSource": {
+          "$ref": "#/$defs/SpaceHeatSystemHeatSource"
+        },
+        "Control": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Control"
+        },
+        "frac_convective": {
+          "title": "Frac Convective",
+          "type": "number"
+        },
+        "temp_diff_emit_dsgn": {
+          "title": "Temp Diff Emit Dsgn",
+          "type": "number"
+        },
+        "advanced_start": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Advanced Start"
+        },
+        "temp_setback": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Temp Setback"
+        }
+      },
+      "required": [
+        "type",
+        "HeatSource",
+        "frac_convective",
+        "temp_diff_emit_dsgn"
+      ],
+      "title": "SpaceHeatSystemWarmAir",
+      "type": "object"
+    },
+    "SpaceHeatSystemWetDistribution": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "WetDistribution",
+          "title": "Type",
+          "type": "string"
+        },
+        "HeatSource": {
+          "$ref": "#/$defs/SpaceHeatSystemHeatSource"
+        },
+        "advanced_start": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Advanced Start"
+        },
+        "bypass_percentage_recirculated": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bypass Percentage Recirculated"
+        },
+        "design_flow_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Design Flow Rate"
+        },
+        "design_flow_temp": {
+          "title": "Design Flow Temp",
+          "type": "integer"
+        },
+        "emitters": {
+          "anyOf": [
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/WetEmitterRadiator"
+                  },
+                  {
+                    "$ref": "#/$defs/WetEmitterUFH"
+                  },
+                  {
+                    "$ref": "#/$defs/WetEmitterFanCoil"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Emitters"
+        },
+        "ecodesign_controller": {
+          "$ref": "#/$defs/EcoDesignController"
+        },
+        "frac_convective": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Frac Convective"
+        },
+        "max_flow_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Flow Rate"
+        },
+        "min_flow_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Flow Rate"
+        },
+        "n": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "N"
+        },
+        "temp_diff_emit_dsgn": {
+          "title": "Temp Diff Emit Dsgn",
+          "type": "number"
+        },
+        "temp_setback": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Temp Setback"
+        },
+        "thermal_mass": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Thermal Mass"
+        },
+        "variable_flow": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Variable Flow"
+        },
+        "wet_emitter_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wet Emitter Type"
+        },
+        "Control": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Control"
+        },
+        "EnergySupply": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Energysupply"
+        },
+        "Zone": {
+          "title": "Zone",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "HeatSource",
+        "design_flow_temp",
+        "ecodesign_controller",
+        "temp_diff_emit_dsgn",
+        "Zone"
+      ],
+      "title": "SpaceHeatSystemWetDistribution",
+      "type": "object"
+    },
     "StorageTank": {
       "additionalProperties": false,
       "properties": {
@@ -5146,6 +5822,114 @@
         "location"
       ],
       "title": "WaterPipeworkSimple",
+      "type": "object"
+    },
+    "WetEmitterFanCoil": {
+      "additionalProperties": false,
+      "properties": {
+        "wet_emitter_type": {
+          "anyOf": [
+            {
+              "const": "fancoil",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wet Emitter Type"
+        },
+        "fancoil_test_data": {
+          "$ref": "#/$defs/FancoilTestData"
+        },
+        "frac_convective": {
+          "title": "Frac Convective",
+          "type": "number"
+        },
+        "n_units": {
+          "title": "N Units",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "fancoil_test_data",
+        "frac_convective",
+        "n_units"
+      ],
+      "title": "WetEmitterFanCoil",
+      "type": "object"
+    },
+    "WetEmitterRadiator": {
+      "additionalProperties": false,
+      "properties": {
+        "wet_emitter_type": {
+          "const": "radiator",
+          "title": "Wet Emitter Type",
+          "type": "string"
+        },
+        "c": {
+          "title": "C",
+          "type": "number"
+        },
+        "frac_convective": {
+          "title": "Frac Convective",
+          "type": "number"
+        },
+        "n": {
+          "title": "N",
+          "type": "number"
+        }
+      },
+      "required": [
+        "wet_emitter_type",
+        "c",
+        "frac_convective",
+        "n"
+      ],
+      "title": "WetEmitterRadiator",
+      "type": "object"
+    },
+    "WetEmitterUFH": {
+      "additionalProperties": false,
+      "properties": {
+        "wet_emitter_type": {
+          "anyOf": [
+            {
+              "const": "ufh",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wet Emitter Type"
+        },
+        "emitter_floor_area": {
+          "title": "Emitter Floor Area",
+          "type": "number"
+        },
+        "equivalent_specific_thermal_mass": {
+          "title": "Equivalent Specific Thermal Mass",
+          "type": "number"
+        },
+        "frac_convective": {
+          "title": "Frac Convective",
+          "type": "number"
+        },
+        "system_performance_factor": {
+          "title": "System Performance Factor",
+          "type": "number"
+        }
+      },
+      "required": [
+        "emitter_floor_area",
+        "equivalent_specific_thermal_mass",
+        "frac_convective",
+        "system_performance_factor"
+      ],
+      "title": "WetEmitterUFH",
       "type": "object"
     },
     "WindShieldLocation": {
