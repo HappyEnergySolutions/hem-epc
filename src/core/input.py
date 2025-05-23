@@ -915,10 +915,11 @@ class Baths(RootModel[Optional[Dict[str, BathDetails]]]):
     root: Optional[Dict[str, BathDetails]] = None
 
 
-class BuildingElement1(BaseModel):
+class BuildingElementOpaque(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["BuildingElementOpaque"]
     area: Annotated[
         float,
         Field(
@@ -959,15 +960,15 @@ class BuildingElement1(BaseModel):
     thermal_resistance_construction: Annotated[
         Optional[float], Field(description="Thermal resistance (unit: m².K/W)")
     ] = None
-    type: Literal["BuildingElementOpaque"]
     u_value: Optional[float] = None
     width: Annotated[float, Field(description="The width of the building element (unit: m)")]
 
 
-class BuildingElement3(BaseModel):
+class BuildingElementGround(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["BuildingElementGround"]
     area: Annotated[
         float, Field(description="Area of this building element within the zone (unit: m²)")
     ]
@@ -1041,7 +1042,6 @@ class BuildingElement3(BaseModel):
             description="Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m²)"
         ),
     ]
-    type: Literal["BuildingElementGround"]
     u_value: Annotated[
         float,
         Field(
@@ -1050,10 +1050,11 @@ class BuildingElement3(BaseModel):
     ]
 
 
-class BuildingElement4(BaseModel):
+class BuildingElementAdjacentConditionedSpace(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["BuildingElementAdjacentConditionedSpace"]
     area: float
     areal_heat_capacity: Annotated[float, Field(description="Areal heat capacity (unit: J/m².K)")]
     mass_distribution_class: MassDistributionClass
@@ -1066,14 +1067,14 @@ class BuildingElement4(BaseModel):
     thermal_resistance_construction: Annotated[
         Optional[float], Field(description="Thermal resistance (unit: m².K/W)")
     ] = None
-    type: Literal["BuildingElementAdjacentConditionedSpace"]
     u_value: Optional[float] = None
 
 
-class BuildingElement5(BaseModel):
+class BuildingElementAdjacentUnconditionedSpace_Simple(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["BuildingElementAdjacentUnconditionedSpace_Simple"]
     area: Annotated[float, Field(description="Area of this building element (unit: m²)")]
     areal_heat_capacity: Annotated[float, Field(description="Areal heat capacity (unit: J/m2.K)")]
     mass_distribution_class: MassDistributionClass
@@ -1089,7 +1090,6 @@ class BuildingElement5(BaseModel):
     thermal_resistance_unconditioned_space: Annotated[
         float, Field(description="Effective thermal resistance of unheated space (unit: m².K/W)")
     ]
-    type: Literal["BuildingElementAdjacentUnconditionedSpace_Simple"]
     u_value: Optional[float] = None
 
 
@@ -1614,10 +1614,11 @@ class BoilerCostScheduleHybrid(BaseModel):
     cost_schedule_time_series_step: float
 
 
-class BuildingElement2(BaseModel):
+class BuildingElementTransparent(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["BuildingElementTransparent"]
     control_window_openable: Annotated[Optional[str], Field(alias="Control_WindowOpenable")] = None
     area: Optional[float] = None
     base_height: Annotated[
@@ -1658,22 +1659,18 @@ class BuildingElement2(BaseModel):
         Optional[float], Field(description="Thermal resistance (unit: m².K/W)")
     ] = None
     treatment: Optional[List[WindowTreatment]] = None
-    type: Literal["BuildingElementTransparent"]
     u_value: Optional[float] = None
     width: Annotated[float, Field(description="The width of the building element (unit: m)")]
     window_part_list: Optional[List[WindowPart]] = None
 
 
-class BuildingElement(
-    RootModel[
-        Union[
-            BuildingElement1, BuildingElement2, BuildingElement3, BuildingElement4, BuildingElement5
-        ]
-    ]
-):
-    root: Union[
-        BuildingElement1, BuildingElement2, BuildingElement3, BuildingElement4, BuildingElement5
-    ]
+BuildingElement = Union[
+    BuildingElementOpaque,
+    BuildingElementTransparent,
+    BuildingElementGround,
+    BuildingElementAdjacentConditionedSpace,
+    BuildingElementAdjacentUnconditionedSpace_Simple,
+]
 
 
 class ChargeLevel(RootModel[Union[float, List[float], ScheduleForDouble]]):

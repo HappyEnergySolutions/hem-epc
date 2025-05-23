@@ -889,31 +889,15 @@
       "title": "BuildType",
       "type": "string"
     },
-    "BuildingElement": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/BuildingElement1"
-        },
-        {
-          "$ref": "#/$defs/BuildingElement2"
-        },
-        {
-          "$ref": "#/$defs/BuildingElement3"
-        },
-        {
-          "$ref": "#/$defs/BuildingElement4"
-        },
-        {
-          "$ref": "#/$defs/BuildingElement5"
-        }
-      ],
-      "title": "BuildingElement"
-    },
-    "BuildingElement1": {
+    "BuildingElementAdjacentConditionedSpace": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "BuildingElementAdjacentConditionedSpace",
+          "title": "Type",
+          "type": "string"
+        },
         "area": {
-          "description": "Net area of the opaque building element (i.e. minus any windows / doors / etc.) (unit: m\u00b2)",
           "title": "Area",
           "type": "number"
         },
@@ -922,12 +906,15 @@
           "title": "Areal Heat Capacity",
           "type": "number"
         },
-        "base_height": {
-          "description": "The distance between the ground and the lowest edge of the element (unit: m)",
-          "title": "Base Height",
+        "mass_distribution_class": {
+          "$ref": "#/$defs/MassDistributionClass"
+        },
+        "pitch": {
+          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "title": "Pitch",
           "type": "number"
         },
-        "h_ce": {
+        "thermal_resistance_construction": {
           "anyOf": [
             {
               "type": "number"
@@ -937,9 +924,10 @@
             }
           ],
           "default": null,
-          "title": "H Ce"
+          "description": "Thermal resistance (unit: m\u00b2.K/W)",
+          "title": "Thermal Resistance Construction"
         },
-        "h_ci": {
+        "u_value": {
           "anyOf": [
             {
               "type": "number"
@@ -949,77 +937,43 @@
             }
           ],
           "default": null,
-          "title": "H Ci"
+          "title": "U Value"
+        }
+      },
+      "required": [
+        "type",
+        "area",
+        "areal_heat_capacity",
+        "mass_distribution_class",
+        "pitch"
+      ],
+      "title": "BuildingElementAdjacentConditionedSpace",
+      "type": "object"
+    },
+    "BuildingElementAdjacentUnconditionedSpace_Simple": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "BuildingElementAdjacentUnconditionedSpace_Simple",
+          "title": "Type",
+          "type": "string"
         },
-        "h_re": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "H Re"
-        },
-        "h_ri": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "H Ri"
-        },
-        "height": {
-          "description": "The height of the building element (unit: m)",
-          "title": "Height",
+        "area": {
+          "description": "Area of this building element (unit: m\u00b2)",
+          "title": "Area",
           "type": "number"
         },
-        "is_external_door": {
-          "anyOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Is External Door"
-        },
-        "is_unheated_pitched_roof": {
-          "anyOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Is Unheated Pitched Roof"
+        "areal_heat_capacity": {
+          "description": "Areal heat capacity (unit: J/m2.K)",
+          "title": "Areal Heat Capacity",
+          "type": "number"
         },
         "mass_distribution_class": {
           "$ref": "#/$defs/MassDistributionClass"
         },
-        "orientation360": {
-          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
-          "title": "Orientation360",
-          "type": "number"
-        },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
           "title": "Pitch",
-          "type": "number"
-        },
-        "solar_absorption_coeff": {
-          "description": "Solar absorption coefficient at the external surface (dimensionless)",
-          "title": "Solar Absorption Coeff",
           "type": "number"
         },
         "thermal_resistance_construction": {
@@ -1032,13 +986,13 @@
             }
           ],
           "default": null,
-          "description": "Thermal resistance (unit: m\u00b2.K/W)",
+          "description": "Thermal resistance (unit: m2.K/W)",
           "title": "Thermal Resistance Construction"
         },
-        "type": {
-          "const": "BuildingElementOpaque",
-          "title": "Type",
-          "type": "string"
+        "thermal_resistance_unconditioned_space": {
+          "description": "Effective thermal resistance of unheated space (unit: m\u00b2.K/W)",
+          "title": "Thermal Resistance Unconditioned Space",
+          "type": "number"
         },
         "u_value": {
           "anyOf": [
@@ -1051,230 +1005,27 @@
           ],
           "default": null,
           "title": "U Value"
-        },
-        "width": {
-          "description": "The width of the building element (unit: m)",
-          "title": "Width",
-          "type": "number"
         }
       },
       "required": [
+        "type",
         "area",
         "areal_heat_capacity",
-        "base_height",
-        "height",
         "mass_distribution_class",
-        "orientation360",
         "pitch",
-        "solar_absorption_coeff",
-        "type",
-        "width"
+        "thermal_resistance_unconditioned_space"
       ],
-      "title": "BuildingElement1",
+      "title": "BuildingElementAdjacentUnconditionedSpace_Simple",
       "type": "object"
     },
-    "BuildingElement2": {
+    "BuildingElementGround": {
       "additionalProperties": false,
       "properties": {
-        "Control_WindowOpenable": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Control Windowopenable"
-        },
-        "area": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Area"
-        },
-        "base_height": {
-          "description": "The distance between the ground and the lowest edge of the element (unit: m)",
-          "title": "Base Height",
-          "type": "number"
-        },
-        "frame_area_fraction": {
-          "description": "The frame area fraction of window, ratio of the projected frame area to the overall projected area of the glazed element of the window",
-          "title": "Frame Area Fraction",
-          "type": "number"
-        },
-        "free_area_height": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Free Area Height"
-        },
-        "g_value": {
-          "description": "Total solar energy transmittance of the transparent part of the window",
-          "title": "G Value",
-          "type": "number"
-        },
-        "height": {
-          "description": "The height of the building element (unit: m)",
-          "title": "Height",
-          "type": "number"
-        },
-        "max_window_open_area": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Max Window Open Area"
-        },
-        "mid_height": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Mid Height"
-        },
-        "orientation360": {
-          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
-          "title": "Orientation360",
-          "type": "number"
-        },
-        "pitch": {
-          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
-          "title": "Pitch",
-          "type": "number"
-        },
-        "security_risk": {
-          "anyOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Security Risk"
-        },
-        "shading": {
-          "items": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/WindowShadingObject"
-              },
-              {
-                "$ref": "#/$defs/WindowShadingObstacle"
-              }
-            ]
-          },
-          "title": "Shading",
-          "type": "array"
-        },
-        "thermal_resistance_construction": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Thermal resistance (unit: m\u00b2.K/W)",
-          "title": "Thermal Resistance Construction"
-        },
-        "treatment": {
-          "anyOf": [
-            {
-              "items": {
-                "$ref": "#/$defs/WindowTreatment"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Treatment"
-        },
         "type": {
-          "const": "BuildingElementTransparent",
+          "const": "BuildingElementGround",
           "title": "Type",
           "type": "string"
         },
-        "u_value": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "U Value"
-        },
-        "width": {
-          "description": "The width of the building element (unit: m)",
-          "title": "Width",
-          "type": "number"
-        },
-        "window_part_list": {
-          "anyOf": [
-            {
-              "items": {
-                "$ref": "#/$defs/WindowPart"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Window Part List"
-        }
-      },
-      "required": [
-        "base_height",
-        "frame_area_fraction",
-        "g_value",
-        "height",
-        "orientation360",
-        "pitch",
-        "shading",
-        "type",
-        "width"
-      ],
-      "title": "BuildingElement2",
-      "type": "object"
-    },
-    "BuildingElement3": {
-      "additionalProperties": false,
-      "properties": {
         "area": {
           "description": "Area of this building element within the zone (unit: m\u00b2)",
           "title": "Area",
@@ -1458,11 +1209,6 @@
           "title": "Total Area",
           "type": "number"
         },
-        "type": {
-          "const": "BuildingElementGround",
-          "title": "Type",
-          "type": "string"
-        },
         "u_value": {
           "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
           "title": "U Value",
@@ -1470,6 +1216,7 @@
         }
       },
       "required": [
+        "type",
         "area",
         "areal_heat_capacity",
         "floor_type",
@@ -1480,16 +1227,21 @@
         "thermal_resistance_floor_construction",
         "thickness_walls",
         "total_area",
-        "type",
         "u_value"
       ],
-      "title": "BuildingElement3",
+      "title": "BuildingElementGround",
       "type": "object"
     },
-    "BuildingElement4": {
+    "BuildingElementOpaque": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "BuildingElementOpaque",
+          "title": "Type",
+          "type": "string"
+        },
         "area": {
+          "description": "Net area of the opaque building element (i.e. minus any windows / doors / etc.) (unit: m\u00b2)",
           "title": "Area",
           "type": "number"
         },
@@ -1498,12 +1250,104 @@
           "title": "Areal Heat Capacity",
           "type": "number"
         },
+        "base_height": {
+          "description": "The distance between the ground and the lowest edge of the element (unit: m)",
+          "title": "Base Height",
+          "type": "number"
+        },
+        "h_ce": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "H Ce"
+        },
+        "h_ci": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "H Ci"
+        },
+        "h_re": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "H Re"
+        },
+        "h_ri": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "H Ri"
+        },
+        "height": {
+          "description": "The height of the building element (unit: m)",
+          "title": "Height",
+          "type": "number"
+        },
+        "is_external_door": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Is External Door"
+        },
+        "is_unheated_pitched_roof": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Is Unheated Pitched Roof"
+        },
         "mass_distribution_class": {
           "$ref": "#/$defs/MassDistributionClass"
+        },
+        "orientation360": {
+          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
+          "title": "Orientation360",
+          "type": "number"
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
           "title": "Pitch",
+          "type": "number"
+        },
+        "solar_absorption_coeff": {
+          "description": "Solar absorption coefficient at the external surface (dimensionless)",
+          "title": "Solar Absorption Coeff",
           "type": "number"
         },
         "thermal_resistance_construction": {
@@ -1519,11 +1363,6 @@
           "description": "Thermal resistance (unit: m\u00b2.K/W)",
           "title": "Thermal Resistance Construction"
         },
-        "type": {
-          "const": "BuildingElementAdjacentConditionedSpace",
-          "title": "Type",
-          "type": "string"
-        },
         "u_value": {
           "anyOf": [
             {
@@ -1535,38 +1374,151 @@
           ],
           "default": null,
           "title": "U Value"
+        },
+        "width": {
+          "description": "The width of the building element (unit: m)",
+          "title": "Width",
+          "type": "number"
         }
       },
       "required": [
+        "type",
         "area",
         "areal_heat_capacity",
+        "base_height",
+        "height",
         "mass_distribution_class",
+        "orientation360",
         "pitch",
-        "type"
+        "solar_absorption_coeff",
+        "width"
       ],
-      "title": "BuildingElement4",
+      "title": "BuildingElementOpaque",
       "type": "object"
     },
-    "BuildingElement5": {
+    "BuildingElementTransparent": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "BuildingElementTransparent",
+          "title": "Type",
+          "type": "string"
+        },
+        "Control_WindowOpenable": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Control Windowopenable"
+        },
         "area": {
-          "description": "Area of this building element (unit: m\u00b2)",
-          "title": "Area",
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Area"
+        },
+        "base_height": {
+          "description": "The distance between the ground and the lowest edge of the element (unit: m)",
+          "title": "Base Height",
           "type": "number"
         },
-        "areal_heat_capacity": {
-          "description": "Areal heat capacity (unit: J/m2.K)",
-          "title": "Areal Heat Capacity",
+        "frame_area_fraction": {
+          "description": "The frame area fraction of window, ratio of the projected frame area to the overall projected area of the glazed element of the window",
+          "title": "Frame Area Fraction",
           "type": "number"
         },
-        "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass"
+        "free_area_height": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Free Area Height"
+        },
+        "g_value": {
+          "description": "Total solar energy transmittance of the transparent part of the window",
+          "title": "G Value",
+          "type": "number"
+        },
+        "height": {
+          "description": "The height of the building element (unit: m)",
+          "title": "Height",
+          "type": "number"
+        },
+        "max_window_open_area": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Window Open Area"
+        },
+        "mid_height": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mid Height"
+        },
+        "orientation360": {
+          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
+          "title": "Orientation360",
+          "type": "number"
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
           "title": "Pitch",
           "type": "number"
+        },
+        "security_risk": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Security Risk"
+        },
+        "shading": {
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/WindowShadingObject"
+              },
+              {
+                "$ref": "#/$defs/WindowShadingObstacle"
+              }
+            ]
+          },
+          "title": "Shading",
+          "type": "array"
         },
         "thermal_resistance_construction": {
           "anyOf": [
@@ -1578,18 +1530,23 @@
             }
           ],
           "default": null,
-          "description": "Thermal resistance (unit: m2.K/W)",
+          "description": "Thermal resistance (unit: m\u00b2.K/W)",
           "title": "Thermal Resistance Construction"
         },
-        "thermal_resistance_unconditioned_space": {
-          "description": "Effective thermal resistance of unheated space (unit: m\u00b2.K/W)",
-          "title": "Thermal Resistance Unconditioned Space",
-          "type": "number"
-        },
-        "type": {
-          "const": "BuildingElementAdjacentUnconditionedSpace_Simple",
-          "title": "Type",
-          "type": "string"
+        "treatment": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/WindowTreatment"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Treatment"
         },
         "u_value": {
           "anyOf": [
@@ -1602,17 +1559,40 @@
           ],
           "default": null,
           "title": "U Value"
+        },
+        "width": {
+          "description": "The width of the building element (unit: m)",
+          "title": "Width",
+          "type": "number"
+        },
+        "window_part_list": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/WindowPart"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Window Part List"
         }
       },
       "required": [
-        "area",
-        "areal_heat_capacity",
-        "mass_distribution_class",
+        "type",
+        "base_height",
+        "frame_area_fraction",
+        "g_value",
+        "height",
+        "orientation360",
         "pitch",
-        "thermal_resistance_unconditioned_space",
-        "type"
+        "shading",
+        "width"
       ],
-      "title": "BuildingElement5",
+      "title": "BuildingElementTransparent",
       "type": "object"
     },
     "ChargeLevel": {
@@ -7626,7 +7606,23 @@
       "properties": {
         "BuildingElement": {
           "additionalProperties": {
-            "$ref": "#/$defs/BuildingElement"
+            "anyOf": [
+              {
+                "$ref": "#/$defs/BuildingElementOpaque"
+              },
+              {
+                "$ref": "#/$defs/BuildingElementTransparent"
+              },
+              {
+                "$ref": "#/$defs/BuildingElementGround"
+              },
+              {
+                "$ref": "#/$defs/BuildingElementAdjacentConditionedSpace"
+              },
+              {
+                "$ref": "#/$defs/BuildingElementAdjacentUnconditionedSpace_Simple"
+              }
+            ]
           },
           "title": "Buildingelement",
           "type": "object"
