@@ -50,7 +50,17 @@
       "anyOf": [
         {
           "additionalProperties": {
-            "anyOf": [
+            "discriminator": {
+              "mapping": {
+                "ChargeControl": "#/$defs/ControlChargeTarget",
+                "CombinationTimeControl": "#/$defs/ControlCombinationTime",
+                "OnOffCostMinimisingTimeControl": "#/$defs/ControlOnOffCostMinimising",
+                "OnOffTimeControl": "#/$defs/ControlOnOffTimer",
+                "SetpointTimeControl": "#/$defs/ControlSetpointTimer"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
               {
                 "$ref": "#/$defs/ControlOnOffTimer"
               },
@@ -1956,17 +1966,9 @@
       "additionalProperties": false,
       "properties": {
         "type": {
-          "anyOf": [
-            {
-              "const": "CombinationTimeControl",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Type"
+          "const": "CombinationTimeControl",
+          "title": "Type",
+          "type": "string"
         },
         "combination": {
           "$ref": "#/$defs/ControlCombinations"
@@ -1981,6 +1983,7 @@
         }
       },
       "required": [
+        "type",
         "combination",
         "start_day",
         "time_series_step"
@@ -2367,6 +2370,7 @@
       "type": "integer"
     },
     "EdgeInsulationHorizontal": {
+      "additionalProperties": false,
       "properties": {
         "type": {
           "const": "horizontal",
@@ -2391,6 +2395,7 @@
       "type": "object"
     },
     "EdgeInsulationVertical": {
+      "additionalProperties": false,
       "properties": {
         "type": {
           "const": "vertical",
@@ -5513,6 +5518,7 @@
       "title": "ScheduleRepeaterEntryForDouble"
     },
     "ScheduleRepeaterForBoolean": {
+      "additionalProperties": false,
       "properties": {
         "repeat": {
           "minimum": 0,
@@ -5531,6 +5537,7 @@
       "type": "object"
     },
     "ScheduleRepeaterForDouble": {
+      "additionalProperties": false,
       "properties": {
         "repeat": {
           "minimum": 0,
@@ -5579,6 +5586,7 @@
       "type": "string"
     },
     "ShadingObject": {
+      "additionalProperties": false,
       "properties": {
         "distance": {
           "title": "Distance",
@@ -5715,6 +5723,7 @@
       "type": "object"
     },
     "SimulationTime": {
+      "additionalProperties": false,
       "properties": {
         "end": {
           "title": "End",

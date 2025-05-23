@@ -187,12 +187,18 @@ class EcoDesignControllerClass(IntEnum):
 
 
 class EdgeInsulationHorizontal(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
     type: Literal["horizontal"]
     edge_thermal_resistance: float
     width: float
 
 
 class EdgeInsulationVertical(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
     type: Literal["vertical"]
     edge_thermal_resistance: float
     depth: float
@@ -533,11 +539,17 @@ class ScheduleRepeaterValueForDouble(RootModel[Union[str, ScheduleRepeaterEntryF
 
 
 class ScheduleRepeaterForBoolean(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
     repeat: Annotated[int, Field(ge=0)]
     value: ScheduleRepeaterValueForBoolean
 
 
 class ScheduleRepeaterForDouble(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
     repeat: Annotated[int, Field(ge=0)]
     value: ScheduleRepeaterValueForDouble
 
@@ -582,6 +594,9 @@ Shower = Union[ShowerMixer, ShowerInstantElectric]
 
 
 class SimulationTime(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
     end: float
     start: float
     step: float
@@ -1109,7 +1124,7 @@ class ControlCombinationTime(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    type: Optional[Literal["CombinationTimeControl"]] = None
+    type: Literal["CombinationTimeControl"]
     combination: ControlCombinations
     start_day: int
     time_series_step: float
@@ -1393,6 +1408,9 @@ class ScheduleForDouble(BaseModel):
 
 
 class ShadingObject(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
     distance: float
     height: float
     type: ShadingObjectType
@@ -1776,12 +1794,15 @@ class ControlChargeTarget(BaseModel):
     ]
 
 
-Control = Union[
-    ControlOnOffTimer,
-    ControlOnOffCostMinimising,
-    ControlSetpointTimer,
-    ControlChargeTarget,
-    ControlCombinationTime,
+Control = Annotated[
+    Union[
+        ControlOnOffTimer,
+        ControlOnOffCostMinimising,
+        ControlSetpointTimer,
+        ControlChargeTarget,
+        ControlCombinationTime,
+    ],
+    Field(discriminator="type"),
 ]
 
 
