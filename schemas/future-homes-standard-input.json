@@ -47,7 +47,34 @@
       "type": "object"
     },
     "Control": {
-      "$ref": "#/$defs/Control"
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ControlOnOffTimer"
+              },
+              {
+                "$ref": "#/$defs/ControlOnOffCostMinimising"
+              },
+              {
+                "$ref": "#/$defs/ControlSetpointTimer"
+              },
+              {
+                "$ref": "#/$defs/ControlChargeTarget"
+              },
+              {
+                "$ref": "#/$defs/ControlCombinationTime"
+              }
+            ]
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Control"
     },
     "EnergySupply": {
       "additionalProperties": {
@@ -1778,300 +1805,14 @@
       "title": "CombustionFuelType",
       "type": "string"
     },
-    "Control": {
-      "anyOf": [
-        {
-          "additionalProperties": {
-            "$ref": "#/$defs/ControlDetails"
-          },
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Control"
-    },
-    "ControlCombination": {
+    "ControlChargeTarget": {
       "additionalProperties": false,
       "properties": {
-        "controls": {
-          "items": {
-            "type": "string"
-          },
-          "minItems": 2,
-          "title": "Controls",
-          "type": "array"
-        },
-        "operation": {
-          "$ref": "#/$defs/ControlCombinationOperation"
-        }
-      },
-      "required": [
-        "controls",
-        "operation"
-      ],
-      "title": "ControlCombination",
-      "type": "object"
-    },
-    "ControlCombinationOperation": {
-      "enum": [
-        "AND",
-        "OR",
-        "XOR",
-        "NOT",
-        "MAX",
-        "MIN",
-        "MEAN"
-      ],
-      "title": "ControlCombinationOperation",
-      "type": "string"
-    },
-    "ControlCombinations": {
-      "properties": {
-        "main": {
-          "$ref": "#/$defs/ControlCombination"
-        }
-      },
-      "required": [
-        "main"
-      ],
-      "title": "ControlCombinations",
-      "type": "object"
-    },
-    "ControlDetails": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/ControlDetails1"
-        },
-        {
-          "$ref": "#/$defs/ControlDetails2"
-        },
-        {
-          "$ref": "#/$defs/ControlDetails3"
-        },
-        {
-          "$ref": "#/$defs/ControlDetails4"
-        },
-        {
-          "$ref": "#/$defs/ControlDetails5"
-        }
-      ],
-      "title": "ControlDetails"
-    },
-    "ControlDetails1": {
-      "additionalProperties": false,
-      "properties": {
-        "allow_null": {
-          "anyOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Allow Null"
-        },
-        "logic_type": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ControlLogicType"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "schedule": {
-          "$ref": "#/$defs/ScheduleForBoolean",
-          "description": "List of boolean values where true means on, one entry per hour"
-        },
-        "start_day": {
-          "description": "First day of the time series, day of the year, 0 to 365",
-          "minimum": 0,
-          "title": "Start Day",
-          "type": "integer"
-        },
-        "time_series_step": {
-          "description": "Timestep of the time series data (unit: hours)",
-          "title": "Time Series Step",
-          "type": "number"
-        },
         "type": {
-          "const": "OnOffTimeControl",
+          "const": "ChargeControl",
           "title": "Type",
           "type": "string"
-        }
-      },
-      "required": [
-        "schedule",
-        "start_day",
-        "time_series_step",
-        "type"
-      ],
-      "title": "ControlDetails1",
-      "type": "object"
-    },
-    "ControlDetails2": {
-      "additionalProperties": false,
-      "properties": {
-        "logic_type": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ControlLogicType"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
         },
-        "schedule": {
-          "$ref": "#/$defs/ScheduleForDouble",
-          "description": "List of cost values (one entry per time_series_step)"
-        },
-        "start_day": {
-          "description": "First day of the time series, day of the year, 0 to 365",
-          "minimum": 0,
-          "title": "Start Day",
-          "type": "integer"
-        },
-        "time_on_daily": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Number of 'on' hours to be set per day",
-          "title": "Time On Daily"
-        },
-        "time_series_step": {
-          "description": "Timestep of the time series data (unit: hours)",
-          "title": "Time Series Step",
-          "type": "number"
-        },
-        "type": {
-          "const": "OnOffCostMinimisingTimeControl",
-          "title": "Type",
-          "type": "string"
-        }
-      },
-      "required": [
-        "schedule",
-        "start_day",
-        "time_series_step",
-        "type"
-      ],
-      "title": "ControlDetails2",
-      "type": "object"
-    },
-    "ControlDetails3": {
-      "additionalProperties": false,
-      "properties": {
-        "advanced_start": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "How long before heating period the system should switch on (unit: hours)",
-          "title": "Advanced Start"
-        },
-        "default_to_max": {
-          "anyOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "If both min and max limits are set but setpoint is not, whether to default to min (false) or max (true)",
-          "title": "Default To Max"
-        },
-        "logic_type": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ControlLogicType"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "schedule": {
-          "$ref": "#/$defs/ScheduleForDouble",
-          "description": "List of temperature values, one entry per hour (unit: \u02daC)"
-        },
-        "setpoint_max": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Maximum setpoint allowed (unit: \u02daC)",
-          "title": "Setpoint Max"
-        },
-        "setpoint_min": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Minimum setpoint allowed (unit: \u02daC)",
-          "title": "Setpoint Min"
-        },
-        "start_day": {
-          "description": "First day of the time series, day of the year, 0 to 365",
-          "minimum": 0,
-          "title": "Start Day",
-          "type": "integer"
-        },
-        "time_series_step": {
-          "description": "Timestep of the time series data (unit: hours)",
-          "title": "Time Series Step",
-          "type": "number"
-        },
-        "type": {
-          "const": "SetpointTimeControl",
-          "title": "Type",
-          "type": "string"
-        }
-      },
-      "required": [
-        "schedule",
-        "start_day",
-        "time_series_step",
-        "type"
-      ],
-      "title": "ControlDetails3",
-      "type": "object"
-    },
-    "ControlDetails4": {
-      "additionalProperties": false,
-      "properties": {
         "charge_level": {
           "anyOf": [
             {
@@ -2180,35 +1921,55 @@
           "description": "Timestep of the time series data (unit: hours)",
           "title": "Time Series Step",
           "type": "number"
-        },
-        "type": {
-          "const": "ChargeControl",
-          "title": "Type",
-          "type": "string"
         }
       },
       "required": [
+        "type",
         "schedule",
         "start_day",
-        "time_series_step",
-        "type"
+        "time_series_step"
       ],
-      "title": "ControlDetails4",
+      "title": "ControlChargeTarget",
       "type": "object"
     },
-    "ControlDetails5": {
+    "ControlCombination": {
+      "additionalProperties": false,
       "properties": {
-        "combination": {
-          "$ref": "#/$defs/ControlCombinations"
+        "controls": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "title": "Controls",
+          "type": "array"
         },
-        "start_day": {
-          "title": "Start Day",
-          "type": "integer"
-        },
-        "time_series_step": {
-          "title": "Time Series Step",
-          "type": "number"
-        },
+        "operation": {
+          "$ref": "#/$defs/ControlCombinationOperation"
+        }
+      },
+      "required": [
+        "controls",
+        "operation"
+      ],
+      "title": "ControlCombination",
+      "type": "object"
+    },
+    "ControlCombinationOperation": {
+      "enum": [
+        "AND",
+        "OR",
+        "XOR",
+        "NOT",
+        "MAX",
+        "MIN",
+        "MEAN"
+      ],
+      "title": "ControlCombinationOperation",
+      "type": "string"
+    },
+    "ControlCombinationTime": {
+      "additionalProperties": false,
+      "properties": {
         "type": {
           "anyOf": [
             {
@@ -2221,6 +1982,17 @@
           ],
           "default": null,
           "title": "Type"
+        },
+        "combination": {
+          "$ref": "#/$defs/ControlCombinations"
+        },
+        "start_day": {
+          "title": "Start Day",
+          "type": "integer"
+        },
+        "time_series_step": {
+          "title": "Time Series Step",
+          "type": "number"
         }
       },
       "required": [
@@ -2228,7 +2000,19 @@
         "start_day",
         "time_series_step"
       ],
-      "title": "ControlDetails5",
+      "title": "ControlCombinationTime",
+      "type": "object"
+    },
+    "ControlCombinations": {
+      "properties": {
+        "main": {
+          "$ref": "#/$defs/ControlCombination"
+        }
+      },
+      "required": [
+        "main"
+      ],
+      "title": "ControlCombinations",
       "type": "object"
     },
     "ControlLogicType": {
@@ -2241,6 +2025,215 @@
       ],
       "title": "ControlLogicType",
       "type": "string"
+    },
+    "ControlOnOffCostMinimising": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "OnOffCostMinimisingTimeControl",
+          "title": "Type",
+          "type": "string"
+        },
+        "logic_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ControlLogicType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "schedule": {
+          "$ref": "#/$defs/ScheduleForDouble",
+          "description": "List of cost values (one entry per time_series_step)"
+        },
+        "start_day": {
+          "description": "First day of the time series, day of the year, 0 to 365",
+          "minimum": 0,
+          "title": "Start Day",
+          "type": "integer"
+        },
+        "time_on_daily": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Number of 'on' hours to be set per day",
+          "title": "Time On Daily"
+        },
+        "time_series_step": {
+          "description": "Timestep of the time series data (unit: hours)",
+          "title": "Time Series Step",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "schedule",
+        "start_day",
+        "time_series_step"
+      ],
+      "title": "ControlOnOffCostMinimising",
+      "type": "object"
+    },
+    "ControlOnOffTimer": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "OnOffTimeControl",
+          "title": "Type",
+          "type": "string"
+        },
+        "allow_null": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Allow Null"
+        },
+        "logic_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ControlLogicType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "schedule": {
+          "$ref": "#/$defs/ScheduleForBoolean",
+          "description": "List of boolean values where true means on, one entry per hour"
+        },
+        "start_day": {
+          "description": "First day of the time series, day of the year, 0 to 365",
+          "minimum": 0,
+          "title": "Start Day",
+          "type": "integer"
+        },
+        "time_series_step": {
+          "description": "Timestep of the time series data (unit: hours)",
+          "title": "Time Series Step",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "schedule",
+        "start_day",
+        "time_series_step"
+      ],
+      "title": "ControlOnOffTimer",
+      "type": "object"
+    },
+    "ControlSetpointTimer": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "SetpointTimeControl",
+          "title": "Type",
+          "type": "string"
+        },
+        "advanced_start": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How long before heating period the system should switch on (unit: hours)",
+          "title": "Advanced Start"
+        },
+        "default_to_max": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "If both min and max limits are set but setpoint is not, whether to default to min (false) or max (true)",
+          "title": "Default To Max"
+        },
+        "logic_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ControlLogicType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "schedule": {
+          "$ref": "#/$defs/ScheduleForDouble",
+          "description": "List of temperature values, one entry per hour (unit: \u02daC)"
+        },
+        "setpoint_max": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Maximum setpoint allowed (unit: \u02daC)",
+          "title": "Setpoint Max"
+        },
+        "setpoint_min": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Minimum setpoint allowed (unit: \u02daC)",
+          "title": "Setpoint Min"
+        },
+        "start_day": {
+          "description": "First day of the time series, day of the year, 0 to 365",
+          "minimum": 0,
+          "title": "Start Day",
+          "type": "integer"
+        },
+        "time_series_step": {
+          "description": "Timestep of the time series data (unit: hours)",
+          "title": "Time Series Step",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "schedule",
+        "start_day",
+        "time_series_step"
+      ],
+      "title": "ControlSetpointTimer",
+      "type": "object"
     },
     "CustomEnergySourceFactor": {
       "additionalProperties": false,

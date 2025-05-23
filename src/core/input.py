@@ -1115,11 +1115,14 @@ class ControlCombinations(BaseModel):
     main: ControlCombination
 
 
-class ControlDetails5(BaseModel):
+class ControlCombinationTime(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    type: Optional[Literal["CombinationTimeControl"]] = None
     combination: ControlCombinations
     start_day: int
     time_series_step: float
-    type: Optional[Literal["CombinationTimeControl"]] = None
 
 
 class EcoDesignController(BaseModel):
@@ -1677,10 +1680,11 @@ class ChargeLevel(RootModel[Union[float, List[float], ScheduleForDouble]]):
     root: Union[float, List[float], ScheduleForDouble]
 
 
-class ControlDetails1(BaseModel):
+class ControlOnOffTimer(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["OnOffTimeControl"]
     allow_null: Optional[bool] = None
     logic_type: Optional[ControlLogicType] = None
     schedule: Annotated[
@@ -1693,13 +1697,13 @@ class ControlDetails1(BaseModel):
     time_series_step: Annotated[
         float, Field(description="Timestep of the time series data (unit: hours)")
     ]
-    type: Literal["OnOffTimeControl"]
 
 
-class ControlDetails2(BaseModel):
+class ControlOnOffCostMinimising(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["OnOffCostMinimisingTimeControl"]
     logic_type: Optional[ControlLogicType] = None
     schedule: Annotated[
         ScheduleForDouble, Field(description="List of cost values (one entry per time_series_step)")
@@ -1713,13 +1717,13 @@ class ControlDetails2(BaseModel):
     time_series_step: Annotated[
         float, Field(description="Timestep of the time series data (unit: hours)")
     ]
-    type: Literal["OnOffCostMinimisingTimeControl"]
 
 
-class ControlDetails3(BaseModel):
+class ControlSetpointTimer(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["SetpointTimeControl"]
     advanced_start: Annotated[
         Optional[float],
         Field(
@@ -1749,13 +1753,13 @@ class ControlDetails3(BaseModel):
     time_series_step: Annotated[
         float, Field(description="Timestep of the time series data (unit: hours)")
     ]
-    type: Literal["SetpointTimeControl"]
 
 
-class ControlDetails4(BaseModel):
+class ControlChargeTarget(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["ChargeControl"]
     charge_level: Annotated[
         Optional[ChargeLevel], Field(description="Proportion of the charge targeted for each day")
     ] = None
@@ -1778,15 +1782,15 @@ class ControlDetails4(BaseModel):
     time_series_step: Annotated[
         float, Field(description="Timestep of the time series data (unit: hours)")
     ]
-    type: Literal["ChargeControl"]
 
 
-class ControlDetails(
-    RootModel[
-        Union[ControlDetails1, ControlDetails2, ControlDetails3, ControlDetails4, ControlDetails5]
-    ]
-):
-    root: Union[ControlDetails1, ControlDetails2, ControlDetails3, ControlDetails4, ControlDetails5]
+Control = Union[
+    ControlOnOffTimer,
+    ControlOnOffCostMinimising,
+    ControlSetpointTimer,
+    ControlChargeTarget,
+    ControlCombinationTime,
+]
 
 
 class ExternalConditionsInput(BaseModel):
@@ -2025,10 +2029,6 @@ class Zone(BaseModel):
     volume: float
 
 
-class Control(RootModel[Optional[Dict[str, ControlDetails]]]):
-    root: Optional[Dict[str, ControlDetails]] = None
-
-
 HotWaterSourceDetails = Union[
     StorageTank,
     HotWaterSourceCombiBoiler,
@@ -2076,7 +2076,7 @@ class Input(BaseModel):
         Optional[Dict[str, ApplianceGainsDetails]], Field(alias="ApplianceGains")
     ] = None
     cold_water_source: Annotated[dict[str, ColdWaterSource], Field(alias="ColdWaterSource")]
-    control: Annotated[Control, Field(alias="Control")]
+    control: Annotated[Optional[Dict[str, Control]], Field(alias="Control")]
     energy_supply: Annotated[Dict[str, EnergySupply], Field(alias="EnergySupply")]
     events: Annotated[WaterHeatingEvents, Field(alias="Events")]
     external_conditions: Annotated[ExternalConditionsInput, Field(alias="ExternalConditions")]
