@@ -528,8 +528,6 @@
 		},
 		"PDUs": {
 		},
-		"Cowls": {
-		},
 		"CombustionAppliances":{
 			"Fireplace":{
 				"supply_situation":"room_air",

@@ -3466,13 +3466,6 @@
           "default": null,
           "title": "Control Windowadjust"
         },
-        "Cowls": {
-          "additionalProperties": {
-            "type": "null"
-          },
-          "title": "Cowls",
-          "type": "object"
-        },
         "Leaks": {
           "$ref": "#/$defs/VentilationLeaks"
         },
@@ -3563,7 +3556,6 @@
       },
       "required": [
         "CombustionAppliances",
-        "Cowls",
         "Leaks",
         "PDUs",
         "Vents",

@@ -1953,7 +1953,6 @@ class InfiltrationVentilation(BaseModel):
     control_vent_adjust_max: Annotated[Optional[str], Field(alias="Control_VentAdjustMax")] = None
     control_vent_adjust_min: Annotated[Optional[str], Field(alias="Control_VentAdjustMin")] = None
     control_window_adjust: Annotated[Optional[str], Field(alias="Control_WindowAdjust")] = None
-    cowls: Annotated[Dict[str, None], Field(alias="Cowls")]
     leaks: Annotated[VentilationLeaks, Field(alias="Leaks")]
     mechanical_ventilation: Annotated[
         Optional[Dict[str, MechanicalVentilation]], Field(alias="MechanicalVentilation")
