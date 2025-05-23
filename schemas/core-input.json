@@ -100,7 +100,16 @@
       "anyOf": [
         {
           "additionalProperties": {
-            "anyOf": [
+            "discriminator": {
+              "mapping": {
+                "Boiler": "#/$defs/HeatSourceWetBoiler",
+                "HIU": "#/$defs/HeatSourceWetHUI",
+                "HeatBattery": "#/$defs/HeatSourceWetHeatBattery",
+                "HeatPump": "#/$defs/HeatSourceWetHeatPump"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
               {
                 "$ref": "#/$defs/HeatSourceWetHeatPump"
               },
@@ -153,7 +162,17 @@
       "anyOf": [
         {
           "additionalProperties": {
-            "$ref": "#/$defs/PhotovoltaicSystem"
+            "discriminator": {
+              "mapping": {
+                "PhotovoltaicSystem": "#/$defs/PhotovoltaicSystem"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/PhotovoltaicSystem"
+              }
+            ]
           },
           "type": "object"
         },
@@ -216,7 +235,16 @@
       "anyOf": [
         {
           "additionalProperties": {
-            "anyOf": [
+            "discriminator": {
+              "mapping": {
+                "ElecStorageHeater": "#/$defs/SpaceHeatSystemElectricStorageHeater",
+                "InstantElecHeater": "#/$defs/SpaceHeatSystemInstantElectricHeater",
+                "WarmAir": "#/$defs/SpaceHeatSystemWarmAir",
+                "WetDistribution": "#/$defs/SpaceHeatSystemWetDistribution"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
               {
                 "$ref": "#/$defs/SpaceHeatSystemInstantElectricHeater"
               },
@@ -809,7 +837,14 @@
           "anyOf": [
             {
               "items": {
-                "anyOf": [
+                "discriminator": {
+                  "mapping": {
+                    "horizontal": "#/$defs/EdgeInsulationHorizontal",
+                    "vertical": "#/$defs/EdgeInsulationVertical"
+                  },
+                  "propertyName": "type"
+                },
+                "oneOf": [
                   {
                     "$ref": "#/$defs/EdgeInsulationHorizontal"
                   },
@@ -3686,7 +3721,14 @@
           "anyOf": [
             {
               "additionalProperties": {
-                "anyOf": [
+                "discriminator": {
+                  "mapping": {
+                    "InstantElecShower": "#/$defs/ShowerInstantElectric",
+                    "MixerShower": "#/$defs/ShowerMixer"
+                  },
+                  "propertyName": "type"
+                },
+                "oneOf": [
                   {
                     "$ref": "#/$defs/ShowerMixer"
                   },
@@ -3712,7 +3754,18 @@
       "additionalProperties": false,
       "properties": {
         "hw cylinder": {
-          "anyOf": [
+          "discriminator": {
+            "mapping": {
+              "CombiBoiler": "#/$defs/HotWaterSourceCombiBoiler",
+              "HIU": "#/$defs/HotWaterSourceHUI",
+              "HeatBattery": "#/$defs/HotWaterSourceHeatBattery",
+              "PointOfUse": "#/$defs/HotWaterSourcePointOfUse",
+              "SmartHotWaterTank": "#/$defs/HotWaterSourceSmartHotWaterTank",
+              "StorageTank": "#/$defs/StorageTank"
+            },
+            "propertyName": "type"
+          },
+          "oneOf": [
             {
               "$ref": "#/$defs/StorageTank"
             },
@@ -3963,7 +4016,16 @@
         },
         "HeatSource": {
           "additionalProperties": {
-            "anyOf": [
+            "discriminator": {
+              "mapping": {
+                "HeatPump_HWOnly": "#/$defs/HeatPumpHotWaterOnly",
+                "HeatSourceWet": "#/$defs/GenericHeatSourceWet",
+                "ImmersionHeater": "#/$defs/ImmersionHeater",
+                "SolarThermalSystem": "#/$defs/SolarThermalSystem"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
               {
                 "$ref": "#/$defs/ImmersionHeater"
               },
@@ -5764,7 +5826,15 @@
           "anyOf": [
             {
               "items": {
-                "anyOf": [
+                "discriminator": {
+                  "mapping": {
+                    "fancoil": "#/$defs/WetEmitterFanCoil",
+                    "radiator": "#/$defs/WetEmitterRadiator",
+                    "ufh": "#/$defs/WetEmitterUFH"
+                  },
+                  "propertyName": "wet_emitter_type"
+                },
+                "oneOf": [
                   {
                     "$ref": "#/$defs/WetEmitterRadiator"
                   },
@@ -5954,7 +6024,16 @@
         },
         "HeatSource": {
           "additionalProperties": {
-            "anyOf": [
+            "discriminator": {
+              "mapping": {
+                "HeatPump_HWOnly": "#/$defs/HeatPumpHotWaterOnly",
+                "HeatSourceWet": "#/$defs/GenericHeatSourceWet",
+                "ImmersionHeater": "#/$defs/ImmersionHeater",
+                "SolarThermalSystem": "#/$defs/SolarThermalSystem"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
               {
                 "$ref": "#/$defs/ImmersionHeater"
               },
@@ -6575,17 +6654,9 @@
       "additionalProperties": false,
       "properties": {
         "wet_emitter_type": {
-          "anyOf": [
-            {
-              "const": "fancoil",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Wet Emitter Type"
+          "const": "fancoil",
+          "title": "Wet Emitter Type",
+          "type": "string"
         },
         "fancoil_test_data": {
           "$ref": "#/$defs/FancoilTestData"
@@ -6600,6 +6671,7 @@
         }
       },
       "required": [
+        "wet_emitter_type",
         "fancoil_test_data",
         "frac_convective",
         "n_units"
@@ -6641,17 +6713,9 @@
       "additionalProperties": false,
       "properties": {
         "wet_emitter_type": {
-          "anyOf": [
-            {
-              "const": "ufh",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Wet Emitter Type"
+          "const": "ufh",
+          "title": "Wet Emitter Type",
+          "type": "string"
         },
         "emitter_floor_area": {
           "title": "Emitter Floor Area",
@@ -6671,6 +6735,7 @@
         }
       },
       "required": [
+        "wet_emitter_type",
         "emitter_floor_area",
         "equivalent_specific_thermal_mass",
         "frac_convective",
@@ -6929,7 +6994,17 @@
       "properties": {
         "BuildingElement": {
           "additionalProperties": {
-            "anyOf": [
+            "discriminator": {
+              "mapping": {
+                "BuildingElementAdjacentConditionedSpace": "#/$defs/BuildingElementAdjacentConditionedSpace",
+                "BuildingElementAdjacentUnconditionedSpace_Simple": "#/$defs/BuildingElementAdjacentUnconditionedSpace_Simple",
+                "BuildingElementGround": "#/$defs/BuildingElementGround",
+                "BuildingElementOpaque": "#/$defs/BuildingElementOpaque",
+                "BuildingElementTransparent": "#/$defs/BuildingElementTransparent"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
               {
                 "$ref": "#/$defs/BuildingElementOpaque"
               },
@@ -7005,7 +7080,14 @@
             },
             {
               "additionalProperties": {
-                "anyOf": [
+                "discriminator": {
+                  "mapping": {
+                    "ThermalBridgeLinear": "#/$defs/ThermalBridgingLinear",
+                    "ThermalBridgePoint": "#/$defs/ThermalBridgingPoint"
+                  },
+                  "propertyName": "type"
+                },
+                "oneOf": [
                   {
                     "$ref": "#/$defs/ThermalBridgingLinear"
                   },

@@ -204,7 +204,10 @@ class EdgeInsulationVertical(BaseModel):
     depth: float
 
 
-EdgeInsulation = Union[EdgeInsulationHorizontal, EdgeInsulationVertical]
+EdgeInsulation = Annotated[
+    Union[EdgeInsulationHorizontal, EdgeInsulationVertical],
+    Field(discriminator="type"),
+]
 
 
 class ElectricBattery(BaseModel):
@@ -590,7 +593,10 @@ class ShowerInstantElectric(BaseModel):
     rated_power: float
 
 
-Shower = Union[ShowerMixer, ShowerInstantElectric]
+Shower = Annotated[
+    Union[ShowerMixer, ShowerInstantElectric],
+    Field(discriminator="type"),
+]
 
 
 class SimulationTime(BaseModel):
@@ -695,7 +701,10 @@ class ThermalBridgingPoint(BaseModel):
     heat_transfer_coeff: float
 
 
-ThermalBridging = Union[ThermalBridgingLinear, ThermalBridgingPoint]
+ThermalBridging = Annotated[
+    Union[ThermalBridgingLinear, ThermalBridgingPoint],
+    Field(discriminator="type"),
+]
 
 
 class Vent(BaseModel):
@@ -793,7 +802,7 @@ class WetEmitterRadiator(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    wet_emitter_type: Literal["radiator"]
+    type: Annotated[Literal["radiator"], Field(alias="wet_emitter_type")]
     c: float
     frac_convective: float
     n: float
@@ -803,7 +812,7 @@ class WetEmitterUFH(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    wet_emitter_type: Optional[Literal["ufh"]] = None
+    type: Annotated[Literal["ufh"], Field(alias="wet_emitter_type")]
     emitter_floor_area: float
     equivalent_specific_thermal_mass: float
     frac_convective: float
@@ -814,13 +823,16 @@ class WetEmitterFanCoil(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    wet_emitter_type: Optional[Literal["fancoil"]] = None
+    type: Annotated[Literal["fancoil"], Field(alias="wet_emitter_type")]
     fancoil_test_data: FancoilTestData
     frac_convective: float
     n_units: int
 
 
-WetEmitter = Union[WetEmitterRadiator, WetEmitterUFH, WetEmitterFanCoil]
+WetEmitter = Annotated[
+    Union[WetEmitterRadiator, WetEmitterUFH, WetEmitterFanCoil],
+    Field(discriminator="type"),
+]
 
 
 class WindShieldLocation(StrEnum):
@@ -870,6 +882,8 @@ class WindowShadingObstacle(BaseModel):
 
 
 WindowShading = Union[WindowShadingObject, WindowShadingObstacle]
+# Can't use Field(discriminator="type") because WindowShadingObject.type is an enum.
+# Shouldn't need to anyway, the structures are different enough to clearly infer.
 
 
 class WindowTreatmentControl(StrEnum):
@@ -908,6 +922,7 @@ class Appliance(BaseModel):
     standard_use: Optional[float] = None
 
 
+# TODO unused? (Generated from ECAS schema)
 ApplianceEntry = Union[Appliance, ApplianceReference]
 
 
@@ -1268,8 +1283,9 @@ class HeatPumpHotWaterOnly(BaseModel):
     vol_hw_daily_average: float
 
 
-HotWaterHeatSource = Union[
-    ImmersionHeater, SolarThermalSystem, GenericHeatSourceWet, HeatPumpHotWaterOnly
+HotWaterHeatSource = Annotated[
+    Union[ImmersionHeater, SolarThermalSystem, GenericHeatSourceWet, HeatPumpHotWaterOnly],
+    Field(discriminator="type"),
 ]
 
 
@@ -1376,7 +1392,11 @@ class PhotovoltaicSystem(BaseModel):
     width: Annotated[float, Field(description="Width of the PV panel (unit: m)")]
 
 
-OnSiteGeneration = Union[PhotovoltaicSystem]
+OnSiteGeneration = Annotated[
+    Union[PhotovoltaicSystem],
+    # Ready for expanding with further generation types.
+    Field(discriminator="type"),
+]
 
 
 class ScheduleEntryForBoolean(RootModel[Optional[Union[bool, ScheduleRepeaterForBoolean, str]]]):
@@ -1525,11 +1545,14 @@ class SpaceHeatSystemWarmAir(BaseModel):
     temp_setback: Optional[float] = None
 
 
-SpaceHeatSystem = Union[
-    SpaceHeatSystemInstantElectricHeater,
-    SpaceHeatSystemElectricStorageHeater,
-    SpaceHeatSystemWetDistribution,
-    SpaceHeatSystemWarmAir,
+SpaceHeatSystem = Annotated[
+    Union[
+        SpaceHeatSystemInstantElectricHeater,
+        SpaceHeatSystemElectricStorageHeater,
+        SpaceHeatSystemWetDistribution,
+        SpaceHeatSystemWarmAir,
+    ],
+    Field(discriminator="type"),
 ]
 
 
@@ -1677,12 +1700,15 @@ class BuildingElementTransparent(BaseModel):
     window_part_list: Optional[list[WindowPart]] = None
 
 
-BuildingElement = Union[
-    BuildingElementOpaque,
-    BuildingElementTransparent,
-    BuildingElementGround,
-    BuildingElementAdjacentConditionedSpace,
-    BuildingElementAdjacentUnconditionedSpace_Simple,
+BuildingElement = Annotated[
+    Union[
+        BuildingElementOpaque,
+        BuildingElementTransparent,
+        BuildingElementGround,
+        BuildingElementAdjacentConditionedSpace,
+        BuildingElementAdjacentUnconditionedSpace_Simple,
+    ],
+    Field(discriminator="type"),
 ]
 
 
@@ -1942,11 +1968,14 @@ class HeatSourceWetHeatPump(BaseModel):
     var_flow_temp_ctrl_during_test: bool
 
 
-HeatSourceWet = Union[
-    HeatSourceWetHeatPump,
-    HeatSourceWetBoiler,
-    HeatSourceWetHeatBattery,
-    HeatSourceWetHUI,
+HeatSourceWet = Annotated[
+    Union[
+        HeatSourceWetHeatPump,
+        HeatSourceWetBoiler,
+        HeatSourceWetHeatBattery,
+        HeatSourceWetHUI,
+    ],
+    Field(discriminator="type"),
 ]
 
 
@@ -2042,13 +2071,16 @@ class Zone(BaseModel):
     volume: float
 
 
-HotWaterSourceDetails = Union[
-    StorageTank,
-    HotWaterSourceCombiBoiler,
-    HotWaterSourceHUI,
-    HotWaterSourcePointOfUse,
-    HotWaterSourceSmartHotWaterTank,
-    HotWaterSourceHeatBattery,
+HotWaterSourceDetails = Annotated[
+    Union[
+        StorageTank,
+        HotWaterSourceCombiBoiler,
+        HotWaterSourceHUI,
+        HotWaterSourcePointOfUse,
+        HotWaterSourceSmartHotWaterTank,
+        HotWaterSourceHeatBattery,
+    ],
+    Field(discriminator="type"),
 ]
 
 
