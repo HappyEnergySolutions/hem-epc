@@ -51,7 +51,7 @@
     },
     "EnergySupply": {
       "additionalProperties": {
-        "$ref": "#/$defs/EnergySupplyDetails"
+        "$ref": "#/$defs/EnergySupply"
       },
       "title": "Energysupply",
       "type": "object"
@@ -2406,14 +2406,6 @@
       "type": "object"
     },
     "EnergySupply": {
-      "enum": [
-        "mains elec",
-        "mains gas"
-      ],
-      "title": "EnergySupply",
-      "type": "string"
-    },
-    "EnergySupplyDetails": {
       "additionalProperties": false,
       "properties": {
         "ElectricBattery": {
@@ -2530,8 +2522,16 @@
       "required": [
         "fuel"
       ],
-      "title": "EnergySupplyDetails",
+      "title": "EnergySupply",
       "type": "object"
+    },
+    "EnergySupplyType": {
+      "enum": [
+        "mains elec",
+        "mains gas"
+      ],
+      "title": "EnergySupplyType",
+      "type": "string"
     },
     "ExternalConditionsInput": {
       "additionalProperties": false,
@@ -3486,7 +3486,7 @@
           "type": "number"
         },
         "Energysupply": {
-          "$ref": "#/$defs/EnergySupply"
+          "$ref": "#/$defs/EnergySupplyType"
         }
       },
       "required": [
@@ -4579,7 +4579,7 @@
           "type": "number"
         },
         "Energysupply": {
-          "$ref": "#/$defs/EnergySupply"
+          "$ref": "#/$defs/EnergySupplyType"
         }
       },
       "required": [

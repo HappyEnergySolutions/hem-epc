@@ -11,7 +11,7 @@ from core.input import InfiltrationVentilation
 from core.input import Zone
 
 
-class EnergySupply(StrEnum):
+class EnergySupplyType(StrEnum):
     MAINS_ELECTRIC = "mains elec"
     MAINS_GAS = "mains gas"
 
@@ -82,7 +82,7 @@ class Freezer(ApplianceEnergyPerAnnum): ...
 
 
 class Hobs(ApplianceEnergyPerCycle):
-    energy_supply: Annotated[EnergySupply, Field(alias="Energysupply")]
+    energy_supply: Annotated[EnergySupplyType, Field(alias="Energysupply")]
 
 
 class Kettle(ApplianceEnergyPerCycle): ...
@@ -92,7 +92,7 @@ class Microwave(ApplianceEnergyPerCycle): ...
 
 
 class Oven(ApplianceEnergyPerCycle):
-    energy_supply: Annotated[EnergySupply, Field(alias="Energysupply")]
+    energy_supply: Annotated[EnergySupplyType, Field(alias="Energysupply")]
 
 
 T_APPLIANCE_LITERALS = Literal["Default", "Not Installed"]

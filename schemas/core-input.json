@@ -45,7 +45,7 @@
     },
     "EnergySupply": {
       "additionalProperties": {
-        "$ref": "#/$defs/EnergySupplyDetails"
+        "$ref": "#/$defs/EnergySupply"
       },
       "title": "Energysupply",
       "type": "object"
@@ -2041,7 +2041,7 @@
       "title": "EnergyDiverter",
       "type": "object"
     },
-    "EnergySupplyDetails": {
+    "EnergySupply": {
       "additionalProperties": false,
       "properties": {
         "ElectricBattery": {
@@ -2158,7 +2158,7 @@
       "required": [
         "fuel"
       ],
-      "title": "EnergySupplyDetails",
+      "title": "EnergySupply",
       "type": "object"
     },
     "ExternalConditionsInput": {

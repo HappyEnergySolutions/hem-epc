@@ -1135,7 +1135,7 @@ class EnergyDiverter(BaseModel):
     storage_tank: Annotated[Optional[StorageTankType], Field(alias="StorageTank")] = None
 
 
-class EnergySupplyDetails(BaseModel):
+class EnergySupply(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
@@ -2097,7 +2097,7 @@ class Input(BaseModel):
     ] = None
     cold_water_source: Annotated[dict[str, ColdWaterSource], Field(alias="ColdWaterSource")]
     control: Annotated[Control, Field(alias="Control")]
-    energy_supply: Annotated[Dict[str, EnergySupplyDetails], Field(alias="EnergySupply")]
+    energy_supply: Annotated[Dict[str, EnergySupply], Field(alias="EnergySupply")]
     events: Annotated[WaterHeatingEvents, Field(alias="Events")]
     external_conditions: Annotated[ExternalConditionsInput, Field(alias="ExternalConditions")]
     general: Annotated[General, Field(alias="General")]
