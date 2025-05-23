@@ -2512,6 +2512,91 @@
       "title": "General",
       "type": "object"
     },
+    "HeatPumpHotWaterOnly": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "HeatPump_HWOnly",
+          "title": "Type",
+          "type": "string"
+        },
+        "Control": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeatSourceControlType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "Controlmax": {
+          "title": "Controlmax",
+          "type": "string"
+        },
+        "Controlmin": {
+          "title": "Controlmin",
+          "type": "string"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "daily_losses_declared": {
+          "title": "Daily Losses Declared",
+          "type": "number"
+        },
+        "heat_exchanger_surface_area_declared": {
+          "title": "Heat Exchanger Surface Area Declared",
+          "type": "number"
+        },
+        "heater_position": {
+          "title": "Heater Position",
+          "type": "number"
+        },
+        "in_use_factor_mismatch": {
+          "title": "In Use Factor Mismatch",
+          "type": "number"
+        },
+        "power_max": {
+          "title": "Power Max",
+          "type": "number"
+        },
+        "tank_volume_declared": {
+          "title": "Tank Volume Declared",
+          "type": "number"
+        },
+        "test_data": {
+          "$ref": "#/$defs/HeatPumpHotWaterTestData"
+        },
+        "thermostat_position": {
+          "title": "Thermostat Position",
+          "type": "number"
+        },
+        "vol_hw_daily_average": {
+          "title": "Vol Hw Daily Average",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "Controlmax",
+        "Controlmin",
+        "EnergySupply",
+        "daily_losses_declared",
+        "heat_exchanger_surface_area_declared",
+        "heater_position",
+        "in_use_factor_mismatch",
+        "power_max",
+        "tank_volume_declared",
+        "test_data",
+        "thermostat_position",
+        "vol_hw_daily_average"
+      ],
+      "title": "HeatPumpHotWaterOnly",
+      "type": "object"
+    },
     "HeatPumpHotWaterOnlyTestDatum": {
       "additionalProperties": false,
       "properties": {
@@ -2570,214 +2655,25 @@
       "title": "HeatPumpHotWaterTestData",
       "type": "object"
     },
-    "HeatSource": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/HeatSource1"
-        },
-        {
-          "$ref": "#/$defs/HeatSource2"
-        },
-        {
-          "$ref": "#/$defs/HeatSource3"
-        },
-        {
-          "$ref": "#/$defs/HeatSource4"
-        }
+    "HeatSourceControlType": {
+      "enum": [
+        "hw timer",
+        "window opening",
+        "WindowOpening_LivingRoom",
+        "WindowOpening_RestOfDwelling",
+        "always off"
       ],
-      "title": "HeatSource"
+      "title": "HeatSourceControlType",
+      "type": "string"
     },
-    "HeatSource1": {
+    "HeatSourceWet": {
       "additionalProperties": false,
       "properties": {
-        "Control": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/HeatSourceControlType"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "Controlmax": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Controlmax"
-        },
-        "Controlmin": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Controlmin"
-        },
-        "EnergySupply": {
-          "title": "Energysupply",
-          "type": "string"
-        },
-        "heater_position": {
-          "title": "Heater Position",
-          "type": "number"
-        },
-        "power": {
-          "title": "Power",
-          "type": "number"
-        },
-        "thermostat_position": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Thermostat Position"
-        },
         "type": {
-          "const": "ImmersionHeater",
+          "const": "HeatSourceWet",
           "title": "Type",
           "type": "string"
-        }
-      },
-      "required": [
-        "EnergySupply",
-        "heater_position",
-        "power",
-        "type"
-      ],
-      "title": "HeatSource1",
-      "type": "object"
-    },
-    "HeatSource2": {
-      "additionalProperties": false,
-      "properties": {
-        "Controlmax": {
-          "title": "Controlmax",
-          "type": "string"
         },
-        "EnergySupply": {
-          "title": "Energysupply",
-          "type": "string"
-        },
-        "area_module": {
-          "title": "Area Module",
-          "type": "number"
-        },
-        "collector_mass_flow_rate": {
-          "title": "Collector Mass Flow Rate",
-          "type": "number"
-        },
-        "control": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/HeatSourceControlType"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "first_order_hlc": {
-          "title": "First Order Hlc",
-          "type": "number"
-        },
-        "heater_position": {
-          "title": "Heater Position",
-          "type": "number"
-        },
-        "incidence_angle_modifier": {
-          "title": "Incidence Angle Modifier",
-          "type": "number"
-        },
-        "modules": {
-          "minimum": 0,
-          "title": "Modules",
-          "type": "integer"
-        },
-        "orientation360": {
-          "title": "Orientation360",
-          "type": "number"
-        },
-        "peak_collector_efficiency": {
-          "title": "Peak Collector Efficiency",
-          "type": "number"
-        },
-        "power_pump": {
-          "title": "Power Pump",
-          "type": "number"
-        },
-        "power_pump_control": {
-          "title": "Power Pump Control",
-          "type": "number"
-        },
-        "second_order_hlc": {
-          "title": "Second Order Hlc",
-          "type": "number"
-        },
-        "sol_loc": {
-          "$ref": "#/$defs/SolarCellLocation"
-        },
-        "solar_loop_piping_hlc": {
-          "title": "Solar Loop Piping Hlc",
-          "type": "number"
-        },
-        "thermostat_position": {
-          "title": "Thermostat Position",
-          "type": "number"
-        },
-        "tilt": {
-          "title": "Tilt",
-          "type": "number"
-        },
-        "type": {
-          "const": "SolarThermalSystem",
-          "title": "Type",
-          "type": "string"
-        }
-      },
-      "required": [
-        "Controlmax",
-        "EnergySupply",
-        "area_module",
-        "collector_mass_flow_rate",
-        "first_order_hlc",
-        "heater_position",
-        "incidence_angle_modifier",
-        "modules",
-        "orientation360",
-        "peak_collector_efficiency",
-        "power_pump",
-        "power_pump_control",
-        "second_order_hlc",
-        "sol_loc",
-        "solar_loop_piping_hlc",
-        "thermostat_position",
-        "tilt",
-        "type"
-      ],
-      "title": "HeatSource2",
-      "type": "object"
-    },
-    "HeatSource3": {
-      "additionalProperties": false,
-      "properties": {
         "ColdWaterSource": {
           "anyOf": [
             {
@@ -2871,117 +2767,16 @@
           ],
           "default": null,
           "title": "Thermostat Position"
-        },
-        "type": {
-          "const": "HeatSourceWet",
-          "title": "Type",
-          "type": "string"
         }
       },
       "required": [
-        "EnergySupply",
-        "heater_position",
-        "name",
-        "type"
-      ],
-      "title": "HeatSource3",
-      "type": "object"
-    },
-    "HeatSource4": {
-      "additionalProperties": false,
-      "properties": {
-        "Control": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/HeatSourceControlType"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "Controlmax": {
-          "title": "Controlmax",
-          "type": "string"
-        },
-        "Controlmin": {
-          "title": "Controlmin",
-          "type": "string"
-        },
-        "EnergySupply": {
-          "title": "Energysupply",
-          "type": "string"
-        },
-        "daily_losses_declared": {
-          "title": "Daily Losses Declared",
-          "type": "number"
-        },
-        "heat_exchanger_surface_area_declared": {
-          "title": "Heat Exchanger Surface Area Declared",
-          "type": "number"
-        },
-        "heater_position": {
-          "title": "Heater Position",
-          "type": "number"
-        },
-        "in_use_factor_mismatch": {
-          "title": "In Use Factor Mismatch",
-          "type": "number"
-        },
-        "power_max": {
-          "title": "Power Max",
-          "type": "number"
-        },
-        "tank_volume_declared": {
-          "title": "Tank Volume Declared",
-          "type": "number"
-        },
-        "test_data": {
-          "$ref": "#/$defs/HeatPumpHotWaterTestData"
-        },
-        "thermostat_position": {
-          "title": "Thermostat Position",
-          "type": "number"
-        },
-        "type": {
-          "const": "HeatPump_HWOnly",
-          "title": "Type",
-          "type": "string"
-        },
-        "vol_hw_daily_average": {
-          "title": "Vol Hw Daily Average",
-          "type": "number"
-        }
-      },
-      "required": [
-        "Controlmax",
-        "Controlmin",
-        "EnergySupply",
-        "daily_losses_declared",
-        "heat_exchanger_surface_area_declared",
-        "heater_position",
-        "in_use_factor_mismatch",
-        "power_max",
-        "tank_volume_declared",
-        "test_data",
-        "thermostat_position",
         "type",
-        "vol_hw_daily_average"
+        "EnergySupply",
+        "heater_position",
+        "name"
       ],
-      "title": "HeatSource4",
+      "title": "HeatSourceWet",
       "type": "object"
-    },
-    "HeatSourceControlType": {
-      "enum": [
-        "hw timer",
-        "window opening",
-        "WindowOpening_LivingRoom",
-        "WindowOpening_RestOfDwelling",
-        "always off"
-      ],
-      "title": "HeatSourceControlType",
-      "type": "string"
     },
     "HeatSourceWetOther": {
       "additionalProperties": false,
@@ -3331,7 +3126,20 @@
         },
         "HeatSource": {
           "additionalProperties": {
-            "$ref": "#/$defs/HeatSource"
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ImmersionHeater"
+              },
+              {
+                "$ref": "#/$defs/SolarThermalSystem"
+              },
+              {
+                "$ref": "#/$defs/HeatSourceWet"
+              },
+              {
+                "$ref": "#/$defs/HeatPumpHotWaterOnly"
+              }
+            ]
           },
           "title": "Heatsource",
           "type": "object"
@@ -3394,6 +3202,83 @@
         "volume"
       ],
       "title": "HotWaterSourceSmartHotWaterTank",
+      "type": "object"
+    },
+    "ImmersionHeater": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "ImmersionHeater",
+          "title": "Type",
+          "type": "string"
+        },
+        "Control": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeatSourceControlType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "Controlmax": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Controlmax"
+        },
+        "Controlmin": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Controlmin"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "heater_position": {
+          "title": "Heater Position",
+          "type": "number"
+        },
+        "power": {
+          "title": "Power",
+          "type": "number"
+        },
+        "thermostat_position": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Thermostat Position"
+        }
+      },
+      "required": [
+        "type",
+        "EnergySupply",
+        "heater_position",
+        "power"
+      ],
+      "title": "ImmersionHeater",
       "type": "object"
     },
     "InfiltrationVentilation": {
@@ -4351,6 +4236,117 @@
       "title": "SolarCellLocation",
       "type": "string"
     },
+    "SolarThermalSystem": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "SolarThermalSystem",
+          "title": "Type",
+          "type": "string"
+        },
+        "Controlmax": {
+          "title": "Controlmax",
+          "type": "string"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "area_module": {
+          "title": "Area Module",
+          "type": "number"
+        },
+        "collector_mass_flow_rate": {
+          "title": "Collector Mass Flow Rate",
+          "type": "number"
+        },
+        "control": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeatSourceControlType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "first_order_hlc": {
+          "title": "First Order Hlc",
+          "type": "number"
+        },
+        "heater_position": {
+          "title": "Heater Position",
+          "type": "number"
+        },
+        "incidence_angle_modifier": {
+          "title": "Incidence Angle Modifier",
+          "type": "number"
+        },
+        "modules": {
+          "minimum": 0,
+          "title": "Modules",
+          "type": "integer"
+        },
+        "orientation360": {
+          "title": "Orientation360",
+          "type": "number"
+        },
+        "peak_collector_efficiency": {
+          "title": "Peak Collector Efficiency",
+          "type": "number"
+        },
+        "power_pump": {
+          "title": "Power Pump",
+          "type": "number"
+        },
+        "power_pump_control": {
+          "title": "Power Pump Control",
+          "type": "number"
+        },
+        "second_order_hlc": {
+          "title": "Second Order Hlc",
+          "type": "number"
+        },
+        "sol_loc": {
+          "$ref": "#/$defs/SolarCellLocation"
+        },
+        "solar_loop_piping_hlc": {
+          "title": "Solar Loop Piping Hlc",
+          "type": "number"
+        },
+        "thermostat_position": {
+          "title": "Thermostat Position",
+          "type": "number"
+        },
+        "tilt": {
+          "title": "Tilt",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "Controlmax",
+        "EnergySupply",
+        "area_module",
+        "collector_mass_flow_rate",
+        "first_order_hlc",
+        "heater_position",
+        "incidence_angle_modifier",
+        "modules",
+        "orientation360",
+        "peak_collector_efficiency",
+        "power_pump",
+        "power_pump_control",
+        "second_order_hlc",
+        "sol_loc",
+        "solar_loop_piping_hlc",
+        "thermostat_position",
+        "tilt"
+      ],
+      "title": "SolarThermalSystem",
+      "type": "object"
+    },
     "StorageTank": {
       "additionalProperties": false,
       "properties": {
@@ -4377,7 +4373,20 @@
         },
         "HeatSource": {
           "additionalProperties": {
-            "$ref": "#/$defs/HeatSource"
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ImmersionHeater"
+              },
+              {
+                "$ref": "#/$defs/SolarThermalSystem"
+              },
+              {
+                "$ref": "#/$defs/HeatSourceWet"
+              },
+              {
+                "$ref": "#/$defs/HeatPumpHotWaterOnly"
+              }
+            ]
           },
           "title": "Heatsource",
           "type": "object"

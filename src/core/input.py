@@ -1176,10 +1176,11 @@ class HeatPumpTestDatum(BaseModel):
     test_letter: TestLetter
 
 
-class HeatSource1(BaseModel):
+class ImmersionHeater(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["ImmersionHeater"]
     control: Annotated[Optional[HeatSourceControlType], Field(alias="Control")] = None
     controlmax: Annotated[Optional[str], Field(alias="Controlmax")] = None
     controlmin: Annotated[Optional[str], Field(alias="Controlmin")] = None
@@ -1187,13 +1188,13 @@ class HeatSource1(BaseModel):
     heater_position: float
     power: float
     thermostat_position: Optional[float] = None
-    type: Literal["ImmersionHeater"]
 
 
-class HeatSource2(BaseModel):
+class SolarThermalSystem(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["SolarThermalSystem"]
     controlmax: Annotated[str, Field(alias="Controlmax")]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     area_module: float
@@ -1212,13 +1213,13 @@ class HeatSource2(BaseModel):
     solar_loop_piping_hlc: float
     thermostat_position: float
     tilt: float
-    type: Literal["SolarThermalSystem"]
 
 
-class HeatSource3(BaseModel):
+class HeatSourceWet(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["HeatSourceWet"]
     cold_water_source: Annotated[Optional[ColdWaterSourceType], Field(alias="ColdWaterSource")] = (
         None
     )
@@ -1231,13 +1232,13 @@ class HeatSource3(BaseModel):
     temp_flow_limit_upper: Optional[float] = None
     temp_return: Optional[float] = None
     thermostat_position: Optional[float] = None
-    type: Literal["HeatSourceWet"]
 
 
-class HeatSource4(BaseModel):
+class HeatPumpHotWaterOnly(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["HeatPump_HWOnly"]
     control: Annotated[Optional[HeatSourceControlType], Field(alias="Control")] = None
     controlmax: Annotated[str, Field(alias="Controlmax")]
     controlmin: Annotated[str, Field(alias="Controlmin")]
@@ -1250,12 +1251,10 @@ class HeatSource4(BaseModel):
     tank_volume_declared: float
     test_data: HeatPumpHotWaterTestData
     thermostat_position: float
-    type: Literal["HeatPump_HWOnly"]
     vol_hw_daily_average: float
 
 
-class HeatSource(RootModel[Union[HeatSource1, HeatSource2, HeatSource3, HeatSource4]]):
-    root: Union[HeatSource1, HeatSource2, HeatSource3, HeatSource4]
+HeatSource = Union[ImmersionHeater, SolarThermalSystem, HeatSourceWet, HeatPumpHotWaterOnly]
 
 
 class HotWaterDemand(BaseModel):
