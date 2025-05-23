@@ -1312,10 +1312,11 @@ class MechanicalVentilation(BaseModel):
     vent_type: VentType
 
 
-class OnSiteGenerationDetails1(BaseModel):
+class PhotovoltaicSystem(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["PhotovoltaicSystem"]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     base_height: Annotated[
         float,
@@ -1355,13 +1356,11 @@ class OnSiteGenerationDetails1(BaseModel):
         ),
     ]
     shading: List[WindowShading]
-    type: Literal["PhotovoltaicSystem"]
     ventilation_strategy: OnSiteGenerationVentilationStrategy
     width: Annotated[float, Field(description="Width of the PV panel (unit: m)")]
 
 
-class OnSiteGenerationDetails(RootModel[OnSiteGenerationDetails1]):
-    root: OnSiteGenerationDetails1
+OnSiteGeneration = Union[PhotovoltaicSystem]
 
 
 class ScheduleEntryForBoolean(RootModel[Optional[Union[bool, ScheduleRepeaterForBoolean, str]]]):
@@ -2109,7 +2108,9 @@ class Input(BaseModel):
     internal_gains: Annotated[InternalGains, Field(alias="InternalGains")]
 
     number_of_wet_rooms: Annotated[Optional[int], Field(alias="NumberOfWetRooms", ge=0)] = None
-    on_site_generation: Annotated[Optional[Dict[str, Any]], Field(alias="OnSiteGeneration")] = None
+    on_site_generation: Annotated[
+        Optional[Dict[str, OnSiteGeneration]], Field(alias="OnSiteGeneration")
+    ] = None
     pre_heated_water_source: Annotated[
         Optional[Dict[str, StorageTank]], Field(alias="PreHeatedWaterSource")
     ] = None
