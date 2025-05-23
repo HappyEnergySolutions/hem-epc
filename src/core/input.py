@@ -774,39 +774,38 @@ class WaterPipeworkSimple(BaseModel):
     surface_reflectivity: Optional[bool] = None
 
 
-class WetEmitter1(BaseModel):
+class WetEmitterRadiator(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    wet_emitter_type: Literal["radiator"]
     c: float
     frac_convective: float
     n: float
-    wet_emitter_type: Literal["radiator"]
 
 
-class WetEmitter2(BaseModel):
+class WetEmitterUFH(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    wet_emitter_type: Optional[Literal["ufh"]] = None
     emitter_floor_area: float
     equivalent_specific_thermal_mass: float
     frac_convective: float
     system_performance_factor: float
-    wet_emitter_type: Optional[Literal["ufh"]] = None
 
 
-class WetEmitter3(BaseModel):
+class WetEmitterFanCoil(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    wet_emitter_type: Optional[Literal["fancoil"]] = None
     fancoil_test_data: FancoilTestData
     frac_convective: float
     n_units: int
-    wet_emitter_type: Optional[Literal["fancoil"]] = None
 
 
-class WetEmitter(RootModel[Union[WetEmitter1, WetEmitter2, WetEmitter3]]):
-    root: Union[WetEmitter1, WetEmitter2, WetEmitter3]
+WetEmitter = Union[WetEmitterRadiator, WetEmitterUFH, WetEmitterFanCoil]
 
 
 class WindShieldLocation(StrEnum):
