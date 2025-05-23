@@ -4,8 +4,8 @@
 #   version:   0.30.1
 
 from __future__ import annotations
-from pydantic import BaseModel, ConfigDict, Field, RootModel
-from typing import Annotated, Any, Dict, List, Literal, Optional, Union
+from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator
+from typing import Annotated, Any, Dict, List, Literal, Optional, Self, Union
 from enum import StrEnum, IntEnum
 
 
@@ -564,7 +564,13 @@ class ShowerMixer(BaseModel):
     )
     type: Literal["MixerShower"]
     cold_water_source: Annotated[ColdWaterSourceType, Field(alias="ColdWaterSource")]
-    wwhrs: Annotated[Optional[str], Field(alias="WWHRS")] = None
+    waste_water_heat_recovery_system: Annotated[
+        Optional[str],
+        Field(
+            alias="WWHRS",
+            description="Reference to a key in Input.WWHRS",
+        ),
+    ] = None
     flowrate: Annotated[float, Field(description="Tap/outlet flow rate (unit: litre/minute)")]
 
 
@@ -869,10 +875,10 @@ class WindowTreatmentType(StrEnum):
     CURTAINS = "curtains"
 
 
-class WwhrsType(StrEnum):
-    WWHRS_INSTANTANEOUS_SYSTEM_A = "WWHRS_InstantaneousSystemA"
-    WWHRS_INSTANTANEOUS_SYSTEM_B = "WWHRS_InstantaneousSystemB"
-    WWHRS_INSTANTANEOUS_SYSTEM_C = "WWHRS_InstantaneousSystemC"
+class WasteWaterHeatRecoverySystemType(StrEnum):
+    INSTANTANEOUS_SYSTEM_A = "WWHRS_InstantaneousSystemA"
+    INSTANTANEOUS_SYSTEM_B = "WWHRS_InstantaneousSystemB"
+    INSTANTANEOUS_SYSTEM_C = "WWHRS_InstantaneousSystemC"
 
 
 class ZoneTemperatureControlBasis(StrEnum):
@@ -1521,7 +1527,7 @@ class Tariff(BaseModel):
     schedule: ScheduleForDouble
 
 
-class WasteWaterHeatRecoveryDetails(BaseModel):
+class WasteWaterHeatRecoverySystem(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
@@ -1529,7 +1535,7 @@ class WasteWaterHeatRecoveryDetails(BaseModel):
     efficiencies: List[float]
     electrical_consumption: Optional[float] = None
     flow_rates: List[float]
-    type: WwhrsType
+    type: WasteWaterHeatRecoverySystemType
     utilisation_factor: float
 
 
@@ -2116,7 +2122,9 @@ class Input(BaseModel):
         Optional[Dict[str, SpaceHeatSystem]], Field(alias="SpaceHeatSystem")
     ] = None
     tariff: Annotated[Optional[Tariff], Field(alias="Tariff")] = None
-    wwhrs: Annotated[Optional[Dict[str, Any]], Field(alias="WWHRS")] = None
+    waste_water_heat_recovery_systems: Annotated[
+        Optional[Dict[str, WasteWaterHeatRecoverySystem]], Field(alias="WWHRS")
+    ] = None
     water_heat_sched_default: Annotated[
         Optional[WaterHeatingSchedule], Field(alias="WaterHeatSchedDefault")
     ] = None
@@ -2125,3 +2133,19 @@ class Input(BaseModel):
     ] = None
     zone: Annotated[Dict[str, Zone], Field(alias="Zone")]
     temp_internal_air_static_calcs: Optional[float] = None
+
+    @model_validator(mode="after")
+    def validate_shower_waste_water_heat_recovery_systems(self) -> Self:
+        # Validate that showers point to a valid WWHRS key.
+        if self.hot_water_demand.shower:
+            for shower_name, shower in self.hot_water_demand.shower.items():
+                if (
+                    isinstance(shower, ShowerMixer)
+                    and shower.waste_water_heat_recovery_system is not None
+                    and shower.waste_water_heat_recovery_system
+                    not in (self.waste_water_heat_recovery_systems or {})
+                ):
+                    raise ValueError(
+                        f"WWHRS value '{shower.waste_water_heat_recovery_system}' not found in Input.WWHRS (from Input.HotWaterDemand.Shower['{shower_name}'].WWHRS)"
+                    )
+        return self  # Valid

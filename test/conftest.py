@@ -56,3 +56,8 @@ def demo_file_core(request: pytest.FixtureRequest) -> Path:
 )
 def demo_file_fhs(request: pytest.FixtureRequest) -> Path:
     return request.param
+
+
+@pytest.fixture(scope="session")
+def single_demo_file_core() -> Path:
+    return PATH_DEMO_FILES_CORE / "demo.json"

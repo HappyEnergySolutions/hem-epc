@@ -208,7 +208,9 @@
     "WWHRS": {
       "anyOf": [
         {
-          "additionalProperties": true,
+          "additionalProperties": {
+            "$ref": "#/$defs/WasteWaterHeatRecoverySystem"
+          },
           "type": "object"
         },
         {
@@ -5031,6 +5033,7 @@
             }
           ],
           "default": null,
+          "description": "Reference to a key in Input.WWHRS",
           "title": "Wwhrs"
         },
         "flowrate": {
@@ -6265,6 +6268,65 @@
         "Shielded"
       ],
       "title": "VentilationShieldClass",
+      "type": "string"
+    },
+    "WasteWaterHeatRecoverySystem": {
+      "additionalProperties": false,
+      "properties": {
+        "ColdWaterSource": {
+          "$ref": "#/$defs/ColdWaterSourceType"
+        },
+        "efficiencies": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Efficiencies",
+          "type": "array"
+        },
+        "electrical_consumption": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Electrical Consumption"
+        },
+        "flow_rates": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Flow Rates",
+          "type": "array"
+        },
+        "type": {
+          "$ref": "#/$defs/WasteWaterHeatRecoverySystemType"
+        },
+        "utilisation_factor": {
+          "title": "Utilisation Factor",
+          "type": "number"
+        }
+      },
+      "required": [
+        "ColdWaterSource",
+        "efficiencies",
+        "flow_rates",
+        "type",
+        "utilisation_factor"
+      ],
+      "title": "WasteWaterHeatRecoverySystem",
+      "type": "object"
+    },
+    "WasteWaterHeatRecoverySystemType": {
+      "enum": [
+        "WWHRS_InstantaneousSystemA",
+        "WWHRS_InstantaneousSystemB",
+        "WWHRS_InstantaneousSystemC"
+      ],
+      "title": "WasteWaterHeatRecoverySystemType",
       "type": "string"
     },
     "WaterHeatingEvent": {
