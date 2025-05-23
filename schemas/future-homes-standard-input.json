@@ -1236,7 +1236,14 @@
           "anyOf": [
             {
               "items": {
-                "$ref": "#/$defs/EdgeInsulation"
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/EdgeInsulationHorizontal"
+                  },
+                  {
+                    "$ref": "#/$defs/EdgeInsulationVertical"
+                  }
+                ]
               },
               "type": "array"
             },
@@ -2259,27 +2266,16 @@
       "title": "DuctType",
       "type": "string"
     },
-    "EdgeInsulation": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/EdgeInsulation1"
-        },
-        {
-          "$ref": "#/$defs/EdgeInsulation2"
-        }
-      ],
-      "title": "EdgeInsulation"
-    },
-    "EdgeInsulation1": {
+    "EdgeInsulationHorizontal": {
       "properties": {
-        "edge_thermal_resistance": {
-          "title": "Edge Thermal Resistance",
-          "type": "number"
-        },
         "type": {
           "const": "horizontal",
           "title": "Type",
           "type": "string"
+        },
+        "edge_thermal_resistance": {
+          "title": "Edge Thermal Resistance",
+          "type": "number"
         },
         "width": {
           "title": "Width",
@@ -2287,35 +2283,35 @@
         }
       },
       "required": [
-        "edge_thermal_resistance",
         "type",
+        "edge_thermal_resistance",
         "width"
       ],
-      "title": "EdgeInsulation1",
+      "title": "EdgeInsulationHorizontal",
       "type": "object"
     },
-    "EdgeInsulation2": {
+    "EdgeInsulationVertical": {
       "properties": {
-        "depth": {
-          "title": "Depth",
-          "type": "number"
+        "type": {
+          "const": "vertical",
+          "title": "Type",
+          "type": "string"
         },
         "edge_thermal_resistance": {
           "title": "Edge Thermal Resistance",
           "type": "number"
         },
-        "type": {
-          "const": "vertical",
-          "title": "Type",
-          "type": "string"
+        "depth": {
+          "title": "Depth",
+          "type": "number"
         }
       },
       "required": [
-        "depth",
+        "type",
         "edge_thermal_resistance",
-        "type"
+        "depth"
       ],
-      "title": "EdgeInsulation2",
+      "title": "EdgeInsulationVertical",
       "type": "object"
     },
     "ElectricBattery": {

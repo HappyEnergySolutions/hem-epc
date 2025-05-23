@@ -192,20 +192,19 @@ class EcoDesignControllerClass(IntEnum):
     "Multi room temperature control with modulating heaters"
 
 
-class EdgeInsulation1(BaseModel):
-    edge_thermal_resistance: float
+class EdgeInsulationHorizontal(BaseModel):
     type: Literal["horizontal"]
+    edge_thermal_resistance: float
     width: float
 
 
-class EdgeInsulation2(BaseModel):
-    depth: float
-    edge_thermal_resistance: float
+class EdgeInsulationVertical(BaseModel):
     type: Literal["vertical"]
+    edge_thermal_resistance: float
+    depth: float
 
 
-class EdgeInsulation(RootModel[Union[EdgeInsulation1, EdgeInsulation2]]):
-    root: Union[EdgeInsulation1, EdgeInsulation2]
+EdgeInsulation = Union[EdgeInsulationHorizontal, EdgeInsulationVertical]
 
 
 class ElectricBattery(BaseModel):
