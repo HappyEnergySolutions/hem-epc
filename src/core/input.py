@@ -893,8 +893,7 @@ class Appliance(BaseModel):
     standard_use: Optional[float] = None
 
 
-class ApplianceEntry(RootModel[Union[Appliance, ApplianceReference]]):
-    root: Union[Appliance, ApplianceReference]
+ApplianceEntry = Union[Appliance, ApplianceReference]
 
 
 class BathDetails(BaseModel):
