@@ -68,7 +68,22 @@
     "HeatSourceWet": {
       "anyOf": [
         {
-          "additionalProperties": true,
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/HeatSourceWetHeatPump"
+              },
+              {
+                "$ref": "#/$defs/HeatSourceWetBoiler"
+              },
+              {
+                "$ref": "#/$defs/HeatSourceWetHeatBattery"
+              },
+              {
+                "$ref": "#/$defs/HeatSourceWetHUI"
+              }
+            ]
+          },
           "type": "object"
         },
         {
@@ -827,6 +842,34 @@
       ],
       "title": "BatteryLocation",
       "type": "string"
+    },
+    "BoilerCostScheduleHybrid": {
+      "additionalProperties": false,
+      "properties": {
+        "cost_schedule_boiler": {
+          "$ref": "#/$defs/ScheduleForDouble"
+        },
+        "cost_schedule_hp": {
+          "$ref": "#/$defs/ScheduleForDouble"
+        },
+        "cost_schedule_start_day": {
+          "minimum": 0,
+          "title": "Cost Schedule Start Day",
+          "type": "integer"
+        },
+        "cost_schedule_time_series_step": {
+          "title": "Cost Schedule Time Series Step",
+          "type": "number"
+        }
+      },
+      "required": [
+        "cost_schedule_boiler",
+        "cost_schedule_hp",
+        "cost_schedule_start_day",
+        "cost_schedule_time_series_step"
+      ],
+      "title": "BoilerCostScheduleHybrid",
+      "type": "object"
     },
     "BoilerHotWaterTest": {
       "enum": [
@@ -3104,6 +3147,118 @@
       "title": "GeneralFHS",
       "type": "object"
     },
+    "HeatPumpBackupControlType": {
+      "enum": [
+        "None",
+        "TopUp",
+        "Substitute"
+      ],
+      "title": "HeatPumpBackupControlType",
+      "type": "string"
+    },
+    "HeatPumpBoiler": {
+      "additionalProperties": false,
+      "properties": {
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "EnergySupply_aux": {
+          "title": "Energysupply Aux",
+          "type": "string"
+        },
+        "boiler_location": {
+          "$ref": "#/$defs/HeatSourceLocation"
+        },
+        "cost_schedule_hybrid": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BoilerCostScheduleHybrid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "efficiency_full_load": {
+          "title": "Efficiency Full Load",
+          "type": "number"
+        },
+        "efficiency_part_load": {
+          "title": "Efficiency Part Load",
+          "type": "number"
+        },
+        "electricity_circ_pump": {
+          "title": "Electricity Circ Pump",
+          "type": "number"
+        },
+        "electricity_full_load": {
+          "title": "Electricity Full Load",
+          "type": "number"
+        },
+        "electricity_part_load": {
+          "title": "Electricity Part Load",
+          "type": "number"
+        },
+        "electricity_standby": {
+          "title": "Electricity Standby",
+          "type": "number"
+        },
+        "modulation_load": {
+          "title": "Modulation Load",
+          "type": "number"
+        },
+        "rated_power": {
+          "title": "Rated Power",
+          "type": "number"
+        }
+      },
+      "required": [
+        "EnergySupply",
+        "EnergySupply_aux",
+        "boiler_location",
+        "efficiency_full_load",
+        "efficiency_part_load",
+        "electricity_circ_pump",
+        "electricity_full_load",
+        "electricity_part_load",
+        "electricity_standby",
+        "modulation_load",
+        "rated_power"
+      ],
+      "title": "HeatPumpBoiler",
+      "type": "object"
+    },
+    "HeatPumpBufferTank": {
+      "additionalProperties": false,
+      "properties": {
+        "daily_losses": {
+          "title": "Daily Losses",
+          "type": "number"
+        },
+        "pump_fixed_flow_rate": {
+          "title": "Pump Fixed Flow Rate",
+          "type": "number"
+        },
+        "pump_power_at_flow_rate": {
+          "title": "Pump Power At Flow Rate",
+          "type": "number"
+        },
+        "volume": {
+          "title": "Volume",
+          "type": "number"
+        }
+      },
+      "required": [
+        "daily_losses",
+        "pump_fixed_flow_rate",
+        "pump_power_at_flow_rate",
+        "volume"
+      ],
+      "title": "HeatPumpBufferTank",
+      "type": "object"
+    },
     "HeatPumpHotWaterOnly": {
       "additionalProperties": false,
       "properties": {
@@ -3247,6 +3402,101 @@
       "title": "HeatPumpHotWaterTestData",
       "type": "object"
     },
+    "HeatPumpSinkType": {
+      "enum": [
+        "Water",
+        "Air",
+        "Glycol25"
+      ],
+      "title": "HeatPumpSinkType",
+      "type": "string"
+    },
+    "HeatPumpSourceType": {
+      "enum": [
+        "Ground",
+        "OutsideAir",
+        "ExhaustAirMEV",
+        "ExhaustAirMVHR",
+        "ExhaustAirMixed",
+        "WaterGround",
+        "WaterSurface",
+        "HeatNetwork"
+      ],
+      "title": "HeatPumpSourceType",
+      "type": "string"
+    },
+    "HeatPumpTestDatum": {
+      "additionalProperties": false,
+      "properties": {
+        "air_flow_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Air Flow Rate"
+        },
+        "capacity": {
+          "title": "Capacity",
+          "type": "number"
+        },
+        "cop": {
+          "title": "Cop",
+          "type": "number"
+        },
+        "degradation_coeff": {
+          "title": "Degradation Coeff",
+          "type": "number"
+        },
+        "design_flow_temp": {
+          "title": "Design Flow Temp",
+          "type": "number"
+        },
+        "eahp_mixed_ext_air_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Eahp Mixed Ext Air Ratio"
+        },
+        "temp_outlet": {
+          "title": "Temp Outlet",
+          "type": "number"
+        },
+        "temp_source": {
+          "title": "Temp Source",
+          "type": "number"
+        },
+        "temp_test": {
+          "title": "Temp Test",
+          "type": "number"
+        },
+        "test_letter": {
+          "$ref": "#/$defs/TestLetter"
+        }
+      },
+      "required": [
+        "capacity",
+        "cop",
+        "degradation_coeff",
+        "design_flow_temp",
+        "temp_outlet",
+        "temp_source",
+        "temp_test",
+        "test_letter"
+      ],
+      "title": "HeatPumpTestDatum",
+      "type": "object"
+    },
     "HeatSourceControlType": {
       "enum": [
         "hw timer",
@@ -3256,6 +3506,14 @@
         "always off"
       ],
       "title": "HeatSourceControlType",
+      "type": "string"
+    },
+    "HeatSourceLocation": {
+      "enum": [
+        "internal",
+        "external"
+      ],
+      "title": "HeatSourceLocation",
       "type": "string"
     },
     "HeatSourceWet": {
@@ -3368,6 +3626,479 @@
         "name"
       ],
       "title": "HeatSourceWet",
+      "type": "object"
+    },
+    "HeatSourceWetBoiler": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "Boiler",
+          "title": "Type",
+          "type": "string"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "EnergySupply_aux": {
+          "title": "Energysupply Aux",
+          "type": "string"
+        },
+        "boiler_location": {
+          "$ref": "#/$defs/HeatSourceLocation"
+        },
+        "efficiency_full_load": {
+          "title": "Efficiency Full Load",
+          "type": "number"
+        },
+        "efficiency_part_load": {
+          "title": "Efficiency Part Load",
+          "type": "number"
+        },
+        "electricity_circ_pump": {
+          "title": "Electricity Circ Pump",
+          "type": "number"
+        },
+        "electricity_full_load": {
+          "title": "Electricity Full Load",
+          "type": "number"
+        },
+        "electricity_part_load": {
+          "title": "Electricity Part Load",
+          "type": "number"
+        },
+        "electricity_standby": {
+          "title": "Electricity Standby",
+          "type": "number"
+        },
+        "modulation_load": {
+          "title": "Modulation Load",
+          "type": "number"
+        },
+        "rated_power": {
+          "title": "Rated Power",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "EnergySupply",
+        "EnergySupply_aux",
+        "boiler_location",
+        "efficiency_full_load",
+        "efficiency_part_load",
+        "electricity_circ_pump",
+        "electricity_full_load",
+        "electricity_part_load",
+        "electricity_standby",
+        "modulation_load",
+        "rated_power"
+      ],
+      "title": "HeatSourceWetBoiler",
+      "type": "object"
+    },
+    "HeatSourceWetHUI": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "HIU",
+          "title": "Type",
+          "type": "string"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "HIU_daily_loss": {
+          "title": "Hiu Daily Loss",
+          "type": "number"
+        },
+        "building_level_distribution_losses": {
+          "title": "Building Level Distribution Losses",
+          "type": "number"
+        },
+        "power_max": {
+          "title": "Power Max",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "EnergySupply",
+        "HIU_daily_loss",
+        "building_level_distribution_losses",
+        "power_max"
+      ],
+      "title": "HeatSourceWetHUI",
+      "type": "object"
+    },
+    "HeatSourceWetHeatBattery": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "HeatBattery",
+          "title": "Type",
+          "type": "string"
+        },
+        "A": {
+          "title": "A",
+          "type": "number"
+        },
+        "B": {
+          "title": "B",
+          "type": "number"
+        },
+        "ControlCharge": {
+          "title": "Controlcharge",
+          "type": "string"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "capillary_diameter_m": {
+          "title": "Capillary Diameter M",
+          "type": "number"
+        },
+        "electricity_circ_pump": {
+          "title": "Electricity Circ Pump",
+          "type": "number"
+        },
+        "electricity_standby": {
+          "title": "Electricity Standby",
+          "type": "number"
+        },
+        "flow_rate_l_per_min": {
+          "title": "Flow Rate L Per Min",
+          "type": "number"
+        },
+        "heat_battery_location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeatSourceLocation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "heat_exchanger_surface_area_m2": {
+          "title": "Heat Exchanger Surface Area M2",
+          "type": "number"
+        },
+        "heat_storage_zone_material_kJ_per_K_above_Phase_transition": {
+          "title": "Heat Storage Zone Material Kj Per K Above Phase Transition",
+          "type": "number"
+        },
+        "heat_storage_zone_material_kJ_per_K_below_Phase_transition": {
+          "title": "Heat Storage Zone Material Kj Per K Below Phase Transition",
+          "type": "number"
+        },
+        "heat_storage_zone_material_kJ_per_K_during_Phase_transition": {
+          "title": "Heat Storage Zone Material Kj Per K During Phase Transition",
+          "type": "number"
+        },
+        "max_rated_losses": {
+          "title": "Max Rated Losses",
+          "type": "number"
+        },
+        "max_temperature": {
+          "title": "Max Temperature",
+          "type": "number"
+        },
+        "number_of_units": {
+          "minimum": 0,
+          "title": "Number Of Units",
+          "type": "integer"
+        },
+        "phase_transition_temperature_upper": {
+          "title": "Phase Transition Temperature Upper",
+          "type": "number"
+        },
+        "phase_transition_temperature_lower": {
+          "title": "Phase Transition Temperature Lower",
+          "type": "number"
+        },
+        "rated_charge_power": {
+          "title": "Rated Charge Power",
+          "type": "number"
+        },
+        "simultaneous_charging_and_discharging": {
+          "title": "Simultaneous Charging And Discharging",
+          "type": "boolean"
+        },
+        "velocity_in_HEX_tube_at_1_l_per_min_m_per_s": {
+          "title": "Velocity In Hex Tube At 1 L Per Min M Per S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "A",
+        "B",
+        "ControlCharge",
+        "EnergySupply",
+        "capillary_diameter_m",
+        "electricity_circ_pump",
+        "electricity_standby",
+        "flow_rate_l_per_min",
+        "heat_exchanger_surface_area_m2",
+        "heat_storage_zone_material_kJ_per_K_above_Phase_transition",
+        "heat_storage_zone_material_kJ_per_K_below_Phase_transition",
+        "heat_storage_zone_material_kJ_per_K_during_Phase_transition",
+        "max_rated_losses",
+        "max_temperature",
+        "number_of_units",
+        "phase_transition_temperature_upper",
+        "phase_transition_temperature_lower",
+        "rated_charge_power",
+        "simultaneous_charging_and_discharging",
+        "velocity_in_HEX_tube_at_1_l_per_min_m_per_s"
+      ],
+      "title": "HeatSourceWetHeatBattery",
+      "type": "object"
+    },
+    "HeatSourceWetHeatPump": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "HeatPump",
+          "title": "Type",
+          "type": "string"
+        },
+        "BufferTank": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeatPumpBufferTank"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "EnergySupply_heat_network": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Energysupply Heat Network"
+        },
+        "MechanicalVentilation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mechanicalventilation"
+        },
+        "backup_ctrl_type": {
+          "$ref": "#/$defs/HeatPumpBackupControlType"
+        },
+        "boiler": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeatPumpBoiler"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "eahp_mixed_max_temp": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Eahp Mixed Max Temp"
+        },
+        "eahp_mixed_min_temp": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Eahp Mixed Min Temp"
+        },
+        "min_modulation_rate_20": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Modulation Rate 20"
+        },
+        "min_modulation_rate_35": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Modulation Rate 35"
+        },
+        "min_modulation_rate_55": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Modulation Rate 55"
+        },
+        "min_temp_diff_flow_return_for_hp_to_operate": {
+          "title": "Min Temp Diff Flow Return For Hp To Operate",
+          "type": "number"
+        },
+        "modulating_control": {
+          "title": "Modulating Control",
+          "type": "boolean"
+        },
+        "power_crankcase_heater": {
+          "title": "Power Crankcase Heater",
+          "type": "number"
+        },
+        "power_heating_circ_pump": {
+          "title": "Power Heating Circ Pump",
+          "type": "number"
+        },
+        "power_heating_warm_air_fan": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Power Heating Warm Air Fan"
+        },
+        "power_max_backup": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Power Max Backup"
+        },
+        "power_off": {
+          "title": "Power Off",
+          "type": "number"
+        },
+        "power_source_circ_pump": {
+          "title": "Power Source Circ Pump",
+          "type": "number"
+        },
+        "power_standby": {
+          "title": "Power Standby",
+          "type": "number"
+        },
+        "sink_type": {
+          "$ref": "#/$defs/HeatPumpSinkType"
+        },
+        "source_type": {
+          "$ref": "#/$defs/HeatPumpSourceType"
+        },
+        "temp_distribution_heat_network": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Temp Distribution Heat Network"
+        },
+        "temp_lower_operating_limit": {
+          "title": "Temp Lower Operating Limit",
+          "type": "number"
+        },
+        "temp_return_feed_max": {
+          "title": "Temp Return Feed Max",
+          "type": "number"
+        },
+        "test_data_EN14825": {
+          "items": {
+            "$ref": "#/$defs/HeatPumpTestDatum"
+          },
+          "title": "Test Data En14825",
+          "type": "array"
+        },
+        "time_constant_onoff_operation": {
+          "title": "Time Constant Onoff Operation",
+          "type": "number"
+        },
+        "time_delay_backup": {
+          "title": "Time Delay Backup",
+          "type": "number"
+        },
+        "var_flow_temp_ctrl_during_test": {
+          "title": "Var Flow Temp Ctrl During Test",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "EnergySupply",
+        "backup_ctrl_type",
+        "min_temp_diff_flow_return_for_hp_to_operate",
+        "modulating_control",
+        "power_crankcase_heater",
+        "power_heating_circ_pump",
+        "power_off",
+        "power_source_circ_pump",
+        "power_standby",
+        "sink_type",
+        "source_type",
+        "temp_lower_operating_limit",
+        "temp_return_feed_max",
+        "test_data_EN14825",
+        "time_constant_onoff_operation",
+        "time_delay_backup",
+        "var_flow_temp_ctrl_during_test"
+      ],
+      "title": "HeatSourceWetHeatPump",
       "type": "object"
     },
     "HeatSourceWetOther": {
@@ -6069,6 +6800,18 @@
         "Urban"
       ],
       "title": "TerrainClass",
+      "type": "string"
+    },
+    "TestLetter": {
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "F",
+        "F2"
+      ],
+      "title": "TestLetter",
       "type": "string"
     },
     "ThermalBridgingLinear": {

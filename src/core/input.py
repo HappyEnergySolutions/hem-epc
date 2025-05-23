@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator
-from typing import Annotated, Any, Dict, List, Literal, Optional, Self, Union
+from typing import Annotated, Dict, List, Literal, Optional, Self, Union
 from enum import StrEnum, IntEnum
 
 
@@ -342,10 +342,11 @@ class HeatSourceLocation(StrEnum):
     EXTERNAL = "external"
 
 
-class HeatSourceWetDetails2(BaseModel):
+class HeatSourceWetBoiler(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["Boiler"]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     energy_supply_aux: Annotated[str, Field(alias="EnergySupply_aux")]
     boiler_location: HeatSourceLocation
@@ -357,13 +358,13 @@ class HeatSourceWetDetails2(BaseModel):
     electricity_standby: float
     modulation_load: float
     rated_power: float
-    type: Literal["Boiler"]
 
 
-class HeatSourceWetDetails3(BaseModel):
+class HeatSourceWetHeatBattery(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["HeatBattery"]
     a: Annotated[float, Field(alias="A")]
     b: Annotated[float, Field(alias="B")]
     control_charge: Annotated[str, Field(alias="ControlCharge")]
@@ -390,21 +391,20 @@ class HeatSourceWetDetails3(BaseModel):
     phase_transition_temperature_lower: float
     rated_charge_power: float
     simultaneous_charging_and_discharging: bool
-    type: Literal["HeatBattery"]
     velocity_in_hex_tube_at_1_l_per_min_m_per_s: Annotated[
         float, Field(alias="velocity_in_HEX_tube_at_1_l_per_min_m_per_s")
     ]
 
 
-class HeatSourceWetDetails4(BaseModel):
+class HeatSourceWetHUI(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["HIU"]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     hiu_daily_loss: Annotated[float, Field(alias="HIU_daily_loss")]
     building_level_distribution_losses: float
     power_max: float
-    type: Literal["HIU"]
 
 
 class HeatSourceWetType(StrEnum):
@@ -1890,10 +1890,11 @@ class HeatPumpBoiler(BaseModel):
     rated_power: float
 
 
-class HeatSourceWetDetails1(BaseModel):
+class HeatSourceWetHeatPump(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["HeatPump"]
     buffer_tank: Annotated[Optional[HeatPumpBufferTank], Field(alias="BufferTank")] = None
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     energy_supply_heat_network: Annotated[
@@ -1924,23 +1925,15 @@ class HeatSourceWetDetails1(BaseModel):
     test_data_en14825: Annotated[List[HeatPumpTestDatum], Field(alias="test_data_EN14825")]
     time_constant_onoff_operation: float
     time_delay_backup: float
-    type: Literal["HeatPump"]
     var_flow_temp_ctrl_during_test: bool
 
 
-class HeatSourceWetDetails(
-    RootModel[
-        Union[
-            HeatSourceWetDetails1,
-            HeatSourceWetDetails2,
-            HeatSourceWetDetails3,
-            HeatSourceWetDetails4,
-        ]
-    ]
-):
-    root: Union[
-        HeatSourceWetDetails1, HeatSourceWetDetails2, HeatSourceWetDetails3, HeatSourceWetDetails4
-    ]
+HeatSourceWetDetails = Union[
+    HeatSourceWetHeatPump,
+    HeatSourceWetBoiler,
+    HeatSourceWetHeatBattery,
+    HeatSourceWetHUI,
+]
 
 
 class InfiltrationVentilation(BaseModel):
@@ -2091,7 +2084,9 @@ class Input(BaseModel):
     events: Annotated[WaterHeatingEvents, Field(alias="Events")]
     external_conditions: Annotated[ExternalConditionsInput, Field(alias="ExternalConditions")]
     general: Annotated[General, Field(alias="General")]
-    heat_source_wet: Annotated[Optional[Dict[str, Any]], Field(alias="HeatSourceWet")] = None
+    heat_source_wet: Annotated[
+        Optional[Dict[str, HeatSourceWetDetails]], Field(alias="HeatSourceWet")
+    ] = None
     hot_water_demand: Annotated[HotWaterDemand, Field(alias="HotWaterDemand")]
     hot_water_source: Annotated[HotWaterSource, Field(alias="HotWaterSource")]
     infiltration_ventilation: Annotated[
