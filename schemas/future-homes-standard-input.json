@@ -3913,19 +3913,6 @@
     "InfiltrationVentilationFHS": {
       "additionalProperties": false,
       "properties": {
-        "AirTerminalDevices": {
-          "anyOf": [
-            {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Airterminaldevices"
-        },
         "CombustionAppliances": {
           "additionalProperties": {
             "$ref": "#/$defs/CombustionAppliance"

@@ -301,12 +301,6 @@
 				"design_outdoor_air_flow_rate": 80
 			}
 		},
-		"AirTerminalDevices": {
-			"airterminaldevice1": {
-				"area_cm2": 10,
-				"pressure_difference_ref": 10
-			}
-		},
 		"PDUs": {
 		},
 		"Cowls": {

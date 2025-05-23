@@ -1947,9 +1947,6 @@ class InfiltrationVentilation(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    air_terminal_devices: Annotated[Optional[Dict[str, Any]], Field(alias="AirTerminalDevices")] = (
-        None
-    )
     combustion_appliances: Annotated[
         Dict[str, CombustionAppliance], Field(alias="CombustionAppliances")
     ]
