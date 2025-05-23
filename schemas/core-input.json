@@ -4520,34 +4520,14 @@
       "title": "TerrainClass",
       "type": "string"
     },
-    "ThermalBridging": {
-      "anyOf": [
-        {
-          "additionalProperties": {
-            "$ref": "#/$defs/ThermalBridgingDetails"
-          },
-          "type": "object"
-        },
-        {
-          "type": "number"
-        }
-      ],
-      "title": "ThermalBridging"
-    },
-    "ThermalBridgingDetails": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/ThermalBridgingDetails1"
-        },
-        {
-          "$ref": "#/$defs/ThermalBridgingDetails2"
-        }
-      ],
-      "title": "ThermalBridgingDetails"
-    },
-    "ThermalBridgingDetails1": {
+    "ThermalBridgingLinear": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "ThermalBridgeLinear",
+          "title": "Type",
+          "type": "string"
+        },
         "length": {
           "title": "Length",
           "type": "number"
@@ -4555,11 +4535,6 @@
         "linear_thermal_transmittance": {
           "title": "Linear Thermal Transmittance",
           "type": "number"
-        },
-        "type": {
-          "const": "ThermalBridgeLinear",
-          "title": "Type",
-          "type": "string"
         },
         "junction_type": {
           "anyOf": [
@@ -4575,31 +4550,31 @@
         }
       },
       "required": [
+        "type",
         "length",
-        "linear_thermal_transmittance",
-        "type"
+        "linear_thermal_transmittance"
       ],
-      "title": "ThermalBridgingDetails1",
+      "title": "ThermalBridgingLinear",
       "type": "object"
     },
-    "ThermalBridgingDetails2": {
+    "ThermalBridgingPoint": {
       "additionalProperties": false,
       "properties": {
-        "heat_transfer_coeff": {
-          "title": "Heat Transfer Coeff",
-          "type": "number"
-        },
         "type": {
           "const": "ThermalBridgePoint",
           "title": "Type",
           "type": "string"
+        },
+        "heat_transfer_coeff": {
+          "title": "Heat Transfer Coeff",
+          "type": "number"
         }
       },
       "required": [
-        "heat_transfer_coeff",
-        "type"
+        "type",
+        "heat_transfer_coeff"
       ],
-      "title": "ThermalBridgingDetails2",
+      "title": "ThermalBridgingPoint",
       "type": "object"
     },
     "ThresholdCharges": {
@@ -5286,7 +5261,25 @@
           "title": "Spaceheatsystem"
         },
         "ThermalBridging": {
-          "$ref": "#/$defs/ThermalBridging"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/ThermalBridgingLinear"
+                  },
+                  {
+                    "$ref": "#/$defs/ThermalBridgingPoint"
+                  }
+                ]
+              },
+              "type": "object"
+            }
+          ],
+          "title": "Thermalbridging"
         },
         "area": {
           "description": "Useful floor area of the zone (unit: m\u00b2)",

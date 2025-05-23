@@ -672,26 +672,25 @@ class TestLetter(StrEnum):
     F2 = "F2"
 
 
-class ThermalBridgingDetails1(BaseModel):
+class ThermalBridgingLinear(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["ThermalBridgeLinear"]
     length: float
     linear_thermal_transmittance: float
-    type: Literal["ThermalBridgeLinear"]
     junction_type: Optional[str] = None
 
 
-class ThermalBridgingDetails2(BaseModel):
+class ThermalBridgingPoint(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    heat_transfer_coeff: float
     type: Literal["ThermalBridgePoint"]
+    heat_transfer_coeff: float
 
 
-class ThermalBridgingDetails(RootModel[Union[ThermalBridgingDetails1, ThermalBridgingDetails2]]):
-    root: Union[ThermalBridgingDetails1, ThermalBridgingDetails2]
+ThermalBridging = Union[ThermalBridgingLinear, ThermalBridgingPoint]
 
 
 class Vent(BaseModel):
@@ -1540,10 +1539,6 @@ class Tariff(BaseModel):
     schedule: ScheduleForDouble
 
 
-class ThermalBridging(RootModel[Union[Dict[str, ThermalBridgingDetails], float]]):
-    root: Union[Dict[str, ThermalBridgingDetails], float]
-
-
 class WasteWaterHeatRecoveryDetails(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -2042,7 +2037,10 @@ class Zone(BaseModel):
     space_heat_system: Annotated[
         Optional[Union[str, List[str]]], Field(alias="SpaceHeatSystem")
     ] = None
-    thermal_bridging: Annotated[ThermalBridging, Field(alias="ThermalBridging")]
+    thermal_bridging: Annotated[
+        Union[float, dict[str, ThermalBridging]],
+        Field(alias="ThermalBridging"),
+    ]
     area: Annotated[float, Field(description="Useful floor area of the zone (unit: m²)")]
     temp_setpnt_basis: Optional[ZoneTemperatureControlBasis] = None
     temp_setpnt_cool: Optional[float] = None
