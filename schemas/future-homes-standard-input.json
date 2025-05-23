@@ -3536,13 +3536,24 @@
         "Shower": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Showers"
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/ShowerMixer"
+                  },
+                  {
+                    "$ref": "#/$defs/ShowerInstantElectric"
+                  }
+                ]
+              },
+              "type": "object"
             },
             {
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "title": "Shower"
         }
       },
       "title": "HotWaterDemand",
@@ -4797,20 +4808,43 @@
       "title": "ShadingSegment",
       "type": "object"
     },
-    "Shower": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Shower1"
-        },
-        {
-          "$ref": "#/$defs/Shower2"
-        }
-      ],
-      "title": "Shower"
-    },
-    "Shower1": {
+    "ShowerInstantElectric": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "InstantElecShower",
+          "title": "Type",
+          "type": "string"
+        },
+        "ColdWaterSource": {
+          "$ref": "#/$defs/ColdWaterSourceType"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "rated_power": {
+          "title": "Rated Power",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "ColdWaterSource",
+        "EnergySupply",
+        "rated_power"
+      ],
+      "title": "ShowerInstantElectric",
+      "type": "object"
+    },
+    "ShowerMixer": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "MixerShower",
+          "title": "Type",
+          "type": "string"
+        },
         "ColdWaterSource": {
           "$ref": "#/$defs/ColdWaterSourceType"
         },
@@ -4830,64 +4864,15 @@
           "description": "Tap/outlet flow rate (unit: litre/minute)",
           "title": "Flowrate",
           "type": "number"
-        },
-        "type": {
-          "const": "MixerShower",
-          "title": "Type",
-          "type": "string"
         }
       },
       "required": [
+        "type",
         "ColdWaterSource",
-        "flowrate",
-        "type"
+        "flowrate"
       ],
-      "title": "Shower1",
+      "title": "ShowerMixer",
       "type": "object"
-    },
-    "Shower2": {
-      "additionalProperties": false,
-      "properties": {
-        "ColdWaterSource": {
-          "$ref": "#/$defs/ColdWaterSourceType"
-        },
-        "EnergySupply": {
-          "title": "Energysupply",
-          "type": "string"
-        },
-        "rated_power": {
-          "title": "Rated Power",
-          "type": "number"
-        },
-        "type": {
-          "const": "InstantElecShower",
-          "title": "Type",
-          "type": "string"
-        }
-      },
-      "required": [
-        "ColdWaterSource",
-        "EnergySupply",
-        "rated_power",
-        "type"
-      ],
-      "title": "Shower2",
-      "type": "object"
-    },
-    "Showers": {
-      "anyOf": [
-        {
-          "additionalProperties": {
-            "$ref": "#/$defs/Shower"
-          },
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Showers"
     },
     "SimulationTime": {
       "properties": {

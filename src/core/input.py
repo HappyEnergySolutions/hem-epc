@@ -558,32 +558,27 @@ class ShadingObjectType(StrEnum):
     OVERHANG = "overhang"
 
 
-class Shower1(BaseModel):
+class ShowerMixer(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["MixerShower"]
     cold_water_source: Annotated[ColdWaterSourceType, Field(alias="ColdWaterSource")]
     wwhrs: Annotated[Optional[str], Field(alias="WWHRS")] = None
     flowrate: Annotated[float, Field(description="Tap/outlet flow rate (unit: litre/minute)")]
-    type: Literal["MixerShower"]
 
 
-class Shower2(BaseModel):
+class ShowerInstantElectric(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["InstantElecShower"]
     cold_water_source: Annotated[ColdWaterSourceType, Field(alias="ColdWaterSource")]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     rated_power: float
-    type: Literal["InstantElecShower"]
 
 
-class Shower(RootModel[Union[Shower1, Shower2]]):
-    root: Union[Shower1, Shower2]
-
-
-class Showers(RootModel[Optional[Dict[str, Shower]]]):
-    root: Optional[Dict[str, Shower]] = None
+Shower = Union[ShowerMixer, ShowerInstantElectric]
 
 
 class SimulationTime(BaseModel):
@@ -1273,7 +1268,7 @@ class HotWaterDemand(BaseModel):
     bath: Annotated[Optional[Baths], Field(alias="Bath")] = None
     distribution: Annotated[Optional[List[WaterPipeworkSimple]], Field(alias="Distribution")] = None
     other: Annotated[Optional[Dict[str, OtherWaterUse]], Field(alias="Other")] = None
-    shower: Annotated[Optional[Showers], Field(alias="Shower")] = None
+    shower: Annotated[Optional[Dict[str, Shower]], Field(alias="Shower")] = None
 
 
 class HotWaterSourceDetails4(BaseModel):
