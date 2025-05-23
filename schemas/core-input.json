@@ -22,7 +22,7 @@
       "anyOf": [
         {
           "additionalProperties": {
-            "$ref": "#/$defs/ApplianceGainsDetails"
+            "$ref": "#/$defs/ApplianceGains"
           },
           "type": "object"
         },
@@ -307,14 +307,14 @@
       "title": "AirFlowType",
       "type": "string"
     },
-    "ApplianceGainsDetails": {
+    "ApplianceGains": {
       "additionalProperties": false,
       "properties": {
         "Events": {
           "anyOf": [
             {
               "items": {
-                "$ref": "#/$defs/ApplianceGainsDetailsEvent"
+                "$ref": "#/$defs/ApplianceGainsEvent"
               },
               "type": "array"
             },
@@ -412,10 +412,10 @@
         "start_day",
         "time_series_step"
       ],
-      "title": "ApplianceGainsDetails",
+      "title": "ApplianceGains",
       "type": "object"
     },
-    "ApplianceGainsDetailsEvent": {
+    "ApplianceGainsEvent": {
       "additionalProperties": false,
       "properties": {
         "demand_W": {
@@ -436,7 +436,7 @@
         "duration",
         "start"
       ],
-      "title": "ApplianceGainsDetailsEvent",
+      "title": "ApplianceGainsEvent",
       "type": "object"
     },
     "ApplianceKey": {

@@ -17,7 +17,7 @@ class AirTerminalDevice(BaseModel):
     pressure_difference_ref: float
 
 
-class ApplianceGainsDetailsEvent(BaseModel):
+class ApplianceGainsEvent(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
@@ -1575,12 +1575,12 @@ class WindowTreatment(BaseModel):
     waking_hour: Optional[int] = None
 
 
-class ApplianceGainsDetails(BaseModel):
+class ApplianceGains(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
     events: Annotated[
-        Optional[List[ApplianceGainsDetailsEvent]],
+        Optional[List[ApplianceGainsEvent]],
         Field(alias="Events", description="List of appliance usage events"),
     ] = None
     standby: Annotated[
@@ -2069,7 +2069,7 @@ class Input(BaseModel):
         extra="forbid",
     )
     appliance_gains: Annotated[
-        Optional[Dict[str, ApplianceGainsDetails]], Field(alias="ApplianceGains")
+        Optional[Dict[str, ApplianceGains]], Field(alias="ApplianceGains")
     ] = None
     cold_water_source: Annotated[dict[str, ColdWaterSource], Field(alias="ColdWaterSource")]
     control: Annotated[Optional[Dict[str, Control]], Field(alias="Control")]
