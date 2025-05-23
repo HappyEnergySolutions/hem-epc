@@ -138,7 +138,7 @@
       "anyOf": [
         {
           "additionalProperties": {
-            "$ref": "#/$defs/SmartApplianceControlDetails"
+            "$ref": "#/$defs/SmartApplianceControl"
           },
           "type": "object"
         },
@@ -4947,7 +4947,7 @@
       "title": "SmartApplianceBattery",
       "type": "object"
     },
-    "SmartApplianceControlDetails": {
+    "SmartApplianceControl": {
       "additionalProperties": false,
       "properties": {
         "Appliances": {
@@ -4992,7 +4992,7 @@
         "power_timeseries",
         "time_series_step"
       ],
-      "title": "SmartApplianceControlDetails",
+      "title": "SmartApplianceControl",
       "type": "object"
     },
     "SolarCellLocation": {
@@ -5015,6 +5015,11 @@
     "StorageTank": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "StorageTank",
+          "title": "Type",
+          "type": "string"
+        },
         "ColdWaterSource": {
           "title": "Coldwatersource",
           "type": "string"
@@ -5108,11 +5113,6 @@
           "description": "Setpoint temperature (unit: \u02daC)",
           "title": "Setpoint Temp"
         },
-        "type": {
-          "const": "StorageTank",
-          "title": "Type",
-          "type": "string"
-        },
         "volume": {
           "description": "Total volume of tank (unit: litre)",
           "title": "Volume",
@@ -5120,10 +5120,10 @@
         }
       },
       "required": [
+        "type",
         "ColdWaterSource",
         "HeatSource",
         "daily_losses",
-        "type",
         "volume"
       ],
       "title": "StorageTank",

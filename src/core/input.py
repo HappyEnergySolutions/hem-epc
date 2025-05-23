@@ -597,7 +597,7 @@ class SmartApplianceBattery(BaseModel):
     energy_out_of_battery: Dict[str, List[float]]
 
 
-class SmartApplianceControlDetails(BaseModel):
+class SmartApplianceControl(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
@@ -2119,7 +2119,7 @@ class Input(BaseModel):
     ] = None
     simulation_time: Annotated[SimulationTime, Field(alias="SimulationTime")]
     smart_appliance_controls: Annotated[
-        Optional[Dict[str, SmartApplianceControlDetails]], Field(alias="SmartApplianceControls")
+        Optional[Dict[str, SmartApplianceControl]], Field(alias="SmartApplianceControls")
     ] = None
     space_cool_system: Annotated[Optional[Dict[str, Any]], Field(alias="SpaceCoolSystem")] = None
     space_heat_system: Annotated[Optional[Dict[str, Any]], Field(alias="SpaceHeatSystem")] = None
