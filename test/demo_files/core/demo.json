@@ -289,8 +289,6 @@
             "area_facades":50,
             "env_area":220
         },
-        "PDUs": {
-        },
         "CombustionAppliances":{
             "Fireplace":{
                 "supply_situation":"room_air",

@@ -598,8 +598,6 @@
 				]
 			}
 		},
-		"PDUs": {
-		},
 		"CombustionAppliances":{
 			"Fireplace":{
 				"supply_situation":"room_air",

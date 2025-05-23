@@ -1957,7 +1957,6 @@ class InfiltrationVentilation(BaseModel):
     mechanical_ventilation: Annotated[
         Optional[Dict[str, MechanicalVentilation]], Field(alias="MechanicalVentilation")
     ] = None
-    pd_us: Annotated[Dict[str, None], Field(alias="PDUs")]
     vents: Annotated[Dict[str, Vent], Field(alias="Vents")]
     ach_max_static_calcs: Optional[float] = None
     ach_min_static_calcs: Optional[float] = None

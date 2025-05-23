@@ -308,8 +308,6 @@
 				"design_outdoor_air_flow_rate": 0.5
 			}
 		},
-		"PDUs": {
-		},
 		"CombustionAppliances":{
 			"Fireplace":{
 				"supply_situation":"room_air",

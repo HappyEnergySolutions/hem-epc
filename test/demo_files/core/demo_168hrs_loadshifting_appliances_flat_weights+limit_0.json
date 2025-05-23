@@ -5667,7 +5667,6 @@
                 "vent_type": "Intermittent MEV"
             }
         },
-        "PDUs": {},
         "Vents": {
             "vent1": {
                 "area_cm2": 100,

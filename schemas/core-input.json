@@ -3484,13 +3484,6 @@
           "default": null,
           "title": "Mechanicalventilation"
         },
-        "PDUs": {
-          "additionalProperties": {
-            "type": "null"
-          },
-          "title": "Pdus",
-          "type": "object"
-        },
         "Vents": {
           "additionalProperties": {
             "$ref": "#/$defs/Vent"
@@ -3557,7 +3550,6 @@
       "required": [
         "CombustionAppliances",
         "Leaks",
-        "PDUs",
         "Vents",
         "altitude",
         "cross_vent_factor",
