@@ -1220,7 +1220,7 @@ class SolarThermalSystem(BaseModel):
     tilt: float
 
 
-class HeatSourceWet(BaseModel):
+class GenericHeatSourceWet(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
@@ -1259,7 +1259,9 @@ class HeatPumpHotWaterOnly(BaseModel):
     vol_hw_daily_average: float
 
 
-HotWaterHeatSource = Union[ImmersionHeater, SolarThermalSystem, HeatSourceWet, HeatPumpHotWaterOnly]
+HotWaterHeatSource = Union[
+    ImmersionHeater, SolarThermalSystem, GenericHeatSourceWet, HeatPumpHotWaterOnly
+]
 
 
 class HotWaterDemand(BaseModel):
@@ -1925,7 +1927,7 @@ class HeatSourceWetHeatPump(BaseModel):
     var_flow_temp_ctrl_during_test: bool
 
 
-HeatSourceWetDetails = Union[
+HeatSourceWet = Union[
     HeatSourceWetHeatPump,
     HeatSourceWetBoiler,
     HeatSourceWetHeatBattery,
@@ -2077,9 +2079,9 @@ class Input(BaseModel):
     events: Annotated[WaterHeatingEvents, Field(alias="Events")]
     external_conditions: Annotated[ExternalConditionsInput, Field(alias="ExternalConditions")]
     general: Annotated[General, Field(alias="General")]
-    heat_source_wet: Annotated[
-        Optional[Dict[str, HeatSourceWetDetails]], Field(alias="HeatSourceWet")
-    ] = None
+    heat_source_wet: Annotated[Optional[Dict[str, HeatSourceWet]], Field(alias="HeatSourceWet")] = (
+        None
+    )
     hot_water_demand: Annotated[HotWaterDemand, Field(alias="HotWaterDemand")]
     hot_water_source: Annotated[HotWaterSource, Field(alias="HotWaterSource")]
     infiltration_ventilation: Annotated[
