@@ -543,7 +543,7 @@
       "title": "ApplianceLoadShifting",
       "type": "object"
     },
-    "BathDetails": {
+    "Bath": {
       "additionalProperties": false,
       "properties": {
         "ColdWaterSource": {
@@ -565,23 +565,8 @@
         "flowrate",
         "size"
       ],
-      "title": "BathDetails",
+      "title": "Bath",
       "type": "object"
-    },
-    "Baths": {
-      "anyOf": [
-        {
-          "additionalProperties": {
-            "$ref": "#/$defs/BathDetails"
-          },
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Baths"
     },
     "BatteryLocation": {
       "enum": [
@@ -3650,13 +3635,17 @@
         "Bath": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Baths"
+              "additionalProperties": {
+                "$ref": "#/$defs/Bath"
+              },
+              "type": "object"
             },
             {
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "title": "Bath"
         },
         "Distribution": {
           "anyOf": [

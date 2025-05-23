@@ -902,17 +902,13 @@ class Appliance(BaseModel):
 ApplianceEntry = Union[Appliance, ApplianceReference]
 
 
-class BathDetails(BaseModel):
+class Bath(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
     cold_water_source: Annotated[ColdWaterSourceType, Field(alias="ColdWaterSource")]
     flowrate: Annotated[float, Field(description="Tap/outlet flow rate (unit: litre/minute)")]
     size: Annotated[float, Field(description="Volume held by bath (unit: litre)")]
-
-
-class Baths(RootModel[Optional[Dict[str, BathDetails]]]):
-    root: Optional[Dict[str, BathDetails]] = None
 
 
 class BuildingElementOpaque(BaseModel):
@@ -1270,7 +1266,7 @@ class HotWaterDemand(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    bath: Annotated[Optional[Baths], Field(alias="Bath")] = None
+    bath: Annotated[Optional[Optional[Dict[str, Bath]]], Field(alias="Bath")] = None
     distribution: Annotated[Optional[List[WaterPipeworkSimple]], Field(alias="Distribution")] = None
     other: Annotated[Optional[Dict[str, OtherWaterUse]], Field(alias="Other")] = None
     shower: Annotated[Optional[Dict[str, Shower]], Field(alias="Shower")] = None
