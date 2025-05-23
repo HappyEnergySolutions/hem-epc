@@ -828,16 +828,6 @@ class WindowPart(BaseModel):
     mid_height_air_flow_path: float
 
 
-class WindowShadingObject1(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-    height: float
-    distance: float
-    transparency: float
-    type: Optional[Literal["obstacle"]] = None
-
-
 class WindowShadingType(StrEnum):
     OVERHANG = "overhang"
     SIDEFINRIGHT = "sidefinright"
@@ -845,17 +835,26 @@ class WindowShadingType(StrEnum):
     REVEAL = "reveal"
 
 
-class WindowShadingObject2(BaseModel):
+class WindowShadingObject(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: WindowShadingType
     depth: float
     distance: float
-    type: Optional[WindowShadingType] = None
 
 
-class WindowShadingObject(RootModel[Union[WindowShadingObject1, WindowShadingObject2]]):
-    root: Union[WindowShadingObject1, WindowShadingObject2]
+class WindowShadingObstacle(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    type: Literal["obstacle"]
+    height: float
+    distance: float
+    transparency: float
+
+
+WindowShading = Union[WindowShadingObject, WindowShadingObstacle]
 
 
 class WindowTreatmentControl(StrEnum):
@@ -1357,7 +1356,7 @@ class OnSiteGenerationDetails1(BaseModel):
             description="The tilt angle (inclination) of the PV panel from horizontal, measured upwards facing, 0 to 90 (unit: ˚)"
         ),
     ]
-    shading: List[WindowShadingObject]
+    shading: List[WindowShading]
     type: Literal["PhotovoltaicSystem"]
     ventilation_strategy: OnSiteGenerationVentilationStrategy
     width: Annotated[float, Field(description="Width of the PV panel (unit: m)")]
@@ -1660,7 +1659,7 @@ class BuildingElement2(BaseModel):
         ),
     ]
     security_risk: Optional[bool] = None
-    shading: List[WindowShadingObject]
+    shading: List[WindowShading]
     thermal_resistance_construction: Annotated[
         Optional[float], Field(description="Thermal resistance (unit: m².K/W)")
     ] = None

@@ -1108,7 +1108,14 @@
         },
         "shading": {
           "items": {
-            "$ref": "#/$defs/WindowShadingObject"
+            "anyOf": [
+              {
+                "$ref": "#/$defs/WindowShadingObject"
+              },
+              {
+                "$ref": "#/$defs/WindowShadingObstacle"
+              }
+            ]
           },
           "title": "Shading",
           "type": "array"
@@ -5609,19 +5616,36 @@
       "type": "object"
     },
     "WindowShadingObject": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/WindowShadingObject1"
-        },
-        {
-          "$ref": "#/$defs/WindowShadingObject2"
-        }
-      ],
-      "title": "WindowShadingObject"
-    },
-    "WindowShadingObject1": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "$ref": "#/$defs/WindowShadingType"
+        },
+        "depth": {
+          "title": "Depth",
+          "type": "number"
+        },
+        "distance": {
+          "title": "Distance",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "depth",
+        "distance"
+      ],
+      "title": "WindowShadingObject",
+      "type": "object"
+    },
+    "WindowShadingObstacle": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "obstacle",
+          "title": "Type",
+          "type": "string"
+        },
         "height": {
           "title": "Height",
           "type": "number"
@@ -5633,57 +5657,15 @@
         "transparency": {
           "title": "Transparency",
           "type": "number"
-        },
-        "type": {
-          "anyOf": [
-            {
-              "const": "obstacle",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Type"
         }
       },
       "required": [
+        "type",
         "height",
         "distance",
         "transparency"
       ],
-      "title": "WindowShadingObject1",
-      "type": "object"
-    },
-    "WindowShadingObject2": {
-      "additionalProperties": false,
-      "properties": {
-        "depth": {
-          "title": "Depth",
-          "type": "number"
-        },
-        "distance": {
-          "title": "Distance",
-          "type": "number"
-        },
-        "type": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/WindowShadingType"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        }
-      },
-      "required": [
-        "depth",
-        "distance"
-      ],
-      "title": "WindowShadingObject2",
+      "title": "WindowShadingObstacle",
       "type": "object"
     },
     "WindowShadingType": {
