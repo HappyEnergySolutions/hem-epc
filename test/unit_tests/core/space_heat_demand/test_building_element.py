@@ -49,7 +49,7 @@ class TestBuildingElement(unittest.TestCase):
         self.be_c = BuildingElement(external_conditions, area=6.0, pitch=90)  # solar_absorption_coeff=0.7, f_sky=0.5)
         self.be_d = BuildingElement(external_conditions, area=6.0, pitch=180)  # solar_absorption_coeff=0.7, f_sky=0.5)
     
-    def test_convert_uvale_to_resistance(self):
+    def test_convert_uvalue_to_resistance(self):
         self.assertAlmostEqual(BuildingElement.convert_uvalue_to_resistance(2, 40), 0.35985829616804244)
 
 
@@ -75,7 +75,7 @@ class TestHeatTransferInternal(unittest.TestCase):
         self.assertEqual(self.be_d.heat_flow_direction(20, 25), HeatFlowDirection.UPWARDS)
 
     def test_convert_uvalue_to_resistance(self):
-
+        """ Test that convert_uvalue_to_resistance returns the correct value """
         self.assertEqual(self.be_a.convert_uvalue_to_resistance(1, 180), 0.7870483926665635)
 
     def test_r_si(self):
@@ -96,6 +96,7 @@ class TestHeatTransferInternal(unittest.TestCase):
         self.assertEqual(result, 0.17152658662092624)
     
     def test_r_si_invalid_pitch(self):
+        """ Test that r_si throws with an invalid pitch """
         with self.assertRaises(SystemExit):
             self.be_a._HeatTransferInternal__r_si(math.nan)
 
@@ -105,6 +106,7 @@ class TestHeatTransferInternal(unittest.TestCase):
         self.assertEqual(self.be_a.pitch_class(150.0), HeatFlowDirection.DOWNWARDS)
         
     def test_pitch_class_invalid(self):
+        """ Test that pitch_class throws on an invalid pitch """
         with self.assertRaises(SystemExit):
             self.be_a.pitch_class(math.nan)
 
@@ -113,11 +115,13 @@ class TestHeatTransferInternal(unittest.TestCase):
 
 class TestHeatTransferThrough5Nodes(unittest.TestCase):
     def test_init_invalid_mass_distribution_class(self):
+        """ Test that the constructor throws on an invalid mass_distribution_class """
         with self.assertRaises(SystemExit):
             HeatTransferThrough5Nodes(1, 'Invalid', 1)
 
 class TestHeatTransferThrough3Plus2Nodes(unittest.TestCase):
     def test_init_invalid_mass_distribution_class(self):
+        """ Test that the constructor throws on an invalid mass_distribution_class """
         with self.assertRaises(SystemExit):
             HeatTransferThrough3Plus2Nodes(1, 1, 'Invalid', 1, 1)
 
@@ -140,6 +144,7 @@ class TestHeatTransferOtherSide(unittest.TestCase):
         self.assertEqual(self.be_a.h_re(), 4.14)
     
     def test_fabric_heat_loss(self):
+        """ Test that fabric_heat_loss can't be called and always raises. """
         with self.assertRaises(AssertionError):
             self.be_a.fabric_heat_loss()
 
@@ -715,6 +720,7 @@ class TestBuildingElementGround(unittest.TestCase):
         self.test_be_objs = [be_I, be_E, be_IE, be_D, be_M]
 
     def test_init_invalid_floor_type(self):
+        """ That that the constructor throws on an invalid floor type """
         with self.assertRaises(SystemExit):
             BuildingElementGround(
                 total_area=30.0,
@@ -743,6 +749,7 @@ class TestBuildingElementGround(unittest.TestCase):
             )
     
     def test_init_invalid_edge_type(self):
+        """ Test that the constructor throws on an invalid edge type """
         with self.assertRaises(SystemExit):
             edges = [{"type": "invalid"}]
             BuildingElementGround(
@@ -1041,26 +1048,31 @@ class TestBuildingElementGround(unittest.TestCase):
 
 class TestWindowTreatmentType(unittest.TestCase):
     def test_from_string(self):
+        """ Test that the valid from_string values return an enum value """
         self.assertEqual(WindowTreatmentType.from_string("curtains"), WindowTreatmentType.CURTAINS)
         self.assertEqual(WindowTreatmentType.from_string("blinds"), WindowTreatmentType.BLINDS)
         
     def test_from_string_invalid(self):
+        """ Test that an invalid from_string value throws """
         with self.assertRaises(KeyError):
             WindowTreatmentType.from_string("invalid")
 
 
 class TestWindowTreatmentCtrl(unittest.TestCase):
     def test_from_string(self):
+        """ Test that the valid from_string values return an enum value """
         self.assertEqual(WindowTreatmentCtrl.from_string("manual"), WindowTreatmentCtrl.MANUAL)
         self.assertEqual(WindowTreatmentCtrl.from_string("manual_motorised"), WindowTreatmentCtrl.MANUAL_MOTORISED)
         self.assertEqual(WindowTreatmentCtrl.from_string("auto_motorised"), WindowTreatmentCtrl.AUTO_MOTORISED)
         self.assertEqual(WindowTreatmentCtrl.from_string("combined_light_blind_HVAC"), WindowTreatmentCtrl.COMBINED_LIGHT_BLIND_HVAC)
         
     def test_from_string_invalid(self):
+        """ Test that an invalid from_string value throws """
         with self.assertRaises(KeyError):
             WindowTreatmentCtrl.from_string("invalid")
     
     def test_is_manual(self):
+        """ Test that is_manual returns the correct values given an enum or string """
         self.assertTrue(WindowTreatmentCtrl.is_manual(WindowTreatmentCtrl.MANUAL))
         self.assertTrue(WindowTreatmentCtrl.is_manual(WindowTreatmentCtrl.MANUAL_MOTORISED))
         self.assertFalse(WindowTreatmentCtrl.is_manual(WindowTreatmentCtrl.AUTO_MOTORISED))
@@ -1072,6 +1084,7 @@ class TestWindowTreatmentCtrl(unittest.TestCase):
         self.assertFalse(WindowTreatmentCtrl.is_manual("combined_light_blind_HVAC"))
     
     def test_is_automatic(self):
+        """ Test that is_automatic returns the correct values given an enum or string """
         self.assertFalse(WindowTreatmentCtrl.is_automatic(WindowTreatmentCtrl.MANUAL))
         self.assertFalse(WindowTreatmentCtrl.is_automatic(WindowTreatmentCtrl.MANUAL_MOTORISED))
         self.assertTrue(WindowTreatmentCtrl.is_automatic(WindowTreatmentCtrl.AUTO_MOTORISED))
@@ -1085,17 +1098,21 @@ class TestWindowTreatmentCtrl(unittest.TestCase):
     
 class TestSolarRadiationInteraction(unittest.TestCase):
     def test_i_sol_dir_dif(self):
+        """ Test that i_sol_dir_dif returns the defaults of 0 """
         self.assertEqual(SolarRadiationInteraction.i_sol_dir_dif(), (0, 0))
     
     def test_solar_gains(self):
+        """ Test that solar_gains returns the default of 0 """
         self.assertEqual(SolarRadiationInteraction.solar_gains(), 0)
     
     def test_shading_factors_direct_diffuse(self):
+        """ Test that shading_factors_direct_diffuse returns the defaults of 1 """
         self.assertEqual(SolarRadiationInteraction.shading_factors_direct_diffuse(), (1, 1))
 
 
 class TestSolarRadiationInteractionTransmitted(unittest.TestCase):
     def test_convert_g_value(self):
+        """ Test that convert g_value converts its g_value based on a factor of 0.9 """
         simtime = SimulationTime(0, 4, 1)
         
         s = SolarRadiationInteractionTransmitted(simtime, 40, 50, False, 1, 2, 2, 0.8)
@@ -1104,6 +1121,7 @@ class TestSolarRadiationInteractionTransmitted(unittest.TestCase):
         self.assertAlmostEqual(s.convert_g_value(), 0.45)
     
     def test_solar_gains(self):
+        """ Test that solar_gains returns the correct value based on the SolarRadiationInteractionTransmitted parameters """
         ec = MagicMock()
         ec.surface_irradiance.return_value = 0.5
         simtime = SimulationTime(0, 4, 1)
@@ -1199,6 +1217,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
                 self.assertEqual(self.be.h_pli(i), [2.5,0.0][i], "incorrect h_pli returned")
                 
     def test_h_pli_with_treatment(self):
+        """Test that correct h_pli list is returned when queried"""
         treatment = [{
             "type": "curtains",
             "is_open": False,
@@ -1211,7 +1230,6 @@ class TestBuildingElementTransparent(unittest.TestCase):
         
         self.be = BuildingElementTransparent(90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, treatment, self.ec, self.simtime)
         
-        """Test that correct h_pli list is returned when queried"""
         for i in range(0, self.be.no_of_nodes()-1):
             with self.subTest(i=i):
                 self.assertEqual(self.be.h_pli(i), [1.6666666666666665, 0.0][i], "incorrect h_pli returned")
@@ -1231,7 +1249,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
                 )
 
     def test_solar_gains(self):
-        """Test that correct solar_gains is returned when queried"""
+        """Test that the correct solar_gains is returned when queried"""
         ec = MagicMock()
         ec.surface_irradiance.return_value = 10
         
@@ -1239,6 +1257,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
         self.assertEqual(self.be.solar_gains(), 25.3125)
         
     def test_solar_gains_with_treatment(self):
+        """ Test that the correct solar_gains is returned for open and non-open treatments """
         ec = MagicMock()
         ec.surface_irradiance.return_value = 10
         
