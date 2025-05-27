@@ -331,7 +331,7 @@ class Emitters:
 
         if round(sum(power_total_weight),6) != 1.0:
             # If this error is triggered, then there is probably an error in the code above
-            sys.exit("ERROR: Sum of emitter weightings should equal 1.0, not " + str(sum(power_total_weight)))
+            sys.exit("ERROR: Sum of emitter weightings should equal 1.0, not " + str(sum(power_total_weight))) # PRAGMA: nocover
         return power_total_weight
 
     def temp_flow_return(self):
@@ -379,7 +379,7 @@ class Emitters:
             flow_temp = self.__design_flow_temp
 
         else:
-            sys.exit('Ecodesign control class ('+ str(self.__ecodesign_control_class) + ') not valid')
+            sys.exit('Ecodesign control class ('+ str(self.__ecodesign_control_class) + ') not valid') # PRAGMA: nocover
 
         # Needed for initialisation (initial guess) of flow and return temperatures
         return_temp = convert_flow_to_return_temp(flow_temp)
@@ -430,7 +430,7 @@ class Emitters:
                     temp_rm + 10,
                     )[0]
         except Exception as e:
-            sys.exit("\n", str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno)
+            sys.exit([str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno])
         return temp_emitter_req
 
     def __func_temp_emitter_change_rate(self, power_input):
@@ -512,7 +512,7 @@ class Emitters:
                     events=events,
                     )
         except Exception as e:
-            sys.exit("\n", str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno)
+            sys.exit([str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno])
 
         # Get time at which emitters reach max. temp
         time_temp_diff_max_reached = None
@@ -843,7 +843,7 @@ class Emitters:
                         )
                     time_cooldown = result.x[0]
             except Exception as e:
-                sys.exit("\n", str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno)
+                sys.exit([str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno])
 
             # Limit cooldown time to be within timestep
             time_heating_start = max(0.0, min(time_cooldown, timestep))
@@ -1213,7 +1213,7 @@ class Emitters:
                 warnings.filterwarnings('error', category=RuntimeWarning)
                 temp_return_target = fsolve(energy_difference, initial_guess, xtol=1e-2, maxfev=100)[0]  # Adjusted tolerance
         except Exception as e:
-            sys.exit("\n", str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno)
+            sys.exit([str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno])
         
         if temp_return_target > temp_flow_target:  # This happens when energy_released_from_emitters < 0
             temp_return_target = temp_flow_target
