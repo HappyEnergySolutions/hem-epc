@@ -5,10 +5,12 @@ This module contains unit tests for the building_element module
 """
 
 # Standard library imports
+import math
 import unittest
 
 # Set path to include modules to be tested (must be before local imports)
 from unit_tests.common import test_setup
+from unittest.mock import MagicMock
 
 test_setup()
 
@@ -25,6 +27,12 @@ from core.space_heat_demand.building_element import (
     HeatFlowDirection,
     HeatTransferInternal,
     HeatTransferOtherSide,
+    HeatTransferThrough5Nodes,
+    HeatTransferThrough3Plus2Nodes,
+    SolarRadiationInteraction,
+    SolarRadiationInteractionTransmitted,
+    WindowTreatmentType,
+    WindowTreatmentCtrl
 )
 
 
@@ -40,6 +48,9 @@ class TestBuildingElement(unittest.TestCase):
         self.be_b = BuildingElement(external_conditions, area=6.0, pitch=45)  # solar_absorption_coeff=0.7, f_sky=0.5)
         self.be_c = BuildingElement(external_conditions, area=6.0, pitch=90)  # solar_absorption_coeff=0.7, f_sky=0.5)
         self.be_d = BuildingElement(external_conditions, area=6.0, pitch=180)  # solar_absorption_coeff=0.7, f_sky=0.5)
+    
+    def test_convert_uvalue_to_resistance(self):
+        self.assertAlmostEqual(BuildingElement.convert_uvalue_to_resistance(2, 40), 0.35985829616804244)
 
 
 class TestHeatTransferInternal(unittest.TestCase):
@@ -64,7 +75,7 @@ class TestHeatTransferInternal(unittest.TestCase):
         self.assertEqual(self.be_d.heat_flow_direction(20, 25), HeatFlowDirection.UPWARDS)
 
     def test_convert_uvalue_to_resistance(self):
-
+        """ Test that convert_uvalue_to_resistance returns the correct value """
         self.assertEqual(self.be_a.convert_uvalue_to_resistance(1, 180), 0.7870483926665635)
 
     def test_r_si(self):
@@ -83,15 +94,36 @@ class TestHeatTransferInternal(unittest.TestCase):
         # r_si_downwards
         result = self.be_a._HeatTransferInternal__r_si(150.0)
         self.assertEqual(result, 0.17152658662092624)
+    
+    def test_r_si_invalid_pitch(self):
+        """ Test that r_si throws with an invalid pitch """
+        with self.assertRaises(SystemExit):
+            self.be_a._HeatTransferInternal__r_si(math.nan)
 
     def test_pitch_class(self):
         self.assertEqual(self.be_a.pitch_class(90.0), HeatFlowDirection.HORIZONTAL)
         self.assertEqual(self.be_a.pitch_class(30.0), HeatFlowDirection.UPWARDS)
         self.assertEqual(self.be_a.pitch_class(150.0), HeatFlowDirection.DOWNWARDS)
+        
+    def test_pitch_class_invalid(self):
+        """ Test that pitch_class throws on an invalid pitch """
+        with self.assertRaises(SystemExit):
+            self.be_a.pitch_class(math.nan)
 
     def test_h_ri(self):
         self.assertEqual(self.be_a.h_ri(), 5.13)
 
+class TestHeatTransferThrough5Nodes(unittest.TestCase):
+    def test_init_invalid_mass_distribution_class(self):
+        """ Test that the constructor throws on an invalid mass_distribution_class """
+        with self.assertRaises(SystemExit):
+            HeatTransferThrough5Nodes(1, 'Invalid', 1)
+
+class TestHeatTransferThrough3Plus2Nodes(unittest.TestCase):
+    def test_init_invalid_mass_distribution_class(self):
+        """ Test that the constructor throws on an invalid mass_distribution_class """
+        with self.assertRaises(SystemExit):
+            HeatTransferThrough3Plus2Nodes(1, 1, 'Invalid', 1, 1)
 
 class TestHeatTransferOtherSide(unittest.TestCase):
     """Unit tests for HeatTransferOtherSide class"""
@@ -110,6 +142,11 @@ class TestHeatTransferOtherSide(unittest.TestCase):
 
     def test_h_re(self):
         self.assertEqual(self.be_a.h_re(), 4.14)
+    
+    def test_fabric_heat_loss(self):
+        """ Test that fabric_heat_loss can't be called and always raises. """
+        with self.assertRaises(AssertionError):
+            self.be_a.fabric_heat_loss()
 
 
 class TestBuildingElementOpaque(unittest.TestCase):
@@ -682,6 +719,177 @@ class TestBuildingElementGround(unittest.TestCase):
         # Put objects in a list that can be iterated over
         self.test_be_objs = [be_I, be_E, be_IE, be_D, be_M]
 
+    def test_init_invalid_floor_type(self):
+        """ That that the constructor throws on an invalid floor type """
+        with self.assertRaises(SystemExit):
+            BuildingElementGround(
+                total_area=30.0,
+                area=30.0,
+                pitch=0,
+                u_value=1.0,
+                thermal_resistance_floor_construction=0.3,
+                areal_heat_capacity=15000.0,
+                mass_distribution_class="M",
+                floor_type="invalid",
+                edge_insulation=None,
+                h_upper=None,
+                u_f_s=1.2,
+                u_w=0.5,
+                area_per_perimeter_vent=None,
+                shield_fact_location=None,
+                d_we=0.3,
+                r_f_ins=None,
+                z_b=2.3,
+                r_w_b=0.15,
+                h_w=2.3,
+                perimeter=22.0,
+                psi_wall_floor_junc=0.9,
+                ext_cond=None,
+                simulation_time=self.simtime,
+            )
+    
+    def test_init_invalid_edge_type(self):
+        """ Test that the constructor throws on an invalid edge type """
+        with self.assertRaises(SystemExit):
+            edges = [{"type": "invalid"}]
+            BuildingElementGround(
+                total_area=30.0,
+                area=30.0,
+                pitch=0,
+                u_value=1.0,
+                thermal_resistance_floor_construction=0.3,
+                areal_heat_capacity=15000.0,
+                mass_distribution_class="M",
+                floor_type="Slab_edge_insulation",
+                edge_insulation=edges,
+                h_upper=None,
+                u_f_s=1.2,
+                u_w=0.5,
+                area_per_perimeter_vent=None,
+                shield_fact_location=None,
+                d_we=0.3,
+                r_f_ins=None,
+                z_b=2.3,
+                r_w_b=0.15,
+                h_w=2.3,
+                perimeter=22.0,
+                psi_wall_floor_junc=0.9,
+                ext_cond=None,
+                simulation_time=self.simtime,
+            )
+    
+    def test_wind_shield_fact(self):
+        """ Test that the shield_fact_location affects the wind_s_factor from h_pi and h_pe values """
+        
+        expected = {
+            "Sheltered": [21.76809338521401, 5208.393950400433],
+            "Average": [20.285704885671986, 26144.01441657715],
+            "Exposed": [19.75335084679448, 96370.39574909392]
+        }
+        
+        ec = ExternalConditions(
+            self.simtime,
+            [1] * 8760,
+            [1] * 8760,
+            None,
+            [0.0] * 8760,  # Diffuse horizontal radiation
+            [0.0] * 8760,  # Direct beam radiation
+            None,
+            55.0,  # Latitude
+            0.0,  # Longitude
+            0.0,  # Timezone
+            0,  # Start day
+            None,
+            1,  # Time-series step
+            None,
+            None,
+            None,
+            None,
+            None
+        )
+        
+        for shield_fact_location in expected.keys():
+            with self.subTest(shield_fact_location=shield_fact_location):
+                element = BuildingElementGround(
+                    total_area=30.0,
+                    area=30.0,
+                    pitch=0,
+                    u_value=1.0,
+                    thermal_resistance_floor_construction=0.3,
+                    areal_heat_capacity=15000.0,
+                    mass_distribution_class="M",
+                    floor_type="Suspended_floor",
+                    edge_insulation=None,
+                    h_upper=1,
+                    u_f_s=1.2,
+                    u_w=0.5,
+                    area_per_perimeter_vent=1,
+                    shield_fact_location=shield_fact_location,
+                    d_we=0.3,
+                    r_f_ins=1,
+                    z_b=2.3,
+                    r_w_b=0.15,
+                    h_w=2.3,
+                    perimeter=22.0,
+                    psi_wall_floor_junc=0.9,
+                    ext_cond=ec,
+                    simulation_time=self.simtime
+                )
+    
+                self.assertAlmostEqual(element._HeatTransferOtherSideGround__h_pi, expected[shield_fact_location][0])
+                self.assertAlmostEqual(element._HeatTransferOtherSideGround__h_pe, expected[shield_fact_location][1])
+    
+    def test_wind_shield_fact_invalid_location(self):
+        """ Test that the constructor throws on an invalid shield_fact_location """
+        
+        ec = ExternalConditions(
+            self.simtime,
+            [1] * 8760,
+            [1] * 8760,
+            None,
+            [0.0] * 8760,  # Diffuse horizontal radiation
+            [0.0] * 8760,  # Direct beam radiation
+            None,
+            55.0,  # Latitude
+            0.0,  # Longitude
+            0.0,  # Timezone
+            0,  # Start day
+            None,
+            1,  # Time-series step
+            None,
+            None,
+            None,
+            None,
+            None
+        )
+        
+        with self.assertRaises(SystemExit):
+            BuildingElementGround(
+                total_area=30.0,
+                area=30.0,
+                pitch=0,
+                u_value=1.0,
+                thermal_resistance_floor_construction=0.3,
+                areal_heat_capacity=15000.0,
+                mass_distribution_class="M",
+                floor_type="Suspended_floor",
+                edge_insulation=None,
+                h_upper=1,
+                u_f_s=1.2,
+                u_w=0.5,
+                area_per_perimeter_vent=1,
+                shield_fact_location='invalid',
+                d_we=0.3,
+                r_f_ins=1,
+                z_b=2.3,
+                r_w_b=0.15,
+                h_w=2.3,
+                perimeter=22.0,
+                psi_wall_floor_junc=0.9,
+                ext_cond=ec,
+                simulation_time=self.simtime
+        )
+
     def test_no_of_nodes(self):
         """Test that number of nodes (total and inside) have been calculated correctly"""
         for i, be in enumerate(self.test_be_objs):
@@ -838,20 +1046,110 @@ class TestBuildingElementGround(unittest.TestCase):
                 self.assertEqual(be.heat_capacity(), results[i], "incorrect heat capacity returned")
 
 
+class TestWindowTreatmentType(unittest.TestCase):
+    def test_from_string(self):
+        """ Test that the valid from_string values return an enum value """
+        self.assertEqual(WindowTreatmentType.from_string("curtains"), WindowTreatmentType.CURTAINS)
+        self.assertEqual(WindowTreatmentType.from_string("blinds"), WindowTreatmentType.BLINDS)
+        
+    def test_from_string_invalid(self):
+        """ Test that an invalid from_string value throws """
+        with self.assertRaises(KeyError):
+            WindowTreatmentType.from_string("invalid")
+
+
+class TestWindowTreatmentCtrl(unittest.TestCase):
+    def test_from_string(self):
+        """ Test that the valid from_string values return an enum value """
+        self.assertEqual(WindowTreatmentCtrl.from_string("manual"), WindowTreatmentCtrl.MANUAL)
+        self.assertEqual(WindowTreatmentCtrl.from_string("manual_motorised"), WindowTreatmentCtrl.MANUAL_MOTORISED)
+        self.assertEqual(WindowTreatmentCtrl.from_string("auto_motorised"), WindowTreatmentCtrl.AUTO_MOTORISED)
+        self.assertEqual(WindowTreatmentCtrl.from_string("combined_light_blind_HVAC"), WindowTreatmentCtrl.COMBINED_LIGHT_BLIND_HVAC)
+        
+    def test_from_string_invalid(self):
+        """ Test that an invalid from_string value throws """
+        with self.assertRaises(KeyError):
+            WindowTreatmentCtrl.from_string("invalid")
+    
+    def test_is_manual(self):
+        """ Test that is_manual returns the correct values given an enum or string """
+        self.assertTrue(WindowTreatmentCtrl.is_manual(WindowTreatmentCtrl.MANUAL))
+        self.assertTrue(WindowTreatmentCtrl.is_manual(WindowTreatmentCtrl.MANUAL_MOTORISED))
+        self.assertFalse(WindowTreatmentCtrl.is_manual(WindowTreatmentCtrl.AUTO_MOTORISED))
+        self.assertFalse(WindowTreatmentCtrl.is_manual(WindowTreatmentCtrl.COMBINED_LIGHT_BLIND_HVAC))
+        
+        self.assertTrue(WindowTreatmentCtrl.is_manual("manual"))
+        self.assertTrue(WindowTreatmentCtrl.is_manual("manual_motorised"))
+        self.assertFalse(WindowTreatmentCtrl.is_manual("auto_motorised"))
+        self.assertFalse(WindowTreatmentCtrl.is_manual("combined_light_blind_HVAC"))
+    
+    def test_is_automatic(self):
+        """ Test that is_automatic returns the correct values given an enum or string """
+        self.assertFalse(WindowTreatmentCtrl.is_automatic(WindowTreatmentCtrl.MANUAL))
+        self.assertFalse(WindowTreatmentCtrl.is_automatic(WindowTreatmentCtrl.MANUAL_MOTORISED))
+        self.assertTrue(WindowTreatmentCtrl.is_automatic(WindowTreatmentCtrl.AUTO_MOTORISED))
+        self.assertTrue(WindowTreatmentCtrl.is_automatic(WindowTreatmentCtrl.COMBINED_LIGHT_BLIND_HVAC))
+        
+        self.assertFalse(WindowTreatmentCtrl.is_automatic("manual"))
+        self.assertFalse(WindowTreatmentCtrl.is_automatic("manual_motorised"))
+        self.assertTrue(WindowTreatmentCtrl.is_automatic("auto_motorised"))
+        self.assertTrue(WindowTreatmentCtrl.is_automatic("combined_light_blind_HVAC"))
+    
+    
+class TestSolarRadiationInteraction(unittest.TestCase):
+    def test_i_sol_dir_dif(self):
+        """ Test that i_sol_dir_dif returns the defaults of 0 """
+        self.assertEqual(SolarRadiationInteraction.i_sol_dir_dif(), (0, 0))
+    
+    def test_solar_gains(self):
+        """ Test that solar_gains returns the default of 0 """
+        self.assertEqual(SolarRadiationInteraction.solar_gains(), 0)
+    
+    def test_shading_factors_direct_diffuse(self):
+        """ Test that shading_factors_direct_diffuse returns the defaults of 1 """
+        self.assertEqual(SolarRadiationInteraction.shading_factors_direct_diffuse(), (1, 1))
+
+
+class TestSolarRadiationInteractionTransmitted(unittest.TestCase):
+    def test_convert_g_value(self):
+        """ Test that convert g_value converts its g_value based on a factor of 0.9 """
+        simtime = SimulationTime(0, 4, 1)
+        
+        s = SolarRadiationInteractionTransmitted(simtime, 40, 50, False, 1, 2, 2, 0.8)
+        s._g_value = 0.5
+        
+        self.assertAlmostEqual(s.convert_g_value(), 0.45)
+    
+    def test_solar_gains(self):
+        """ Test that solar_gains returns the correct value based on the SolarRadiationInteractionTransmitted parameters """
+        ec = MagicMock()
+        ec.surface_irradiance.return_value = 0.5
+        simtime = SimulationTime(0, 4, 1)
+        
+        s = SolarRadiationInteractionTransmitted(simtime, 40, 50, False, 1, 2, 2, 0.8)
+        s._g_value = 0.5
+        s._pitch = 20
+        s._external_conditions = ec
+        s.area = 5
+        s._frame_area_fraction = 0.2
+        
+        self.assertAlmostEqual(s.solar_gains(), 0.9)
+
+
 class TestBuildingElementTransparent(unittest.TestCase):
     """Unit tests for BuildingElementTransparent class"""
 
     def setUp(self):
         """Create BuildingElementTransparent object to be tested"""
         self.simtime = SimulationTime(0, 4, 1)
-        ec = ExternalConditions(
+        self.ec = ExternalConditions(
             self.simtime,
             [0.0, 5.0, 10.0, 15.0],
             None,
             None,
             [0.0] * 4,  # Diffuse horizontal radiation
             [0.0] * 4,  # Direct beam radiation
-            None,
+            [0.0] * 4,
             55.0,  # Latitude
             0.0,  # Longitude
             0.0,  # Timezone
@@ -865,7 +1163,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
             None,
         )
         # TODO implement rest of external conditions in unit tests
-        self.be = BuildingElementTransparent(90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, None, ec, self.simtime)
+        self.be = BuildingElementTransparent(90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, None, self.ec, self.simtime)
 
     def test_no_of_nodes(self):
         """Test that number of nodes (total and inside) have been calculated correctly"""
@@ -917,6 +1215,24 @@ class TestBuildingElementTransparent(unittest.TestCase):
         for i in range(0, self.be.no_of_nodes()-1):
             with self.subTest(i=i):
                 self.assertEqual(self.be.h_pli(i), [2.5,0.0][i], "incorrect h_pli returned")
+                
+    def test_h_pli_with_treatment(self):
+        """Test that correct h_pli list is returned when queried"""
+        treatment = [{
+            "type": "curtains",
+            "is_open": False,
+            "delta_r": 0.2,
+            "controls": "manual",
+            "Control_open": None,
+            "Control_opening_irrad": None,
+            "Control_closing_irrad": None
+        }]
+        
+        self.be = BuildingElementTransparent(90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, treatment, self.ec, self.simtime)
+        
+        for i in range(0, self.be.no_of_nodes()-1):
+            with self.subTest(i=i):
+                self.assertEqual(self.be.h_pli(i), [1.6666666666666665, 0.0][i], "incorrect h_pli returned")
 
     def test_k_pli(self):
         """Test that correct k_pli list is returned when queried"""
@@ -932,6 +1248,218 @@ class TestBuildingElementTransparent(unittest.TestCase):
                     "incorrect ext temp returned",
                 )
 
+    def test_solar_gains(self):
+        """Test that the correct solar_gains is returned when queried"""
+        ec = MagicMock()
+        ec.surface_irradiance.return_value = 10
+        
+        self.be = BuildingElementTransparent(90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, None, ec, self.simtime)
+        self.assertEqual(self.be.solar_gains(), 25.3125)
+        
+    def test_solar_gains_with_treatment(self):
+        """ Test that the correct solar_gains is returned for open and non-open treatments """
+        ec = MagicMock()
+        ec.surface_irradiance.return_value = 10
+        
+        treatment = [{
+            "type": "curtains",
+            "is_open": False,
+            "delta_r": 0.2,
+            "controls": "manual",
+            "Control_open": None,
+            "Control_opening_irrad": None,
+            "Control_closing_irrad": None,
+            "trans_red": 0.3
+        }]
+        
+        self.be = BuildingElementTransparent(90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, treatment, ec, self.simtime)
+        self.assertEqual(self.be.solar_gains(), 17.71875)
+        
+        treatment[0]["is_open"] = True
+        self.assertEqual(self.be.solar_gains(), 25.3125)
+    
+    def test_adjust_treatment_open(self):
+        """Test that _adjust_treatment opens when control is on"""
+        ec = MagicMock()
+        ec.surface_irradiance.return_value = 10
+        
+        control = MagicMock()
+        control.is_on.return_value = True
+        control.setpnt.return_value = 20
+        
+        treatment = [{
+            "type": "curtains",
+            "is_open": False,
+            "delta_r": 0.2,
+            "controls": "manual",
+            "Control_open": control,
+            "Control_opening_irrad": control,
+            "Control_closing_irrad": control,
+            "trans_red": 0.3
+        }]
+        
+        self.be = BuildingElementTransparent(90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, treatment, ec, self.simtime)
+        
+        self.be._adjust_treatment()
+        
+        self.assertTrue(treatment[0]["is_open"])
+        
+    def test_adjust_treatment_not_opened(self):
+        """Test that _adjust_treatment doesn't open when control is off"""
+        ec = MagicMock()
+        ec.surface_irradiance.return_value = 10
+        
+        control = MagicMock()
+        control.is_on.return_value = False
+        control.setpnt.return_value = 20
+        
+        treatment = [{
+            "type": "curtains",
+            "is_open": False,
+            "delta_r": 0.2,
+            "controls": "manual",
+            "Control_open": control,
+            "Control_opening_irrad": control,
+            "Control_closing_irrad": control,
+            "trans_red": 0.3
+        }]
+        
+        self.be = BuildingElementTransparent(90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, treatment, ec, self.simtime)
+        
+        self.be._adjust_treatment()
+        
+        self.assertFalse(treatment[0]["is_open"])
+        
+    def test_adjust_treatment_close(self):
+        """Test that _adjust_treatment closes when control is off"""
+        ec = MagicMock()
+        ec.surface_irradiance.return_value = 10
+        
+        control = MagicMock()
+        control.is_on.return_value = False
+        control.setpnt.return_value = 20
+        
+        treatment = [{
+            "type": "curtains",
+            "is_open": True,
+            "delta_r": 0.2,
+            "controls": "manual",
+            "Control_open": control,
+            "Control_opening_irrad": control,
+            "Control_closing_irrad": control,
+            "trans_red": 0.3
+        }]
+        
+        self.be = BuildingElementTransparent(90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, treatment, ec, self.simtime)
+        
+        self.be._adjust_treatment()
+        
+        self.assertFalse(treatment[0]["is_open"])
+        
+    def test_adjust_treatment_not_closed(self):
+        """Test that _adjust_treatment doesn't close when control is on"""
+        ec = MagicMock()
+        ec.surface_irradiance.return_value = 30
+        
+        control = MagicMock()
+        control.is_on.return_value = True
+        control.setpnt.return_value = 20
+        
+        treatment = [{
+            "type": "curtains",
+            "is_open": True,
+            "delta_r": 0.2,
+            "controls": "manual",
+            "Control_open": control,
+            "Control_opening_irrad": control,
+            "Control_closing_irrad": control,
+            "trans_red": 0.3
+        }]
+        
+        self.be = BuildingElementTransparent(90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, treatment, ec, self.simtime)
+        
+        self.be._adjust_treatment()
+        
+        self.assertTrue(treatment[0]["is_open"])
+    
+    def test_adjust_treatment_open_irrad(self):
+        """Test that _adjust_treatment opens from irradiance values"""
+        ec = MagicMock()
+        ec.surface_irradiance.return_value = 30
+        
+        control = MagicMock()
+        control.is_on.return_value = False
+        control.setpnt.return_value = 40
+        
+        treatment = [{
+            "type": "curtains",
+            "is_open": False,
+            "delta_r": 0.2,
+            "controls": "manual",
+            "Control_open": None,
+            "Control_opening_irrad": control,
+            "Control_closing_irrad": control,
+            "opening_delay_hrs": 0,
+            "trans_red": 0.3
+        }]
+        
+        self.be = BuildingElementTransparent(90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, treatment, ec, self.simtime)
+        
+        self.be._adjust_treatment()
+        
+        self.assertTrue(treatment[0]["is_open"])
+        
+    def test_adjust_treatment_close_irrad(self):
+        """Test that _adjust_treatment closes from irradiance values"""
+        ec = MagicMock()
+        ec.surface_irradiance.return_value = 30
+        
+        control = MagicMock()
+        control.is_on.return_value = False
+        control.setpnt.return_value = 20
+        
+        treatment = [{
+            "type": "curtains",
+            "is_open": True,
+            "delta_r": 0.2,
+            "controls": "manual",
+            "Control_open": None,
+            "Control_opening_irrad": control,
+            "Control_closing_irrad": control,
+            "trans_red": 0.3
+        }]
+        
+        self.be = BuildingElementTransparent(90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, treatment, ec, self.simtime)
+        
+        self.be._adjust_treatment()
+        
+        self.assertFalse(treatment[0]["is_open"])
+        
+    def test_adjust_treatment_invalid_control(self):
+        """That that _adjust_treatment throws on invalid control value"""
+        ec = MagicMock()
+        ec.surface_irradiance.return_value = 30
+        
+        control = MagicMock()
+        control.is_on.return_value = "Invalid"
+        
+        treatment = [{
+            "type": "curtains",
+            "is_open": False,
+            "delta_r": 0.2,
+            "controls": "manual",
+            "Control_closing_irrad": None,
+            "Control_opening_irrad": None,
+            "Control_open": control,
+            "opening_delay_hrs": 0,
+            "trans_red": 0.3
+        }]
+        
+        self.be = BuildingElementTransparent(90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, treatment, ec, self.simtime)
+        
+        with self.assertRaises(SystemExit):
+            self.be._adjust_treatment()
+
     def test_fabric_heat_loss(self):
         """Test that correct fabric heat loss is returned when queried"""
         self.assertAlmostEqual(self.be.fabric_heat_loss(), 8.16, 2, "incorrect fabric heat loss returned")
@@ -939,6 +1467,18 @@ class TestBuildingElementTransparent(unittest.TestCase):
     def test_heat_capacity(self):
         """Test that the correct heat capacity is returned when queried"""
         self.assertEqual(self.be.heat_capacity(), 0, "incorrect heat capacity returned")
+
+    def test_projected_height(self):
+        """Test that the correct projected_height is returned when queried"""
+        self.assertAlmostEqual(self.be.projected_height(), 1.25, "incorrect projected_height returned")
+        
+    def test_mid_height(self):
+        """Test that the correct mid_height is returned when queried"""
+        self.assertAlmostEqual(self.be.mid_height(), 1.625, "incorrect min_height returned")
+        
+    def test_orientation(self):
+        """Test that the correct orientation is returned when queried"""
+        self.assertEqual(self.be.orientation(), 180, "incorrect orientation returned")
 
 
 class TestBuildingElementAdjacentUnconditionedSpace_Simple(unittest.TestCase):
