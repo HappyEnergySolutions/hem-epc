@@ -1,6 +1,5 @@
 {
     "temp_internal_air_static_calcs": 20.0,
-    "NumberOfWetRooms": 2,
     "SimulationTime": {
         "start": 0,
         "end": 12,

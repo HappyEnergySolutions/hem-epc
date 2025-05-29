@@ -10,6 +10,8 @@ from core.input import General
 from core.input import InfiltrationVentilation
 from core.input import Zone
 from core.input import MechanicalVentilation
+from core.input import ApplianceGains
+from core.input import ApplianceLoadShifting
 
 
 class EnergySupplyType(StrEnum):
@@ -60,6 +62,11 @@ class ApplianceEnergyPer100Cycle(Appliance, ABC):
 
 class ApplianceEnergyPerAnnum(Appliance):
     kWh_per_annum: float
+
+
+class ApplianceGainsFHS(ApplianceGains):
+    type: Optional[str] = None
+    loadshifting: Optional[LoadShifting] = None
 
 
 class ClothesDrying(ApplianceEnergyPer100Cycle):
@@ -184,6 +191,11 @@ class InfiltrationVentilationFHS(InfiltrationVentilation):
         Optional[dict[str, MechanicalVentilationFHS]], Field(alias="MechanicalVentilation")
     ] = None
 
+class WaterHeatingSchedule(StrEnum):
+    ALL_DAY = "AllDay"
+    HEATING_HOURS = "HeatingHours"
+
+
 class ZoneFHS(Zone):
     space_heat_control: Annotated[
         Optional[SpaceHeatControlType], Field(alias="SpaceHeatControl")
@@ -204,6 +216,9 @@ class InputFHS(Input):
             alias="Appliances",
         ),
     ]
+    appliance_gains: Annotated[
+        Optional[dict[str, ApplianceGainsFHS]], Field(alias="ApplianceGains")
+    ] = None
     cold_water_source: Annotated[  # type: ignore[IncompatibleVariableOverride]
         dict[str, ColdWaterSource],
         Field(alias="ColdWaterSource", description="Requires specific keys for FHS wrapper"),
@@ -215,6 +230,7 @@ class InputFHS(Input):
 
     # New fields for the FHS wrapper only
     number_of_bedrooms: Annotated[Optional[int], Field(alias="NumberOfBedrooms", ge=0)] = None
+    number_of_wet_rooms: Annotated[Optional[int], Field(alias="NumberOfWetRooms", ge=0)] = None
     part_gcompliance: Annotated[Optional[bool], Field(alias="PartGcompliance")] = None
     part_o_active_cooling_required: Annotated[
         Optional[bool], Field(alias="PartO_active_cooling_required")
@@ -228,4 +244,7 @@ class InputFHS(Input):
     ] = None
     heating_control_type: Annotated[
         Optional[HeatingControlType], Field(alias="HeatingControlType")
+    ] = None
+    water_heat_sched_default: Annotated[
+        Optional[WaterHeatingSchedule], Field(alias="WaterHeatSchedDefault")
     ] = None

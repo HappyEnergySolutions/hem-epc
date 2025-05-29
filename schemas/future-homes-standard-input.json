@@ -16,6 +16,7 @@
     "InternalGains",
     "SimulationTime",
     "Zone",
+    "temp_internal_air_static_calcs",
     "Appliances"
   ],
   "additionalProperties": false,
@@ -24,7 +25,7 @@
       "anyOf": [
         {
           "additionalProperties": {
-            "$ref": "#/$defs/ApplianceGains"
+            "$ref": "#/$defs/ApplianceGainsFHS"
           },
           "type": "object"
         },
@@ -147,19 +148,6 @@
     },
     "InternalGains": {
       "$ref": "#/$defs/InternalGains"
-    },
-    "NumberOfWetRooms": {
-      "anyOf": [
-        {
-          "minimum": 0,
-          "type": "integer"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Numberofwetrooms"
     },
     "OnSiteGeneration": {
       "anyOf": [
@@ -297,28 +285,6 @@
       "default": null,
       "title": "Wwhrs"
     },
-    "WaterHeatSchedDefault": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/WaterHeatingSchedule"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null
-    },
-    "Window_Opening_For_Cooling": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/WindowOpeningForCooling"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null
-    },
     "Zone": {
       "additionalProperties": {
         "$ref": "#/$defs/ZoneFHS"
@@ -327,16 +293,8 @@
       "type": "object"
     },
     "temp_internal_air_static_calcs": {
-      "anyOf": [
-        {
-          "type": "number"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Temp Internal Air Static Calcs"
+      "title": "Temp Internal Air Static Calcs",
+      "type": "number"
     },
     "Appliances": {
       "$ref": "#/$defs/Appliances"
@@ -353,6 +311,19 @@
       ],
       "default": null,
       "title": "Numberofbedrooms"
+    },
+    "NumberOfWetRooms": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Numberofwetrooms"
     },
     "PartGcompliance": {
       "anyOf": [
@@ -401,6 +372,17 @@
         }
       ],
       "default": null
+    },
+    "WaterHeatSchedDefault": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WaterHeatingSchedule"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "$defs": {
@@ -437,7 +419,31 @@
       "title": "ApplianceEnergyPerAnnum",
       "type": "object"
     },
-    "ApplianceGains": {
+    "ApplianceGainsEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "demand_W": {
+          "title": "Demand W",
+          "type": "number"
+        },
+        "duration": {
+          "title": "Duration",
+          "type": "number"
+        },
+        "start": {
+          "title": "Start",
+          "type": "number"
+        }
+      },
+      "required": [
+        "demand_W",
+        "duration",
+        "start"
+      ],
+      "title": "ApplianceGainsEvent",
+      "type": "object"
+    },
+    "ApplianceGainsFHS": {
       "additionalProperties": false,
       "properties": {
         "Events": {
@@ -481,7 +487,7 @@
         "loadshifting": {
           "anyOf": [
             {
-              "$ref": "#/$defs/ApplianceLoadShifting"
+              "$ref": "#/$defs/LoadShifting"
             },
             {
               "type": "null"
@@ -514,6 +520,7 @@
         },
         "start_day": {
           "description": "First day of the time series, day of the year, 0 to 365",
+          "maximum": 365,
           "minimum": 0,
           "title": "Start Day",
           "type": "integer"
@@ -542,135 +549,7 @@
         "start_day",
         "time_series_step"
       ],
-      "title": "ApplianceGains",
-      "type": "object"
-    },
-    "ApplianceGainsEvent": {
-      "additionalProperties": false,
-      "properties": {
-        "demand_W": {
-          "title": "Demand W",
-          "type": "number"
-        },
-        "duration": {
-          "title": "Duration",
-          "type": "number"
-        },
-        "start": {
-          "title": "Start",
-          "type": "number"
-        }
-      },
-      "required": [
-        "demand_W",
-        "duration",
-        "start"
-      ],
-      "title": "ApplianceGainsEvent",
-      "type": "object"
-    },
-    "ApplianceKey": {
-      "enum": [
-        "Clothes_drying",
-        "Clothes_washing",
-        "Dishwasher",
-        "Fridge",
-        "Fridge-Freezer",
-        "Freezer",
-        "Hobs",
-        "Kettle",
-        "Microwave",
-        "Otherdevices",
-        "Oven",
-        "lighting"
-      ],
-      "title": "ApplianceKey",
-      "type": "string"
-    },
-    "ApplianceLoadShifting": {
-      "additionalProperties": false,
-      "properties": {
-        "Control": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Control"
-        },
-        "demand_limit_weighted": {
-          "title": "Demand Limit Weighted",
-          "type": "number"
-        },
-        "demand_timeseries": {
-          "anyOf": [
-            {
-              "items": {
-                "type": "number"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Demand Timeseries"
-        },
-        "max_shift_hrs": {
-          "title": "Max Shift Hrs",
-          "type": "number"
-        },
-        "priority": {
-          "anyOf": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Priority"
-        },
-        "weight": {
-          "anyOf": [
-            {
-              "const": "Tariff",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Weight"
-        },
-        "weight_timeseries": {
-          "anyOf": [
-            {
-              "items": {
-                "type": "number"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Weight Timeseries"
-        }
-      },
-      "required": [
-        "demand_limit_weighted",
-        "max_shift_hrs"
-      ],
-      "title": "ApplianceLoadShifting",
+      "title": "ApplianceGainsFHS",
       "type": "object"
     },
     "Appliances": {
@@ -901,6 +780,7 @@
           "$ref": "#/$defs/ScheduleForDouble"
         },
         "cost_schedule_start_day": {
+          "maximum": 365,
           "minimum": 0,
           "title": "Cost Schedule Start Day",
           "type": "integer"
@@ -4770,6 +4650,7 @@
           "$ref": "#/$defs/ScheduleForDouble"
         },
         "start_day": {
+          "maximum": 365,
           "minimum": 0,
           "title": "Start Day",
           "type": "integer"
@@ -5701,7 +5582,7 @@
       "properties": {
         "Appliances": {
           "items": {
-            "$ref": "#/$defs/ApplianceKey"
+            "type": "string"
           },
           "title": "Appliances",
           "type": "array"
@@ -7255,20 +7136,6 @@
       ],
       "title": "WindShieldLocation",
       "type": "string"
-    },
-    "WindowOpeningForCooling": {
-      "additionalProperties": false,
-      "properties": {
-        "equivalent_area": {
-          "title": "Equivalent Area",
-          "type": "number"
-        }
-      },
-      "required": [
-        "equivalent_area"
-      ],
-      "title": "WindowOpeningForCooling",
-      "type": "object"
     },
     "WindowPart": {
       "additionalProperties": false,

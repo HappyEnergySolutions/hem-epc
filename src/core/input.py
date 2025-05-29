@@ -20,32 +20,15 @@ class ApplianceGainsEvent(BaseModel):
     start: float
 
 
-class ApplianceKey(StrEnum):
-    CLOTHES_DRYING = "Clothes_drying"
-    CLOTHES_WASHING = "Clothes_washing"
-    DISHWASHER = "Dishwasher"
-    FRIDGE = "Fridge"
-    FRIDGE_FREEZER = "Fridge-Freezer"
-    FREEZER = "Freezer"
-    HOBS = "Hobs"
-    KETTLE = "Kettle"
-    MICROWAVE = "Microwave"
-    OTHERDEVICES = "Otherdevices"
-    OVEN = "Oven"
-    LIGHTING = "lighting"
-
-
 class ApplianceLoadShifting(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
     control: Annotated[Optional[str], Field(alias="Control")] = None
     demand_limit_weighted: float
-    demand_timeseries: Optional[list[float]] = None
     max_shift_hrs: float
     priority: Optional[int] = None
-    weight: Optional[Literal["Tariff"]] = None
-    weight_timeseries: Optional[list[float]] = None
+    weight_timeseries: list[float]
 
 
 class ApplianceReference(StrEnum):
@@ -600,7 +583,7 @@ class SmartApplianceControl(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    appliances: Annotated[list[ApplianceKey], Field(alias="Appliances")]
+    appliances: Annotated[list[str], Field(alias="Appliances")]
     battery24hr: SmartApplianceBattery
     non_appliance_demand_24hr: dict[str, list[float]]
     power_timeseries: dict[str, list[float]]
@@ -745,11 +728,6 @@ class WaterHeatingEvents(RootModel[Optional[dict[str, dict[str, list[WaterHeatin
     root: Optional[dict[str, dict[str, list[WaterHeatingEvent]]]] = None
 
 
-class WaterHeatingSchedule(StrEnum):
-    ALL_DAY = "AllDay"
-    HEATING_HOURS = "HeatingHours"
-
-
 class WaterPipeContentsType(StrEnum):
     WATER = "water"
     AIR = "air"
@@ -816,13 +794,6 @@ class WindShieldLocation(StrEnum):
     SHELTERED = "Sheltered"
     AVERAGE = "Average"
     EXPOSED = "Exposed"
-
-
-class WindowOpeningForCooling(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-    equivalent_area: float
 
 
 class WindowPart(BaseModel):
@@ -1600,12 +1571,11 @@ class ApplianceGains(BaseModel):
     priority: Optional[int] = None
     schedule: Optional[ScheduleForDouble] = None
     start_day: Annotated[
-        int, Field(description="First day of the time series, day of the year, 0 to 365", ge=0)
+        int, Field(description="First day of the time series, day of the year, 0 to 365", ge=0,le=365)
     ]
     time_series_step: Annotated[
         float, Field(description="Timestep of the time series data (unit: hours)")
     ]
-    type: Optional[str] = None
 
 
 class BoilerCostScheduleHybrid(BaseModel):
@@ -1614,7 +1584,7 @@ class BoilerCostScheduleHybrid(BaseModel):
     )
     cost_schedule_boiler: ScheduleForDouble
     cost_schedule_hp: ScheduleForDouble
-    cost_schedule_start_day: Annotated[int, Field(ge=0)]
+    cost_schedule_start_day: Annotated[int, Field(ge=0,le=365)]
     cost_schedule_time_series_step: float
 
 
@@ -1971,7 +1941,7 @@ class InternalGainsDetails(BaseModel):
         extra="forbid",
     )
     schedule: ScheduleForDouble
-    start_day: Annotated[int, Field(ge=0)]
+    start_day: Annotated[int, Field(ge=0,le=365)]
     time_series_step: float
 
 
@@ -2101,7 +2071,6 @@ class Input(BaseModel):
     ]
     internal_gains: Annotated[InternalGains, Field(alias="InternalGains")]
 
-    number_of_wet_rooms: Annotated[Optional[int], Field(alias="NumberOfWetRooms", ge=0)] = None
     on_site_generation: Annotated[
         Optional[dict[str, OnSiteGeneration]], Field(alias="OnSiteGeneration")
     ] = None
@@ -2122,14 +2091,8 @@ class Input(BaseModel):
     waste_water_heat_recovery_systems: Annotated[
         Optional[dict[str, WasteWaterHeatRecoverySystem]], Field(alias="WWHRS")
     ] = None
-    water_heat_sched_default: Annotated[
-        Optional[WaterHeatingSchedule], Field(alias="WaterHeatSchedDefault")
-    ] = None
-    window_opening_for_cooling: Annotated[
-        Optional[WindowOpeningForCooling], Field(alias="Window_Opening_For_Cooling")
-    ] = None
     zone: Annotated[dict[str, Zone], Field(alias="Zone")]
-    temp_internal_air_static_calcs: Optional[float] = None
+    temp_internal_air_static_calcs: float
 
     @model_validator(mode="after")
     def validate_shower_waste_water_heat_recovery_systems(self) -> Self:

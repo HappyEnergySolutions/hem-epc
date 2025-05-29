@@ -9001,9 +9001,6 @@
 			"Zone": "zone 2"
 		}
 	},
-	"Window_Opening_For_Cooling": {
-		"equivalent_area": 3.0
-	},
 
 	"General": {
 	    "build_type": "flat"

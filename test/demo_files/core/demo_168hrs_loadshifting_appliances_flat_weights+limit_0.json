@@ -28,8 +28,7 @@
             "gains_fraction": 0.7,
             "priority": 2,
             "start_day": 0,
-            "time_series_step": 1,
-            "type": "Clothes_drying"
+            "time_series_step": 1
         },
         "Clothes_washing": {
             "EnergySupply": "mains elec",
@@ -250,8 +249,7 @@
             },
             "priority": 1,
             "start_day": 0,
-            "time_series_step": 1,
-            "type": "Clothes_washing"
+            "time_series_step": 1
         },
         "Dishwasher": {
             "EnergySupply": "mains elec",
@@ -457,8 +455,7 @@
             },
             "priority": 0,
             "start_day": 0,
-            "time_series_step": 1,
-            "type": "Dishwasher"
+            "time_series_step": 1
         },
         "Fridge": {
             "EnergySupply": "mains elec",
@@ -638,8 +635,7 @@
                 ]
             },
             "start_day": 0,
-            "time_series_step": 1,
-            "type": "Fridge"
+            "time_series_step": 1
         },
         "Fridge-Freezer": {
             "EnergySupply": "mains elec",
@@ -819,8 +815,7 @@
                 ]
             },
             "start_day": 0,
-            "time_series_step": 1,
-            "type": "Fridge-Freezer"
+            "time_series_step": 1
         },
         "Hobs": {
             "EnergySupply": "mains gas",
@@ -865,8 +860,7 @@
             "gains_fraction": 0.5,
             "priority": 5,
             "start_day": 0,
-            "time_series_step": 1,
-            "type": "Hobs"
+            "time_series_step": 1
         },
         "Kettle": {
             "EnergySupply": "mains elec",
@@ -951,8 +945,7 @@
             "gains_fraction": 1.0,
             "priority": 8,
             "start_day": 0,
-            "time_series_step": 1,
-            "type": "Kettle"
+            "time_series_step": 1
         },
         "Microwave": {
             "EnergySupply": "mains elec",
@@ -1012,8 +1005,7 @@
             "gains_fraction": 1.0,
             "priority": 9,
             "start_day": 0,
-            "time_series_step": 1,
-            "type": "Microwave"
+            "time_series_step": 1
         },
         "Otherdevices": {
             "EnergySupply": "mains elec",
@@ -1193,8 +1185,7 @@
                 ]
             },
             "start_day": 0,
-            "time_series_step": 1,
-            "type": "Otherdevices"
+            "time_series_step": 1
         },
         "Oven": {
             "EnergySupply": "mains elec",
@@ -1234,8 +1225,7 @@
             "gains_fraction": 0.5,
             "priority": 4,
             "start_day": 0,
-            "time_series_step": 1,
-            "type": "Oven"
+            "time_series_step": 1
         },
         "lighting": {
             "EnergySupply": "mains elec",
@@ -1583,8 +1573,7 @@
                 ]
             },
             "start_day": 0,
-            "time_series_step": 0.5,
-            "type": "lighting"
+            "time_series_step": 0.5
         }
     },
     "ColdWaterSource": {
@@ -6494,7 +6483,6 @@
             "time_series_step": 0.5
         }
     },
-    "NumberOfWetRooms": 2,
     "OnSiteGeneration": {
         "PV 1": {
             "EnergySupply": "mains elec",
@@ -6593,9 +6581,6 @@
             "type": "WWHRS_InstantaneousSystemA",
             "utilisation_factor": 0.972
         }
-    },
-    "Window_Opening_For_Cooling": {
-        "equivalent_area": 3.0
     },
     "Zone": {
         "zone 1": {
