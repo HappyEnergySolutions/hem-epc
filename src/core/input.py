@@ -721,7 +721,6 @@ class VentType(StrEnum):
     CENTRALISED_CONTINUOUS_MEV = "Centralised continuous MEV"
     DECENTRALISED_CONTINUOUS_MEV = "Decentralised continuous MEV"
     MVHR = "MVHR"
-    PIV = "PIV"
 
 
 class VentilationLeaks(BaseModel):
@@ -1319,24 +1318,17 @@ class MechanicalVentilation(BaseModel):
     )
     control: Annotated[Optional[str], Field(alias="Control")] = None
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    sfp: Annotated[
-        Optional[float],
-        Field(
+    sfp: Annotated[float, Field(
             alias="SFP",
             description="Specific fan power, inclusive of any in use factors (unit: W/l/s)",
         ),
-    ] = None
+    ]
     design_outdoor_air_flow_rate: Annotated[float, Field(description="(unit: m³/hour)")]
-    design_zone_cooling_covered_by_mech_vent: Optional[float] = None
-    design_zone_heating_covered_by_mech_vent: Optional[float] = None
     ductwork: Optional[list[MechanicalVentilationDuctwork]] = None
-    measured_air_flow_rate: Optional[float] = None
-    measured_fan_power: Optional[float] = None
     mvhr_eff: Annotated[Optional[float], Field(description="MVHR efficiency")] = None
     mvhr_location: Optional[MVHRLocation] = None
     sup_air_flw_ctrl: SupplyAirFlowRateControlType
     sup_air_temp_ctrl: SupplyAirTemperatureControlType
-    vent_sys_op: Optional[str] = None
     vent_type: VentType
 
 
