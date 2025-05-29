@@ -394,7 +394,7 @@ class HeatSourceWetHeatBattery(BaseModel):
     ]
 
 
-class HeatSourceWetHUI(BaseModel):
+class HeatSourceWetHIU(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
@@ -405,28 +405,13 @@ class HeatSourceWetHUI(BaseModel):
     power_max: float
 
 
-class HeatSourceWetType(StrEnum):
-    BOILER = "boiler"
-    HEAT_NETWORK = "HeatNetwork"
-    HP = "hp"
-
-
-class HeatSourceWetOther(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-    other: Annotated[str, Field(alias="Other")]
-
-
 class HotWaterSourceCombiBoiler(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
     type: Literal["CombiBoiler"]
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
-    heat_source_wet: Annotated[
-        Union[HeatSourceWetType, HeatSourceWetOther], Field(alias="HeatSourceWet")
-    ]
+    heat_source_wet: Annotated[str, Field(alias="HeatSourceWet")]
     control: Annotated[HeatSourceControlType, Field(alias="Control")]
     daily_hw_usage: Annotated[float, Field(alias="daily_HW_usage")]
     fuel_energy_2: float
@@ -444,9 +429,7 @@ class HotWaterSourceHUI(BaseModel):
     )
     type: Literal["HIU"]
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
-    heat_source_wet: Annotated[
-        Union[HeatSourceWetType, HeatSourceWetOther], Field(alias="HeatSourceWet")
-    ]
+    heat_source_wet: Annotated[str, Field(alias="HeatSourceWet")]
     control: Annotated[Optional[HeatSourceControlType], Field(alias="Control")] = None
     setpoint_temp: Optional[float] = None
 
@@ -1961,7 +1944,7 @@ HeatSourceWet = Annotated[
         HeatSourceWetHeatPump,
         HeatSourceWetBoiler,
         HeatSourceWetHeatBattery,
-        HeatSourceWetHUI,
+        HeatSourceWetHIU,
     ],
     Field(discriminator="type"),
 ]
