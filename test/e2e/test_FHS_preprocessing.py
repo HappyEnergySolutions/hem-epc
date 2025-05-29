@@ -28,7 +28,7 @@ fhs_demo_files = [
     "demo_FHS_default_hw_sched_heatinghours.json",
     "demo_FHS_default_hw_sched_allday.json",
     "demo_FHS_bottomup.json",
-    "demo_FHS_bottomup_loadshifting.json"
+    "demo_FHS_bottomup_loadshifting.json",
 ]
 
 
@@ -42,15 +42,18 @@ def test_demo_file_passes(filename: str):
         input_path = os.path.join(temp_dir, filename)
         result = subprocess.run(
             [
-                "python3", hem_path,
+                "python3",
+                hem_path,
                 input_path,
-                "--tariff-file", tariff_path,
-                "--CIBSE-weather-file", cibse_path,
+                "--tariff-file",
+                tariff_path,
+                "--CIBSE-weather-file",
+                cibse_path,
                 "--future-homes-standard",
-                "--preprocess-only"
+                "--preprocess-only",
             ],
             capture_output=True,
-            text=True
+            text=True,
         )
         assert result.returncode == 0, result.stderr
     finally:
@@ -70,15 +73,18 @@ def test_invalid_file_errors():
             json.dump(project_dict, invalid_file, indent=2)
         result = subprocess.run(
             [
-                "python3", hem_path,
+                "python3",
+                hem_path,
                 input_path,
-                "--tariff-file", tariff_path,
-                "--CIBSE-weather-file", cibse_path,
+                "--tariff-file",
+                tariff_path,
+                "--CIBSE-weather-file",
+                cibse_path,
                 "--future-homes-standard",
-                "--preprocess-only"
+                "--preprocess-only",
             ],
             capture_output=True,
-            text=True
+            text=True,
         )
         assert result.returncode != 0, "Expected schema to fail validation"
     finally:
