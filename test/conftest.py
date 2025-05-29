@@ -6,7 +6,7 @@ PATH_ROOT = Path(__file__).parent.parent
 PATH_TEST = PATH_ROOT / "test"
 PATH_DEMO_FILES = PATH_TEST / "demo_files"
 PATH_DEMO_FILES_CORE = PATH_DEMO_FILES / "core"
-PATH_DEMO_FILES_FHS = PATH_DEMO_FILES / "preproc"
+PATH_DEMO_FILES_FHS_PREPROC = PATH_DEMO_FILES / "preproc"
 
 
 @pytest.fixture(scope="session")
@@ -32,7 +32,7 @@ def _demo_file_label(demo_file: Path) -> Path:
 
 @pytest.fixture(
     scope="function",
-    params=_demo_file_parameters(PATH_DEMO_FILES_CORE, PATH_DEMO_FILES_FHS),
+    params=_demo_file_parameters(PATH_DEMO_FILES_CORE, PATH_DEMO_FILES_FHS_PREPROC),
     ids=_demo_file_label,
 )
 def demo_file(request: pytest.FixtureRequest) -> Path:
@@ -52,9 +52,9 @@ def demo_file_core(request: pytest.FixtureRequest) -> Path:
 
 
 @pytest.fixture(
-    scope="function", params=_demo_file_parameters(PATH_DEMO_FILES_FHS), ids=_demo_file_label
+    scope="function", params=_demo_file_parameters(PATH_DEMO_FILES_FHS_PREPROC), ids=_demo_file_label
 )
-def demo_file_fhs(request: pytest.FixtureRequest) -> Path:
+def demo_file_fhs_preproc(request: pytest.FixtureRequest) -> Path:
     return request.param
 
 
