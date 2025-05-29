@@ -1291,6 +1291,7 @@
       "properties": {
         "start_day": {
           "description": "First day of the time series, day of the year, 0 to 365",
+          "maximum": 365,
           "minimum": 0,
           "title": "Start Day",
           "type": "integer"
@@ -1618,6 +1619,7 @@
         },
         "start_day": {
           "description": "First day of the time series, day of the year, 0 to 365",
+          "maximum": 365,
           "minimum": 0,
           "title": "Start Day",
           "type": "integer"
@@ -2177,6 +2179,7 @@
         "end_day": {
           "anyOf": [
             {
+              "maximum": 365,
               "minimum": 0,
               "type": "integer"
             },
@@ -2292,6 +2295,7 @@
         "start_day": {
           "anyOf": [
             {
+              "maximum": 365,
               "minimum": 0,
               "type": "integer"
             },
