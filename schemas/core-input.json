@@ -6575,18 +6575,6 @@
           "default": null,
           "title": "Control Opening Irrad"
         },
-        "closing_irrad": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Closing Irrad"
-        },
         "controls": {
           "$ref": "#/$defs/WindowTreatmentControl"
         },
@@ -6600,9 +6588,6 @@
               "type": "boolean"
             },
             {
-              "type": "string"
-            },
-            {
               "type": "null"
             }
           ],
@@ -6611,28 +6596,8 @@
           "title": "Is Open"
         },
         "opening_delay_hrs": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Opening Delay Hrs"
-        },
-        "opening_irrad": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Opening Irrad"
+          "title": "Opening Delay Hrs",
+          "type": "number"
         },
         "trans_red": {
           "title": "Trans Red",
@@ -6640,23 +6605,12 @@
         },
         "type": {
           "$ref": "#/$defs/WindowTreatmentType"
-        },
-        "waking_hour": {
-          "anyOf": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Waking Hour"
         }
       },
       "required": [
         "controls",
         "delta_r",
+        "opening_delay_hrs",
         "trans_red",
         "type"
       ],

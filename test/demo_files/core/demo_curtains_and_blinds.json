@@ -399,7 +399,8 @@
                             "delta_r":0.02,
                             "trans_red":0.5,
                             "Control_closing_irrad": "ctrl_blinds_closing_irrad",
-                            "Control_opening_irrad": "ctrl_blinds_opening_irrad"
+                            "Control_opening_irrad": "ctrl_blinds_opening_irrad",
+                            "opening_delay_hrs": 2
                         },
                         {
                             "type":"curtains",
@@ -407,7 +408,8 @@
                             "is_open": false,
                             "delta_r":0.10,
                             "trans_red":0.8,
-                            "Control_open": "ctrl_curtains_open"
+                            "Control_open": "ctrl_curtains_open",
+                            "opening_delay_hrs": 2
                         }
                     ]
                 },

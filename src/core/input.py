@@ -1535,20 +1535,17 @@ class WindowTreatment(BaseModel):
     control_closing_irrad: Annotated[Optional[str], Field(alias="Control_closing_irrad")] = None
     control_open: Annotated[Optional[str], Field(alias="Control_open")] = None
     control_opening_irrad: Annotated[Optional[str], Field(alias="Control_opening_irrad")] = None
-    closing_irrad: Optional[float] = None
     controls: WindowTreatmentControl
     delta_r: float
     is_open: Annotated[
-        Optional[Union[bool, str]],
+        Optional[bool],
         Field(
             description="This field should be a boolean - any string provided will be ignored and treated as a null."
         ),
     ] = None
-    opening_delay_hrs: Optional[float] = None
-    opening_irrad: Optional[float] = None
+    opening_delay_hrs: float
     trans_red: float
     type: WindowTreatmentType
-    waking_hour: Optional[int] = None
 
 
 class ApplianceGains(BaseModel):
