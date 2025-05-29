@@ -58,7 +58,7 @@ class ColdWaterSource(BaseModel):
         extra="forbid",
     )
     start_day: Annotated[
-        int, Field(description="First day of the time series, day of the year, 0 to 365", ge=0)
+        int, Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365)
     ]
     temperatures: Annotated[
         list[float],
@@ -1571,7 +1571,7 @@ class ApplianceGains(BaseModel):
     priority: Optional[int] = None
     schedule: Optional[ScheduleForDouble] = None
     start_day: Annotated[
-        int, Field(description="First day of the time series, day of the year, 0 to 365", ge=0,le=365)
+        int, Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365)
     ]
     time_series_step: Annotated[
         float, Field(description="Timestep of the time series data (unit: hours)")
@@ -1665,7 +1665,7 @@ class ControlOnOffTimer(BaseModel):
         Field(description="List of boolean values where true means on, one entry per hour"),
     ]
     start_day: Annotated[
-        int, Field(description="First day of the time series, day of the year, 0 to 365", ge=0)
+        int, Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365)
     ]
     time_series_step: Annotated[
         float, Field(description="Timestep of the time series data (unit: hours)")
@@ -1792,7 +1792,7 @@ class ExternalConditionsInput(BaseModel):
     ] = None
     end_day: Annotated[
         Optional[int],
-        Field(description="Last day of the time series, day of the year, 0 to 365", ge=0),
+        Field(description="Last day of the time series, day of the year, 0 to 365", ge=0, le=365),
     ] = None
     ground_temperatures: Annotated[Optional[list[float]], Field(description="(Not used)")] = None
     january_first: Annotated[
@@ -1822,7 +1822,7 @@ class ExternalConditionsInput(BaseModel):
     ] = None
     start_day: Annotated[
         Optional[int],
-        Field(description="First day of the time series, day of the year, 0 to 365", ge=0),
+        Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365),
     ] = None
     time_series_step: Annotated[
         Optional[float], Field(description="Timestep of the time series data (unit: hours)")
