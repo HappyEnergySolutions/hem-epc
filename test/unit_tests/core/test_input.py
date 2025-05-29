@@ -5,7 +5,7 @@ from typing import Any
 import pydantic
 import pytest
 
-from core.input import ColdWaterSourceType, Input, WasteWaterHeatRecoverySystemType
+from core.input import Input, WasteWaterHeatRecoverySystemType
 
 
 def test_demo_file(demo_file_core: Path):
@@ -40,7 +40,7 @@ class TestInput:
                 {
                     "WWHRS": {
                         "WWHRS1": {
-                            "ColdWaterSource": ColdWaterSourceType.MAINS_WATER,
+                            "ColdWaterSource": "test cold water source name",
                             "efficiencies": [1.0],
                             "electrical_consumption": 1.0,
                             "flow_rates": [1.0],
@@ -52,7 +52,7 @@ class TestInput:
                         "Shower": {
                             "Shower1": {
                                 "type": "InstantElecShower",
-                                "ColdWaterSource": ColdWaterSourceType.MAINS_WATER,
+                                "ColdWaterSource": "test cold water source name",
                                 "EnergySupply": "mains elec",
                                 "rated_power": 11,
                             },
@@ -66,7 +66,7 @@ class TestInput:
                 {
                     "WWHRS": {
                         "WWHRS1": {
-                            "ColdWaterSource": ColdWaterSourceType.MAINS_WATER,
+                            "ColdWaterSource": "test cold water source name",
                             "efficiencies": [1.0],
                             "electrical_consumption": 1.0,
                             "flow_rates": [1.0],
@@ -78,7 +78,7 @@ class TestInput:
                         "Shower": {
                             "Shower1": {
                                 "type": "MixerShower",
-                                "ColdWaterSource": ColdWaterSourceType.MAINS_WATER,
+                                "ColdWaterSource": "test cold water source name",
                                 "flowrate": 15,
                                 "WWHRS": None,
                             },
@@ -92,7 +92,7 @@ class TestInput:
                 {
                     "WWHRS": {
                         "WWHRS1": {
-                            "ColdWaterSource": ColdWaterSourceType.MAINS_WATER,
+                            "ColdWaterSource": "test cold water source name",
                             "efficiencies": [1.0],
                             "electrical_consumption": 1.0,
                             "flow_rates": [1.0],
@@ -104,7 +104,7 @@ class TestInput:
                         "Shower": {
                             "Shower1": {
                                 "type": "MixerShower",
-                                "ColdWaterSource": ColdWaterSourceType.MAINS_WATER,
+                                "ColdWaterSource": "test cold water source name",
                                 "flowrate": 15,
                                 "WWHRS": "WWHRS1",
                             },
@@ -118,7 +118,7 @@ class TestInput:
                 {
                     "WWHRS": {
                         "WWHRS1": {
-                            "ColdWaterSource": ColdWaterSourceType.MAINS_WATER,
+                            "ColdWaterSource": "test cold water source name",
                             "efficiencies": [1.0],
                             "electrical_consumption": 1.0,
                             "flow_rates": [1.0],
@@ -130,13 +130,13 @@ class TestInput:
                         "Shower": {
                             "Shower1": {
                                 "type": "MixerShower",
-                                "ColdWaterSource": ColdWaterSourceType.MAINS_WATER,
+                                "ColdWaterSource": "test cold water source name",
                                 "flowrate": 15,
                                 "WWHRS": "WWHRS1",
                             },
                             "Shower2": {
                                 "type": "MixerShower",
-                                "ColdWaterSource": ColdWaterSourceType.MAINS_WATER,
+                                "ColdWaterSource": "test cold water source name",
                                 "flowrate": 15,
                                 "WWHRS": "WWHRS2",
                             },

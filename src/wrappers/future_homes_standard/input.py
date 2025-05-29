@@ -5,7 +5,7 @@ from typing import Annotated, Optional, Literal, Union
 from pydantic import Field, BaseModel, ConfigDict
 
 from core.input import Input
-from core.input import ColdWaterSourceType, ColdWaterSource
+from core.input import ColdWaterSource
 from core.input import General
 from core.input import InfiltrationVentilation
 from core.input import Zone
@@ -205,7 +205,7 @@ class InputFHS(Input):
         ),
     ]
     cold_water_source: Annotated[  # type: ignore[IncompatibleVariableOverride]
-        dict[ColdWaterSourceType, ColdWaterSource],
+        dict[str, ColdWaterSource],
         Field(alias="ColdWaterSource", description="Requires specific keys for FHS wrapper"),
     ]
     infiltration_ventilation: Annotated[  # type: ignore[IncompatibleVariableOverride]
