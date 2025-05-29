@@ -218,8 +218,6 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
             combination         = data['combination'],
             controls            = resolved_controls,
             simulation_time     = simtime,
-            start_day           = data['start_day'],
-            time_series_step    = data['time_series_step'],
         )
     else:
         sys.exit(name + ': control type (' + ctrl_type + ') not recognised.')
