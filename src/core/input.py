@@ -127,8 +127,8 @@ class ControlLogicType(StrEnum):
     CELECT = "celect"
     HEAT_BATTERY = "heat_battery"
     HHRSH = "hhrsh"
-    AUTOMATIC = "Automatic"
-    MANUAL = "Manual"
+    AUTOMATIC = "automatic"
+    MANUAL = "manual"
 
 
 class CustomEnergySourceFactor(BaseModel):
@@ -1126,13 +1126,12 @@ class ControlCombination(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    controls: Annotated[list[str], Field(min_length=2)]
+    controls: Annotated[list[str], Field(min_length=1)]
     operation: ControlCombinationOperation
 
 
 class ControlCombinations(BaseModel):
     main: ControlCombination
-
 
 class ControlCombinationTime(BaseModel):
     model_config = ConfigDict(
@@ -1140,8 +1139,6 @@ class ControlCombinationTime(BaseModel):
     )
     type: Literal["CombinationTimeControl"]
     combination: ControlCombinations
-    start_day: int
-    time_series_step: float
 
 
 class EcoDesignController(BaseModel):
@@ -1715,7 +1712,6 @@ class ControlOnOffTimer(BaseModel):
     )
     type: Literal["OnOffTimeControl"]
     allow_null: Optional[bool] = None
-    logic_type: Optional[ControlLogicType] = None
     schedule: Annotated[
         ScheduleForBoolean,
         Field(description="List of boolean values where true means on, one entry per hour"),
@@ -1733,16 +1729,15 @@ class ControlOnOffCostMinimising(BaseModel):
         extra="forbid",
     )
     type: Literal["OnOffCostMinimisingTimeControl"]
-    logic_type: Optional[ControlLogicType] = None
     schedule: Annotated[
         ScheduleForDouble, Field(description="List of cost values (one entry per time_series_step)")
     ]
     start_day: Annotated[
-        int, Field(description="First day of the time series, day of the year, 0 to 365", ge=0)
+        int, Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365)
     ]
     time_on_daily: Annotated[
-        Optional[float], Field(description="Number of 'on' hours to be set per day")
-    ] = None
+        float, Field(description="Number of 'on' hours to be set per day")
+    ]
     time_series_step: Annotated[
         float, Field(description="Timestep of the time series data (unit: hours)")
     ]
@@ -1765,19 +1760,18 @@ class ControlSetpointTimer(BaseModel):
             description="If both min and max limits are set but setpoint is not, whether to default to min (false) or max (true)"
         ),
     ] = None
-    logic_type: Optional[ControlLogicType] = None
     schedule: Annotated[
         ScheduleForDouble,
-        Field(description="List of temperature values, one entry per hour (unit: ˚C)"),
+        Field(description="list of float values (one entry per hour)"),
     ]
     setpoint_max: Annotated[
-        Optional[float], Field(description="Maximum setpoint allowed (unit: ˚C)")
+        Optional[float], Field(description="Maximum setpoint allowed")
     ] = None
     setpoint_min: Annotated[
-        Optional[float], Field(description="Minimum setpoint allowed (unit: ˚C)")
+        Optional[float], Field(description="Minimum setpoint allowed")
     ] = None
     start_day: Annotated[
-        int, Field(description="First day of the time series, day of the year, 0 to 365", ge=0)
+        int, Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365)
     ]
     time_series_step: Annotated[
         float, Field(description="Timestep of the time series data (unit: hours)")
@@ -1793,19 +1787,14 @@ class ControlChargeTarget(BaseModel):
         Optional[ChargeLevel], Field(description="Proportion of the charge targeted for each day")
     ] = None
     external_sensor: Optional[ExternalSensor] = None
-    full_charge_temp_diff: Optional[float] = None
     logic_type: Optional[ControlLogicType] = None
-    min_target_charge_factor: Optional[float] = None
     schedule: Annotated[
         ScheduleForBoolean,
         Field(description="List of boolean values where true means 'on' (one entry per hour)"),
     ]
     start_day: Annotated[
-        int, Field(description="First day of the time series, day of the year, 0 to 365", ge=0)
+        int, Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365)
     ]
-    target_charge: Annotated[
-        Optional[float], Field(description="(Ignored and likely not part of final specification)")
-    ] = None
     temp_charge_cut: Optional[float] = None
     temp_charge_cut_delta: Optional[ScheduleForDouble] = None
     time_series_step: Annotated[

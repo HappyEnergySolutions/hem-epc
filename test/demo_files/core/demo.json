@@ -153,8 +153,6 @@
         },
         "combination_control": {
             "type": "CombinationTimeControl",
-            "start_day": 0,
-            "time_series_step": 1,
             "combination": {
                 "main": {"operation": "AND", "controls": ["ctrl1", "ctrl2", "comb1"]},
                 "comb1": {"operation": "MAX", "controls": ["ctrl4", "ctrl5"]}

@@ -121,7 +121,7 @@
             "type": "ChargeControl",
             "start_day": 0,
             "time_series_step": 1,
-            "logic_type": "Automatic",
+            "logic_type": "automatic",
             "charge_level": 1.0,
             "external_sensor": {
                 "correlation": [

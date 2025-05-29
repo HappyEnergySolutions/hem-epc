@@ -1866,18 +1866,6 @@
           ],
           "default": null
         },
-        "full_charge_temp_diff": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Full Charge Temp Diff"
-        },
         "logic_type": {
           "anyOf": [
             {
@@ -1889,40 +1877,16 @@
           ],
           "default": null
         },
-        "min_target_charge_factor": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Min Target Charge Factor"
-        },
         "schedule": {
           "$ref": "#/$defs/ScheduleForBoolean",
           "description": "List of boolean values where true means 'on' (one entry per hour)"
         },
         "start_day": {
           "description": "First day of the time series, day of the year, 0 to 365",
+          "maximum": 365,
           "minimum": 0,
           "title": "Start Day",
           "type": "integer"
-        },
-        "target_charge": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "(Ignored and likely not part of final specification)",
-          "title": "Target Charge"
         },
         "temp_charge_cut": {
           "anyOf": [
@@ -1969,7 +1933,7 @@
           "items": {
             "type": "string"
           },
-          "minItems": 2,
+          "minItems": 1,
           "title": "Controls",
           "type": "array"
         },
@@ -2007,21 +1971,11 @@
         },
         "combination": {
           "$ref": "#/$defs/ControlCombinations"
-        },
-        "start_day": {
-          "title": "Start Day",
-          "type": "integer"
-        },
-        "time_series_step": {
-          "title": "Time Series Step",
-          "type": "number"
         }
       },
       "required": [
         "type",
-        "combination",
-        "start_day",
-        "time_series_step"
+        "combination"
       ],
       "title": "ControlCombinationTime",
       "type": "object"
@@ -2043,8 +1997,8 @@
         "celect",
         "heat_battery",
         "hhrsh",
-        "Automatic",
-        "Manual"
+        "automatic",
+        "manual"
       ],
       "title": "ControlLogicType",
       "type": "string"
@@ -2057,39 +2011,21 @@
           "title": "Type",
           "type": "string"
         },
-        "logic_type": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ControlLogicType"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
         "schedule": {
           "$ref": "#/$defs/ScheduleForDouble",
           "description": "List of cost values (one entry per time_series_step)"
         },
         "start_day": {
           "description": "First day of the time series, day of the year, 0 to 365",
+          "maximum": 365,
           "minimum": 0,
           "title": "Start Day",
           "type": "integer"
         },
         "time_on_daily": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
           "description": "Number of 'on' hours to be set per day",
-          "title": "Time On Daily"
+          "title": "Time On Daily",
+          "type": "number"
         },
         "time_series_step": {
           "description": "Timestep of the time series data (unit: hours)",
@@ -2101,6 +2037,7 @@
         "type",
         "schedule",
         "start_day",
+        "time_on_daily",
         "time_series_step"
       ],
       "title": "ControlOnOffCostMinimising",
@@ -2125,17 +2062,6 @@
           ],
           "default": null,
           "title": "Allow Null"
-        },
-        "logic_type": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ControlLogicType"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
         },
         "schedule": {
           "$ref": "#/$defs/ScheduleForBoolean",
@@ -2196,20 +2122,9 @@
           "description": "If both min and max limits are set but setpoint is not, whether to default to min (false) or max (true)",
           "title": "Default To Max"
         },
-        "logic_type": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ControlLogicType"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
         "schedule": {
           "$ref": "#/$defs/ScheduleForDouble",
-          "description": "List of temperature values, one entry per hour (unit: \u02daC)"
+          "description": "list of float values (one entry per hour)"
         },
         "setpoint_max": {
           "anyOf": [
@@ -2221,7 +2136,7 @@
             }
           ],
           "default": null,
-          "description": "Maximum setpoint allowed (unit: \u02daC)",
+          "description": "Maximum setpoint allowed",
           "title": "Setpoint Max"
         },
         "setpoint_min": {
@@ -2234,11 +2149,12 @@
             }
           ],
           "default": null,
-          "description": "Minimum setpoint allowed (unit: \u02daC)",
+          "description": "Minimum setpoint allowed",
           "title": "Setpoint Min"
         },
         "start_day": {
           "description": "First day of the time series, day of the year, 0 to 365",
+          "maximum": 365,
           "minimum": 0,
           "title": "Start Day",
           "type": "integer"

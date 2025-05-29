@@ -115,7 +115,7 @@
             "type": "ChargeControl",
             "start_day": 0,
             "time_series_step": 1,
-            "logic_type": "Manual",
+            "logic_type": "manual",
             "charge_level": {
                 "main": [
                     {"value": 1.0, "repeat": 31},

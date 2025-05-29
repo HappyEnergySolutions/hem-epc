@@ -111,7 +111,6 @@
 			"type": "ChargeControl",
 			"start_day": 0,
 			"time_series_step": 1,
-			"target_charge": 1.0,
 			"schedule": {
 				"main": [true, false, false, {"value": true, "repeat": 21}]
 			}

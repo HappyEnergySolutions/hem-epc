@@ -108,8 +108,6 @@
         },
         "min_temp_cost_optimised": {
             "type": "CombinationTimeControl",
-            "start_day": 0,
-            "time_series_step": 1,
             "combination": {
                 "main": {"operation": "AND", "controls": ["min_temp", "hw timer"]}
             }
