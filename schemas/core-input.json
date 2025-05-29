@@ -4464,46 +4464,14 @@
           "type": "string"
         },
         "SFP": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
           "description": "Specific fan power, inclusive of any in use factors (unit: W/l/s)",
-          "title": "Sfp"
+          "title": "Sfp",
+          "type": "number"
         },
         "design_outdoor_air_flow_rate": {
           "description": "(unit: m\u00b3/hour)",
           "title": "Design Outdoor Air Flow Rate",
           "type": "number"
-        },
-        "design_zone_cooling_covered_by_mech_vent": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Design Zone Cooling Covered By Mech Vent"
-        },
-        "design_zone_heating_covered_by_mech_vent": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Design Zone Heating Covered By Mech Vent"
         },
         "ductwork": {
           "anyOf": [
@@ -4519,30 +4487,6 @@
           ],
           "default": null,
           "title": "Ductwork"
-        },
-        "measured_air_flow_rate": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Measured Air Flow Rate"
-        },
-        "measured_fan_power": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Measured Fan Power"
         },
         "mvhr_eff": {
           "anyOf": [
@@ -4574,24 +4518,13 @@
         "sup_air_temp_ctrl": {
           "$ref": "#/$defs/SupplyAirTemperatureControlType"
         },
-        "vent_sys_op": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Vent Sys Op"
-        },
         "vent_type": {
           "$ref": "#/$defs/VentType"
         }
       },
       "required": [
         "EnergySupply",
+        "SFP",
         "design_outdoor_air_flow_rate",
         "sup_air_flw_ctrl",
         "sup_air_temp_ctrl",
@@ -6293,8 +6226,7 @@
         "Intermittent MEV",
         "Centralised continuous MEV",
         "Decentralised continuous MEV",
-        "MVHR",
-        "PIV"
+        "MVHR"
       ],
       "title": "VentType",
       "type": "string"

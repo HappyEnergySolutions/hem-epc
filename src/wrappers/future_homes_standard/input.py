@@ -9,6 +9,7 @@ from core.input import ColdWaterSourceType, ColdWaterSource
 from core.input import General
 from core.input import InfiltrationVentilation
 from core.input import Zone
+from core.input import MechanicalVentilation
 
 
 class EnergySupplyType(StrEnum):
@@ -170,9 +171,18 @@ class Lighting(BaseModel):
     bulbs: Optional[dict[str, LightingBulbs]] = None
 
 
+class MechanicalVentilationFHS(MechanicalVentilation):
+    # Add the FHS-specific field that's not in core
+    measured_air_flow_rate: Optional[float] = None
+    measured_fan_power: Optional[float] = None
+
 class InfiltrationVentilationFHS(InfiltrationVentilation):
     noise_nuisance: bool
-
+    
+    # Override to use FHS-specific MechanicalVentilation
+    mechanical_ventilation: Annotated[
+        Optional[dict[str, MechanicalVentilationFHS]], Field(alias="MechanicalVentilation")
+    ] = None
 
 class ZoneFHS(Zone):
     space_heat_control: Annotated[
@@ -180,7 +190,6 @@ class ZoneFHS(Zone):
         # TODO Not technically required by existing code, but should be
     ] = None
     lighting: Annotated[Lighting, Field(alias="Lighting")]
-
 
 class InputFHS(Input):
     """

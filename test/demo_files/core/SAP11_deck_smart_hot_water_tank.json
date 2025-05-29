@@ -9041,8 +9041,6 @@
 			"mechvent1":{
 				"sup_air_flw_ctrl": "ODA",
 				"sup_air_temp_ctrl": "CONST",
-				"design_zone_cooling_covered_by_mech_vent": 3.4,
-				"design_zone_heating_covered_by_mech_vent": 1,
 				"vent_type": "Centralised continuous MEV",
 				"SFP":1.5,
 				"EnergySupply": "mains elec",
