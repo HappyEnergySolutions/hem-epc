@@ -585,7 +585,8 @@
       "additionalProperties": false,
       "properties": {
         "ColdWaterSource": {
-          "$ref": "#/$defs/ColdWaterSourceType"
+          "title": "Coldwatersource",
+          "type": "string"
         },
         "flowrate": {
           "description": "Tap/outlet flow rate (unit: litre/minute)",
@@ -1432,14 +1433,6 @@
       ],
       "title": "ColdWaterSource",
       "type": "object"
-    },
-    "ColdWaterSourceType": {
-      "enum": [
-        "mains water",
-        "header tank"
-      ],
-      "title": "ColdWaterSourceType",
-      "type": "string"
     },
     "CombustionAirSupplySituation": {
       "enum": [
@@ -2703,13 +2696,14 @@
         "ColdWaterSource": {
           "anyOf": [
             {
-              "$ref": "#/$defs/ColdWaterSourceType"
+              "type": "string"
             },
             {
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "title": "Coldwatersource"
         },
         "Control": {
           "anyOf": [
@@ -3803,7 +3797,8 @@
           "type": "string"
         },
         "ColdWaterSource": {
-          "$ref": "#/$defs/ColdWaterSourceType"
+          "title": "Coldwatersource",
+          "type": "string"
         },
         "HeatSourceWet": {
           "anyOf": [
@@ -3884,7 +3879,8 @@
           "type": "string"
         },
         "ColdWaterSource": {
-          "$ref": "#/$defs/ColdWaterSourceType"
+          "title": "Coldwatersource",
+          "type": "string"
         },
         "HeatSourceWet": {
           "anyOf": [
@@ -3938,7 +3934,8 @@
           "type": "string"
         },
         "ColdWaterSource": {
-          "$ref": "#/$defs/ColdWaterSourceType"
+          "title": "Coldwatersource",
+          "type": "string"
         },
         "Control": {
           "title": "Control",
@@ -3967,7 +3964,8 @@
           "type": "string"
         },
         "ColdWaterSource": {
-          "$ref": "#/$defs/ColdWaterSourceType"
+          "title": "Coldwatersource",
+          "type": "string"
         },
         "EnergySupply": {
           "title": "Energysupply",
@@ -4008,7 +4006,8 @@
           "type": "string"
         },
         "ColdWaterSource": {
-          "$ref": "#/$defs/ColdWaterSourceType"
+          "title": "Coldwatersource",
+          "type": "string"
         },
         "EnergySupply_pump": {
           "title": "Energysupply Pump",
@@ -4687,7 +4686,8 @@
       "additionalProperties": false,
       "properties": {
         "ColdWaterSource": {
-          "$ref": "#/$defs/ColdWaterSourceType"
+          "title": "Coldwatersource",
+          "type": "string"
         },
         "flowrate": {
           "description": "Tap/outlet flow rate (unit: litre/minute)",
@@ -5066,7 +5066,8 @@
           "type": "string"
         },
         "ColdWaterSource": {
-          "$ref": "#/$defs/ColdWaterSourceType"
+          "title": "Coldwatersource",
+          "type": "string"
         },
         "EnergySupply": {
           "title": "Energysupply",
@@ -5095,7 +5096,8 @@
           "type": "string"
         },
         "ColdWaterSource": {
-          "$ref": "#/$defs/ColdWaterSourceType"
+          "title": "Coldwatersource",
+          "type": "string"
         },
         "WWHRS": {
           "anyOf": [
@@ -6370,7 +6372,8 @@
       "additionalProperties": false,
       "properties": {
         "ColdWaterSource": {
-          "$ref": "#/$defs/ColdWaterSourceType"
+          "title": "Coldwatersource",
+          "type": "string"
         },
         "efficiencies": {
           "items": {

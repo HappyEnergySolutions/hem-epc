@@ -87,11 +87,6 @@ class ColdWaterSource(BaseModel):
     type: Optional[str] = None
 
 
-class ColdWaterSourceType(StrEnum):
-    MAINS_WATER = "mains water"
-    HEADER_TANK = "header tank"
-
-
 class CombustionAirSupplySituation(StrEnum):
     ROOM_AIR = "room_air"
     OUTSIDE = "outside"
@@ -428,7 +423,7 @@ class HotWaterSourceCombiBoiler(BaseModel):
         extra="forbid",
     )
     type: Literal["CombiBoiler"]
-    cold_water_source: Annotated[ColdWaterSourceType, Field(alias="ColdWaterSource")]
+    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     heat_source_wet: Annotated[
         Union[HeatSourceWetType, HeatSourceWetOther], Field(alias="HeatSourceWet")
     ]
@@ -448,7 +443,7 @@ class HotWaterSourceHUI(BaseModel):
         extra="forbid",
     )
     type: Literal["HIU"]
-    cold_water_source: Annotated[ColdWaterSourceType, Field(alias="ColdWaterSource")]
+    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     heat_source_wet: Annotated[
         Union[HeatSourceWetType, HeatSourceWetOther], Field(alias="HeatSourceWet")
     ]
@@ -461,7 +456,7 @@ class HotWaterSourcePointOfUse(BaseModel):
         extra="forbid",
     )
     type: Literal["PointOfUse"]
-    cold_water_source: Annotated[ColdWaterSourceType, Field(alias="ColdWaterSource")]
+    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     efficiency: float
     setpoint_temp: Optional[float] = None
@@ -472,7 +467,7 @@ class HotWaterSourceHeatBattery(BaseModel):
         extra="forbid",
     )
     type: Literal["HeatBattery"]
-    cold_water_source: Annotated[ColdWaterSourceType, Field(alias="ColdWaterSource")]
+    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     control: Annotated[str, Field(alias="Control")]
     heat_source_wet: Annotated[str, Field(alias="HeatSourceWet")]
 
@@ -521,7 +516,7 @@ class OtherWaterUse(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    cold_water_source: Annotated[ColdWaterSourceType, Field(alias="ColdWaterSource")]
+    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     flowrate: Annotated[float, Field(description="Tap/outlet flow rate (unit: litre/minute)")]
 
 
@@ -572,7 +567,7 @@ class ShowerMixer(BaseModel):
         extra="forbid",
     )
     type: Literal["MixerShower"]
-    cold_water_source: Annotated[ColdWaterSourceType, Field(alias="ColdWaterSource")]
+    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     waste_water_heat_recovery_system: Annotated[
         Optional[str],
         Field(
@@ -588,7 +583,7 @@ class ShowerInstantElectric(BaseModel):
         extra="forbid",
     )
     type: Literal["InstantElecShower"]
-    cold_water_source: Annotated[ColdWaterSourceType, Field(alias="ColdWaterSource")]
+    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     rated_power: float
 
@@ -930,7 +925,7 @@ class Bath(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    cold_water_source: Annotated[ColdWaterSourceType, Field(alias="ColdWaterSource")]
+    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     flowrate: Annotated[float, Field(description="Tap/outlet flow rate (unit: litre/minute)")]
     size: Annotated[float, Field(description="Volume held by bath (unit: litre)")]
 
@@ -1250,7 +1245,7 @@ class GenericHeatSourceWet(BaseModel):
     )
     type: Literal["HeatSourceWet"]
     cold_water_source: Annotated[
-        Optional[ColdWaterSourceType],
+        Optional[str],
         Field(alias="ColdWaterSource"),
     ] = None
     control: Annotated[Optional[HeatSourceControlType], Field(alias="Control")] = None
@@ -1305,7 +1300,7 @@ class HotWaterSourceSmartHotWaterTank(BaseModel):
         extra="forbid",
     )
     type: Literal["SmartHotWaterTank"]
-    cold_water_source: Annotated[ColdWaterSourceType, Field(alias="ColdWaterSource")]
+    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     energy_supply_pump: Annotated[str, Field(alias="EnergySupply_pump")]
     heat_source: Annotated[dict[str, HotWaterHeatSource], Field(alias="HeatSource")]
     daily_losses: float
@@ -1568,7 +1563,7 @@ class WasteWaterHeatRecoverySystem(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    cold_water_source: Annotated[ColdWaterSourceType, Field(alias="ColdWaterSource")]
+    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     efficiencies: list[float]
     electrical_consumption: Optional[float] = None
     flow_rates: list[float]
