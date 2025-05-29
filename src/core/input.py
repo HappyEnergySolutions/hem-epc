@@ -1977,9 +1977,6 @@ class Zone(BaseModel):
         extra="forbid",
     )
     building_element: Annotated[dict[str, BuildingElement], Field(alias="BuildingElement")]
-    control_window_opening: Annotated[
-        Optional[HeatSourceControlType], Field(alias="Control_WindowOpening")
-    ] = None
     space_cool_system: Annotated[
         Optional[Union[str, set[str]]],
         Field(alias="SpaceCoolSystem"),
@@ -1994,12 +1991,10 @@ class Zone(BaseModel):
     ]
     area: Annotated[float, Field(description="Useful floor area of the zone (unit: m²)")]
     temp_setpnt_basis: Optional[ZoneTemperatureControlBasis] = None
-    temp_setpnt_cool: Optional[float] = None
-    temp_setpnt_heat: Optional[float] = None
     temp_setpnt_init: Annotated[
-        Optional[float],
+        float,
         Field(description="Setpoint temperature to use during initialisation (unit: ˚C)"),
-    ] = None
+    ]
     volume: float
 
 

@@ -7399,17 +7399,6 @@
           "title": "Buildingelement",
           "type": "object"
         },
-        "Control_WindowOpening": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/HeatSourceControlType"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
         "SpaceCoolSystem": {
           "anyOf": [
             {
@@ -7492,42 +7481,10 @@
           ],
           "default": null
         },
-        "temp_setpnt_cool": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Temp Setpnt Cool"
-        },
-        "temp_setpnt_heat": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Temp Setpnt Heat"
-        },
         "temp_setpnt_init": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
           "description": "Setpoint temperature to use during initialisation (unit: \u02daC)",
-          "title": "Temp Setpnt Init"
+          "title": "Temp Setpnt Init",
+          "type": "number"
         },
         "volume": {
           "title": "Volume",
@@ -7552,6 +7509,7 @@
         "BuildingElement",
         "ThermalBridging",
         "area",
+        "temp_setpnt_init",
         "volume",
         "Lighting"
       ],

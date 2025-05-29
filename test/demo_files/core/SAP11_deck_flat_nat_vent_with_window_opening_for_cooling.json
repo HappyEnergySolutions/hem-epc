@@ -9034,11 +9034,8 @@
 	"Zone": {
 		"zone 1": {
 			"SpaceHeatSystem": "heating system zone 1",
-			"Control_WindowOpening": "window opening",
 			"area": 14.73,
 			"volume":35.1,
-			"temp_setpnt_heat": 21.0,
-			"temp_setpnt_cool": 21.1,
 			"temp_setpnt_init": 21.0,
 			"BuildingElement": {
 				"living external wall": {
@@ -9186,11 +9183,8 @@
 		},
 		"zone 2": {
 			"SpaceHeatSystem": "heating system zone 2",
-			"Control_WindowOpening": "window opening",
 			"area": 15.3,
 			"volume":36.06,
-			"temp_setpnt_heat": 21.0,
-			"temp_setpnt_cool": 21.1,
 			"temp_setpnt_init": 21.0,
 			"BuildingElement": {
 				"bath external wall": {
