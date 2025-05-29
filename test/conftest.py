@@ -6,7 +6,7 @@ PATH_ROOT = Path(__file__).parent.parent
 PATH_TEST = PATH_ROOT / "test"
 PATH_DEMO_FILES = PATH_TEST / "demo_files"
 PATH_DEMO_FILES_CORE = PATH_DEMO_FILES / "core"
-PATH_DEMO_FILES_FHS = PATH_DEMO_FILES / "wrappers" / "future_homes_standard"
+PATH_DEMO_FILES_FHS = PATH_DEMO_FILES / "preproc"
 
 
 @pytest.fixture(scope="session")
