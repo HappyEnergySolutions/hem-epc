@@ -1536,11 +1536,7 @@ class Project:
             if space_heater_type == 'ElecStorageHeater' and 'ControlCharger' in data.keys():
                 charge_control = self.__controls[data['ControlCharger']]
 
-            if 'Control' in data.keys():
-                ctrl = self.__controls[data['Control']]
-                # TODO Need to handle error if Control name is invalid.
-            else:
-                ctrl = None
+            ctrl = self.__controls[data['Control']]
 
             if space_heater_type == 'InstantElecHeater':
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
@@ -1695,11 +1691,7 @@ class Project:
                          + '" has been defined but is not assigned to any Zone')
 
         def dict_to_space_cool_system(name, data):
-            if 'Control' in data.keys():
-                ctrl = self.__controls[data['Control']]
-                # TODO Need to handle error if Control name is invalid.
-            else:
-                ctrl = None
+            ctrl = self.__controls[data['Control']]
 
             cooling_system_type = data['type']
             if cooling_system_type == 'AirConditioning':

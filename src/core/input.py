@@ -670,7 +670,7 @@ class Vent(BaseModel):
     ]
 
 
-class VentType(StrEnum):
+class MechVentType(StrEnum):
     INTERMITTENT_MEV = "Intermittent MEV"
     CENTRALISED_CONTINUOUS_MEV = "Centralised continuous MEV"
     DECENTRALISED_CONTINUOUS_MEV = "Decentralised continuous MEV"
@@ -1160,7 +1160,7 @@ class SolarThermalSystem(BaseModel):
     first_order_hlc: float
     heater_position: float
     incidence_angle_modifier: float
-    modules: Annotated[int, Field(ge=0)]
+    modules: Annotated[int, Field(ge=1)]
     orientation360: float
     peak_collector_efficiency: float
     power_pump: float
@@ -1168,7 +1168,10 @@ class SolarThermalSystem(BaseModel):
     second_order_hlc: float
     sol_loc: SolarCellLocation
     solar_loop_piping_hlc: float
-    thermostat_position: float
+    thermostat_position: Annotated[
+        Optional[float],
+        Field(description="Required for StorageTank but not for SmartHotWaterTank")
+    ] = None
     tilt: float
 
 
@@ -1263,7 +1266,7 @@ class MechanicalVentilation(BaseModel):
     mvhr_location: Optional[MVHRLocation] = None
     sup_air_flw_ctrl: SupplyAirFlowRateControlType
     sup_air_temp_ctrl: SupplyAirTemperatureControlType
-    vent_type: VentType
+    vent_type: MechVentType
 
 
 class PhotovoltaicSystem(BaseModel):
@@ -1369,7 +1372,7 @@ class SpaceCoolSystem(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    control: Annotated[Optional[str], Field(alias="Control")] = None
+    control: Annotated[str, Field(alias="Control")]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     advanced_start: Optional[float] = None
     cooling_capacity: Annotated[
@@ -1389,7 +1392,7 @@ class SpaceHeatSystemInstantElectricHeater(BaseModel):
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     heat_source: Annotated[Optional[SpaceHeatSystemHeatSource], Field(alias="HeatSource")] = None
     zone: Annotated[Optional[str], Field(alias="Zone")] = None
-    control: Annotated[Optional[str], Field(alias="Control")] = None
+    control: Annotated[str, Field(alias="Control")]
     advanced_start: Optional[float] = None
     frac_convective: Annotated[float, Field(description="Convective fraction for heating")]
     rated_power: Annotated[float, Field(description="(unit: kW)")]
@@ -1412,7 +1415,7 @@ class SpaceHeatSystemElectricStorageHeater(BaseModel):
     ]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     air_flow_type: AirFlowType
-    control: Annotated[Optional[str], Field(alias="Control")] = None
+    control: Annotated[str, Field(alias="Control")]
     fan_pwr: Annotated[float, Field(description="Fan power (unit: W)")]
     frac_convective: Annotated[float, Field(description="Convective fraction for heating")]
     n_units: Annotated[int, Field(ge=0)]
@@ -1437,7 +1440,7 @@ class SpaceHeatSystemWetDistribution(BaseModel):
     bypass_percentage_recirculated: Optional[float] = None
     design_flow_rate: Optional[float] = None
     design_flow_temp: int
-    emitters: Optional[list[WetEmitter]] = None
+    emitters: Annotated[list[WetEmitter], Field(min_length=1)]
     ecodesign_controller: EcoDesignController
     frac_convective: Optional[float] = None
     max_flow_rate: Optional[float] = None
@@ -1447,9 +1450,9 @@ class SpaceHeatSystemWetDistribution(BaseModel):
     temp_setback: Optional[float] = None
     thermal_mass: Optional[float] = None
 
-    variable_flow: Optional[bool] = None
+    variable_flow: bool
     wet_emitter_type: Optional[str] = None
-    control: Annotated[Optional[str], Field(alias="Control")] = None
+    control: Annotated[str, Field(alias="Control")]
     energy_supply: Annotated[Optional[str], Field(alias="EnergySupply")] = None
     zone: Annotated[str, Field(alias="Zone")]
 
@@ -1460,7 +1463,7 @@ class SpaceHeatSystemWarmAir(BaseModel):
     )
     type: Literal["WarmAir"]
     heat_source: Annotated[SpaceHeatSystemHeatSource, Field(alias="HeatSource")]
-    control: Annotated[Optional[str], Field(alias="Control")] = None
+    control: Annotated[str, Field(alias="Control")]
     frac_convective: float
     temp_diff_emit_dsgn: float
     advanced_start: Optional[float] = None
@@ -1939,7 +1942,7 @@ class StorageTank(BaseModel):
         ),
     ]
     heat_exchanger_surface_area: Optional[float] = None
-    init_temp: Optional[float] = None
+    init_temp: float
     min_temp: Annotated[
         Optional[float],
         Field(description="Minimum temperature required for domestic hot water (unit: ˚C)"),
