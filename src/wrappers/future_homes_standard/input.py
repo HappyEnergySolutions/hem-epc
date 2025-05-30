@@ -6,7 +6,6 @@ from pydantic import Field, BaseModel, ConfigDict
 
 from core.input import Input
 from core.input import ColdWaterSource
-from core.input import General
 from core.input import InfiltrationVentilation
 from core.input import Zone
 from core.input import MechanicalVentilation
@@ -27,9 +26,18 @@ class HeatingControlType(StrEnum):
 class SpaceHeatControlType(StrEnum):
     LIVINGROOM = "livingroom"
     RESTOFDWELLING = "restofdwelling"
+    
 
+class BuildType(StrEnum):
+    HOUSE = "house"
+    FLAT = "flat"
+    
 
-class GeneralFHS(General):
+class General(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    build_type: BuildType
     storeys_in_building: Annotated[int, Field(ge=1)]
 
 
@@ -209,7 +217,6 @@ class InputFHS(Input):
     """
 
     # Modified fields from core.input.Input
-    general: Annotated[GeneralFHS, Field(alias="General")]  # type: ignore[IncompatibleVariableOverride]
     appliances: Annotated[
         Appliances,
         Field(
@@ -229,6 +236,7 @@ class InputFHS(Input):
     zone: Annotated[dict[str, ZoneFHS], Field(alias="Zone")]  # type: ignore[IncompatibleVariableOverride]
 
     # New fields for the FHS wrapper only
+    general: Annotated[General, Field(alias="General")]  # type: ignore[IncompatibleVariableOverride]
     number_of_bedrooms: Annotated[Optional[int], Field(alias="NumberOfBedrooms", ge=0)] = None
     number_of_wet_rooms: Annotated[Optional[int], Field(alias="NumberOfWetRooms", ge=0)] = None
     part_gcompliance: Annotated[Optional[bool], Field(alias="PartGcompliance")] = None

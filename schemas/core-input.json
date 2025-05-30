@@ -8,7 +8,6 @@
     "EnergySupply",
     "Events",
     "ExternalConditions",
-    "General",
     "HotWaterDemand",
     "HotWaterSource",
     "InfiltrationVentilation",
@@ -93,9 +92,6 @@
     },
     "ExternalConditions": {
       "$ref": "#/$defs/ExternalConditionsInput"
-    },
-    "General": {
-      "$ref": "#/$defs/General"
     },
     "HeatSourceWet": {
       "anyOf": [
@@ -546,14 +542,6 @@
         "No_additional_tests"
       ],
       "title": "BoilerHotWaterTest",
-      "type": "string"
-    },
-    "BuildType": {
-      "enum": [
-        "house",
-        "flat"
-      ],
-      "title": "BuildType",
       "type": "string"
     },
     "BuildingElementAdjacentConditionedSpace": {
@@ -2438,19 +2426,6 @@
       ],
       "title": "FuelType",
       "type": "string"
-    },
-    "General": {
-      "additionalProperties": false,
-      "properties": {
-        "build_type": {
-          "$ref": "#/$defs/BuildType"
-        }
-      },
-      "required": [
-        "build_type"
-      ],
-      "title": "General",
-      "type": "object"
     },
     "GenericHeatSourceWet": {
       "additionalProperties": false,

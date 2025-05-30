@@ -5556,9 +5556,6 @@
             0.5
         ]
     },
-    "General": {
-        "build_type": "house"
-    },
     "HotWaterDemand": {
         "Bath": {
             "medium": {

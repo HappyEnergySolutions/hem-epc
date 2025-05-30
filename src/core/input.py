@@ -48,11 +48,6 @@ class BoilerHotWaterTest(StrEnum):
     NO_ADDITIONAL_TESTS = "No_additional_tests"
 
 
-class BuildType(StrEnum):
-    HOUSE = "house"
-    FLAT = "flat"
-
-
 class ColdWaterSource(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -249,13 +244,6 @@ class FuelType(StrEnum):
     ENERGY_FROM_ENVIRONMENT = "energy_from_environment"
     MAINS_GAS = "mains_gas"
     UNMET_DEMAND = "unmet_demand"
-
-
-class General(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-    build_type: BuildType
 
 
 class HeatPumpBackupControlType(StrEnum):
@@ -2045,7 +2033,6 @@ class Input(BaseModel):
     energy_supply: Annotated[dict[str, EnergySupply], Field(alias="EnergySupply")]
     events: Annotated[WaterHeatingEvents, Field(alias="Events")]
     external_conditions: Annotated[ExternalConditionsInput, Field(alias="ExternalConditions")]
-    general: Annotated[General, Field(alias="General")]
     heat_source_wet: Annotated[
         Optional[dict[str, HeatSourceWet]],
         Field(alias="HeatSourceWet"),
