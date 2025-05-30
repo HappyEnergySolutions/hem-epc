@@ -4810,6 +4810,16 @@
       "title": "MassDistributionClass",
       "type": "string"
     },
+    "MechVentType": {
+      "enum": [
+        "Intermittent MEV",
+        "Centralised continuous MEV",
+        "Decentralised continuous MEV",
+        "MVHR"
+      ],
+      "title": "MechVentType",
+      "type": "string"
+    },
     "MechanicalVentilationDuctwork": {
       "additionalProperties": false,
       "properties": {
@@ -4958,7 +4968,7 @@
           "$ref": "#/$defs/SupplyAirTemperatureControlType"
         },
         "vent_type": {
-          "$ref": "#/$defs/VentType"
+          "$ref": "#/$defs/MechVentType"
         },
         "measured_air_flow_rate": {
           "anyOf": [
@@ -6675,16 +6685,6 @@
       ],
       "title": "Vent",
       "type": "object"
-    },
-    "VentType": {
-      "enum": [
-        "Intermittent MEV",
-        "Centralised continuous MEV",
-        "Decentralised continuous MEV",
-        "MVHR"
-      ],
-      "title": "VentType",
-      "type": "string"
     },
     "VentilationLeaks": {
       "additionalProperties": false,

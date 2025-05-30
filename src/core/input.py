@@ -682,7 +682,7 @@ class Vent(BaseModel):
     ]
 
 
-class VentType(StrEnum):
+class MechVentType(StrEnum):
     INTERMITTENT_MEV = "Intermittent MEV"
     CENTRALISED_CONTINUOUS_MEV = "Centralised continuous MEV"
     DECENTRALISED_CONTINUOUS_MEV = "Decentralised continuous MEV"
@@ -1279,7 +1279,7 @@ class MechanicalVentilation(BaseModel):
     mvhr_location: Optional[MVHRLocation] = None
     sup_air_flw_ctrl: SupplyAirFlowRateControlType
     sup_air_temp_ctrl: SupplyAirTemperatureControlType
-    vent_type: VentType
+    vent_type: MechVentType
 
 
 class PhotovoltaicSystem(BaseModel):
