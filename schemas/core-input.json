@@ -5474,37 +5474,30 @@
           "type": "integer"
         },
         "emitters": {
-          "anyOf": [
-            {
-              "items": {
-                "discriminator": {
-                  "mapping": {
-                    "fancoil": "#/$defs/WetEmitterFanCoil",
-                    "radiator": "#/$defs/WetEmitterRadiator",
-                    "ufh": "#/$defs/WetEmitterUFH"
-                  },
-                  "propertyName": "wet_emitter_type"
-                },
-                "oneOf": [
-                  {
-                    "$ref": "#/$defs/WetEmitterRadiator"
-                  },
-                  {
-                    "$ref": "#/$defs/WetEmitterUFH"
-                  },
-                  {
-                    "$ref": "#/$defs/WetEmitterFanCoil"
-                  }
-                ]
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "fancoil": "#/$defs/WetEmitterFanCoil",
+                "radiator": "#/$defs/WetEmitterRadiator",
+                "ufh": "#/$defs/WetEmitterUFH"
               },
-              "type": "array"
+              "propertyName": "wet_emitter_type"
             },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Emitters"
+            "oneOf": [
+              {
+                "$ref": "#/$defs/WetEmitterRadiator"
+              },
+              {
+                "$ref": "#/$defs/WetEmitterUFH"
+              },
+              {
+                "$ref": "#/$defs/WetEmitterFanCoil"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Emitters",
+          "type": "array"
         },
         "ecodesign_controller": {
           "$ref": "#/$defs/EcoDesignController"
@@ -5586,16 +5579,8 @@
           "title": "Thermal Mass"
         },
         "variable_flow": {
-          "anyOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Variable Flow"
+          "title": "Variable Flow",
+          "type": "boolean"
         },
         "wet_emitter_type": {
           "anyOf": [
@@ -5610,16 +5595,8 @@
           "title": "Wet Emitter Type"
         },
         "Control": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Control"
+          "title": "Control",
+          "type": "string"
         },
         "EnergySupply": {
           "anyOf": [
@@ -5642,8 +5619,11 @@
         "type",
         "HeatSource",
         "design_flow_temp",
+        "emitters",
         "ecodesign_controller",
         "temp_diff_emit_dsgn",
+        "variable_flow",
+        "Control",
         "Zone"
       ],
       "title": "SpaceHeatSystemWetDistribution",

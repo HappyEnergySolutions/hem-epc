@@ -1437,7 +1437,7 @@ class SpaceHeatSystemWetDistribution(BaseModel):
     bypass_percentage_recirculated: Optional[float] = None
     design_flow_rate: Optional[float] = None
     design_flow_temp: int
-    emitters: Optional[list[WetEmitter]] = None
+    emitters: Annotated[list[WetEmitter], Field(min_length=1)]
     ecodesign_controller: EcoDesignController
     frac_convective: Optional[float] = None
     max_flow_rate: Optional[float] = None
@@ -1447,9 +1447,9 @@ class SpaceHeatSystemWetDistribution(BaseModel):
     temp_setback: Optional[float] = None
     thermal_mass: Optional[float] = None
 
-    variable_flow: Optional[bool] = None
+    variable_flow: bool
     wet_emitter_type: Optional[str] = None
-    control: Annotated[Optional[str], Field(alias="Control")] = None
+    control: Annotated[str, Field(alias="Control")]
     energy_supply: Annotated[Optional[str], Field(alias="EnergySupply")] = None
     zone: Annotated[str, Field(alias="Zone")]
 
