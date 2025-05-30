@@ -7054,15 +7054,23 @@
           "type": "number"
         },
         "n_units": {
-          "title": "N Units",
-          "type": "integer"
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 1,
+          "title": "N Units"
         }
       },
       "required": [
         "wet_emitter_type",
         "fancoil_test_data",
-        "frac_convective",
-        "n_units"
+        "frac_convective"
       ],
       "title": "WetEmitterFanCoil",
       "type": "object"

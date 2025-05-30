@@ -781,7 +781,7 @@ class WetEmitterFanCoil(BaseModel):
     type: Annotated[Literal["fancoil"], Field(alias="wet_emitter_type")]
     fancoil_test_data: FancoilTestData
     frac_convective: float
-    n_units: int
+    n_units: Annotated[Optional[int], Field(default=1, gt=0)] = 1
 
 
 WetEmitter = Annotated[
