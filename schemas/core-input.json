@@ -4957,7 +4957,7 @@
           "type": "number"
         },
         "modules": {
-          "minimum": 0,
+          "minimum": 1,
           "title": "Modules",
           "type": "integer"
         },
@@ -4989,8 +4989,17 @@
           "type": "number"
         },
         "thermostat_position": {
-          "title": "Thermostat Position",
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Required for StorageTank but not for SmartHotWaterTank",
+          "title": "Thermostat Position"
         },
         "tilt": {
           "title": "Tilt",
@@ -5014,7 +5023,6 @@
         "second_order_hlc",
         "sol_loc",
         "solar_loop_piping_hlc",
-        "thermostat_position",
         "tilt"
       ],
       "title": "SolarThermalSystem",

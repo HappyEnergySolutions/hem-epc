@@ -1160,7 +1160,7 @@ class SolarThermalSystem(BaseModel):
     first_order_hlc: float
     heater_position: float
     incidence_angle_modifier: float
-    modules: Annotated[int, Field(ge=0)]
+    modules: Annotated[int, Field(ge=1)]
     orientation360: float
     peak_collector_efficiency: float
     power_pump: float
@@ -1168,7 +1168,10 @@ class SolarThermalSystem(BaseModel):
     second_order_hlc: float
     sol_loc: SolarCellLocation
     solar_loop_piping_hlc: float
-    thermostat_position: float
+    thermostat_position: Annotated[
+        Optional[float],
+        Field(description="Required for StorageTank but not for SmartHotWaterTank")
+    ] = None
     tilt: float
 
 
