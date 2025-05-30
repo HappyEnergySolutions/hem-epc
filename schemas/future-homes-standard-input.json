@@ -5715,16 +5715,8 @@
       "additionalProperties": false,
       "properties": {
         "Control": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Control"
+          "title": "Control",
+          "type": "string"
         },
         "EnergySupply": {
           "title": "Energysupply",
@@ -5773,6 +5765,7 @@
         }
       },
       "required": [
+        "Control",
         "EnergySupply",
         "cooling_capacity",
         "efficiency",
@@ -5841,16 +5834,8 @@
           "$ref": "#/$defs/AirFlowType"
         },
         "Control": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Control"
+          "title": "Control",
+          "type": "string"
         },
         "fan_pwr": {
           "description": "Fan power (unit: W)",
@@ -5928,6 +5913,7 @@
         "ESH_min_output",
         "EnergySupply",
         "air_flow_type",
+        "Control",
         "fan_pwr",
         "frac_convective",
         "n_units",
@@ -6001,16 +5987,8 @@
           "title": "Zone"
         },
         "Control": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Control"
+          "title": "Control",
+          "type": "string"
         },
         "advanced_start": {
           "anyOf": [
@@ -6050,6 +6028,7 @@
       "required": [
         "type",
         "EnergySupply",
+        "Control",
         "frac_convective",
         "rated_power"
       ],
@@ -6068,16 +6047,8 @@
           "$ref": "#/$defs/SpaceHeatSystemHeatSource"
         },
         "Control": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Control"
+          "title": "Control",
+          "type": "string"
         },
         "frac_convective": {
           "title": "Frac Convective",
@@ -6115,6 +6086,7 @@
       "required": [
         "type",
         "HeatSource",
+        "Control",
         "frac_convective",
         "temp_diff_emit_dsgn"
       ],

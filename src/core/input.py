@@ -1369,7 +1369,7 @@ class SpaceCoolSystem(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    control: Annotated[Optional[str], Field(alias="Control")] = None
+    control: Annotated[str, Field(alias="Control")]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     advanced_start: Optional[float] = None
     cooling_capacity: Annotated[
@@ -1389,7 +1389,7 @@ class SpaceHeatSystemInstantElectricHeater(BaseModel):
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     heat_source: Annotated[Optional[SpaceHeatSystemHeatSource], Field(alias="HeatSource")] = None
     zone: Annotated[Optional[str], Field(alias="Zone")] = None
-    control: Annotated[Optional[str], Field(alias="Control")] = None
+    control: Annotated[str, Field(alias="Control")]
     advanced_start: Optional[float] = None
     frac_convective: Annotated[float, Field(description="Convective fraction for heating")]
     rated_power: Annotated[float, Field(description="(unit: kW)")]
@@ -1412,7 +1412,7 @@ class SpaceHeatSystemElectricStorageHeater(BaseModel):
     ]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     air_flow_type: AirFlowType
-    control: Annotated[Optional[str], Field(alias="Control")] = None
+    control: Annotated[str, Field(alias="Control")]
     fan_pwr: Annotated[float, Field(description="Fan power (unit: W)")]
     frac_convective: Annotated[float, Field(description="Convective fraction for heating")]
     n_units: Annotated[int, Field(ge=0)]
@@ -1460,7 +1460,7 @@ class SpaceHeatSystemWarmAir(BaseModel):
     )
     type: Literal["WarmAir"]
     heat_source: Annotated[SpaceHeatSystemHeatSource, Field(alias="HeatSource")]
-    control: Annotated[Optional[str], Field(alias="Control")] = None
+    control: Annotated[str, Field(alias="Control")]
     frac_convective: float
     temp_diff_emit_dsgn: float
     advanced_start: Optional[float] = None
