@@ -446,9 +446,6 @@
 			"Control": "cooling system 1 ctrl"
 		}
 	},
-	"General": {
-		"build_type": "house"
-	},
 
 	"InfiltrationVentilation": {
 		"cross_vent_factor": true,

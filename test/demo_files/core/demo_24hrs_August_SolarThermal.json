@@ -248,9 +248,6 @@
             "Control": "cooling system 1__hw timer__converted_from_OnOffTimeControl"
         }
     },
-    "General": {
-        "build_type": "house"
-    },
 
     "InfiltrationVentilation": {
         "cross_vent_factor": true,

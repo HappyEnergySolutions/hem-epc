@@ -48,11 +48,6 @@ class BoilerHotWaterTest(StrEnum):
     NO_ADDITIONAL_TESTS = "No_additional_tests"
 
 
-class BuildType(StrEnum):
-    HOUSE = "house"
-    FLAT = "flat"
-
-
 class ColdWaterSource(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -249,13 +244,6 @@ class FuelType(StrEnum):
     ENERGY_FROM_ENVIRONMENT = "energy_from_environment"
     MAINS_GAS = "mains_gas"
     UNMET_DEMAND = "unmet_demand"
-
-
-class General(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-    build_type: BuildType
 
 
 class HeatPumpBackupControlType(StrEnum):
@@ -900,10 +888,6 @@ class BuildingElementOpaque(BaseModel):
             description="The distance between the ground and the lowest edge of the element (unit: m)"
         ),
     ]
-    h_ce: Optional[float] = None
-    h_ci: Optional[float] = None
-    h_re: Optional[float] = None
-    h_ri: Optional[float] = None
     height: Annotated[float, Field(description="The height of the building element (unit: m)")]
     is_external_door: Optional[bool] = None
     is_unheated_pitched_roof: Optional[bool] = None
@@ -2049,7 +2033,6 @@ class Input(BaseModel):
     energy_supply: Annotated[dict[str, EnergySupply], Field(alias="EnergySupply")]
     events: Annotated[WaterHeatingEvents, Field(alias="Events")]
     external_conditions: Annotated[ExternalConditionsInput, Field(alias="ExternalConditions")]
-    general: Annotated[General, Field(alias="General")]
     heat_source_wet: Annotated[
         Optional[dict[str, HeatSourceWet]],
         Field(alias="HeatSourceWet"),

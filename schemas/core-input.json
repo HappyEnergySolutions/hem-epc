@@ -8,7 +8,6 @@
     "EnergySupply",
     "Events",
     "ExternalConditions",
-    "General",
     "HotWaterDemand",
     "HotWaterSource",
     "InfiltrationVentilation",
@@ -93,9 +92,6 @@
     },
     "ExternalConditions": {
       "$ref": "#/$defs/ExternalConditionsInput"
-    },
-    "General": {
-      "$ref": "#/$defs/General"
     },
     "HeatSourceWet": {
       "anyOf": [
@@ -548,14 +544,6 @@
       "title": "BoilerHotWaterTest",
       "type": "string"
     },
-    "BuildType": {
-      "enum": [
-        "house",
-        "flat"
-      ],
-      "title": "BuildType",
-      "type": "string"
-    },
     "BuildingElementAdjacentConditionedSpace": {
       "additionalProperties": false,
       "properties": {
@@ -928,54 +916,6 @@
           "description": "The distance between the ground and the lowest edge of the element (unit: m)",
           "title": "Base Height",
           "type": "number"
-        },
-        "h_ce": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "H Ce"
-        },
-        "h_ci": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "H Ci"
-        },
-        "h_re": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "H Re"
-        },
-        "h_ri": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "H Ri"
         },
         "height": {
           "description": "The height of the building element (unit: m)",
@@ -2486,19 +2426,6 @@
       ],
       "title": "FuelType",
       "type": "string"
-    },
-    "General": {
-      "additionalProperties": false,
-      "properties": {
-        "build_type": {
-          "$ref": "#/$defs/BuildType"
-        }
-      },
-      "required": [
-        "build_type"
-      ],
-      "title": "General",
-      "type": "object"
     },
     "GenericHeatSourceWet": {
       "additionalProperties": false,

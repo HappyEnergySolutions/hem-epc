@@ -9,7 +9,6 @@
     "EnergySupply",
     "Events",
     "ExternalConditions",
-    "General",
     "HotWaterDemand",
     "HotWaterSource",
     "InfiltrationVentilation",
@@ -17,7 +16,8 @@
     "SimulationTime",
     "Zone",
     "temp_internal_air_static_calcs",
-    "Appliances"
+    "Appliances",
+    "General"
   ],
   "additionalProperties": false,
   "properties": {
@@ -96,9 +96,6 @@
     },
     "ExternalConditions": {
       "$ref": "#/$defs/ExternalConditionsInput"
-    },
-    "General": {
-      "$ref": "#/$defs/GeneralFHS"
     },
     "HeatSourceWet": {
       "anyOf": [
@@ -298,6 +295,9 @@
     },
     "Appliances": {
       "$ref": "#/$defs/Appliances"
+    },
+    "General": {
+      "$ref": "#/$defs/General"
     },
     "NumberOfBedrooms": {
       "anyOf": [
@@ -1189,54 +1189,6 @@
           "description": "The distance between the ground and the lowest edge of the element (unit: m)",
           "title": "Base Height",
           "type": "number"
-        },
-        "h_ce": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "H Ce"
-        },
-        "h_ci": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "H Ci"
-        },
-        "h_re": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "H Re"
-        },
-        "h_ri": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "H Ri"
         },
         "height": {
           "description": "The height of the building element (unit: m)",
@@ -2916,7 +2868,7 @@
       "title": "FuelType",
       "type": "string"
     },
-    "GeneralFHS": {
+    "General": {
       "additionalProperties": false,
       "properties": {
         "build_type": {
@@ -2932,7 +2884,7 @@
         "build_type",
         "storeys_in_building"
       ],
-      "title": "GeneralFHS",
+      "title": "General",
       "type": "object"
     },
     "GenericHeatSourceWet": {
