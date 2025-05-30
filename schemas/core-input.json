@@ -6206,7 +6206,6 @@
     "WaterPipeContentsType": {
       "enum": [
         "water",
-        "air",
         "glycol25"
       ],
       "title": "WaterPipeContentsType",
@@ -6307,16 +6306,8 @@
           "title": "Insulation Thickness Mm"
         },
         "internal_diameter_mm": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Internal Diameter Mm"
+          "title": "Internal Diameter Mm",
+          "type": "number"
         },
         "length": {
           "title": "Length",
@@ -6350,6 +6341,7 @@
         }
       },
       "required": [
+        "internal_diameter_mm",
         "length",
         "location"
       ],

@@ -730,7 +730,6 @@ class WaterHeatingEvents(RootModel[Optional[dict[str, dict[str, list[WaterHeatin
 
 class WaterPipeContentsType(StrEnum):
     WATER = "water"
-    AIR = "air"
     GLYCOL25 = "glycol25"
 
 
@@ -746,7 +745,7 @@ class WaterPipeworkSimple(BaseModel):
     external_diameter_mm: Optional[float] = None
     insulation_thermal_conductivity: Optional[float] = None
     insulation_thickness_mm: Optional[float] = None
-    internal_diameter_mm: Optional[float] = None
+    internal_diameter_mm: float
     length: float
     location: WaterPipeworkLocation
     pipe_contents: Optional[WaterPipeContentsType] = None
