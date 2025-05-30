@@ -1326,16 +1326,8 @@
           "type": "number"
         },
         "free_area_height": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Free Area Height"
+          "title": "Free Area Height",
+          "type": "number"
         },
         "g_value": {
           "description": "Total solar energy transmittance of the transparent part of the window",
@@ -1348,28 +1340,12 @@
           "type": "number"
         },
         "max_window_open_area": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Max Window Open Area"
+          "title": "Max Window Open Area",
+          "type": "number"
         },
         "mid_height": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Mid Height"
+          "title": "Mid Height",
+          "type": "number"
         },
         "orientation360": {
           "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
@@ -1453,31 +1429,27 @@
           "type": "number"
         },
         "window_part_list": {
-          "anyOf": [
-            {
-              "items": {
-                "$ref": "#/$defs/WindowPart"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Window Part List"
+          "items": {
+            "$ref": "#/$defs/WindowPart"
+          },
+          "title": "Window Part List",
+          "type": "array"
         }
       },
       "required": [
         "type",
         "base_height",
         "frame_area_fraction",
+        "free_area_height",
         "g_value",
         "height",
+        "max_window_open_area",
+        "mid_height",
         "orientation360",
         "pitch",
         "shading",
-        "width"
+        "width",
+        "window_part_list"
       ],
       "title": "BuildingElementTransparent",
       "type": "object"
@@ -2246,16 +2218,8 @@
       "additionalProperties": false,
       "properties": {
         "Controlmax": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Controlmax"
+          "title": "Controlmax",
+          "type": "string"
         },
         "HeatSource": {
           "$ref": "#/$defs/DiverterHeatSourceType"
@@ -2273,6 +2237,7 @@
         }
       },
       "required": [
+        "Controlmax",
         "HeatSource"
       ],
       "title": "EnergyDiverter",
@@ -2318,17 +2283,9 @@
           "$ref": "#/$defs/FuelType"
         },
         "is_export_capable": {
-          "anyOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
           "description": "Denotes that this energy supply can export its surplus supply",
-          "title": "Is Export Capable"
+          "title": "Is Export Capable",
+          "type": "boolean"
         },
         "priority": {
           "anyOf": [
@@ -2393,7 +2350,8 @@
         }
       },
       "required": [
-        "fuel"
+        "fuel",
+        "is_export_capable"
       ],
       "title": "EnergySupply",
       "type": "object"

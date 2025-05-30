@@ -1087,7 +1087,7 @@ class EnergyDiverter(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    controlmax: Annotated[Optional[str], Field(alias="Controlmax")] = None
+    controlmax: Annotated[str, Field(alias="Controlmax")]
     heat_source: Annotated[DiverterHeatSourceType, Field(alias="HeatSource")]
     storage_tank: Annotated[Optional[StorageTankType], Field(alias="StorageTank")] = None
 
@@ -1101,9 +1101,9 @@ class EnergySupply(BaseModel):
     factor: Optional[CustomEnergySourceFactor] = None
     fuel: FuelType
     is_export_capable: Annotated[
-        Optional[bool],
+        bool,
         Field(description="Denotes that this energy supply can export its surplus supply"),
-    ] = None
+    ]
     priority: Optional[list[SecondarySupplyType]] = None
     tariff: Optional[str] = None
     threshold_charges: Optional[Annotated[list[float], Field(max_length=12, min_length=12)]] = None
@@ -1586,14 +1586,14 @@ class BuildingElementTransparent(BaseModel):
             description="The frame area fraction of window, ratio of the projected frame area to the overall projected area of the glazed element of the window"
         ),
     ]
-    free_area_height: Optional[float] = None
+    free_area_height: float
     g_value: Annotated[
         float,
         Field(description="Total solar energy transmittance of the transparent part of the window"),
     ]
     height: Annotated[float, Field(description="The height of the building element (unit: m)")]
-    max_window_open_area: Optional[float] = None
-    mid_height: Optional[float] = None
+    max_window_open_area: float
+    mid_height: float
     orientation360: Annotated[
         float,
         Field(
@@ -1614,7 +1614,7 @@ class BuildingElementTransparent(BaseModel):
     treatment: Optional[list[WindowTreatment]] = None
     u_value: Optional[float] = None
     width: Annotated[float, Field(description="The width of the building element (unit: m)")]
-    window_part_list: Optional[list[WindowPart]] = None
+    window_part_list: list[WindowPart]
 
 
 BuildingElement = Annotated[
