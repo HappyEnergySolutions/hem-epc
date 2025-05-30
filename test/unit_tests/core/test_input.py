@@ -42,7 +42,6 @@ class TestInput:
                         "WWHRS1": {
                             "ColdWaterSource": "test cold water source name",
                             "efficiencies": [1.0],
-                            "electrical_consumption": 1.0,
                             "flow_rates": [1.0],
                             "type": WasteWaterHeatRecoverySystemType.INSTANTANEOUS_SYSTEM_A,
                             "utilisation_factor": 1.0,
@@ -68,7 +67,6 @@ class TestInput:
                         "WWHRS1": {
                             "ColdWaterSource": "test cold water source name",
                             "efficiencies": [1.0],
-                            "electrical_consumption": 1.0,
                             "flow_rates": [1.0],
                             "type": WasteWaterHeatRecoverySystemType.INSTANTANEOUS_SYSTEM_A,
                             "utilisation_factor": 1.0,
@@ -94,7 +92,6 @@ class TestInput:
                         "WWHRS1": {
                             "ColdWaterSource": "test cold water source name",
                             "efficiencies": [1.0],
-                            "electrical_consumption": 1.0,
                             "flow_rates": [1.0],
                             "type": WasteWaterHeatRecoverySystemType.INSTANTANEOUS_SYSTEM_A,
                             "utilisation_factor": 1.0,
@@ -120,7 +117,6 @@ class TestInput:
                         "WWHRS1": {
                             "ColdWaterSource": "test cold water source name",
                             "efficiencies": [1.0],
-                            "electrical_consumption": 1.0,
                             "flow_rates": [1.0],
                             "type": WasteWaterHeatRecoverySystemType.INSTANTANEOUS_SYSTEM_A,
                             "utilisation_factor": 1.0,

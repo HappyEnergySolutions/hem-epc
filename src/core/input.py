@@ -1507,7 +1507,6 @@ class WasteWaterHeatRecoverySystem(BaseModel):
     )
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     efficiencies: list[float]
-    electrical_consumption: Optional[float] = None
     flow_rates: list[float]
     type: WasteWaterHeatRecoverySystemType
     utilisation_factor: float

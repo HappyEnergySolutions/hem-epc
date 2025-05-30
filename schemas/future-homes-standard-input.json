@@ -6767,18 +6767,6 @@
           "title": "Efficiencies",
           "type": "array"
         },
-        "electrical_consumption": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Electrical Consumption"
-        },
         "flow_rates": {
           "items": {
             "type": "number"
