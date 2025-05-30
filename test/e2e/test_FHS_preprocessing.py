@@ -2,6 +2,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 
 import pytest
 
@@ -42,7 +43,7 @@ def test_demo_file_passes(filename: str):
         input_path = os.path.join(temp_dir, filename)
         result = subprocess.run(
             [
-                "python3",
+                sys.executable,
                 hem_path,
                 input_path,
                 "--tariff-file",
@@ -73,7 +74,7 @@ def test_invalid_file_errors():
             json.dump(project_dict, invalid_file, indent=2)
         result = subprocess.run(
             [
-                "python3",
+                sys.executable,
                 hem_path,
                 input_path,
                 "--tariff-file",
