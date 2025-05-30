@@ -929,54 +929,6 @@
           "title": "Base Height",
           "type": "number"
         },
-        "h_ce": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "H Ce"
-        },
-        "h_ci": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "H Ci"
-        },
-        "h_re": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "H Re"
-        },
-        "h_ri": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "H Ri"
-        },
         "height": {
           "description": "The height of the building element (unit: m)",
           "title": "Height",

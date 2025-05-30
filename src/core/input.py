@@ -900,10 +900,6 @@ class BuildingElementOpaque(BaseModel):
             description="The distance between the ground and the lowest edge of the element (unit: m)"
         ),
     ]
-    h_ce: Optional[float] = None
-    h_ci: Optional[float] = None
-    h_re: Optional[float] = None
-    h_ri: Optional[float] = None
     height: Annotated[float, Field(description="The height of the building element (unit: m)")]
     is_external_door: Optional[bool] = None
     is_unheated_pitched_roof: Optional[bool] = None
