@@ -1939,7 +1939,7 @@ class StorageTank(BaseModel):
         ),
     ]
     heat_exchanger_surface_area: Optional[float] = None
-    init_temp: Optional[float] = None
+    init_temp: float
     min_temp: Annotated[
         Optional[float],
         Field(description="Minimum temperature required for domestic hot water (unit: ˚C)"),

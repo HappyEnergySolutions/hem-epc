@@ -6419,16 +6419,8 @@
           "title": "Heat Exchanger Surface Area"
         },
         "init_temp": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Init Temp"
+          "title": "Init Temp",
+          "type": "number"
         },
         "min_temp": {
           "anyOf": [
@@ -6482,6 +6474,7 @@
         "ColdWaterSource",
         "HeatSource",
         "daily_losses",
+        "init_temp",
         "volume"
       ],
       "title": "StorageTank",
