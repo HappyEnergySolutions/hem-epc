@@ -410,7 +410,6 @@ class HotWaterSourceHeatBattery(BaseModel):
     )
     type: Literal["HeatBattery"]
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
-    control: Annotated[str, Field(alias="Control")]
     heat_source_wet: Annotated[str, Field(alias="HeatSourceWet")]
 
 

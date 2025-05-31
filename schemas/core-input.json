@@ -4152,10 +4152,6 @@
           "title": "Coldwatersource",
           "type": "string"
         },
-        "Control": {
-          "title": "Control",
-          "type": "string"
-        },
         "HeatSourceWet": {
           "title": "Heatsourcewet",
           "type": "string"
@@ -4164,7 +4160,6 @@
       "required": [
         "type",
         "ColdWaterSource",
-        "Control",
         "HeatSourceWet"
       ],
       "title": "HotWaterSourceHeatBattery",

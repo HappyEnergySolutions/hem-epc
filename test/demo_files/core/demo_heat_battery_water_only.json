@@ -93,8 +93,7 @@
 		"hw cylinder": {
 			"type": "HeatBattery",
 			"ColdWaterSource": "mains water",
-			"HeatSourceWet": "hb1",
-			"Control": "hw timer"
+			"HeatSourceWet": "hb1"
 			}
 	},
 	"HotWaterDemand": {
