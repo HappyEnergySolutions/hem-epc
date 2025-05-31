@@ -915,82 +915,37 @@ class BuildingElementOpaque(BaseModel):
     width: Annotated[float, Field(description="The width of the building element (unit: m)")]
 
 
-class BuildingElementGround(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class BuildingElementGroundBase(BaseModel):
+    """Base class with fields common to ALL ground building elements"""
+    model_config = ConfigDict(extra="forbid")
+    
     type: Literal["BuildingElementGround"]
+    
+    # Geometric properties (used by all types)
     area: Annotated[
         float, Field(description="Area of this building element within the zone (unit: m²)")
     ]
-    area_per_perimeter_vent: Annotated[
-        Optional[float],
-        Field(description="Area of ventilation openings per perimeter (unit: m²/m)"),
-    ] = None
-    areal_heat_capacity: Annotated[
-        float, Field(description="Areal heat capacity of the ground floor element (unit: J/m2.K)")
+    total_area: Annotated[
+        float,
+        Field(
+            description="Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m²)"
+        ),
     ]
-    depth_basement_floor: Annotated[
-        Optional[float], Field(description="Depth of basement floor below ground level (unit: m)")
-    ] = None
-    edge_insulation: Optional[list[EdgeInsulation]] = None
-    floor_type: FloorType
-    height_basement_walls: Annotated[
-        Optional[float],
-        Field(description="Height of the basement walls above ground level (unit: m)"),
-    ] = None
-    height_upper_surface: Optional[float] = None
-    mass_distribution_class: MassDistributionClass
     perimeter: Annotated[
         float,
         Field(
             description="Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)"
         ),
     ]
-    pitch: Annotated[
-        float,
-        Field(
-            description="Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)"
-        ),
+    
+    # Thermal properties (used by all types)
+    areal_heat_capacity: Annotated[
+        float, Field(description="Areal heat capacity of the ground floor element (unit: J/m2.K)")
     ]
-    psi_wall_floor_junc: Annotated[
-        float,
-        Field(
-            description="Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)"
-        ),
-    ]
-    shield_fact_location: Annotated[
-        Optional[WindShieldLocation], Field(description="Wind shielding factor")
-    ] = None
     thermal_resistance_floor_construction: Annotated[
         float,
         Field(
             description="Total thermal resistance of all layers in the floor construction (unit: m².K/W)"
-        ),
-    ]
-    thermal_resist_insul: Annotated[
-        Optional[float],
-        Field(
-            description="Thermal resistance of insulation on base of underfloor space (unit: m².K/W)"
-        ),
-    ] = None
-    thermal_resist_walls_base: Annotated[
-        Optional[float],
-        Field(description="Thermal resistance of walls of the basement (unit: m².K/W)"),
-    ] = None
-    thermal_transm_envi_base: Annotated[
-        Optional[float],
-        Field(description="Thermal transmittance of floor above basement (unit: W/m².K)"),
-    ] = None
-    thermal_transm_walls: Annotated[
-        Optional[float],
-        Field(description="Thermal transmittance of walls above ground (unit: W/m².K)"),
-    ] = None
-    thickness_walls: Annotated[float, Field(description="Thickness of the walls (unit: m)")]
-    total_area: Annotated[
-        float,
-        Field(
-            description="Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m²)"
         ),
     ]
     u_value: Annotated[
@@ -999,6 +954,153 @@ class BuildingElementGround(BaseModel):
             description="Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)"
         ),
     ]
+    
+    # Junction properties (used by all types)
+    psi_wall_floor_junc: Annotated[
+        float,
+        Field(
+            description="Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)"
+        ),
+    ]
+    
+    # Surface properties (used by all types)
+    mass_distribution_class: MassDistributionClass
+    pitch: Annotated[
+        float,
+        Field(
+            description="Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)"
+        ),
+    ]
+    thickness_walls: Annotated[float, Field(description="Thickness of the walls (unit: m)")]
+    
+    # Optional common fields
+    height_upper_surface: Optional[float] = None
+    shield_fact_location: Annotated[
+        Optional[WindShieldLocation], Field(description="Wind shielding factor")
+    ] = None
+
+
+class BuildingElementGroundSlabNoEdgeInsulation(BuildingElementGroundBase):
+    """Slab floor with no edge insulation - uses init_slab_on_ground_floor_uninsulated_or_all_insulation()"""
+    floor_type: Literal[FloorType.SLAB_NO_EDGE_INSULATION]
+    
+    # No additional required fields - this is the simplest case
+    # Edge insulation not used but could be present (ignored)
+    edge_insulation: Optional[list[EdgeInsulation]] = None
+
+
+class BuildingElementGroundSlabEdgeInsulation(BuildingElementGroundBase):
+    """Slab floor with edge insulation - uses init_slab_on_ground_floor_edge_insulated()"""
+    floor_type: Literal[FloorType.SLAB_EDGE_INSULATION]
+    
+    # Edge insulation is actually used in edge_type() function for this floor type
+    edge_insulation: Optional[list[EdgeInsulation]] = None
+
+
+class BuildingElementGroundSuspendedFloor(BuildingElementGroundBase):
+    """Suspended floor - uses init_suspended_floor()"""
+    floor_type: Literal[FloorType.SUSPENDED_FLOOR]
+    
+    # Fields used specifically in suspended floor calculations
+    # Using the actual Pydantic field names from the original schema
+    area_per_perimeter_vent: Annotated[
+        Optional[float],
+        Field(description="Area of ventilation openings per perimeter (unit: m²/m)"),
+    ] = None
+    thermal_resist_insul: Annotated[
+        Optional[float],
+        Field(
+            description="Thermal resistance of insulation on base of underfloor space (unit: m².K/W)"
+        ),
+    ] = None
+    # thermal_transm_walls and height_upper_surface are used in suspended floor calculations
+    thermal_transm_walls: Annotated[
+        Optional[float],
+        Field(description="Thermal transmittance of walls above ground (unit: W/m².K)"),
+    ] = None
+    
+    # height_upper_surface is inherited from base class (moved from here)
+    
+    # shield_fact_location is used in wind_shield_fact() - inherited from base
+    
+    # Edge insulation not typically used for suspended floors
+    edge_insulation: Optional[list[EdgeInsulation]] = None
+
+
+class BuildingElementGroundHeatedBasement(BuildingElementGroundBase):
+    """Heated basement - uses init_heated_basement()"""
+    floor_type: Literal[FloorType.HEATED_BASEMENT]
+    
+    # Required fields actually used in init_heated_basement()
+    # Only z_b (depth_basement_floor) and r_w_b (thermal_resist_walls_base) are used!
+    depth_basement_floor: Annotated[
+        float, Field(description="Depth of basement floor below ground level (unit: m)")
+    ]
+    thermal_resist_walls_base: Annotated[
+        float,
+        Field(description="Thermal resistance of walls of the basement (unit: m².K/W)"),
+    ]
+    
+    # These fields are passed to constructor but NOT used in init_heated_basement()
+    # Making them optional for heated basements
+    height_basement_walls: Annotated[
+        Optional[float],
+        Field(description="Height of the basement walls above ground level (unit: m)"),
+    ] = None
+    thermal_transm_envi_base: Annotated[
+        Optional[float],
+        Field(description="Thermal transmittance of floor above basement (unit: W/m².K)"),
+    ] = None  
+    thermal_transm_walls: Annotated[
+        Optional[float],
+        Field(description="Thermal transmittance of walls above ground (unit: W/m².K)"),
+    ] = None
+    
+    # Optional - edge insulation can be used with basements
+    edge_insulation: Optional[list[EdgeInsulation]] = None
+
+
+class BuildingElementGroundUnheatedBasement(BuildingElementGroundBase):
+    """Unheated basement - uses init_unheated_basement()"""
+    floor_type: Literal[FloorType.UNHEATED_BASEMENT]
+    
+    # Required fields actually used in init_unheated_basement()
+    # All basement parameters are used in unheated basement calculations
+    depth_basement_floor: Annotated[
+        float, Field(description="Depth of basement floor below ground level (unit: m)")
+    ]
+    height_basement_walls: Annotated[
+        float,
+        Field(description="Height of the basement walls above ground level (unit: m)"),
+    ]
+    thermal_resist_walls_base: Annotated[
+        float,
+        Field(description="Thermal resistance of walls of the basement (unit: m².K/W)"),
+    ]
+    thermal_transm_envi_base: Annotated[
+        float,
+        Field(description="Thermal transmittance of floor above basement (unit: W/m².K)"),
+    ]
+    thermal_transm_walls: Annotated[
+        float,
+        Field(description="Thermal transmittance of walls above ground (unit: W/m².K)"),
+    ]
+    
+    # Optional - edge insulation can be used with basements  
+    edge_insulation: Optional[list[EdgeInsulation]] = None
+
+
+# Discriminated union based on floor_type
+BuildingElementGround = Annotated[
+    Union[
+        BuildingElementGroundSlabNoEdgeInsulation,
+        BuildingElementGroundSlabEdgeInsulation,
+        BuildingElementGroundSuspendedFloor,
+        BuildingElementGroundHeatedBasement,
+        BuildingElementGroundUnheatedBasement,
+    ],
+    Field(discriminator="floor_type"),
+]
 
 
 class BuildingElementAdjacentConditionedSpace(BaseModel):
