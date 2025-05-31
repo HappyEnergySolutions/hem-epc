@@ -506,7 +506,7 @@ class ScheduleRepeaterForDouble(BaseModel):
     value: ScheduleRepeaterValueForDouble
 
 
-class SecondarySupplyType(StrEnum):
+class EnergySupplyPriorityEntry(StrEnum):
     ELECTRIC_BATTERY = "ElectricBattery"
     DIVERTER = "diverter"
 
@@ -1206,7 +1206,7 @@ class EnergyDiverter(BaseModel):
         extra="forbid",
     )
     controlmax: Annotated[str, Field(alias="Controlmax")]
-    heat_source: Annotated[DiverterHeatSourceType, Field(alias="HeatSource")]
+    heat_source: Annotated[str, Field(alias="HeatSource")]
     storage_tank: Annotated[Optional[StorageTankType], Field(alias="StorageTank")] = None
 
 
@@ -1222,7 +1222,7 @@ class EnergySupply(BaseModel):
         bool,
         Field(description="Denotes that this energy supply can export its surplus supply"),
     ]
-    priority: Optional[list[SecondarySupplyType]] = None
+    priority: Optional[list[EnergySupplyPriorityEntry]] = None
     tariff: Optional[str] = None
     threshold_charges: Optional[Annotated[list[float], Field(max_length=12, min_length=12)]] = None
     threshold_prices: Optional[Annotated[list[float], Field(max_length=12, min_length=12)]] = None

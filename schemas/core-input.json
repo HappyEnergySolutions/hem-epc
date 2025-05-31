@@ -2230,13 +2230,6 @@
       "title": "DaylightSavingsConfig",
       "type": "string"
     },
-    "DiverterHeatSourceType": {
-      "enum": [
-        "immersion"
-      ],
-      "title": "DiverterHeatSourceType",
-      "type": "string"
-    },
     "DuctShape": {
       "enum": [
         "circular",
@@ -2424,7 +2417,8 @@
           "type": "string"
         },
         "HeatSource": {
-          "$ref": "#/$defs/DiverterHeatSourceType"
+          "title": "Heatsource",
+          "type": "string"
         },
         "StorageTank": {
           "anyOf": [
@@ -2493,7 +2487,7 @@
           "anyOf": [
             {
               "items": {
-                "$ref": "#/$defs/SecondarySupplyType"
+                "$ref": "#/$defs/EnergySupplyPriorityEntry"
               },
               "type": "array"
             },
@@ -2557,6 +2551,14 @@
       ],
       "title": "EnergySupply",
       "type": "object"
+    },
+    "EnergySupplyPriorityEntry": {
+      "enum": [
+        "ElectricBattery",
+        "diverter"
+      ],
+      "title": "EnergySupplyPriorityEntry",
+      "type": "string"
     },
     "ExternalConditionsInput": {
       "additionalProperties": false,
@@ -5124,14 +5126,6 @@
         }
       ],
       "title": "ScheduleRepeaterValueForDouble"
-    },
-    "SecondarySupplyType": {
-      "enum": [
-        "ElectricBattery",
-        "diverter"
-      ],
-      "title": "SecondarySupplyType",
-      "type": "string"
     },
     "ShadingObject": {
       "additionalProperties": false,
