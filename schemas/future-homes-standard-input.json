@@ -3909,17 +3909,6 @@
           "title": "Flow Rate L Per Min",
           "type": "number"
         },
-        "heat_battery_location": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/HeatSourceLocation"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
         "heat_exchanger_surface_area_m2": {
           "title": "Heat Exchanger Surface Area M2",
           "type": "number"

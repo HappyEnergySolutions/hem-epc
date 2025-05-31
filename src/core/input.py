@@ -334,7 +334,6 @@ class HeatSourceWetHeatBattery(BaseModel):
     electricity_circ_pump: float
     electricity_standby: float
     flow_rate_l_per_min: float
-    heat_battery_location: Optional[HeatSourceLocation] = None
     heat_exchanger_surface_area_m2: float
     heat_storage_zone_material_k_j_per_k_above_phase_transition: Annotated[
         float, Field(alias="heat_storage_zone_material_kJ_per_K_above_Phase_transition")
