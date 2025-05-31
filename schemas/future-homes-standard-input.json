@@ -4775,7 +4775,7 @@
           "anyOf": [
             {
               "items": {
-                "$ref": "#/$defs/WaterPipeworkSimple"
+                "$ref": "#/$defs/WaterPipework"
               },
               "type": "array"
             },
@@ -7329,42 +7329,6 @@
     "WaterPipeworkSimple": {
       "additionalProperties": false,
       "properties": {
-        "external_diameter_mm": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "External Diameter Mm"
-        },
-        "insulation_thermal_conductivity": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Insulation Thermal Conductivity"
-        },
-        "insulation_thickness_mm": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Insulation Thickness Mm"
-        },
         "internal_diameter_mm": {
           "title": "Internal Diameter Mm",
           "type": "number"
@@ -7375,29 +7339,6 @@
         },
         "location": {
           "$ref": "#/$defs/WaterPipeworkLocation"
-        },
-        "pipe_contents": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/WaterPipeContentsType"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "surface_reflectivity": {
-          "anyOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Surface Reflectivity"
         }
       },
       "required": [

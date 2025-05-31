@@ -717,19 +717,28 @@ class WaterPipeworkLocation(StrEnum):
     EXTERNAL = "external"
 
 
+class WaterPipework(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    external_diameter_mm: float
+    insulation_thermal_conductivity: float
+    insulation_thickness_mm: float
+    internal_diameter_mm: float
+    length: float
+    location: WaterPipeworkLocation
+    pipe_contents: WaterPipeContentsType
+    surface_reflectivity: bool
+
+
 class WaterPipeworkSimple(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    external_diameter_mm: Optional[float] = None
-    insulation_thermal_conductivity: Optional[float] = None
-    insulation_thickness_mm: Optional[float] = None
+    # Only the three core fields for the simple pipework class
     internal_diameter_mm: float
     length: float
     location: WaterPipeworkLocation
-    pipe_contents: Optional[WaterPipeContentsType] = None
-    surface_reflectivity: Optional[bool] = None
-
 
 class WetEmitterRadiator(BaseModel):
     model_config = ConfigDict(
@@ -1379,7 +1388,7 @@ class HotWaterSourceSmartHotWaterTank(BaseModel):
     init_temp: float
     max_flow_rate_pump_l_per_min: float
     power_pump_k_w: Annotated[float, Field(alias="power_pump_kW")]
-    primary_pipework: Optional[list[WaterPipeworkSimple]] = None
+    primary_pipework: Optional[list[WaterPipework]] = None
     temp_setpnt_max: Annotated[str, Field(
         description="Reference to a control schedule of maximum state of charge values"
     )]
@@ -1668,20 +1677,6 @@ class WasteWaterHeatRecoverySystem(BaseModel):
     flow_rates: list[float]
     type: WasteWaterHeatRecoverySystemType
     utilisation_factor: float
-
-
-class WaterPipework(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-    external_diameter_mm: float
-    insulation_thermal_conductivity: float
-    insulation_thickness_mm: float
-    internal_diameter_mm: float
-    length: float
-    location: WaterPipeworkLocation
-    pipe_contents: WaterPipeContentsType
-    surface_reflectivity: bool
 
 
 class WindowTreatment(BaseModel):
