@@ -529,7 +529,7 @@ class ShowerMixer(BaseModel):
             description="Reference to a key in Input.WWHRS",
         ),
     ] = None
-    flowrate: Annotated[float, Field(description="Tap/outlet flow rate (unit: litre/minute)")]
+    flowrate: Annotated[float, Field(description="Shower flow rate (unit: litre/minute)")]
 
 
 class ShowerInstantElectric(BaseModel):
@@ -1278,10 +1278,10 @@ class PhotovoltaicSystem(BaseModel):
     base_height: Annotated[
         float,
         Field(
-            description="The distance between the ground and the lowest edge of the PV panel (unit: m)"
+            description="The distance between the ground and the lowest edge of the PV array (unit: m)"
         ),
     ]
-    height: Annotated[float, Field(description="Height of the PV panel (unit: m)")]
+    height: Annotated[float, Field(description="Height of the PV array (unit: m)")]
     inverter_is_inside: Annotated[
         bool, Field(description="Whether the inverter is considered inside the building")
     ]
@@ -1303,7 +1303,7 @@ class PhotovoltaicSystem(BaseModel):
     peak_power: Annotated[
         float,
         Field(
-            description="Peak power; represents the electrical power of a photovoltaic system with a given area and a for a solar irradiance of 1 kW/m² on this surface (at 25 degrees) (unit: kW)"
+            description="Peak power; represents the electrical power of a photovoltaic system with a given area for a solar irradiance of 1 kW/m² on this surface (at 25 degrees) (unit: kW)"
         ),
     ]
     pitch: Annotated[
@@ -1815,7 +1815,7 @@ class ExternalConditionsInput(BaseModel):
     wind_directions: Annotated[
         Optional[list[float]],
         Field(
-            description="List of wind directions in degrees where North=0, East=90, South=180, West=270. Values range: 0 to 360. Wind direction is reported by the direction from which it originates, e.g. a southernly (180 degree) wind blows from the south to the north. (unit: ˚)"
+            description="List of wind directions in degrees where North=0, East=90, South=180, West=270. Values range: 0 to 360. Wind direction is reported by the direction from which it originates, e.g. a southerly (180 degree) wind blows from the south to the north. (unit: ˚)"
         ),
     ] = None
     wind_speeds: Annotated[
