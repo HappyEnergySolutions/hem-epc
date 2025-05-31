@@ -3059,13 +3059,14 @@
         "Control": {
           "anyOf": [
             {
-              "$ref": "#/$defs/HeatSourceControlType"
+              "type": "string"
             },
             {
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "title": "Control"
         },
         "Controlmax": {
           "description": "Reference to a control schedule of maximum temperature setpoints",
@@ -3287,17 +3288,6 @@
       ],
       "title": "HeatPumpTestDatum",
       "type": "object"
-    },
-    "HeatSourceControlType": {
-      "enum": [
-        "hw timer",
-        "window opening",
-        "WindowOpening_LivingRoom",
-        "WindowOpening_RestOfDwelling",
-        "always off"
-      ],
-      "title": "HeatSourceControlType",
-      "type": "string"
     },
     "HeatSourceLocation": {
       "enum": [
@@ -3803,13 +3793,14 @@
         "Control": {
           "anyOf": [
             {
-              "$ref": "#/$defs/HeatSourceControlType"
+              "type": "string"
             },
             {
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "title": "Control"
         },
         "Controlmax": {
           "description": "Reference to a control schedule of maximum temperature setpoints",
@@ -4024,7 +4015,8 @@
           "type": "string"
         },
         "Control": {
-          "$ref": "#/$defs/HeatSourceControlType"
+          "title": "Control",
+          "type": "string"
         },
         "daily_HW_usage": {
           "title": "Daily Hw Usage",
@@ -4101,13 +4093,14 @@
         "Control": {
           "anyOf": [
             {
-              "$ref": "#/$defs/HeatSourceControlType"
+              "type": "string"
             },
             {
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "title": "Control"
         },
         "setpoint_temp": {
           "anyOf": [
@@ -4319,13 +4312,14 @@
         "Control": {
           "anyOf": [
             {
-              "$ref": "#/$defs/HeatSourceControlType"
+              "type": "string"
             },
             {
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "title": "Control"
         },
         "Controlmax": {
           "description": "Reference to a control schedule of maximum temperature setpoints",
@@ -5408,13 +5402,14 @@
         "control": {
           "anyOf": [
             {
-              "$ref": "#/$defs/HeatSourceControlType"
+              "type": "string"
             },
             {
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "title": "Control"
         },
         "first_order_hlc": {
           "title": "First Order Hlc",

@@ -298,14 +298,6 @@ class HeatPumpSourceType(StrEnum):
     HEAT_NETWORK = "HeatNetwork"
 
 
-class HeatSourceControlType(StrEnum):
-    HW_TIMER = "hw timer"
-    WINDOW_OPENING = "window opening"
-    WINDOW_OPENING_LIVING_ROOM = "WindowOpening_LivingRoom"
-    WINDOW_OPENING_REST_OF_DWELLING = "WindowOpening_RestOfDwelling"
-    ALWAYS_OFF = "always off"
-
-
 class HeatSourceLocation(StrEnum):
     INTERNAL = "internal"
     EXTERNAL = "external"
@@ -383,7 +375,7 @@ class HotWaterSourceCombiBoiler(BaseModel):
     type: Literal["CombiBoiler"]
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     heat_source_wet: Annotated[str, Field(alias="HeatSourceWet")]
-    control: Annotated[HeatSourceControlType, Field(alias="Control")]
+    control: Annotated[str, Field(alias="Control")]
     daily_hw_usage: Annotated[float, Field(alias="daily_HW_usage")]
     fuel_energy_2: float
     rejected_energy_1: float
@@ -401,7 +393,7 @@ class HotWaterSourceHUI(BaseModel):
     type: Literal["HIU"]
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     heat_source_wet: Annotated[str, Field(alias="HeatSourceWet")]
-    control: Annotated[Optional[HeatSourceControlType], Field(alias="Control")] = None
+    control: Annotated[Optional[str], Field(alias="Control")] = None
     setpoint_temp: Optional[float] = None
 
 
@@ -1256,7 +1248,7 @@ class ImmersionHeater(BaseModel):
         extra="forbid",
     )
     type: Literal["ImmersionHeater"]
-    control: Annotated[Optional[HeatSourceControlType], Field(alias="Control")] = None
+    control: Annotated[Optional[str], Field(alias="Control")] = None
     controlmax: Annotated[str, Field(
         alias="Controlmax",
         description="Reference to a control schedule of maximum temperature setpoints"
@@ -1283,7 +1275,7 @@ class SolarThermalSystem(BaseModel):
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     area_module: float
     collector_mass_flow_rate: float
-    control: Optional[HeatSourceControlType] = None
+    control: Optional[str] = None
     first_order_hlc: float
     heater_position: float
     incidence_angle_modifier: float
@@ -1311,7 +1303,7 @@ class HeatSourceWetServiceWaterRegular(BaseModel):
         Optional[str],
         Field(alias="ColdWaterSource"),
     ] = None
-    control: Annotated[Optional[HeatSourceControlType], Field(alias="Control")] = None
+    control: Annotated[Optional[str], Field(alias="Control")] = None
     controlmax: Annotated[str, Field(
         alias="Controlmax",
         description="Reference to a control schedule of maximum temperature setpoints"
@@ -1336,7 +1328,7 @@ class HeatPumpHotWaterOnly(BaseModel):
         extra="forbid",
     )
     type: Literal["HeatPump_HWOnly"]
-    control: Annotated[Optional[HeatSourceControlType], Field(alias="Control")] = None
+    control: Annotated[Optional[str], Field(alias="Control")] = None
     controlmax: Annotated[str, Field(
         alias="Controlmax", 
         description="Reference to a control schedule of maximum temperature setpoints"
