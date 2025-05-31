@@ -1257,8 +1257,14 @@ class ImmersionHeater(BaseModel):
     )
     type: Literal["ImmersionHeater"]
     control: Annotated[Optional[HeatSourceControlType], Field(alias="Control")] = None
-    controlmax: Annotated[Optional[str], Field(alias="Controlmax")] = None
-    controlmin: Annotated[Optional[str], Field(alias="Controlmin")] = None
+    controlmax: Annotated[str, Field(
+        alias="Controlmax",
+        description="Reference to a control schedule of maximum temperature setpoints"
+    )]
+    controlmin: Annotated[str, Field(
+        alias="Controlmin",
+        description="Reference to a control schedule of minimum temperature setpoints"
+    )]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     heater_position: float
     power: float
@@ -1270,7 +1276,10 @@ class SolarThermalSystem(BaseModel):
         extra="forbid",
     )
     type: Literal["SolarThermalSystem"]
-    controlmax: Annotated[str, Field(alias="Controlmax")]
+    controlmax: Annotated[str, Field(
+        alias="Controlmax",
+        description="Reference to a control schedule of maximum temperature setpoints"
+    )]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     area_module: float
     collector_mass_flow_rate: float
@@ -1293,7 +1302,7 @@ class SolarThermalSystem(BaseModel):
     tilt: float
 
 
-class GenericHeatSourceWet(BaseModel):
+class HeatSourceWetServiceWaterRegular(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
@@ -1303,8 +1312,14 @@ class GenericHeatSourceWet(BaseModel):
         Field(alias="ColdWaterSource"),
     ] = None
     control: Annotated[Optional[HeatSourceControlType], Field(alias="Control")] = None
-    controlmax: Annotated[Optional[str], Field(alias="Controlmax")] = None
-    controlmin: Annotated[Optional[str], Field(alias="Controlmin")] = None
+    controlmax: Annotated[str, Field(
+        alias="Controlmax",
+        description="Reference to a control schedule of maximum temperature setpoints"
+    )]
+    controlmin: Annotated[str, Field(
+        alias="Controlmin", 
+        description="Reference to a control schedule of minimum temperature setpoints"
+    )]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     heater_position: float
     name: str
@@ -1319,8 +1334,14 @@ class HeatPumpHotWaterOnly(BaseModel):
     )
     type: Literal["HeatPump_HWOnly"]
     control: Annotated[Optional[HeatSourceControlType], Field(alias="Control")] = None
-    controlmax: Annotated[str, Field(alias="Controlmax")]
-    controlmin: Annotated[str, Field(alias="Controlmin")]
+    controlmax: Annotated[str, Field(
+        alias="Controlmax", 
+        description="Reference to a control schedule of maximum temperature setpoints"
+    )]
+    controlmin: Annotated[str, Field(
+        alias="Controlmin",
+        description="Reference to a control schedule of minimum temperature setpoints"
+    )]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     daily_losses_declared: float
     heat_exchanger_surface_area_declared: float
@@ -1334,7 +1355,7 @@ class HeatPumpHotWaterOnly(BaseModel):
 
 
 HotWaterHeatSource = Annotated[
-    Union[ImmersionHeater, SolarThermalSystem, GenericHeatSourceWet, HeatPumpHotWaterOnly],
+    Union[ImmersionHeater, SolarThermalSystem, HeatSourceWetServiceWaterRegular, HeatPumpHotWaterOnly],
     Field(discriminator="type"),
 ]
 
@@ -1362,7 +1383,9 @@ class HotWaterSourceSmartHotWaterTank(BaseModel):
     max_flow_rate_pump_l_per_min: float
     power_pump_k_w: Annotated[float, Field(alias="power_pump_kW")]
     primary_pipework: Optional[list[WaterPipeworkSimple]] = None
-    temp_setpnt_max: str
+    temp_setpnt_max: Annotated[str, Field(
+        description="Reference to a control schedule of maximum state of charge values"
+    )]
     temp_usable: float
     volume: float
 

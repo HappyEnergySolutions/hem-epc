@@ -3396,119 +3396,6 @@
       "title": "General",
       "type": "object"
     },
-    "GenericHeatSourceWet": {
-      "additionalProperties": false,
-      "properties": {
-        "type": {
-          "const": "HeatSourceWet",
-          "title": "Type",
-          "type": "string"
-        },
-        "ColdWaterSource": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Coldwatersource"
-        },
-        "Control": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/HeatSourceControlType"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "Controlmax": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Controlmax"
-        },
-        "Controlmin": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Controlmin"
-        },
-        "EnergySupply": {
-          "title": "Energysupply",
-          "type": "string"
-        },
-        "heater_position": {
-          "title": "Heater Position",
-          "type": "number"
-        },
-        "name": {
-          "title": "Name",
-          "type": "string"
-        },
-        "temp_flow_limit_upper": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Temp Flow Limit Upper"
-        },
-        "temp_return": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Temp Return"
-        },
-        "thermostat_position": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Thermostat Position"
-        }
-      },
-      "required": [
-        "type",
-        "EnergySupply",
-        "heater_position",
-        "name"
-      ],
-      "title": "GenericHeatSourceWet",
-      "type": "object"
-    },
     "HeatPumpBackupControlType": {
       "enum": [
         "None",
@@ -3641,10 +3528,12 @@
           "default": null
         },
         "Controlmax": {
+          "description": "Reference to a control schedule of maximum temperature setpoints",
           "title": "Controlmax",
           "type": "string"
         },
         "Controlmin": {
+          "description": "Reference to a control schedule of minimum temperature setpoints",
           "title": "Controlmin",
           "type": "string"
         },
@@ -4351,6 +4240,107 @@
       "title": "HeatSourceWetHeatPump",
       "type": "object"
     },
+    "HeatSourceWetServiceWaterRegular": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "HeatSourceWet",
+          "title": "Type",
+          "type": "string"
+        },
+        "ColdWaterSource": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Coldwatersource"
+        },
+        "Control": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeatSourceControlType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "Controlmax": {
+          "description": "Reference to a control schedule of maximum temperature setpoints",
+          "title": "Controlmax",
+          "type": "string"
+        },
+        "Controlmin": {
+          "description": "Reference to a control schedule of minimum temperature setpoints",
+          "title": "Controlmin",
+          "type": "string"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "heater_position": {
+          "title": "Heater Position",
+          "type": "number"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "temp_flow_limit_upper": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Temp Flow Limit Upper"
+        },
+        "temp_return": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Temp Return"
+        },
+        "thermostat_position": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Thermostat Position"
+        }
+      },
+      "required": [
+        "type",
+        "Controlmax",
+        "Controlmin",
+        "EnergySupply",
+        "heater_position",
+        "name"
+      ],
+      "title": "HeatSourceWetServiceWaterRegular",
+      "type": "object"
+    },
     "HeatingControlType": {
       "enum": [
         "SeparateTimeAndTempControl",
@@ -4729,7 +4719,7 @@
             "discriminator": {
               "mapping": {
                 "HeatPump_HWOnly": "#/$defs/HeatPumpHotWaterOnly",
-                "HeatSourceWet": "#/$defs/GenericHeatSourceWet",
+                "HeatSourceWet": "#/$defs/HeatSourceWetServiceWaterRegular",
                 "ImmersionHeater": "#/$defs/ImmersionHeater",
                 "SolarThermalSystem": "#/$defs/SolarThermalSystem"
               },
@@ -4743,7 +4733,7 @@
                 "$ref": "#/$defs/SolarThermalSystem"
               },
               {
-                "$ref": "#/$defs/GenericHeatSourceWet"
+                "$ref": "#/$defs/HeatSourceWetServiceWaterRegular"
               },
               {
                 "$ref": "#/$defs/HeatPumpHotWaterOnly"
@@ -4785,6 +4775,7 @@
           "title": "Primary Pipework"
         },
         "temp_setpnt_max": {
+          "description": "Reference to a control schedule of maximum state of charge values",
           "title": "Temp Setpnt Max",
           "type": "string"
         },
@@ -4833,28 +4824,14 @@
           "default": null
         },
         "Controlmax": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Controlmax"
+          "description": "Reference to a control schedule of maximum temperature setpoints",
+          "title": "Controlmax",
+          "type": "string"
         },
         "Controlmin": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Controlmin"
+          "description": "Reference to a control schedule of minimum temperature setpoints",
+          "title": "Controlmin",
+          "type": "string"
         },
         "EnergySupply": {
           "title": "Energysupply",
@@ -4883,6 +4860,8 @@
       },
       "required": [
         "type",
+        "Controlmax",
+        "Controlmin",
         "EnergySupply",
         "heater_position",
         "power"
@@ -6100,6 +6079,7 @@
           "type": "string"
         },
         "Controlmax": {
+          "description": "Reference to a control schedule of maximum temperature setpoints",
           "title": "Controlmax",
           "type": "string"
         },
@@ -6828,7 +6808,7 @@
             "discriminator": {
               "mapping": {
                 "HeatPump_HWOnly": "#/$defs/HeatPumpHotWaterOnly",
-                "HeatSourceWet": "#/$defs/GenericHeatSourceWet",
+                "HeatSourceWet": "#/$defs/HeatSourceWetServiceWaterRegular",
                 "ImmersionHeater": "#/$defs/ImmersionHeater",
                 "SolarThermalSystem": "#/$defs/SolarThermalSystem"
               },
@@ -6842,7 +6822,7 @@
                 "$ref": "#/$defs/SolarThermalSystem"
               },
               {
-                "$ref": "#/$defs/GenericHeatSourceWet"
+                "$ref": "#/$defs/HeatSourceWetServiceWaterRegular"
               },
               {
                 "$ref": "#/$defs/HeatPumpHotWaterOnly"
