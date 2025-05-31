@@ -4119,8 +4119,16 @@
           "type": "number"
         },
         "power_heating_circ_pump": {
-          "title": "Power Heating Circ Pump",
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Power Heating Circ Pump"
         },
         "power_heating_warm_air_fan": {
           "anyOf": [
@@ -4181,8 +4189,16 @@
           "type": "number"
         },
         "temp_return_feed_max": {
-          "title": "Temp Return Feed Max",
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Temp Return Feed Max"
         },
         "test_data_EN14825": {
           "items": {
@@ -4196,8 +4212,16 @@
           "type": "number"
         },
         "time_delay_backup": {
-          "title": "Time Delay Backup",
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Time Delay Backup"
         },
         "var_flow_temp_ctrl_during_test": {
           "title": "Var Flow Temp Ctrl During Test",
@@ -4211,17 +4235,14 @@
         "min_temp_diff_flow_return_for_hp_to_operate",
         "modulating_control",
         "power_crankcase_heater",
-        "power_heating_circ_pump",
         "power_off",
         "power_source_circ_pump",
         "power_standby",
         "sink_type",
         "source_type",
         "temp_lower_operating_limit",
-        "temp_return_feed_max",
         "test_data_EN14825",
         "time_constant_onoff_operation",
-        "time_delay_backup",
         "var_flow_temp_ctrl_during_test"
       ],
       "title": "HeatSourceWetHeatPump",

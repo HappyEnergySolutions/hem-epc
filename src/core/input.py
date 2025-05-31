@@ -2034,7 +2034,7 @@ class HeatSourceWetHeatPump(BaseModel):
     min_temp_diff_flow_return_for_hp_to_operate: float
     modulating_control: bool
     power_crankcase_heater: float
-    power_heating_circ_pump: float
+    power_heating_circ_pump: Optional[float] = None
     power_heating_warm_air_fan: Optional[float] = None
     power_max_backup: Optional[float] = None
     power_off: float
@@ -2044,10 +2044,10 @@ class HeatSourceWetHeatPump(BaseModel):
     source_type: HeatPumpSourceType
     temp_distribution_heat_network: Optional[float] = None
     temp_lower_operating_limit: float
-    temp_return_feed_max: float
+    temp_return_feed_max: Optional[float] = None
     test_data_en14825: Annotated[list[HeatPumpTestDatum], Field(alias="test_data_EN14825")]
     time_constant_onoff_operation: float
-    time_delay_backup: float
+    time_delay_backup: Optional[float] = None
     var_flow_temp_ctrl_during_test: bool
 
 
