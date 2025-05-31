@@ -4529,34 +4529,11 @@
           "title": "Heatsourcewet",
           "type": "string"
         },
-        "Control": {
-          "title": "Control",
-          "type": "string"
-        },
         "daily_HW_usage": {
           "title": "Daily Hw Usage",
           "type": "number"
         },
-        "fuel_energy_2": {
-          "title": "Fuel Energy 2",
-          "type": "number"
-        },
         "rejected_energy_1": {
-          "title": "Rejected Energy 1",
-          "type": "number"
-        },
-        "rejected_energy_2": {
-          "title": "Rejected Energy 2",
-          "type": "number"
-        },
-        "rejected_factor_3": {
-          "title": "Rejected Factor 3",
-          "type": "number"
-        },
-        "separate_DHW_tests": {
-          "$ref": "#/$defs/BoilerHotWaterTest"
-        },
-        "setpoint_temp": {
           "anyOf": [
             {
               "type": "number"
@@ -4566,25 +4543,47 @@
             }
           ],
           "default": null,
-          "title": "Setpoint Temp"
+          "title": "Rejected Energy 1"
+        },
+        "rejected_factor_3": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rejected Factor 3"
+        },
+        "separate_DHW_tests": {
+          "$ref": "#/$defs/BoilerHotWaterTest"
+        },
+        "setpoint_temp": {
+          "title": "Setpoint Temp",
+          "type": "number"
         },
         "storage_loss_factor_2": {
-          "title": "Storage Loss Factor 2",
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Storage Loss Factor 2"
         }
       },
       "required": [
         "type",
         "ColdWaterSource",
         "HeatSourceWet",
-        "Control",
         "daily_HW_usage",
-        "fuel_energy_2",
-        "rejected_energy_1",
-        "rejected_energy_2",
-        "rejected_factor_3",
         "separate_DHW_tests",
-        "storage_loss_factor_2"
+        "setpoint_temp"
       ],
       "title": "HotWaterSourceCombiBoiler",
       "type": "object"

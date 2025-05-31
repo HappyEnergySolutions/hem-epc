@@ -374,15 +374,12 @@ class HotWaterSourceCombiBoiler(BaseModel):
     type: Literal["CombiBoiler"]
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     heat_source_wet: Annotated[str, Field(alias="HeatSourceWet")]
-    control: Annotated[str, Field(alias="Control")]
     daily_hw_usage: Annotated[float, Field(alias="daily_HW_usage")]
-    fuel_energy_2: float
-    rejected_energy_1: float
-    rejected_energy_2: float
-    rejected_factor_3: float
+    rejected_energy_1: Optional[float] = None
+    rejected_factor_3: Optional[float] = None
     separate_dhw_tests: Annotated[BoilerHotWaterTest, Field(alias="separate_DHW_tests")]
-    setpoint_temp: Optional[float] = None
-    storage_loss_factor_2: float
+    setpoint_temp: float
+    storage_loss_factor_2: Optional[float] = None
 
 
 class HotWaterSourceHUI(BaseModel):
