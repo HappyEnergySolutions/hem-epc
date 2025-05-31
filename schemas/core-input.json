@@ -3867,6 +3867,7 @@
             }
           ],
           "default": null,
+          "description": "Required for StorageTank but not for SmartHotWaterTank",
           "title": "Thermostat Position"
         }
       },

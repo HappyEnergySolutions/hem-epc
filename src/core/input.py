@@ -1325,7 +1325,10 @@ class HeatSourceWetServiceWaterRegular(BaseModel):
     name: str
     temp_flow_limit_upper: Optional[float] = None
     temp_return: Optional[float] = None
-    thermostat_position: Optional[float] = None
+    thermostat_position: Annotated[
+        Optional[float],
+        Field(description="Required for StorageTank but not for SmartHotWaterTank")
+    ] = None
 
 
 class HeatPumpHotWaterOnly(BaseModel):
