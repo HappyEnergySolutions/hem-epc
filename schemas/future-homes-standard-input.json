@@ -3570,8 +3570,17 @@
           "$ref": "#/$defs/HeatPumpHotWaterTestData"
         },
         "thermostat_position": {
-          "title": "Thermostat Position",
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Required for StorageTank but not for SmartHotWaterTank",
+          "title": "Thermostat Position"
         },
         "vol_hw_daily_average": {
           "title": "Vol Hw Daily Average",
@@ -3590,7 +3599,6 @@
         "power_max",
         "tank_volume_declared",
         "test_data",
-        "thermostat_position",
         "vol_hw_daily_average"
       ],
       "title": "HeatPumpHotWaterOnly",

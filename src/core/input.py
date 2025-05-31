@@ -1345,7 +1345,10 @@ class HeatPumpHotWaterOnly(BaseModel):
     power_max: float
     tank_volume_declared: float
     test_data: HeatPumpHotWaterTestData
-    thermostat_position: float
+    thermostat_position: Annotated[
+        Optional[float],
+        Field(description="Required for StorageTank but not for SmartHotWaterTank")
+    ] = None
     vol_hw_daily_average: float
 
 
