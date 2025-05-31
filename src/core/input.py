@@ -1164,8 +1164,24 @@ class ControlCombination(BaseModel):
     operation: ControlCombinationOperation
 
 
-class ControlCombinations(BaseModel):
-    main: ControlCombination
+class ControlCombinations(RootModel[dict[str, ControlCombination]]):
+    """
+    A dictionary of control combinations where:
+    - Keys are user-defined names (e.g., "main", "week", "weekday", "weekend")
+    - Values conform to the ControlCombination schema
+    - The "main" entry is required
+    """
+    
+    @model_validator(mode="after")
+    def validate_main_exists(self) -> Self:
+        if "main" not in self.root:
+            raise ValueError("ControlCombinations must contain a 'main' entry")
+        return self
+    
+    @property
+    def main(self) -> ControlCombination:
+        return self.root["main"]
+
 
 class ControlCombinationTime(BaseModel):
     model_config = ConfigDict(
@@ -1446,12 +1462,45 @@ class ScheduleReferenceEntryForDouble(
     root: Union[list[ScheduleEntryForDouble], ScheduleEntryForDouble]
 
 
-class ScheduleForBoolean(BaseModel):
-    main: list[ScheduleEntryForBoolean]
+# Updated ScheduleForBoolean to support user-defined entries
+class ScheduleForBoolean(RootModel[dict[str, list[ScheduleEntryForBoolean]]]):
+    """
+    A dictionary of schedule entries where:
+    - Keys are user-defined names (e.g., "main", "week", "weekday", "weekend")  
+    - Values are lists of ScheduleEntryForBoolean
+    - The "main" entry is required
+    """
+    
+    @model_validator(mode="after")
+    def validate_main_exists(self) -> Self:
+        if "main" not in self.root:
+            raise ValueError("Schedule must contain a 'main' entry")
+        return self
+    
+    # Convenience properties for backward compatibility
+    @property
+    def main(self) -> list[ScheduleEntryForBoolean]:
+        return self.root["main"]
 
-
-class ScheduleForDouble(BaseModel):
-    main: list[ScheduleEntryForDouble]
+# Updated ScheduleForDouble to support user-defined entries  
+class ScheduleForDouble(RootModel[dict[str, list[ScheduleEntryForDouble]]]):
+    """
+    A dictionary of schedule entries where:
+    - Keys are user-defined names (e.g., "main", "week", "weekday", "weekend")
+    - Values are lists of ScheduleEntryForDouble  
+    - The "main" entry is required
+    """
+    
+    @model_validator(mode="after") 
+    def validate_main_exists(self) -> Self:
+        if "main" not in self.root:
+            raise ValueError("Schedule must contain a 'main' entry")
+        return self
+    
+    # Convenience properties for backward compatibility
+    @property
+    def main(self) -> list[ScheduleEntryForDouble]:
+        return self.root["main"]
 
 
 class ShadingObject(BaseModel):

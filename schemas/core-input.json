@@ -2007,14 +2007,10 @@
       "type": "object"
     },
     "ControlCombinations": {
-      "properties": {
-        "main": {
-          "$ref": "#/$defs/ControlCombination"
-        }
+      "additionalProperties": {
+        "$ref": "#/$defs/ControlCombination"
       },
-      "required": [
-        "main"
-      ],
+      "description": "A dictionary of control combinations where:\n- Keys are user-defined names (e.g., \"main\", \"week\", \"weekday\", \"weekend\")\n- Values conform to the ControlCombination schema\n- The \"main\" entry is required",
       "title": "ControlCombinations",
       "type": "object"
     },
@@ -5026,34 +5022,24 @@
       "title": "ScheduleEntryForDouble"
     },
     "ScheduleForBoolean": {
-      "properties": {
-        "main": {
-          "items": {
-            "$ref": "#/$defs/ScheduleEntryForBoolean"
-          },
-          "title": "Main",
-          "type": "array"
-        }
+      "additionalProperties": {
+        "items": {
+          "$ref": "#/$defs/ScheduleEntryForBoolean"
+        },
+        "type": "array"
       },
-      "required": [
-        "main"
-      ],
+      "description": "A dictionary of schedule entries where:\n- Keys are user-defined names (e.g., \"main\", \"week\", \"weekday\", \"weekend\")  \n- Values are lists of ScheduleEntryForBoolean\n- The \"main\" entry is required",
       "title": "ScheduleForBoolean",
       "type": "object"
     },
     "ScheduleForDouble": {
-      "properties": {
-        "main": {
-          "items": {
-            "$ref": "#/$defs/ScheduleEntryForDouble"
-          },
-          "title": "Main",
-          "type": "array"
-        }
+      "additionalProperties": {
+        "items": {
+          "$ref": "#/$defs/ScheduleEntryForDouble"
+        },
+        "type": "array"
       },
-      "required": [
-        "main"
-      ],
+      "description": "A dictionary of schedule entries where:\n- Keys are user-defined names (e.g., \"main\", \"week\", \"weekday\", \"weekend\")\n- Values are lists of ScheduleEntryForDouble  \n- The \"main\" entry is required",
       "title": "ScheduleForDouble",
       "type": "object"
     },
