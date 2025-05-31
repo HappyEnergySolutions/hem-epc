@@ -1385,7 +1385,7 @@ class HotWaterSourceSmartHotWaterTank(BaseModel):
     max_flow_rate_pump_l_per_min: float
     power_pump_k_w: Annotated[float, Field(alias="power_pump_kW")]
     primary_pipework: Optional[list[WaterPipework]] = None
-    temp_setpnt_max: Annotated[str, Field(
+    Control_temp_setpnt_max: Annotated[str, Field(
         description="Reference to a control schedule of maximum state of charge values"
     )]
     temp_usable: float

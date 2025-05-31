@@ -107,7 +107,7 @@
 			"power_pump_kW": 5,
 			"max_flow_rate_pump_l_per_min":1000,
 			"temp_usable": 40,
-			"temp_setpnt_max": "temp_setpnt_max",
+			"Control_temp_setpnt_max": "temp_setpnt_max",
 			"EnergySupply_pump": "mains elec",
 			"HeatSource": {
 				"hp": {

@@ -1397,7 +1397,7 @@ class Project:
                         data['power_pump_kW'],
                         data['max_flow_rate_pump_l_per_min'],
                         data['temp_usable'],
-                        self.__controls[data['temp_setpnt_max']],
+                        self.__controls[data['Control_temp_setpnt_max']],
                         cold_water_source,
                         self.__simtime,
                         heat_source_dict,
