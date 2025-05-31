@@ -401,7 +401,7 @@ class HotWaterSourcePointOfUse(BaseModel):
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     efficiency: float
-    setpoint_temp: Optional[float] = None
+    setpoint_temp: float
 
 
 class HotWaterSourceHeatBattery(BaseModel):

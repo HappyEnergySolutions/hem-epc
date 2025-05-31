@@ -4683,23 +4683,16 @@
           "type": "number"
         },
         "setpoint_temp": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Setpoint Temp"
+          "title": "Setpoint Temp",
+          "type": "number"
         }
       },
       "required": [
         "type",
         "ColdWaterSource",
         "EnergySupply",
-        "efficiency"
+        "efficiency",
+        "setpoint_temp"
       ],
       "title": "HotWaterSourcePointOfUse",
       "type": "object"
