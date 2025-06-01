@@ -9,7 +9,7 @@ PATH_SRC = PATH_ROOT / "src"
 sys.path.append(str(PATH_SRC))
 
 from core.input import Input  # noqa: E402  # Needs sys.path altered first
-from wrappers.future_homes_standard.input import InputFHS  # noqa: E402
+from core.input_allowing_future_homes_standard_input import InputFHS  # noqa: E402
 
 
 def write_schema_files():
@@ -18,7 +18,7 @@ def write_schema_files():
     """
     for filename, schema in [
         ("core-input.json", Input.model_json_schema()),
-        ("future-homes-standard-input.json", InputFHS.model_json_schema()),
+        ("core-input-allowing-future-homes-standard-input.json", InputFHS.model_json_schema()),
     ]:
         with open(PATH_SCHEMAS / filename, "w") as file:
             json.dump(_format_json_schema(schema), file, indent=2)

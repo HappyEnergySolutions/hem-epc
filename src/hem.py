@@ -32,6 +32,13 @@ from wrappers.future_homes_standard.future_homes_standard_notional import \
 from copy import deepcopy
 from core.simulation_time import SimulationTime
 
+# Import the more permissive FHS input schema for validation
+try:
+    from core.input_allowing_future_homes_standard_input import InputFHS
+    VALIDATION_AVAILABLE = True
+except ImportError:
+    VALIDATION_AVAILABLE = False
+    print("Warning: FHS input permissive schema not available. JSON validation will be skipped.")
 
 # Ensure numpy errors get raised properly
 # np.seterr('raise')
@@ -55,6 +62,38 @@ class CsvWriter:
             self.writerow(row)
 
 
+def validate_json_input(project_dict, filename, validate_json=True):
+    """
+    Validate the project dictionary against the more permissive InputFHS schema.
+    
+    Args:
+        project_dict: The loaded JSON project dictionary
+        filename: Name of the input file (for error reporting)
+        validate_json: Whether to perform validation (can be disabled via CLI flag)
+    
+    Returns:
+        None
+    
+    Raises:
+        SystemExit: If validation fails and validation is enabled
+    """
+    if not validate_json:
+        return
+        
+    if not VALIDATION_AVAILABLE:
+        print(f"Warning: Skipping validation for {filename} - schema not available")
+        return
+    
+    try:
+        # Validate against the more permissive InputFHS schema
+        InputFHS.model_validate(project_dict)
+        print(f"✓ JSON validation passed for {filename}")
+    except Exception as e:
+        print(f"✗ JSON validation failed for {filename}:")
+        print(f"  Error: {str(e)}")
+        print("  Use --no-validate-json to disable validation and proceed anyway.")
+        raise SystemExit(1)
+
 def run_project(
         inp_filename,
         external_conditions_dict,
@@ -70,6 +109,7 @@ def run_project(
         use_fast_solver=True,
         tariff_data_filename=None,
         display_progress=False,
+        validate_json=True,
         ):
     file_name = os.path.splitext(os.path.basename(inp_filename))[0]
     file_path = os.path.splitext(os.path.abspath(inp_filename))[0]
@@ -96,6 +136,9 @@ def run_project(
 
     with open(inp_filename) as json_file:
         project_dict = json.load(json_file)
+
+    # Validate the loaded JSON against the more permissive schema
+    validate_json_input(project_dict, inp_filename, validate_json)
 
     if external_conditions_dict is not None:
         # Note: Shading segments are an assessor input regardless, so save them
@@ -1022,6 +1065,12 @@ if __name__ == '__main__':
         default=False,
         help=('display progress for the json input file currently running')
         )
+    parser.add_argument(
+        '--no-validate-json',
+        action='store_true',
+        default=False,
+        help='disable JSON schema validation (useful during development)',
+        )
     cli_args = parser.parse_args()
 
     inp_filenames = cli_args.input_file
@@ -1039,7 +1088,8 @@ if __name__ == '__main__':
     detailed_output_heating_cooling = cli_args.detailed_output_heating_cooling
     use_fast_solver = not cli_args.no_fast_solver
     display_progress = cli_args.display_progress
-    
+    validate_json = not cli_args.no_validate_json
+
     if epw_filename is not None:
         external_conditions_dict = weather_data_to_dict(epw_filename)
     elif cibse_weather_filename is not None:
@@ -1067,7 +1117,8 @@ if __name__ == '__main__':
                 detailed_output_heating_cooling,
                 use_fast_solver,
                 tariff_data_filename,
-                display_progress
+                display_progress,
+                validate_json
                 )
     else:
         import multiprocessing as mp
@@ -1087,6 +1138,7 @@ if __name__ == '__main__':
               detailed_output_heating_cooling,
               use_fast_solver,
               tariff_data_filename,
+              validate_json,
             )
             for inpfile in inp_filenames
             ]

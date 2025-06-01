@@ -1,5 +1,5 @@
 from pathlib import Path
-from wrappers.future_homes_standard.input import InputFHS
+from core.input_allowing_future_homes_standard_input import InputFHS
 
 
 def test_demo_file(demo_file_fhs_preproc: Path):
