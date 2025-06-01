@@ -1498,7 +1498,8 @@
           "title": "Is Unheated Pitched Roof"
         },
         "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass"
+          "$ref": "#/$defs/MassDistributionClass",
+          "description": "Mass distribution class of the building element, one of: evenly distributed (D); concentrated on external side (E); concentrated on internal side (I); concentrated on internal and external sides (IE); concentrated in middle (M)."
         },
         "orientation360": {
           "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
@@ -4484,16 +4485,6 @@
       "title": "MechanicalVentilationDuctwork",
       "type": "object"
     },
-    "OnSiteGenerationVentilationStrategy": {
-      "enum": [
-        "unventilated",
-        "moderately_ventilated",
-        "strongly_or_forced_ventilated",
-        "rear_surface_free"
-      ],
-      "title": "OnSiteGenerationVentilationStrategy",
-      "type": "string"
-    },
     "OtherWaterUse": {
       "additionalProperties": false,
       "properties": {
@@ -4606,7 +4597,7 @@
           "type": "array"
         },
         "ventilation_strategy": {
-          "$ref": "#/$defs/OnSiteGenerationVentilationStrategy"
+          "$ref": "#/$defs/PhotovoltaicVentilationStrategy"
         },
         "width": {
           "description": "Width of the PV panel (unit: m)",
@@ -4629,6 +4620,16 @@
       ],
       "title": "PhotovoltaicSystem",
       "type": "object"
+    },
+    "PhotovoltaicVentilationStrategy": {
+      "enum": [
+        "unventilated",
+        "moderately_ventilated",
+        "strongly_or_forced_ventilated",
+        "rear_surface_free"
+      ],
+      "title": "PhotovoltaicVentilationStrategy",
+      "type": "string"
     },
     "ScheduleEntryForBoolean": {
       "anyOf": [
@@ -5032,13 +5033,14 @@
       "title": "SmartApplianceControl",
       "type": "object"
     },
-    "SolarCellLocation": {
+    "SolarCollectorLoopLocation": {
+      "description": "Location of the main part of the solar thermal collector loop piping.\n\nThis affects the ambient temperature used for heat loss calculations\nin the collector loop piping.",
       "enum": [
         "OUT",
         "HS",
         "NHS"
       ],
-      "title": "SolarCellLocation",
+      "title": "SolarCollectorLoopLocation",
       "type": "string"
     },
     "SolarThermalSystem": {
@@ -5104,7 +5106,7 @@
           "type": "number"
         },
         "sol_loc": {
-          "$ref": "#/$defs/SolarCellLocation"
+          "$ref": "#/$defs/SolarCollectorLoopLocation"
         },
         "solar_loop_piping_hlc": {
           "title": "Solar Loop Piping Hlc",

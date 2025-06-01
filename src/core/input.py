@@ -417,7 +417,7 @@ class MechanicalVentilationDuctwork(BaseModel):
     reflective: bool
 
 
-class OnSiteGenerationVentilationStrategy(StrEnum):
+class PhotovoltaicVentilationStrategy(StrEnum):
     UNVENTILATED = "unventilated"
     MODERATELY_VENTILATED = "moderately_ventilated"
     STRONGLY_OR_FORCED_VENTILATED = "strongly_or_forced_ventilated"
@@ -536,10 +536,20 @@ class SmartApplianceControl(BaseModel):
     time_series_step: float
 
 
-class SolarCellLocation(StrEnum):
+class SolarCollectorLoopLocation(StrEnum):
+    """Location of the main part of the solar thermal collector loop piping.
+    
+    This affects the ambient temperature used for heat loss calculations
+    in the collector loop piping.
+    """
     OUT = "OUT"
-    HS = "HS"
+    "Outside - collector loop piping is located outdoors, uses external air temperature"
+    
+    HS = "HS" 
+    "Heated Space - collector loop piping is in heated space, uses internal air temperature"
+    
     NHS = "NHS"
+    "Non-Heated Space - collector loop piping is in unheated space, uses average of internal and external temperatures"
 
 
 class SpaceCoolSystemType(StrEnum):
@@ -851,7 +861,10 @@ class BuildingElementOpaque(BaseModel):
     ]
     height: Annotated[float, Field(description="The height of the building element (unit: m)")]
     is_unheated_pitched_roof: Optional[bool] = None
-    mass_distribution_class: MassDistributionClass
+    mass_distribution_class: Annotated[
+        MassDistributionClass, 
+        Field(description="Mass distribution class of the building element, one of: evenly distributed (D); concentrated on external side (E); concentrated on internal side (I); concentrated on internal and external sides (IE); concentrated in middle (M).")
+    ]
     orientation360: Annotated[
         float,
         Field(
@@ -1240,7 +1253,7 @@ class SolarThermalSystem(BaseModel):
     power_pump: float
     power_pump_control: float
     second_order_hlc: float
-    sol_loc: SolarCellLocation
+    sol_loc: SolarCollectorLoopLocation
     solar_loop_piping_hlc: float
     thermostat_position: Annotated[
         Optional[float],
@@ -1394,7 +1407,7 @@ class PhotovoltaicSystem(BaseModel):
         ),
     ]
     shading: list[WindowShading]
-    ventilation_strategy: OnSiteGenerationVentilationStrategy
+    ventilation_strategy: PhotovoltaicVentilationStrategy
     width: Annotated[float, Field(description="Width of the PV panel (unit: m)")]
 
 
