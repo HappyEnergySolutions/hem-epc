@@ -5346,39 +5346,15 @@
           "type": "boolean"
         },
         "inverter_peak_power_ac": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Inverter Peak Power Ac"
+          "title": "Inverter Peak Power Ac",
+          "type": "number"
         },
         "inverter_peak_power_dc": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Inverter Peak Power Dc"
+          "title": "Inverter Peak Power Dc",
+          "type": "number"
         },
         "inverter_type": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/InverterType"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
+          "$ref": "#/$defs/InverterType"
         },
         "orientation360": {
           "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
@@ -5424,6 +5400,9 @@
         "base_height",
         "height",
         "inverter_is_inside",
+        "inverter_peak_power_ac",
+        "inverter_peak_power_dc",
+        "inverter_type",
         "orientation360",
         "peak_power",
         "pitch",

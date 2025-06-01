@@ -1392,9 +1392,9 @@ class PhotovoltaicSystem(BaseModel):
     inverter_is_inside: Annotated[
         bool, Field(description="Whether the inverter is considered inside the building")
     ]
-    inverter_peak_power_ac: Optional[float] = None
-    inverter_peak_power_dc: Optional[float] = None
-    inverter_type: Optional[InverterType] = None
+    inverter_peak_power_ac: float
+    inverter_peak_power_dc: float
+    inverter_type: InverterType
     orientation360: Orientation360
     peak_power: Annotated[
         float,
