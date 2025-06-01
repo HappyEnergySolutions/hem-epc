@@ -1,5 +1,4 @@
 from abc import ABC
-from enum import StrEnum
 from typing import Annotated, Optional, Literal, Union
 
 from pydantic import Field, BaseModel, ConfigDict
@@ -28,25 +27,19 @@ from core.input import (
     ThermalBridgingLinear,
 )
 
-class EnergySupplyType(StrEnum):
-    MAINS_ELECTRIC = "mains elec"
-    MAINS_GAS = "mains gas"
+# Import enums from the shared enums module
+from core.enums import (
+    EnergySupplyType,
+    HeatingControlType,
+    SpaceHeatControlType,
+    BuildType,
+    CombustionAirSupplySituation,
+    CombustionApplianceType,
+    CombustionFuelType,
+    FlueGasExhaustSituation,
+    WaterHeatingSchedule,
+)
 
-
-class HeatingControlType(StrEnum):
-    SEPARATE_TIME_AND_TEMP_CONTROL = "SeparateTimeAndTempControl"
-    SEPARATE_TEMP_CONTROL = "SeparateTempControl"
-
-
-class SpaceHeatControlType(StrEnum):
-    LIVINGROOM = "livingroom"
-    RESTOFDWELLING = "restofdwelling"
-    
-
-class BuildType(StrEnum):
-    HOUSE = "house"
-    FLAT = "flat"
-    
 
 class General(BaseModel):
     model_config = ConfigDict(
@@ -127,33 +120,6 @@ class ClothesDrying(ApplianceEnergyPer100Cycle):
 
 class ClothesWashing(ApplianceEnergyPer100Cycle):
     kg_load: float
-
-
-class CombustionAirSupplySituation(StrEnum):
-    ROOM_AIR = "room_air"
-    OUTSIDE = "outside"
-
-
-class CombustionApplianceType(StrEnum):
-    OPEN_FIREPLACE = "open_fireplace"
-    CLOSED_WITH_FAN = "closed_with_fan"
-    OPEN_GAS_FLUE_BALANCER = "open_gas_flue_balancer"
-    OPEN_GAS_KITCHEN_STOVE = "open_gas_kitchen_stove"
-    OPEN_GAS_FIRE = "open_gas_fire"
-    CLOSED_FIRE = "closed_fire"
-
-
-class CombustionFuelType(StrEnum):
-    WOOD = "wood"
-    GAS = "gas"
-    OIL = "oil"
-    COAL = "coal"
-
-
-class FlueGasExhaustSituation(StrEnum):
-    INTO_ROOM = "into_room"
-    INTO_SEPARATE_DUCT = "into_separate_duct"
-    INTO_MECH_VENT = "into_mech_vent"
 
 
 class CombustionAppliance(BaseModel):
@@ -324,11 +290,6 @@ SpaceHeatSystemFHS = Annotated[
 class ThermalBridgingLinearFHS(ThermalBridgingLinear):
     """FHS-specific version of ThermalBridgingLinear with additional fields"""
     junction_type: Optional[str] = None
-
-
-class WaterHeatingSchedule(StrEnum):
-    ALL_DAY = "AllDay"
-    HEATING_HOURS = "HeatingHours"
 
 
 class ZoneFHS(Zone):

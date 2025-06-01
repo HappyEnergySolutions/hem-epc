@@ -1,6 +1,48 @@
 from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator
 from typing import Annotated, Literal, Optional, Self, Union
-from enum import StrEnum, IntEnum
+
+# Import all enums from the new enums module
+from .enums import (
+    ApplianceReference,
+    BatteryLocation,
+    BoilerHotWaterTest,
+    ControlCombinationOperation,
+    ControlLogicType,
+    DaylightSavingsConfig,
+    DiverterHeatSourceType,
+    DuctShape,
+    DuctType,
+    EcoDesignControllerClass,
+    FloorType,
+    FuelType,
+    HeatPumpBackupControlType,
+    HeatPumpSinkType,
+    HeatPumpSourceType,
+    HeatSourceLocation,
+    InverterType,
+    MVHRLocation,
+    MassDistributionClass,
+    PhotovoltaicVentilationStrategy,
+    EnergySupplyPriorityEntry,
+    ShadingObjectType,
+    SolarCollectorLoopLocation,
+    SpaceCoolSystemType,
+    AirFlowType,
+    SupplyAirFlowRateControlType,
+    SupplyAirTemperatureControlType,
+    TerrainClass,
+    TestLetter,
+    MechVentType,
+    VentilationShieldClass,
+    WaterPipeContentsType,
+    WaterPipeworkLocation,
+    WindShieldLocation,
+    WindowShadingType,
+    WindowTreatmentControl,
+    WindowTreatmentType,
+    WasteWaterHeatRecoverySystemType,
+    ZoneTemperatureControlBasis,
+)
 
 
 # Common type definitions for reuse
@@ -24,6 +66,7 @@ Orientation360 = Annotated[
         description="The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: ˚)"
     ),
 ]
+
 
 class AirTerminalDevice(BaseModel):
     model_config = ConfigDict(
@@ -53,23 +96,6 @@ class ApplianceLoadShifting(BaseModel):
     weight_timeseries: list[float]
 
 
-class ApplianceReference(StrEnum):
-    DEFAULT = "Default"
-    NOT_INSTALLED = "Not Installed"
-
-
-class BatteryLocation(StrEnum):
-    INSIDE = "inside"
-    OUTSIDE = "outside"
-
-
-class BoilerHotWaterTest(StrEnum):
-    M_L = "M&L"
-    M_S = "M&S"
-    M_ONLY = "M_only"
-    NO_ADDITIONAL_TESTS = "No_additional_tests"
-
-
 class ColdWaterSource(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -86,24 +112,6 @@ class ColdWaterSource(BaseModel):
     ]
 
 
-class ControlCombinationOperation(StrEnum):
-    AND_ = "AND"
-    OR_ = "OR"
-    XOR = "XOR"
-    NOT_ = "NOT"
-    MAX = "MAX"
-    MIN = "MIN"
-    MEAN = "MEAN"
-
-
-class ControlLogicType(StrEnum):
-    CELECT = "celect"
-    HEAT_BATTERY = "heat_battery"
-    HHRSH = "hhrsh"
-    AUTOMATIC = "automatic"
-    MANUAL = "manual"
-
-
 class CustomEnergySourceFactor(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -115,48 +123,6 @@ class CustomEnergySourceFactor(BaseModel):
     primary_energy_factor_k_wh_k_wh_delivered: Annotated[
         float, Field(alias="Primary Energy Factor kWh/kWh delivered")
     ]
-
-
-class DaylightSavingsConfig(StrEnum):
-    APPLICABLE_AND_TAKEN_INTO_ACCOUNT = "applicable and taken into account"
-    APPLICABLE_BUT_NOT_TAKEN_INTO_ACCOUNT = "applicable but not taken into account"
-    NOT_APPLICABLE = "not applicable"
-
-
-class DiverterHeatSourceType(StrEnum):
-    IMMERSION = "immersion"
-
-
-class DuctShape(StrEnum):
-    CIRCULAR = "circular"
-    RECTANGULAR = "rectangular"
-
-
-class DuctType(StrEnum):
-    INTAKE = "intake"
-    SUPPLY = "supply"
-    EXTRACT = "extract"
-    EXHAUST = "exhaust"
-
-
-class EcoDesignControllerClass(IntEnum):
-    # TODO Duplicates src/core/heating_systems/emitters.py, reconcile these.
-    CLASS_I = 1
-    "On/off room thermostat"
-    CLASS_II = 2
-    "Weather compensator with modulating heaters"
-    CLASS_III = 3
-    "Weather compensator with on/off heaters"
-    CLASS_IV = 4
-    "TPI room thermostat with on/off heaters"
-    CLASS_V = 5
-    "Modulating room thermostat with modulating heaters"
-    CLASS_VI = 6
-    "Weather compensator with room sensor for modulating heaters"
-    CLASS_VII = 7
-    "Weather compensator with room sensor for on/off heaters"
-    CLASS_VIII = 8
-    "Multi room temperature control with modulating heaters"
 
 
 class EdgeInsulationHorizontal(BaseModel):
@@ -221,31 +187,6 @@ class FancoilTestData(BaseModel):
     fan_speed_data: list[FanSpeedData]
 
 
-class FloorType(StrEnum):
-    SLAB_NO_EDGE_INSULATION = "Slab_no_edge_insulation"
-    SLAB_EDGE_INSULATION = "Slab_edge_insulation"
-    SUSPENDED_FLOOR = "Suspended_floor"
-    HEATED_BASEMENT = "Heated_basement"
-    UNHEATED_BASEMENT = "Unheated_basement"
-
-
-class FuelType(StrEnum):
-    LPG_BOTTLED = "LPG_bottled"
-    LPG_BULK = "LPG_bulk"
-    LPG_CONDITION_11_F = "LPG_condition_11F"
-    CUSTOM = "custom"
-    ELECTRICITY = "electricity"
-    ENERGY_FROM_ENVIRONMENT = "energy_from_environment"
-    MAINS_GAS = "mains_gas"
-    UNMET_DEMAND = "unmet_demand"
-
-
-class HeatPumpBackupControlType(StrEnum):
-    NONE = "None"
-    TOP_UP = "TopUp"
-    SUBSTITUTE = "Substitute"
-
-
 class HeatPumpBufferTank(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -273,28 +214,6 @@ class HeatPumpHotWaterTestData(BaseModel):
     )
     l: Annotated[Optional[HeatPumpHotWaterOnlyTestDatum], Field(alias="L")] = None  # noqa: E741  # Ambiguous variable name: `l`
     m: Annotated[HeatPumpHotWaterOnlyTestDatum, Field(alias="M")]
-
-
-class HeatPumpSinkType(StrEnum):
-    WATER = "Water"
-    AIR = "Air"
-    GLYCOL25 = "Glycol25"
-
-
-class HeatPumpSourceType(StrEnum):
-    GROUND = "Ground"
-    OUTSIDE_AIR = "OutsideAir"
-    EXHAUST_AIR_MEV = "ExhaustAirMEV"
-    EXHAUST_AIR_MVHR = "ExhaustAirMVHR"
-    EXHAUST_AIR_MIXED = "ExhaustAirMixed"
-    WATER_GROUND = "WaterGround"
-    WATER_SURFACE = "WaterSurface"
-    HEAT_NETWORK = "HeatNetwork"
-
-
-class HeatSourceLocation(StrEnum):
-    INTERNAL = "internal"
-    EXTERNAL = "external"
 
 
 class BoilerBase(BaseModel):
@@ -411,24 +330,6 @@ class HotWaterSourceHeatBattery(BaseModel):
     heat_source_wet: Annotated[str, Field(alias="HeatSourceWet")]
 
 
-class InverterType(StrEnum):
-    OPTIMISED_INVERTER = "optimised_inverter"
-    STRING_INVERTER = "string_inverter"
-
-
-class MVHRLocation(StrEnum):
-    INSIDE = "inside"
-    OUTSIDE = "outside"
-
-
-class MassDistributionClass(StrEnum):
-    D = "D"
-    E = "E"
-    I = "I"  # noqa: E741  # Ambiguous variable name: `I`
-    IE = "IE"
-    M = "M"
-
-
 class MechanicalVentilationDuctwork(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -442,13 +343,6 @@ class MechanicalVentilationDuctwork(BaseModel):
     internal_diameter_mm: Optional[float] = None
     length: float
     reflective: bool
-
-
-class PhotovoltaicVentilationStrategy(StrEnum):
-    UNVENTILATED = "unventilated"
-    MODERATELY_VENTILATED = "moderately_ventilated"
-    STRONGLY_OR_FORCED_VENTILATED = "strongly_or_forced_ventilated"
-    REAR_SURFACE_FREE = "rear_surface_free"
 
 
 class OtherWaterUse(BaseModel):
@@ -489,16 +383,6 @@ class ScheduleRepeaterForDouble(BaseModel):
     )
     repeat: Annotated[int, Field(ge=0)]
     value: ScheduleRepeaterValueForDouble
-
-
-class EnergySupplyPriorityEntry(StrEnum):
-    ELECTRIC_BATTERY = "ElectricBattery"
-    DIVERTER = "diverter"
-
-
-class ShadingObjectType(StrEnum):
-    OBSTACLE = "obstacle"
-    OVERHANG = "overhang"
 
 
 class ShowerMixer(BaseModel):
@@ -563,62 +447,12 @@ class SmartApplianceControl(BaseModel):
     time_series_step: float
 
 
-class SolarCollectorLoopLocation(StrEnum):
-    """Location of the main part of the solar thermal collector loop piping.
-    
-    This affects the ambient temperature used for heat loss calculations
-    in the collector loop piping.
-    """
-    OUT = "OUT"
-    "Outside - collector loop piping is located outdoors, uses external air temperature"
-    
-    HS = "HS" 
-    "Heated Space - collector loop piping is in heated space, uses internal air temperature"
-    
-    NHS = "NHS"
-    "Non-Heated Space - collector loop piping is in unheated space, uses average of internal and external temperatures"
-
-
-class SpaceCoolSystemType(StrEnum):
-    AIR_CONDITIONING = "AirConditioning"
-
-
-class AirFlowType(StrEnum):
-    FAN_ASSISTED = "fan-assisted"
-    DAMPER_ONLY = "damper-only"
-
-
 class SpaceHeatSystemHeatSource(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
     name: str
     temp_flow_limit_upper: Optional[float] = None
-
-
-class SupplyAirFlowRateControlType(StrEnum):
-    ODA = "ODA"
-
-
-class SupplyAirTemperatureControlType(StrEnum):
-    CONST = "CONST"
-    NO_CTRL = "NO_CTRL"
-    LOAD_COM = "LOAD_COM"
-
-
-class TerrainClass(StrEnum):
-    OPEN_WATER = "OpenWater"
-    OPEN_FIELD = "OpenField"
-    SUBURBAN = "Suburban"
-    URBAN = "Urban"
-
-
-class TestLetter(StrEnum):
-    A = "A"
-    B = "B"
-    C = "C"
-    D = "D"
-    F = "F"
 
 
 class ThermalBridgingLinear(BaseModel):
@@ -658,13 +492,6 @@ class Vent(BaseModel):
     ]
 
 
-class MechVentType(StrEnum):
-    INTERMITTENT_MEV = "Intermittent MEV"
-    CENTRALISED_CONTINUOUS_MEV = "Centralised continuous MEV"
-    DECENTRALISED_CONTINUOUS_MEV = "Decentralised continuous MEV"
-    MVHR = "MVHR"
-
-
 class VentilationLeaks(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -675,12 +502,6 @@ class VentilationLeaks(BaseModel):
     test_pressure: Annotated[float, Field(description="Reference pressure difference (unit: Pa)")]
     test_result: Annotated[float, Field(description="Flow rate through")]
     ventilation_zone_height: float
-
-
-class VentilationShieldClass(StrEnum):
-    OPEN = "Open"
-    NORMAL = "Normal"
-    SHIELDED = "Shielded"
 
 
 class WaterHeatingEvent(BaseModel):
@@ -702,16 +523,6 @@ class WaterHeatingEvents(BaseModel):
     shower: Annotated[Optional[dict[str, list[WaterHeatingEvent]]], Field(alias="Shower")] = None
     bath: Annotated[Optional[dict[str, list[WaterHeatingEvent]]], Field(alias="Bath")] = None  
     other: Annotated[Optional[dict[str, list[WaterHeatingEvent]]], Field(alias="Other")] = None
-
-
-class WaterPipeContentsType(StrEnum):
-    WATER = "water"
-    GLYCOL25 = "glycol25"
-
-
-class WaterPipeworkLocation(StrEnum):
-    INTERNAL = "internal"
-    EXTERNAL = "external"
 
 
 class WaterPipework(BaseModel):
@@ -736,6 +547,7 @@ class WaterPipeworkSimple(BaseModel):
     internal_diameter_mm: float
     length: float
     location: WaterPipeworkLocation
+
 
 class WetEmitterRadiator(BaseModel):
     model_config = ConfigDict(
@@ -774,24 +586,11 @@ WetEmitter = Annotated[
 ]
 
 
-class WindShieldLocation(StrEnum):
-    SHELTERED = "Sheltered"
-    AVERAGE = "Average"
-    EXPOSED = "Exposed"
-
-
 class WindowPart(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
     mid_height_air_flow_path: float
-
-
-class WindowShadingType(StrEnum):
-    OVERHANG = "overhang"
-    SIDEFINRIGHT = "sidefinright"
-    SIDEFINLEFT = "sidefinleft"
-    REVEAL = "reveal"
 
 
 class WindowShadingObject(BaseModel):
@@ -816,29 +615,6 @@ class WindowShadingObstacle(BaseModel):
 WindowShading = Union[WindowShadingObject, WindowShadingObstacle]
 # Can't use Field(discriminator="type") because WindowShadingObject.type is an enum.
 # Shouldn't need to anyway, the structures are different enough to clearly infer.
-
-
-class WindowTreatmentControl(StrEnum):
-    AUTO_MOTORISED = "auto_motorised"
-    COMBINED_LIGHT_BLIND_HVAC = "combined_light_blind_HVAC"
-    MANUAL = "manual"
-    MANUAL_MOTORISED = "manual_motorised"
-
-
-class WindowTreatmentType(StrEnum):
-    BLINDS = "blinds"
-    CURTAINS = "curtains"
-
-
-class WasteWaterHeatRecoverySystemType(StrEnum):
-    INSTANTANEOUS_SYSTEM_A = "WWHRS_InstantaneousSystemA"
-    INSTANTANEOUS_SYSTEM_B = "WWHRS_InstantaneousSystemB"
-    INSTANTANEOUS_SYSTEM_C = "WWHRS_InstantaneousSystemC"
-
-
-class ZoneTemperatureControlBasis(StrEnum):
-    AIR = "air"
-    OPERATIVE = "operative"
 
 
 class Appliance(BaseModel):
