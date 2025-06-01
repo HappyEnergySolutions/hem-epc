@@ -204,7 +204,17 @@
       "anyOf": [
         {
           "additionalProperties": {
-            "$ref": "#/$defs/SpaceCoolSystem"
+            "discriminator": {
+              "mapping": {
+                "AirConditioning": "#/$defs/SpaceCoolSystemAirConditioning"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/SpaceCoolSystemAirConditioning"
+              }
+            ]
           },
           "type": "object"
         },
@@ -5212,9 +5222,14 @@
       "title": "SolarThermalSystem",
       "type": "object"
     },
-    "SpaceCoolSystem": {
+    "SpaceCoolSystemAirConditioning": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "AirConditioning",
+          "title": "Type",
+          "type": "string"
+        },
         "Control": {
           "title": "Control",
           "type": "string"
@@ -5236,28 +5251,18 @@
           "description": "Convective fraction for cooling",
           "title": "Frac Convective",
           "type": "number"
-        },
-        "type": {
-          "$ref": "#/$defs/SpaceCoolSystemType"
         }
       },
       "required": [
+        "type",
         "Control",
         "EnergySupply",
         "cooling_capacity",
         "efficiency",
-        "frac_convective",
-        "type"
+        "frac_convective"
       ],
-      "title": "SpaceCoolSystem",
+      "title": "SpaceCoolSystemAirConditioning",
       "type": "object"
-    },
-    "SpaceCoolSystemType": {
-      "enum": [
-        "AirConditioning"
-      ],
-      "title": "SpaceCoolSystemType",
-      "type": "string"
     },
     "SpaceHeatSystemElectricStorageHeater": {
       "additionalProperties": false,
@@ -5749,8 +5754,7 @@
         "B",
         "C",
         "D",
-        "F",
-        "F2"
+        "F"
       ],
       "title": "TestLetter",
       "type": "string"

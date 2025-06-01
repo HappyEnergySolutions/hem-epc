@@ -5959,6 +5959,11 @@
       "additionalProperties": false,
       "description": "FHS-specific version of SpaceCoolSystem with additional fields",
       "properties": {
+        "type": {
+          "const": "AirConditioning",
+          "title": "Type",
+          "type": "string"
+        },
         "Control": {
           "title": "Control",
           "type": "string"
@@ -5980,9 +5985,6 @@
           "description": "Convective fraction for cooling",
           "title": "Frac Convective",
           "type": "number"
-        },
-        "type": {
-          "$ref": "#/$defs/SpaceCoolSystemType"
         },
         "advanced_start": {
           "anyOf": [
@@ -6010,22 +6012,15 @@
         }
       },
       "required": [
+        "type",
         "Control",
         "EnergySupply",
         "cooling_capacity",
         "efficiency",
-        "frac_convective",
-        "type"
+        "frac_convective"
       ],
       "title": "SpaceCoolSystemFHS",
       "type": "object"
-    },
-    "SpaceCoolSystemType": {
-      "enum": [
-        "AirConditioning"
-      ],
-      "title": "SpaceCoolSystemType",
-      "type": "string"
     },
     "SpaceHeatControlType": {
       "enum": [
@@ -6613,8 +6608,7 @@
         "B",
         "C",
         "D",
-        "F",
-        "F2"
+        "F"
       ],
       "title": "TestLetter",
       "type": "string"

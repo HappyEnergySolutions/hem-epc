@@ -610,7 +610,6 @@ class TestLetter(StrEnum):
     C = "C"
     D = "D"
     F = "F"
-    F2 = "F2"
 
 
 class ThermalBridgingLinear(BaseModel):
@@ -1513,10 +1512,11 @@ class ShadingSegment(BaseModel):
     start360: float
 
 
-class SpaceCoolSystem(BaseModel):
+class SpaceCoolSystemAirConditioning(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
+    type: Literal["AirConditioning"]  # Changed from SpaceCoolSystemType to Literal
     control: Annotated[str, Field(alias="Control")]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     cooling_capacity: Annotated[
@@ -1524,7 +1524,12 @@ class SpaceCoolSystem(BaseModel):
     ]
     efficiency: float
     frac_convective: Annotated[float, Field(description="Convective fraction for cooling")]
-    type: SpaceCoolSystemType
+
+
+SpaceCoolSystem = Annotated[
+    Union[SpaceCoolSystemAirConditioning],
+    Field(discriminator="type"),
+]
 
 
 class SpaceHeatSystemInstantElectricHeater(BaseModel):
