@@ -5972,25 +5972,65 @@
       "type": "object"
     },
     "WaterHeatingEvents": {
-      "anyOf": [
-        {
-          "additionalProperties": {
-            "additionalProperties": {
-              "items": {
-                "$ref": "#/$defs/WaterHeatingEvent"
+      "additionalProperties": false,
+      "properties": {
+        "Shower": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "items": {
+                  "$ref": "#/$defs/WaterHeatingEvent"
+                },
+                "type": "array"
               },
-              "type": "array"
+              "type": "object"
             },
-            "type": "object"
-          },
-          "type": "object"
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shower"
         },
-        {
-          "type": "null"
+        "Bath": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "items": {
+                  "$ref": "#/$defs/WaterHeatingEvent"
+                },
+                "type": "array"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bath"
+        },
+        "Other": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "items": {
+                  "$ref": "#/$defs/WaterHeatingEvent"
+                },
+                "type": "array"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Other"
         }
-      ],
-      "default": null,
-      "title": "WaterHeatingEvents"
+      },
+      "title": "WaterHeatingEvents",
+      "type": "object"
     },
     "WaterPipeContentsType": {
       "enum": [

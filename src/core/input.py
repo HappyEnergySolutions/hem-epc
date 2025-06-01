@@ -684,8 +684,15 @@ class WaterHeatingEvent(BaseModel):
     volume: Optional[float] = None
 
 
-class WaterHeatingEvents(RootModel[Optional[dict[str, dict[str, list[WaterHeatingEvent]]]]]):
-    root: Optional[dict[str, dict[str, list[WaterHeatingEvent]]]] = None
+class WaterHeatingEvents(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    
+    # Restrict top-level keys to only these predefined categories
+    shower: Annotated[Optional[dict[str, list[WaterHeatingEvent]]], Field(alias="Shower")] = None
+    bath: Annotated[Optional[dict[str, list[WaterHeatingEvent]]], Field(alias="Bath")] = None  
+    other: Annotated[Optional[dict[str, list[WaterHeatingEvent]]], Field(alias="Other")] = None
 
 
 class WaterPipeContentsType(StrEnum):
