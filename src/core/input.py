@@ -598,7 +598,6 @@ class SpaceHeatSystemHeatSource(BaseModel):
 
 class SupplyAirFlowRateControlType(StrEnum):
     ODA = "ODA"
-    LOAD = "LOAD"
 
 
 class SupplyAirTemperatureControlType(StrEnum):
@@ -1374,6 +1373,17 @@ class MechanicalVentilation(BaseModel):
     sup_air_flw_ctrl: SupplyAirFlowRateControlType
     sup_air_temp_ctrl: SupplyAirTemperatureControlType
     vent_type: MechVentType
+
+    @model_validator(mode="after")
+    def validate_supply_air_temp_ctrl(self) -> Self:
+        """Validate that only implemented supply air temperature control types are used."""
+        if self.sup_air_temp_ctrl != SupplyAirTemperatureControlType.NO_CTRL:
+            raise ValueError(
+                f"Supply air temperature control type '{self.sup_air_temp_ctrl}' is not currently "
+                f"implemented. Only '{SupplyAirTemperatureControlType.NO_CTRL}' is supported. "
+                f"Other values would be silently overwritten by the ventilation engine."
+            )
+        return self
 
 
 class PhotovoltaicSystem(BaseModel):
