@@ -13,57 +13,100 @@ from core.input_allowing_future_homes_standard_input import InputFHS
 class TestInputAllowingFutureHomesStandardInput(unittest.TestCase):
     """Test class for FHS input validation and schema generation."""
     
-    def test_demo_file_validation(self):
-        """Test that demo file validates against the schema."""
+    def test_demo_files_validation(self):
+        """Test that all demo files in preproc folder validate against the FHS schema."""
         
-        # Define the specific path to your demo file
-        demo_file_path = (
+        # Define the directory containing demo files
+        demo_files_dir = (
             Path(__file__).parent.parent.parent / 
             "demo_files" / 
-            "preproc" / 
-            "demo_168hrs_loadshifting_appliances.json"
+            "preproc"
         )
         
-        # Check if the demo file exists
-        if not demo_file_path.exists():
+        # Check if the demo files directory exists
+        if not demo_files_dir.exists():
             self.fail(
-                f"Demo file not found at: {demo_file_path}\n"
-                f"Please ensure your demo_168hrs_loadshifting_appliances.json file exists at this location."
+                f"Demo files directory not found at: {demo_files_dir}\n"
+                f"Please ensure your preproc demo files directory exists at this location."
             )
         
-        print(f" Using demo file: {demo_file_path}")
+        # Find all JSON files in the directory
+        json_files = list(demo_files_dir.glob("*.json"))
         
-        # Try to read and validate the demo file
-        try:
-            with open(demo_file_path, 'r', encoding='utf-8') as f:
-                demo_data = f.read()
+        if not json_files:
+            self.fail(
+                f"No JSON files found in demo files directory: {demo_files_dir}\n"
+                f"Please ensure there are .json demo files in this directory."
+            )
+        
+        print(f"📁 Found {len(json_files)} JSON file(s) in {demo_files_dir}")
+        
+        validation_results = []
+        
+        # Test each JSON file
+        for demo_file_path in sorted(json_files):
+            print(f"📄 Testing file: {demo_file_path.name}")
             
-            # Validate using Pydantic model
             try:
-                validated_input = InputFHS.model_validate_json(demo_data)
-                print(f"✅ Demo file validation successful: {demo_file_path.name} against core schema")
+                # Try to read the demo file
+                with open(demo_file_path, 'r', encoding='utf-8') as f:
+                    demo_data = f.read()
                 
-                # Optional: Print some basic info about the validated data
-                if hasattr(validated_input, 'general'):
-                    print(f"   📊 Build type: {getattr(validated_input.general, 'build_type', 'N/A')}")
-                
-            except Exception as validation_error:
-                self.fail(
-                    f"Demo file validation failed for {demo_file_path}:\n"
-                    f"Validation error: {validation_error}\n\n"
-                    f"This means the demo file doesn't match the current InputFHS schema. "
-                    f"Please update the demo file or check if the schema is correct."
+                # Validate using Pydantic model
+                try:
+                    validated_input = InputFHS.model_validate_json(demo_data)
+                    print(f"✅ {demo_file_path.name}: Validation successful")
+                    
+                    # Optional: Print some basic info about the validated data
+                    if hasattr(validated_input, 'general'):
+                        print(f"   📊 Build type: {getattr(validated_input.general, 'build_type', 'N/A')}")
+                    
+                    validation_results.append((demo_file_path.name, True, None))
+                    
+                except Exception as validation_error:
+                    error_msg = (
+                        f"❌ {demo_file_path.name}: Validation failed\n"
+                        f"   Error: {validation_error}"
+                    )
+                    print(error_msg)
+                    validation_results.append((demo_file_path.name, False, str(validation_error)))
+                    
+            except (IOError, UnicodeDecodeError) as read_error:
+                error_msg = (
+                    f"❌ {demo_file_path.name}: Could not read file\n"
+                    f"   Error: {read_error}"
                 )
+                print(error_msg)
+                validation_results.append((demo_file_path.name, False, str(read_error)))
                 
-        except (IOError, UnicodeDecodeError) as read_error:
+            except json.JSONDecodeError as json_error:
+                error_msg = (
+                    f"❌ {demo_file_path.name}: Invalid JSON\n"
+                    f"   Error: {json_error}"
+                )
+                print(error_msg)
+                validation_results.append((demo_file_path.name, False, str(json_error)))
+        
+        # Summary
+        successful_files = [result for result in validation_results if result[1]]
+        failed_files = [result for result in validation_results if not result[1]]
+        
+        print(f"\n📊 Validation Summary:")
+        print(f"   ✅ Successful: {len(successful_files)}/{len(validation_results)} files")
+        if failed_files:
+            print(f"   ❌ Failed: {len(failed_files)} files")
+            for file_name, _, error in failed_files:
+                print(f"      - {file_name}")
+        
+        # Fail the test if any files failed validation
+        if failed_files:
+            failed_details = "\n".join([
+                f"  • {file_name}: {error}" 
+                for file_name, _, error in failed_files
+            ])
             self.fail(
-                f"Could not read demo file {demo_file_path}: {read_error}\n"
-                f"Please check that the file exists and is readable."
-            )
-        except json.JSONDecodeError as json_error:
-            self.fail(
-                f"Demo file {demo_file_path} contains invalid JSON: {json_error}\n"
-                f"Please check the JSON syntax in your demo file."
+                f"One or more demo files failed validation:\n{failed_details}\n\n"
+                f"Please update the failing demo files to match the current InputFHS schema."
             )
 
     def test_fhs_schema_generation_is_up_to_date(self):
