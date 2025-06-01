@@ -626,7 +626,6 @@ class ThermalBridgingLinear(BaseModel):
     type: Literal["ThermalBridgeLinear"]
     length: float
     linear_thermal_transmittance: float
-    junction_type: Optional[str] = None
 
 
 class ThermalBridgingPoint(BaseModel):
@@ -885,7 +884,6 @@ class BuildingElementOpaque(BaseModel):
         ),
     ]
     height: Annotated[float, Field(description="The height of the building element (unit: m)")]
-    is_external_door: Optional[bool] = None
     is_unheated_pitched_roof: Optional[bool] = None
     mass_distribution_class: MassDistributionClass
     orientation360: Annotated[
@@ -1550,13 +1548,11 @@ class SpaceCoolSystem(BaseModel):
     )
     control: Annotated[str, Field(alias="Control")]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    advanced_start: Optional[float] = None
     cooling_capacity: Annotated[
         float, Field(description="Maximum cooling capacity of the system (unit: kW)")
     ]
     efficiency: float
     frac_convective: Annotated[float, Field(description="Convective fraction for cooling")]
-    temp_setback: Optional[float] = None
     type: SpaceCoolSystemType
 
 
@@ -1569,10 +1565,8 @@ class SpaceHeatSystemInstantElectricHeater(BaseModel):
     heat_source: Annotated[Optional[SpaceHeatSystemHeatSource], Field(alias="HeatSource")] = None
     zone: Annotated[Optional[str], Field(alias="Zone")] = None
     control: Annotated[str, Field(alias="Control")]
-    advanced_start: Optional[float] = None
     frac_convective: Annotated[float, Field(description="Convective fraction for heating")]
     rated_power: Annotated[float, Field(description="(unit: kW)")]
-    temp_setback: Optional[float] = None
 
 
 class SpaceHeatSystemElectricStorageHeater(BaseModel):
@@ -1612,7 +1606,6 @@ class SpaceHeatSystemWetDistribution(BaseModel):
     )
     type: Literal["WetDistribution"]
     heat_source: Annotated[SpaceHeatSystemHeatSource, Field(alias="HeatSource")]
-    advanced_start: Optional[float] = None
     bypass_percentage_recirculated: Optional[float] = None
     design_flow_rate: Optional[float] = None
     design_flow_temp: int
@@ -1623,7 +1616,6 @@ class SpaceHeatSystemWetDistribution(BaseModel):
     min_flow_rate: Optional[float] = None
     n: Optional[float] = None
     temp_diff_emit_dsgn: float
-    temp_setback: Optional[float] = None
     thermal_mass: Optional[float] = None
 
     variable_flow: bool
@@ -1642,8 +1634,6 @@ class SpaceHeatSystemWarmAir(BaseModel):
     control: Annotated[str, Field(alias="Control")]
     frac_convective: float
     temp_diff_emit_dsgn: float
-    advanced_start: Optional[float] = None
-    temp_setback: Optional[float] = None
 
 
 SpaceHeatSystem = Annotated[
@@ -1655,13 +1645,6 @@ SpaceHeatSystem = Annotated[
     ],
     Field(discriminator="type"),
 ]
-
-
-class Tariff(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-    schedule: ScheduleForDouble
 
 
 class WasteWaterHeatRecoverySystem(BaseModel):
@@ -1771,7 +1754,6 @@ class BuildingElementTransparent(BaseModel):
             description="Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)"
         ),
     ]
-    security_risk: Optional[bool] = None
     shading: list[WindowShading]
     thermal_resistance_construction: Annotated[
         Optional[float], Field(description="Thermal resistance (unit: m².K/W)")
@@ -2225,7 +2207,6 @@ class Input(BaseModel):
     space_heat_system: Annotated[
         Optional[dict[str, SpaceHeatSystem]], Field(alias="SpaceHeatSystem")
     ] = None
-    tariff: Annotated[Optional[Tariff], Field(alias="Tariff")] = None
     waste_water_heat_recovery_systems: Annotated[
         Optional[dict[str, WasteWaterHeatRecoverySystem]], Field(alias="WWHRS")
     ] = None

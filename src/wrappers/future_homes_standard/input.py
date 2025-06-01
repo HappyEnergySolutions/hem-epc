@@ -4,14 +4,29 @@ from typing import Annotated, Optional, Literal, Union
 
 from pydantic import Field, BaseModel, ConfigDict
 
-from core.input import Input
-from core.input import ColdWaterSource
-from core.input import InfiltrationVentilation
-from core.input import Zone
-from core.input import MechanicalVentilation
-from core.input import ApplianceGains
-from core.input import ApplianceLoadShifting
-
+from core.input import (
+    Input,
+    ColdWaterSource,
+    InfiltrationVentilation,
+    Zone,
+    MechanicalVentilation,
+    ApplianceGains,
+    ApplianceLoadShifting,
+    ScheduleForDouble,
+    BuildingElementOpaque,
+    BuildingElementTransparent,
+    BuildingElementGround,
+    BuildingElementAdjacentConditionedSpace,
+    BuildingElementAdjacentUnconditionedSpace_Simple,
+    MassDistributionClass,
+    WindowShading,
+    SpaceCoolSystem,
+    SpaceHeatSystemInstantElectricHeater,
+    SpaceHeatSystemElectricStorageHeater,
+    SpaceHeatSystemWetDistribution,
+    SpaceHeatSystemWarmAir,
+    ThermalBridgingLinear,
+)
 
 class EnergySupplyType(StrEnum):
     MAINS_ELECTRIC = "mains elec"
@@ -52,6 +67,13 @@ class LoadShifting(BaseModel):
     weight: Literal["Tariff"]
 
 
+class Tariff(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    schedule: ScheduleForDouble
+
+
 class Appliance(BaseModel, ABC):
     model_config = ConfigDict(
         extra="forbid",
@@ -75,6 +97,28 @@ class ApplianceEnergyPerAnnum(Appliance):
 class ApplianceGainsFHS(ApplianceGains):
     type: Optional[str] = None
     loadshifting: Optional[LoadShifting] = None
+
+
+class BuildingElementOpaqueFHS(BuildingElementOpaque):
+    """FHS-specific version of BuildingElementOpaque with additional fields"""
+    is_external_door: Optional[bool] = None
+
+
+class BuildingElementTransparentFHS(BuildingElementTransparent):
+    """FHS-specific version of BuildingElementTransparent with additional fields"""
+    security_risk: Optional[bool] = None
+
+
+BuildingElementFHS = Annotated[
+    Union[
+        BuildingElementOpaqueFHS,  # Use FHS version here
+        BuildingElementTransparentFHS,
+        BuildingElementGround,
+        BuildingElementAdjacentConditionedSpace,
+        BuildingElementAdjacentUnconditionedSpace_Simple,
+    ],
+    Field(discriminator="type"),
+]
 
 
 class ClothesDrying(ApplianceEnergyPer100Cycle):
@@ -199,12 +243,54 @@ class InfiltrationVentilationFHS(InfiltrationVentilation):
         Optional[dict[str, MechanicalVentilationFHS]], Field(alias="MechanicalVentilation")
     ] = None
 
+
+class SpaceCoolSystemFHS(SpaceCoolSystem):
+    """FHS-specific version of SpaceCoolSystem with additional fields"""
+    advanced_start: Optional[float] = None
+    temp_setback: Optional[float] = None
+
+class SpaceHeatSystemInstantElectricHeaterFHS(SpaceHeatSystemInstantElectricHeater):
+    """FHS-specific version of SpaceHeatSystemInstantElectricHeater with additional fields"""
+    advanced_start: Optional[float] = None
+    temp_setback: Optional[float] = None
+
+
+class SpaceHeatSystemWarmAirFHS(SpaceHeatSystemWarmAir):
+    """FHS-specific version of SpaceHeatSystemWarmAir with additional fields"""
+    advanced_start: Optional[float] = None
+    temp_setback: Optional[float] = None
+
+
+class SpaceHeatSystemWetDistributionFHS(SpaceHeatSystemWetDistribution):
+    """FHS-specific version of SpaceHeatSystemWetDistribution with additional fields"""
+    advanced_start: Optional[float] = None
+    temp_setback: Optional[float] = None
+
+
+SpaceHeatSystemFHS = Annotated[
+    Union[
+        SpaceHeatSystemInstantElectricHeaterFHS,  # Use FHS version here
+        SpaceHeatSystemElectricStorageHeater,
+        SpaceHeatSystemWetDistributionFHS,
+        SpaceHeatSystemWarmAirFHS,
+    ],
+    Field(discriminator="type"),
+]
+
+
+class ThermalBridgingLinearFHS(ThermalBridgingLinear):
+    """FHS-specific version of ThermalBridgingLinear with additional fields"""
+    junction_type: Optional[str] = None
+
+
 class WaterHeatingSchedule(StrEnum):
     ALL_DAY = "AllDay"
     HEATING_HOURS = "HeatingHours"
 
 
 class ZoneFHS(Zone):
+    building_element: Annotated[dict[str, BuildingElementFHS], Field(alias="BuildingElement")]
+       
     space_heat_control: Annotated[
         Optional[SpaceHeatControlType], Field(alias="SpaceHeatControl")
         # TODO Not technically required by existing code, but should be
@@ -256,3 +342,15 @@ class InputFHS(Input):
     water_heat_sched_default: Annotated[
         Optional[WaterHeatingSchedule], Field(alias="WaterHeatSchedDefault")
     ] = None
+    tariff: Annotated[Optional[Tariff], Field(alias="Tariff")] = None
+    space_cool_system: Annotated[
+        Optional[dict[str, SpaceCoolSystemFHS]], Field(alias="SpaceCoolSystem")
+    ] = None
+    space_heat_system: Annotated[
+        Optional[dict[str, SpaceHeatSystemFHS]], Field(alias="SpaceHeatSystem")
+    ] = None
+    thermal_bridging_linear: Annotated[
+        Optional[dict[str, ThermalBridgingLinearFHS]], Field(alias="ThermalBridgingLinear")
+    ] = None
+    
+    

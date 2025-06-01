@@ -252,17 +252,6 @@
       "default": null,
       "title": "Spaceheatsystem"
     },
-    "Tariff": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Tariff"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null
-    },
     "WWHRS": {
       "anyOf": [
         {
@@ -1486,18 +1475,6 @@
           "title": "Height",
           "type": "number"
         },
-        "is_external_door": {
-          "anyOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Is External Door"
-        },
         "is_unheated_pitched_roof": {
           "anyOf": [
             {
@@ -1647,18 +1624,6 @@
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
           "title": "Pitch",
           "type": "number"
-        },
-        "security_risk": {
-          "anyOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Security Risk"
         },
         "shading": {
           "items": {
@@ -5511,18 +5476,6 @@
           "title": "Energysupply",
           "type": "string"
         },
-        "advanced_start": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Advanced Start"
-        },
         "cooling_capacity": {
           "description": "Maximum cooling capacity of the system (unit: kW)",
           "title": "Cooling Capacity",
@@ -5536,18 +5489,6 @@
           "description": "Convective fraction for cooling",
           "title": "Frac Convective",
           "type": "number"
-        },
-        "temp_setback": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Temp Setback"
         },
         "type": {
           "$ref": "#/$defs/SpaceCoolSystemType"
@@ -5771,18 +5712,6 @@
           "title": "Control",
           "type": "string"
         },
-        "advanced_start": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Advanced Start"
-        },
         "frac_convective": {
           "description": "Convective fraction for heating",
           "title": "Frac Convective",
@@ -5792,18 +5721,6 @@
           "description": "(unit: kW)",
           "title": "Rated Power",
           "type": "number"
-        },
-        "temp_setback": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Temp Setback"
         }
       },
       "required": [
@@ -5838,30 +5755,6 @@
         "temp_diff_emit_dsgn": {
           "title": "Temp Diff Emit Dsgn",
           "type": "number"
-        },
-        "advanced_start": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Advanced Start"
-        },
-        "temp_setback": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Temp Setback"
         }
       },
       "required": [
@@ -5884,18 +5777,6 @@
         },
         "HeatSource": {
           "$ref": "#/$defs/SpaceHeatSystemHeatSource"
-        },
-        "advanced_start": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Advanced Start"
         },
         "bypass_percentage_recirculated": {
           "anyOf": [
@@ -6005,18 +5886,6 @@
         "temp_diff_emit_dsgn": {
           "title": "Temp Diff Emit Dsgn",
           "type": "number"
-        },
-        "temp_setback": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Temp Setback"
         },
         "thermal_mass": {
           "anyOf": [
@@ -6237,19 +6106,6 @@
       "title": "SupplyAirTemperatureControlType",
       "type": "string"
     },
-    "Tariff": {
-      "additionalProperties": false,
-      "properties": {
-        "schedule": {
-          "$ref": "#/$defs/ScheduleForDouble"
-        }
-      },
-      "required": [
-        "schedule"
-      ],
-      "title": "Tariff",
-      "type": "object"
-    },
     "TerrainClass": {
       "enum": [
         "OpenWater",
@@ -6287,18 +6143,6 @@
         "linear_thermal_transmittance": {
           "title": "Linear Thermal Transmittance",
           "type": "number"
-        },
-        "junction_type": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Junction Type"
         }
       },
       "required": [
