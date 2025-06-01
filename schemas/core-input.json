@@ -4191,75 +4191,10 @@
       "type": "object"
     },
     "InternalGains": {
-      "additionalProperties": false,
-      "properties": {
-        "ColdWaterLosses": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/InternalGainsDetails"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "EvaporativeLosses": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/InternalGainsDetails"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "metabolic gains": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/InternalGainsDetails"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "other": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/InternalGainsDetails"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "total internal gains": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/InternalGainsDetails"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "total_internal_gains": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/InternalGainsDetails"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        }
+      "additionalProperties": {
+        "$ref": "#/$defs/InternalGainsDetails"
       },
+      "description": "A dictionary of internal gains entries where:\n- Keys are user-defined names (e.g., \"ColdWaterLosses\", \"EvaporativeLosses\", \"metabolic gains\", etc.)\n- Values conform to the InternalGainsDetails schema\n- No specific entries are required - all entries are optional and user-defined",
       "title": "InternalGains",
       "type": "object"
     },

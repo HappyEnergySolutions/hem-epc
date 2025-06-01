@@ -2027,28 +2027,35 @@ HotWaterSourceDetails = Annotated[
 ]
 
 
-class InternalGains(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-    cold_water_losses: Annotated[
-        Optional[InternalGainsDetails],
-        Field(alias="ColdWaterLosses"),
-    ] = None
-    evaporative_losses: Annotated[
-        Optional[InternalGainsDetails], Field(alias="EvaporativeLosses")
-    ] = None
-    metabolic_gains: Annotated[
-        Optional[InternalGainsDetails],
-        Field(alias="metabolic gains"),
-    ] = None
-    other: Optional[InternalGainsDetails] = None
-    total_internal_gains: Annotated[
-        Optional[InternalGainsDetails], Field(alias="total internal gains")
-    ] = None
-    total_internal_gains_1: Annotated[
-        Optional[InternalGainsDetails], Field(alias="total_internal_gains")
-    ] = None
+class InternalGains(RootModel[dict[str, InternalGainsDetails]]):
+    """
+    A dictionary of internal gains entries where:
+    - Keys are user-defined names (e.g., "ColdWaterLosses", "EvaporativeLosses", "metabolic gains", etc.)
+    - Values conform to the InternalGainsDetails schema
+    - No specific entries are required - all entries are optional and user-defined
+    """
+    root: dict[str, InternalGainsDetails]
+
+    # Optional convenience properties for backward compatibility with common field names
+    @property
+    def cold_water_losses(self) -> Optional[InternalGainsDetails]:
+        return self.root.get("ColdWaterLosses")
+    
+    @property
+    def evaporative_losses(self) -> Optional[InternalGainsDetails]:
+        return self.root.get("EvaporativeLosses")
+    
+    @property  
+    def metabolic_gains(self) -> Optional[InternalGainsDetails]:
+        return self.root.get("metabolic gains")
+    
+    @property
+    def other(self) -> Optional[InternalGainsDetails]:
+        return self.root.get("other")
+    
+    @property
+    def total_internal_gains_1(self) -> Optional[InternalGainsDetails]:
+        return self.root.get("total internal gains") or self.root.get("total_internal_gains")
 
 
 class HotWaterSource(BaseModel):
