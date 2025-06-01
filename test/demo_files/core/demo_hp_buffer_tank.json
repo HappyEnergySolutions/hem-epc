@@ -100,7 +100,6 @@
 			"type": "StorageTank",
 			"volume": 80.0,
 			"daily_losses": 1.68,
-			"min_temp": 52.0,
 			"init_temp": 55.0,
 			"ColdWaterSource": "mains water",
 			"HeatSource": {
@@ -303,7 +302,6 @@
 	"SpaceHeatSystem": {
 		"zone 1 radiators": {
 			"type": "WetDistribution",
-			"wet_emitter_type": "radiator",
 			"thermal_mass": 0.14,
 			"emitters":[
 				{
@@ -332,7 +330,6 @@
 		},
 		"zone 2 radiators": {
 			"type": "WetDistribution",
-			"wet_emitter_type": "radiator",
 			"thermal_mass": 0.14,
 			"emitters":[
 				{
@@ -387,8 +384,6 @@
 			"ventilation_zone_height" : 6,
 			"test_pressure": 50,
 			"test_result": 1.2,
-			"area_roof": 100,
-			"area_facades":50,
 			"env_area":220
 		},
 		"MechanicalVentilation": {

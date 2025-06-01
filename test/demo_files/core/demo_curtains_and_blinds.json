@@ -13,13 +13,6 @@
         "solar_reflectivity_of_ground": [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2],
         "latitude": 51.42,
         "longitude": -0.75,
-        "timezone": 0,
-        "start_day": 0,
-        "end_day": 0,
-        "time_series_step": 1,
-        "january_first": 1,
-        "daylight_savings": "not applicable",
-        "leap_day_included": false,
         "direct_beam_conversion_needed": false,
         "shading_segments": [
             {"number": 1, "start360": 0, "end360": 45},
@@ -269,8 +262,6 @@
             "ventilation_zone_height" : 6,
             "test_pressure": 50,
             "test_result": 1.2,
-            "area_roof": 100,
-            "area_facades":50,
             "env_area":220
         },
         "MechanicalVentilation": {

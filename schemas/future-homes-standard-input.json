@@ -1884,18 +1884,6 @@
           "default": null,
           "title": "Control Windowopenable"
         },
-        "area": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Area"
-        },
         "base_height": {
           "description": "The distance between the ground and the lowest edge of the element (unit: m)",
           "title": "Base Height",
@@ -2134,18 +2122,6 @@
           "description": "Timestep of the time series data (unit: hours)",
           "title": "Time Series Step",
           "type": "number"
-        },
-        "type": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Type"
         }
       },
       "required": [
@@ -2571,15 +2547,6 @@
       "title": "CustomEnergySourceFactor",
       "type": "object"
     },
-    "DaylightSavingsConfig": {
-      "enum": [
-        "applicable and taken into account",
-        "applicable but not taken into account",
-        "not applicable"
-      ],
-      "title": "DaylightSavingsConfig",
-      "type": "string"
-    },
     "Dishwasher": {
       "additionalProperties": false,
       "properties": {
@@ -2794,17 +2761,6 @@
         "HeatSource": {
           "title": "Heatsource",
           "type": "string"
-        },
-        "StorageTank": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/StorageTankType"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
         }
       },
       "required": [
@@ -2962,18 +2918,6 @@
           "description": "List of external air temperatures, one entry per hour (unit: \u02daC)",
           "title": "Air Temperatures"
         },
-        "daylight_savings": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/DaylightSavingsConfig"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "How daylight savings are handled in the climate data"
-        },
         "diffuse_horizontal_radiation": {
           "anyOf": [
             {
@@ -3019,51 +2963,6 @@
           "description": "List of direct beam radiation values, one entry per hour (unit: W/m\u00b2)",
           "title": "Direct Beam Radiation"
         },
-        "end_day": {
-          "anyOf": [
-            {
-              "maximum": 365,
-              "minimum": 0,
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Last day of the time series, day of the year, 0 to 365",
-          "title": "End Day"
-        },
-        "ground_temperatures": {
-          "anyOf": [
-            {
-              "items": {
-                "type": "number"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "(Not used)",
-          "title": "Ground Temperatures"
-        },
-        "january_first": {
-          "anyOf": [
-            {
-              "minimum": 0,
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Day of the week for January 1st, Monday to Sunday, 1 to 7",
-          "title": "January First"
-        },
         "latitude": {
           "anyOf": [
             {
@@ -3076,19 +2975,6 @@
           "default": null,
           "description": "Latitude of weather station, angle from south (unit: \u02da)",
           "title": "Latitude"
-        },
-        "leap_day_included": {
-          "anyOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Whether climate data includes a leap day",
-          "title": "Leap Day Included"
         },
         "longitude": {
           "anyOf": [
@@ -3134,48 +3020,6 @@
           "default": null,
           "description": "List of ground reflectivity values, 0 to 1, one entry per hour",
           "title": "Solar Reflectivity Of Ground"
-        },
-        "start_day": {
-          "anyOf": [
-            {
-              "maximum": 365,
-              "minimum": 0,
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "First day of the time series, day of the year, 0 to 365",
-          "title": "Start Day"
-        },
-        "time_series_step": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Timestep of the time series data (unit: hours)",
-          "title": "Time Series Step"
-        },
-        "timezone": {
-          "anyOf": [
-            {
-              "minimum": 0,
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Timezone of weather station, -12 to 12",
-          "title": "Timezone"
         },
         "wind_directions": {
           "anyOf": [
@@ -3532,18 +3376,6 @@
           "const": "HeatPump_HWOnly",
           "title": "Type",
           "type": "string"
-        },
-        "Control": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Control"
         },
         "Controlmax": {
           "description": "Reference to a control schedule of maximum temperature setpoints",
@@ -4273,30 +4105,6 @@
           "title": "Type",
           "type": "string"
         },
-        "ColdWaterSource": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Coldwatersource"
-        },
-        "Control": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Control"
-        },
         "Controlmax": {
           "description": "Reference to a control schedule of maximum temperature setpoints",
           "title": "Controlmax",
@@ -4330,18 +4138,6 @@
           ],
           "default": null,
           "title": "Temp Flow Limit Upper"
-        },
-        "temp_return": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Temp Return"
         },
         "thermostat_position": {
           "anyOf": [
@@ -4621,18 +4417,6 @@
           "title": "Heatsourcewet",
           "type": "string"
         },
-        "Control": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Control"
-        },
         "setpoint_temp": {
           "anyOf": [
             {
@@ -4827,18 +4611,6 @@
           "const": "ImmersionHeater",
           "title": "Type",
           "type": "string"
-        },
-        "Control": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Control"
         },
         "Controlmax": {
           "description": "Reference to a control schedule of maximum temperature setpoints",
@@ -5574,19 +5346,6 @@
           "title": "Inverter Is Inside",
           "type": "boolean"
         },
-        "inverter_peak_power": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Peak power; represents the peak electrical power input to the inverter (unit: kW)",
-          "title": "Inverter Peak Power"
-        },
         "inverter_peak_power_ac": {
           "anyOf": [
             {
@@ -6112,18 +5871,6 @@
           "title": "Collector Mass Flow Rate",
           "type": "number"
         },
-        "control": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Control"
-        },
         "first_order_hlc": {
           "title": "First Order Hlc",
           "type": "number"
@@ -6368,17 +6115,6 @@
           "title": "Zone",
           "type": "string"
         },
-        "HeatSource": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/SpaceHeatSystemHeatSource"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
         "temp_setback": {
           "anyOf": [
             {
@@ -6462,29 +6198,6 @@
           "title": "Energysupply",
           "type": "string"
         },
-        "HeatSource": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/SpaceHeatSystemHeatSource"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "Zone": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Zone"
-        },
         "Control": {
           "title": "Control",
           "type": "string"
@@ -6554,10 +6267,6 @@
           "title": "Frac Convective",
           "type": "number"
         },
-        "temp_diff_emit_dsgn": {
-          "title": "Temp Diff Emit Dsgn",
-          "type": "number"
-        },
         "advanced_start": {
           "anyOf": [
             {
@@ -6587,8 +6296,7 @@
         "type",
         "HeatSource",
         "Control",
-        "frac_convective",
-        "temp_diff_emit_dsgn"
+        "frac_convective"
       ],
       "title": "SpaceHeatSystemWarmAirFHS",
       "type": "object"
@@ -6662,18 +6370,6 @@
         "ecodesign_controller": {
           "$ref": "#/$defs/EcoDesignController"
         },
-        "frac_convective": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Frac Convective"
-        },
         "max_flow_rate": {
           "anyOf": [
             {
@@ -6698,18 +6394,6 @@
           "default": null,
           "title": "Min Flow Rate"
         },
-        "n": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "N"
-        },
         "temp_diff_emit_dsgn": {
           "title": "Temp Diff Emit Dsgn",
           "type": "number"
@@ -6729,18 +6413,6 @@
         "variable_flow": {
           "title": "Variable Flow",
           "type": "boolean"
-        },
-        "wet_emitter_type": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Wet Emitter Type"
         },
         "Control": {
           "title": "Control",
@@ -6813,18 +6485,6 @@
           "title": "Coldwatersource",
           "type": "string"
         },
-        "Control_hold_at_setpnt": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Control Hold At Setpnt"
-        },
         "HeatSource": {
           "additionalProperties": {
             "discriminator": {
@@ -6875,19 +6535,6 @@
           "title": "Init Temp",
           "type": "number"
         },
-        "min_temp": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Minimum temperature required for domestic hot water (unit: \u02daC)",
-          "title": "Min Temp"
-        },
         "primary_pipework": {
           "anyOf": [
             {
@@ -6902,19 +6549,6 @@
           ],
           "default": null,
           "title": "Primary Pipework"
-        },
-        "setpoint_temp": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Setpoint temperature (unit: \u02daC)",
-          "title": "Setpoint Temp"
         },
         "volume": {
           "description": "Total volume of tank (unit: litre)",
@@ -6932,13 +6566,6 @@
       ],
       "title": "StorageTank",
       "type": "object"
-    },
-    "StorageTankType": {
-      "enum": [
-        "hw cylinder"
-      ],
-      "title": "StorageTankType",
-      "type": "string"
     },
     "SupplyAirFlowRateControlType": {
       "enum": [
@@ -7113,32 +6740,6 @@
     "VentilationLeaks": {
       "additionalProperties": false,
       "properties": {
-        "area_facades": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Surface area of facades (unit: m\u00b2)",
-          "title": "Area Facades"
-        },
-        "area_roof": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Surface area of the roof of the ventilation zone (unit: m\u00b2)",
-          "title": "Area Roof"
-        },
         "env_area": {
           "description": "Reference area of the envelope airtightness index",
           "title": "Env Area",

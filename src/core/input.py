@@ -62,7 +62,6 @@ class ColdWaterSource(BaseModel):
     time_series_step: Annotated[
         float, Field(description="Timestep of the time series data (unit: hours)")
     ]
-    type: Optional[str] = None
 
 
 class CombustionAirSupplySituation(StrEnum):
@@ -389,7 +388,6 @@ class HotWaterSourceHUI(BaseModel):
     type: Literal["HIU"]
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     heat_source_wet: Annotated[str, Field(alias="HeatSourceWet")]
-    control: Annotated[Optional[str], Field(alias="Control")] = None
     setpoint_temp: Optional[float] = None
 
 
@@ -588,10 +586,6 @@ class SpaceHeatSystemHeatSource(BaseModel):
     temp_flow_limit_upper: Optional[float] = None
 
 
-class StorageTankType(StrEnum):
-    HOT_WATER_CYLINDER = "hw cylinder"
-
-
 class SupplyAirFlowRateControlType(StrEnum):
     ODA = "ODA"
     LOAD = "LOAD"
@@ -667,13 +661,6 @@ class VentilationLeaks(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    area_facades: Annotated[
-        Optional[float], Field(description="Surface area of facades (unit: m²)")
-    ] = None
-    area_roof: Annotated[
-        Optional[float],
-        Field(description="Surface area of the roof of the ventilation zone (unit: m²)"),
-    ] = None
     env_area: Annotated[
         float, Field(description="Reference area of the envelope airtightness index")
     ]
@@ -1201,7 +1188,6 @@ class EnergyDiverter(BaseModel):
     )
     controlmax: Annotated[str, Field(alias="Controlmax")]
     heat_source: Annotated[str, Field(alias="HeatSource")]
-    storage_tank: Annotated[Optional[StorageTankType], Field(alias="StorageTank")] = None
 
 
 class EnergySupply(BaseModel):
@@ -1250,7 +1236,6 @@ class ImmersionHeater(BaseModel):
         extra="forbid",
     )
     type: Literal["ImmersionHeater"]
-    control: Annotated[Optional[str], Field(alias="Control")] = None
     controlmax: Annotated[str, Field(
         alias="Controlmax",
         description="Reference to a control schedule of maximum temperature setpoints"
@@ -1277,7 +1262,6 @@ class SolarThermalSystem(BaseModel):
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     area_module: float
     collector_mass_flow_rate: float
-    control: Optional[str] = None
     first_order_hlc: float
     heater_position: float
     incidence_angle_modifier: float
@@ -1301,11 +1285,6 @@ class HeatSourceWetServiceWaterRegular(BaseModel):
         extra="forbid",
     )
     type: Literal["HeatSourceWet"]
-    cold_water_source: Annotated[
-        Optional[str],
-        Field(alias="ColdWaterSource"),
-    ] = None
-    control: Annotated[Optional[str], Field(alias="Control")] = None
     controlmax: Annotated[str, Field(
         alias="Controlmax",
         description="Reference to a control schedule of maximum temperature setpoints"
@@ -1318,7 +1297,6 @@ class HeatSourceWetServiceWaterRegular(BaseModel):
     heater_position: float
     name: str
     temp_flow_limit_upper: Optional[float] = None
-    temp_return: Optional[float] = None
     thermostat_position: Annotated[
         Optional[float],
         Field(description="Required for StorageTank but not for SmartHotWaterTank")
@@ -1330,7 +1308,6 @@ class HeatPumpHotWaterOnly(BaseModel):
         extra="forbid",
     )
     type: Literal["HeatPump_HWOnly"]
-    control: Annotated[Optional[str], Field(alias="Control")] = None
     controlmax: Annotated[str, Field(
         alias="Controlmax", 
         description="Reference to a control schedule of maximum temperature setpoints"
@@ -1426,12 +1403,6 @@ class PhotovoltaicSystem(BaseModel):
     inverter_is_inside: Annotated[
         bool, Field(description="Whether the inverter is considered inside the building")
     ]
-    inverter_peak_power: Annotated[
-        Optional[float],
-        Field(
-            description="Peak power; represents the peak electrical power input to the inverter (unit: kW)"
-        ),
-    ] = None
     inverter_peak_power_ac: Optional[float] = None
     inverter_peak_power_dc: Optional[float] = None
     inverter_type: Optional[InverterType] = None
@@ -1562,8 +1533,6 @@ class SpaceHeatSystemInstantElectricHeater(BaseModel):
     )
     type: Literal["InstantElecHeater"]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    heat_source: Annotated[Optional[SpaceHeatSystemHeatSource], Field(alias="HeatSource")] = None
-    zone: Annotated[Optional[str], Field(alias="Zone")] = None
     control: Annotated[str, Field(alias="Control")]
     frac_convective: Annotated[float, Field(description="Convective fraction for heating")]
     rated_power: Annotated[float, Field(description="(unit: kW)")]
@@ -1595,7 +1564,6 @@ class SpaceHeatSystemElectricStorageHeater(BaseModel):
     zone: Annotated[
         str, Field(alias="Zone", description="The zone where the unit(s) is/are installed")
     ]
-    heat_source: Annotated[Optional[SpaceHeatSystemHeatSource], Field(alias="HeatSource")] = None
     temp_setback: Optional[float] = None
     advanced_start: Optional[float] = None
 
@@ -1611,15 +1579,12 @@ class SpaceHeatSystemWetDistribution(BaseModel):
     design_flow_temp: int
     emitters: Annotated[list[WetEmitter], Field(min_length=1)]
     ecodesign_controller: EcoDesignController
-    frac_convective: Optional[float] = None
     max_flow_rate: Optional[float] = None
     min_flow_rate: Optional[float] = None
-    n: Optional[float] = None
     temp_diff_emit_dsgn: float
     thermal_mass: Optional[float] = None
 
     variable_flow: bool
-    wet_emitter_type: Optional[str] = None
     control: Annotated[str, Field(alias="Control")]
     energy_supply: Annotated[Optional[str], Field(alias="EnergySupply")] = None
     zone: Annotated[str, Field(alias="Zone")]
@@ -1633,7 +1598,6 @@ class SpaceHeatSystemWarmAir(BaseModel):
     heat_source: Annotated[SpaceHeatSystemHeatSource, Field(alias="HeatSource")]
     control: Annotated[str, Field(alias="Control")]
     frac_convective: float
-    temp_diff_emit_dsgn: float
 
 
 SpaceHeatSystem = Annotated[
@@ -1721,7 +1685,6 @@ class BuildingElementTransparent(BaseModel):
     )
     type: Literal["BuildingElementTransparent"]
     control_window_openable: Annotated[Optional[str], Field(alias="Control_WindowOpenable")] = None
-    area: Optional[float] = None
     base_height: Annotated[
         float,
         Field(
@@ -1896,10 +1859,6 @@ class ExternalConditionsInput(BaseModel):
         Optional[list[float]],
         Field(description="List of external air temperatures, one entry per hour (unit: ˚C)"),
     ] = None
-    daylight_savings: Annotated[
-        Optional[DaylightSavingsConfig],
-        Field(description="How daylight savings are handled in the climate data"),
-    ] = None
     diffuse_horizontal_radiation: Annotated[
         Optional[list[float]],
         Field(
@@ -1916,21 +1875,9 @@ class ExternalConditionsInput(BaseModel):
         Optional[list[float]],
         Field(description="List of direct beam radiation values, one entry per hour (unit: W/m²)"),
     ] = None
-    end_day: Annotated[
-        Optional[int],
-        Field(description="Last day of the time series, day of the year, 0 to 365", ge=0, le=365),
-    ] = None
-    ground_temperatures: Annotated[Optional[list[float]], Field(description="(Not used)")] = None
-    january_first: Annotated[
-        Optional[int],
-        Field(description="Day of the week for January 1st, Monday to Sunday, 1 to 7", ge=0),
-    ] = None
     latitude: Annotated[
         Optional[float],
         Field(description="Latitude of weather station, angle from south (unit: ˚)"),
-    ] = None
-    leap_day_included: Annotated[
-        Optional[bool], Field(description="Whether climate data includes a leap day")
     ] = None
     longitude: Annotated[
         Optional[float],
@@ -1945,16 +1892,6 @@ class ExternalConditionsInput(BaseModel):
     solar_reflectivity_of_ground: Annotated[
         Optional[list[float]],
         Field(description="List of ground reflectivity values, 0 to 1, one entry per hour"),
-    ] = None
-    start_day: Annotated[
-        Optional[int],
-        Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365),
-    ] = None
-    time_series_step: Annotated[
-        Optional[float], Field(description="Timestep of the time series data (unit: hours)")
-    ] = None
-    timezone: Annotated[
-        Optional[int], Field(description="Timezone of weather station, -12 to 12", ge=0)
     ] = None
     wind_directions: Annotated[
         Optional[list[float]],
@@ -2077,7 +2014,6 @@ class StorageTank(BaseModel):
     )
     type: Literal["StorageTank"]
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
-    control_hold_at_setpnt: Annotated[Optional[str], Field(alias="Control_hold_at_setpnt")] = None
     heat_source: Annotated[dict[str, HotWaterHeatSource], Field(alias="HeatSource")]
     daily_losses: Annotated[
         float,
@@ -2087,14 +2023,7 @@ class StorageTank(BaseModel):
     ]
     heat_exchanger_surface_area: Optional[float] = None
     init_temp: float
-    min_temp: Annotated[
-        Optional[float],
-        Field(description="Minimum temperature required for domestic hot water (unit: ˚C)"),
-    ] = None
     primary_pipework: Optional[list[WaterPipework]] = None
-    setpoint_temp: Annotated[
-        Optional[float], Field(description="Setpoint temperature (unit: ˚C)")
-    ] = None
     volume: Annotated[float, Field(description="Total volume of tank (unit: litre)")]
 
 

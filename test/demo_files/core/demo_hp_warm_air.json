@@ -311,7 +311,6 @@
 	"SpaceHeatSystem": {
 		"zone 1 warm air": {
 			"type": "WarmAir",
-			"temp_diff_emit_dsgn": 10.0,
 			"frac_convective": 0.9,
 			"HeatSource": {
 				"name": "hp",
@@ -321,7 +320,6 @@
 		},
 		"zone 2 warm air": {
 			"type": "WarmAir",
-			"temp_diff_emit_dsgn": 10.0,
 			"frac_convective": 0.9,
 			"HeatSource": {
 				"name": "hp",
@@ -351,8 +349,6 @@
 			"ventilation_zone_height" : 6,
 			"test_pressure": 50,
 			"test_result": 1.2,
-			"area_roof": 100,
-			"area_facades":50,
 			"env_area":220
 		},
 		"MechanicalVentilation": {
