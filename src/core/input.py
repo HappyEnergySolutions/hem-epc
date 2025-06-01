@@ -3,6 +3,28 @@ from typing import Annotated, Literal, Optional, Self, Union
 from enum import StrEnum, IntEnum
 
 
+# Common type definitions for reuse
+PitchAngle = Annotated[
+    float,
+    Field(
+        description="Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)"
+    ),
+]
+
+PitchAnglePV = Annotated[
+    float,
+    Field(
+        description="The tilt angle (inclination) of the PV panel from horizontal, measured upwards facing, 0 to 90 (unit: ˚)"
+    ),
+]
+
+Orientation360 = Annotated[
+    float,
+    Field(
+        description="The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: ˚)"
+    ),
+]
+
 class AirTerminalDevice(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -275,11 +297,11 @@ class HeatSourceLocation(StrEnum):
     EXTERNAL = "external"
 
 
-class HeatSourceWetBoiler(BaseModel):
+class BoilerBase(BaseModel):
+    """Base class containing common boiler properties"""
     model_config = ConfigDict(
         extra="forbid",
     )
-    type: Literal["Boiler"]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     energy_supply_aux: Annotated[str, Field(alias="EnergySupply_aux")]
     boiler_location: HeatSourceLocation
@@ -291,6 +313,11 @@ class HeatSourceWetBoiler(BaseModel):
     electricity_standby: float
     modulation_load: float
     rated_power: float
+
+
+class HeatSourceWetBoiler(BoilerBase):
+    """Standalone boiler heat source"""
+    type: Literal["Boiler"]
 
 
 class HeatSourceWetHeatBattery(BaseModel):
@@ -624,8 +651,8 @@ class Vent(BaseModel):
     )
     area_cm2: float
     mid_height_air_flow_path: float
-    orientation360: float
-    pitch: float
+    orientation360: Orientation360
+    pitch: PitchAngle
     pressure_difference_ref: Annotated[
         float,
         Field(description="Reference pressure difference for an air terminal device (unit: Pa)"),
@@ -865,18 +892,8 @@ class BuildingElementOpaque(BaseModel):
         MassDistributionClass, 
         Field(description="Mass distribution class of the building element, one of: evenly distributed (D); concentrated on external side (E); concentrated on internal side (I); concentrated on internal and external sides (IE); concentrated in middle (M).")
     ]
-    orientation360: Annotated[
-        float,
-        Field(
-            description="The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: ˚)"
-        ),
-    ]
-    pitch: Annotated[
-        float,
-        Field(
-            description="Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)"
-        ),
-    ]
+    orientation360: Orientation360
+    pitch: PitchAngle
     solar_absorption_coeff: Annotated[
         float,
         Field(description="Solar absorption coefficient at the external surface (dimensionless)"),
@@ -938,12 +955,7 @@ class BuildingElementGroundBase(BaseModel):
     
     # Surface properties (used by all types)
     mass_distribution_class: MassDistributionClass
-    pitch: Annotated[
-        float,
-        Field(
-            description="Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)"
-        ),
-    ]
+    pitch: PitchAngle
     thickness_walls: Annotated[float, Field(description="Thickness of the walls (unit: m)")]
     
     # Optional common fields
@@ -1104,12 +1116,7 @@ class BuildingElementAdjacentUnconditionedSpace_Simple(BaseModel):
     area: Annotated[float, Field(description="Area of this building element (unit: m²)")]
     areal_heat_capacity: Annotated[float, Field(description="Areal heat capacity (unit: J/m2.K)")]
     mass_distribution_class: MassDistributionClass
-    pitch: Annotated[
-        float,
-        Field(
-            description="Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)"
-        ),
-    ]
+    pitch: PitchAngle
     thermal_resistance_construction: Annotated[
         Optional[float], Field(description="Thermal resistance (unit: m2.K/W)")
     ] = None
@@ -1248,7 +1255,7 @@ class SolarThermalSystem(BaseModel):
     heater_position: float
     incidence_angle_modifier: float
     modules: Annotated[int, Field(ge=1)]
-    orientation360: float
+    orientation360: Orientation360
     peak_collector_efficiency: float
     power_pump: float
     power_pump_control: float
@@ -1388,24 +1395,14 @@ class PhotovoltaicSystem(BaseModel):
     inverter_peak_power_ac: Optional[float] = None
     inverter_peak_power_dc: Optional[float] = None
     inverter_type: Optional[InverterType] = None
-    orientation360: Annotated[
-        float,
-        Field(
-            description="Orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: ˚)"
-        ),
-    ]
+    orientation360: Orientation360
     peak_power: Annotated[
         float,
         Field(
             description="Peak power; represents the electrical power of a photovoltaic system with a given area for a solar irradiance of 1 kW/m² on this surface (at 25 degrees) (unit: kW)"
         ),
     ]
-    pitch: Annotated[
-        float,
-        Field(
-            description="The tilt angle (inclination) of the PV panel from horizontal, measured upwards facing, 0 to 90 (unit: ˚)"
-        ),
-    ]
+    pitch: PitchAnglePV
     shading: list[WindowShading]
     ventilation_strategy: PhotovoltaicVentilationStrategy
     width: Annotated[float, Field(description="Width of the PV panel (unit: m)")]
@@ -1693,18 +1690,8 @@ class BuildingElementTransparent(BaseModel):
     height: Annotated[float, Field(description="The height of the building element (unit: m)")]
     max_window_open_area: float
     mid_height: float
-    orientation360: Annotated[
-        float,
-        Field(
-            description="The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: ˚)"
-        ),
-    ]
-    pitch: Annotated[
-        float,
-        Field(
-            description="Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)"
-        ),
-    ]
+    orientation360: Orientation360
+    pitch: PitchAngle
     shading: list[WindowShading]
     thermal_resistance_construction: Annotated[
         Optional[float], Field(description="Thermal resistance (unit: m².K/W)")
@@ -1893,22 +1880,9 @@ class ExternalConditionsInput(BaseModel):
     ] = None
 
 
-class HeatPumpBoiler(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    energy_supply_aux: Annotated[str, Field(alias="EnergySupply_aux")]
-    boiler_location: HeatSourceLocation
+class HeatPumpBoiler(BoilerBase):
+    """Boiler used as backup for heat pump systems"""
     cost_schedule_hybrid: Optional[BoilerCostScheduleHybrid] = None
-    efficiency_full_load: float
-    efficiency_part_load: float
-    electricity_circ_pump: float
-    electricity_full_load: float
-    electricity_part_load: float
-    electricity_standby: float
-    modulation_load: float
-    rated_power: float
 
 
 class HeatSourceWetHeatPump(BaseModel):

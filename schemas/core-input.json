@@ -2703,6 +2703,7 @@
     },
     "HeatPumpBoiler": {
       "additionalProperties": false,
+      "description": "Boiler used as backup for heat pump systems",
       "properties": {
         "EnergySupply": {
           "title": "Energysupply",
@@ -2714,17 +2715,6 @@
         },
         "boiler_location": {
           "$ref": "#/$defs/HeatSourceLocation"
-        },
-        "cost_schedule_hybrid": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/BoilerCostScheduleHybrid"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
         },
         "efficiency_full_load": {
           "title": "Efficiency Full Load",
@@ -2757,6 +2747,17 @@
         "rated_power": {
           "title": "Rated Power",
           "type": "number"
+        },
+        "cost_schedule_hybrid": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BoilerCostScheduleHybrid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -3051,12 +3052,8 @@
     },
     "HeatSourceWetBoiler": {
       "additionalProperties": false,
+      "description": "Standalone boiler heat source",
       "properties": {
-        "type": {
-          "const": "Boiler",
-          "title": "Type",
-          "type": "string"
-        },
         "EnergySupply": {
           "title": "Energysupply",
           "type": "string"
@@ -3099,10 +3096,14 @@
         "rated_power": {
           "title": "Rated Power",
           "type": "number"
+        },
+        "type": {
+          "const": "Boiler",
+          "title": "Type",
+          "type": "string"
         }
       },
       "required": [
-        "type",
         "EnergySupply",
         "EnergySupply_aux",
         "boiler_location",
@@ -3113,7 +3114,8 @@
         "electricity_part_load",
         "electricity_standby",
         "modulation_load",
-        "rated_power"
+        "rated_power",
+        "type"
       ],
       "title": "HeatSourceWetBoiler",
       "type": "object"
@@ -4568,7 +4570,7 @@
           "default": null
         },
         "orientation360": {
-          "description": "Orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
+          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
           "title": "Orientation360",
           "type": "number"
         },
@@ -5086,6 +5088,7 @@
           "type": "integer"
         },
         "orientation360": {
+          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
           "title": "Orientation360",
           "type": "number"
         },
@@ -5746,10 +5749,12 @@
           "type": "number"
         },
         "orientation360": {
+          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
           "title": "Orientation360",
           "type": "number"
         },
         "pitch": {
+          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
           "title": "Pitch",
           "type": "number"
         },
