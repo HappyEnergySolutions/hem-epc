@@ -1757,61 +1757,6 @@
       "title": "ColdWaterSource",
       "type": "object"
     },
-    "CombustionAirSupplySituation": {
-      "enum": [
-        "room_air",
-        "outside"
-      ],
-      "title": "CombustionAirSupplySituation",
-      "type": "string"
-    },
-    "CombustionAppliance": {
-      "additionalProperties": false,
-      "properties": {
-        "appliance_type": {
-          "$ref": "#/$defs/CombustionApplianceType"
-        },
-        "exhaust_situation": {
-          "$ref": "#/$defs/FlueGasExhaustSituation"
-        },
-        "fuel_type": {
-          "$ref": "#/$defs/CombustionFuelType"
-        },
-        "supply_situation": {
-          "$ref": "#/$defs/CombustionAirSupplySituation"
-        }
-      },
-      "required": [
-        "appliance_type",
-        "exhaust_situation",
-        "fuel_type",
-        "supply_situation"
-      ],
-      "title": "CombustionAppliance",
-      "type": "object"
-    },
-    "CombustionApplianceType": {
-      "enum": [
-        "open_fireplace",
-        "closed_with_fan",
-        "open_gas_flue_balancer",
-        "open_gas_kitchen_stove",
-        "open_gas_fire",
-        "closed_fire"
-      ],
-      "title": "CombustionApplianceType",
-      "type": "string"
-    },
-    "CombustionFuelType": {
-      "enum": [
-        "wood",
-        "gas",
-        "oil",
-        "coal"
-      ],
-      "title": "CombustionFuelType",
-      "type": "string"
-    },
     "ControlChargeTarget": {
       "additionalProperties": false,
       "properties": {
@@ -2731,15 +2676,6 @@
       ],
       "title": "FancoilTestData",
       "type": "object"
-    },
-    "FlueGasExhaustSituation": {
-      "enum": [
-        "into_room",
-        "into_separate_duct",
-        "into_mech_vent"
-      ],
-      "title": "FlueGasExhaustSituation",
-      "type": "string"
     },
     "FuelType": {
       "enum": [
@@ -4122,13 +4058,6 @@
     "InfiltrationVentilation": {
       "additionalProperties": false,
       "properties": {
-        "CombustionAppliances": {
-          "additionalProperties": {
-            "$ref": "#/$defs/CombustionAppliance"
-          },
-          "title": "Combustionappliances",
-          "type": "object"
-        },
         "Control_VentAdjustMax": {
           "anyOf": [
             {
@@ -4247,7 +4176,6 @@
         }
       },
       "required": [
-        "CombustionAppliances",
         "Leaks",
         "Vents",
         "altitude",

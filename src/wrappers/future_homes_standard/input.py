@@ -129,6 +129,43 @@ class ClothesWashing(ApplianceEnergyPer100Cycle):
     kg_load: float
 
 
+class CombustionAirSupplySituation(StrEnum):
+    ROOM_AIR = "room_air"
+    OUTSIDE = "outside"
+
+
+class CombustionApplianceType(StrEnum):
+    OPEN_FIREPLACE = "open_fireplace"
+    CLOSED_WITH_FAN = "closed_with_fan"
+    OPEN_GAS_FLUE_BALANCER = "open_gas_flue_balancer"
+    OPEN_GAS_KITCHEN_STOVE = "open_gas_kitchen_stove"
+    OPEN_GAS_FIRE = "open_gas_fire"
+    CLOSED_FIRE = "closed_fire"
+
+
+class CombustionFuelType(StrEnum):
+    WOOD = "wood"
+    GAS = "gas"
+    OIL = "oil"
+    COAL = "coal"
+
+
+class FlueGasExhaustSituation(StrEnum):
+    INTO_ROOM = "into_room"
+    INTO_SEPARATE_DUCT = "into_separate_duct"
+    INTO_MECH_VENT = "into_mech_vent"
+
+
+class CombustionAppliance(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    appliance_type: CombustionApplianceType
+    exhaust_situation: FlueGasExhaustSituation
+    fuel_type: CombustionFuelType
+    supply_situation: CombustionAirSupplySituation
+
+
 class Dishwasher(ApplianceEnergyPer100Cycle): ...
 
 
@@ -242,6 +279,12 @@ class InfiltrationVentilationFHS(InfiltrationVentilation):
     mechanical_ventilation: Annotated[
         Optional[dict[str, MechanicalVentilationFHS]], Field(alias="MechanicalVentilation")
     ] = None
+
+    # Add CombustionAppliances as optional field (only exists in FHS wrapper)
+    combustion_appliances: Annotated[
+        Optional[dict[str, CombustionAppliance]], 
+        Field(alias="CombustionAppliances", default_factory=dict)
+    ] = {}
 
 
 class SpaceCoolSystemFHS(SpaceCoolSystem):

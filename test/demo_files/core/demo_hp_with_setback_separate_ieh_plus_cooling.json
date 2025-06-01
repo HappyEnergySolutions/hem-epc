@@ -556,14 +556,6 @@
 				"EnergySupply": "mains elec",
 				"design_outdoor_air_flow_rate": 80
 			}
-		},
-		"CombustionAppliances":{
-			"Fireplace":{
-				"supply_situation":"room_air",
-				"exhaust_situation": "into_separate_duct",
-				"fuel_type": "wood",
-				"appliance_type": "open_fireplace"
-			}
 		}
 	},
 	"Zone": {

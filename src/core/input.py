@@ -64,27 +64,6 @@ class ColdWaterSource(BaseModel):
     ]
 
 
-class CombustionAirSupplySituation(StrEnum):
-    ROOM_AIR = "room_air"
-    OUTSIDE = "outside"
-
-
-class CombustionApplianceType(StrEnum):
-    OPEN_FIREPLACE = "open_fireplace"
-    CLOSED_WITH_FAN = "closed_with_fan"
-    OPEN_GAS_FLUE_BALANCER = "open_gas_flue_balancer"
-    OPEN_GAS_KITCHEN_STOVE = "open_gas_kitchen_stove"
-    OPEN_GAS_FIRE = "open_gas_fire"
-    CLOSED_FIRE = "closed_fire"
-
-
-class CombustionFuelType(StrEnum):
-    WOOD = "wood"
-    GAS = "gas"
-    OIL = "oil"
-    COAL = "coal"
-
-
 class ControlCombinationOperation(StrEnum):
     AND_ = "AND"
     OR_ = "OR"
@@ -226,12 +205,6 @@ class FloorType(StrEnum):
     SUSPENDED_FLOOR = "Suspended_floor"
     HEATED_BASEMENT = "Heated_basement"
     UNHEATED_BASEMENT = "Unheated_basement"
-
-
-class FlueGasExhaustSituation(StrEnum):
-    INTO_ROOM = "into_room"
-    INTO_SEPARATE_DUCT = "into_separate_duct"
-    INTO_MECH_VENT = "into_mech_vent"
 
 
 class FuelType(StrEnum):
@@ -1133,16 +1106,6 @@ class BuildingElementAdjacentUnconditionedSpace_Simple(BaseModel):
     u_value: Optional[float] = None
 
 
-class CombustionAppliance(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-    appliance_type: CombustionApplianceType
-    exhaust_situation: FlueGasExhaustSituation
-    fuel_type: CombustionFuelType
-    supply_situation: CombustionAirSupplySituation
-
-
 class ControlCombination(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -1988,9 +1951,6 @@ class InfiltrationVentilation(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    combustion_appliances: Annotated[
-        dict[str, CombustionAppliance], Field(alias="CombustionAppliances")
-    ]
     control_vent_adjust_max: Annotated[Optional[str], Field(alias="Control_VentAdjustMax")] = None
     control_vent_adjust_min: Annotated[Optional[str], Field(alias="Control_VentAdjustMin")] = None
     control_window_adjust: Annotated[Optional[str], Field(alias="Control_WindowAdjust")] = None

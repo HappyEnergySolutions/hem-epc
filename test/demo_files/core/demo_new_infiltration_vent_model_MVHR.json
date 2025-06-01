@@ -304,14 +304,6 @@
                     }
                 ]
             }
-        },
-        "CombustionAppliances":{
-            "Fireplace":{
-                "supply_situation":"room_air",
-                "exhaust_situation": "into_separate_duct",
-                "fuel_type": "wood",
-                "appliance_type": "open_fireplace"
-            }
         }
     },
     "Zone": {

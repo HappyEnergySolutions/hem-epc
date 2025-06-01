@@ -4661,13 +4661,6 @@
     "InfiltrationVentilationFHS": {
       "additionalProperties": false,
       "properties": {
-        "CombustionAppliances": {
-          "additionalProperties": {
-            "$ref": "#/$defs/CombustionAppliance"
-          },
-          "title": "Combustionappliances",
-          "type": "object"
-        },
         "Control_VentAdjustMax": {
           "anyOf": [
             {
@@ -4787,10 +4780,23 @@
         "noise_nuisance": {
           "title": "Noise Nuisance",
           "type": "boolean"
+        },
+        "CombustionAppliances": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/CombustionAppliance"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Combustionappliances"
         }
       },
       "required": [
-        "CombustionAppliances",
         "Leaks",
         "Vents",
         "altitude",
