@@ -1486,8 +1486,10 @@ class ShadingObject(BaseModel):
 
 
 class ShadingSegment(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
     end360: float
-    number: Annotated[int, Field(ge=0)]
     shading: Optional[list[ShadingObject]] = None
     start360: float
 

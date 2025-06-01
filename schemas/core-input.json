@@ -4803,15 +4803,11 @@
       "type": "string"
     },
     "ShadingSegment": {
+      "additionalProperties": false,
       "properties": {
         "end360": {
           "title": "End360",
           "type": "number"
-        },
-        "number": {
-          "minimum": 0,
-          "title": "Number",
-          "type": "integer"
         },
         "shading": {
           "anyOf": [
@@ -4835,7 +4831,6 @@
       },
       "required": [
         "end360",
-        "number",
         "start360"
       ],
       "title": "ShadingSegment",
