@@ -67,28 +67,23 @@ Orientation360 = Annotated[
     ),
 ]
 
+class StrictBaseModel(BaseModel):
+    """Base model class that forbids extra fields by default."""
+    model_config = ConfigDict(extra="forbid")
 
-class AirTerminalDevice(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+
+class AirTerminalDevice(StrictBaseModel):
     area_cm2: float
     pressure_difference_ref: float
 
 
-class ApplianceGainsEvent(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class ApplianceGainsEvent(StrictBaseModel):
     demand_w: Annotated[float, Field(alias="demand_W")]
     duration: float
     start: float
 
 
-class ApplianceLoadShifting(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class ApplianceLoadShifting(StrictBaseModel):
     control: Annotated[Optional[str], Field(alias="Control")] = None
     demand_limit_weighted: float
     max_shift_hrs: float
@@ -96,10 +91,7 @@ class ApplianceLoadShifting(BaseModel):
     weight_timeseries: list[float]
 
 
-class ColdWaterSource(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class ColdWaterSource(StrictBaseModel):
     start_day: Annotated[
         int, Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365)
     ]
@@ -112,10 +104,7 @@ class ColdWaterSource(BaseModel):
     ]
 
 
-class CustomEnergySourceFactor(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class CustomEnergySourceFactor(StrictBaseModel):
     emissions_factor_kg_co2e_k_wh: Annotated[float, Field(alias="Emissions Factor kgCO2e/kWh")]
     emissions_factor_kg_co2e_k_wh_including_out_of_scope_emissions: Annotated[
         float, Field(alias="Emissions Factor kgCO2e/kWh including out-of-scope emissions")
@@ -125,19 +114,13 @@ class CustomEnergySourceFactor(BaseModel):
     ]
 
 
-class EdgeInsulationHorizontal(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class EdgeInsulationHorizontal(StrictBaseModel):
     type: Literal["horizontal"]
     edge_thermal_resistance: float
     width: float
 
 
-class EdgeInsulationVertical(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class EdgeInsulationVertical(StrictBaseModel):
     type: Literal["vertical"]
     edge_thermal_resistance: float
     depth: float
@@ -149,10 +132,7 @@ EdgeInsulation = Annotated[
 ]
 
 
-class ElectricBattery(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class ElectricBattery(StrictBaseModel):
     battery_age: float
     battery_location: BatteryLocation
     capacity: float
@@ -163,44 +143,29 @@ class ElectricBattery(BaseModel):
     minimum_charge_rate_one_way_trip: float
 
 
-class ExternalSensorCorrelation(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class ExternalSensorCorrelation(StrictBaseModel):
     temperature: float
     max_charge: float
 
 
-class FanSpeedData(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class FanSpeedData(StrictBaseModel):
     power_output: list[float]
     temperature_diff: float
 
 
-class FancoilTestData(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class FancoilTestData(StrictBaseModel):
     fan_power_w: Annotated[list[float], Field(alias="fan_power_W")]
     fan_speed_data: list[FanSpeedData]
 
 
-class HeatPumpBufferTank(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class HeatPumpBufferTank(StrictBaseModel):
     daily_losses: float
     pump_fixed_flow_rate: float
     pump_power_at_flow_rate: float
     volume: float
 
 
-class HeatPumpHotWaterOnlyTestDatum(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class HeatPumpHotWaterOnlyTestDatum(StrictBaseModel):
     cop_dhw: float
     energy_input_measured: float
     hw_tapping_prof_daily_total: float
@@ -208,19 +173,13 @@ class HeatPumpHotWaterOnlyTestDatum(BaseModel):
     power_standby: float
 
 
-class HeatPumpHotWaterTestData(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class HeatPumpHotWaterTestData(StrictBaseModel):
     l: Annotated[Optional[HeatPumpHotWaterOnlyTestDatum], Field(alias="L")] = None  # noqa: E741  # Ambiguous variable name: `l`
     m: Annotated[HeatPumpHotWaterOnlyTestDatum, Field(alias="M")]
 
 
-class BoilerBase(BaseModel):
+class BoilerBase(StrictBaseModel):
     """Base class containing common boiler properties"""
-    model_config = ConfigDict(
-        extra="forbid",
-    )
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     energy_supply_aux: Annotated[str, Field(alias="EnergySupply_aux")]
     boiler_location: HeatSourceLocation
@@ -239,10 +198,7 @@ class HeatSourceWetBoiler(BoilerBase):
     type: Literal["Boiler"]
 
 
-class HeatSourceWetHeatBattery(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class HeatSourceWetHeatBattery(StrictBaseModel):
     type: Literal["HeatBattery"]
     a: Annotated[float, Field(alias="A")]
     b: Annotated[float, Field(alias="B")]
@@ -274,10 +230,7 @@ class HeatSourceWetHeatBattery(BaseModel):
     ]
 
 
-class HeatSourceWetHIU(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class HeatSourceWetHIU(StrictBaseModel):
     type: Literal["HIU"]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     hiu_daily_loss: Annotated[float, Field(alias="HIU_daily_loss")]
@@ -285,10 +238,7 @@ class HeatSourceWetHIU(BaseModel):
     power_max: float
 
 
-class HotWaterSourceCombiBoiler(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class HotWaterSourceCombiBoiler(StrictBaseModel):
     type: Literal["CombiBoiler"]
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     heat_source_wet: Annotated[str, Field(alias="HeatSourceWet")]
@@ -300,20 +250,14 @@ class HotWaterSourceCombiBoiler(BaseModel):
     storage_loss_factor_2: Optional[float] = None
 
 
-class HotWaterSourceHUI(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class HotWaterSourceHUI(StrictBaseModel):
     type: Literal["HIU"]
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     heat_source_wet: Annotated[str, Field(alias="HeatSourceWet")]
     setpoint_temp: Optional[float] = None
 
 
-class HotWaterSourcePointOfUse(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class HotWaterSourcePointOfUse(StrictBaseModel):
     type: Literal["PointOfUse"]
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
@@ -321,19 +265,13 @@ class HotWaterSourcePointOfUse(BaseModel):
     setpoint_temp: float
 
 
-class HotWaterSourceHeatBattery(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class HotWaterSourceHeatBattery(StrictBaseModel):
     type: Literal["HeatBattery"]
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     heat_source_wet: Annotated[str, Field(alias="HeatSourceWet")]
 
 
-class MechanicalVentilationDuctwork(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class MechanicalVentilationDuctwork(StrictBaseModel):
     cross_section_shape: DuctShape
     duct_perimeter_mm: Optional[float] = None
     duct_type: DuctType
@@ -345,10 +283,7 @@ class MechanicalVentilationDuctwork(BaseModel):
     reflective: bool
 
 
-class OtherWaterUse(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class OtherWaterUse(StrictBaseModel):
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     flowrate: Annotated[float, Field(description="Tap/outlet flow rate (unit: litre/minute)")]
 
@@ -369,26 +304,17 @@ class ScheduleRepeaterValueForDouble(RootModel[Union[str, ScheduleRepeaterEntryF
     root: Union[str, ScheduleRepeaterEntryForDouble]
 
 
-class ScheduleRepeaterForBoolean(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class ScheduleRepeaterForBoolean(StrictBaseModel):
     repeat: Annotated[int, Field(ge=0)]
     value: ScheduleRepeaterValueForBoolean
 
 
-class ScheduleRepeaterForDouble(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class ScheduleRepeaterForDouble(StrictBaseModel):
     repeat: Annotated[int, Field(ge=0)]
     value: ScheduleRepeaterValueForDouble
 
 
-class ShowerMixer(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class ShowerMixer(StrictBaseModel):
     type: Literal["MixerShower"]
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     waste_water_heat_recovery_system: Annotated[
@@ -401,10 +327,7 @@ class ShowerMixer(BaseModel):
     flowrate: Annotated[float, Field(description="Shower flow rate (unit: litre/minute)")]
 
 
-class ShowerInstantElectric(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class ShowerInstantElectric(StrictBaseModel):
     type: Literal["InstantElecShower"]
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
@@ -417,29 +340,20 @@ Shower = Annotated[
 ]
 
 
-class SimulationTime(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class SimulationTime(StrictBaseModel):
     end: float
     start: float
     step: float
 
 
-class SmartApplianceBattery(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class SmartApplianceBattery(StrictBaseModel):
     battery_state_of_charge: dict[str, list[float]]
     energy_into_battery_from_generation: dict[str, list[float]]
     energy_into_battery_from_grid: dict[str, list[float]]
     energy_out_of_battery: dict[str, list[float]]
 
 
-class SmartApplianceControl(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class SmartApplianceControl(StrictBaseModel):
     appliances: Annotated[list[str], Field(alias="Appliances")]
     battery24hr: SmartApplianceBattery
     non_appliance_demand_24hr: dict[str, list[float]]
@@ -447,27 +361,18 @@ class SmartApplianceControl(BaseModel):
     time_series_step: float
 
 
-class SpaceHeatSystemHeatSource(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class SpaceHeatSystemHeatSource(StrictBaseModel):
     name: str
     temp_flow_limit_upper: Optional[float] = None
 
 
-class ThermalBridgingLinear(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class ThermalBridgingLinear(StrictBaseModel):
     type: Literal["ThermalBridgeLinear"]
     length: float
     linear_thermal_transmittance: float
 
 
-class ThermalBridgingPoint(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class ThermalBridgingPoint(StrictBaseModel):
     type: Literal["ThermalBridgePoint"]
     heat_transfer_coeff: float
 
@@ -478,10 +383,7 @@ ThermalBridging = Annotated[
 ]
 
 
-class Vent(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class Vent(StrictBaseModel):
     area_cm2: float
     mid_height_air_flow_path: float
     orientation360: Orientation360
@@ -492,10 +394,7 @@ class Vent(BaseModel):
     ]
 
 
-class VentilationLeaks(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class VentilationLeaks(StrictBaseModel):
     env_area: Annotated[
         float, Field(description="Reference area of the envelope airtightness index")
     ]
@@ -504,31 +403,21 @@ class VentilationLeaks(BaseModel):
     ventilation_zone_height: float
 
 
-class WaterHeatingEvent(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class WaterHeatingEvent(StrictBaseModel):
     duration: Optional[float] = None
     start: float
     temperature: float
     volume: Optional[float] = None
 
 
-class WaterHeatingEvents(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-    
+class WaterHeatingEvents(StrictBaseModel):
     # Restrict top-level keys to only these predefined categories
     shower: Annotated[Optional[dict[str, list[WaterHeatingEvent]]], Field(alias="Shower")] = None
     bath: Annotated[Optional[dict[str, list[WaterHeatingEvent]]], Field(alias="Bath")] = None  
     other: Annotated[Optional[dict[str, list[WaterHeatingEvent]]], Field(alias="Other")] = None
 
 
-class WaterPipework(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class WaterPipework(StrictBaseModel):
     external_diameter_mm: float
     insulation_thermal_conductivity: float
     insulation_thickness_mm: float
@@ -539,30 +428,21 @@ class WaterPipework(BaseModel):
     surface_reflectivity: bool
 
 
-class WaterPipeworkSimple(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class WaterPipeworkSimple(StrictBaseModel):
     # Only the three core fields for the simple pipework class
     internal_diameter_mm: float
     length: float
     location: WaterPipeworkLocation
 
 
-class WetEmitterRadiator(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class WetEmitterRadiator(StrictBaseModel):
     type: Annotated[Literal["radiator"], Field(alias="wet_emitter_type")]
     c: float
     frac_convective: float
     n: float
 
 
-class WetEmitterUFH(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class WetEmitterUFH(StrictBaseModel):
     type: Annotated[Literal["ufh"], Field(alias="wet_emitter_type")]
     emitter_floor_area: float
     equivalent_specific_thermal_mass: float
@@ -570,10 +450,7 @@ class WetEmitterUFH(BaseModel):
     system_performance_factor: float
 
 
-class WetEmitterFanCoil(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class WetEmitterFanCoil(StrictBaseModel):
     type: Annotated[Literal["fancoil"], Field(alias="wet_emitter_type")]
     fancoil_test_data: FancoilTestData
     frac_convective: float
@@ -586,26 +463,17 @@ WetEmitter = Annotated[
 ]
 
 
-class WindowPart(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class WindowPart(StrictBaseModel):
     mid_height_air_flow_path: float
 
 
-class WindowShadingObject(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class WindowShadingObject(StrictBaseModel):
     type: WindowShadingType
     depth: float
     distance: float
 
 
-class WindowShadingObstacle(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class WindowShadingObstacle(StrictBaseModel):
     type: Literal["obstacle"]
     height: float
     distance: float
@@ -617,10 +485,7 @@ WindowShading = Union[WindowShadingObject, WindowShadingObstacle]
 # Shouldn't need to anyway, the structures are different enough to clearly infer.
 
 
-class Appliance(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class Appliance(StrictBaseModel):
     energysupply: Annotated[Optional[str], Field(alias="Energysupply")] = None
     k_wh_per_100cycle: Annotated[Optional[float], Field(alias="kWh_per_100cycle")] = None
     k_wh_per_annum: Annotated[Optional[float], Field(alias="kWh_per_annum")] = None
@@ -634,19 +499,13 @@ class Appliance(BaseModel):
 ApplianceEntry = Union[Appliance, ApplianceReference]
 
 
-class Bath(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class Bath(StrictBaseModel):
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     flowrate: Annotated[float, Field(description="Tap/outlet flow rate (unit: litre/minute)")]
     size: Annotated[float, Field(description="Volume held by bath (unit: litre)")]
 
 
-class BuildingElementOpaque(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class BuildingElementOpaque(StrictBaseModel):
     type: Literal["BuildingElementOpaque"]
     area: Annotated[
         float,
@@ -680,9 +539,8 @@ class BuildingElementOpaque(BaseModel):
     width: Annotated[float, Field(description="The width of the building element (unit: m)")]
 
 
-class BuildingElementGroundBase(BaseModel):
+class BuildingElementGroundBase(StrictBaseModel):
     """Base class with fields common to ALL ground building elements"""
-    model_config = ConfigDict(extra="forbid")
     
     type: Literal["BuildingElementGround"]
     
@@ -863,10 +721,7 @@ BuildingElementGround = Annotated[
 ]
 
 
-class BuildingElementAdjacentConditionedSpace(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class BuildingElementAdjacentConditionedSpace(StrictBaseModel):
     type: Literal["BuildingElementAdjacentConditionedSpace"]
     area: float
     areal_heat_capacity: Annotated[float, Field(description="Areal heat capacity (unit: J/m².K)")]
@@ -883,10 +738,7 @@ class BuildingElementAdjacentConditionedSpace(BaseModel):
     u_value: Optional[float] = None
 
 
-class BuildingElementAdjacentUnconditionedSpace_Simple(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class BuildingElementAdjacentUnconditionedSpace_Simple(StrictBaseModel):
     type: Literal["BuildingElementAdjacentUnconditionedSpace_Simple"]
     area: Annotated[float, Field(description="Area of this building element (unit: m²)")]
     areal_heat_capacity: Annotated[float, Field(description="Areal heat capacity (unit: J/m2.K)")]
@@ -901,10 +753,7 @@ class BuildingElementAdjacentUnconditionedSpace_Simple(BaseModel):
     u_value: Optional[float] = None
 
 
-class ControlCombination(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class ControlCombination(StrictBaseModel):
     controls: Annotated[list[str], Field(min_length=1)]
     operation: ControlCombinationOperation
 
@@ -928,36 +777,24 @@ class ControlCombinations(RootModel[dict[str, ControlCombination]]):
         return self.root["main"]
 
 
-class ControlCombinationTime(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class ControlCombinationTime(StrictBaseModel):
     type: Literal["CombinationTimeControl"]
     combination: ControlCombinations
 
 
-class EcoDesignController(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class EcoDesignController(StrictBaseModel):
     ecodesign_control_class: EcoDesignControllerClass
     max_outdoor_temp: Optional[float] = None
     min_flow_temp: Optional[float] = None
     min_outdoor_temp: Optional[float] = None
 
 
-class EnergyDiverter(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class EnergyDiverter(StrictBaseModel):
     controlmax: Annotated[str, Field(alias="Controlmax")]
     heat_source: Annotated[str, Field(alias="HeatSource")]
 
 
-class EnergySupply(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class EnergySupply(StrictBaseModel):
     electric_battery: Annotated[Optional[ElectricBattery], Field(alias="ElectricBattery")] = None
     diverter: Optional[EnergyDiverter] = None
     factor: Optional[CustomEnergySourceFactor] = None
@@ -972,17 +809,11 @@ class EnergySupply(BaseModel):
     threshold_prices: Optional[Annotated[list[float], Field(max_length=12, min_length=12)]] = None
 
 
-class ExternalSensor(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class ExternalSensor(StrictBaseModel):
     correlation: list[ExternalSensorCorrelation]
 
 
-class HeatPumpTestDatum(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class HeatPumpTestDatum(StrictBaseModel):
     air_flow_rate: Optional[float] = None
     capacity: float
     cop: float
@@ -995,10 +826,7 @@ class HeatPumpTestDatum(BaseModel):
     test_letter: TestLetter
 
 
-class ImmersionHeater(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class ImmersionHeater(StrictBaseModel):
     type: Literal["ImmersionHeater"]
     controlmax: Annotated[str, Field(
         alias="Controlmax",
@@ -1014,10 +842,7 @@ class ImmersionHeater(BaseModel):
     thermostat_position: Optional[float] = None
 
 
-class SolarThermalSystem(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class SolarThermalSystem(StrictBaseModel):
     type: Literal["SolarThermalSystem"]
     controlmax: Annotated[str, Field(
         alias="Controlmax",
@@ -1044,10 +869,7 @@ class SolarThermalSystem(BaseModel):
     tilt: float
 
 
-class HeatSourceWetServiceWaterRegular(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class HeatSourceWetServiceWaterRegular(StrictBaseModel):
     type: Literal["HeatSourceWet"]
     controlmax: Annotated[str, Field(
         alias="Controlmax",
@@ -1067,10 +889,7 @@ class HeatSourceWetServiceWaterRegular(BaseModel):
     ] = None
 
 
-class HeatPumpHotWaterOnly(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class HeatPumpHotWaterOnly(StrictBaseModel):
     type: Literal["HeatPump_HWOnly"]
     controlmax: Annotated[str, Field(
         alias="Controlmax", 
@@ -1101,20 +920,14 @@ HotWaterHeatSource = Annotated[
 ]
 
 
-class HotWaterDemand(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class HotWaterDemand(StrictBaseModel):
     bath: Annotated[Optional[Optional[dict[str, Bath]]], Field(alias="Bath")] = None
     distribution: Annotated[Optional[list[WaterPipeworkSimple]], Field(alias="Distribution")] = None
     other: Annotated[Optional[dict[str, OtherWaterUse]], Field(alias="Other")] = None
     shower: Annotated[Optional[dict[str, Shower]], Field(alias="Shower")] = None
 
 
-class HotWaterSourceSmartHotWaterTank(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class HotWaterSourceSmartHotWaterTank(StrictBaseModel):
     type: Literal["SmartHotWaterTank"]
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     energy_supply_pump: Annotated[str, Field(alias="EnergySupply_pump")]
@@ -1131,10 +944,7 @@ class HotWaterSourceSmartHotWaterTank(BaseModel):
     volume: float
 
 
-class MechanicalVentilation(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class MechanicalVentilation(StrictBaseModel):
     control: Annotated[Optional[str], Field(alias="Control")] = None
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     sfp: Annotated[float, Field(
@@ -1162,10 +972,7 @@ class MechanicalVentilation(BaseModel):
         return self
 
 
-class PhotovoltaicSystem(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class PhotovoltaicSystem(StrictBaseModel):
     type: Literal["PhotovoltaicSystem"]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     base_height: Annotated[
@@ -1262,28 +1069,19 @@ class ScheduleForDouble(RootModel[dict[str, list[ScheduleEntryForDouble]]]):
         return self.root["main"]
 
 
-class ShadingObject(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class ShadingObject(StrictBaseModel):
     distance: float
     height: float
     type: ShadingObjectType
 
 
-class ShadingSegment(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class ShadingSegment(StrictBaseModel):
     end360: float
     shading: Optional[list[ShadingObject]] = None
     start360: float
 
 
-class SpaceCoolSystemAirConditioning(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class SpaceCoolSystemAirConditioning(StrictBaseModel):
     type: Literal["AirConditioning"]  # Changed from SpaceCoolSystemType to Literal
     control: Annotated[str, Field(alias="Control")]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
@@ -1300,10 +1098,7 @@ SpaceCoolSystem = Annotated[
 ]
 
 
-class SpaceHeatSystemInstantElectricHeater(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class SpaceHeatSystemInstantElectricHeater(StrictBaseModel):
     type: Literal["InstantElecHeater"]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     control: Annotated[str, Field(alias="Control")]
@@ -1311,10 +1106,7 @@ class SpaceHeatSystemInstantElectricHeater(BaseModel):
     rated_power: Annotated[float, Field(description="(unit: kW)")]
 
 
-class SpaceHeatSystemElectricStorageHeater(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
     type: Literal["ElecStorageHeater"]
     control_charger: Annotated[str, Field(alias="ControlCharger")]
     esh_max_output: Annotated[
@@ -1341,10 +1133,7 @@ class SpaceHeatSystemElectricStorageHeater(BaseModel):
     advanced_start: Optional[float] = None
 
 
-class SpaceHeatSystemWetDistribution(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class SpaceHeatSystemWetDistribution(StrictBaseModel):
     type: Literal["WetDistribution"]
     heat_source: Annotated[SpaceHeatSystemHeatSource, Field(alias="HeatSource")]
     bypass_percentage_recirculated: Optional[float] = None
@@ -1363,10 +1152,7 @@ class SpaceHeatSystemWetDistribution(BaseModel):
     zone: Annotated[str, Field(alias="Zone")]
 
 
-class SpaceHeatSystemWarmAir(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class SpaceHeatSystemWarmAir(StrictBaseModel):
     type: Literal["WarmAir"]
     heat_source: Annotated[SpaceHeatSystemHeatSource, Field(alias="HeatSource")]
     control: Annotated[str, Field(alias="Control")]
@@ -1384,10 +1170,7 @@ SpaceHeatSystem = Annotated[
 ]
 
 
-class WasteWaterHeatRecoverySystem(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class WasteWaterHeatRecoverySystem(StrictBaseModel):
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     efficiencies: list[float]
     flow_rates: list[float]
@@ -1395,10 +1178,7 @@ class WasteWaterHeatRecoverySystem(BaseModel):
     utilisation_factor: float
 
 
-class WindowTreatment(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class WindowTreatment(StrictBaseModel):
     control_closing_irrad: Annotated[Optional[str], Field(alias="Control_closing_irrad")] = None
     control_open: Annotated[Optional[str], Field(alias="Control_open")] = None
     control_opening_irrad: Annotated[Optional[str], Field(alias="Control_opening_irrad")] = None
@@ -1415,10 +1195,7 @@ class WindowTreatment(BaseModel):
     type: WindowTreatmentType
 
 
-class ApplianceGains(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class ApplianceGains(StrictBaseModel):
     events: Annotated[
         Optional[list[ApplianceGainsEvent]],
         Field(alias="Events", description="List of appliance usage events"),
@@ -1442,20 +1219,14 @@ class ApplianceGains(BaseModel):
     ]
 
 
-class BoilerCostScheduleHybrid(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class BoilerCostScheduleHybrid(StrictBaseModel):
     cost_schedule_boiler: ScheduleForDouble
     cost_schedule_hp: ScheduleForDouble
     cost_schedule_start_day: Annotated[int, Field(ge=0,le=365)]
     cost_schedule_time_series_step: float
 
 
-class BuildingElementTransparent(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class BuildingElementTransparent(StrictBaseModel):
     type: Literal["BuildingElementTransparent"]
     control_window_openable: Annotated[Optional[str], Field(alias="Control_WindowOpenable")] = None
     base_height: Annotated[
@@ -1506,10 +1277,7 @@ class ChargeLevel(RootModel[Union[float, list[float], ScheduleForDouble]]):
     root: Union[float, list[float], ScheduleForDouble]
 
 
-class ControlOnOffTimer(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class ControlOnOffTimer(StrictBaseModel):
     type: Literal["OnOffTimeControl"]
     allow_null: Optional[bool] = None
     schedule: Annotated[
@@ -1524,10 +1292,7 @@ class ControlOnOffTimer(BaseModel):
     ]
 
 
-class ControlOnOffCostMinimising(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class ControlOnOffCostMinimising(StrictBaseModel):
     type: Literal["OnOffCostMinimisingTimeControl"]
     schedule: Annotated[
         ScheduleForDouble, Field(description="List of cost values (one entry per time_series_step)")
@@ -1543,10 +1308,7 @@ class ControlOnOffCostMinimising(BaseModel):
     ]
 
 
-class ControlSetpointTimer(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class ControlSetpointTimer(StrictBaseModel):
     type: Literal["SetpointTimeControl"]
     advanced_start: Annotated[
         Optional[float],
@@ -1578,10 +1340,7 @@ class ControlSetpointTimer(BaseModel):
     ]
 
 
-class ControlChargeTarget(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class ControlChargeTarget(StrictBaseModel):
     type: Literal["ChargeControl"]
     charge_level: Annotated[
         Optional[ChargeLevel], Field(description="Proportion of the charge targeted for each day")
@@ -1614,10 +1373,7 @@ Control = Annotated[
 ]
 
 
-class ExternalConditionsInput(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class ExternalConditionsInput(StrictBaseModel):
     air_temperatures: Annotated[
         Optional[list[float]],
         Field(description="List of external air temperatures, one entry per hour (unit: ˚C)"),
@@ -1673,10 +1429,7 @@ class HeatPumpBoiler(BoilerBase):
     cost_schedule_hybrid: Optional[BoilerCostScheduleHybrid] = None
 
 
-class HeatSourceWetHeatPump(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class HeatSourceWetHeatPump(StrictBaseModel):
     type: Literal["HeatPump"]
     buffer_tank: Annotated[Optional[HeatPumpBufferTank], Field(alias="BufferTank")] = None
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
@@ -1722,10 +1475,7 @@ HeatSourceWet = Annotated[
 ]
 
 
-class InfiltrationVentilation(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class InfiltrationVentilation(StrictBaseModel):
     control_vent_adjust_max: Annotated[Optional[str], Field(alias="Control_VentAdjustMax")] = None
     control_vent_adjust_min: Annotated[Optional[str], Field(alias="Control_VentAdjustMin")] = None
     control_window_adjust: Annotated[Optional[str], Field(alias="Control_WindowAdjust")] = None
@@ -1746,19 +1496,13 @@ class InfiltrationVentilation(BaseModel):
     vent_opening_ratio_init: Optional[float] = None
 
 
-class InternalGainsDetails(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class InternalGainsDetails(StrictBaseModel):
     schedule: ScheduleForDouble
     start_day: Annotated[int, Field(ge=0,le=365)]
     time_series_step: float
 
 
-class StorageTank(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class StorageTank(StrictBaseModel):
     type: Literal["StorageTank"]
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     heat_source: Annotated[dict[str, HotWaterHeatSource], Field(alias="HeatSource")]
@@ -1774,10 +1518,7 @@ class StorageTank(BaseModel):
     volume: Annotated[float, Field(description="Total volume of tank (unit: litre)")]
 
 
-class Zone(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class Zone(StrictBaseModel):
     building_element: Annotated[dict[str, BuildingElement], Field(alias="BuildingElement")]
     space_cool_system: Annotated[
         Optional[Union[str, set[str]]],
@@ -1844,17 +1585,11 @@ class InternalGains(RootModel[dict[str, InternalGainsDetails]]):
         return self.root.get("total internal gains") or self.root.get("total_internal_gains")
 
 
-class HotWaterSource(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class HotWaterSource(StrictBaseModel):
     hw_cylinder: Annotated[HotWaterSourceDetails, Field(alias="hw cylinder")]
 
 
-class Input(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class Input(StrictBaseModel):
     appliance_gains: Annotated[
         Optional[dict[str, ApplianceGains]], Field(alias="ApplianceGains")
     ] = None

@@ -40,38 +40,28 @@ from core.enums import (
     WaterHeatingSchedule,
 )
 
+class StrictBaseModel(BaseModel):
+    """Base model class that forbids extra fields by default."""
+    model_config = ConfigDict(extra="forbid")
 
-class General(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+
+class General(StrictBaseModel):
     build_type: BuildType
     storeys_in_building: Annotated[int, Field(ge=1)]
 
 
-class LoadShifting(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-
+class LoadShifting(StrictBaseModel):
     priority: int
     max_shift_hrs: int
     demand_limit_weighted: int
     weight: Literal["Tariff"]
 
 
-class Tariff(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class Tariff(StrictBaseModel):
     schedule: ScheduleForDouble
 
 
-class Appliance(BaseModel, ABC):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-
+class Appliance(StrictBaseModel, ABC):
     loadshifting: Optional[LoadShifting] = None
 
 
@@ -122,10 +112,7 @@ class ClothesWashing(ApplianceEnergyPer100Cycle):
     kg_load: float
 
 
-class CombustionAppliance(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
+class CombustionAppliance(StrictBaseModel):
     appliance_type: CombustionApplianceType
     exhaust_situation: FlueGasExhaustSituation
     fuel_type: CombustionFuelType
@@ -162,16 +149,12 @@ T_APPLIANCE_LITERALS = Literal["Default", "Not Installed"]
 APPLIANCE_NOT_INSTALLED = "Not Installed"
 
 
-class Appliances(BaseModel):
+class Appliances(StrictBaseModel):
     """
     The keys of this object match with the ApplianceKey enum.
     Each appliance type is determined by its key.
     "Lighting" is not included in the FHS applianced mapping.
     """
-
-    model_config = ConfigDict(
-        extra="forbid",
-    )
 
     clothes_drying: Annotated[
         Union[ClothesDrying, T_APPLIANCE_LITERALS],
@@ -214,21 +197,13 @@ class Appliances(BaseModel):
     )
 
 
-class LightingBulbs(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-
+class LightingBulbs(StrictBaseModel):
     count: Annotated[int, Field(description="The number of bulbs present.", ge=0)]
     efficacy: float
     power: Annotated[float, Field(ge=0.0)]
 
 
-class Lighting(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-
+class Lighting(StrictBaseModel):
     efficacy: float
     bulbs: Optional[dict[str, LightingBulbs]] = None
 
