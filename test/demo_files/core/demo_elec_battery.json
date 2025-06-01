@@ -251,7 +251,7 @@
 
 
     "InfiltrationVentilation": {
-        "cross_vent_factor": true,
+        "cross_vent_possible": true,
         "shield_class": "Normal",
         "terrain_class": "Urban",
         "altitude": 30,

@@ -1975,7 +1975,7 @@ def create_infiltration_ventilation(
 
     return InfiltrationVentilation(
         simtime,
-        infiltration_ventilation_dict['cross_vent_factor'],
+        infiltration_ventilation_dict['cross_vent_possible'],
         infiltration_ventilation_dict['shield_class'],
         infiltration_ventilation_dict['terrain_class'],
         average_pitch,

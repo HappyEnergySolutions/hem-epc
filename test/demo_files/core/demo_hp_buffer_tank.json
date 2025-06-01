@@ -366,7 +366,7 @@
 
 
 	"InfiltrationVentilation": {
-		"cross_vent_factor": true,
+		"cross_vent_possible": true,
 		"shield_class": "Normal",
 		"terrain_class": "Suburban",
         "ventilation_zone_base_height": 6.5,

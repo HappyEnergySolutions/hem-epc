@@ -4148,8 +4148,8 @@
           "title": "Altitude",
           "type": "number"
         },
-        "cross_vent_factor": {
-          "title": "Cross Vent Factor",
+        "cross_vent_possible": {
+          "title": "Cross Vent Possible",
           "type": "boolean"
         },
         "shield_class": {
@@ -4180,7 +4180,7 @@
         "Leaks",
         "Vents",
         "altitude",
-        "cross_vent_factor",
+        "cross_vent_possible",
         "shield_class",
         "terrain_class",
         "ventilation_zone_base_height"
