@@ -25,6 +25,10 @@ from core.input import (
     SpaceHeatSystemWetDistribution,
     SpaceHeatSystemWarmAir,
     ThermalBridgingLinear,
+    ThermalBridgingPoint,
+    ExternalConditionsInput,
+    ShadingSegment,
+    ShadingObject,
 )
 
 # Import enums from the shared enums module
@@ -55,7 +59,8 @@ class LoadShifting(StrictBaseModel):
     max_shift_hrs: int
     demand_limit_weighted: int
     weight: Literal["Tariff"]
-
+    Control: Optional[str] = None
+    weight_timeseries: Optional[list[float]] = None
 
 class Tariff(StrictBaseModel):
     schedule: ScheduleForDouble
@@ -125,7 +130,12 @@ class Dishwasher(ApplianceEnergyPer100Cycle): ...
 class Fridge(ApplianceEnergyPerAnnum): ...
 
 
-class FridgeFreezer(ApplianceEnergyPerAnnum): ...
+class FridgeFreezer(StrictBaseModel):
+    # FHS preprocessing can create different field combinations
+    kWh_per_annum: Optional[float] = None
+    kWh_per_cycle: Optional[float] = None
+    Energysupply: Optional[EnergySupplyType] = None
+    loadshifting: Optional[LoadShifting] = None
 
 
 class Freezer(ApplianceEnergyPerAnnum): ...
@@ -228,6 +238,30 @@ class InfiltrationVentilationFHS(InfiltrationVentilation):
     ] = {}
 
 
+class ShadingSegmentFHS(StrictBaseModel):
+    """FHS-specific version of ShadingSegment with additional field names"""
+    # FHS preprocessing uses these field names instead of end360/start360
+    end: float
+    start: float 
+    number: Optional[int] = None
+    
+    # Also allow the core field names for compatibility
+    end360: Optional[float] = None
+    start360: Optional[float] = None
+    shading: Optional[list[ShadingObject]] = None
+
+
+class ExternalConditionsInputFHS(ExternalConditionsInput):
+    """FHS-specific version of ExternalConditionsInput"""
+    # Override to use FHS-specific ShadingSegment
+    shading_segments: Annotated[
+        Optional[list[ShadingSegmentFHS]],
+        Field(
+            description="Data splitting the ground plane into segments (8-36) and giving height and distance to shading objects surrounding the building"
+        ),
+    ] = None
+
+
 class SpaceCoolSystemFHS(SpaceCoolSystem):
     """FHS-specific version of SpaceCoolSystem with additional fields"""
     advanced_start: Optional[float] = None
@@ -267,9 +301,20 @@ class ThermalBridgingLinearFHS(ThermalBridgingLinear):
     junction_type: Optional[str] = None
 
 
+ThermalBridgingFHS = Annotated[
+    Union[ThermalBridgingLinearFHS, ThermalBridgingPoint],
+    Field(discriminator="type"),
+]
+
+
 class ZoneFHS(Zone):
     building_element: Annotated[dict[str, BuildingElementFHS], Field(alias="BuildingElement")]
-       
+
+    thermal_bridging: Annotated[
+        Union[float, dict[str, ThermalBridgingFHS]],
+        Field(alias="ThermalBridging"),
+    ]
+    
     space_heat_control: Annotated[
         Optional[SpaceHeatControlType], Field(alias="SpaceHeatControl")
         # TODO Not technically required by existing code, but should be
@@ -331,5 +376,5 @@ class InputFHS(Input):
     thermal_bridging_linear: Annotated[
         Optional[dict[str, ThermalBridgingLinearFHS]], Field(alias="ThermalBridgingLinear")
     ] = None
-    
+    external_conditions: Annotated[ExternalConditionsInputFHS, Field(alias="ExternalConditions")]
     

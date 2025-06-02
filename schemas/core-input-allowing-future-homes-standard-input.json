@@ -2499,8 +2499,9 @@
       "title": "EnergySupplyType",
       "type": "string"
     },
-    "ExternalConditionsInput": {
+    "ExternalConditionsInputFHS": {
       "additionalProperties": false,
+      "description": "FHS-specific version of ExternalConditionsInput",
       "properties": {
         "air_temperatures": {
           "anyOf": [
@@ -2593,7 +2594,7 @@
           "anyOf": [
             {
               "items": {
-                "$ref": "#/$defs/ShadingSegment"
+                "$ref": "#/$defs/ShadingSegmentFHS"
               },
               "type": "array"
             },
@@ -2654,7 +2655,7 @@
           "title": "Wind Speeds"
         }
       },
-      "title": "ExternalConditionsInput",
+      "title": "ExternalConditionsInputFHS",
       "type": "object"
     },
     "ExternalSensor": {
@@ -2802,9 +2803,40 @@
     "FridgeFreezer": {
       "additionalProperties": false,
       "properties": {
+        "Energysupply": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EnergySupplyType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "kWh_per_annum": {
-          "title": "Kwh Per Annum",
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kwh Per Annum"
+        },
+        "kWh_per_cycle": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kwh Per Cycle"
         },
         "loadshifting": {
           "anyOf": [
@@ -2818,9 +2850,6 @@
           "default": null
         }
       },
-      "required": [
-        "kWh_per_annum"
-      ],
       "title": "FridgeFreezer",
       "type": "object"
     },
@@ -4536,6 +4565,18 @@
     "LoadShifting": {
       "additionalProperties": false,
       "properties": {
+        "Control": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Control"
+        },
         "demand_limit_weighted": {
           "title": "Demand Limit Weighted",
           "type": "integer"
@@ -4552,6 +4593,21 @@
           "const": "Tariff",
           "title": "Weight",
           "type": "string"
+        },
+        "weight_timeseries": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weight Timeseries"
         }
       },
       "required": [
@@ -5126,12 +5182,37 @@
       "title": "ShadingObjectType",
       "type": "string"
     },
-    "ShadingSegment": {
+    "ShadingSegmentFHS": {
       "additionalProperties": false,
+      "description": "FHS-specific version of ShadingSegment with additional field names",
       "properties": {
-        "end360": {
-          "title": "End360",
+        "end": {
+          "title": "End",
           "type": "number"
+        },
+        "end360": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End360"
+        },
+        "number": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Number"
         },
         "shading": {
           "anyOf": [
@@ -5148,16 +5229,28 @@
           "default": null,
           "title": "Shading"
         },
-        "start360": {
-          "title": "Start360",
+        "start": {
+          "title": "Start",
           "type": "number"
+        },
+        "start360": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start360"
         }
       },
       "required": [
-        "end360",
-        "start360"
+        "end",
+        "start"
       ],
-      "title": "ShadingSegment",
+      "title": "ShadingSegmentFHS",
       "type": "object"
     },
     "ShowerInstantElectric": {
@@ -6131,31 +6224,6 @@
       "title": "TestLetter",
       "type": "string"
     },
-    "ThermalBridgingLinear": {
-      "additionalProperties": false,
-      "properties": {
-        "length": {
-          "title": "Length",
-          "type": "number"
-        },
-        "linear_thermal_transmittance": {
-          "title": "Linear Thermal Transmittance",
-          "type": "number"
-        },
-        "type": {
-          "const": "ThermalBridgeLinear",
-          "title": "Type",
-          "type": "string"
-        }
-      },
-      "required": [
-        "type",
-        "length",
-        "linear_thermal_transmittance"
-      ],
-      "title": "ThermalBridgingLinear",
-      "type": "object"
-    },
     "ThermalBridgingLinearFHS": {
       "additionalProperties": false,
       "description": "FHS-specific version of ThermalBridgingLinear with additional fields",
@@ -6976,14 +7044,14 @@
               "additionalProperties": {
                 "discriminator": {
                   "mapping": {
-                    "ThermalBridgeLinear": "#/$defs/ThermalBridgingLinear",
+                    "ThermalBridgeLinear": "#/$defs/ThermalBridgingLinearFHS",
                     "ThermalBridgePoint": "#/$defs/ThermalBridgingPoint"
                   },
                   "propertyName": "type"
                 },
                 "oneOf": [
                   {
-                    "$ref": "#/$defs/ThermalBridgingLinear"
+                    "$ref": "#/$defs/ThermalBridgingLinearFHS"
                   },
                   {
                     "$ref": "#/$defs/ThermalBridgingPoint"
@@ -7121,7 +7189,7 @@
       "$ref": "#/$defs/WaterHeatingEvents"
     },
     "ExternalConditions": {
-      "$ref": "#/$defs/ExternalConditionsInput"
+      "$ref": "#/$defs/ExternalConditionsInputFHS"
     },
     "General": {
       "$ref": "#/$defs/General"

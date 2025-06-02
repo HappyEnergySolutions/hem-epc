@@ -1,4 +1,294 @@
 {
+  "$schema": "https://json-schema.org/draft/2020-12/schema#",
+  "title": "Input",
+  "type": "object",
+  "required": [
+    "ColdWaterSource",
+    "Control",
+    "EnergySupply",
+    "Events",
+    "ExternalConditions",
+    "HotWaterDemand",
+    "HotWaterSource",
+    "InfiltrationVentilation",
+    "InternalGains",
+    "SimulationTime",
+    "Zone",
+    "temp_internal_air_static_calcs"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "ApplianceGains": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/ApplianceGains"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Appliancegains"
+    },
+    "ColdWaterSource": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ColdWaterSource"
+      },
+      "title": "Coldwatersource",
+      "type": "object"
+    },
+    "Control": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "discriminator": {
+              "mapping": {
+                "ChargeControl": "#/$defs/ControlChargeTarget",
+                "CombinationTimeControl": "#/$defs/ControlCombinationTime",
+                "OnOffCostMinimisingTimeControl": "#/$defs/ControlOnOffCostMinimising",
+                "OnOffTimeControl": "#/$defs/ControlOnOffTimer",
+                "SetpointTimeControl": "#/$defs/ControlSetpointTimer"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ControlOnOffTimer"
+              },
+              {
+                "$ref": "#/$defs/ControlOnOffCostMinimising"
+              },
+              {
+                "$ref": "#/$defs/ControlSetpointTimer"
+              },
+              {
+                "$ref": "#/$defs/ControlChargeTarget"
+              },
+              {
+                "$ref": "#/$defs/ControlCombinationTime"
+              }
+            ]
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Control"
+    },
+    "EnergySupply": {
+      "additionalProperties": {
+        "$ref": "#/$defs/EnergySupply"
+      },
+      "title": "Energysupply",
+      "type": "object"
+    },
+    "Events": {
+      "$ref": "#/$defs/WaterHeatingEvents"
+    },
+    "ExternalConditions": {
+      "$ref": "#/$defs/ExternalConditionsInput"
+    },
+    "HeatSourceWet": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "discriminator": {
+              "mapping": {
+                "Boiler": "#/$defs/HeatSourceWetBoiler",
+                "HIU": "#/$defs/HeatSourceWetHIU",
+                "HeatBattery": "#/$defs/HeatSourceWetHeatBattery",
+                "HeatPump": "#/$defs/HeatSourceWetHeatPump"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/HeatSourceWetHeatPump"
+              },
+              {
+                "$ref": "#/$defs/HeatSourceWetBoiler"
+              },
+              {
+                "$ref": "#/$defs/HeatSourceWetHeatBattery"
+              },
+              {
+                "$ref": "#/$defs/HeatSourceWetHIU"
+              }
+            ]
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Heatsourcewet"
+    },
+    "HotWaterDemand": {
+      "$ref": "#/$defs/HotWaterDemand"
+    },
+    "HotWaterSource": {
+      "$ref": "#/$defs/HotWaterSource"
+    },
+    "InfiltrationVentilation": {
+      "$ref": "#/$defs/InfiltrationVentilation"
+    },
+    "InternalGains": {
+      "$ref": "#/$defs/InternalGains"
+    },
+    "OnSiteGeneration": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "discriminator": {
+              "mapping": {
+                "PhotovoltaicSystem": "#/$defs/PhotovoltaicSystem"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/PhotovoltaicSystem"
+              }
+            ]
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Onsitegeneration"
+    },
+    "PreHeatedWaterSource": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/StorageTank"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Preheatedwatersource"
+    },
+    "SimulationTime": {
+      "$ref": "#/$defs/SimulationTime"
+    },
+    "SmartApplianceControls": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/SmartApplianceControl"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Smartappliancecontrols"
+    },
+    "SpaceCoolSystem": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "discriminator": {
+              "mapping": {
+                "AirConditioning": "#/$defs/SpaceCoolSystemAirConditioning"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/SpaceCoolSystemAirConditioning"
+              }
+            ]
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Spacecoolsystem"
+    },
+    "SpaceHeatSystem": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "discriminator": {
+              "mapping": {
+                "ElecStorageHeater": "#/$defs/SpaceHeatSystemElectricStorageHeater",
+                "InstantElecHeater": "#/$defs/SpaceHeatSystemInstantElectricHeater",
+                "WarmAir": "#/$defs/SpaceHeatSystemWarmAir",
+                "WetDistribution": "#/$defs/SpaceHeatSystemWetDistribution"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/SpaceHeatSystemInstantElectricHeater"
+              },
+              {
+                "$ref": "#/$defs/SpaceHeatSystemElectricStorageHeater"
+              },
+              {
+                "$ref": "#/$defs/SpaceHeatSystemWetDistribution"
+              },
+              {
+                "$ref": "#/$defs/SpaceHeatSystemWarmAir"
+              }
+            ]
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Spaceheatsystem"
+    },
+    "WWHRS": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/WasteWaterHeatRecoverySystem"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Wwhrs"
+    },
+    "Zone": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Zone"
+      },
+      "title": "Zone",
+      "type": "object"
+    },
+    "temp_internal_air_static_calcs": {
+      "title": "Temp Internal Air Static Calcs",
+      "type": "number"
+    }
+  },
   "$defs": {
     "AirFlowType": {
       "enum": [
@@ -11,10 +301,6 @@
     "ApplianceGains": {
       "additionalProperties": false,
       "properties": {
-        "EnergySupply": {
-          "title": "Energysupply",
-          "type": "string"
-        },
         "Events": {
           "anyOf": [
             {
@@ -43,6 +329,10 @@
           "default": null,
           "description": "Appliance power consumption when not in use (unit: W)",
           "title": "Standby"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
         },
         "gains_fraction": {
           "description": "Proportion of appliance demand turned into heat gains (no unit)",
@@ -256,12 +546,17 @@
     "BuildingElementAdjacentConditionedSpace": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "BuildingElementAdjacentConditionedSpace",
+          "title": "Type",
+          "type": "string"
+        },
         "area": {
           "title": "Area",
           "type": "number"
         },
         "areal_heat_capacity": {
-          "description": "Areal heat capacity (unit: J/m².K)",
+          "description": "Areal heat capacity (unit: J/m\u00b2.K)",
           "title": "Areal Heat Capacity",
           "type": "number"
         },
@@ -269,7 +564,7 @@
           "$ref": "#/$defs/MassDistributionClass"
         },
         "pitch": {
-          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)",
+          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
           "title": "Pitch",
           "type": "number"
         },
@@ -283,13 +578,8 @@
             }
           ],
           "default": null,
-          "description": "Thermal resistance (unit: m².K/W)",
+          "description": "Thermal resistance (unit: m\u00b2.K/W)",
           "title": "Thermal Resistance Construction"
-        },
-        "type": {
-          "const": "BuildingElementAdjacentConditionedSpace",
-          "title": "Type",
-          "type": "string"
         },
         "u_value": {
           "anyOf": [
@@ -317,8 +607,13 @@
     "BuildingElementAdjacentUnconditionedSpace_Simple": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "BuildingElementAdjacentUnconditionedSpace_Simple",
+          "title": "Type",
+          "type": "string"
+        },
         "area": {
-          "description": "Area of this building element (unit: m²)",
+          "description": "Area of this building element (unit: m\u00b2)",
           "title": "Area",
           "type": "number"
         },
@@ -331,7 +626,7 @@
           "$ref": "#/$defs/MassDistributionClass"
         },
         "pitch": {
-          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)",
+          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
           "title": "Pitch",
           "type": "number"
         },
@@ -349,14 +644,9 @@
           "title": "Thermal Resistance Construction"
         },
         "thermal_resistance_unconditioned_space": {
-          "description": "Effective thermal resistance of unheated space (unit: m².K/W)",
+          "description": "Effective thermal resistance of unheated space (unit: m\u00b2.K/W)",
           "title": "Thermal Resistance Unconditioned Space",
           "type": "number"
-        },
-        "type": {
-          "const": "BuildingElementAdjacentUnconditionedSpace_Simple",
-          "title": "Type",
-          "type": "string"
         },
         "u_value": {
           "anyOf": [
@@ -386,9 +676,24 @@
       "additionalProperties": false,
       "description": "Heated basement - uses init_heated_basement()",
       "properties": {
+        "type": {
+          "const": "BuildingElementGround",
+          "title": "Type",
+          "type": "string"
+        },
         "area": {
-          "description": "Area of this building element within the zone (unit: m²)",
+          "description": "Area of this building element within the zone (unit: m\u00b2)",
           "title": "Area",
+          "type": "number"
+        },
+        "total_area": {
+          "description": "Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m\u00b2)",
+          "title": "Total Area",
+          "type": "number"
+        },
+        "perimeter": {
+          "description": "Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)",
+          "title": "Perimeter",
           "type": "number"
         },
         "areal_heat_capacity": {
@@ -396,10 +701,111 @@
           "title": "Areal Heat Capacity",
           "type": "number"
         },
+        "thermal_resistance_floor_construction": {
+          "description": "Total thermal resistance of all layers in the floor construction (unit: m\u00b2.K/W)",
+          "title": "Thermal Resistance Floor Construction",
+          "type": "number"
+        },
+        "u_value": {
+          "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
+          "title": "U Value",
+          "type": "number"
+        },
+        "psi_wall_floor_junc": {
+          "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
+          "title": "Psi Wall Floor Junc",
+          "type": "number"
+        },
+        "mass_distribution_class": {
+          "$ref": "#/$defs/MassDistributionClass"
+        },
+        "pitch": {
+          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "title": "Pitch",
+          "type": "number"
+        },
+        "thickness_walls": {
+          "description": "Thickness of the walls (unit: m)",
+          "title": "Thickness Walls",
+          "type": "number"
+        },
+        "height_upper_surface": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height Upper Surface"
+        },
+        "shield_fact_location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WindShieldLocation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Wind shielding factor"
+        },
+        "floor_type": {
+          "const": "Heated_basement",
+          "title": "Floor Type",
+          "type": "string"
+        },
         "depth_basement_floor": {
           "description": "Depth of basement floor below ground level (unit: m)",
           "title": "Depth Basement Floor",
           "type": "number"
+        },
+        "thermal_resist_walls_base": {
+          "description": "Thermal resistance of walls of the basement (unit: m\u00b2.K/W)",
+          "title": "Thermal Resist Walls Base",
+          "type": "number"
+        },
+        "height_basement_walls": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Height of the basement walls above ground level (unit: m)",
+          "title": "Height Basement Walls"
+        },
+        "thermal_transm_envi_base": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Thermal transmittance of floor above basement (unit: W/m\u00b2.K)",
+          "title": "Thermal Transm Envi Base"
+        },
+        "thermal_transm_walls": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Thermal transmittance of walls above ground (unit: W/m\u00b2.K)",
+          "title": "Thermal Transm Walls"
         },
         "edge_insulation": {
           "anyOf": [
@@ -429,122 +835,6 @@
           ],
           "default": null,
           "title": "Edge Insulation"
-        },
-        "floor_type": {
-          "const": "Heated_basement",
-          "title": "Floor Type",
-          "type": "string"
-        },
-        "height_basement_walls": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Height of the basement walls above ground level (unit: m)",
-          "title": "Height Basement Walls"
-        },
-        "height_upper_surface": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Height Upper Surface"
-        },
-        "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass"
-        },
-        "perimeter": {
-          "description": "Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)",
-          "title": "Perimeter",
-          "type": "number"
-        },
-        "pitch": {
-          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)",
-          "title": "Pitch",
-          "type": "number"
-        },
-        "psi_wall_floor_junc": {
-          "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "title": "Psi Wall Floor Junc",
-          "type": "number"
-        },
-        "shield_fact_location": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/WindShieldLocation"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Wind shielding factor"
-        },
-        "thermal_resist_walls_base": {
-          "description": "Thermal resistance of walls of the basement (unit: m².K/W)",
-          "title": "Thermal Resist Walls Base",
-          "type": "number"
-        },
-        "thermal_resistance_floor_construction": {
-          "description": "Total thermal resistance of all layers in the floor construction (unit: m².K/W)",
-          "title": "Thermal Resistance Floor Construction",
-          "type": "number"
-        },
-        "thermal_transm_envi_base": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Thermal transmittance of floor above basement (unit: W/m².K)",
-          "title": "Thermal Transm Envi Base"
-        },
-        "thermal_transm_walls": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Thermal transmittance of walls above ground (unit: W/m².K)",
-          "title": "Thermal Transm Walls"
-        },
-        "thickness_walls": {
-          "description": "Thickness of the walls (unit: m)",
-          "title": "Thickness Walls",
-          "type": "number"
-        },
-        "total_area": {
-          "description": "Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m²)",
-          "title": "Total Area",
-          "type": "number"
-        },
-        "type": {
-          "const": "BuildingElementGround",
-          "title": "Type",
-          "type": "string"
-        },
-        "u_value": {
-          "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
-          "title": "U Value",
-          "type": "number"
         }
       },
       "required": [
@@ -570,15 +860,87 @@
       "additionalProperties": false,
       "description": "Slab floor with edge insulation - uses init_slab_on_ground_floor_edge_insulated()",
       "properties": {
+        "type": {
+          "const": "BuildingElementGround",
+          "title": "Type",
+          "type": "string"
+        },
         "area": {
-          "description": "Area of this building element within the zone (unit: m²)",
+          "description": "Area of this building element within the zone (unit: m\u00b2)",
           "title": "Area",
+          "type": "number"
+        },
+        "total_area": {
+          "description": "Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m\u00b2)",
+          "title": "Total Area",
+          "type": "number"
+        },
+        "perimeter": {
+          "description": "Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)",
+          "title": "Perimeter",
           "type": "number"
         },
         "areal_heat_capacity": {
           "description": "Areal heat capacity of the ground floor element (unit: J/m2.K)",
           "title": "Areal Heat Capacity",
           "type": "number"
+        },
+        "thermal_resistance_floor_construction": {
+          "description": "Total thermal resistance of all layers in the floor construction (unit: m\u00b2.K/W)",
+          "title": "Thermal Resistance Floor Construction",
+          "type": "number"
+        },
+        "u_value": {
+          "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
+          "title": "U Value",
+          "type": "number"
+        },
+        "psi_wall_floor_junc": {
+          "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
+          "title": "Psi Wall Floor Junc",
+          "type": "number"
+        },
+        "mass_distribution_class": {
+          "$ref": "#/$defs/MassDistributionClass"
+        },
+        "pitch": {
+          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "title": "Pitch",
+          "type": "number"
+        },
+        "thickness_walls": {
+          "description": "Thickness of the walls (unit: m)",
+          "title": "Thickness Walls",
+          "type": "number"
+        },
+        "height_upper_surface": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height Upper Surface"
+        },
+        "shield_fact_location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WindShieldLocation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Wind shielding factor"
+        },
+        "floor_type": {
+          "const": "Slab_edge_insulation",
+          "title": "Floor Type",
+          "type": "string"
         },
         "edge_insulation": {
           "anyOf": [
@@ -608,78 +970,6 @@
           ],
           "default": null,
           "title": "Edge Insulation"
-        },
-        "floor_type": {
-          "const": "Slab_edge_insulation",
-          "title": "Floor Type",
-          "type": "string"
-        },
-        "height_upper_surface": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Height Upper Surface"
-        },
-        "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass"
-        },
-        "perimeter": {
-          "description": "Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)",
-          "title": "Perimeter",
-          "type": "number"
-        },
-        "pitch": {
-          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)",
-          "title": "Pitch",
-          "type": "number"
-        },
-        "psi_wall_floor_junc": {
-          "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "title": "Psi Wall Floor Junc",
-          "type": "number"
-        },
-        "shield_fact_location": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/WindShieldLocation"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Wind shielding factor"
-        },
-        "thermal_resistance_floor_construction": {
-          "description": "Total thermal resistance of all layers in the floor construction (unit: m².K/W)",
-          "title": "Thermal Resistance Floor Construction",
-          "type": "number"
-        },
-        "thickness_walls": {
-          "description": "Thickness of the walls (unit: m)",
-          "title": "Thickness Walls",
-          "type": "number"
-        },
-        "total_area": {
-          "description": "Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m²)",
-          "title": "Total Area",
-          "type": "number"
-        },
-        "type": {
-          "const": "BuildingElementGround",
-          "title": "Type",
-          "type": "string"
-        },
-        "u_value": {
-          "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
-          "title": "U Value",
-          "type": "number"
         }
       },
       "required": [
@@ -703,15 +993,87 @@
       "additionalProperties": false,
       "description": "Slab floor with no edge insulation - uses init_slab_on_ground_floor_uninsulated_or_all_insulation()",
       "properties": {
+        "type": {
+          "const": "BuildingElementGround",
+          "title": "Type",
+          "type": "string"
+        },
         "area": {
-          "description": "Area of this building element within the zone (unit: m²)",
+          "description": "Area of this building element within the zone (unit: m\u00b2)",
           "title": "Area",
+          "type": "number"
+        },
+        "total_area": {
+          "description": "Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m\u00b2)",
+          "title": "Total Area",
+          "type": "number"
+        },
+        "perimeter": {
+          "description": "Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)",
+          "title": "Perimeter",
           "type": "number"
         },
         "areal_heat_capacity": {
           "description": "Areal heat capacity of the ground floor element (unit: J/m2.K)",
           "title": "Areal Heat Capacity",
           "type": "number"
+        },
+        "thermal_resistance_floor_construction": {
+          "description": "Total thermal resistance of all layers in the floor construction (unit: m\u00b2.K/W)",
+          "title": "Thermal Resistance Floor Construction",
+          "type": "number"
+        },
+        "u_value": {
+          "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
+          "title": "U Value",
+          "type": "number"
+        },
+        "psi_wall_floor_junc": {
+          "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
+          "title": "Psi Wall Floor Junc",
+          "type": "number"
+        },
+        "mass_distribution_class": {
+          "$ref": "#/$defs/MassDistributionClass"
+        },
+        "pitch": {
+          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "title": "Pitch",
+          "type": "number"
+        },
+        "thickness_walls": {
+          "description": "Thickness of the walls (unit: m)",
+          "title": "Thickness Walls",
+          "type": "number"
+        },
+        "height_upper_surface": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height Upper Surface"
+        },
+        "shield_fact_location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WindShieldLocation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Wind shielding factor"
+        },
+        "floor_type": {
+          "const": "Slab_no_edge_insulation",
+          "title": "Floor Type",
+          "type": "string"
         },
         "edge_insulation": {
           "anyOf": [
@@ -741,78 +1103,6 @@
           ],
           "default": null,
           "title": "Edge Insulation"
-        },
-        "floor_type": {
-          "const": "Slab_no_edge_insulation",
-          "title": "Floor Type",
-          "type": "string"
-        },
-        "height_upper_surface": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Height Upper Surface"
-        },
-        "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass"
-        },
-        "perimeter": {
-          "description": "Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)",
-          "title": "Perimeter",
-          "type": "number"
-        },
-        "pitch": {
-          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)",
-          "title": "Pitch",
-          "type": "number"
-        },
-        "psi_wall_floor_junc": {
-          "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "title": "Psi Wall Floor Junc",
-          "type": "number"
-        },
-        "shield_fact_location": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/WindShieldLocation"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Wind shielding factor"
-        },
-        "thermal_resistance_floor_construction": {
-          "description": "Total thermal resistance of all layers in the floor construction (unit: m².K/W)",
-          "title": "Thermal Resistance Floor Construction",
-          "type": "number"
-        },
-        "thickness_walls": {
-          "description": "Thickness of the walls (unit: m)",
-          "title": "Thickness Walls",
-          "type": "number"
-        },
-        "total_area": {
-          "description": "Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m²)",
-          "title": "Total Area",
-          "type": "number"
-        },
-        "type": {
-          "const": "BuildingElementGround",
-          "title": "Type",
-          "type": "string"
-        },
-        "u_value": {
-          "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
-          "title": "U Value",
-          "type": "number"
         }
       },
       "required": [
@@ -836,10 +1126,87 @@
       "additionalProperties": false,
       "description": "Suspended floor - uses init_suspended_floor()",
       "properties": {
+        "type": {
+          "const": "BuildingElementGround",
+          "title": "Type",
+          "type": "string"
+        },
         "area": {
-          "description": "Area of this building element within the zone (unit: m²)",
+          "description": "Area of this building element within the zone (unit: m\u00b2)",
           "title": "Area",
           "type": "number"
+        },
+        "total_area": {
+          "description": "Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m\u00b2)",
+          "title": "Total Area",
+          "type": "number"
+        },
+        "perimeter": {
+          "description": "Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)",
+          "title": "Perimeter",
+          "type": "number"
+        },
+        "areal_heat_capacity": {
+          "description": "Areal heat capacity of the ground floor element (unit: J/m2.K)",
+          "title": "Areal Heat Capacity",
+          "type": "number"
+        },
+        "thermal_resistance_floor_construction": {
+          "description": "Total thermal resistance of all layers in the floor construction (unit: m\u00b2.K/W)",
+          "title": "Thermal Resistance Floor Construction",
+          "type": "number"
+        },
+        "u_value": {
+          "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
+          "title": "U Value",
+          "type": "number"
+        },
+        "psi_wall_floor_junc": {
+          "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
+          "title": "Psi Wall Floor Junc",
+          "type": "number"
+        },
+        "mass_distribution_class": {
+          "$ref": "#/$defs/MassDistributionClass"
+        },
+        "pitch": {
+          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "title": "Pitch",
+          "type": "number"
+        },
+        "thickness_walls": {
+          "description": "Thickness of the walls (unit: m)",
+          "title": "Thickness Walls",
+          "type": "number"
+        },
+        "height_upper_surface": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height Upper Surface"
+        },
+        "shield_fact_location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WindShieldLocation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Wind shielding factor"
+        },
+        "floor_type": {
+          "const": "Suspended_floor",
+          "title": "Floor Type",
+          "type": "string"
         },
         "area_per_perimeter_vent": {
           "anyOf": [
@@ -851,13 +1218,34 @@
             }
           ],
           "default": null,
-          "description": "Area of ventilation openings per perimeter (unit: m²/m)",
+          "description": "Area of ventilation openings per perimeter (unit: m\u00b2/m)",
           "title": "Area Per Perimeter Vent"
         },
-        "areal_heat_capacity": {
-          "description": "Areal heat capacity of the ground floor element (unit: J/m2.K)",
-          "title": "Areal Heat Capacity",
-          "type": "number"
+        "thermal_resist_insul": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Thermal resistance of insulation on base of underfloor space (unit: m\u00b2.K/W)",
+          "title": "Thermal Resist Insul"
+        },
+        "thermal_transm_walls": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Thermal transmittance of walls above ground (unit: W/m\u00b2.K)",
+          "title": "Thermal Transm Walls"
         },
         "edge_insulation": {
           "anyOf": [
@@ -887,104 +1275,6 @@
           ],
           "default": null,
           "title": "Edge Insulation"
-        },
-        "floor_type": {
-          "const": "Suspended_floor",
-          "title": "Floor Type",
-          "type": "string"
-        },
-        "height_upper_surface": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Height Upper Surface"
-        },
-        "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass"
-        },
-        "perimeter": {
-          "description": "Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)",
-          "title": "Perimeter",
-          "type": "number"
-        },
-        "pitch": {
-          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)",
-          "title": "Pitch",
-          "type": "number"
-        },
-        "psi_wall_floor_junc": {
-          "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "title": "Psi Wall Floor Junc",
-          "type": "number"
-        },
-        "shield_fact_location": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/WindShieldLocation"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Wind shielding factor"
-        },
-        "thermal_resist_insul": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Thermal resistance of insulation on base of underfloor space (unit: m².K/W)",
-          "title": "Thermal Resist Insul"
-        },
-        "thermal_resistance_floor_construction": {
-          "description": "Total thermal resistance of all layers in the floor construction (unit: m².K/W)",
-          "title": "Thermal Resistance Floor Construction",
-          "type": "number"
-        },
-        "thermal_transm_walls": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Thermal transmittance of walls above ground (unit: W/m².K)",
-          "title": "Thermal Transm Walls"
-        },
-        "thickness_walls": {
-          "description": "Thickness of the walls (unit: m)",
-          "title": "Thickness Walls",
-          "type": "number"
-        },
-        "total_area": {
-          "description": "Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m²)",
-          "title": "Total Area",
-          "type": "number"
-        },
-        "type": {
-          "const": "BuildingElementGround",
-          "title": "Type",
-          "type": "string"
-        },
-        "u_value": {
-          "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
-          "title": "U Value",
-          "type": "number"
         }
       },
       "required": [
@@ -1008,9 +1298,24 @@
       "additionalProperties": false,
       "description": "Unheated basement - uses init_unheated_basement()",
       "properties": {
+        "type": {
+          "const": "BuildingElementGround",
+          "title": "Type",
+          "type": "string"
+        },
         "area": {
-          "description": "Area of this building element within the zone (unit: m²)",
+          "description": "Area of this building element within the zone (unit: m\u00b2)",
           "title": "Area",
+          "type": "number"
+        },
+        "total_area": {
+          "description": "Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m\u00b2)",
+          "title": "Total Area",
+          "type": "number"
+        },
+        "perimeter": {
+          "description": "Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)",
+          "title": "Perimeter",
           "type": "number"
         },
         "areal_heat_capacity": {
@@ -1018,9 +1323,86 @@
           "title": "Areal Heat Capacity",
           "type": "number"
         },
+        "thermal_resistance_floor_construction": {
+          "description": "Total thermal resistance of all layers in the floor construction (unit: m\u00b2.K/W)",
+          "title": "Thermal Resistance Floor Construction",
+          "type": "number"
+        },
+        "u_value": {
+          "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
+          "title": "U Value",
+          "type": "number"
+        },
+        "psi_wall_floor_junc": {
+          "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
+          "title": "Psi Wall Floor Junc",
+          "type": "number"
+        },
+        "mass_distribution_class": {
+          "$ref": "#/$defs/MassDistributionClass"
+        },
+        "pitch": {
+          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "title": "Pitch",
+          "type": "number"
+        },
+        "thickness_walls": {
+          "description": "Thickness of the walls (unit: m)",
+          "title": "Thickness Walls",
+          "type": "number"
+        },
+        "height_upper_surface": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height Upper Surface"
+        },
+        "shield_fact_location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WindShieldLocation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Wind shielding factor"
+        },
+        "floor_type": {
+          "const": "Unheated_basement",
+          "title": "Floor Type",
+          "type": "string"
+        },
         "depth_basement_floor": {
           "description": "Depth of basement floor below ground level (unit: m)",
           "title": "Depth Basement Floor",
+          "type": "number"
+        },
+        "height_basement_walls": {
+          "description": "Height of the basement walls above ground level (unit: m)",
+          "title": "Height Basement Walls",
+          "type": "number"
+        },
+        "thermal_resist_walls_base": {
+          "description": "Thermal resistance of walls of the basement (unit: m\u00b2.K/W)",
+          "title": "Thermal Resist Walls Base",
+          "type": "number"
+        },
+        "thermal_transm_envi_base": {
+          "description": "Thermal transmittance of floor above basement (unit: W/m\u00b2.K)",
+          "title": "Thermal Transm Envi Base",
+          "type": "number"
+        },
+        "thermal_transm_walls": {
+          "description": "Thermal transmittance of walls above ground (unit: W/m\u00b2.K)",
+          "title": "Thermal Transm Walls",
           "type": "number"
         },
         "edge_insulation": {
@@ -1051,98 +1433,6 @@
           ],
           "default": null,
           "title": "Edge Insulation"
-        },
-        "floor_type": {
-          "const": "Unheated_basement",
-          "title": "Floor Type",
-          "type": "string"
-        },
-        "height_basement_walls": {
-          "description": "Height of the basement walls above ground level (unit: m)",
-          "title": "Height Basement Walls",
-          "type": "number"
-        },
-        "height_upper_surface": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Height Upper Surface"
-        },
-        "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass"
-        },
-        "perimeter": {
-          "description": "Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)",
-          "title": "Perimeter",
-          "type": "number"
-        },
-        "pitch": {
-          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)",
-          "title": "Pitch",
-          "type": "number"
-        },
-        "psi_wall_floor_junc": {
-          "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "title": "Psi Wall Floor Junc",
-          "type": "number"
-        },
-        "shield_fact_location": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/WindShieldLocation"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Wind shielding factor"
-        },
-        "thermal_resist_walls_base": {
-          "description": "Thermal resistance of walls of the basement (unit: m².K/W)",
-          "title": "Thermal Resist Walls Base",
-          "type": "number"
-        },
-        "thermal_resistance_floor_construction": {
-          "description": "Total thermal resistance of all layers in the floor construction (unit: m².K/W)",
-          "title": "Thermal Resistance Floor Construction",
-          "type": "number"
-        },
-        "thermal_transm_envi_base": {
-          "description": "Thermal transmittance of floor above basement (unit: W/m².K)",
-          "title": "Thermal Transm Envi Base",
-          "type": "number"
-        },
-        "thermal_transm_walls": {
-          "description": "Thermal transmittance of walls above ground (unit: W/m².K)",
-          "title": "Thermal Transm Walls",
-          "type": "number"
-        },
-        "thickness_walls": {
-          "description": "Thickness of the walls (unit: m)",
-          "title": "Thickness Walls",
-          "type": "number"
-        },
-        "total_area": {
-          "description": "Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m²)",
-          "title": "Total Area",
-          "type": "number"
-        },
-        "type": {
-          "const": "BuildingElementGround",
-          "title": "Type",
-          "type": "string"
-        },
-        "u_value": {
-          "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
-          "title": "U Value",
-          "type": "number"
         }
       },
       "required": [
@@ -1170,13 +1460,18 @@
     "BuildingElementOpaque": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "BuildingElementOpaque",
+          "title": "Type",
+          "type": "string"
+        },
         "area": {
-          "description": "Net area of the opaque building element (i.e. minus any windows / doors / etc.) (unit: m²)",
+          "description": "Net area of the opaque building element (i.e. minus any windows / doors / etc.) (unit: m\u00b2)",
           "title": "Area",
           "type": "number"
         },
         "areal_heat_capacity": {
-          "description": "Areal heat capacity (unit: J/m².K)",
+          "description": "Areal heat capacity (unit: J/m\u00b2.K)",
           "title": "Areal Heat Capacity",
           "type": "number"
         },
@@ -1207,12 +1502,12 @@
           "description": "Mass distribution class of the building element, one of: evenly distributed (D); concentrated on external side (E); concentrated on internal side (I); concentrated on internal and external sides (IE); concentrated in middle (M)."
         },
         "orientation360": {
-          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: ˚)",
+          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
           "title": "Orientation360",
           "type": "number"
         },
         "pitch": {
-          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)",
+          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
           "title": "Pitch",
           "type": "number"
         },
@@ -1231,13 +1526,8 @@
             }
           ],
           "default": null,
-          "description": "Thermal resistance (unit: m².K/W)",
+          "description": "Thermal resistance (unit: m\u00b2.K/W)",
           "title": "Thermal Resistance Construction"
-        },
-        "type": {
-          "const": "BuildingElementOpaque",
-          "title": "Type",
-          "type": "string"
         },
         "u_value": {
           "anyOf": [
@@ -1275,6 +1565,11 @@
     "BuildingElementTransparent": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "BuildingElementTransparent",
+          "title": "Type",
+          "type": "string"
+        },
         "Control_WindowOpenable": {
           "anyOf": [
             {
@@ -1320,12 +1615,12 @@
           "type": "number"
         },
         "orientation360": {
-          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: ˚)",
+          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
           "title": "Orientation360",
           "type": "number"
         },
         "pitch": {
-          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)",
+          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
           "title": "Pitch",
           "type": "number"
         },
@@ -1353,7 +1648,7 @@
             }
           ],
           "default": null,
-          "description": "Thermal resistance (unit: m².K/W)",
+          "description": "Thermal resistance (unit: m\u00b2.K/W)",
           "title": "Thermal Resistance Construction"
         },
         "treatment": {
@@ -1370,11 +1665,6 @@
           ],
           "default": null,
           "title": "Treatment"
-        },
-        "type": {
-          "const": "BuildingElementTransparent",
-          "title": "Type",
-          "type": "string"
         },
         "u_value": {
           "anyOf": [
@@ -1447,7 +1737,7 @@
           "type": "integer"
         },
         "temperatures": {
-          "description": "List of cold water temperatures, one entry per hour (unit: ˚C)",
+          "description": "List of cold water temperatures, one entry per hour (unit: \u02daC)",
           "items": {
             "type": "number"
           },
@@ -1471,6 +1761,11 @@
     "ControlChargeTarget": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "ChargeControl",
+          "title": "Type",
+          "type": "string"
+        },
         "charge_level": {
           "anyOf": [
             {
@@ -1543,11 +1838,6 @@
           "description": "Timestep of the time series data (unit: hours)",
           "title": "Time Series Step",
           "type": "number"
-        },
-        "type": {
-          "const": "ChargeControl",
-          "title": "Type",
-          "type": "string"
         }
       },
       "required": [
@@ -1597,13 +1887,13 @@
     "ControlCombinationTime": {
       "additionalProperties": false,
       "properties": {
-        "combination": {
-          "$ref": "#/$defs/ControlCombinations"
-        },
         "type": {
           "const": "CombinationTimeControl",
           "title": "Type",
           "type": "string"
+        },
+        "combination": {
+          "$ref": "#/$defs/ControlCombinations"
         }
       },
       "required": [
@@ -1635,6 +1925,11 @@
     "ControlOnOffCostMinimising": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "OnOffCostMinimisingTimeControl",
+          "title": "Type",
+          "type": "string"
+        },
         "schedule": {
           "$ref": "#/$defs/ScheduleForDouble",
           "description": "List of cost values (one entry per time_series_step)"
@@ -1655,11 +1950,6 @@
           "description": "Timestep of the time series data (unit: hours)",
           "title": "Time Series Step",
           "type": "number"
-        },
-        "type": {
-          "const": "OnOffCostMinimisingTimeControl",
-          "title": "Type",
-          "type": "string"
         }
       },
       "required": [
@@ -1675,6 +1965,11 @@
     "ControlOnOffTimer": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "OnOffTimeControl",
+          "title": "Type",
+          "type": "string"
+        },
         "allow_null": {
           "anyOf": [
             {
@@ -1702,11 +1997,6 @@
           "description": "Timestep of the time series data (unit: hours)",
           "title": "Time Series Step",
           "type": "number"
-        },
-        "type": {
-          "const": "OnOffTimeControl",
-          "title": "Type",
-          "type": "string"
         }
       },
       "required": [
@@ -1721,6 +2011,11 @@
     "ControlSetpointTimer": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "SetpointTimeControl",
+          "title": "Type",
+          "type": "string"
+        },
         "advanced_start": {
           "anyOf": [
             {
@@ -1788,11 +2083,6 @@
           "description": "Timestep of the time series data (unit: hours)",
           "title": "Time Series Step",
           "type": "number"
-        },
-        "type": {
-          "const": "SetpointTimeControl",
-          "title": "Type",
-          "type": "string"
         }
       },
       "required": [
@@ -1912,14 +2202,14 @@
     "EdgeInsulationHorizontal": {
       "additionalProperties": false,
       "properties": {
-        "edge_thermal_resistance": {
-          "title": "Edge Thermal Resistance",
-          "type": "number"
-        },
         "type": {
           "const": "horizontal",
           "title": "Type",
           "type": "string"
+        },
+        "edge_thermal_resistance": {
+          "title": "Edge Thermal Resistance",
+          "type": "number"
         },
         "width": {
           "title": "Width",
@@ -1937,18 +2227,18 @@
     "EdgeInsulationVertical": {
       "additionalProperties": false,
       "properties": {
-        "depth": {
-          "title": "Depth",
-          "type": "number"
+        "type": {
+          "const": "vertical",
+          "title": "Type",
+          "type": "string"
         },
         "edge_thermal_resistance": {
           "title": "Edge Thermal Resistance",
           "type": "number"
         },
-        "type": {
-          "const": "vertical",
-          "title": "Type",
-          "type": "string"
+        "depth": {
+          "title": "Depth",
+          "type": "number"
         }
       },
       "required": [
@@ -2163,7 +2453,7 @@
             }
           ],
           "default": null,
-          "description": "List of external air temperatures, one entry per hour (unit: ˚C)",
+          "description": "List of external air temperatures, one entry per hour (unit: \u02daC)",
           "title": "Air Temperatures"
         },
         "diffuse_horizontal_radiation": {
@@ -2179,7 +2469,7 @@
             }
           ],
           "default": null,
-          "description": "List of diffuse horizontal radiation values, one entry per hour (unit: W/m²)",
+          "description": "List of diffuse horizontal radiation values, one entry per hour (unit: W/m\u00b2)",
           "title": "Diffuse Horizontal Radiation"
         },
         "direct_beam_conversion_needed": {
@@ -2208,7 +2498,7 @@
             }
           ],
           "default": null,
-          "description": "List of direct beam radiation values, one entry per hour (unit: W/m²)",
+          "description": "List of direct beam radiation values, one entry per hour (unit: W/m\u00b2)",
           "title": "Direct Beam Radiation"
         },
         "latitude": {
@@ -2221,7 +2511,7 @@
             }
           ],
           "default": null,
-          "description": "Latitude of weather station, angle from south (unit: ˚)",
+          "description": "Latitude of weather station, angle from south (unit: \u02da)",
           "title": "Latitude"
         },
         "longitude": {
@@ -2234,7 +2524,7 @@
             }
           ],
           "default": null,
-          "description": "Longitude of weather station, easterly +ve westerly -ve (unit: ˚)",
+          "description": "Longitude of weather station, easterly +ve westerly -ve (unit: \u02da)",
           "title": "Longitude"
         },
         "shading_segments": {
@@ -2282,7 +2572,7 @@
             }
           ],
           "default": null,
-          "description": "List of wind directions in degrees where North=0, East=90, South=180, West=270. Values range: 0 to 360. Wind direction is reported by the direction from which it originates, e.g. a southerly (180 degree) wind blows from the south to the north. (unit: ˚)",
+          "description": "List of wind directions in degrees where North=0, East=90, South=180, West=270. Values range: 0 to 360. Wind direction is reported by the direction from which it originates, e.g. a southerly (180 degree) wind blows from the south to the north. (unit: \u02da)",
           "title": "Wind Directions"
         },
         "wind_speeds": {
@@ -2325,12 +2615,12 @@
     "ExternalSensorCorrelation": {
       "additionalProperties": false,
       "properties": {
-        "max_charge": {
-          "title": "Max Charge",
-          "type": "number"
-        },
         "temperature": {
           "title": "Temperature",
+          "type": "number"
+        },
+        "max_charge": {
+          "title": "Max Charge",
           "type": "number"
         }
       },
@@ -2426,17 +2716,6 @@
         "boiler_location": {
           "$ref": "#/$defs/HeatSourceLocation"
         },
-        "cost_schedule_hybrid": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/BoilerCostScheduleHybrid"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
         "efficiency_full_load": {
           "title": "Efficiency Full Load",
           "type": "number"
@@ -2468,6 +2747,17 @@
         "rated_power": {
           "title": "Rated Power",
           "type": "number"
+        },
+        "cost_schedule_hybrid": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BoilerCostScheduleHybrid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -2518,6 +2808,11 @@
     "HeatPumpHotWaterOnly": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "HeatPump_HWOnly",
+          "title": "Type",
+          "type": "string"
+        },
         "Controlmax": {
           "description": "Reference to a control schedule of maximum temperature setpoints",
           "title": "Controlmax",
@@ -2571,11 +2866,6 @@
           "default": null,
           "description": "Required for StorageTank but not for SmartHotWaterTank",
           "title": "Thermostat Position"
-        },
-        "type": {
-          "const": "HeatPump_HWOnly",
-          "title": "Type",
-          "type": "string"
         },
         "vol_hw_daily_average": {
           "title": "Vol Hw Daily Average",
@@ -2833,6 +3123,11 @@
     "HeatSourceWetHIU": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "HIU",
+          "title": "Type",
+          "type": "string"
+        },
         "EnergySupply": {
           "title": "Energysupply",
           "type": "string"
@@ -2848,11 +3143,6 @@
         "power_max": {
           "title": "Power Max",
           "type": "number"
-        },
-        "type": {
-          "const": "HIU",
-          "title": "Type",
-          "type": "string"
         }
       },
       "required": [
@@ -2868,6 +3158,11 @@
     "HeatSourceWetHeatBattery": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "HeatBattery",
+          "title": "Type",
+          "type": "string"
+        },
         "A": {
           "title": "A",
           "type": "number"
@@ -2929,12 +3224,12 @@
           "title": "Number Of Units",
           "type": "integer"
         },
-        "phase_transition_temperature_lower": {
-          "title": "Phase Transition Temperature Lower",
-          "type": "number"
-        },
         "phase_transition_temperature_upper": {
           "title": "Phase Transition Temperature Upper",
+          "type": "number"
+        },
+        "phase_transition_temperature_lower": {
+          "title": "Phase Transition Temperature Lower",
           "type": "number"
         },
         "rated_charge_power": {
@@ -2944,11 +3239,6 @@
         "simultaneous_charging_and_discharging": {
           "title": "Simultaneous Charging And Discharging",
           "type": "boolean"
-        },
-        "type": {
-          "const": "HeatBattery",
-          "title": "Type",
-          "type": "string"
         },
         "velocity_in_HEX_tube_at_1_l_per_min_m_per_s": {
           "title": "Velocity In Hex Tube At 1 L Per Min M Per S",
@@ -2984,6 +3274,11 @@
     "HeatSourceWetHeatPump": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "HeatPump",
+          "title": "Type",
+          "type": "string"
+        },
         "BufferTank": {
           "anyOf": [
             {
@@ -3214,11 +3509,6 @@
           "default": null,
           "title": "Time Delay Backup"
         },
-        "type": {
-          "const": "HeatPump",
-          "title": "Type",
-          "type": "string"
-        },
         "var_flow_temp_ctrl_during_test": {
           "title": "Var Flow Temp Ctrl During Test",
           "type": "boolean"
@@ -3247,6 +3537,11 @@
     "HeatSourceWetServiceWaterRegular": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "HeatSourceWet",
+          "title": "Type",
+          "type": "string"
+        },
         "Controlmax": {
           "description": "Reference to a control schedule of maximum temperature setpoints",
           "title": "Controlmax",
@@ -3293,11 +3588,6 @@
           "default": null,
           "description": "Required for StorageTank but not for SmartHotWaterTank",
           "title": "Thermostat Position"
-        },
-        "type": {
-          "const": "HeatSourceWet",
-          "title": "Type",
-          "type": "string"
         }
       },
       "required": [
@@ -3439,6 +3729,11 @@
     "HotWaterSourceCombiBoiler": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "CombiBoiler",
+          "title": "Type",
+          "type": "string"
+        },
         "ColdWaterSource": {
           "title": "Coldwatersource",
           "type": "string"
@@ -3493,11 +3788,6 @@
           ],
           "default": null,
           "title": "Storage Loss Factor 2"
-        },
-        "type": {
-          "const": "CombiBoiler",
-          "title": "Type",
-          "type": "string"
         }
       },
       "required": [
@@ -3514,6 +3804,11 @@
     "HotWaterSourceHUI": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "HIU",
+          "title": "Type",
+          "type": "string"
+        },
         "ColdWaterSource": {
           "title": "Coldwatersource",
           "type": "string"
@@ -3533,11 +3828,6 @@
           ],
           "default": null,
           "title": "Setpoint Temp"
-        },
-        "type": {
-          "const": "HIU",
-          "title": "Type",
-          "type": "string"
         }
       },
       "required": [
@@ -3551,17 +3841,17 @@
     "HotWaterSourceHeatBattery": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "HeatBattery",
+          "title": "Type",
+          "type": "string"
+        },
         "ColdWaterSource": {
           "title": "Coldwatersource",
           "type": "string"
         },
         "HeatSourceWet": {
           "title": "Heatsourcewet",
-          "type": "string"
-        },
-        "type": {
-          "const": "HeatBattery",
-          "title": "Type",
           "type": "string"
         }
       },
@@ -3576,6 +3866,11 @@
     "HotWaterSourcePointOfUse": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "PointOfUse",
+          "title": "Type",
+          "type": "string"
+        },
         "ColdWaterSource": {
           "title": "Coldwatersource",
           "type": "string"
@@ -3591,11 +3886,6 @@
         "setpoint_temp": {
           "title": "Setpoint Temp",
           "type": "number"
-        },
-        "type": {
-          "const": "PointOfUse",
-          "title": "Type",
-          "type": "string"
         }
       },
       "required": [
@@ -3611,13 +3901,13 @@
     "HotWaterSourceSmartHotWaterTank": {
       "additionalProperties": false,
       "properties": {
-        "ColdWaterSource": {
-          "title": "Coldwatersource",
+        "type": {
+          "const": "SmartHotWaterTank",
+          "title": "Type",
           "type": "string"
         },
-        "Control_temp_setpnt_max": {
-          "description": "Reference to a control schedule of maximum state of charge values",
-          "title": "Control Temp Setpnt Max",
+        "ColdWaterSource": {
+          "title": "Coldwatersource",
           "type": "string"
         },
         "EnergySupply_pump": {
@@ -3684,14 +3974,14 @@
           "default": null,
           "title": "Primary Pipework"
         },
+        "Control_temp_setpnt_max": {
+          "description": "Reference to a control schedule of maximum state of charge values",
+          "title": "Control Temp Setpnt Max",
+          "type": "string"
+        },
         "temp_usable": {
           "title": "Temp Usable",
           "type": "number"
-        },
-        "type": {
-          "const": "SmartHotWaterTank",
-          "title": "Type",
-          "type": "string"
         },
         "volume": {
           "title": "Volume",
@@ -3717,6 +4007,11 @@
     "ImmersionHeater": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "ImmersionHeater",
+          "title": "Type",
+          "type": "string"
+        },
         "Controlmax": {
           "description": "Reference to a control schedule of maximum temperature setpoints",
           "title": "Controlmax",
@@ -3750,11 +4045,6 @@
           ],
           "default": null,
           "title": "Thermostat Position"
-        },
-        "type": {
-          "const": "ImmersionHeater",
-          "title": "Type",
-          "type": "string"
         }
       },
       "required": [
@@ -3870,6 +4160,11 @@
         "terrain_class": {
           "$ref": "#/$defs/TerrainClass"
         },
+        "ventilation_zone_base_height": {
+          "description": "Base height of the ventilation zone relative to ground (m)",
+          "title": "Ventilation Zone Base Height",
+          "type": "number"
+        },
         "vent_opening_ratio_init": {
           "anyOf": [
             {
@@ -3881,11 +4176,6 @@
           ],
           "default": null,
           "title": "Vent Opening Ratio Init"
-        },
-        "ventilation_zone_base_height": {
-          "description": "Base height of the ventilation zone relative to ground (m)",
-          "title": "Ventilation Zone Base Height",
-          "type": "number"
         }
       },
       "required": [
@@ -3995,7 +4285,7 @@
           "type": "number"
         },
         "design_outdoor_air_flow_rate": {
-          "description": "(unit: m³/hour)",
+          "description": "(unit: m\u00b3/hour)",
           "title": "Design Outdoor Air Flow Rate",
           "type": "number"
         },
@@ -4155,6 +4445,11 @@
     "PhotovoltaicSystem": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "PhotovoltaicSystem",
+          "title": "Type",
+          "type": "string"
+        },
         "EnergySupply": {
           "title": "Energysupply",
           "type": "string"
@@ -4186,17 +4481,17 @@
           "$ref": "#/$defs/InverterType"
         },
         "orientation360": {
-          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: ˚)",
+          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
           "title": "Orientation360",
           "type": "number"
         },
         "peak_power": {
-          "description": "Peak power; represents the electrical power of a photovoltaic system with a given area for a solar irradiance of 1 kW/m² on this surface (at 25 degrees) (unit: kW)",
+          "description": "Peak power; represents the electrical power of a photovoltaic system with a given area for a solar irradiance of 1 kW/m\u00b2 on this surface (at 25 degrees) (unit: kW)",
           "title": "Peak Power",
           "type": "number"
         },
         "pitch": {
-          "description": "The tilt angle (inclination) of the PV panel from horizontal, measured upwards facing, 0 to 90 (unit: ˚)",
+          "description": "The tilt angle (inclination) of the PV panel from horizontal, measured upwards facing, 0 to 90 (unit: \u02da)",
           "title": "Pitch",
           "type": "number"
         },
@@ -4213,11 +4508,6 @@
           },
           "title": "Shading",
           "type": "array"
-        },
-        "type": {
-          "const": "PhotovoltaicSystem",
-          "title": "Type",
-          "type": "string"
         },
         "ventilation_strategy": {
           "$ref": "#/$defs/PhotovoltaicVentilationStrategy"
@@ -4463,6 +4753,11 @@
     "ShowerInstantElectric": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "InstantElecShower",
+          "title": "Type",
+          "type": "string"
+        },
         "ColdWaterSource": {
           "title": "Coldwatersource",
           "type": "string"
@@ -4474,11 +4769,6 @@
         "rated_power": {
           "title": "Rated Power",
           "type": "number"
-        },
-        "type": {
-          "const": "InstantElecShower",
-          "title": "Type",
-          "type": "string"
         }
       },
       "required": [
@@ -4493,6 +4783,11 @@
     "ShowerMixer": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "MixerShower",
+          "title": "Type",
+          "type": "string"
+        },
         "ColdWaterSource": {
           "title": "Coldwatersource",
           "type": "string"
@@ -4514,11 +4809,6 @@
           "description": "Shower flow rate (unit: litre/minute)",
           "title": "Flowrate",
           "type": "number"
-        },
-        "type": {
-          "const": "MixerShower",
-          "title": "Type",
-          "type": "string"
         }
       },
       "required": [
@@ -4667,6 +4957,11 @@
     "SolarThermalSystem": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "SolarThermalSystem",
+          "title": "Type",
+          "type": "string"
+        },
         "Controlmax": {
           "description": "Reference to a control schedule of maximum temperature setpoints",
           "title": "Controlmax",
@@ -4702,7 +4997,7 @@
           "type": "integer"
         },
         "orientation360": {
-          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: ˚)",
+          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
           "title": "Orientation360",
           "type": "number"
         },
@@ -4745,11 +5040,6 @@
         "tilt": {
           "title": "Tilt",
           "type": "number"
-        },
-        "type": {
-          "const": "SolarThermalSystem",
-          "title": "Type",
-          "type": "string"
         }
       },
       "required": [
@@ -4777,6 +5067,11 @@
     "SpaceCoolSystemAirConditioning": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "AirConditioning",
+          "title": "Type",
+          "type": "string"
+        },
         "Control": {
           "title": "Control",
           "type": "string"
@@ -4798,11 +5093,6 @@
           "description": "Convective fraction for cooling",
           "title": "Frac Convective",
           "type": "number"
-        },
-        "type": {
-          "const": "AirConditioning",
-          "title": "Type",
-          "type": "string"
         }
       },
       "required": [
@@ -4819,8 +5109,9 @@
     "SpaceHeatSystemElectricStorageHeater": {
       "additionalProperties": false,
       "properties": {
-        "Control": {
-          "title": "Control",
+        "type": {
+          "const": "ElecStorageHeater",
+          "title": "Type",
           "type": "string"
         },
         "ControlCharger": {
@@ -4855,25 +5146,12 @@
           "title": "Energysupply",
           "type": "string"
         },
-        "Zone": {
-          "description": "The zone where the unit(s) is/are installed",
-          "title": "Zone",
-          "type": "string"
-        },
-        "advanced_start": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Advanced Start"
-        },
         "air_flow_type": {
           "$ref": "#/$defs/AirFlowType"
+        },
+        "Control": {
+          "title": "Control",
+          "type": "string"
         },
         "fan_pwr": {
           "description": "Fan power (unit: W)",
@@ -4903,6 +5181,11 @@
           "title": "Storage Capacity",
           "type": "number"
         },
+        "Zone": {
+          "description": "The zone where the unit(s) is/are installed",
+          "title": "Zone",
+          "type": "string"
+        },
         "temp_setback": {
           "anyOf": [
             {
@@ -4915,10 +5198,17 @@
           "default": null,
           "title": "Temp Setback"
         },
-        "type": {
-          "const": "ElecStorageHeater",
-          "title": "Type",
-          "type": "string"
+        "advanced_start": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Advanced Start"
         }
       },
       "required": [
@@ -4969,12 +5259,17 @@
     "SpaceHeatSystemInstantElectricHeater": {
       "additionalProperties": false,
       "properties": {
-        "Control": {
-          "title": "Control",
+        "type": {
+          "const": "InstantElecHeater",
+          "title": "Type",
           "type": "string"
         },
         "EnergySupply": {
           "title": "Energysupply",
+          "type": "string"
+        },
+        "Control": {
+          "title": "Control",
           "type": "string"
         },
         "frac_convective": {
@@ -4986,11 +5281,6 @@
           "description": "(unit: kW)",
           "title": "Rated Power",
           "type": "number"
-        },
-        "type": {
-          "const": "InstantElecHeater",
-          "title": "Type",
-          "type": "string"
         }
       },
       "required": [
@@ -5006,21 +5296,21 @@
     "SpaceHeatSystemWarmAir": {
       "additionalProperties": false,
       "properties": {
-        "Control": {
-          "title": "Control",
+        "type": {
+          "const": "WarmAir",
+          "title": "Type",
           "type": "string"
         },
         "HeatSource": {
           "$ref": "#/$defs/SpaceHeatSystemHeatSource"
         },
+        "Control": {
+          "title": "Control",
+          "type": "string"
+        },
         "frac_convective": {
           "title": "Frac Convective",
           "type": "number"
-        },
-        "type": {
-          "const": "WarmAir",
-          "title": "Type",
-          "type": "string"
         }
       },
       "required": [
@@ -5035,28 +5325,13 @@
     "SpaceHeatSystemWetDistribution": {
       "additionalProperties": false,
       "properties": {
-        "Control": {
-          "title": "Control",
+        "type": {
+          "const": "WetDistribution",
+          "title": "Type",
           "type": "string"
-        },
-        "EnergySupply": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Energysupply"
         },
         "HeatSource": {
           "$ref": "#/$defs/SpaceHeatSystemHeatSource"
-        },
-        "Zone": {
-          "title": "Zone",
-          "type": "string"
         },
         "bypass_percentage_recirculated": {
           "anyOf": [
@@ -5086,9 +5361,6 @@
           "title": "Design Flow Temp",
           "type": "integer"
         },
-        "ecodesign_controller": {
-          "$ref": "#/$defs/EcoDesignController"
-        },
         "emitters": {
           "items": {
             "discriminator": {
@@ -5114,6 +5386,9 @@
           "minItems": 1,
           "title": "Emitters",
           "type": "array"
+        },
+        "ecodesign_controller": {
+          "$ref": "#/$defs/EcoDesignController"
         },
         "max_flow_rate": {
           "anyOf": [
@@ -5155,14 +5430,29 @@
           "default": null,
           "title": "Thermal Mass"
         },
-        "type": {
-          "const": "WetDistribution",
-          "title": "Type",
-          "type": "string"
-        },
         "variable_flow": {
           "title": "Variable Flow",
           "type": "boolean"
+        },
+        "Control": {
+          "title": "Control",
+          "type": "string"
+        },
+        "EnergySupply": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Energysupply"
+        },
+        "Zone": {
+          "title": "Zone",
+          "type": "string"
         }
       },
       "required": [
@@ -5182,6 +5472,11 @@
     "StorageTank": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "StorageTank",
+          "title": "Type",
+          "type": "string"
+        },
         "ColdWaterSource": {
           "title": "Coldwatersource",
           "type": "string"
@@ -5251,11 +5546,6 @@
           "default": null,
           "title": "Primary Pipework"
         },
-        "type": {
-          "const": "StorageTank",
-          "title": "Type",
-          "type": "string"
-        },
         "volume": {
           "description": "Total volume of tank (unit: litre)",
           "title": "Volume",
@@ -5313,6 +5603,11 @@
     "ThermalBridgingLinear": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "const": "ThermalBridgeLinear",
+          "title": "Type",
+          "type": "string"
+        },
         "length": {
           "title": "Length",
           "type": "number"
@@ -5320,11 +5615,6 @@
         "linear_thermal_transmittance": {
           "title": "Linear Thermal Transmittance",
           "type": "number"
-        },
-        "type": {
-          "const": "ThermalBridgeLinear",
-          "title": "Type",
-          "type": "string"
         }
       },
       "required": [
@@ -5338,14 +5628,14 @@
     "ThermalBridgingPoint": {
       "additionalProperties": false,
       "properties": {
-        "heat_transfer_coeff": {
-          "title": "Heat Transfer Coeff",
-          "type": "number"
-        },
         "type": {
           "const": "ThermalBridgePoint",
           "title": "Type",
           "type": "string"
+        },
+        "heat_transfer_coeff": {
+          "title": "Heat Transfer Coeff",
+          "type": "number"
         }
       },
       "required": [
@@ -5367,12 +5657,12 @@
           "type": "number"
         },
         "orientation360": {
-          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: ˚)",
+          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
           "title": "Orientation360",
           "type": "number"
         },
         "pitch": {
-          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)",
+          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
           "title": "Pitch",
           "type": "number"
         },
@@ -5527,6 +5817,24 @@
     "WaterHeatingEvents": {
       "additionalProperties": false,
       "properties": {
+        "Shower": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "items": {
+                  "$ref": "#/$defs/WaterHeatingEvent"
+                },
+                "type": "array"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shower"
+        },
         "Bath": {
           "anyOf": [
             {
@@ -5562,24 +5870,6 @@
           ],
           "default": null,
           "title": "Other"
-        },
-        "Shower": {
-          "anyOf": [
-            {
-              "additionalProperties": {
-                "items": {
-                  "$ref": "#/$defs/WaterHeatingEvent"
-                },
-                "type": "array"
-              },
-              "type": "object"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Shower"
         }
       },
       "title": "WaterHeatingEvents",
@@ -5674,6 +5964,11 @@
     "WetEmitterFanCoil": {
       "additionalProperties": false,
       "properties": {
+        "wet_emitter_type": {
+          "const": "fancoil",
+          "title": "Wet Emitter Type",
+          "type": "string"
+        },
         "fancoil_test_data": {
           "$ref": "#/$defs/FancoilTestData"
         },
@@ -5693,11 +5988,6 @@
           ],
           "default": 1,
           "title": "N Units"
-        },
-        "wet_emitter_type": {
-          "const": "fancoil",
-          "title": "Wet Emitter Type",
-          "type": "string"
         }
       },
       "required": [
@@ -5711,6 +6001,11 @@
     "WetEmitterRadiator": {
       "additionalProperties": false,
       "properties": {
+        "wet_emitter_type": {
+          "const": "radiator",
+          "title": "Wet Emitter Type",
+          "type": "string"
+        },
         "c": {
           "title": "C",
           "type": "number"
@@ -5722,11 +6017,6 @@
         "n": {
           "title": "N",
           "type": "number"
-        },
-        "wet_emitter_type": {
-          "const": "radiator",
-          "title": "Wet Emitter Type",
-          "type": "string"
         }
       },
       "required": [
@@ -5741,6 +6031,11 @@
     "WetEmitterUFH": {
       "additionalProperties": false,
       "properties": {
+        "wet_emitter_type": {
+          "const": "ufh",
+          "title": "Wet Emitter Type",
+          "type": "string"
+        },
         "emitter_floor_area": {
           "title": "Emitter Floor Area",
           "type": "number"
@@ -5756,11 +6051,6 @@
         "system_performance_factor": {
           "title": "System Performance Factor",
           "type": "number"
-        },
-        "wet_emitter_type": {
-          "const": "ufh",
-          "title": "Wet Emitter Type",
-          "type": "string"
         }
       },
       "required": [
@@ -5799,6 +6089,9 @@
     "WindowShadingObject": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "$ref": "#/$defs/WindowShadingType"
+        },
         "depth": {
           "title": "Depth",
           "type": "number"
@@ -5806,9 +6099,6 @@
         "distance": {
           "title": "Distance",
           "type": "number"
-        },
-        "type": {
-          "$ref": "#/$defs/WindowShadingType"
         }
       },
       "required": [
@@ -5822,22 +6112,22 @@
     "WindowShadingObstacle": {
       "additionalProperties": false,
       "properties": {
-        "distance": {
-          "title": "Distance",
-          "type": "number"
+        "type": {
+          "const": "obstacle",
+          "title": "Type",
+          "type": "string"
         },
         "height": {
           "title": "Height",
           "type": "number"
         },
+        "distance": {
+          "title": "Distance",
+          "type": "number"
+        },
         "transparency": {
           "title": "Transparency",
           "type": "number"
-        },
-        "type": {
-          "const": "obstacle",
-          "title": "Type",
-          "type": "string"
         }
       },
       "required": [
@@ -6115,7 +6405,7 @@
           "title": "Thermalbridging"
         },
         "area": {
-          "description": "Useful floor area of the zone (unit: m²)",
+          "description": "Useful floor area of the zone (unit: m\u00b2)",
           "title": "Area",
           "type": "number"
         },
@@ -6131,7 +6421,7 @@
           "default": null
         },
         "temp_setpnt_init": {
-          "description": "Setpoint temperature to use during initialisation (unit: ˚C)",
+          "description": "Setpoint temperature to use during initialisation (unit: \u02daC)",
           "title": "Temp Setpnt Init",
           "type": "number"
         },
@@ -6158,294 +6448,5 @@
       "title": "ZoneTemperatureControlBasis",
       "type": "string"
     }
-  },
-  "additionalProperties": false,
-  "properties": {
-    "ApplianceGains": {
-      "anyOf": [
-        {
-          "additionalProperties": {
-            "$ref": "#/$defs/ApplianceGains"
-          },
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Appliancegains"
-    },
-    "ColdWaterSource": {
-      "additionalProperties": {
-        "$ref": "#/$defs/ColdWaterSource"
-      },
-      "title": "Coldwatersource",
-      "type": "object"
-    },
-    "Control": {
-      "anyOf": [
-        {
-          "additionalProperties": {
-            "discriminator": {
-              "mapping": {
-                "ChargeControl": "#/$defs/ControlChargeTarget",
-                "CombinationTimeControl": "#/$defs/ControlCombinationTime",
-                "OnOffCostMinimisingTimeControl": "#/$defs/ControlOnOffCostMinimising",
-                "OnOffTimeControl": "#/$defs/ControlOnOffTimer",
-                "SetpointTimeControl": "#/$defs/ControlSetpointTimer"
-              },
-              "propertyName": "type"
-            },
-            "oneOf": [
-              {
-                "$ref": "#/$defs/ControlOnOffTimer"
-              },
-              {
-                "$ref": "#/$defs/ControlOnOffCostMinimising"
-              },
-              {
-                "$ref": "#/$defs/ControlSetpointTimer"
-              },
-              {
-                "$ref": "#/$defs/ControlChargeTarget"
-              },
-              {
-                "$ref": "#/$defs/ControlCombinationTime"
-              }
-            ]
-          },
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "title": "Control"
-    },
-    "EnergySupply": {
-      "additionalProperties": {
-        "$ref": "#/$defs/EnergySupply"
-      },
-      "title": "Energysupply",
-      "type": "object"
-    },
-    "Events": {
-      "$ref": "#/$defs/WaterHeatingEvents"
-    },
-    "ExternalConditions": {
-      "$ref": "#/$defs/ExternalConditionsInput"
-    },
-    "HeatSourceWet": {
-      "anyOf": [
-        {
-          "additionalProperties": {
-            "discriminator": {
-              "mapping": {
-                "Boiler": "#/$defs/HeatSourceWetBoiler",
-                "HIU": "#/$defs/HeatSourceWetHIU",
-                "HeatBattery": "#/$defs/HeatSourceWetHeatBattery",
-                "HeatPump": "#/$defs/HeatSourceWetHeatPump"
-              },
-              "propertyName": "type"
-            },
-            "oneOf": [
-              {
-                "$ref": "#/$defs/HeatSourceWetHeatPump"
-              },
-              {
-                "$ref": "#/$defs/HeatSourceWetBoiler"
-              },
-              {
-                "$ref": "#/$defs/HeatSourceWetHeatBattery"
-              },
-              {
-                "$ref": "#/$defs/HeatSourceWetHIU"
-              }
-            ]
-          },
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Heatsourcewet"
-    },
-    "HotWaterDemand": {
-      "$ref": "#/$defs/HotWaterDemand"
-    },
-    "HotWaterSource": {
-      "$ref": "#/$defs/HotWaterSource"
-    },
-    "InfiltrationVentilation": {
-      "$ref": "#/$defs/InfiltrationVentilation"
-    },
-    "InternalGains": {
-      "$ref": "#/$defs/InternalGains"
-    },
-    "OnSiteGeneration": {
-      "anyOf": [
-        {
-          "additionalProperties": {
-            "discriminator": {
-              "mapping": {
-                "PhotovoltaicSystem": "#/$defs/PhotovoltaicSystem"
-              },
-              "propertyName": "type"
-            },
-            "oneOf": [
-              {
-                "$ref": "#/$defs/PhotovoltaicSystem"
-              }
-            ]
-          },
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Onsitegeneration"
-    },
-    "PreHeatedWaterSource": {
-      "anyOf": [
-        {
-          "additionalProperties": {
-            "$ref": "#/$defs/StorageTank"
-          },
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Preheatedwatersource"
-    },
-    "SimulationTime": {
-      "$ref": "#/$defs/SimulationTime"
-    },
-    "SmartApplianceControls": {
-      "anyOf": [
-        {
-          "additionalProperties": {
-            "$ref": "#/$defs/SmartApplianceControl"
-          },
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Smartappliancecontrols"
-    },
-    "SpaceCoolSystem": {
-      "anyOf": [
-        {
-          "additionalProperties": {
-            "discriminator": {
-              "mapping": {
-                "AirConditioning": "#/$defs/SpaceCoolSystemAirConditioning"
-              },
-              "propertyName": "type"
-            },
-            "oneOf": [
-              {
-                "$ref": "#/$defs/SpaceCoolSystemAirConditioning"
-              }
-            ]
-          },
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Spacecoolsystem"
-    },
-    "SpaceHeatSystem": {
-      "anyOf": [
-        {
-          "additionalProperties": {
-            "discriminator": {
-              "mapping": {
-                "ElecStorageHeater": "#/$defs/SpaceHeatSystemElectricStorageHeater",
-                "InstantElecHeater": "#/$defs/SpaceHeatSystemInstantElectricHeater",
-                "WarmAir": "#/$defs/SpaceHeatSystemWarmAir",
-                "WetDistribution": "#/$defs/SpaceHeatSystemWetDistribution"
-              },
-              "propertyName": "type"
-            },
-            "oneOf": [
-              {
-                "$ref": "#/$defs/SpaceHeatSystemInstantElectricHeater"
-              },
-              {
-                "$ref": "#/$defs/SpaceHeatSystemElectricStorageHeater"
-              },
-              {
-                "$ref": "#/$defs/SpaceHeatSystemWetDistribution"
-              },
-              {
-                "$ref": "#/$defs/SpaceHeatSystemWarmAir"
-              }
-            ]
-          },
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Spaceheatsystem"
-    },
-    "WWHRS": {
-      "anyOf": [
-        {
-          "additionalProperties": {
-            "$ref": "#/$defs/WasteWaterHeatRecoverySystem"
-          },
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Wwhrs"
-    },
-    "Zone": {
-      "additionalProperties": {
-        "$ref": "#/$defs/Zone"
-      },
-      "title": "Zone",
-      "type": "object"
-    },
-    "temp_internal_air_static_calcs": {
-      "title": "Temp Internal Air Static Calcs",
-      "type": "number"
-    }
-  },
-  "required": [
-    "ColdWaterSource",
-    "Control",
-    "EnergySupply",
-    "Events",
-    "ExternalConditions",
-    "HotWaterDemand",
-    "HotWaterSource",
-    "InfiltrationVentilation",
-    "InternalGains",
-    "SimulationTime",
-    "Zone",
-    "temp_internal_air_static_calcs"
-  ],
-  "title": "Input",
-  "type": "object"
+  }
 }

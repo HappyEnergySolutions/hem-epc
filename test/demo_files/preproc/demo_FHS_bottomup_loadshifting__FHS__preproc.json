@@ -287597,7 +287597,7 @@
                 "SFP": 1.5,
                 "design_outdoor_air_flow_rate": 0.5,
                 "sup_air_flw_ctrl": "ODA",
-                "sup_air_temp_ctrl": "CONST",
+                "sup_air_temp_ctrl": "NO_CTRL",
                 "vent_type": "Intermittent MEV"
             }
         },
