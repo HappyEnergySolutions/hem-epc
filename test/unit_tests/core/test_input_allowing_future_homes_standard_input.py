@@ -1,4 +1,5 @@
 import json
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -9,10 +10,14 @@ sys.path.insert(0, str(src_path))
 
 from core.input_allowing_future_homes_standard_input import InputFHS
 
+# Check for environment variable to skip JSON validation tests
+SKIP_JSON_VALIDATION = os.environ.get('SKIP_JSON_VALIDATION', '').lower() in ('1', 'true', 'yes')
+
 
 class TestInputAllowingFutureHomesStandardInput(unittest.TestCase):
     """Test class for FHS input validation and schema generation."""
     
+    @unittest.skipIf(SKIP_JSON_VALIDATION, "Skipping JSON validation test (SKIP_JSON_VALIDATION set)")
     def test_demo_files_validation(self):
         """Test that all demo files in preproc folder validate against the FHS schema."""
         
@@ -109,6 +114,7 @@ class TestInputAllowingFutureHomesStandardInput(unittest.TestCase):
                 f"Please update the failing demo files to match the current InputFHS schema."
             )
 
+    @unittest.skipIf(SKIP_JSON_VALIDATION, "Skipping schema generation test (SKIP_JSON_VALIDATION set)")
     def test_fhs_schema_generation_is_up_to_date(self):
         """
         Test that ensures the FHS JSON schema file is always up-to-date with the Pydantic models.
@@ -241,4 +247,6 @@ class TestInputAllowingFutureHomesStandardInput(unittest.TestCase):
 
 
 if __name__ == '__main__':
+    if SKIP_JSON_VALIDATION:
+        print("⚠️  SKIP_JSON_VALIDATION is set - JSON validation tests will be skipped")
     unittest.main()

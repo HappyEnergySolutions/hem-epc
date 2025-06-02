@@ -116,6 +116,21 @@ To run all unit tests (with the top level of the repository as your working dire
 	# Windows:
 	python -m unittest discover test\
 
+### Skipping JSON validation tests during development
+To skip JSON validation tests (demo file validation and schema generation) during development, set the `SKIP_JSON_VALIDATION` environment variable:
+
+	# Ubuntu:
+	SKIP_JSON_VALIDATION=1 python3 -m unittest discover test/
+
+	# Windows (Command Prompt):
+	set SKIP_JSON_VALIDATION=1
+	python -m unittest discover test\
+
+	# Windows (PowerShell):
+	$env:SKIP_JSON_VALIDATION = "1"
+	python -m unittest discover test\
+
+
 If the tests were successful, you should see output that looks similar to the below:
 
 	Ran 4 tests in 0.001s
