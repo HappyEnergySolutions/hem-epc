@@ -41,7 +41,8 @@ class TestInputAllowingFutureHomesStandardInput(unittest.TestCase):
         if not json_files:
             self.fail(
                 f"No JSON files found in demo files directory: {demo_files_dir}\n"
-                f"Please ensure there are .json demo files in this directory."
+                f"Please ensure there are .json demo files in this directory.\n"
+                f"Generate them by running: python3 tools/generate_preproc_files.py"
             )
         
         print(f"📁 Found {len(json_files)} JSON file(s) in {demo_files_dir}")
@@ -111,7 +112,8 @@ class TestInputAllowingFutureHomesStandardInput(unittest.TestCase):
             ])
             self.fail(
                 f"One or more demo files failed validation:\n{failed_details}\n\n"
-                f"Please update the failing demo files to match the current InputFHS schema."
+                f"Please update the failing demo files to match the current InputFHS schema.\n"
+                f"To regenerate preproc files, run: python3 tools/generate_preproc_files.py"
             )
 
     @unittest.skipIf(SKIP_JSON_VALIDATION, "Skipping schema generation test (SKIP_JSON_VALIDATION set)")
