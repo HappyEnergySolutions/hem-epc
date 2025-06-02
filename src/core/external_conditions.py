@@ -182,7 +182,7 @@ class ExternalConditions:
             ]
         # Calculate dimensionless clearness parameter for each timestep
         simtime = deepcopy(self.__simulation_time)
-        dimensionless_clearness_parameter = [
+        self.__dimensionless_clearness_parameter = [
             self.__init_dimensionless_clearness_parameter(
                 self.__diffuse_horizontal_radiation[t_idx],
                 self.__direct_beam_radiation[t_idx],
@@ -192,7 +192,7 @@ class ExternalConditions:
             ]
         # Calculate dimensionless sky brightness parameter for each timestep
         simtime = deepcopy(self.__simulation_time)
-        dimensionless_sky_brightness_parameter = [
+        self.__dimensionless_sky_brightness_parameter = [
             self.__init_dimensionless_sky_brightness_parameter(
                 self.__air_mass[simtime.current_hour()],
                 self.__diffuse_horizontal_radiation[t_idx],
@@ -204,8 +204,8 @@ class ExternalConditions:
         simtime = deepcopy(self.__simulation_time)
         self.__F1 = [
             self.__init_F1(
-                dimensionless_clearness_parameter[t_idx],
-                dimensionless_sky_brightness_parameter[t_idx],
+                self.__dimensionless_clearness_parameter[t_idx],
+                self.__dimensionless_sky_brightness_parameter[t_idx],
                 self.__solar_zenith_angle[simtime.current_hour()],
                 )
             for t_idx, _, _ in simtime
@@ -214,8 +214,8 @@ class ExternalConditions:
         simtime = deepcopy(self.__simulation_time)
         self.__F2 = [
             self.__init_F2(
-                dimensionless_clearness_parameter[t_idx],
-                dimensionless_sky_brightness_parameter[t_idx],
+                self.__dimensionless_clearness_parameter[t_idx],
+                self.__dimensionless_sky_brightness_parameter[t_idx],
                 self.__solar_zenith_angle[simtime.current_hour()],
                 )
             for t_idx, _, _ in simtime
@@ -331,10 +331,6 @@ class ExternalConditions:
         for i in range(no_of_days):
             daily_averages.append(np.average(self.__air_temps[i*units.hours_per_day:(i+1)*units.hours_per_day]))
         return min(daily_averages)
-
-    def ground_temp(self):
-        """ Return the external ground temperature for the current timestep """
-        return self.__ground_temps[self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)]
 
     def wind_speed(self):
         """ Return the wind speed for the current timestep """
@@ -1355,6 +1351,9 @@ class ExternalConditions:
         diffuse_irr_ref = diffuse_breakdown['ground_refl']
         diffuse_irr_total = diffuse_irr_sky + diffuse_irr_hor + diffuse_irr_ref
         
+        if diffuse_irr_total == 0:
+            sys.exit('Error: Zero diffuse radiation with non-zero direct radiation.')
+        
         # PD CEN ISO/TR 52016-2:2017 Section F.6.2 is not clearly defined and has been ignored.
         # Calculation for remote obstacles uses a similar method to the simple facade object 
         # and self-shading corrections in F6.3. Equation F.7 is now assumed to include a 
@@ -1764,9 +1763,6 @@ class ExternalConditions:
                 F_sh_dif = max(0.0, min(F_sh_dif_fins, F_sh_dif_overhangs, F_sh_dif_obs))
                 F_sh_ref = max(0.0, min(F_sh_ref_fins, F_sh_ref_overhangs, F_sh_ref_obs))
 
-            if diffuse_irr_total == 0:
-                sys.exit('Error: Zero diffuse radiation with non-zero direct radiation.')
-                
             Fdiff = ( F_sh_dif * (diffuse_irr_sky + diffuse_irr_hor)
                     + F_sh_ref * diffuse_irr_ref
                     ) \

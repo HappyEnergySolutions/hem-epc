@@ -9,11 +9,13 @@ import unittest
 
 # Set path to include modules to be tested (must be before local imports)
 from unit_tests.common import test_setup
+from unittest.mock import mock_open, patch
 test_setup()
 
 # Local imports
 from core.simulation_time import SimulationTime
-from core.external_conditions import ExternalConditions
+from core.external_conditions import ExternalConditions, init_orientation,\
+    create_external_conditions
 
 class TestExternalConditions(unittest.TestCase):
     """ Unit tests for ExternalConditions class """
@@ -173,7 +175,39 @@ class TestExternalConditions(unittest.TestCase):
                     [3.5,4.0,4.5,5.0,7.5,10.0,12.5,15.0][t_idx],
                     "incorrect air temp returned",
                     )
+                
+    def test_air_temp_with_offset(self):
+        """ Test that ExternalConditions object returns correct air temperatures with an offset """
+        
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(
+                    self.extcond.air_temp(1),
+                    [4.0,4.5,5.0,7.5,10.0,12.5,15.0,19.5][t_idx],
+                    "incorrect air temp returned",
+                    )
     
+    def test_air_temp_with_offset_large(self):
+        """ Test that ExternalConditions object returns correct air temperatures with a large offset """
+        
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(
+                    self.extcond.air_temp(8760),
+                    [3.5,4.0,4.5,5.0,7.5,10.0,12.5,15.0][t_idx],
+                    "incorrect air temp returned",
+                    )
+    
+    def test_air_temp_annual_daily_average_min(self):
+        """ Test that air_temp_annual_daily_average_min returns the correct value """
+        self.assertAlmostEqual(self.extcond.air_temp_annual_daily_average_min(), 6.75)
+        
+    def test_air_temp_annual_daily_average_min_partial_year(self):
+        """ Test that air_temp_annual_daily_average_min throws if a partial year is given """ 
+        self.extcond._ExternalConditions__air_temps = [10, 10, 10]
+        with self.assertRaises(AssertionError):
+            self.extcond.air_temp_annual_daily_average_min(), 6.75
+            
     def test_air_temp_annual(self):
         """ Test that ExternalConditions object returns correct annual air temperature """
         self.assertAlmostEqual(
@@ -223,6 +257,22 @@ class TestExternalConditions(unittest.TestCase):
                     [80, 60, 40, 20, 10, 50, 100, 140][t_idx],
                     "incorrect wind speed returned",
                     )
+    
+    def test_wind_direction_annual(self):
+        """ Test that wind_direction_annual returns the correct value """
+        self.assertAlmostEqual(self.extcond.wind_direction_annual(), 39.11296611406138)
+        
+    def test_wind_direction_annual_partial_wind_speeds(self):
+        """ Test that wind_direction_annual throws on a partial year wind speeds """
+        self.extcond._ExternalConditions__wind_speeds = [10, 10, 10]
+        with self.assertRaises(AssertionError):
+            self.assertAlmostEqual(self.extcond.wind_direction_annual(), 39.11296611406138)
+    
+    def test_wind_direction_annual_partial_wind_directions(self):
+        """ Test that wind_direction_annual throws on a partial year wind directions """
+        self.extcond._ExternalConditions__wind_directions = [10, 10, 10]
+        with self.assertRaises(AssertionError):
+            self.assertAlmostEqual(self.extcond.wind_direction_annual(), 39.11296611406138)
     
     def test_diffuse_horizontal_radiation(self):
         """ Test that ExternalConditions object returns correct diffuse_horizontal_radiation """
@@ -468,6 +518,16 @@ class TestExternalConditions(unittest.TestCase):
                                 solar_time = 1),
                     172.5 
                     )
+        self.assertAlmostEqual(
+                    self.extcond._ExternalConditions__init_solar_hour_angle(
+                                solar_time = 25),
+                    172.5 
+                    )
+        self.assertAlmostEqual(
+                    self.extcond._ExternalConditions__init_solar_hour_angle(
+                                solar_time = -1),
+                    -157.5 
+                    )
     
     def test_init_solar_altitude(self):
     
@@ -521,7 +581,16 @@ class TestExternalConditions(unittest.TestCase):
                                 solar_altitude = 45),
                     19.49201220785031
                     )
-    
+        
+        # All negative
+        self.assertAlmostEqual (
+                    self.extcond._ExternalConditions__init_solar_azimuth_angle(
+                                solar_declination = -180, 
+                                solar_hour_angle = -90,
+                                solar_altitude = -119),
+                    5.6398805664583165
+                    )
+        
     def test_init_air_mass(self):
     
         self.assertAlmostEqual(self.extcond._ExternalConditions__init_air_mass(
@@ -618,7 +687,22 @@ class TestExternalConditions(unittest.TestCase):
                      [90,91.76885288759047,98.02068505310282,102.58053826987897,
                       105.09237883449353,105.32672630702861,103.26077053225393,99.08725375519316][t_idx]
                      )
-    
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(self.extcond.sun_surface_tilt(
+                                tilt = 270),
+                     [180,-178.23114711240953,-171.97931494689718,-167.41946173012104,-164.90762116550647,
+                      -164.6732736929714,-166.73922946774607,-170.91274624480684][t_idx]
+                     )
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx): 
+                self.assertAlmostEqual(self.extcond.sun_surface_tilt(
+                                tilt = -270),
+                     [0,1.7688528875904694,8.020685053102852,12.580538269878957,15.092378834493502,
+                      15.326726307028594,13.2607705322539,9.08725375519316][t_idx]
+                     )
     
     def test_direct_irradiance(self):
         for t_idx, _, _ in self.simtime:
@@ -1120,6 +1204,14 @@ class TestExternalConditions(unittest.TestCase):
                                 orientation = -180),
                                 [1,1,1,1,1,1,1,1][t_idx]
                                 )
+        self.simtime.reset()
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(self.extcond.outside_solar_beam(
+                                tilt = 180,
+                                orientation = -90),
+                                [1,1,1,1,1,1,1,1][t_idx]
+                                )
     
     def test_get_segment(self):
     
@@ -1170,6 +1262,34 @@ class TestExternalConditions(unittest.TestCase):
             {"number": 1, "start": 180, "end": 135},
             {"number": 2, "start": 135, "end": 140},
             {"number": 3, "start": 90, "end": 45},
+        ]
+    
+        self.extcond_shading_value = ExternalConditions(self.simtime,
+                                          self.airtemp,
+                                          self.windspeed,
+                                          self.wind_direction,
+                                          self.diffuse_horizontal_radiation,
+                                          self.direct_beam_radiation,
+                                          self.solar_reflectivity_of_ground,
+                                          self.latitude,
+                                          self.longitude,
+                                          self.timezone,
+                                          self.start_day,
+                                          self.end_day,
+                                          self.time_series_step,
+                                          self.january_first,
+                                          self.daylight_savings,
+                                          self.leap_day_included,
+                                          self.direct_beam_conversion_needed,
+                                          self.shading_segments_value
+                                        )
+    
+        with self.assertRaises(SystemExit):
+            self.extcond_shading_value.get_segment()
+        
+        # For segment not found
+        self.shading_segments_value = [
+            {"number": 1, "start": 180, "end": 180}
         ]
     
         self.extcond_shading_value = ExternalConditions(self.simtime,
@@ -1296,7 +1416,8 @@ class TestExternalConditions(unittest.TestCase):
     
         # With window shading
         window_shading_val =  [{'type': 'overhang', 'depth': 0.5, 'distance': 0.5}, 
-                          {'type': 'sidefinleft', 'depth': 0.25, 'distance': 0.1}, 
+                          {'type': 'sidefinleft', 'depth': 0.25, 'distance': 0.1},
+                          {'type': 'obstacle', 'distance': 0.1, 'height': 0.5, 'transparency': 0.2}, 
                           {'type': 'sidefinright', 'depth': 0.25, 'distance': 0.1}
                           ]
     
@@ -1337,6 +1458,54 @@ class TestExternalConditions(unittest.TestCase):
                                                            window_shading_val),
                 [0.9201388647583035,0.9552620660549097,0.0,0.0,0.0,1.0,1.0,1.0][t_idx]
                 )
+        
+        # Test obstacle shading type
+        self.simtime.reset()
+        orientation = 0
+        self.extcond._ExternalConditions__shading_segments = [
+            {"number": 1, "start": 180, "end": 135},
+            {"number": 2, "start": 135, "end": 0,
+            "shading": [
+                    {"type": "overhang", "height": 10.5, "distance": 12}
+                ]
+            },
+            {"number": 5, "start": 0, "end": -180}
+        ]
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(self.extcond.direct_shading_reduction_factor(base_height, 
+                                                               height, 
+                                                               width, 
+                                                               orientation, 
+                                                               window_shading_val),
+                    [0.9201388647583034,0.9552620660549097,0.9800248072840617,0.9990786752756693,1,1,1,1][t_idx]
+                    )
+        
+        # Test invalid shading type
+        self.simtime.reset()
+        
+        with self.assertRaises(SystemExit):
+            self.extcond.direct_shading_reduction_factor(base_height,
+                                                         height,
+                                                         width,
+                                                         orientation,
+                                                         [{'type': 'invalid', 'distance': 0.1, 'depth': 0.2, 'height': 0.5, 'transparency': 0.2}])
+        
+        self.extcond._ExternalConditions__shading_segments = [
+            {"number": 1, "start": 180, "end": 135},
+            {"number": 2, "start": 135, "end": 0,
+            "shading": [
+                    {"type": "invalid", "height": 10.5, "distance": 12}
+                ]
+            },
+            {"number": 5, "start": 0, "end": -180}
+        ]
+        with self.assertRaises(SystemExit):
+            self.extcond.direct_shading_reduction_factor(base_height,
+                                                         height,
+                                                         width,
+                                                         orientation,
+                                                         window_shading_val)
     
     def test_diffuse_shading_reduction_factor(self):
     
@@ -1569,3 +1738,272 @@ class TestExternalConditions(unittest.TestCase):
                                           self.direct_beam_conversion_needed,
                                         )    
         self.assertIsNotNone(extcond)
+        
+    def test_testoutput_setup(self):
+        """ Test that testoutput_setup prints the correct output """
+        
+        mock = mock_open()
+        with patch("time.ctime", return_value="Current Time"):
+            with patch("builtins.open", mock):
+                self.extcond.testoutput_setup(40, 50)
+            
+        expected = ("\n\n*****************"
+                    "\nCurrent Time"
+                    "\nlatitude 51.42"
+                    "\nlongitude -0.75"
+                    "\nday of year 0"
+                    "\nsurface tilt 40"
+                    "\nsurface orientation 50"
+                    "\nsim hour,solar time,s declination,s hour angle,s altitude,s azimuth,air mass,sun surface azimuth,direct irad,solar angle of incidence,"
+                    "ET irad,F1,F2,E,delta,a over b,diffuse irad,ground reflect irad,circumsolar,final diffuse,final direct")
+            
+        combined_output = "".join(call_args[0][0] for call_args in mock().write.call_args_list)
+        
+        self.assertEqual(combined_output, expected)
+        
+    def test_testoutput(self):
+        """ Test that testoutput prints the correct output """
+            
+        mock = mock_open()
+        with patch("builtins.open", mock):
+            self.extcond.testoutput(40, 50)
+        
+        combined_output = "".join(call_args[0][0] for call_args in mock().write.call_args_list)
+        
+        expected = ("\n7,7.899333333333334,-23.067087402249058,69.00999999999999,0,59.20394375211048,36.51032450028875,19.00999999999999,"
+                    "0,56.414726517470406,1412.1043163185625,0.2853009183012759,0.5502698780255191,999,0.0,6.34699941657743,0.0,0.0,0.0,0.0,0.0")
+        
+        self.assertEqual(combined_output, expected)
+        
+    def test_end_day(self):
+        """ Test that end_day returns the correct value """
+        self.assertEqual(self.extcond.end_day(), 0)
+        
+        self.extcond._ExternalConditions__end_day = 10
+        self.assertEqual(self.extcond.end_day(), 10)
+        
+    def test_january_first(self):
+        """ Test that january_first returns the correct value """
+        self.assertEqual(self.extcond.january_first(), 1)
+        
+        self.extcond._ExternalConditions__january_first = 2
+        self.assertEqual(self.extcond.january_first(), 2)
+        
+    def test_daylight_savings(self):
+        """ Test that daylight_savings returns the correct value """
+        self.assertEqual(self.extcond.daylight_savings(), 'not applicable')
+    
+    def test_leap_day_included(self):
+        """ Test that leap_day_included returns the correct value """
+        self.assertFalse(self.extcond.leap_day_included())
+
+        self.extcond._ExternalConditions__leap_day_included = True        
+        self.assertTrue(self.extcond.leap_day_included())
+        
+    def test_sun_above_horizon(self):
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.extcond.sun_above_horizon(),
+                                 [False, True, True, True, True, True, True, True][t_idx])
+        
+    def test_init_orientation(self):
+        """ Test that init_orientation returns the correct values """
+        self.assertAlmostEqual(init_orientation(0), 180)
+        self.assertAlmostEqual(init_orientation(90), 90)
+        self.assertAlmostEqual(init_orientation(180), 0)
+        self.assertAlmostEqual(init_orientation(270), -90)
+        self.assertAlmostEqual(init_orientation(360), -180)
+        
+    def test_create_external_conditions(self):
+        """ That that create_external_condition returns the correct values """
+        external_conditions_dict = {
+            "direct_beam_conversion_needed": True,
+            "air_temperatures": [10] * 8760,
+            "wind_speeds": [11] * 8760,
+            "wind_directions": [90] * 8760,
+            "diffuse_horizontal_radiation": [1] * 8760,
+            "direct_beam_radiation": [1] * 8760,
+            "solar_reflectivity_of_ground": [1] * 8760,
+            "latitude": 5,
+            "longitude": 6,
+            "shading_segments": [{"number": 1, "start360": 180, "end360": 135}]
+        }
+         
+        extcond = create_external_conditions(external_conditions_dict, SimulationTime(0, 4, 1))
+        
+        self.assertEqual(extcond.air_temp_annual(), 10)
+        self.assertEqual(extcond.wind_speed_annual(), 11)
+        self.assertTrue(extcond._ExternalConditions__direct_beam_conversion_needed)
+        
+        external_conditions_dict['direct_beam_conversion_needed'] = False
+        
+        extcond = create_external_conditions(external_conditions_dict, SimulationTime(0, 4, 1))
+        
+        self.assertFalse(extcond._ExternalConditions__direct_beam_conversion_needed)
+    
+    def test_diffuse_shading_reduction_factor_missing_segment_data(self):
+        """ Test that diffuse_shading_reduction_factor throws on missing segment data """
+        diffuse_breakdown = {'sky': 12.0, 'circumsolar': 0.0, 'horiz': -2.0164780331874668, 'ground_refl': 2.4}
+        tilt = 90
+        height = 1.25
+        base_height = 1.
+        width = 4 
+        orientation = 90.
+        window_shading = []
+        f_sky = 0.5
+        
+        # Test missing segment start input
+        with self.assertRaises(IndexError):
+            self.extcond._ExternalConditions__shading_segments = [
+                {"number": 1, "end360": 360},
+            ]
+        
+            self.extcond.diffuse_shading_reduction_factor(diffuse_breakdown, tilt, height, base_height, width, orientation, window_shading, f_sky)
+        
+        # Test missing segment end input
+        with self.assertRaises(IndexError):
+            self.extcond._ExternalConditions__shading_segments = [
+                {"number": 1, "start360": 0},
+            ]
+        
+            self.extcond.diffuse_shading_reduction_factor(diffuse_breakdown, tilt, height, base_height, width, orientation, window_shading, f_sky)
+
+    def test_diffuse_shading_reduction_factor_invalid_shading_type(self):
+        """ Test that diffuse_shading_reduction_factor throws on an invalid shading type """
+        diffuse_breakdown = {'sky': 12.0, 'circumsolar': 0.0, 'horiz': -2.0164780331874668, 'ground_refl': 2.4}
+        height = 15
+        base_height = 1.
+        width = 4 
+        window_shading = []
+        tilt = 0
+        orientation = 0
+        f_sky = 0
+        
+        self.extcond._ExternalConditions__shading_segments = [
+            {"number": 1, "start": 180, "end": 45},
+            {"number": 4, "start": 45, "end": 0, "shading": [
+                {"type": "invalid", "height": 30.5, "distance": 12}
+            ]},
+            {"number": 5, "start": 0, "end": -45},
+            {"number": 8, "start": -135, "end": -180}
+        ]
+        
+        with self.assertRaises(SystemExit):
+            self.extcond.diffuse_shading_reduction_factor(diffuse_breakdown, tilt, height, base_height, width, orientation, window_shading, f_sky)
+            
+    def test_diffuse_shading_reduction_factor_invalid_window_shading_type(self):
+        """ Test that diffuse_shading_reduction_factor throws on an invalid window shading type """
+        diffuse_breakdown = {'sky': 12.0, 'circumsolar': 0.0, 'horiz': -2.0164780331874668, 'ground_refl': 2.4}
+        height = 15
+        base_height = 1.
+        width = 4 
+        window_shading = [{'type': 'invalid', 'depth': 0.5, 'distance': 0.5}]
+        tilt = 0
+        orientation = 0
+        f_sky = 0
+        
+        self.extcond._ExternalConditions__shading_segments = []
+        
+        with self.assertRaises(SystemExit):
+            self.extcond.diffuse_shading_reduction_factor(diffuse_breakdown, tilt, height, base_height, width, orientation, window_shading, f_sky)
+
+    def test_diffuse_shading_reduction_factor_zero_diffuse_radiation(self):
+        """ Test that diffuse_shading_reduction_factor throws on zero diffuse radiation """
+        diffuse_breakdown = {'sky': 0, 'circumsolar': 0.0, 'horiz': 0, 'ground_refl': 0}
+        height = 15
+        base_height = 1.
+        width = 4
+        orientation = 0
+        f_sky = 0
+        tilt = 0 
+        window_shading = []
+        self.extcond._ExternalConditions__shading_segments = []
+        
+        with self.assertRaises(SystemExit):
+            self.extcond.diffuse_shading_reduction_factor(diffuse_breakdown, tilt, height, base_height, width, orientation, window_shading, f_sky)
+
+
+    def test_diffuse_shading_reduction_factor_360_angles(self):
+        """ Test that diffuse_shading_reduction_factor returns the correct values with angles given in start360 and end360 """
+        diffuse_breakdown = {'sky': 12.0, 'circumsolar': 0.0, 'horiz': -2.0164780331874668, 'ground_refl': 2.4}
+        tilt = 90
+        height = 1.25
+        base_height = 1.
+        width = 4 
+        orientation = 90.
+        window_shading = [{'type': 'overhang', 'depth': 0.5, 'distance': 0.5},
+                          {'type': 'sidefinleft', 'depth': 0.25, 'distance': 0.1}, 
+                          {'type': 'sidefinright', 'depth': 0.25, 'distance': 0.1}]
+        f_sky = 0.5
+        
+        self.extcond._ExternalConditions__shading_segments = [
+            {"number": 1, "start360": 180, "end360": 0},
+            {"number": 2, "start": 135, "end": 0,
+            "shading": [
+                    {"type": "obstacle", "height": 10.5, "distance": 12}
+                ]
+            },
+            {"number": 5, "start": 0, "end": -180}
+        ]
+    
+        self.assertAlmostEqual(
+            self.extcond.diffuse_shading_reduction_factor(diffuse_breakdown, tilt, height, base_height, width, orientation, window_shading, f_sky),
+            0.5905238865770632)
+        
+        tilt = 180
+        
+        self.assertAlmostEqual(
+            self.extcond.diffuse_shading_reduction_factor(diffuse_breakdown, tilt, height, base_height, width, orientation, window_shading, f_sky),
+            0.7568828523411675)
+
+    def test_diffuse_shading_reduction_factor_f_sky_tilt(self):
+        """ Test that diffuse_shading_reduction_factor returns the correct values for various values of f_sky and tilt """
+        diffuse_breakdown = {'sky': 12.0, 'circumsolar': 0.0, 'horiz': -2.0164780331874668, 'ground_refl': 2.4}
+        height = 15
+        base_height = 1.
+        width = 4
+        orientation = 180
+        window_shading = [{'type': 'overhang', 'depth': 0.5, 'distance': 0.5},
+                          {'type': 'overhang', 'depth': 0.5, 'distance': 10},
+                          {'type': 'sidefinleft', 'depth': 0.25, 'distance': 0.1}, 
+                          {'type': 'sidefinright', 'depth': 0.25, 'distance': 0.1},
+                          {'type': 'obstacle', 'depth': 0.25, 'height': 10, 'distance': 0.1, 'transparency': 0.2}]
+        
+        self.extcond._ExternalConditions__shading_segments = [
+            {"number": 1, "start": 180, "end": 135},
+            {"number": 2, "start": 135, "end": 90},
+            {"number": 3, "start": 90, "end": 45},
+            {"number": 4, "start": 45, "end": 0, "shading": [
+                {"type": "obstacle", "height": 10.5, "distance": 12},
+                {"type": "obstacle", "height": 30.5, "distance": 12},
+                {"type": "overhang", "height": 0.5, "distance": 12}
+            ]},
+            {"number": 5, "start": 0, "end": -45},
+            {"number": 6, "start": -45, "end": -90, "shading": [
+                {"type": "overhang", "height": 10.5, "distance": 12},
+                {"type": "overhang", "height": 10.5, "distance": 1},
+                {"type": "overhang", "height": 20.5, "distance": 1}
+            ]},
+            {"number": 7, "start": -90, "end": -135},
+            {"number": 8, "start": -135, "end": -180}
+        ]
+        
+        expected_results = [
+            {"f_sky": 1, "tilt": 0, "result": 0.626408173927592},
+            {"f_sky": 1, "tilt": 45, "result": 0.5905238865770632},
+            {"f_sky": 1, "tilt": 90, "result": 0.4030970346549258},
+            {"f_sky": 1, "tilt": 180, "result": 0.4030970346549258},
+            {"f_sky": 1.5, "tilt": 0, "result": 0.6556673434737625},
+            {"f_sky": 1.5, "tilt": 45, "result": 0.5374627128732344},
+            {"f_sky": 1.5, "tilt": 90, "result": 0.07492542574646884},
+            {"f_sky": 1.5, "tilt": 180, "result": 0.07492542574646884},
+        ]
+        
+        for expected_result in expected_results:
+            f_sky = expected_result['f_sky']
+            tilt = expected_result['tilt']
+            
+            result = self.extcond.diffuse_shading_reduction_factor(
+                diffuse_breakdown, tilt, height, base_height, width, orientation, window_shading, f_sky)
+            
+            self.assertAlmostEqual(result, expected_result['result'])
