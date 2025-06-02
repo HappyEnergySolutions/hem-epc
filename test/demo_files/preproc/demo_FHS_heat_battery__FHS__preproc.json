@@ -231879,7 +231879,6 @@
                     "heater_position": 0.1,
                     "name": "hb1",
                     "temp_flow_limit_upper": 65,
-                    "temp_return": 60,
                     "thermostat_position": 0.33,
                     "type": "HeatSourceWet"
                 }
@@ -267221,8 +267220,7 @@
             "temp_diff_emit_dsgn": 10.0,
             "thermal_mass": 0.14,
             "type": "WetDistribution",
-            "variable_flow": true,
-            "wet_emitter_type": "radiator"
+            "variable_flow": true
         },
         "zone 2 radiators": {
             "Control": "HeatingPattern_zone 2 radiators",
@@ -267248,8 +267246,7 @@
             "temp_diff_emit_dsgn": 10.0,
             "thermal_mass": 0.14,
             "type": "WetDistribution",
-            "variable_flow": true,
-            "wet_emitter_type": "radiator"
+            "variable_flow": true
         }
     },
     "Tariff": {
@@ -267278,7 +267275,6 @@
                 43.6,
                 39.6
             ],
-            "electrical_consumption": 0,
             "flow_rates": [
                 5,
                 7,

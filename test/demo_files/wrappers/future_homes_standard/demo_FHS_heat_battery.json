@@ -206,7 +206,6 @@
 					"EnergySupply": "mains elec",
 					"Controlmin": "min_temp",
 					"Controlmax": "setpoint_temp_max",
-					"temp_return": 60,
 					"heater_position": 0.1,
 					"thermostat_position": 0.33
 				}
@@ -332,14 +331,12 @@
 			"ColdWaterSource": "header tank",
 			"flow_rates": [5, 7, 9, 11, 13],
 			"efficiencies": [63, 54.9, 48.6, 43.6, 39.6],
-			"utilisation_factor": 0.972,
-			"electrical_consumption": 0
+			"utilisation_factor": 0.972
 		}
 	},
 	"SpaceHeatSystem": {
 		"zone 1 radiators": {
 			"type": "WetDistribution",
-			"wet_emitter_type": "radiator",
 			"thermal_mass": 0.14,
 			"emitters":[
 				{
@@ -371,7 +368,6 @@
 		},
 		"zone 2 radiators": {
 			"type": "WetDistribution",
-			"wet_emitter_type": "radiator",
 			"thermal_mass": 0.14,
 			"emitters":[
 				{

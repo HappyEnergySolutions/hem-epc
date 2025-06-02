@@ -100,8 +100,7 @@
 			"type": "PointOfUse",
 			"efficiency": 0.8,
 			"EnergySupply": "mains elec",
-			"ColdWaterSource": "mains water",
-			"setpoint_temp": 52.0
+			"ColdWaterSource": "mains water"
 			}
 	},
 	"HotWaterDemand": {
@@ -176,8 +175,7 @@
 			"ColdWaterSource": "mains water",
 			"flow_rates": [5, 7, 9, 11, 13],
 			"efficiencies": [63, 54.9, 48.6, 43.6, 39.6],
-			"utilisation_factor": 0.972,
-			"electrical_consumption": 0
+			"utilisation_factor": 0.972
 		}
 	},
 	"SpaceHeatSystem": {

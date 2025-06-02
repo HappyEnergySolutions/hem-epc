@@ -266813,7 +266813,6 @@
             "ColdWaterSource": "header tank",
             "HeatSource": {
                 "immersion": {
-                    "Control": "hw timer",
                     "Controlmax": "_HW_max_temp",
                     "Controlmin": "_HW_min_temp",
                     "EnergySupply": "mains elec",
@@ -266825,8 +266824,6 @@
             },
             "daily_losses": 1.68,
             "init_temp": 60.0,
-            "min_temp": 52.0,
-            "setpoint_temp": 55.0,
             "type": "StorageTank",
             "volume": 80.0
         }
@@ -302143,7 +302140,6 @@
                 43.6,
                 39.6
             ],
-            "electrical_consumption": 0,
             "flow_rates": [
                 5,
                 7,
@@ -302154,9 +302150,6 @@
             "type": "WWHRS_InstantaneousSystemA",
             "utilisation_factor": 0.972
         }
-    },
-    "Window_Opening_For_Cooling": {
-        "equivalent_area": 3.0
     },
     "Zone": {
         "zone 1": {

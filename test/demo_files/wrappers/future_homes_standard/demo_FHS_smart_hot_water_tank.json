@@ -164,7 +164,6 @@
 			"power_pump_kW": 0.005,
 			"max_flow_rate_pump_l_per_min":19,
 			"temp_usable": 40,
-			"temp_setpnt_max": "setpoint_temp_max",
 			"daily_losses": 1.68,
 			"init_temp": 50.0,
 			"ColdWaterSource": "header tank",

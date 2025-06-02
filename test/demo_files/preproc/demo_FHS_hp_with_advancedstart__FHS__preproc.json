@@ -232316,7 +232316,6 @@
             "ColdWaterSource": "mains water",
             "HeatSource": {
                 "hp": {
-                    "Control": "hw timer",
                     "Controlmax": "_HW_max_temp",
                     "Controlmin": "_HW_min_temp",
                     "EnergySupply": "mains elec",
@@ -232329,7 +232328,6 @@
             },
             "daily_losses": 1.68,
             "init_temp": 60.0,
-            "min_temp": 52.0,
             "primary_pipework": [
                 {
                     "external_diameter_mm": 32,
@@ -232352,7 +232350,6 @@
                     "surface_reflectivity": false
                 }
             ],
-            "setpoint_temp": 55.0,
             "type": "StorageTank",
             "volume": 80.0
         }
@@ -267682,8 +267679,7 @@
             "temp_diff_emit_dsgn": 10.0,
             "thermal_mass": 0.14,
             "type": "WetDistribution",
-            "variable_flow": true,
-            "wet_emitter_type": "radiators"
+            "variable_flow": true
         },
         "zone 2 backup": {
             "Control": "HeatingPattern_zone 2 backup",
@@ -267728,8 +267724,7 @@
             "temp_diff_emit_dsgn": 10.0,
             "thermal_mass": 0.14,
             "type": "WetDistribution",
-            "variable_flow": true,
-            "wet_emitter_type": "radiators"
+            "variable_flow": true
         }
     },
     "Zone": {

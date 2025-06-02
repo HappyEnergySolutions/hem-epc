@@ -231791,7 +231791,6 @@
     "HotWaterSource": {
         "hw cylinder": {
             "ColdWaterSource": "header tank",
-            "Control_hold_at_setpnt": "hw timer 2",
             "HeatSource": {
                 "immersion": {
                     "Controlmax": "_HW_max_temp",
@@ -231805,7 +231804,6 @@
             },
             "daily_losses": 1.68,
             "init_temp": 60.0,
-            "min_temp": 52.0,
             "type": "StorageTank",
             "volume": 80.0
         }

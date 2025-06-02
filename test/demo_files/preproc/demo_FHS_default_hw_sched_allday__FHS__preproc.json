@@ -231750,8 +231750,6 @@
             },
             "daily_losses": 1.68,
             "init_temp": 60.0,
-            "min_temp": 52.0,
-            "setpoint_temp": 55.0,
             "type": "StorageTank",
             "volume": 80.0
         }

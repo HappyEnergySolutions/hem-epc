@@ -119,7 +119,6 @@
 			"type": "StorageTank",
 			"volume": 80.0,
 			"daily_losses": 1.68,
-			"min_temp": 52.0,
 			"init_temp": 55.0,
 			"ColdWaterSource": "mains water",
 			"HeatSource": {
@@ -322,7 +321,6 @@
 	"SpaceHeatSystem": {
 		"zone 1 radiators": {
 			"type": "WetDistribution",
-			"wet_emitter_type": "radiators",
 			"advanced_start": 1,
 			"thermal_mass": 0.14,
 			"emitters":[
@@ -359,7 +357,6 @@
 		},
 		"zone 2 radiators": {
 			"type": "WetDistribution",
-			"wet_emitter_type": "radiators",
 			"advanced_start": 1,
 			"thermal_mass": 0.14,
 			"emitters":[

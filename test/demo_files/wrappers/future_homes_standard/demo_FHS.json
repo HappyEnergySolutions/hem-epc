@@ -134,15 +134,12 @@
 			"type": "StorageTank",
 			"volume": 80.0,
 			"daily_losses": 1.68,
-			"min_temp": 52.0,
-			"setpoint_temp": 55.0,
 			"ColdWaterSource": "header tank",
 			"HeatSource": {
 				"immersion": {
 					"type": "ImmersionHeater",
 					"power": 3.0,
 					"EnergySupply": "mains elec",
-					"Control": "hw timer",
 					"heater_position": 0.1,
 					"thermostat_position": 0.33
 				}
@@ -221,8 +218,7 @@
 			"ColdWaterSource": "header tank",
 			"flow_rates": [5, 7, 9, 11, 13],
 			"efficiencies": [63, 54.9, 48.6, 43.6, 39.6],
-			"utilisation_factor": 0.972,
-			"electrical_consumption": 0
+			"utilisation_factor": 0.972
 		}
 	},
 	"SpaceHeatSystem": {

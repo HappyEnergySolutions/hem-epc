@@ -231911,7 +231911,6 @@
             },
             "daily_losses": 1.68,
             "init_temp": 60.0,
-            "min_temp": 52.0,
             "primary_pipework": [
                 {
                     "external_diameter_mm": 27,
@@ -267224,8 +267223,7 @@
             "temp_diff_emit_dsgn": 10.0,
             "thermal_mass": 0.14,
             "type": "WetDistribution",
-            "variable_flow": true,
-            "wet_emitter_type": "radiators"
+            "variable_flow": true
         },
         "zone 2 radiators": {
             "Control": "HeatingPattern_zone 2 radiators",
@@ -267262,8 +267260,7 @@
             "temp_diff_emit_dsgn": 10.0,
             "thermal_mass": 0.14,
             "type": "WetDistribution",
-            "variable_flow": true,
-            "wet_emitter_type": "radiators"
+            "variable_flow": true
         }
     },
     "Zone": {
