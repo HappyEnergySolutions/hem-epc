@@ -194,12 +194,12 @@ to avoid re-running AzureDevOps pipelines and eating through the usage quota.
 You will need a system level installation of [git](https://git-scm.com/), so if you are
 only using an IDE-plugin then you will also need to install git on your system.
 
-You will then need to run (once):
+You will then need to run (once) from within your python virtual environment:
 ```shell
 pre-commit install
 ```
 
-After that, any commit/push actions should run our pre-commit checks.
+After that, any git commit/push actions should run our pre-commit checks.
 
 ## Linting
 
