@@ -9,7 +9,6 @@
       "type": "string"
     },
     "ApplianceEnergyPerAnnum": {
-      "additionalProperties": false,
       "properties": {
         "kWh_per_annum": {
           "title": "Kwh Per Annum",
@@ -167,7 +166,6 @@
       "type": "object"
     },
     "Appliances": {
-      "additionalProperties": false,
       "description": "The keys of this object match with the ApplianceKey enum.\nEach appliance type is determined by its key.\n\"Lighting\" is not included in the FHS applianced mapping.",
       "properties": {
         "Clothes_drying": {
@@ -421,14 +419,6 @@
         "No_additional_tests"
       ],
       "title": "BoilerHotWaterTest",
-      "type": "string"
-    },
-    "BuildType": {
-      "enum": [
-        "house",
-        "flat"
-      ],
-      "title": "BuildType",
       "type": "string"
     },
     "BuildingElementAdjacentConditionedSpace": {
@@ -1641,7 +1631,6 @@
       "title": "ChargeLevel"
     },
     "ClothesDrying": {
-      "additionalProperties": false,
       "properties": {
         "kWh_per_100cycle": {
           "title": "Kwh Per 100Cycle",
@@ -1671,7 +1660,6 @@
       "type": "object"
     },
     "ClothesWashing": {
-      "additionalProperties": false,
       "properties": {
         "kWh_per_100cycle": {
           "title": "Kwh Per 100Cycle",
@@ -1741,7 +1729,6 @@
       "type": "string"
     },
     "CombustionAppliance": {
-      "additionalProperties": false,
       "properties": {
         "appliance_type": {
           "$ref": "#/$defs/CombustionApplianceType"
@@ -2148,7 +2135,6 @@
       "type": "object"
     },
     "Dishwasher": {
-      "additionalProperties": false,
       "properties": {
         "kWh_per_100cycle": {
           "title": "Kwh Per 100Cycle",
@@ -2751,7 +2737,6 @@
       "type": "string"
     },
     "Freezer": {
-      "additionalProperties": false,
       "properties": {
         "kWh_per_annum": {
           "title": "Kwh Per Annum",
@@ -2776,7 +2761,6 @@
       "type": "object"
     },
     "Fridge": {
-      "additionalProperties": false,
       "properties": {
         "kWh_per_annum": {
           "title": "Kwh Per Annum",
@@ -2801,7 +2785,6 @@
       "type": "object"
     },
     "FridgeFreezer": {
-      "additionalProperties": false,
       "properties": {
         "Energysupply": {
           "anyOf": [
@@ -2868,21 +2851,7 @@
       "type": "string"
     },
     "General": {
-      "additionalProperties": false,
-      "properties": {
-        "build_type": {
-          "$ref": "#/$defs/BuildType"
-        },
-        "storeys_in_building": {
-          "minimum": 1,
-          "title": "Storeys In Building",
-          "type": "integer"
-        }
-      },
-      "required": [
-        "build_type",
-        "storeys_in_building"
-      ],
+      "properties": {},
       "title": "General",
       "type": "object"
     },
@@ -3804,7 +3773,6 @@
       "type": "string"
     },
     "Hobs": {
-      "additionalProperties": false,
       "properties": {
         "Energysupply": {
           "$ref": "#/$defs/EnergySupplyType"
@@ -3913,50 +3881,6 @@
       "title": "HotWaterDemand",
       "type": "object"
     },
-    "HotWaterSource": {
-      "additionalProperties": false,
-      "properties": {
-        "hw cylinder": {
-          "discriminator": {
-            "mapping": {
-              "CombiBoiler": "#/$defs/HotWaterSourceCombiBoiler",
-              "HIU": "#/$defs/HotWaterSourceHUI",
-              "HeatBattery": "#/$defs/HotWaterSourceHeatBattery",
-              "PointOfUse": "#/$defs/HotWaterSourcePointOfUse",
-              "SmartHotWaterTank": "#/$defs/HotWaterSourceSmartHotWaterTank",
-              "StorageTank": "#/$defs/StorageTank"
-            },
-            "propertyName": "type"
-          },
-          "oneOf": [
-            {
-              "$ref": "#/$defs/StorageTank"
-            },
-            {
-              "$ref": "#/$defs/HotWaterSourceCombiBoiler"
-            },
-            {
-              "$ref": "#/$defs/HotWaterSourceHUI"
-            },
-            {
-              "$ref": "#/$defs/HotWaterSourcePointOfUse"
-            },
-            {
-              "$ref": "#/$defs/HotWaterSourceSmartHotWaterTank"
-            },
-            {
-              "$ref": "#/$defs/HotWaterSourceHeatBattery"
-            }
-          ],
-          "title": "Hw Cylinder"
-        }
-      },
-      "required": [
-        "hw cylinder"
-      ],
-      "title": "HotWaterSource",
-      "type": "object"
-    },
     "HotWaterSourceCombiBoiler": {
       "additionalProperties": false,
       "properties": {
@@ -4030,6 +3954,50 @@
         "setpoint_temp"
       ],
       "title": "HotWaterSourceCombiBoiler",
+      "type": "object"
+    },
+    "HotWaterSourceFHS": {
+      "additionalProperties": false,
+      "properties": {
+        "hw cylinder": {
+          "discriminator": {
+            "mapping": {
+              "CombiBoiler": "#/$defs/HotWaterSourceCombiBoiler",
+              "HIU": "#/$defs/HotWaterSourceHUI",
+              "HeatBattery": "#/$defs/HotWaterSourceHeatBattery",
+              "PointOfUse": "#/$defs/HotWaterSourcePointOfUse",
+              "SmartHotWaterTank": "#/$defs/HotWaterSourceSmartHotWaterTankFHS",
+              "StorageTank": "#/$defs/StorageTank"
+            },
+            "propertyName": "type"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/StorageTank"
+            },
+            {
+              "$ref": "#/$defs/HotWaterSourceCombiBoiler"
+            },
+            {
+              "$ref": "#/$defs/HotWaterSourceHUI"
+            },
+            {
+              "$ref": "#/$defs/HotWaterSourcePointOfUse"
+            },
+            {
+              "$ref": "#/$defs/HotWaterSourceSmartHotWaterTankFHS"
+            },
+            {
+              "$ref": "#/$defs/HotWaterSourceHeatBattery"
+            }
+          ],
+          "title": "Hw Cylinder"
+        }
+      },
+      "required": [
+        "hw cylinder"
+      ],
+      "title": "HotWaterSourceFHS",
       "type": "object"
     },
     "HotWaterSourceHUI": {
@@ -4129,16 +4097,12 @@
       "title": "HotWaterSourcePointOfUse",
       "type": "object"
     },
-    "HotWaterSourceSmartHotWaterTank": {
+    "HotWaterSourceSmartHotWaterTankFHS": {
       "additionalProperties": false,
+      "description": "FHS-specific version using FHS HotWaterHeatSource",
       "properties": {
         "ColdWaterSource": {
           "title": "Coldwatersource",
-          "type": "string"
-        },
-        "Control_temp_setpnt_max": {
-          "description": "Reference to a control schedule of maximum state of charge values",
-          "title": "Control Temp Setpnt Max",
           "type": "string"
         },
         "EnergySupply_pump": {
@@ -4151,14 +4115,14 @@
               "mapping": {
                 "HeatPump_HWOnly": "#/$defs/HeatPumpHotWaterOnly",
                 "HeatSourceWet": "#/$defs/HeatSourceWetServiceWaterRegular",
-                "ImmersionHeater": "#/$defs/ImmersionHeater",
+                "ImmersionHeater": "#/$defs/ImmersionHeaterFHS",
                 "SolarThermalSystem": "#/$defs/SolarThermalSystem"
               },
               "propertyName": "type"
             },
             "oneOf": [
               {
-                "$ref": "#/$defs/ImmersionHeater"
+                "$ref": "#/$defs/ImmersionHeaterFHS"
               },
               {
                 "$ref": "#/$defs/SolarThermalSystem"
@@ -4205,6 +4169,11 @@
           "default": null,
           "title": "Primary Pipework"
         },
+        "temp_setpnt_max": {
+          "description": "Reference to a control schedule of maximum state of charge values",
+          "title": "Temp Setpnt Max",
+          "type": "string"
+        },
         "temp_usable": {
           "title": "Temp Usable",
           "type": "number"
@@ -4228,11 +4197,11 @@
         "init_temp",
         "max_flow_rate_pump_l_per_min",
         "power_pump_kW",
-        "Control_temp_setpnt_max",
+        "temp_setpnt_max",
         "temp_usable",
         "volume"
       ],
-      "title": "HotWaterSourceSmartHotWaterTank",
+      "title": "HotWaterSourceSmartHotWaterTankFHS",
       "type": "object"
     },
     "ImmersionHeater": {
@@ -4287,6 +4256,73 @@
         "power"
       ],
       "title": "ImmersionHeater",
+      "type": "object"
+    },
+    "ImmersionHeaterFHS": {
+      "additionalProperties": false,
+      "description": "FHS-specific version of ImmersionHeater with additional fields",
+      "properties": {
+        "Controlmax": {
+          "description": "Reference to a control schedule of maximum temperature setpoints",
+          "title": "Controlmax",
+          "type": "string"
+        },
+        "Controlmin": {
+          "description": "Reference to a control schedule of minimum temperature setpoints",
+          "title": "Controlmin",
+          "type": "string"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "heater_position": {
+          "title": "Heater Position",
+          "type": "number"
+        },
+        "power": {
+          "title": "Power",
+          "type": "number"
+        },
+        "temp_setpnt_max": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Temp Setpnt Max"
+        },
+        "thermostat_position": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Thermostat Position"
+        },
+        "type": {
+          "const": "ImmersionHeater",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "Controlmax",
+        "Controlmin",
+        "EnergySupply",
+        "heater_position",
+        "power"
+      ],
+      "title": "ImmersionHeaterFHS",
       "type": "object"
     },
     "InfiltrationVentilationFHS": {
@@ -4400,8 +4436,16 @@
           "type": "boolean"
         },
         "noise_nuisance": {
-          "title": "Noise Nuisance",
-          "type": "boolean"
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Noise Nuisance"
         },
         "shield_class": {
           "$ref": "#/$defs/VentilationShieldClass"
@@ -4434,8 +4478,7 @@
         "cross_vent_possible",
         "shield_class",
         "terrain_class",
-        "ventilation_zone_base_height",
-        "noise_nuisance"
+        "ventilation_zone_base_height"
       ],
       "title": "InfiltrationVentilationFHS",
       "type": "object"
@@ -4482,7 +4525,6 @@
       "type": "string"
     },
     "Kettle": {
-      "additionalProperties": false,
       "properties": {
         "kWh_per_cycle": {
           "title": "Kwh Per Cycle",
@@ -4507,7 +4549,6 @@
       "type": "object"
     },
     "Lighting": {
-      "additionalProperties": false,
       "properties": {
         "bulbs": {
           "anyOf": [
@@ -4525,18 +4566,22 @@
           "title": "Bulbs"
         },
         "efficacy": {
-          "title": "Efficacy",
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Efficacy"
         }
       },
-      "required": [
-        "efficacy"
-      ],
       "title": "Lighting",
       "type": "object"
     },
     "LightingBulbs": {
-      "additionalProperties": false,
       "properties": {
         "count": {
           "description": "The number of bulbs present.",
@@ -4545,8 +4590,16 @@
           "type": "integer"
         },
         "efficacy": {
-          "title": "Efficacy",
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Efficacy"
         },
         "power": {
           "minimum": 0.0,
@@ -4556,66 +4609,13 @@
       },
       "required": [
         "count",
-        "efficacy",
         "power"
       ],
       "title": "LightingBulbs",
       "type": "object"
     },
     "LoadShifting": {
-      "additionalProperties": false,
-      "properties": {
-        "Control": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Control"
-        },
-        "demand_limit_weighted": {
-          "title": "Demand Limit Weighted",
-          "type": "integer"
-        },
-        "max_shift_hrs": {
-          "title": "Max Shift Hrs",
-          "type": "integer"
-        },
-        "priority": {
-          "title": "Priority",
-          "type": "integer"
-        },
-        "weight": {
-          "const": "Tariff",
-          "title": "Weight",
-          "type": "string"
-        },
-        "weight_timeseries": {
-          "anyOf": [
-            {
-              "items": {
-                "type": "number"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Weight Timeseries"
-        }
-      },
-      "required": [
-        "priority",
-        "max_shift_hrs",
-        "demand_limit_weighted",
-        "weight"
-      ],
+      "properties": {},
       "title": "LoadShifting",
       "type": "object"
     },
@@ -4835,7 +4835,6 @@
       "type": "object"
     },
     "Microwave": {
-      "additionalProperties": false,
       "properties": {
         "kWh_per_cycle": {
           "title": "Kwh Per Cycle",
@@ -4880,7 +4879,6 @@
       "type": "object"
     },
     "Oven": {
-      "additionalProperties": false,
       "properties": {
         "Energysupply": {
           "$ref": "#/$defs/EnergySupplyType"
@@ -5183,12 +5181,19 @@
       "type": "string"
     },
     "ShadingSegmentFHS": {
-      "additionalProperties": false,
       "description": "FHS-specific version of ShadingSegment with additional field names",
       "properties": {
         "end": {
-          "title": "End",
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End"
         },
         "end360": {
           "anyOf": [
@@ -5230,8 +5235,16 @@
           "title": "Shading"
         },
         "start": {
-          "title": "Start",
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start"
         },
         "start360": {
           "anyOf": [
@@ -5246,10 +5259,6 @@
           "title": "Start360"
         }
       },
-      "required": [
-        "end",
-        "start"
-      ],
       "title": "ShadingSegmentFHS",
       "type": "object"
     },
@@ -6191,15 +6200,7 @@
       "type": "string"
     },
     "Tariff": {
-      "additionalProperties": false,
-      "properties": {
-        "schedule": {
-          "$ref": "#/$defs/ScheduleForDouble"
-        }
-      },
-      "required": [
-        "schedule"
-      ],
+      "properties": {},
       "title": "Tariff",
       "type": "object"
     },
@@ -6854,8 +6855,16 @@
           "title": "Is Open"
         },
         "opening_delay_hrs": {
-          "title": "Opening Delay Hrs",
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Opening Delay Hrs"
         },
         "trans_red": {
           "title": "Trans Red",
@@ -6868,7 +6877,6 @@
       "required": [
         "controls",
         "delta_r",
-        "opening_delay_hrs",
         "trans_red",
         "type"
       ],
@@ -6984,7 +6992,15 @@
           "type": "object"
         },
         "Lighting": {
-          "$ref": "#/$defs/Lighting"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Lighting"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "SpaceCoolSystem": {
           "anyOf": [
@@ -7094,8 +7110,7 @@
         "ThermalBridging",
         "area",
         "temp_setpnt_init",
-        "volume",
-        "Lighting"
+        "volume"
       ],
       "title": "ZoneFHS",
       "type": "object"
@@ -7128,7 +7143,15 @@
       "title": "Appliancegains"
     },
     "Appliances": {
-      "$ref": "#/$defs/Appliances"
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Appliances"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "ColdWaterSource": {
       "additionalProperties": {
@@ -7192,7 +7215,15 @@
       "$ref": "#/$defs/ExternalConditionsInputFHS"
     },
     "General": {
-      "$ref": "#/$defs/General"
+      "anyOf": [
+        {
+          "$ref": "#/$defs/General"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "GroundFloorArea": {
       "anyOf": [
@@ -7259,7 +7290,7 @@
       "$ref": "#/$defs/HotWaterDemand"
     },
     "HotWaterSource": {
-      "$ref": "#/$defs/HotWaterSource"
+      "$ref": "#/$defs/HotWaterSourceFHS"
     },
     "InfiltrationVentilation": {
       "$ref": "#/$defs/InfiltrationVentilationFHS"
@@ -7503,9 +7534,7 @@
     "InternalGains",
     "SimulationTime",
     "Zone",
-    "temp_internal_air_static_calcs",
-    "Appliances",
-    "General"
+    "temp_internal_air_static_calcs"
   ],
   "title": "InputFHS",
   "type": "object"

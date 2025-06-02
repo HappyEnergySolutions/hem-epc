@@ -231871,6 +231871,7 @@
             "init_temp": 60.0,
             "max_flow_rate_pump_l_per_min": 19,
             "power_pump_kW": 0.005,
+            "temp_setpnt_max": "setpoint_temp_max",
             "temp_usable": 52.0,
             "type": "SmartHotWaterTank",
             "volume": 300.0

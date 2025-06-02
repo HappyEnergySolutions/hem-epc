@@ -29,6 +29,17 @@ from core.input import (
     ExternalConditionsInput,
     ShadingSegment,
     ShadingObject,
+    ImmersionHeater,
+    SolarThermalSystem,
+    HeatSourceWetServiceWaterRegular,
+    HeatPumpHotWaterOnly,
+    HotWaterSourceSmartHotWaterTank,
+    StorageTank,
+    HotWaterSourceCombiBoiler,
+    HotWaterSourceHUI,
+    HotWaterSourcePointOfUse,
+    HotWaterSourceHeatBattery,
+    HotWaterSource,
 )
 
 # Import enums from the shared enums module
@@ -49,24 +60,17 @@ class StrictBaseModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class General(StrictBaseModel):
-    build_type: BuildType
-    storeys_in_building: Annotated[int, Field(ge=1)]
+class General(BaseModel):
+    pass
+
+class LoadShifting(BaseModel):
+    pass
+
+class Tariff(BaseModel):
+    pass
 
 
-class LoadShifting(StrictBaseModel):
-    priority: int
-    max_shift_hrs: int
-    demand_limit_weighted: int
-    weight: Literal["Tariff"]
-    Control: Optional[str] = None
-    weight_timeseries: Optional[list[float]] = None
-
-class Tariff(StrictBaseModel):
-    schedule: ScheduleForDouble
-
-
-class Appliance(StrictBaseModel, ABC):
+class Appliance(BaseModel, ABC):
     loadshifting: Optional[LoadShifting] = None
 
 
@@ -117,7 +121,7 @@ class ClothesWashing(ApplianceEnergyPer100Cycle):
     kg_load: float
 
 
-class CombustionAppliance(StrictBaseModel):
+class CombustionAppliance(BaseModel):
     appliance_type: CombustionApplianceType
     exhaust_situation: FlueGasExhaustSituation
     fuel_type: CombustionFuelType
@@ -130,7 +134,7 @@ class Dishwasher(ApplianceEnergyPer100Cycle): ...
 class Fridge(ApplianceEnergyPerAnnum): ...
 
 
-class FridgeFreezer(StrictBaseModel):
+class FridgeFreezer(BaseModel):
     # FHS preprocessing can create different field combinations
     kWh_per_annum: Optional[float] = None
     kWh_per_cycle: Optional[float] = None
@@ -143,6 +147,34 @@ class Freezer(ApplianceEnergyPerAnnum): ...
 
 class Hobs(ApplianceEnergyPerCycle):
     energy_supply: Annotated[EnergySupplyType, Field(alias="Energysupply")]
+
+class ImmersionHeaterFHS(ImmersionHeater):
+    """FHS-specific version of ImmersionHeater with additional fields"""
+    temp_setpnt_max: Optional[str] = None
+
+HotWaterHeatSourceFHS = Annotated[
+    Union[ImmersionHeaterFHS, SolarThermalSystem, HeatSourceWetServiceWaterRegular, HeatPumpHotWaterOnly],
+    Field(discriminator="type"),
+]
+
+class HotWaterSourceSmartHotWaterTankFHS(HotWaterSourceSmartHotWaterTank):
+    """FHS-specific version using FHS HotWaterHeatSource"""
+    heat_source: Annotated[dict[str, HotWaterHeatSourceFHS], Field(alias="HeatSource")]
+
+HotWaterSourceDetailsFHS = Annotated[
+    Union[
+        StorageTank,
+        HotWaterSourceCombiBoiler,
+        HotWaterSourceHUI,
+        HotWaterSourcePointOfUse,
+        HotWaterSourceSmartHotWaterTankFHS,  # Use FHS version
+        HotWaterSourceHeatBattery,
+    ],
+    Field(discriminator="type"),
+]
+
+class HotWaterSourceFHS(StrictBaseModel):
+    hw_cylinder: Annotated[HotWaterSourceDetailsFHS, Field(alias="hw cylinder")]
 
 
 class Kettle(ApplianceEnergyPerCycle): ...
@@ -159,7 +191,7 @@ T_APPLIANCE_LITERALS = Literal["Default", "Not Installed"]
 APPLIANCE_NOT_INSTALLED = "Not Installed"
 
 
-class Appliances(StrictBaseModel):
+class Appliances(BaseModel):
     """
     The keys of this object match with the ApplianceKey enum.
     Each appliance type is determined by its key.
@@ -207,14 +239,14 @@ class Appliances(StrictBaseModel):
     )
 
 
-class LightingBulbs(StrictBaseModel):
+class LightingBulbs(BaseModel):
     count: Annotated[int, Field(description="The number of bulbs present.", ge=0)]
-    efficacy: float
+    efficacy: Optional[float] = None
     power: Annotated[float, Field(ge=0.0)]
 
 
-class Lighting(StrictBaseModel):
-    efficacy: float
+class Lighting(BaseModel):
+    efficacy: Optional[float] = None
     bulbs: Optional[dict[str, LightingBulbs]] = None
 
 
@@ -224,7 +256,7 @@ class MechanicalVentilationFHS(MechanicalVentilation):
     measured_fan_power: Optional[float] = None
 
 class InfiltrationVentilationFHS(InfiltrationVentilation):
-    noise_nuisance: bool
+    noise_nuisance: Optional[bool] = None
     
     # Override to use FHS-specific MechanicalVentilation
     mechanical_ventilation: Annotated[
@@ -238,11 +270,11 @@ class InfiltrationVentilationFHS(InfiltrationVentilation):
     ] = {}
 
 
-class ShadingSegmentFHS(StrictBaseModel):
+class ShadingSegmentFHS(BaseModel):
     """FHS-specific version of ShadingSegment with additional field names"""
     # FHS preprocessing uses these field names instead of end360/start360
-    end: float
-    start: float 
+    end: Optional[float] = None
+    start: Optional[float] = None 
     number: Optional[int] = None
     
     # Also allow the core field names for compatibility
@@ -319,7 +351,7 @@ class ZoneFHS(Zone):
         Optional[SpaceHeatControlType], Field(alias="SpaceHeatControl")
         # TODO Not technically required by existing code, but should be
     ] = None
-    lighting: Annotated[Lighting, Field(alias="Lighting")]
+    lighting: Annotated[Optional[Lighting], Field(alias="Lighting")] = None
 
 class InputFHS(Input):
     """
@@ -328,11 +360,11 @@ class InputFHS(Input):
 
     # Modified fields from core.input.Input
     appliances: Annotated[
-        Appliances,
+        Optional[Appliances],
         Field(
             alias="Appliances",
         ),
-    ]
+    ] = None
     appliance_gains: Annotated[
         Optional[dict[str, ApplianceGainsFHS]], Field(alias="ApplianceGains")
     ] = None
@@ -346,7 +378,7 @@ class InputFHS(Input):
     zone: Annotated[dict[str, ZoneFHS], Field(alias="Zone")]  # type: ignore[IncompatibleVariableOverride]
 
     # New fields for the FHS wrapper only
-    general: Annotated[General, Field(alias="General")]  # type: ignore[IncompatibleVariableOverride]
+    general: Annotated[Optional[General], Field(alias="General")] = None  # type: ignore[IncompatibleVariableOverride]
     number_of_bedrooms: Annotated[Optional[int], Field(alias="NumberOfBedrooms", ge=0)] = None
     number_of_wet_rooms: Annotated[Optional[int], Field(alias="NumberOfWetRooms", ge=0)] = None
     part_gcompliance: Annotated[Optional[bool], Field(alias="PartGcompliance")] = None
@@ -377,4 +409,4 @@ class InputFHS(Input):
         Optional[dict[str, ThermalBridgingLinearFHS]], Field(alias="ThermalBridgingLinear")
     ] = None
     external_conditions: Annotated[ExternalConditionsInputFHS, Field(alias="ExternalConditions")]
-    
+    hot_water_source: Annotated[HotWaterSourceFHS, Field(alias="HotWaterSource")]

@@ -291,7 +291,7 @@
 			"power_pump_kW": 0.005,
 			"max_flow_rate_pump_l_per_min": 9,
 			"temp_usable": 40,
-			"Control_temp_setpnt_max": "temp_setpnt_max",
+			"temp_setpnt_max": "temp_setpnt_max",
 			"EnergySupply_pump": "mains elec",
 			"HeatSource": {
 				"immersion": {

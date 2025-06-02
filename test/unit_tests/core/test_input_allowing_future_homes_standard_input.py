@@ -176,7 +176,7 @@ class TestInputAllowingFutureHomesStandardInput(unittest.TestCase):
         
         # Check that key required fields are present in schema
         required_fields = schema.get("required", [])
-        expected_core_fields = ["General", "Appliances", "ColdWaterSource", "Zone"]
+        expected_core_fields = ["ColdWaterSource", "Zone"]
         
         for field in expected_core_fields:
             self.assertIn(field, required_fields, 

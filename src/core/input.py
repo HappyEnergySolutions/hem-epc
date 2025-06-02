@@ -937,7 +937,7 @@ class HotWaterSourceSmartHotWaterTank(StrictBaseModel):
     max_flow_rate_pump_l_per_min: float
     power_pump_k_w: Annotated[float, Field(alias="power_pump_kW")]
     primary_pipework: Optional[list[WaterPipework]] = None
-    Control_temp_setpnt_max: Annotated[str, Field(
+    temp_setpnt_max: Annotated[str, Field(
         description="Reference to a control schedule of maximum state of charge values"
     )]
     temp_usable: float
@@ -1190,7 +1190,7 @@ class WindowTreatment(StrictBaseModel):
             description="This field should be a boolean - any string provided will be ignored and treated as a null."
         ),
     ] = None
-    opening_delay_hrs: float
+    opening_delay_hrs: Optional[float] = None
     trans_red: float
     type: WindowTreatmentType
 
