@@ -1,14 +1,19 @@
 import json
 import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 # Add the src directory to Python path so we can import modules
-src_path = Path(__file__).parent.parent.parent / "src"
-sys.path.insert(0, str(src_path))
+PATH_ROOT = Path(__file__).parent.parent.parent.parent
+PATH_SCHEMAS = PATH_ROOT / "schemas"
+PATH_SRC = PATH_ROOT / "src"
+
+sys.path.insert(0, str(PATH_SRC))
 
 from core.input import Input  # noqa: E402  # Needs sys.path altered first
+from core.schema_utils import write_schema_files  # noqa: E402
 
 # Check for environment variable to skip JSON validation tests
 SKIP_JSON_VALIDATION = os.environ.get("SKIP_JSON_VALIDATION", "").lower() in ("1", "true", "yes")
@@ -111,47 +116,24 @@ class TestInput(unittest.TestCase):
     def test_core_input_schema_generation_is_up_to_date(self):
         """
         Test that ensures the core Input JSON schema file is always up-to-date with the Pydantic models.
-        This prevents schema drift when models are modified but schemas aren't regenerated.
-        Auto-updates the schema file when differences are detected.
+        This catches schema drift if the models are modified but schemas aren't regenerated.
         """
-        # Path to the existing core schema file
-        schema_file_path = (
-            Path(__file__).parent.parent.parent.parent / "schemas" / "core-input.json"
-        )
+        core_schema_filename = Path("core-input.json")
+        existing_core_input_schema_path = PATH_SCHEMAS / core_schema_filename
+        assert existing_core_input_schema_path.exists()
 
-        # Generate current schema from the core Input model
-        try:
-            current_schema = Input.model_json_schema()
-        except Exception as e:
-            self.fail(f"Failed to generate schema from core Input model: {e}")
+        temp_dir = self.enterContext(tempfile.TemporaryDirectory())
+        write_schema_files(schema_path=temp_dir)
+        temp_core_schema_path = temp_dir / core_schema_filename
+        assert temp_core_schema_path.exists(), f"Temporary {core_schema_filename} was not written"
 
-        # Read existing schema file
-        existing_schema = None
-        if schema_file_path.exists():
-            try:
-                with open(schema_file_path, "r", encoding="utf-8") as f:
-                    existing_schema = json.load(f)
-            except (json.JSONDecodeError, IOError) as e:
-                print(f"Warning: Could not read existing schema file {schema_file_path}: {e}")
+        # The schemas should be identical.
+        with open(existing_core_input_schema_path) as file:
+            existing_core_input_schema_str = file.read()
+        with open(temp_core_schema_path) as file:
+            temp_core_schema_str = file.read()
 
-        # Compare schemas
-        if existing_schema != current_schema:
-            # Auto-update the schema file
-            try:
-                # Ensure parent directory exists
-                schema_file_path.parent.mkdir(parents=True, exist_ok=True)
-
-                with open(schema_file_path, "w", encoding="utf-8") as f:
-                    json.dump(current_schema, f, indent=2, sort_keys=True, ensure_ascii=False)
-
-                print(
-                    f"✅ Auto-updated core schema file: {schema_file_path.relative_to(Path.cwd())}"
-                )
-
-            except IOError as e:
-                self.fail(f"Failed to update core schema file {schema_file_path}: {e}")
-        else:
-            print(f"✅ Core schema file is up to date: {schema_file_path.relative_to(Path.cwd())}")
+        assert temp_core_schema_str == existing_core_input_schema_str
 
     def test_core_input_schema_structure_validation(self):
         """Test that the core Input schema has the expected structure and required fields."""
