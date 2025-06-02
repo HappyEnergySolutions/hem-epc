@@ -8967,22 +8967,20 @@
 			"rated_power": 6.0,
 			"EnergySupply": "mains elec",
 			"Control": "heating timer",
-			"frac_convective": 0.95,
-			"Zone": "zone 1"
+			"frac_convective": 0.95
 		},
 		"heating system zone 2":{
 			"type": "InstantElecHeater",
 			"rated_power": 6.0,
 			"EnergySupply": "mains elec",
 			"Control": "heating timer",
-			"frac_convective": 0.95,
-			"Zone": "zone 2"
+			"frac_convective": 0.95
 		}
 	},
 
 
 	"InfiltrationVentilation": {
-		"cross_vent_factor": true,
+		"cross_vent_possible": true,
 		"shield_class": "Normal",
 		"terrain_class": "OpenField",
         "ventilation_zone_base_height": 2.5,
@@ -9005,14 +9003,12 @@
 			"ventilation_zone_height" : 6,
 			"test_pressure": 50,
 			"test_result": 1.2,
-			"area_roof": 100,
-			"area_facades":50,
 			"env_area":220
 		},
 		"MechanicalVentilation": {
 			"mechvent1":{
 				"sup_air_flw_ctrl": "ODA",
-				"sup_air_temp_ctrl": "CONST",
+				"sup_air_temp_ctrl": "NO_CTRL",
 				"vent_type": "Centralised continuous MEV",
 				"SFP":1.5,
 				"EnergySupply": "mains elec",

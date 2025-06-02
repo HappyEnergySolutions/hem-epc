@@ -5628,7 +5628,6 @@
 			"ColdWaterSource": "header tank",
 			"HeatSource": {
 				"immersion": {
-					"Control": "hw timer",
 					"Controlmax": "_HW_max_temp",
 					"Controlmin": "_HW_min_temp",
 					"EnergySupply": "mains elec",
@@ -5640,8 +5639,6 @@
 			},
 			"daily_losses": 1.68,
 			"init_temp": 60.0,
-			"min_temp": 52.0,
-			"setpoint_temp": 55.0,
 			"type": "StorageTank",
 			"volume": 80.0
 		}
@@ -5669,7 +5666,7 @@
 				"SFP": 1.5,
 				"design_outdoor_air_flow_rate": 0.5,
 				"sup_air_flw_ctrl": "ODA",
-				"sup_air_temp_ctrl": "CONST",
+				"sup_air_temp_ctrl": "NO_CTRL",
 				"vent_type": "Intermittent MEV"
 			}
 		},
@@ -5683,7 +5680,7 @@
 			}
 		},
 		"altitude": 30,
-		"cross_vent_factor": true,
+		"cross_vent_possible": true,
 		"shield_class": "Normal",
 		"terrain_class": "OpenField",
 		"ventilation_zone_base_height": 2.5
@@ -6571,7 +6568,6 @@
 		"SpaceHeatSystem": {
 		"main 1": {
 			"type": "WetDistribution",
-			"wet_emitter_type": "radiator",
 			"thermal_mass": 0.14,
 			"emitters":[
 				{
@@ -6603,7 +6599,6 @@
 		},
 		"main 2": {
 			"type": "WetDistribution",
-			"wet_emitter_type": "radiator",
 			"thermal_mass": 0.14,
 			"emitters":[
 				{
