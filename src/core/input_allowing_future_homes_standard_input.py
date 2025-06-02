@@ -10,15 +10,11 @@ from core.input import (
     Zone,
     MechanicalVentilation,
     ApplianceGains,
-    ApplianceLoadShifting,
-    ScheduleForDouble,
     BuildingElementOpaque,
     BuildingElementTransparent,
     BuildingElementGround,
     BuildingElementAdjacentConditionedSpace,
     BuildingElementAdjacentUnconditionedSpace_Simple,
-    MassDistributionClass,
-    WindowShading,
     SpaceCoolSystem,
     SpaceHeatSystemInstantElectricHeater,
     SpaceHeatSystemElectricStorageHeater,
@@ -27,7 +23,6 @@ from core.input import (
     ThermalBridgingLinear,
     ThermalBridgingPoint,
     ExternalConditionsInput,
-    ShadingSegment,
     ShadingObject,
     ImmersionHeater,
     SolarThermalSystem,
@@ -39,7 +34,6 @@ from core.input import (
     HotWaterSourceHUI,
     HotWaterSourcePointOfUse,
     HotWaterSourceHeatBattery,
-    HotWaterSource,
 )
 
 # Import enums from the shared enums module
@@ -47,7 +41,6 @@ from core.enums import (
     EnergySupplyType,
     HeatingControlType,
     SpaceHeatControlType,
-    BuildType,
     CombustionAirSupplySituation,
     CombustionApplianceType,
     CombustionFuelType,
@@ -55,16 +48,20 @@ from core.enums import (
     WaterHeatingSchedule,
 )
 
+
 class StrictBaseModel(BaseModel):
     """Base model class that forbids extra fields by default."""
+
     model_config = ConfigDict(extra="forbid")
 
 
 class General(BaseModel):
     pass
 
+
 class LoadShifting(BaseModel):
     pass
+
 
 class Tariff(BaseModel):
     pass
@@ -93,11 +90,13 @@ class ApplianceGainsFHS(ApplianceGains):
 
 class BuildingElementOpaqueFHS(BuildingElementOpaque):
     """FHS-specific version of BuildingElementOpaque with additional fields"""
+
     is_external_door: Optional[bool] = None
 
 
 class BuildingElementTransparentFHS(BuildingElementTransparent):
     """FHS-specific version of BuildingElementTransparent with additional fields"""
+
     security_risk: Optional[bool] = None
 
 
@@ -148,18 +147,29 @@ class Freezer(ApplianceEnergyPerAnnum): ...
 class Hobs(ApplianceEnergyPerCycle):
     energy_supply: Annotated[EnergySupplyType, Field(alias="Energysupply")]
 
+
 class ImmersionHeaterFHS(ImmersionHeater):
     """FHS-specific version of ImmersionHeater with additional fields"""
+
     temp_setpnt_max: Optional[str] = None
 
+
 HotWaterHeatSourceFHS = Annotated[
-    Union[ImmersionHeaterFHS, SolarThermalSystem, HeatSourceWetServiceWaterRegular, HeatPumpHotWaterOnly],
+    Union[
+        ImmersionHeaterFHS,
+        SolarThermalSystem,
+        HeatSourceWetServiceWaterRegular,
+        HeatPumpHotWaterOnly,
+    ],
     Field(discriminator="type"),
 ]
 
+
 class HotWaterSourceSmartHotWaterTankFHS(HotWaterSourceSmartHotWaterTank):
     """FHS-specific version using FHS HotWaterHeatSource"""
+
     heat_source: Annotated[dict[str, HotWaterHeatSourceFHS], Field(alias="HeatSource")]
+
 
 HotWaterSourceDetailsFHS = Annotated[
     Union[
@@ -172,6 +182,7 @@ HotWaterSourceDetailsFHS = Annotated[
     ],
     Field(discriminator="type"),
 ]
+
 
 class HotWaterSourceFHS(StrictBaseModel):
     hw_cylinder: Annotated[HotWaterSourceDetailsFHS, Field(alias="hw cylinder")]
@@ -255,9 +266,10 @@ class MechanicalVentilationFHS(MechanicalVentilation):
     measured_air_flow_rate: Optional[float] = None
     measured_fan_power: Optional[float] = None
 
+
 class InfiltrationVentilationFHS(InfiltrationVentilation):
     noise_nuisance: Optional[bool] = None
-    
+
     # Override to use FHS-specific MechanicalVentilation
     mechanical_ventilation: Annotated[
         Optional[dict[str, MechanicalVentilationFHS]], Field(alias="MechanicalVentilation")
@@ -265,18 +277,19 @@ class InfiltrationVentilationFHS(InfiltrationVentilation):
 
     # Add CombustionAppliances as optional field (only exists in FHS wrapper)
     combustion_appliances: Annotated[
-        Optional[dict[str, CombustionAppliance]], 
-        Field(alias="CombustionAppliances", default_factory=dict)
+        Optional[dict[str, CombustionAppliance]],
+        Field(alias="CombustionAppliances", default_factory=dict),
     ] = {}
 
 
 class ShadingSegmentFHS(BaseModel):
     """FHS-specific version of ShadingSegment with additional field names"""
+
     # FHS preprocessing uses these field names instead of end360/start360
     end: Optional[float] = None
-    start: Optional[float] = None 
+    start: Optional[float] = None
     number: Optional[int] = None
-    
+
     # Also allow the core field names for compatibility
     end360: Optional[float] = None
     start360: Optional[float] = None
@@ -285,6 +298,7 @@ class ShadingSegmentFHS(BaseModel):
 
 class ExternalConditionsInputFHS(ExternalConditionsInput):
     """FHS-specific version of ExternalConditionsInput"""
+
     # Override to use FHS-specific ShadingSegment
     shading_segments: Annotated[
         Optional[list[ShadingSegmentFHS]],
@@ -296,23 +310,28 @@ class ExternalConditionsInputFHS(ExternalConditionsInput):
 
 class SpaceCoolSystemFHS(SpaceCoolSystem):
     """FHS-specific version of SpaceCoolSystem with additional fields"""
+
     advanced_start: Optional[float] = None
     temp_setback: Optional[float] = None
 
+
 class SpaceHeatSystemInstantElectricHeaterFHS(SpaceHeatSystemInstantElectricHeater):
     """FHS-specific version of SpaceHeatSystemInstantElectricHeater with additional fields"""
+
     advanced_start: Optional[float] = None
     temp_setback: Optional[float] = None
 
 
 class SpaceHeatSystemWarmAirFHS(SpaceHeatSystemWarmAir):
     """FHS-specific version of SpaceHeatSystemWarmAir with additional fields"""
+
     advanced_start: Optional[float] = None
     temp_setback: Optional[float] = None
 
 
 class SpaceHeatSystemWetDistributionFHS(SpaceHeatSystemWetDistribution):
     """FHS-specific version of SpaceHeatSystemWetDistribution with additional fields"""
+
     advanced_start: Optional[float] = None
     temp_setback: Optional[float] = None
 
@@ -330,6 +349,7 @@ SpaceHeatSystemFHS = Annotated[
 
 class ThermalBridgingLinearFHS(ThermalBridgingLinear):
     """FHS-specific version of ThermalBridgingLinear with additional fields"""
+
     junction_type: Optional[str] = None
 
 
@@ -346,12 +366,13 @@ class ZoneFHS(Zone):
         Union[float, dict[str, ThermalBridgingFHS]],
         Field(alias="ThermalBridging"),
     ]
-    
+
     space_heat_control: Annotated[
         Optional[SpaceHeatControlType], Field(alias="SpaceHeatControl")
         # TODO Not technically required by existing code, but should be
     ] = None
     lighting: Annotated[Optional[Lighting], Field(alias="Lighting")] = None
+
 
 class InputFHS(Input):
     """

@@ -167,16 +167,17 @@ class ShadingObjectType(StrEnum):
 
 class SolarCollectorLoopLocation(StrEnum):
     """Location of the main part of the solar thermal collector loop piping.
-    
+
     This affects the ambient temperature used for heat loss calculations
     in the collector loop piping.
     """
+
     OUT = "OUT"
     "Outside - collector loop piping is located outdoors, uses external air temperature"
-    
-    HS = "HS" 
+
+    HS = "HS"
     "Heated Space - collector loop piping is in heated space, uses internal air temperature"
-    
+
     NHS = "NHS"
     "Non-Heated Space - collector loop piping is in unheated space, uses average of internal and external temperatures"
 

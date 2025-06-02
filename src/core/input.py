@@ -8,8 +8,6 @@ from .enums import (
     BoilerHotWaterTest,
     ControlCombinationOperation,
     ControlLogicType,
-    DaylightSavingsConfig,
-    DiverterHeatSourceType,
     DuctShape,
     DuctType,
     EcoDesignControllerClass,
@@ -26,7 +24,6 @@ from .enums import (
     EnergySupplyPriorityEntry,
     ShadingObjectType,
     SolarCollectorLoopLocation,
-    SpaceCoolSystemType,
     AirFlowType,
     SupplyAirFlowRateControlType,
     SupplyAirTemperatureControlType,
@@ -67,8 +64,10 @@ Orientation360 = Annotated[
     ),
 ]
 
+
 class StrictBaseModel(BaseModel):
     """Base model class that forbids extra fields by default."""
+
     model_config = ConfigDict(extra="forbid")
 
 
@@ -93,7 +92,8 @@ class ApplianceLoadShifting(StrictBaseModel):
 
 class ColdWaterSource(StrictBaseModel):
     start_day: Annotated[
-        int, Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365)
+        int,
+        Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365),
     ]
     temperatures: Annotated[
         list[float],
@@ -180,6 +180,7 @@ class HeatPumpHotWaterTestData(StrictBaseModel):
 
 class BoilerBase(StrictBaseModel):
     """Base class containing common boiler properties"""
+
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     energy_supply_aux: Annotated[str, Field(alias="EnergySupply_aux")]
     boiler_location: HeatSourceLocation
@@ -195,6 +196,7 @@ class BoilerBase(StrictBaseModel):
 
 class HeatSourceWetBoiler(BoilerBase):
     """Standalone boiler heat source"""
+
     type: Literal["Boiler"]
 
 
@@ -413,7 +415,7 @@ class WaterHeatingEvent(StrictBaseModel):
 class WaterHeatingEvents(StrictBaseModel):
     # Restrict top-level keys to only these predefined categories
     shower: Annotated[Optional[dict[str, list[WaterHeatingEvent]]], Field(alias="Shower")] = None
-    bath: Annotated[Optional[dict[str, list[WaterHeatingEvent]]], Field(alias="Bath")] = None  
+    bath: Annotated[Optional[dict[str, list[WaterHeatingEvent]]], Field(alias="Bath")] = None
     other: Annotated[Optional[dict[str, list[WaterHeatingEvent]]], Field(alias="Other")] = None
 
 
@@ -523,8 +525,10 @@ class BuildingElementOpaque(StrictBaseModel):
     height: Annotated[float, Field(description="The height of the building element (unit: m)")]
     is_unheated_pitched_roof: Optional[bool] = None
     mass_distribution_class: Annotated[
-        MassDistributionClass, 
-        Field(description="Mass distribution class of the building element, one of: evenly distributed (D); concentrated on external side (E); concentrated on internal side (I); concentrated on internal and external sides (IE); concentrated in middle (M).")
+        MassDistributionClass,
+        Field(
+            description="Mass distribution class of the building element, one of: evenly distributed (D); concentrated on external side (E); concentrated on internal side (I); concentrated on internal and external sides (IE); concentrated in middle (M)."
+        ),
     ]
     orientation360: Orientation360
     pitch: PitchAngle
@@ -541,9 +545,9 @@ class BuildingElementOpaque(StrictBaseModel):
 
 class BuildingElementGroundBase(StrictBaseModel):
     """Base class with fields common to ALL ground building elements"""
-    
+
     type: Literal["BuildingElementGround"]
-    
+
     # Geometric properties (used by all types)
     area: Annotated[
         float, Field(description="Area of this building element within the zone (unit: m²)")
@@ -560,7 +564,7 @@ class BuildingElementGroundBase(StrictBaseModel):
             description="Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)"
         ),
     ]
-    
+
     # Thermal properties (used by all types)
     areal_heat_capacity: Annotated[
         float, Field(description="Areal heat capacity of the ground floor element (unit: J/m2.K)")
@@ -577,7 +581,7 @@ class BuildingElementGroundBase(StrictBaseModel):
             description="Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)"
         ),
     ]
-    
+
     # Junction properties (used by all types)
     psi_wall_floor_junc: Annotated[
         float,
@@ -585,12 +589,12 @@ class BuildingElementGroundBase(StrictBaseModel):
             description="Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)"
         ),
     ]
-    
+
     # Surface properties (used by all types)
     mass_distribution_class: MassDistributionClass
     pitch: PitchAngle
     thickness_walls: Annotated[float, Field(description="Thickness of the walls (unit: m)")]
-    
+
     # Optional common fields
     height_upper_surface: Optional[float] = None
     shield_fact_location: Annotated[
@@ -600,8 +604,9 @@ class BuildingElementGroundBase(StrictBaseModel):
 
 class BuildingElementGroundSlabNoEdgeInsulation(BuildingElementGroundBase):
     """Slab floor with no edge insulation - uses init_slab_on_ground_floor_uninsulated_or_all_insulation()"""
+
     floor_type: Literal[FloorType.SLAB_NO_EDGE_INSULATION]
-    
+
     # No additional required fields - this is the simplest case
     # Edge insulation not used but could be present (ignored)
     edge_insulation: Optional[list[EdgeInsulation]] = None
@@ -609,16 +614,18 @@ class BuildingElementGroundSlabNoEdgeInsulation(BuildingElementGroundBase):
 
 class BuildingElementGroundSlabEdgeInsulation(BuildingElementGroundBase):
     """Slab floor with edge insulation - uses init_slab_on_ground_floor_edge_insulated()"""
+
     floor_type: Literal[FloorType.SLAB_EDGE_INSULATION]
-    
+
     # Edge insulation is actually used in edge_type() function for this floor type
     edge_insulation: Optional[list[EdgeInsulation]] = None
 
 
 class BuildingElementGroundSuspendedFloor(BuildingElementGroundBase):
     """Suspended floor - uses init_suspended_floor()"""
+
     floor_type: Literal[FloorType.SUSPENDED_FLOOR]
-    
+
     # Fields used specifically in suspended floor calculations
     # Using the actual Pydantic field names from the original schema
     area_per_perimeter_vent: Annotated[
@@ -636,19 +643,20 @@ class BuildingElementGroundSuspendedFloor(BuildingElementGroundBase):
         Optional[float],
         Field(description="Thermal transmittance of walls above ground (unit: W/m².K)"),
     ] = None
-    
+
     # height_upper_surface is inherited from base class (moved from here)
-    
+
     # shield_fact_location is used in wind_shield_fact() - inherited from base
-    
+
     # Edge insulation not typically used for suspended floors
     edge_insulation: Optional[list[EdgeInsulation]] = None
 
 
 class BuildingElementGroundHeatedBasement(BuildingElementGroundBase):
     """Heated basement - uses init_heated_basement()"""
+
     floor_type: Literal[FloorType.HEATED_BASEMENT]
-    
+
     # Required fields actually used in init_heated_basement()
     # Only z_b (depth_basement_floor) and r_w_b (thermal_resist_walls_base) are used!
     depth_basement_floor: Annotated[
@@ -658,7 +666,7 @@ class BuildingElementGroundHeatedBasement(BuildingElementGroundBase):
         float,
         Field(description="Thermal resistance of walls of the basement (unit: m².K/W)"),
     ]
-    
+
     # These fields are passed to constructor but NOT used in init_heated_basement()
     # Making them optional for heated basements
     height_basement_walls: Annotated[
@@ -668,20 +676,21 @@ class BuildingElementGroundHeatedBasement(BuildingElementGroundBase):
     thermal_transm_envi_base: Annotated[
         Optional[float],
         Field(description="Thermal transmittance of floor above basement (unit: W/m².K)"),
-    ] = None  
+    ] = None
     thermal_transm_walls: Annotated[
         Optional[float],
         Field(description="Thermal transmittance of walls above ground (unit: W/m².K)"),
     ] = None
-    
+
     # Optional - edge insulation can be used with basements
     edge_insulation: Optional[list[EdgeInsulation]] = None
 
 
 class BuildingElementGroundUnheatedBasement(BuildingElementGroundBase):
     """Unheated basement - uses init_unheated_basement()"""
+
     floor_type: Literal[FloorType.UNHEATED_BASEMENT]
-    
+
     # Required fields actually used in init_unheated_basement()
     # All basement parameters are used in unheated basement calculations
     depth_basement_floor: Annotated[
@@ -703,8 +712,8 @@ class BuildingElementGroundUnheatedBasement(BuildingElementGroundBase):
         float,
         Field(description="Thermal transmittance of walls above ground (unit: W/m².K)"),
     ]
-    
-    # Optional - edge insulation can be used with basements  
+
+    # Optional - edge insulation can be used with basements
     edge_insulation: Optional[list[EdgeInsulation]] = None
 
 
@@ -765,13 +774,13 @@ class ControlCombinations(RootModel[dict[str, ControlCombination]]):
     - Values conform to the ControlCombination schema
     - The "main" entry is required
     """
-    
+
     @model_validator(mode="after")
     def validate_main_exists(self) -> Self:
         if "main" not in self.root:
             raise ValueError("ControlCombinations must contain a 'main' entry")
         return self
-    
+
     @property
     def main(self) -> ControlCombination:
         return self.root["main"]
@@ -828,14 +837,20 @@ class HeatPumpTestDatum(StrictBaseModel):
 
 class ImmersionHeater(StrictBaseModel):
     type: Literal["ImmersionHeater"]
-    controlmax: Annotated[str, Field(
-        alias="Controlmax",
-        description="Reference to a control schedule of maximum temperature setpoints"
-    )]
-    controlmin: Annotated[str, Field(
-        alias="Controlmin",
-        description="Reference to a control schedule of minimum temperature setpoints"
-    )]
+    controlmax: Annotated[
+        str,
+        Field(
+            alias="Controlmax",
+            description="Reference to a control schedule of maximum temperature setpoints",
+        ),
+    ]
+    controlmin: Annotated[
+        str,
+        Field(
+            alias="Controlmin",
+            description="Reference to a control schedule of minimum temperature setpoints",
+        ),
+    ]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     heater_position: float
     power: float
@@ -844,10 +859,13 @@ class ImmersionHeater(StrictBaseModel):
 
 class SolarThermalSystem(StrictBaseModel):
     type: Literal["SolarThermalSystem"]
-    controlmax: Annotated[str, Field(
-        alias="Controlmax",
-        description="Reference to a control schedule of maximum temperature setpoints"
-    )]
+    controlmax: Annotated[
+        str,
+        Field(
+            alias="Controlmax",
+            description="Reference to a control schedule of maximum temperature setpoints",
+        ),
+    ]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     area_module: float
     collector_mass_flow_rate: float
@@ -863,42 +881,52 @@ class SolarThermalSystem(StrictBaseModel):
     sol_loc: SolarCollectorLoopLocation
     solar_loop_piping_hlc: float
     thermostat_position: Annotated[
-        Optional[float],
-        Field(description="Required for StorageTank but not for SmartHotWaterTank")
+        Optional[float], Field(description="Required for StorageTank but not for SmartHotWaterTank")
     ] = None
     tilt: float
 
 
 class HeatSourceWetServiceWaterRegular(StrictBaseModel):
     type: Literal["HeatSourceWet"]
-    controlmax: Annotated[str, Field(
-        alias="Controlmax",
-        description="Reference to a control schedule of maximum temperature setpoints"
-    )]
-    controlmin: Annotated[str, Field(
-        alias="Controlmin", 
-        description="Reference to a control schedule of minimum temperature setpoints"
-    )]
+    controlmax: Annotated[
+        str,
+        Field(
+            alias="Controlmax",
+            description="Reference to a control schedule of maximum temperature setpoints",
+        ),
+    ]
+    controlmin: Annotated[
+        str,
+        Field(
+            alias="Controlmin",
+            description="Reference to a control schedule of minimum temperature setpoints",
+        ),
+    ]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     heater_position: float
     name: str
     temp_flow_limit_upper: Optional[float] = None
     thermostat_position: Annotated[
-        Optional[float],
-        Field(description="Required for StorageTank but not for SmartHotWaterTank")
+        Optional[float], Field(description="Required for StorageTank but not for SmartHotWaterTank")
     ] = None
 
 
 class HeatPumpHotWaterOnly(StrictBaseModel):
     type: Literal["HeatPump_HWOnly"]
-    controlmax: Annotated[str, Field(
-        alias="Controlmax", 
-        description="Reference to a control schedule of maximum temperature setpoints"
-    )]
-    controlmin: Annotated[str, Field(
-        alias="Controlmin",
-        description="Reference to a control schedule of minimum temperature setpoints"
-    )]
+    controlmax: Annotated[
+        str,
+        Field(
+            alias="Controlmax",
+            description="Reference to a control schedule of maximum temperature setpoints",
+        ),
+    ]
+    controlmin: Annotated[
+        str,
+        Field(
+            alias="Controlmin",
+            description="Reference to a control schedule of minimum temperature setpoints",
+        ),
+    ]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     daily_losses_declared: float
     heat_exchanger_surface_area_declared: float
@@ -908,14 +936,15 @@ class HeatPumpHotWaterOnly(StrictBaseModel):
     tank_volume_declared: float
     test_data: HeatPumpHotWaterTestData
     thermostat_position: Annotated[
-        Optional[float],
-        Field(description="Required for StorageTank but not for SmartHotWaterTank")
+        Optional[float], Field(description="Required for StorageTank but not for SmartHotWaterTank")
     ] = None
     vol_hw_daily_average: float
 
 
 HotWaterHeatSource = Annotated[
-    Union[ImmersionHeater, SolarThermalSystem, HeatSourceWetServiceWaterRegular, HeatPumpHotWaterOnly],
+    Union[
+        ImmersionHeater, SolarThermalSystem, HeatSourceWetServiceWaterRegular, HeatPumpHotWaterOnly
+    ],
     Field(discriminator="type"),
 ]
 
@@ -937,9 +966,9 @@ class HotWaterSourceSmartHotWaterTank(StrictBaseModel):
     max_flow_rate_pump_l_per_min: float
     power_pump_k_w: Annotated[float, Field(alias="power_pump_kW")]
     primary_pipework: Optional[list[WaterPipework]] = None
-    temp_setpnt_max: Annotated[str, Field(
-        description="Reference to a control schedule of maximum state of charge values"
-    )]
+    temp_setpnt_max: Annotated[
+        str, Field(description="Reference to a control schedule of maximum state of charge values")
+    ]
     temp_usable: float
     volume: float
 
@@ -947,7 +976,9 @@ class HotWaterSourceSmartHotWaterTank(StrictBaseModel):
 class MechanicalVentilation(StrictBaseModel):
     control: Annotated[Optional[str], Field(alias="Control")] = None
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    sfp: Annotated[float, Field(
+    sfp: Annotated[
+        float,
+        Field(
             alias="SFP",
             description="Specific fan power, inclusive of any in use factors (unit: W/l/s)",
         ),
@@ -1032,37 +1063,38 @@ class ScheduleReferenceEntryForDouble(
 class ScheduleForBoolean(RootModel[dict[str, list[ScheduleEntryForBoolean]]]):
     """
     A dictionary of schedule entries where:
-    - Keys are user-defined names (e.g., "main", "week", "weekday", "weekend")  
+    - Keys are user-defined names (e.g., "main", "week", "weekday", "weekend")
     - Values are lists of ScheduleEntryForBoolean
     - The "main" entry is required
     """
-    
+
     @model_validator(mode="after")
     def validate_main_exists(self) -> Self:
         if "main" not in self.root:
             raise ValueError("Schedule must contain a 'main' entry")
         return self
-    
+
     # Convenience properties for backward compatibility
     @property
     def main(self) -> list[ScheduleEntryForBoolean]:
         return self.root["main"]
 
-# Updated ScheduleForDouble to support user-defined entries  
+
+# Updated ScheduleForDouble to support user-defined entries
 class ScheduleForDouble(RootModel[dict[str, list[ScheduleEntryForDouble]]]):
     """
     A dictionary of schedule entries where:
     - Keys are user-defined names (e.g., "main", "week", "weekday", "weekend")
-    - Values are lists of ScheduleEntryForDouble  
+    - Values are lists of ScheduleEntryForDouble
     - The "main" entry is required
     """
-    
-    @model_validator(mode="after") 
+
+    @model_validator(mode="after")
     def validate_main_exists(self) -> Self:
         if "main" not in self.root:
             raise ValueError("Schedule must contain a 'main' entry")
         return self
-    
+
     # Convenience properties for backward compatibility
     @property
     def main(self) -> list[ScheduleEntryForDouble]:
@@ -1212,7 +1244,8 @@ class ApplianceGains(StrictBaseModel):
     priority: Optional[int] = None
     schedule: Optional[ScheduleForDouble] = None
     start_day: Annotated[
-        int, Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365)
+        int,
+        Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365),
     ]
     time_series_step: Annotated[
         float, Field(description="Timestep of the time series data (unit: hours)")
@@ -1222,7 +1255,7 @@ class ApplianceGains(StrictBaseModel):
 class BoilerCostScheduleHybrid(StrictBaseModel):
     cost_schedule_boiler: ScheduleForDouble
     cost_schedule_hp: ScheduleForDouble
-    cost_schedule_start_day: Annotated[int, Field(ge=0,le=365)]
+    cost_schedule_start_day: Annotated[int, Field(ge=0, le=365)]
     cost_schedule_time_series_step: float
 
 
@@ -1285,7 +1318,8 @@ class ControlOnOffTimer(StrictBaseModel):
         Field(description="List of boolean values where true means on, one entry per hour"),
     ]
     start_day: Annotated[
-        int, Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365)
+        int,
+        Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365),
     ]
     time_series_step: Annotated[
         float, Field(description="Timestep of the time series data (unit: hours)")
@@ -1298,11 +1332,10 @@ class ControlOnOffCostMinimising(StrictBaseModel):
         ScheduleForDouble, Field(description="List of cost values (one entry per time_series_step)")
     ]
     start_day: Annotated[
-        int, Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365)
+        int,
+        Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365),
     ]
-    time_on_daily: Annotated[
-        float, Field(description="Number of 'on' hours to be set per day")
-    ]
+    time_on_daily: Annotated[float, Field(description="Number of 'on' hours to be set per day")]
     time_series_step: Annotated[
         float, Field(description="Timestep of the time series data (unit: hours)")
     ]
@@ -1326,14 +1359,11 @@ class ControlSetpointTimer(StrictBaseModel):
         ScheduleForDouble,
         Field(description="list of float values (one entry per hour)"),
     ]
-    setpoint_max: Annotated[
-        Optional[float], Field(description="Maximum setpoint allowed")
-    ] = None
-    setpoint_min: Annotated[
-        Optional[float], Field(description="Minimum setpoint allowed")
-    ] = None
+    setpoint_max: Annotated[Optional[float], Field(description="Maximum setpoint allowed")] = None
+    setpoint_min: Annotated[Optional[float], Field(description="Minimum setpoint allowed")] = None
     start_day: Annotated[
-        int, Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365)
+        int,
+        Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365),
     ]
     time_series_step: Annotated[
         float, Field(description="Timestep of the time series data (unit: hours)")
@@ -1352,7 +1382,8 @@ class ControlChargeTarget(StrictBaseModel):
         Field(description="List of boolean values where true means 'on' (one entry per hour)"),
     ]
     start_day: Annotated[
-        int, Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365)
+        int,
+        Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365),
     ]
     temp_charge_cut: Optional[float] = None
     temp_charge_cut_delta: Optional[ScheduleForDouble] = None
@@ -1426,6 +1457,7 @@ class ExternalConditionsInput(StrictBaseModel):
 
 class HeatPumpBoiler(BoilerBase):
     """Boiler used as backup for heat pump systems"""
+
     cost_schedule_hybrid: Optional[BoilerCostScheduleHybrid] = None
 
 
@@ -1498,7 +1530,7 @@ class InfiltrationVentilation(StrictBaseModel):
 
 class InternalGainsDetails(StrictBaseModel):
     schedule: ScheduleForDouble
-    start_day: Annotated[int, Field(ge=0,le=365)]
+    start_day: Annotated[int, Field(ge=0, le=365)]
     time_series_step: float
 
 
@@ -1561,25 +1593,26 @@ class InternalGains(RootModel[dict[str, InternalGainsDetails]]):
     - Values conform to the InternalGainsDetails schema
     - No specific entries are required - all entries are optional and user-defined
     """
+
     root: dict[str, InternalGainsDetails]
 
     # Optional convenience properties for backward compatibility with common field names
     @property
     def cold_water_losses(self) -> Optional[InternalGainsDetails]:
         return self.root.get("ColdWaterLosses")
-    
+
     @property
     def evaporative_losses(self) -> Optional[InternalGainsDetails]:
         return self.root.get("EvaporativeLosses")
-    
-    @property  
+
+    @property
     def metabolic_gains(self) -> Optional[InternalGainsDetails]:
         return self.root.get("metabolic gains")
-    
+
     @property
     def other(self) -> Optional[InternalGainsDetails]:
         return self.root.get("other")
-    
+
     @property
     def total_internal_gains_1(self) -> Optional[InternalGainsDetails]:
         return self.root.get("total internal gains") or self.root.get("total_internal_gains")

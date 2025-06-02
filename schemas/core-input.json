@@ -4298,7 +4298,7 @@
         },
         "type": "array"
       },
-      "description": "A dictionary of schedule entries where:\n- Keys are user-defined names (e.g., \"main\", \"week\", \"weekday\", \"weekend\")  \n- Values are lists of ScheduleEntryForBoolean\n- The \"main\" entry is required",
+      "description": "A dictionary of schedule entries where:\n- Keys are user-defined names (e.g., \"main\", \"week\", \"weekday\", \"weekend\")\n- Values are lists of ScheduleEntryForBoolean\n- The \"main\" entry is required",
       "title": "ScheduleForBoolean",
       "type": "object"
     },
@@ -4309,7 +4309,7 @@
         },
         "type": "array"
       },
-      "description": "A dictionary of schedule entries where:\n- Keys are user-defined names (e.g., \"main\", \"week\", \"weekday\", \"weekend\")\n- Values are lists of ScheduleEntryForDouble  \n- The \"main\" entry is required",
+      "description": "A dictionary of schedule entries where:\n- Keys are user-defined names (e.g., \"main\", \"week\", \"weekday\", \"weekend\")\n- Values are lists of ScheduleEntryForDouble\n- The \"main\" entry is required",
       "title": "ScheduleForDouble",
       "type": "object"
     },
