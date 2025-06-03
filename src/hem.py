@@ -62,14 +62,13 @@ class CsvWriter:
             self.writerow(row)
 
 
-def validate_json_input(project_dict, filename, validate_json=True):
+def validate_json_input(project_dict, filename, display_progress=False):
     """
     Validate the project dictionary against the more permissive InputFHS schema.
     
     Args:
         project_dict: The loaded JSON project dictionary
         filename: Name of the input file (for error reporting)
-        validate_json: Whether to perform validation (can be disabled via CLI flag)
     
     Returns:
         None
@@ -77,9 +76,6 @@ def validate_json_input(project_dict, filename, validate_json=True):
     Raises:
         SystemExit: If validation fails and validation is enabled
     """
-    if not validate_json:
-        return
-        
     if not VALIDATION_AVAILABLE:
         print(f"Warning: Skipping validation for {filename} - schema not available")
         return
@@ -87,7 +83,8 @@ def validate_json_input(project_dict, filename, validate_json=True):
     try:
         # Validate against the more permissive InputFHS schema
         InputFHS.model_validate(project_dict)
-        print(f"✓ JSON validation passed for {filename}")
+        if display_progress:
+            print(f"✓ JSON validation passed for {filename}")
     except Exception as e:
         print(f"✗ JSON validation failed for {filename}:")
         print(f"  Error: {str(e)}")
@@ -137,9 +134,6 @@ def run_project(
     with open(inp_filename) as json_file:
         project_dict = json.load(json_file)
 
-    # Validate the loaded JSON against the more permissive schema
-    validate_json_input(project_dict, inp_filename, validate_json)
-
     if external_conditions_dict is not None:
         # Note: Shading segments are an assessor input regardless, so save them
         # before overwriting the ExternalConditions and re-insert after
@@ -162,6 +156,10 @@ def run_project(
         project_dict = apply_fhs_preprocessing(project_dict, sim_settings = [heat_balance, detailed_output_heating_cooling, use_fast_solver, tariff_data_filename])
     elif fhs_FEE_assumptions or fhs_FEE_notA_assumptions or fhs_FEE_notB_assumptions:
         project_dict = apply_fhs_FEE_preprocessing(project_dict)
+
+    # Validate the loaded JSON against the more permissive schema
+    if validate_json:
+        validate_json_input(project_dict, inp_filename, display_progress)
 
     if preproc_only:
         preproc_file_name = output_file_name_stub + 'preproc.json'
