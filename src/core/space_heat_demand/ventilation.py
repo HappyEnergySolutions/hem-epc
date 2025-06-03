@@ -1873,15 +1873,16 @@ def create_infiltration_ventilation(
     leaks_dict['altitude'] = infiltration_ventilation_dict['altitude']
 
     combustion_appliances_dict = {}
-    for combustion_appliances_name, combustion_appliances_data in infiltration_ventilation_dict[
-        'CombustionAppliances'].items():
-        combustion_appliances_dict[combustion_appliances_name] = CombustionAppliances(
-            combustion_appliances_data['supply_situation'],
-            combustion_appliances_data['exhaust_situation'],
-            combustion_appliances_data['fuel_type'],
-            combustion_appliances_data['appliance_type'],
-        )
-        
+    # Handle case where CombustionAppliances might be missing or empty
+    if infiltration_ventilation_dict.get('CombustionAppliances'):
+        for combustion_appliances_name, combustion_appliances_data in infiltration_ventilation_dict[
+            'CombustionAppliances'].items():
+            combustion_appliances_dict[combustion_appliances_name] = CombustionAppliances(
+                combustion_appliances_data['supply_situation'],
+                combustion_appliances_data['exhaust_situation'],
+                combustion_appliances_data['fuel_type'],
+                combustion_appliances_data['appliance_type'],
+            )
     # Empty dictionary for air terminal devices until passive ducts work
     atds_dict = {}
     # if infiltration_ventilation.get('AirTerminalDevices') is not None:
@@ -1974,7 +1975,7 @@ def create_infiltration_ventilation(
 
     return InfiltrationVentilation(
         simtime,
-        infiltration_ventilation_dict['cross_vent_factor'],
+        infiltration_ventilation_dict['cross_vent_possible'],
         infiltration_ventilation_dict['shield_class'],
         infiltration_ventilation_dict['terrain_class'],
         average_pitch,

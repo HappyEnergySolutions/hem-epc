@@ -410,8 +410,6 @@ class TestCombinationTimeControl(unittest.TestCase):
             combination     = self.combination_on_off,
             controls        = self.controls,
             simulation_time = self.simtime,
-            start_day       = self.start_day,
-            time_series_step= self.time_series_step
         )
 
         self.combination_setpnt= {
@@ -423,8 +421,6 @@ class TestCombinationTimeControl(unittest.TestCase):
             combination     = self.combination_setpnt,
             controls        = self.controls,
             simulation_time = self.simtime,
-            start_day       = self.start_day,
-            time_series_step= self.time_series_step
         )
         
         self.combination_req = {
@@ -436,8 +432,6 @@ class TestCombinationTimeControl(unittest.TestCase):
             combination     = self.combination_req,
             controls        = self.controls,
             simulation_time = self.simtime,
-            start_day       = self.start_day,
-            time_series_step= self.time_series_step
         )
         
         self.combination_on_off_cost = {
@@ -450,8 +444,6 @@ class TestCombinationTimeControl(unittest.TestCase):
             combination     = self.combination_on_off_cost,
             controls        = self.controls,
             simulation_time = self.simtime,
-            start_day       = self.start_day,
-            time_series_step= self.time_series_step
         )
         
         #Setup for ChargeControl test
@@ -559,16 +551,12 @@ class TestCombinationTimeControl(unittest.TestCase):
             combination     = self.combination_target_charge,
             controls        = self.controls1,
             simulation_time = self.simtime,
-            start_day       = self.start_day,
-            time_series_step= self.time_series_step
         )
         
         self.combination_control_target_charge1 = CombinationTimeControl(
             combination     = self.combination_target_charge1,
             controls        = self.controls1,
             simulation_time = self.simtime,
-            start_day       = self.start_day,
-            time_series_step= self.time_series_step
         )
        
         

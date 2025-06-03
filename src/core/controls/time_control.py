@@ -620,21 +620,17 @@ class SupportedOperation(Enum):
 class CombinationTimeControl:
     """ An object to model a control with nested combinations of other control types """
 
-    def __init__(self, combination, controls, simulation_time, start_day, time_series_step):
+    def __init__(self, combination, controls, simulation_time):
         """ Construct a CombinationTimeControl object
 
         Arguments:
         combination      -- dictionary defining the combination of controls and operations
         simulation_time  -- reference to SimulationTime object
-        start_day        -- first day of the time series, day of the year, 0 to 365 (single value)
-        time_series_step -- timestep of the time series data, in hours
         controls         -- dictionary defining name and instances of control objects
         """
         self.__combination = combination
         self.__controls = controls
         self.__simulation_time = simulation_time
-        self.__start_day = start_day
-        self.__time_series_step = time_series_step
 
     
     def __evaluate_boolean_operation_is_on(self, operation, control_results):

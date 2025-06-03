@@ -218,8 +218,6 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
             combination         = data['combination'],
             controls            = resolved_controls,
             simulation_time     = simtime,
-            start_day           = data['start_day'],
-            time_series_step    = data['time_series_step'],
         )
     else:
         sys.exit(name + ': control type (' + ctrl_type + ') not recognised.')
@@ -480,11 +478,6 @@ class Project:
         self.__simtime = create_simulation_time(proj_dict["SimulationTime"])
 
         self.__external_conditions = create_external_conditions(proj_dict["ExternalConditions"], self.__simtime)
-
-        if 'flat' in proj_dict['General']['build_type']:
-            storey_of_dwelling = proj_dict['General']['storey_of_dwelling']
-        else:
-            storey_of_dwelling = None
 
         # Loop trough zones to sum up volume to avoid infiltration redundant input.
         total_volume = 0
@@ -1543,11 +1536,7 @@ class Project:
             if space_heater_type == 'ElecStorageHeater' and 'ControlCharger' in data.keys():
                 charge_control = self.__controls[data['ControlCharger']]
 
-            if 'Control' in data.keys():
-                ctrl = self.__controls[data['Control']]
-                # TODO Need to handle error if Control name is invalid.
-            else:
-                ctrl = None
+            ctrl = self.__controls[data['Control']]
 
             if space_heater_type == 'InstantElecHeater':
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
@@ -1702,11 +1691,7 @@ class Project:
                          + '" has been defined but is not assigned to any Zone')
 
         def dict_to_space_cool_system(name, data):
-            if 'Control' in data.keys():
-                ctrl = self.__controls[data['Control']]
-                # TODO Need to handle error if Control name is invalid.
-            else:
-                ctrl = None
+            ctrl = self.__controls[data['Control']]
 
             cooling_system_type = data['type']
             if cooling_system_type == 'AirConditioning':

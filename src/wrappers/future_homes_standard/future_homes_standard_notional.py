@@ -157,9 +157,7 @@ def edit_infiltration_ventilation(project_dict, is_notA, minimum_air_flow_rate):
     project_dict['InfiltrationVentilation']['Leaks']['test_result'] = test_result
 
     #all openings set to 0
-    #delete all combustion appliances Cowls and PDUs.
-    project_dict['InfiltrationVentilation']['PDUs'] = {}
-    project_dict['InfiltrationVentilation']['Cowls'] = {}
+    #delete all combustion appliances
     project_dict['InfiltrationVentilation']['CombustionAppliances'] = {}
 
     if is_notA:
