@@ -47,13 +47,13 @@ class TestInput(unittest.TestCase):
                 f"Please ensure there are .json demo files in this directory."
             )
 
-        print(f"📁 Found {len(json_files)} JSON file(s) in {demo_files_dir}")
+        print(f"[DIR] Found {len(json_files)} JSON file(s) in {demo_files_dir}")
 
         validation_results = []
 
         # Test each JSON file
         for demo_file_path in sorted(json_files):
-            print(f"📄 Testing file: {demo_file_path.name}")
+            print(f"[FILE] Testing file: {demo_file_path.name}")
 
             try:
                 # Try to read the demo file
@@ -63,29 +63,29 @@ class TestInput(unittest.TestCase):
                 # Validate using core Input model
                 try:
                     validated_input = Input.model_validate_json(demo_data)
-                    print(f"✅ {demo_file_path.name}: Validation successful")
+                    print(f"[PASS] {demo_file_path.name}: Validation successful")
 
                     # Optional: Print some basic info about the validated data
                     if hasattr(validated_input, "zone"):
                         zone_count = len(validated_input.zone) if validated_input.zone else 0
-                        print(f"   📊 Number of zones: {zone_count}")
+                        print(f"   [STATS] Number of zones: {zone_count}")
 
                     validation_results.append((demo_file_path.name, True, None))
 
                 except Exception as validation_error:
-                    error_msg = (
-                        f"❌ {demo_file_path.name}: Validation failed\n   Error: {validation_error}"
-                    )
+                    error_msg = f"[FAIL] {demo_file_path.name}: Validation failed\n   Error: {validation_error}"
                     print(error_msg)
                     validation_results.append((demo_file_path.name, False, str(validation_error)))
 
             except (IOError, UnicodeDecodeError) as read_error:
-                error_msg = f"❌ {demo_file_path.name}: Could not read file\n   Error: {read_error}"
+                error_msg = (
+                    f"[FAIL] {demo_file_path.name}: Could not read file\n   Error: {read_error}"
+                )
                 print(error_msg)
                 validation_results.append((demo_file_path.name, False, str(read_error)))
 
             except json.JSONDecodeError as json_error:
-                error_msg = f"❌ {demo_file_path.name}: Invalid JSON\n   Error: {json_error}"
+                error_msg = f"[FAIL] {demo_file_path.name}: Invalid JSON\n   Error: {json_error}"
                 print(error_msg)
                 validation_results.append((demo_file_path.name, False, str(json_error)))
 
@@ -93,10 +93,10 @@ class TestInput(unittest.TestCase):
         successful_files = [result for result in validation_results if result[1]]
         failed_files = [result for result in validation_results if not result[1]]
 
-        print("\n📊 Validation Summary:")
-        print(f"   ✅ Successful: {len(successful_files)}/{len(validation_results)} files")
+        print("\n[STATS] Validation Summary:")
+        print(f"   [PASS] Successful: {len(successful_files)}/{len(validation_results)} files")
         if failed_files:
-            print(f"   ❌ Failed: {len(failed_files)} files")
+            print(f"   [FAIL] Failed: {len(failed_files)} files")
             for file_name, _, _error in failed_files:
                 print(f"      - {file_name}")
 
@@ -281,7 +281,7 @@ class TestInput(unittest.TestCase):
         try:
             validated_input = Input.model_validate(modified_input)
             self.assertIsInstance(validated_input, Input)
-            print("✅ WWHRS validation test (empty) passed")
+            print("[PASS] WWHRS validation test (empty) passed")
         except Exception as e:
             self.fail(f"Empty WWHRS validation should pass: {e}")
 
@@ -334,7 +334,7 @@ class TestInput(unittest.TestCase):
         try:
             validated_input = Input.model_validate(modified_input)
             self.assertIsInstance(validated_input, Input)
-            print("✅ WWHRS validation test (valid mixer shower) passed")
+            print("[PASS] WWHRS validation test (valid mixer shower) passed")
         except Exception as e:
             self.fail(f"Valid mixer shower with WWHRS should pass: {e}")
 
@@ -397,10 +397,10 @@ class TestInput(unittest.TestCase):
         # Check that the error message mentions the missing WWHRS
         error_message = str(context.exception)
         self.assertIn("WWHRS", error_message, "Error should mention WWHRS validation issue")
-        print("✅ WWHRS validation test (invalid reference) correctly failed")
+        print("[PASS] WWHRS validation test (invalid reference) correctly failed")
 
 
 if __name__ == "__main__":
     if SKIP_JSON_VALIDATION:
-        print("⚠️  SKIP_JSON_VALIDATION is set - JSON validation tests will be skipped")
+        print("[WARN] SKIP_JSON_VALIDATION is set - JSON validation tests will be skipped")
     unittest.main()
