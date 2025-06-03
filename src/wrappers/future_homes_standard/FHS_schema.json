@@ -1247,8 +1247,7 @@
                     "ColdWaterSource",
                     "flow_rates",
                     "efficiencies",
-                    "utilisation_factor",
-                    "electrical_consumption"
+                    "utilisation_factor"
                 ],
                 "properties":{
                     "type": {
