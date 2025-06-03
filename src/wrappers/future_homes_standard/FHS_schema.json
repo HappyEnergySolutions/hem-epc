@@ -748,13 +748,8 @@
                                 "properties": {"type": {"const": "PointOfUse"}}
                             },
                             "then": {
-                                "required": ["setpoint_temp", "efficiency", "EnergySupply"],
+                                "required": ["efficiency", "EnergySupply"],
                                 "properties": {
-                                    "setpoint_temp": {
-                                        "type": "number",
-                                        "minimum": 50,
-                                        "maximum": 65
-                                    },
                                     "efficiency": {
                                         "type": "number",
                                         "minimum": 0.1,
