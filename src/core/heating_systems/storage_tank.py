@@ -466,9 +466,7 @@ class StorageTank:
                     flag_rearrange_layers = True
     
             # Calculate the new temperature for the current layer
-            # Round to 2 decimals to match instrumentation limits and significant figures,
-            # ensuring practical accuracy, computational efficiency, and avoiding minute e-18 differences.
-            new_temps[i] = round(volume_weighted_temperature / total_volume,2)
+            new_temps[i] = volume_weighted_temperature / total_volume
             remaining_vols[i] = total_volume
     
         return new_temps, flag_rearrange_layers
