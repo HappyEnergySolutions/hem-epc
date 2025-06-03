@@ -41,9 +41,9 @@ def _test_demo_file(root: str, file: str, external_conditions_dict: dict):
 
     demo_type = "FHS" if (dirs[2] == "wrappers" and dirs[3] == "future_homes_standard") else dirs[2]
     # Results will be output in test/demo_files/{*demo_dir}/{demo_base}__results/{demo_file}__{demo_type}__results.csv
-    results_file = os.path.join(root, f"{demo_base}__results", f"{demo_base}__{demo_type}__results.csv")
+    results_file = Path(os.path.abspath(root)).joinpath(f"{demo_base}__results", f"{demo_base}__{demo_type}__results.csv")
     # Expected results are in test/e2e/expected_results/{*demo_dir}/{demo_base}__results/{demo_file}__{demo_type}__results.csv
-    expected_results_file = os.path.join(
+    expected_results_file = Path(PATH_ROOT).joinpath(
         "test", "e2e", "expected_results", *demo_dir, f"{demo_base}__results", f"{demo_base}__{demo_type}__results.csv"
     )
 
