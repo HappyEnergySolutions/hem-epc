@@ -22,12 +22,13 @@ import numpy as np
 from wrappers.future_homes_standard.FHS_HW_events import HW_event_adjust_allocate, HW_events_generator
 from copy import deepcopy
 from wrappers.future_homes_standard.FHS_appliance import FHS_appliance
+from wrappers.future_homes_standard.FHS_schema_validation import apply_schema_validation
 from core.units import W_per_kW, days_per_year, hours_per_day
 from copy import deepcopy
 
 this_directory = os.path.dirname(os.path.relpath(__file__))
 FHSEMISFACTORS =  os.path.join(this_directory, "FHS_emisPEfactors_05-08-2024.csv")
-FHSEMISFACTORS_ELEC =  os.path.join(this_directory, "DEMO_variable_grid_model.csv")
+FHSEMISFACTORS_ELEC =  os.path.join(this_directory, "FHS_emisPEfactors_elec.csv")
 emis_factor_name = 'Emissions Factor kgCO2e/kWh'
 emis_oos_factor_name = 'Emissions Factor kgCO2e/kWh including out-of-scope emissions'
 PE_factor_name = 'Primary Energy Factor kWh/kWh delivered'
@@ -62,6 +63,7 @@ occupant_sleeping_hr = 23
 
 def apply_fhs_preprocessing(project_dict, is_FEE=False, sim_settings = [False, False, False, None]):
     """ Apply assumptions and pre-processing steps for the Future Homes Standard """
+    apply_schema_validation(project_dict)
     appliance_propensities_file = os.path.join(this_directory, 'appliance_propensities.csv')
     with open(appliance_propensities_file,'r') as appfile:
         appfilereader = csv.DictReader(appfile)

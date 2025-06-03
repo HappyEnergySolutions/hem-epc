@@ -1,9 +1,11 @@
 import os
-import subprocess
+import pathlib
 import platform
+import sys
+
 import pytest
 
-from hem import CIBSE_weather_data_to_dict, run_project
+from hem import CIBSE_weather_data_to_dict, run_project, weather_data_to_dict
 
 
 def _run_command(cmd: str):
@@ -63,15 +65,31 @@ def _test_demo_file(root: str, file: str, external_conditions_dict: dict):
     _run_command(cmd)
 
 
-def test_all_demo_files():
-    # Run HEM with all the files under the directory test/demo_files
-    weather_file = os.getenv("HEM_WEATHER_FILE")
-    if not weather_file:
-        print("No weather file defined. Please set its filename using the env var HEM_WEATHER_FILE")
+@pytest.fixture
+def external_conditions_dict():
+    default_weather_file = os.path.join("test", "demo_files", "London_weather_CIBSE_format.csv")
+    weather_file = os.getenv("HEM_WEATHER_FILE", default_weather_file)
+
+    if weather_file.endswith(".csv"):
+        external_conditions = CIBSE_weather_data_to_dict(weather_file)
+    elif weather_file.endswith(".epw"):
+        external_conditions = weather_data_to_dict(weather_file)
+    else:
+        print(f"Unknown format of HEM_WEATHER_FILE '{weather_file}', expected .csv or .epw")
         exit(1)
 
-    external_conditions_dict = CIBSE_weather_data_to_dict(weather_file)
-    for root, dirs, files in os.walk(os.path.join("test", "demo_files")):
-        for file in files:
-            if file.endswith(".json"):
-                _test_demo_file(root, file, external_conditions_dict)
+    return external_conditions
+
+
+def _demo_files(path):
+    return [(str(file.parent), file.name) for file in path.rglob("*.json")]
+
+
+@pytest.mark.parametrize("root,file", _demo_files(pathlib.Path("test", "demo_files", "core")))
+def test_core_demo_file(root, file, external_conditions_dict):
+    _test_demo_file(root, file, external_conditions_dict)
+
+
+@pytest.mark.parametrize("root,file", _demo_files(pathlib.Path("test", "demo_files", "wrappers", "future_homes_standard")))
+def test_fhs_demo_file(root, file, external_conditions_dict):
+    _test_demo_file(root, file, external_conditions_dict)
