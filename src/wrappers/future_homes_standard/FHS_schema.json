@@ -748,13 +748,8 @@
                                 "properties": {"type": {"const": "PointOfUse"}}
                             },
                             "then": {
-                                "required": ["setpoint_temp", "efficiency", "EnergySupply"],
+                                "required": ["efficiency", "EnergySupply"],
                                 "properties": {
-                                    "setpoint_temp": {
-                                        "type": "number",
-                                        "minimum": 50,
-                                        "maximum": 65
-                                    },
                                     "efficiency": {
                                         "type": "number",
                                         "minimum": 0.1,
@@ -1247,8 +1242,7 @@
                     "ColdWaterSource",
                     "flow_rates",
                     "efficiencies",
-                    "utilisation_factor",
-                    "electrical_consumption"
+                    "utilisation_factor"
                 ],
                 "properties":{
                     "type": {
@@ -1745,7 +1739,7 @@
         "InfiltrationVentilation": {
             "type": "object",
             "required": [
-                "cross_vent_factor",
+                "cross_vent_possible",
                 "shield_class",
                 "terrain_class",
                 "ventilation_zone_base_height",
@@ -1756,7 +1750,7 @@
                 "CombustionAppliances"
             ],
             "properties": {
-                "cross_vent_factor": {"type": "boolean"},
+                "cross_vent_possible": {"type": "boolean"},
                 "shield_class": {
                     "enum": [
                         "Open",
