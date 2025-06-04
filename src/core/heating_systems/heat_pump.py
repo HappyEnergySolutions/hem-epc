@@ -1091,7 +1091,7 @@ class HeatPumpServiceWater(HeatPumpService):
         """ Calculate the maximum energy output of the HP, accounting for time
             spent on higher-priority services
         """
-        temp_return_K = Celcius2Kelvin(temp_return)
+        temp_return_K = Celcius2Kelvin(temp_return, True)
         if not self.is_on() or temp_return is None:
             return 0.0
 
@@ -1112,7 +1112,7 @@ class HeatPumpServiceWater(HeatPumpService):
 
         temp_cold_water = Celcius2Kelvin(self.__cold_feed.temperature())
         if temp_return is None and energy_demand != 0.0:
-            raise ValueError("temp_return is None and energy_demand is not 0.0")
+            raise ValueError("temp_return is None and energy_demand is not 0.0") # PRAGMA: nocover
         temp_return_K = Celcius2Kelvin(temp_return, True)
 
         if temp_flow is None and energy_demand != 0.0:
@@ -1603,7 +1603,7 @@ class HeatPump:
                 self.__temp_min_modulation_rate_low = Celcius2Kelvin(35.0)
                 self.__min_modulation_rate_low = float(hp_dict['min_modulation_rate_35'])
             else:
-                sys.exit('Sink type not recognised')
+                sys.exit('Sink type not recognised') #PRAGMA: nocover
 
             if 55.0 in self.__test_data._HeatPumpTestData__dsgn_flow_temps:
                 self.__temp_min_modulation_rate_high = Celcius2Kelvin(55.0)
@@ -1837,7 +1837,7 @@ class HeatPump:
         else:
             # If we reach here, then earlier input validation has failed, or a
             # SourceType option is missing above.
-            sys.exit('SourceType not valid.')
+            sys.exit('SourceType not valid.') # PRAGMA: nocover
 
         return Celcius2Kelvin(temp_source)
 
@@ -2385,7 +2385,7 @@ class HeatPump:
                 0.0,
                 )
         else:
-            sys.exit('Invalid BackupCtrlType')
+            sys.exit('Invalid BackupCtrlType') # PRAGMA: nocover
 
         # Calculate energy input to backup heater
         # TODO Account for backup heater efficiency, or call another heating
@@ -2591,7 +2591,7 @@ class HeatPump:
                 or self.__backup_ctrl == BackupCtrlType.NONE: \
                 time_elapsed_hp = self.__total_time_running_current_timestep
             else:
-                sys.exit('Invalid BackupCtrlType')
+                sys.exit('Invalid BackupCtrlType') # PRAGMA: nocover
 
             if isinstance(hybrid_boiler_service, BoilerServiceWaterRegular):
                 service_results['energy_output_delivered_boiler'], time_running_boiler = \
@@ -2828,7 +2828,7 @@ class HeatPump:
         elif not heating_profile_on and not water_profile_on:
             energy_off_mode = timestep * self.__power_off_mode
         else:
-            sys.exit() # Should never get here.
+            sys.exit() # Should never get here. #PRAGMA: nocover
 
         energy_aux = energy_standby + energy_crankcase_heater_mode + energy_off_mode
         self.__energy_supply_connection_aux.demand_energy(energy_aux)
