@@ -1269,15 +1269,15 @@ class WindowTreatmentCtrl(Enum):
             return False
         else:
             raise NotImplementedError('WindowTreatmentCtrl (' + str(ctrl_type) +
-                                      ') not defined as manual or not.')
+                                      ') not defined as manual or not.') # PRAGMA: nocover
 
     @classmethod
     def is_automatic(cls, ctrl_type):
         try:
             result = not cls.is_manual(ctrl_type)
-        except NotImplementedError:
+        except NotImplementedError:  # PRAGMA: nocover
             raise NotImplementedError('WindowTreatmentCtrl (' + str(ctrl_type) +
-                                      ') not defined as automatic or not.')
+                                      ') not defined as automatic or not.') # PRAGMA: nocover
         return result
 
 

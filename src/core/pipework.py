@@ -66,6 +66,9 @@ class Pipework_Simple:
         elif contents == "glycol25":
             self.__contents_properties: material_properties.MaterialProperties \
                 = material_properties.GLYCOL25
+        elif contents == "air":
+            self.__contents_properties: material_properties.MaterialProperties \
+                = material_properties.AIR
         else:
             sys.exit("No properties available for specified pipe content (" + str(contents) + ")")
 
@@ -123,7 +126,7 @@ class Pipework(Pipework_Simple):
         elif contents == 'glycol25':
             internal_htc = INTERNAL_HTC_GLYCOL25
         else:
-            sys.exit('Contents of pipe not valid.')
+            sys.exit('Contents of pipe not valid.') # pragma: no cover
                 # TODO Exit just the current case instead of whole program entirely?
                 # TODO Add code to log error
 

@@ -116,6 +116,21 @@ To run all unit tests (with the top level of the repository as your working dire
 	# Windows:
 	python -m unittest discover test\
 
+### Skipping JSON validation tests during development
+To skip JSON validation tests (demo file validation and schema generation) during development, set the `SKIP_JSON_VALIDATION` environment variable:
+
+	# Ubuntu:
+	SKIP_JSON_VALIDATION=1 python3 -m unittest discover test/
+
+	# Windows (Command Prompt):
+	set SKIP_JSON_VALIDATION=1
+	python -m unittest discover test\
+
+	# Windows (PowerShell):
+	$env:SKIP_JSON_VALIDATION = "1"
+	python -m unittest discover test\
+
+
 If the tests were successful, you should see output that looks similar to the below:
 
 	Ran 4 tests in 0.001s
@@ -131,11 +146,17 @@ In order to run the end-to-end tests, run the following:
 	# Windows:
 	pytest test\e2e
 
-The results in the expected_results folder were generated using:
+The results in the expected_results/core folder were generated using:
 
 * Python 3.12
 * The library versions specified in `requirements_3-12.txt`
 * The `London_weather_CIBSE_format.csv` weather file in the `test/demo_files/` folder
+
+The results in the expected_results/wrappers/future_homes_standard folder were generated using:
+
+* Python 3.12 in a container running debian bullseye on an AWS t3.large instance using an Ubuntu 20.04 AMI
+* The library versions specified in `requirements_3-12.txt`
+* The `test/demo_files/London_weather_CIBSE_format.csv` weather file from MIDAS Open data (CIBSE format)
 
 Make sure that the number of tests that ran is greater than zero. If any of the tests failed, the
 output from running the pytest module should indicate the issue(s) that need to be resolved.
@@ -175,12 +196,12 @@ to avoid re-running AzureDevOps pipelines and eating through the usage quota.
 You will need a system level installation of [git](https://git-scm.com/), so if you are
 only using an IDE-plugin then you will also need to install git on your system.
 
-You will then need to run (once):
+You will then need to run (once) from within your python virtual environment:
 ```shell
 pre-commit install
 ```
 
-After that, any commit/push actions should run our pre-commit checks.
+After that, any git commit/push actions should run our pre-commit checks.
 
 ## Linting
 

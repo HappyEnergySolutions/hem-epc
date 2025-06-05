@@ -1,6 +1,6 @@
 import os
 from pathlib import Path
-
+import pytest
 import numpy as np
 import pandas
 
@@ -53,15 +53,26 @@ def _test_demo_file(root: str, file: str, external_conditions_dict: dict):
     )
 
 
-def test_all_demo_files():
+
+@pytest.fixture
+def external_conditions_dict():
     weather_file = Path(__file__).resolve().parents[1] / "demo_files" / "London_weather_CIBSE_format.csv"
     external_conditions_dict = CIBSE_weather_data_to_dict(weather_file)
+    return external_conditions_dict
 
-    # Run HEM with all the files under the directory test/demo_files
-    for root, dirs, files in os.walk(os.path.join("test", "demo_files")):
-        for file in files:
-            if file.endswith(".json"):
-                _test_demo_file(root, file, external_conditions_dict)
+
+def _demo_files(path):
+    return [(str(file.parent), file.name) for file in path.rglob("*.json")]
+
+
+@pytest.mark.parametrize("root,file", _demo_files(Path("test", "demo_files", "core")))
+def test_core_demo_file(root, file, external_conditions_dict):
+    _test_demo_file(root, file, external_conditions_dict)
+
+
+@pytest.mark.parametrize("root,file", _demo_files(Path("test", "demo_files", "wrappers", "future_homes_standard")))
+def test_fhs_demo_file(root, file, external_conditions_dict):
+    _test_demo_file(root, file, external_conditions_dict)
 
 
 def _compare_results_files(

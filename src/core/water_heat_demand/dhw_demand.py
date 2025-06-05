@@ -235,7 +235,7 @@ class DHWDemand:
                             label_temp = str(bath_temp)  # Convert to string for dictionary key
                             hw_demand_i, hw_demand_target_i = bath.hot_water_demand(bath_temp, temp_hot_water, bath_volume)
                             event['warm_volume'] = hw_demand_target_i
-                            if bath_temp in hw_demand_vol_target:
+                            if label_temp in hw_demand_vol_target:
                                 hw_demand_vol_target[label_temp]['warm_vol'] += hw_demand_target_i
                             else:
                                 hw_demand_vol_target[label_temp] = {'warm_temp': bath_temp, 'warm_vol': hw_demand_target_i}

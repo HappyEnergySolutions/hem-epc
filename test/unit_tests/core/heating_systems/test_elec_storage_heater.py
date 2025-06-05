@@ -15,6 +15,15 @@ from core.heating_systems.elec_storage_heater import ElecStorageHeater, AirFlowT
 from core.controls.time_control import SetpointTimeControl, ChargeControl
 from core.external_conditions import ExternalConditions
 
+class TestAirFlowType(unittest.TestCase):
+    def test_from_string(self):
+        self.assertEqual(AirFlowType.from_string("fan-assisted"), AirFlowType.FAN_ASSISTED)
+        self.assertEqual(AirFlowType.from_string("damper-only"), AirFlowType.DAMPER_ONLY)
+        
+    def test_from_string_invalid(self):
+        with self.assertRaises(SystemExit):
+            AirFlowType.from_string("invalid")
+
 class TestElecStorageHeater(unittest.TestCase):
     """ Unit tests for ElecStorageHeater class """
 
@@ -110,9 +119,9 @@ class TestElecStorageHeater(unittest.TestCase):
         self.mock_zone.setpnt_init.return_value = 21.0
 
         energysupply = EnergySupply("electricity", self.simtime)
-        energysupplyconn = energysupply.connection("storage_heater")
+        self.energysupplyconn = energysupply.connection("storage_heater")
 
-        control = SetpointTimeControl([21.0, 21.0, None, 21.0], self.simtime, 0, 1.0)
+        self.control = SetpointTimeControl([21.0, 21.0, None, 21.0] + [None] * 20, self.simtime, 0, 1.0)
 
         self.ESH_min_output = [[0.0, 0.0], [0.5, 0.02], [1.0, 0.05]]
         self.ESH_max_output = [[0.0, 0.0], [0.5, 1.5], [1.0, 3.0]]
@@ -127,9 +136,9 @@ class TestElecStorageHeater(unittest.TestCase):
             fan_pwr=11,  # W
             n_units=1,
             zone=self.mock_zone,
-            energy_supply_conn=energysupplyconn,
+            energy_supply_conn=self.energysupplyconn,
             simulation_time=self.simtime,
-            control=control,
+            control=self.control,
             charge_control=self.charge_control,  # Use real ChargeControl object here
             ESH_min_output=self.ESH_min_output,
             ESH_max_output=self.ESH_max_output,
@@ -145,6 +154,84 @@ class TestElecStorageHeater(unittest.TestCase):
         self.assertEqual(self.heater._ElecStorageHeater__storage_capacity, 10.0)
         self.assertIsInstance(self.heater._ElecStorageHeater__air_flow_type, AirFlowType)
         self.assertEqual(self.heater._ElecStorageHeater__air_flow_type, AirFlowType.FAN_ASSISTED)
+    
+    def test_initialisation_invalid_soc_arrays(self):
+        def assertRaisesValueErrorWithSoc(ESH_min_output, ESH_max_output, msg=None):
+            with self.assertRaises(ValueError, msg=msg):
+                ElecStorageHeater(1, 1, 10.0, "fan-assisted", 1, 10, 1, self.mock_zone, self.energysupplyconn, self.simtime,\
+                    self.control, self.charge_control, ESH_min_output, ESH_max_output, None)
+        
+        assertRaisesValueErrorWithSoc(
+            [[0.0, 0.0], [0.5, 0.02], [0.3, 0.02], [1.0, 0.05]],
+            [[0.0, 0.0], [0.5, 1.5], [0.7, 0.02], [1.0, 3.0]],
+            "shouldn't allow esh_min_output values in non-increasing order")
+        
+        assertRaisesValueErrorWithSoc(
+            [[0.0, 0.0], [0.5, 0.02], [0.7, 0.02], [1.0, 0.05]],
+            [[0.0, 0.0], [0.5, 1.5], [0.3, 0.02], [1.0, 3.0]],
+            "shouldn't allow esh_max_output values in non-increasing order")
+        
+        assertRaisesValueErrorWithSoc(
+            [[0.0, 0.0], [0.5, 0.02], [0.7, 0.02], [0.9, 0.05]],
+            [[0.0, 0.0], [0.5, 1.5], [0.7, 0.02], [1.0, 3.0]],
+            "shouldn't allow esh_min_output values not ending in 1.0")
+        
+        assertRaisesValueErrorWithSoc(
+            [[0.0, 0.0], [0.5, 0.02], [0.7, 0.02], [1.0, 0.05]],
+            [[0.0, 0.0], [0.5, 1.5], [0.7, 0.02], [0.9, 3.0]],
+            "shouldn't allow esh_max_output values not ending in 1.0")
+        
+        assertRaisesValueErrorWithSoc(
+            [[0.2, 0.0], [0.5, 0.02], [0.7, 0.02], [1.0, 0.05]],
+            [[0.0, 0.0], [0.5, 1.5], [0.7, 0.02], [1.0, 3.0]],
+            "shouldn't allow esh_min_output values not starting at 1.0")
+        
+        assertRaisesValueErrorWithSoc(
+            [[0.0, 0.0], [0.5, 0.02], [0.7, 0.02], [1.0, 0.05]],
+            [[0.2, 0.0], [0.5, 1.5], [0.7, 0.02], [1.0, 3.0]],
+            "shouldn't allow esh_max_output values not starting at 1.0")
+        
+        assertRaisesValueErrorWithSoc(
+            [[0.0, 0.0], [1.0, 1.0]],
+            [[0.0, 0.0], [1.0, 0.5]],
+            "shouldn't allow any power_max values below power_min")
+        
+        assertRaisesValueErrorWithSoc(
+            [[0.0, 0.0], [1.0, 1.0]],
+            [[0.0, 0.0], [0.5, 0.4], [1.0, 1.0]],
+            "shouldn't allow any power_max values below power_min")
+    
+    def test_initialisation_detailed_results(self):
+        """ Test that the results are initialised depending on the flag """
+        heaterWithDetailedResults = ElecStorageHeater(1, 1, 10.0, "fan-assisted", 1, 10, 1, self.mock_zone, self.energysupplyconn, self.simtime,\
+            self.control, self.charge_control, self.ESH_min_output, self.ESH_max_output, None, True)
+        
+        heaterWithoutDetailedResults = ElecStorageHeater(1, 1, 10.0, "fan-assisted", 1, 10, 1, self.mock_zone, self.energysupplyconn, self.simtime,\
+            self.control, self.charge_control, self.ESH_min_output, self.ESH_max_output, None, False)
+        
+        self.assertEqual(heaterWithDetailedResults.output_esh_results(), {})
+        self.assertEqual(heaterWithoutDetailedResults.output_esh_results(), None)
+
+    def test_temp_setpnt(self):
+        """ Test that temp_setpnt returns the values from the control """
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.heater.temp_setpnt(), ([21, 21, None, 21] + [None] * 20)[t_idx])
+    
+    def test_in_required_period(self):
+        """ Test that in_required_period match values from the control """
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.heater.in_required_period(), ([True, True, False, True] + [False] * 20)[t_idx])
+    
+    def test_frac_convective(self):
+        """ Test that frac_convertive returns the value given in initialisation """
+        self.assertEqual(self.heater.frac_convective(), 0.7)
+    
+    def test_energy_output_invalid_mode(self):
+        """ Test that energy_output throws on an invalid mode """
+        with self.assertRaises(ValueError):
+            self.heater._ElecStorageHeater__energy_output(None)
 
     def test_energy_output_min(self):
         """Test minimum energy output calculation across all timesteps."""
@@ -189,7 +276,7 @@ class TestElecStorageHeater(unittest.TestCase):
                     msg=f"energy output max failed at timestep {t_idx}"
                 )
 
-    def test_electric_charge(self):
+    def test_electric_charge_automatic(self):
         """Test electric charge calculation across all timesteps."""
         expected_target_elec_charge = [
             0.5, 1.0, 0.99, 0.98,
@@ -207,7 +294,194 @@ class TestElecStorageHeater(unittest.TestCase):
                     target_elec_charge, 
                     expected_target_elec_charge[t_idx],
                     msg=f"target electric charge failed at timestep {t_idx}")
-
+    
+    def test_electric_charge_manual(self):
+        """ Test electric charge calculation for manual control logic """
+        self.charge_control = ChargeControl("Manual", self.schedule, self.simtime, 0, 1, [1.0, 0.8],
+            22, None, None, None, self.external_conditions, self.external_sensor)
+        
+        self.heater = ElecStorageHeater(
+            pwr_in=3.5,  # kW
+            rated_power_instant=2.5,  # kW
+            storage_capacity=10.0,  # kWh
+            air_flow_type="fan-assisted",
+            frac_convective=0.7,
+            fan_pwr=11,  # W
+            n_units=1,
+            zone=self.mock_zone,
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            control=self.control,
+            charge_control=self.charge_control,
+            ESH_min_output=self.ESH_min_output,
+            ESH_max_output=self.ESH_max_output,
+            ext_cond=None
+        )
+        
+        expected_target_elec_charge = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0,
+                                       0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0]
+        
+        for t_idx, _, _ in self.simtime:
+            target_elec_charge = self.heater._ElecStorageHeater__target_electric_charge(time=self.simtime.current_hour())
+            self.assertAlmostEqual(
+                target_elec_charge, 
+                expected_target_elec_charge[t_idx],
+                msg=f"target electric charge failed at timestep {t_idx}")
+            
+    def test_electric_charge_celect(self):
+        """ Test electric charge calculation for Celect control logic """
+        self.charge_control = ChargeControl("Celect", self.schedule, self.simtime, 0, 1, [1.0, 0.8],
+            22, None, None, None, self.external_conditions, self.external_sensor)
+        
+        self.heater = ElecStorageHeater(
+            pwr_in=3.5,  # kW
+            rated_power_instant=2.5,  # kW
+            storage_capacity=10.0,  # kWh
+            air_flow_type="fan-assisted",
+            frac_convective=0.7,
+            fan_pwr=11,  # W
+            n_units=1,
+            zone=self.mock_zone,
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            control=self.control,
+            charge_control=self.charge_control,
+            ESH_min_output=self.ESH_min_output,
+            ESH_max_output=self.ESH_max_output,
+            ext_cond=None
+        )
+        
+        expected_target_elec_charge = [0.5, 1.0, 0.99, 0.98, 0.95, 0.93, 0.94, 0.8, 0.0, 0.0, 0.0, 0.0,
+                                       0.0, 0.0, 0.0, 0.0, 0.5, 0.5, 0.5, 0.5, 0.0, 0.0, 0.0, 0.0]
+        
+        for t_idx, _, _ in self.simtime:
+            target_elec_charge = self.heater._ElecStorageHeater__target_electric_charge(time=self.simtime.current_hour())
+            self.assertAlmostEqual(
+                target_elec_charge, 
+                expected_target_elec_charge[t_idx],
+                msg=f"target electric charge failed at timestep {t_idx}")
+            
+    def test_electric_charge_hhrsh(self):
+        """ Test electric charge calculation for HHRSH control logic """
+        self.charge_control = ChargeControl("HHRSH", self.schedule, self.simtime, 0, 1, [1.0, 0.8],
+            22, None, None, None, self.external_conditions, self.external_sensor)
+        
+        self.heater = ElecStorageHeater(
+            pwr_in=3.5,  # kW
+            rated_power_instant=2.5,  # kW
+            storage_capacity=10.0,  # kWh
+            air_flow_type="fan-assisted",
+            frac_convective=0.7,
+            fan_pwr=11,  # W
+            n_units=1,
+            zone=self.mock_zone,
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            control=self.control,
+            charge_control=self.charge_control,
+            ESH_min_output=self.ESH_min_output,
+            ESH_max_output=self.ESH_max_output,
+            ext_cond=None
+        )
+        
+        expected_target_elec_charge = [1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0]
+        
+        for t_idx, _, _ in self.simtime:
+            target_elec_charge = self.heater._ElecStorageHeater__target_electric_charge(time=self.simtime.current_hour())
+            self.assertAlmostEqual(
+                target_elec_charge, 
+                expected_target_elec_charge[t_idx],
+                msg=f"target electric charge failed at timestep {t_idx}")
+    
+    def test_electric_charge_hhrsh_negative_heat_retention_ratio(self):
+        """ Test electric charge calculation for HHRSH control logic for negative heat_retention_ratio"""
+        self.charge_control = ChargeControl("HHRSH", self.schedule, self.simtime, 0, 1, [1.0, 0.8],
+            22, None, None, None, self.external_conditions, self.external_sensor)
+        
+        self.heater = ElecStorageHeater(
+            pwr_in=3.5,  # kW
+            rated_power_instant=2.5,  # kW
+            storage_capacity=10,  # kWh
+            air_flow_type="fan-assisted",
+            frac_convective=0.7,
+            fan_pwr=11,  # W
+            n_units=1,
+            zone=self.mock_zone,
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            control=self.control,
+            charge_control=self.charge_control,
+            ESH_min_output=self.ESH_min_output,
+            ESH_max_output=self.ESH_max_output,
+            ext_cond=None
+        )
+        
+        self.heater._ElecStorageHeater__heat_retention_ratio = -0.9
+        self.heater._ElecStorageHeater__state_of_charge = 0.5
+        
+        expected_target_elec_charge = [1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0]
+        
+        for t_idx, _, _ in self.simtime:
+            target_elec_charge = self.heater._ElecStorageHeater__target_electric_charge(time=self.simtime.current_hour())
+            self.assertAlmostEqual(
+                target_elec_charge, 
+                expected_target_elec_charge[t_idx],
+                msg=f"target electric charge failed at timestep {t_idx}")
+            
+    def test_electric_charge_invalid_logic_type(self):
+        """ Test electric charge calculation raises on an invalid logic type """
+        self.charge_control = ChargeControl("heat_battery", self.schedule, self.simtime, 0, 1, [1.0, 0.8],
+            22, None, None, None, self.external_conditions, self.external_sensor)
+        
+        self.heater = ElecStorageHeater(
+            pwr_in=3.5,  # kW
+            rated_power_instant=2.5,  # kW
+            storage_capacity=10,  # kWh
+            air_flow_type="fan-assisted",
+            frac_convective=0.7,
+            fan_pwr=11,  # W
+            n_units=1,
+            zone=self.mock_zone,
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            control=self.control,
+            charge_control=self.charge_control,
+            ESH_min_output=self.ESH_min_output,
+            ESH_max_output=self.ESH_max_output,
+            ext_cond=None
+        )
+    
+        with self.assertRaises(SystemExit):
+            self.heater._ElecStorageHeater__target_electric_charge(time=self.simtime.current_hour())
+    
+    def test_electric_charge_hhrsh_no_heat_retention_ratio(self):
+        """ Test electric charge calculation for HHRSH control logic throws wihout heat_retention_ratio"""
+        self.charge_control = ChargeControl("HHRSH", self.schedule, self.simtime, 0, 1, [1.0, 0.8],
+            22, None, None, None, self.external_conditions, self.external_sensor)
+        
+        self.heater = ElecStorageHeater(
+            pwr_in=3.5,  # kW
+            rated_power_instant=2.5,  # kW
+            storage_capacity=10.0,  # kWh
+            air_flow_type="fan-assisted",
+            frac_convective=0.7,
+            fan_pwr=11,  # W
+            n_units=1,
+            zone=self.mock_zone,
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            control=self.control,
+            charge_control=self.charge_control,
+            ESH_min_output=self.ESH_min_output,
+            ESH_max_output=self.ESH_max_output,
+            ext_cond=None
+        )
+        
+        self.heater._ElecStorageHeater__heat_retention_ratio = None
+        
+        with self.assertRaises(SystemExit):
+            self.heater._ElecStorageHeater__target_electric_charge(time=self.simtime.current_hour())
+            
     def test_demand_energy(self):
         """Test demand energy functionality across all timesteps."""
         expected_energy = [
@@ -227,6 +501,65 @@ class TestElecStorageHeater(unittest.TestCase):
                     expected_energy[t_idx], 
                     msg=f"demand energy failed at timestep {t_idx}"
                 )
+
+    def test_demand_energy_no_demand(self):
+        """Test demand energy functionality across all timesteps with no demand"""
+        expected_energy = [0.019999999999999997, 0.030419151282454364, 0.04762390188197366, 0.0488,
+                           0.04700000000000001, 0.0458, 0.046400000000000004, 0.038,
+                           0.04932504653147142, 0.04902998233007885, 0.0487366832133454, 0.0484451386224712,
+                           0.048155338061819486, 0.04786727109853878, 0.047580927362187296, 0.047296296544359594,
+                           0.019999999999999997, 0.019999999999999997, 0.019999999999999997, 0.019999999999999997,
+                           0.04701336839831551, 0.046732132738611196, 0.046452579440732555, 0.04617469844073066
+                           ]  # Expected energy for each timestep
+
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                energy_out = self.heater.demand_energy(0)
+                self.assertAlmostEqual(
+                    energy_out, 
+                    expected_energy[t_idx], 
+                    msg=f"demand energy failed at timestep {t_idx}"
+                )
+    
+    def test_demand_energy_detailed_results(self):
+        heater = ElecStorageHeater(1, 1, 10.0, "fan-assisted", 1, 10, 1, self.mock_zone, self.energysupplyconn, self.simtime,\
+            self.control, self.charge_control, self.ESH_min_output, self.ESH_max_output, None, True)
+        
+        expected_results = {
+            0: [0, 1, 5.0, 0.1360608282280595, 1, 0.9999999999999999, 0.01, 0.08639391717719404, 0.08639391717719405, 1],
+            1: [1, 1, 5.0, 0.35997826917949083, 1, 0.9999999999999998, 0.01, 0.15039609025924494, 0.15039609025924494, 1],
+            2: [2, 1, 5.0, 0.525860161130055, 1, 0.9999999999999998, 0.01, 0.1978100741462394, 0.19781007414623947, 1],
+            3: [3, 1, 5.0, 0.6487484969563722, 1, 0.9999999999999997, 0.01, 0.23293522445060216, 0.2329352244506022, 1],
+            4: [4, 1, 5.0, 0.7397864472877566, 1, 0.9999999999999998, 0.01, 0.2589565797218265, 0.2589565797218265, 1],
+            5: [5, 1, 5.0, 0.8072290379637572, 1, 0.9999999999999998, 0.01, 0.2782336759254508, 0.2782336759254508, 1],
+            6: [6, 1, 5.0, 0.8571917472765138, 1, 0.9999999999999999, 0.01, 0.29251450119779937, 0.29251450119779937, 1],
+            7: [7, 1, 5.0, 0.894205037502244, 1, 0.9999999999999998, 0.01, 0.3030939974475749, 0.303093997447575, 1],
+            8: [8, 1, 5.0, 0.7855640835379172, 1, 0.0, 0.01, 0.2245375890937832, 0.2245375890937832, 1],
+            9: [9, 1, 5.0, 0.5819603347886747, 1, 0.0, 0.01, 0.16634155561491576, 0.16634155561491573, 1],
+            10: [10, 1, 5.0, 0.4311269125454673, 1, 0.0, 0.01, 0.12322886436036903, 0.12322886436036903, 1],
+            11: [11, 1, 5.0, 0.3193867248864036, 1, 0.0, 0.01, 0.09129019187172868, 0.09129019187172868, 1],
+            12: [12, 1, 5.0, 0.23660753075068583, 1, 0.0, 0.01, 0.0676294387966601, 0.06762943879666009, 1],
+            13: [13, 1, 5.0, 0.17528317748916877, 1, 0.0, 0.01, 0.050101121047743225, 0.050101121047743225, 1],
+            14: [14, 1, 5.0, 0.1298529738329292, 1, 0.0, 0.01, 0.037115823664450306, 0.037115823664450306, 1],
+            15: [15, 1, 5.0, 0.09619745025800532, 1, 0.0, 0.01, 0.027496078638649776, 0.02749607863864978, 1],
+            16: [16, 1, 5.0, 0.20732566160442942, 1, 0.9999999999999998, 0.01, 0.10676351247820681, 0.10676351247820684, 1],
+            17: [17, 1, 5.0, 0.41277253407174264, 1, 0.9999999999999998, 0.01, 0.16548625907103254, 0.16548625907103257, 1],
+            18: [18, 1, 5.0, 0.5649711048613184, 1, 0.9999999999999998, 0.01, 0.20898914858490067, 0.2089891485849007, 1],
+            19: [19, 1, 5.0, 0.6777226070926419, 1, 0.9999999999999998, 0.01, 0.24121688787563644, 0.24121688787563647, 1],
+            20: [20, 1, 5.0, 0.625190008414656, 1, 0.0, 0.01, 0.17869788703417083, 0.17869788703417083, 1],
+            21: [21, 1, 5.0, 0.46315225418860434, 1, 0.0, 0.01, 0.1323826616153104, 0.13238266161531043, 1],
+            22: [22, 1, 5.0, 0.34311168983701723, 1, 0.0, 0.01, 0.09807149263160868, 0.09807149263160866, 1],
+            23: [23, 1, 5.0, 0.25418342247140796, 1, 0.0, 0.01, 0.07265315038446787, 0.07265315038446787, 1]
+        }
+        
+        for t_idx, _, _ in self.simtime:
+            heater.demand_energy(5.0)
+            
+        results = heater.output_esh_results()
+        
+        for t_idx in range(24):
+            for v_idx in range(len(expected_results[t_idx])):
+                self.assertAlmostEqual(results[t_idx][v_idx], expected_results[t_idx][v_idx])
 
     def test_energy_for_fan(self):
         """Test energy for fan calculation across all timesteps."""

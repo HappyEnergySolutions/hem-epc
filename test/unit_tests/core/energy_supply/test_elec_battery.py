@@ -86,6 +86,50 @@ class TestElectricBattery(unittest.TestCase):
         """ Create ElectricBattery object to be tested """
         self.elec_battery = ElectricBattery(2, 0.8, 3, 0.001, 1.5, 1.5, "outside", False, self.simtime, self.__external_conditions)
         
+    def test_get_charge_efficiency(self):
+        """ Test that get_charge_efficiency returns the correct value """
+        self.assertAlmostEqual(self.elec_battery.get_charge_efficiency(), 0.6687167004967052)
+        
+    def test_get_discharge_efficiency(self):
+        """ Test that get_discharge_efficiency returns the correct value """
+        self.assertAlmostEqual(self.elec_battery.get_discharge_efficiency(), 0.8358958756208815)
+    
+    def test_get_charge_discharge_efficiency(self):
+        """ Test that get_charge_discharge_efficiency returns the correct value """
+        self.assertAlmostEqual(self.elec_battery.get_charge_discharge_efficiency(), 0.8)
+        
+    def test_get_max_capacity(self):
+        """ Test that get_max_capacity returns the correct value """
+        self.assertAlmostEqual(self.elec_battery.get_max_capacity(), 1.76)
+    
+    def test_timestep_end(self):
+        """ Test that variables are reset at the end of the timestep """
+        self.elec_battery._ElectricBattery__total_time_charging_current_timestep = 10
+        
+        self.elec_battery.timestep_end()
+        self.assertEqual(self.elec_battery._ElectricBattery__total_time_charging_current_timestep, 0)
+    
+    def test_limit_capacity_due_to_temp(self):
+        """ Test that __limit_capacity_due_to_temp returns the correct values based on battery location """
+        self.elec_battery._ElectricBattery__battery_location = 'outside'
+        self.assertEqual(self.elec_battery._ElectricBattery__limit_capacity_due_to_temp(), 0.8496)
+        
+        self.elec_battery._ElectricBattery__battery_location = 'inside'
+        self.assertEqual(self.elec_battery._ElectricBattery__limit_capacity_due_to_temp(), 1)
+        
+    def test_limit_capacity_due_to_temp_invalid_location(self):
+        """ Test that __limit_capacity_due_to_temp throws for an invalid battery location """
+        self.elec_battery._ElectricBattery__battery_location = 'invalid'
+        with self.assertRaises(SystemExit):
+            self.elec_battery._ElectricBattery__limit_capacity_due_to_temp()
+        
+    def test_capacity_temp_equ(self):
+        """ test that __capacity_temp_equ returns the correct values """
+        self.assertAlmostEqual(self.elec_battery._ElectricBattery__capacity_temp_equ(5), 0.9043)
+        self.assertAlmostEqual(self.elec_battery._ElectricBattery__capacity_temp_equ(10), 0.9476)
+        self.assertAlmostEqual(self.elec_battery._ElectricBattery__capacity_temp_equ(20), 1.0)
+        self.assertAlmostEqual(self.elec_battery._ElectricBattery__capacity_temp_equ(30), 1.0)
+        
     def test_charge_discharge_battery(self):
         """ Test the charge_discharge_battery function including for
             overcharging and overdischarging.
@@ -117,3 +161,42 @@ class TestElectricBattery(unittest.TestCase):
             0.0747648,
             msg = "Test failed: Normal discharge",
             )
+        
+    def test_charge_discharge_battery_below_minimum_chart_rate(self):
+        """ Test that the battery is not charged when below the minimum charge rate """
+        self.elec_battery._ElectricBattery__minimum_charge_rate = 20
+        self.elec_battery.charge_discharge_battery(-10)
+        self.assertEqual(self.elec_battery.charge_discharge_battery(10), 0)
+
+    def test_charge_discharge_battery_no_grid(self):
+        """ Test that charge_discharge_battery returns the correct values when charging from grid """
+        self.elec_battery.charge_discharge_battery(-10, True)
+        self.assertEqual(self.elec_battery.charge_discharge_battery(10, True), 0)
+
+    def test_charge_discharge_battery_grid(self):
+        """ Test that charge_discharge_battery returns the correct values when not charging from grid """
+        self.elec_battery.charge_discharge_battery(-10, False)
+        self.assertEqual(self.elec_battery.charge_discharge_battery(10, False), 1.121472)
+    
+    def test_charge_discharge_battery_total_time(self):
+        """ Test that total_time_charging_current_timestep updated by charge_discharge_battery """
+        self.elec_battery.charge_discharge_battery(1)
+        self.assertEqual(self.elec_battery._ElectricBattery__total_time_charging_current_timestep, 0.0)
+        
+        self.elec_battery.charge_discharge_battery(-1)
+        self.assertEqual(self.elec_battery._ElectricBattery__total_time_charging_current_timestep, 2/3.0)
+        self.elec_battery.charge_discharge_battery(1)
+        self.assertEqual(self.elec_battery._ElectricBattery__total_time_charging_current_timestep, 2/3.0)
+        
+    def test_charge_discharge_battery_total_time_no_charge(self):
+        """ Test that total_time_charging_current_timestep is 0 when below minimum charge rate """
+        self.elec_battery._ElectricBattery__minimum_charge_rate = 20
+        
+        self.elec_battery.charge_discharge_battery(1)
+        self.assertEqual(self.elec_battery._ElectricBattery__total_time_charging_current_timestep, 0.0)
+        
+        self.elec_battery.charge_discharge_battery(-1)
+        self.assertEqual(self.elec_battery._ElectricBattery__total_time_charging_current_timestep, 0)
+        
+        self.elec_battery.charge_discharge_battery(1)
+        self.assertEqual(self.elec_battery._ElectricBattery__total_time_charging_current_timestep, 0)
