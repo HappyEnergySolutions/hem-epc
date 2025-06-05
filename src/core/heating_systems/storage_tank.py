@@ -391,10 +391,10 @@ class StorageTank:
         if not pipework_considered:
             self.__temp_final_drawoff = self._temp_n[layer_index]
 
-        # Record the unmet energy for the current event
-        energy_unmet += (
-            self._rho * self._Cp * remaining_demanded_warm_volume * (warm_temp - self._cold_feed.temperature())
-        )
+            # Record the unmet energy for the current event
+            energy_unmet += (
+                self._rho * self._Cp * remaining_demanded_warm_volume * (warm_temp - self._cold_feed.temperature())
+            )
     
         # Calculate the remaining total volume
         remaining_total_volume = sum(remaining_vols)
