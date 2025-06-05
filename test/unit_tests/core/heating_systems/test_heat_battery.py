@@ -825,6 +825,7 @@ class TestHeatBattery(unittest.TestCase):
         self.assertAlmostEqual(required, 238.4375)
 
     def test_process_zone_simultaneous_charging(self):
+        """ Test that process_zone_simultaneous_charging returns correct values for Q_max_kJ, energy_transf, energy_charged """
         Q_max_kJ, energy_charged, energy_transf = self.heatbattery._HeatBattery__process_zone_simultaneous_charging(58, 120, -2000, 1900, 0)
         self.assertAlmostEqual(Q_max_kJ, 0)
         self.assertAlmostEqual(energy_charged, 0.5555555555555556)
