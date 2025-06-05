@@ -1168,7 +1168,7 @@ class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
 class SpaceHeatSystemWetDistribution(StrictBaseModel):
     type: Literal["WetDistribution"]
     heat_source: Annotated[SpaceHeatSystemHeatSource, Field(alias="HeatSource")]
-    bypass_percentage_recirculated: Optional[float] = None
+    bypass_fraction_recirculated: Optional[float] = None
     design_flow_rate: Optional[float] = None
     design_flow_temp: int
     emitters: Annotated[list[WetEmitter], Field(min_length=1)]

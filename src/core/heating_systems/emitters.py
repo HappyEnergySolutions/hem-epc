@@ -62,7 +62,7 @@ class Emitters:
             design_flow_rate,
             min_flow_rate,
             max_flow_rate,
-            bypass_percentage_recirculated,
+            bypass_fraction_recirculated,
             heat_source,
             zone,
             ext_cond,
@@ -100,7 +100,7 @@ class Emitters:
         design_flow_rate -- constant flow rate if the heat source can´t modulate flow rate.
         min_flow_rate -- minimum flow rate allowed.
         max_flow_rate -- maximum flow rate allowed.
-        bypass_percentage_recirculated -- percentange of return back into flow water. 
+        bypass_fraction_recirculated -- fraction of return back into flow water. 
         heat_source -- reference to an object representing the system (e.g.
                        boiler or heat pump) providing heat to the emitters
         zone -- reference to the Zone object representing the zone in which the
@@ -137,13 +137,13 @@ class Emitters:
                 self.__min_flow_rate = self.__design_flow_rate
                 self.__max_flow_rate = self.__design_flow_rate
         
-        if bypass_percentage_recirculated is None:
-            self.__bypass_percentage_recirculated = 0.0
+        if bypass_fraction_recirculated is None:
+            self.__bypass_fraction_recirculated = 0.0
         else:
-            if  0 <= bypass_percentage_recirculated <= 1:
-                self.__bypass_percentage_recirculated = bypass_percentage_recirculated
+            if  0 <= bypass_fraction_recirculated <= 1:
+                self.__bypass_fraction_recirculated = bypass_fraction_recirculated
             else:
-                sys.exit("bypass_percentage_recirculated must be a value between 0 and 1.")
+                sys.exit("bypass_fraction_recirculated must be a value between 0 and 1.")
         
         self.__heat_source = heat_source
         self.__zone = zone
@@ -1111,7 +1111,7 @@ class Emitters:
                     # If there is bypass recirculated water, blended temp is calculated and return temp reduced accordingly.
                     blended_temp_flow_target= self.blended_temp(temp_flow_target,
                                                                 temp_return_target,
-                                                                self.__bypass_percentage_recirculated)
+                                                                self.__bypass_fraction_recirculated)
                     temp_return_target = temp_return_target - abs(blended_temp_flow_target-temp_flow_target)
                     return temp_return_target, blended_temp_flow_target, flow_rate_m3s
 
@@ -1145,10 +1145,10 @@ class Emitters:
         # If there is bypass recirculated water, blended temp is calculated and return temp reduced accordingly.
         blended_temp_flow_target = self.blended_temp(temp_flow_target,
                                                     temp_return_target,
-                                                    self.__bypass_percentage_recirculated)
+                                                    self.__bypass_fraction_recirculated)
         temp_return_target = temp_return_target - abs(blended_temp_flow_target-temp_flow_target)
         
-        if self.__bypass_percentage_recirculated > 0:
+        if self.__bypass_fraction_recirculated > 0:
             # Loop again but this time using blended temp and initial reduced return temp.
             temp_return_target = self.update_return_temp(energy_demand,
                                                            blended_temp_flow_target,
@@ -1164,11 +1164,11 @@ class Emitters:
     def blended_temp (self,
                       temp_flow_target,
                       temp_return_target,
-                      bypass_percentage_recirculated):
+                      bypass_fraction_recirculated):
         """When there is bypass recirculated water, the blended temperature is calculated following
         the formula of final temperature of the water mixture T(final)=(m1*T1+m2*T2)/(m1+m2)
         """
-        return ((1-bypass_percentage_recirculated)*temp_flow_target + bypass_percentage_recirculated*temp_return_target)
+        return ((1-bypass_fraction_recirculated)*temp_flow_target + bypass_fraction_recirculated*temp_return_target)
 
     def update_return_temp(self, 
                             energy_demand,
