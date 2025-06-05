@@ -1168,7 +1168,7 @@ class Emitters:
         """When there is bypass recirculated water, the blended temperature is calculated following
         the formula of final temperature of the water mixture T(final)=(m1*T1+m2*T2)/(m1+m2)
         """
-        return (temp_flow_target + bypass_percentage_recirculated*temp_return_target)/(1+bypass_percentage_recirculated)
+        return ((1-bypass_percentage_recirculated)*temp_flow_target + bypass_percentage_recirculated*temp_return_target)
 
     def update_return_temp(self, 
                             energy_demand,
