@@ -401,13 +401,13 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
                     [0, 0, 0, 0, 0, 90, 90, 90, 90, 0, 0, 0][t_idx])
 
     def test_two_appliances_not_loadshifted(self):
-        """ Test that appliances aren't shifted with a max_shift_hrs of 1 """
+        """ Test that appliances aren't shifted with a max_shift_hrs of 0 """
         zone_area = 10
         standby = 0
         
         self.appliance_data['Standby'] = standby
         self.appliance_data['gains_fraction'] = 1
-        self.appliance_data['loadshifting']['max_shift_hrs'] = 1
+        self.appliance_data['loadshifting']['max_shift_hrs'] = 0
         self.appliance_data['Events'] = [
             {'start': 5, 'duration': 2, 'demand_W': 900.0},
             {'start': 6, 'duration': 2, 'demand_W': 900.0},
@@ -420,6 +420,48 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
                 self.assertEqual(
                     self.event_app_gains.total_internal_gain(zone_area),
                     [0, 0, 0, 0, 0, 90, 180, 90, 0, 0, 0, 0][t_idx])
+                
+    def test_two_appliances_loadshifted_one_hour(self):
+        """ Test that appliances are shifted with a max_shift_hrs of 1 """
+        zone_area = 10
+        standby = 0
+        
+        self.appliance_data['Standby'] = standby
+        self.appliance_data['gains_fraction'] = 1
+        self.appliance_data['loadshifting']['max_shift_hrs'] = 1
+        self.appliance_data['Events'] = [
+            {'start': 5, 'duration': 3, 'demand_W': 900.0},
+            {'start': 6, 'duration': 3, 'demand_W': 900.0},
+        ]
+        
+        self.event_app_gains = EventApplianceGains(self.energysupplyconn, self.simtime, self.appliance_data, self.TFA, self.smartcontrol)
+        
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(
+                    self.event_app_gains.total_internal_gain(zone_area),
+                    [0, 0, 0, 0, 0, 90, 180, 180, 90, 0, 0, 0][t_idx])
+                
+    def test_two_appliances_loadshifted_two_hours(self):
+        """ Test that appliances are shifted with a max_shift_hrs of 2 """
+        zone_area = 10
+        standby = 0
+        
+        self.appliance_data['Standby'] = standby
+        self.appliance_data['gains_fraction'] = 1
+        self.appliance_data['loadshifting']['max_shift_hrs'] = 2
+        self.appliance_data['Events'] = [
+            {'start': 5, 'duration': 3, 'demand_W': 900.0},
+            {'start': 6, 'duration': 3, 'demand_W': 900.0},
+        ]
+        
+        self.event_app_gains = EventApplianceGains(self.energysupplyconn, self.simtime, self.appliance_data, self.TFA, self.smartcontrol)
+        
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(
+                    self.event_app_gains.total_internal_gain(zone_area),
+                    [0, 0, 0, 0, 0, 90, 90, 90, 90, 90, 90, 0][t_idx])
 
     def test_loadshifting_disabled(self):
         """ Test that no load shifting occurs when loadshifting isn't set """
