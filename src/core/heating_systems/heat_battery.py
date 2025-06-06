@@ -614,18 +614,11 @@ class HeatBattery:
                         if self.__flag_1_warning[0]:
                             print(f"\nWarning: Inlet temperature pushing over battery max temp! {energy_transf}")
                             self.__flag_1_warning[0] = False
-                    else:
-                        if Q_max_kJ > Q_required - energy_transf: # Charging cannot take zone temperature to target after zone warmed by inlet water...
-                            Q_required = Q_max_kJ + energy_transf
-                            energy_charged += ( -Q_max_kJ / units.kJ_per_kWh )
-                            Q_max_kJ = 0.0
+                    else: # There is plenty of charging after taking zone temperature to target
+                        Q_max_kJ -= (Q_required - energy_transf)
+                        energy_charged += ( -(Q_required - energy_transf) / units.kJ_per_kWh )
 
-                            energy_transf += Q_required
-                        else: # There is plenty of charging after taking zone temperature to target
-                            Q_max_kJ -= (Q_required - energy_transf)
-                            energy_charged += ( -(Q_required - energy_transf) / units.kJ_per_kWh )
-
-                            energy_transf = Q_required
+                        energy_transf = Q_required
         else: # zone initially fully charged
             if energy_transf >= 0: # inlet water withdraws energy from battery 
                 if -Q_max_kJ > energy_transf: # Charging is enough to recover energy withdrawn
