@@ -1136,6 +1136,7 @@ if __name__ == '__main__':
               detailed_output_heating_cooling,
               use_fast_solver,
               tariff_data_filename,
+              False, # Do not display progress when running in parallel mode
               validate_json,
             )
             for inpfile in inp_filenames
