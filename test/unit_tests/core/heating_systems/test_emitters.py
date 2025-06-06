@@ -58,18 +58,6 @@ class TestEmitters(unittest.TestCase):
                 return True
             def demand_energy(self, energy_req_from_heating_system, temp_flow, temp_return, time_start, update_heat_source_state=True, emitters_data_for_buffer_tank=None):
                 return max(0, min(2.5, energy_req_from_heating_system))
-            def running_time_throughput_factor(self,space_heat_running_time_cumulative,
-                                               energy_req_from_heat_source,
-                                               temp_flow_target,
-                                               temp_return_target,
-                                               time_start,
-                                               ):
-                return 'Heat source throughput function called with ' \
-                    + str(space_heat_running_time_cumulative) + ', ' \
-                    + str(energy_req_from_heat_source) + ', ' \
-                    + str(temp_flow_target) + ', ' \
-                    + str(temp_return_target) + ', ' \
-                    + str(time_start)
             
         self.heat_source = HeatSource()
 
