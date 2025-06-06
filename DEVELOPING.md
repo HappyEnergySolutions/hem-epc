@@ -156,3 +156,17 @@ This ensures you will always have the correct and exact dependencies installed f
 >
 > This on-checkout hook will remove any locally installed packages from your venv.
 > If you are testing a package locally, you will need to re-install it after a checkout.
+
+
+---
+
+# Azure Pipelines
+
+## .azure-pipelines/ci.yaml
+
+This pipeline runs continuous integration checks, to be run for each Pull Request targeting the `main` branch.
+
+## .azure-pipelines/build-private.yaml
+
+This pipeline builds and publishes the `hem-core` package to a private Azure Artifacts index. It should be run manually
+targeting a git tag (this is enforced in the pipeline).
