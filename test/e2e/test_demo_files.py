@@ -84,7 +84,7 @@ def _compare_results_files(
 
     try:
         pandas.testing.assert_frame_equal(
-            actual_df, expected_df, atol=1e-6
+            actual_df, expected_df, atol=1e-10, rtol=1e-6
         )
     except AssertionError as ex:
         ex.add_note(f"Actual file: {actual.relative_to(PATH_ROOT)}")
