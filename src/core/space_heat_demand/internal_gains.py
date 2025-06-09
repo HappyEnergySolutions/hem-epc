@@ -177,7 +177,7 @@ class EventApplianceGains:
         #the max shift time.
         #the lowest value in this list will represent the time at which the usage event would result in the
         #lowest demand.
-        pos_list = [0 for x in range(ceil(self.__max_shift))]
+        pos_list = [0 for x in range(ceil(self.__max_shift + 1))]
         for start_shift in range(len(pos_list)):
             for i, power in enumerate(power_list_over_timesteps):
                 t_idx = min(start_idx + i + start_shift, self.__simulation_time.total_steps() - 1)
