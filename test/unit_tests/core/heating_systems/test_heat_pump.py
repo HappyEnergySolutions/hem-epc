@@ -3661,15 +3661,13 @@ class TestHeatPump(unittest.TestCase):
             'energy_heating_warm_air_fan': 0
         })
         
-        # Test with an invalid backup_ctrl, None for temp_output, and True for service_on
-        self.heat_pump_with_boiler._HeatPump__backup_ctrl = None
-        self.heat_pump_with_boiler._HeatPump__time_running_continuous = 1
-        with self.assertRaises(TypeError):
+        # Test with an invalid backup_ctrl
+        with self.assertRaises(SystemExit):
             self.heat_pump_with_boiler._HeatPump__run_demand_energy_calc(
                 service_name = 'service_boilerspace',
                 service_type = ServiceType.WATER,
                 energy_output_required = 1.0,
-                temp_output = None,
+                temp_output = 330,
                 temp_return_feed = 310.0,
                 temp_limit_upper = 340.0,
                 time_constant_for_service = 1560,
@@ -3728,6 +3726,7 @@ class TestHeatPump(unittest.TestCase):
         self.heat_pump_with_boiler._HeatPump__buffer_tank = buffer_tank
         
         # Test with a buffer tank and emitters_data_for_buffer_tank
+        self.heat_pump_with_boiler._HeatPump__time_running_continuous = 1
         results = self.heat_pump_with_boiler._HeatPump__run_demand_energy_calc(
             service_name = 'service_boilerspace',
             service_type = ServiceType.SPACE,
