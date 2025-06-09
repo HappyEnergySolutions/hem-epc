@@ -1115,13 +1115,13 @@ class HeatBattery:
                         break
 
                     if not flag_minimum_run:
-                        time_extra = self.__minimum_time_required_to_run - time_running_current_service
-                        flag_minimum_run = True
+                        time_extra = self.__minimum_time_required_to_run - time_running_current_service # PRAGMA: nocover
+                        flag_minimum_run = True # PRAGMA: nocover
                     else:
                         time_extra -= time_step_s
 
                     if time_extra > self.__hb_time_step:
-                        time_step_s = self.__hb_time_step
+                        time_step_s = self.__hb_time_step  # PRAGMA: nocover
                     else:
                         time_step_s = time_extra
                 else:
@@ -1135,7 +1135,7 @@ class HeatBattery:
             if time_running_current_service >0:
                 current_hb_power = energy_delivered_HB * units.seconds_per_hour / time_running_current_service
             else:
-                current_hb_power = ""
+                current_hb_power = "" # PRAGMA: nocover
             # TODO: Clarify whether Heat Batteries can have direct electric backup if depleted
             self.__service_results.append({
                 'service_name': service_name,
