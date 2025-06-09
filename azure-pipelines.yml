@@ -39,6 +39,10 @@ steps:
     python3 -m unittest discover test/
   displayName: 'Run unit tests'
 
+- script: |
+    pytest -v test/e2e/test_demo_files.py::test_core_demo_file
+  displayName: 'Run e2e tests for core demo files'
+
 # - script: |
 #     pip install pytest pytest-azurepipelines
 #     pytest
