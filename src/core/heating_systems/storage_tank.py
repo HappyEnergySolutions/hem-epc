@@ -319,25 +319,21 @@ class StorageTank:
         energy_unmet = 0.0
         energy_withdrawn = 0.0
         pipework_temp = self._cold_feed.temperature() # This value set to initialise, but is never used - overwritten later.
-    
-        if event['pipework_volume'] <= 0.0:
-            pipework_considered = True
-        else:
-            pipework_considered = False
-            
+        pipework_considered = False
+
         # Loop through storage layers (starting from the top)
         for layer_index in reversed(range(len(self._temp_n))):
             layer_temp = self._temp_n[layer_index]
             layer_vol = remaining_vols[layer_index]
     
             if remaining_demanded_warm_volume <= 0:
-                if pipework_considered:
+                if pipework_considered or event['pipework_volume'] <= 0.0:
                     # Event inclusive of pipework is completed at this layer temp
                     self.__temp_final_drawoff = pipework_temp
+                    pipework_considered = True
                     break
                 else:
                     remaining_demanded_warm_volume = event['pipework_volume']
-                    warm_temp = layer_temp
                     pipework_considered = True
                     #continue
                 
@@ -349,13 +345,18 @@ class StorageTank:
             if remaining_vols[layer_index] <= 0.0:
                 continue
     
-            # Skip this layer if its temperature is lower than the target temperature
-            if layer_temp < warm_temp:
-                break
-    
             # Calculate the fraction of hot water required
-            fraction = frac_hot_water(warm_temp, layer_temp, self._cold_feed.temperature())
-    
+            if pipework_considered:
+                # All the water used to fill pipework will come from the tank,
+                # regardless of temperature
+                fraction = 1.0
+            else:
+                if layer_temp < warm_temp:
+                    # If the layer temperature is lower than the required temperature,
+                    # then the remaining demand is unmet, so stop looping through layers.
+                    break
+                fraction = frac_hot_water(warm_temp, layer_temp, self._cold_feed.temperature())
+
             # Volume of hot water required at this layer
             if layer_vol <= remaining_demanded_warm_volume * fraction:
                 # This is the case where layer cannot meet all remaining demand for this event
@@ -390,10 +391,10 @@ class StorageTank:
         if not pipework_considered:
             self.__temp_final_drawoff = self._temp_n[layer_index]
 
-        # Record the unmet energy for the current event
-        energy_unmet += (
-            self._rho * self._Cp * remaining_demanded_warm_volume * (warm_temp - self._cold_feed.temperature())
-        )
+            # Record the unmet energy for the current event
+            energy_unmet += (
+                self._rho * self._Cp * remaining_demanded_warm_volume * (warm_temp - self._cold_feed.temperature())
+            )
     
         # Calculate the remaining total volume
         remaining_total_volume = sum(remaining_vols)
@@ -465,9 +466,7 @@ class StorageTank:
                     flag_rearrange_layers = True
     
             # Calculate the new temperature for the current layer
-            # Round to 2 decimals to match instrumentation limits and significant figures,
-            # ensuring practical accuracy, computational efficiency, and avoiding minute e-18 differences.
-            new_temps[i] = round(volume_weighted_temperature / total_volume,2)
+            new_temps[i] = volume_weighted_temperature / total_volume
             remaining_vols[i] = total_volume
     
         return new_temps, flag_rearrange_layers

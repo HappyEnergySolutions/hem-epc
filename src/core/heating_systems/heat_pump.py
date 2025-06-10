@@ -11,6 +11,7 @@ BS EN 15316-4-2:2017 and is described in the SAP calculation method CALCM-01.
 import sys
 from copy import deepcopy
 from enum import Enum, auto
+import math
 
 # Third-party imports
 import numpy as np
@@ -2771,7 +2772,8 @@ class HeatPump:
                     ])
 
             if service_on \
-            and time_running_current_service > 0.0 and not time_running_subsequent_services > 0.0 \
+            and time_running_current_service > 0.0 and not math.isclose(time_running_current_service, 0.0, abs_tol=1e-10) \
+            and not (time_running_subsequent_services > 0.0 and not math.isclose(time_running_subsequent_services, 0.0, abs_tol=1e-10)) \
             and not (self.__sink_type == SinkType.AIR and service_type == ServiceType.WATER):
                 energy_ancillary_when_off \
                     = (1.0 - deg_coeff_op_cond) \
