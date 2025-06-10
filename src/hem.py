@@ -49,10 +49,8 @@ class CsvWriter:
         self.writer = csv.writer(f)
 
     def writerow(self,row:list):
-        # Round any floating point numbers to 6 decimals places
         def format(v):
             if type(v) in (float, np.float64):
-                v = round(v, 6)
                 return v if v else 0  # Avoids '0.0' being output in the .csv files
             return v
         self.writer.writerow(map(format, row))
@@ -1136,6 +1134,7 @@ if __name__ == '__main__':
               detailed_output_heating_cooling,
               use_fast_solver,
               tariff_data_filename,
+              False, # Do not display progress when running in parallel mode
               validate_json,
             )
             for inpfile in inp_filenames

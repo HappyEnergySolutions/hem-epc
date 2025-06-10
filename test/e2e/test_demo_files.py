@@ -1,18 +1,13 @@
 import os
-import pathlib
-import platform
-import sys
-
+from pathlib import Path
 import pytest
+import numpy as np
+import pandas
 
-from hem import CIBSE_weather_data_to_dict, run_project, weather_data_to_dict
+from hem import CIBSE_weather_data_to_dict, run_project
 
 
-def _run_command(cmd: str):
-    print(f"executing cmd: {cmd}")
-    # TODO: Use subprocess.run
-    ret = os.system(cmd)
-    assert ret == 0, f"{cmd}"
+PATH_ROOT = Path(__file__).parent.parent.parent
 
 
 def _test_demo_file(root: str, file: str, external_conditions_dict: dict):
@@ -46,50 +41,52 @@ def _test_demo_file(root: str, file: str, external_conditions_dict: dict):
 
     demo_type = "FHS" if (dirs[2] == "wrappers" and dirs[3] == "future_homes_standard") else dirs[2]
     # Results will be output in test/demo_files/{*demo_dir}/{demo_base}__results/{demo_file}__{demo_type}__results.csv
-    results_file = os.path.join(root, f"{demo_base}__results", f"{demo_base}__{demo_type}__results.csv")
+    results_file = Path(os.path.abspath(root)).joinpath(f"{demo_base}__results", f"{demo_base}__{demo_type}__results.csv")
     # Expected results are in test/e2e/expected_results/{*demo_dir}/{demo_base}__results/{demo_file}__{demo_type}__results.csv
-    expected_results_file = os.path.join(
+    expected_results_file = Path(PATH_ROOT).joinpath(
         "test", "e2e", "expected_results", *demo_dir, f"{demo_base}__results", f"{demo_base}__{demo_type}__results.csv"
     )
-    # Compare the 2 files
-    # Note: This has not been tested on MacOS (Darwin), but it is included here to avoid putting up
-    #       unnecessary barriers to running on MacOS.
-    # TODO: Implement the comparison in a way that is platform-independent and produces better
-    #       messages about non-matching results
-    if platform.system() in ('Linux', 'Darwin'):
-        cmd = f"diff {results_file} {expected_results_file}"
-    elif platform.system() == 'Windows':
-        cmd = f"fc {results_file} {expected_results_file}"
-    else:
-        sys.exit("Unsupported platform: " + str(platform.system()))
-    _run_command(cmd)
+
+    _compare_results_files(
+        actual=results_file,
+        expected=expected_results_file,
+    )
+
 
 
 @pytest.fixture
 def external_conditions_dict():
-    default_weather_file = os.path.join("test", "demo_files", "London_weather_CIBSE_format.csv")
-    weather_file = os.getenv("HEM_WEATHER_FILE", default_weather_file)
-
-    if weather_file.endswith(".csv"):
-        external_conditions = CIBSE_weather_data_to_dict(weather_file)
-    elif weather_file.endswith(".epw"):
-        external_conditions = weather_data_to_dict(weather_file)
-    else:
-        print(f"Unknown format of HEM_WEATHER_FILE '{weather_file}', expected .csv or .epw")
-        exit(1)
-
-    return external_conditions
+    weather_file = Path(__file__).resolve().parents[1] / "demo_files" / "London_weather_CIBSE_format.csv"
+    external_conditions_dict = CIBSE_weather_data_to_dict(weather_file)
+    return external_conditions_dict
 
 
 def _demo_files(path):
     return [(str(file.parent), file.name) for file in path.rglob("*.json")]
 
 
-@pytest.mark.parametrize("root,file", _demo_files(pathlib.Path("test", "demo_files", "core")))
+@pytest.mark.parametrize("root,file", _demo_files(Path("test", "demo_files", "core")))
 def test_core_demo_file(root, file, external_conditions_dict):
     _test_demo_file(root, file, external_conditions_dict)
 
 
-@pytest.mark.parametrize("root,file", _demo_files(pathlib.Path("test", "demo_files", "wrappers", "future_homes_standard")))
+@pytest.mark.parametrize("root,file", _demo_files(Path("test", "demo_files", "wrappers", "future_homes_standard")))
 def test_fhs_demo_file(root, file, external_conditions_dict):
     _test_demo_file(root, file, external_conditions_dict)
+
+
+def _compare_results_files(
+    actual: Path, expected: Path
+):
+    header = [0, 1]
+    actual_df = pandas.read_csv(actual, header=header, dtype=np.float64)
+    expected_df = pandas.read_csv(expected, header=header, dtype=np.float64)
+
+    try:
+        pandas.testing.assert_frame_equal(
+            actual_df, expected_df, atol=1e-10, rtol=1e-6
+        )
+    except AssertionError as ex:
+        ex.add_note(f"Actual file: {actual.relative_to(PATH_ROOT)}")
+        ex.add_note(f"Expected file: {expected.relative_to(PATH_ROOT)}")
+        raise ex
