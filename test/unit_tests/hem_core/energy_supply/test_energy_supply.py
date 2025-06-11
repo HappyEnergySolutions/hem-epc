@@ -171,16 +171,16 @@ class TestEnergySupply(unittest.TestCase):
             self.energysupply.connection("shower")
 
     def test_init_demand_list(self):
-        """Check the initialised list of zero is returned"""
+        '''Check the initialised list of zero is returned'''
         self.assertEqual(self.energysupply._EnergySupply__init_demand_list(),
                          [0, 0, 0, 0, 0, 0, 0, 0])
     
     def test_energy_out(self):        
         # Check with existing end user name
-        amount_demanded = [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0]
+        amount_demand = [10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0]
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.energysupply._EnergySupply__energy_out("shower", amount_demanded[t_idx])
+                self.energysupply._EnergySupply__energy_out('shower',amount_demand[t_idx])
                 self.assertEqual(
                     self.energysupply._EnergySupply__demand_total[t_idx],
                     [0, 0, 0, 0, 0, 0, 0, 0][t_idx]
@@ -192,13 +192,13 @@ class TestEnergySupply(unittest.TestCase):
 
                 # Check EnergySupplyConnection.energy_out
                 self.assertEqual(
-                    self.energysupplyconn_1.energy_out(amount_demanded[t_idx]),
-                    self.energysupply._EnergySupply__energy_out("shower", amount_demanded[t_idx])
+                    self.energysupplyconn_1.energy_out(amount_demand[t_idx]),
+                    self.energysupply._EnergySupply__energy_out("shower", amount_demand[t_idx])
                 )
 
         # Check a system error is raised with new end user name
         with self.assertRaises(SystemExit):
-            self.energysupply._EnergySupply__energy_out('electricshower', 10.0)
+            self.energysupply._EnergySupply__energy_out('electricshower',10.0)
 
     def test_connect_diverter(self):
         self.diverter = MagicMock()
@@ -209,26 +209,26 @@ class TestEnergySupply(unittest.TestCase):
             self.energysupply.connect_diverter(self.diverter)
 
     def test_demand_energy(self):
-        amount_demanded = [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0]        
+        amount_demanded = [10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0]
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.energysupply._EnergySupply__demand_energy("shower", amount_demanded[t_idx])
+                self.energysupply._EnergySupply__demand_energy('shower',amount_demanded[t_idx])
                 self.assertEqual(
                     self.energysupply._EnergySupply__demand_total[t_idx],
-                    [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0][t_idx]
+                    [10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0][t_idx]
                     ) 
                 self.assertEqual(
                     self.energysupply._EnergySupply__demand_by_end_user["shower"][t_idx],
-                    [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0][t_idx]
+                    [10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0][t_idx]
                     )
                 with self.assertRaises(SystemExit):
                     self.energysupply._EnergySupply__demand_energy("others", amount_demanded[t_idx])
 
     def test_supply_energy(self):
-        amount_produced = [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0]        
+        amount_produced = [10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0]
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.energysupply._EnergySupply__supply_energy("shower", amount_produced[t_idx])
+                self.energysupply._EnergySupply__supply_energy('shower',amount_produced[t_idx])
                 self.assertEqual(
                     self.energysupply._EnergySupply__demand_total[t_idx],
                     [-10.0,-20.0,-30.0,-40.0,-50.0,-60.0,-70.0,-80.0][t_idx]
@@ -494,8 +494,8 @@ class TestEnergySupply(unittest.TestCase):
         bath_conn = self.energysupply.connection("bath")
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):          
-                self.energysupply._EnergySupply__demand_energy("shower", amount_demanded[t_idx])
-                self.energysupply._EnergySupply__supply_energy("bath", amount_produced[t_idx])
+                self.energysupply._EnergySupply__demand_energy('shower',amount_demanded[t_idx])
+                self.energysupply._EnergySupply__supply_energy('bath',amount_produced[t_idx])
                 self.energysupply.calc_energy_import_export_betafactor()
 
         expected_generated_energy_into_battery = [1.6770509831248424, -0.0, -0.0, -0.0, 
@@ -568,7 +568,7 @@ class TestEnergySupply(unittest.TestCase):
 
         #Set priority
         self.energysupply = EnergySupply("electricity", 
-                                         self.simtime, elec_battery = self.elec_battery,
+                                         self.simtime,elec_battery = self.elec_battery,
                                          priority = ['diverter','ElectricBattery']) 
         shower_conn = self.energysupply.connection("shower")
         bath_conn = self.energysupply.connection("bath")
@@ -602,8 +602,7 @@ class TestEnergySupply(unittest.TestCase):
                                                                        0.7462168515981268, 0.652047143478095,
                                                                        0.10869565217391305, 0.6910755426819158,
                                                                        0.7520360627543643, 0.7412136569401263])
-        
-        # For battery with grid_charging
+
 
 class TestEnergySupplyWithExport(unittest.TestCase):
     """ Unit tests for EnergySupply class """
