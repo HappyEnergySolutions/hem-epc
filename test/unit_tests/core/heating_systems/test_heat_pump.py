@@ -945,7 +945,6 @@ class TestHeatPumpTestData(unittest.TestCase):
                             flow_temp,
                             exergy_lr_op_cond,
                             )
-                    print(lr_below, lr_above, eff_below, eff_above, deg_below, deg_above)
                     self.assertEqual(
                         lr_below,
                         results_lr_below[i],
@@ -4610,7 +4609,6 @@ class TestHeatPump(unittest.TestCase):
         for key in expected_results_per_timestep.keys():
             self.assertEqual(results_per_timestep[key].keys(), expected_results_per_timestep[key].keys())
             for value in expected_results_per_timestep[key]:
-                print(value)
                 checkValues(results_per_timestep[key][value], expected_results_per_timestep[key][value])
                 
         for key in expected_results_annual.keys():
