@@ -46,3 +46,12 @@ repos:
     rev: v1.1.400
     hooks:
     - id: pyright
+
+  - repo: local
+    hooks:
+      - id: pytest
+        name: pytest
+        language: system
+        entry: uv run pytest test/unit_tests/
+        pass_filenames: false
+        stages: [pre-push]

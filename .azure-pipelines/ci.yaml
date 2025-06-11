@@ -40,7 +40,7 @@ steps:
       path: $(PRE_COMMIT_HOME)
 
   - script: |
-      uv run pre-commit run --all-files
+      uv run pre-commit run --all-files --hook-stage=pre-merge-commit
     displayName: Run pre-commit checks
 
   - script: |
