@@ -2039,11 +2039,14 @@ class HeatPump:
             # CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.5.4
             # Get exergy efficiency by interpolating between figures above and
             # below operating conditions
-            exer_eff_op_cond \
-                = eff_below \
-                + (eff_below - eff_above) \
-                * (lr_op_cond - lr_below) \
-                / (lr_below - lr_above)
+            if lr_below == lr_above:
+                exer_eff_op_cond = eff_below
+            else:
+                exer_eff_op_cond \
+                    = eff_below \
+                    + (eff_below - eff_above) \
+                    * (lr_op_cond - lr_below) \
+                    / (lr_below - lr_above)
 
             # CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.5.5
             # Note: DAHPSE method document section 4.5.5 doesn't have

@@ -2658,7 +2658,7 @@ class TestHeatPump(unittest.TestCase):
                                                               temp_output, # Kelvin
                                                               temp_source, # Kelvin
                                                               temp_spread_correction)
-        self.assertAlmostEqual(cop_op_cond, float('inf'))
+        self.assertAlmostEqual(cop_op_cond, 3.2428941860947256)
         self.assertAlmostEqual(deg_coeff_op_cond, 0.9474000000000001)
     
     def test_energy_output_limited(self):
