@@ -283,7 +283,8 @@ class TestEnergySupply(unittest.TestCase):
                      "incorrect demands from each end user for the timestep returned"
                 )
 
-                # Cases where end_user is not in __energy_out_by_end_user TODO (L211)
+                # Case where end_user is not in __energy_out_by_end_user,
+                # (__demand_by_end_user.keys() != __energy_out_by_end_user.keys())
                 self.energysupply._EnergySupply__energy_out_by_end_user["others"] = demandtotal_1[t_idx]
                 self.assertEqual(
                     self.energysupply.results_by_end_user()["shower"][t_idx],
@@ -291,7 +292,9 @@ class TestEnergySupply(unittest.TestCase):
                      "incorrect demands from each end user for the timestep returned"
                 )
 
-                if t_idx == 7: # Only check for the last iteration for case L234 TODO check/review
+                # Testing the edge case at the last timestep,
+                # to check when an end_user exists only in __demand_by_end_user, not in __energy_out_by_end_user.
+                if t_idx == 7:
                     self.energysupply._EnergySupply__demand_by_end_user["others1"] = [0.0]*8
                     self.energysupply._EnergySupply__demand_by_end_user["others1"][t_idx] = (t_idx+1.0)*50.0
                     self.assertEqual(
@@ -342,10 +345,10 @@ class TestEnergySupply(unittest.TestCase):
                     "incorrect energy import returned",
                     )
 
-        # TODO
         # When beta_factor_faction is not PV (not captured when calling get_beta_factor())
         with self.assertRaises(SystemExit):
             self.energysupply.beta_factor_function(1.0, 1.0, "wind")
+
         # When there is no demand, beta_factor_function returns 0
         self.assertEqual(self.energysupply.beta_factor_function(5, 0, "PV"),
                          0.0,
@@ -353,7 +356,7 @@ class TestEnergySupply(unittest.TestCase):
                          )
 
     def test_battery_with_grid_charging_and_priority(self):
-        """ Tests for EnergySupply battery with grid_charging and tariffs """
+        """ Tests for EnergySupply battery with grid_charging, tariffs, and priority """
         # Valid battery where there is grid charging and tariff_path is set
         self.energysupply = EnergySupply(
             "electricity", self.simtime, 
@@ -391,28 +394,38 @@ class TestEnergySupply(unittest.TestCase):
         self.assertEqual(self.energysupply.get_battery_available_charge(),
                          0)
 
-        energy_import_from_grid = [1.5742] # TODO
+        expected_charging_state = [(True, 0.8, True), # elec_price/efficiency=13.5877158875 < 16; current charge=0
+                                   (False, 0.8, True), # elec_price/efficiency=12.16550081375 < 16;
+                                   (False, 0.8, False), # elec_price/efficiency=18.1486140875 !< 16
+                                   (False, 0.8, True), # elec_price/efficiency=11.6733265175 < 16
+                                   (False, 0.8, False), # elec_price/efficiency=25.5426676375 !< 16
+                                   (False, 0.8, False), # elec_price/efficiency=24.914735325 !< 16
+                                   (False, 0.8, False), # elec_price/efficiency=24.1577282 !< 16
+                                   (False, 0.8, False), # elec_price/efficiency=17.394483375 !< 16
+                                   ] 
+        expected_energy_import_from_grid = [1.5741918561598522, 0, 0, 0, 0, 0, 0, 0]
+        expected_diverted_energy = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        expected_generated_energy_into_battery = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        expected_energy_out_of_battery = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        expected_battery_state_of_charge = [0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8]
+
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                # Tests for first the timesteps with different conditions
-                if t_idx == 0: # elec_price/efficiency=13.5877158875 < 16; current charge=0
-                    self.assertEqual(self.energysupply.is_charging_from_grid(),
-                                    (True, 0.8, True))
-                elif t_idx == 1: # elec_price/efficiency = 12.16550081375;
-                    self.assertEqual(self.energysupply.is_charging_from_grid(),
-                                    (False, 0.8, True))
-                elif t_idx == 2: # elec_price/efficiency = 18.1486140875
-                    self.assertEqual(self.energysupply.is_charging_from_grid(),
-                                    (False, 0.8, False))
-
-                # Test for calc_energy_import_from_grid_to_battery
-                if t_idx == 0: # trial for first timestep TODO
-                    self.assertAlmostEqual(self.energysupply.calc_energy_import_from_grid_to_battery(),
-                                    energy_import_from_grid[t_idx], 4)
+                self.assertEqual(self.energysupply.is_charging_from_grid(),
+                                expected_charging_state[t_idx])
+                self.assertAlmostEqual(self.energysupply.calc_energy_import_from_grid_to_battery(),
+                                       expected_energy_import_from_grid[t_idx])
 
                 # Test for calc_energy_import_export_betafactor when "ElectricBattery" in priority
-                # TODO assertions from line 388
                 self.energysupply.calc_energy_import_export_betafactor()
+
+        self.assertEqual(self.energysupply.get_energy_diverted(),
+                    expected_diverted_energy)
+        self.assertEqual(self.energysupply.get_energy_to_from_battery(),
+                    (expected_generated_energy_into_battery,
+                    expected_energy_out_of_battery, 
+                    expected_energy_import_from_grid,
+                    expected_battery_state_of_charge))
 
     def test_battery_with_grid_charging_no_priority(self):
         """ Tests for battery with grid charging but no priority """
@@ -430,9 +443,20 @@ class TestEnergySupply(unittest.TestCase):
                                            external_conditions=self.__external_conditions),
             )
 
-        # TODO assertions from line 361
-        self.energysupply.calc_energy_import_export_betafactor()
+        expected_generated_energy_into_battery = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        expected_energy_out_of_battery = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        expected_grid_energy_into_battery = [0, 0, 0, 0, 0, 0, 0, 0]
+        expected_battery_state_of_charge = [0, 0, 0, 0, 0, 0, 0, 0]
 
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.energysupply.calc_energy_import_export_betafactor()
+
+        self.assertEqual(self.energysupply.get_energy_to_from_battery(),
+                         (expected_generated_energy_into_battery,
+                          expected_energy_out_of_battery, 
+                          expected_grid_energy_into_battery,
+                          expected_battery_state_of_charge))
 
     def test_battery_without_grid_charging(self):
         """ Tests for battery without import from grid """
@@ -446,10 +470,19 @@ class TestEnergySupply(unittest.TestCase):
                                            external_conditions=self.__external_conditions)
             )
 
-        # TODO needs simtime and other assertions from line 322-323
-        self.energysupply.calc_energy_import_from_grid_to_battery()
-        self.assertEqual(self.energysupply._EnergySupply__elec_battery._ElectricBattery__total_time_charging_current_timestep,
-                         0.0)
+        expected_generated_energy_into_battery = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        expected_energy_out_of_battery = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        expected_grid_energy_into_battery = [0, 0, 0, 0, 0, 0, 0, 0]
+        expected_battery_state_of_charge = [0, 0, 0, 0, 0, 0, 0, 0]
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.energysupply.calc_energy_import_from_grid_to_battery()
+
+        self.assertEqual(self.energysupply.get_energy_to_from_battery(),
+                         (expected_generated_energy_into_battery,
+                          expected_energy_out_of_battery, 
+                          expected_grid_energy_into_battery,
+                          expected_battery_state_of_charge))
 
     def test_calc_energy_import_export_betafactor(self):
         amount_demanded         = [50.0,100.0,150.0,200.0,250.0,300.0,350.0,400.0] 
@@ -467,7 +500,15 @@ class TestEnergySupply(unittest.TestCase):
                 self.energysupply._EnergySupply__demand_energy("shower", amount_demanded[t_idx])
                 self.energysupply._EnergySupply__supply_energy("bath", amount_produced[t_idx])
                 self.energysupply.calc_energy_import_export_betafactor()
-                
+
+        expected_generated_energy_into_battery = [1.6770509831248424, -0.0, -0.0, -0.0, 
+                                                  -0.0, -0.0, -0.0, -0.0]
+        expected_energy_out_of_battery = [-1.121472, -0.2201687864998738, -0.0, -0.0, 
+                                          0.0, -0.0, -0.0, -0.0]
+        expected_diverted_energy = [0, 0, 0, 0, 0, 0, 0, 0]
+        expected_grid_energy_into_battery = [0, 0, 0, 0, 0, 0, 0, 0] # grid charging not enabled in this case
+        expected_battery_state_of_charge = [0, 0, 0, 0, 0, 0, 0, 0]
+
         self.assertEqual(self.energysupply._EnergySupply__demand_total,[0.0, 10.0, 20.0, -10.0, -2050.0, 10.0, 50.0, 50.0])
         self.assertEqual(self.energysupply._EnergySupply__demand_not_met,[15.138528000000004, 34.37872423953049,
                                                                            52.991809292243516, 63.07009986960006,
@@ -477,31 +518,19 @@ class TestEnergySupply(unittest.TestCase):
                                                                           -32.991809292243516, -73.07009986960004, 
                                                                           -2050.0, -89.5880926222444, 
                                                                           -74.38918117369072, -90.5752200709558])
-        self.assertEqual(self.energysupply._EnergySupply__energy_generated_consumed,
+        self.assertEqual(self.energysupply.get_energy_generated_consumed(),
                          [33.739999999999995, 65.40110697396963, 97.00819070775648, 136.92990013039994,
                           250.00000000000003, 200.4119073777556, 225.6108188263093, 259.42477992904423])
-        self.assertEqual(self.energysupply._EnergySupply__energy_into_battery_from_generation,
-                         [1.6770509831248424, -0.0, -0.0, -0.0, 
-                          -0.0, -0.0, -0.0, -0.0])
-        self.assertEqual(self.energysupply._EnergySupply__energy_out_of_battery,[-1.121472, -0.2201687864998738,
-                                                                                 -0.0, -0.0, 0.0, 
-                                                                                 -0.0, -0.0, 
-                                                                                 -0.0])
-        self.assertEqual(self.energysupply._EnergySupply__energy_diverted,[0, 0, 0, 0, 0, 0, 0, 0])
-        self.assertEqual(self.energysupply._EnergySupply__beta_factor,[0.6748, 0.7266789663774403,
-                                                                       0.7462168515981268, 0.652047143478095,
-                                                                       0.10869565217391305, 0.6910755426819158,
-                                                                       0.7520360627543643, 0.7412136569401263])
-        # TODO not sure if this is the correct way to test these...
-        self.assertEqual(self.energysupply.get_energy_generated_consumed(),
-                         self.energysupply._EnergySupply__energy_generated_consumed)
         self.assertEqual(self.energysupply.get_energy_to_from_battery(),
-                         (self.energysupply._EnergySupply__energy_into_battery_from_generation, 
-                          self.energysupply._EnergySupply__energy_out_of_battery, 
-                          self.energysupply._EnergySupply__energy_into_battery_from_grid,
-                          self.energysupply._EnergySupply__battery_state_of_charge))
+                         (expected_generated_energy_into_battery, 
+                          expected_energy_out_of_battery, 
+                          expected_grid_energy_into_battery,
+                          expected_battery_state_of_charge))
         self.assertEqual(self.energysupply.get_energy_diverted(),
-                         self.energysupply._EnergySupply__energy_diverted)
+                         expected_diverted_energy)
+        self.assertEqual(self.energysupply._EnergySupply__beta_factor,
+                         [0.6748, 0.7266789663774403, 0.7462168515981268, 0.652047143478095,
+                          0.10869565217391305, 0.6910755426819158, 0.7520360627543643, 0.7412136569401263])        
 
         # Test with PV diverter
         self.diverter = MagicMock()
