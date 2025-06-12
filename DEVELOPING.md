@@ -149,15 +149,6 @@ after that.
 > on your system.
 
 
-Our `.pre-commit-config.yaml` also has a hook configured to run `uv sync` on git checkout/merge/rebase.
-This ensures you will always have the correct and exact dependencies installed for the code checked-out.
-
-> 🛠 Note
->
-> This on-checkout hook will remove any locally installed packages from your venv.
-> If you are testing a package locally, you will need to re-install it after a checkout.
-
-
 ---
 
 # Azure Pipelines
