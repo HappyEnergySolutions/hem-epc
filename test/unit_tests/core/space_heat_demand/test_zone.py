@@ -9,6 +9,7 @@ import unittest
 
 # Set path to include modules to be tested (must be before local imports)
 from unit_tests.common import test_setup
+from unittest.mock import MagicMock, patch
 test_setup()
 
 # Local imports
@@ -244,7 +245,7 @@ class TestZone(unittest.TestCase):
         be_ZTU = BuildingElementAdjacentUnconditionedSpace_Simple(30, 130, 0.50, 0.6, 18000.0, "E", extcond)
 
         # Put building element objects in a list that can be iterated over
-        be_objs = [be_opaque_I, be_opaque_D, be_ZTC, be_ground, be_transparent, be_ZTU]
+        self.be_objs = [be_opaque_I, be_opaque_D, be_ZTC, be_ground, be_transparent, be_ZTU]
 
         # Create objects for thermal bridges
         tb_linear_1 = ThermalBridgeLinear(0.28, 5.0)
@@ -254,20 +255,49 @@ class TestZone(unittest.TestCase):
         # Put thermal bridge objects in a list that can be iterated over
         tb_objs = [tb_linear_1, tb_linear_2, tb_point]
 
-        temp_ext_air_init = 2.2
-        temp_setpnt_init = 21.0
-        temp_setpnt_basis = "air"
+        self.temp_ext_air_init = 2.2
+        self.temp_setpnt_init = 21.0
+        self.temp_setpnt_basis = "air"
     
         self.zone = Zone(80.0,
                          250.0,
-                         be_objs,
+                         self.be_objs,
                          tb_objs,
                          self.infilvent,
-                         temp_ext_air_init,
-                         temp_setpnt_init,
-                         temp_setpnt_basis,
-                         control_obj = None
+                         self.temp_ext_air_init,
+                         self.temp_setpnt_init,
+                         self.temp_setpnt_basis,
+                         control_obj = None,
+                         print_heat_balance = True
                          )
+    
+    def test_init_single_thermal_bridging_value(self):
+        """ Test that constructor can take a single value for the thermal bridging """
+        self.zone = Zone(80.0,
+                         250.0,
+                         self.be_objs,
+                         4,
+                         self.infilvent,
+                         self.temp_ext_air_init,
+                         self.temp_setpnt_init,
+                         self.temp_setpnt_basis,
+                         control_obj = None,
+                         print_heat_balance = True
+                         )
+        
+        self.assertEqual(self.zone._Zone__tb_heat_trans_coeff, 4)
+    
+    def test_setpnt_init(self):
+        """ Test that setpnt_init returns the correct value """
+        self.assertEqual(self.zone.setpnt_init(), 21.0)
+    
+    def test_area(self):
+        """ Test that area returns the correct value """
+        self.assertEqual(self.zone.area(), 80.0)
+        
+    def test_gains_solar(self):
+        """ Test that gains_solar returns the correct value """
+        self.assertAlmostEqual(self.zone.gains_solar(), -2154.583062153444)
     
     def test_volume(self):
         """ Test that the correct volume is returned when queried """
@@ -293,12 +323,270 @@ class TestZone(unittest.TestCase):
                                2166,
                                "incorrect total heat capacity returned")
 
+    def test_total_heat_loss_area(self):
+        """ Test that total_heat_loss_area returns the correct value """
+        self.assertAlmostEqual(self.zone.total_heat_loss_area(), 106.0)
+        
+    def test_total_heat_loss_area_invalid_building_element(self):
+        """ Test that total_heat_loss_area throws on an invalid building element """
+        self.zone._Zone__building_elements = [None]
+        with self.assertRaises(SystemExit):
+            self.zone.total_heat_loss_area()
+
     def test_total_thermal_bridges(self):
         """ Test that the correct total for thermal bridges is returned when queried """
         self.assertAlmostEqual(self.zone.total_thermal_bridges(),
                                4.3,
                                2,
                                "incorrect thermal bridge total returned")
+
+    def test_temp_operative(self):
+        """ Test that temp_operative returns the correct value """
+        self.assertEqual(self.zone.temp_operative(), 18.92809674634258)
+        
+    def test_temp_internal_air(self):
+        """ Test that temp_internal_air returns the correct value """
+        self.assertEqual(self.zone.temp_internal_air(), 20.999999999999996)
+
+    def test_fast_solver(self):
+        """ Test that fast_solver returns the correct values """
+        coeffs = np.empty((28, 28), dtype=np.float64)
+        rhs = np.empty((28), dtype=np.float64)
+        coeffs[0][1] = 3
+        coeffs[2][1] = 3
+        coeffs[4][3] = 3
+        
+        np.fill_diagonal(coeffs, 2)
+        rhs.fill(2000)
+
+        expected = np.linalg.solve(coeffs, rhs)        
+        
+        result = self.zone._Zone__fast_solver(coeffs, rhs)
+        
+        np.testing.assert_allclose(result, expected)
+        
+    def test_update_temperatures(self):
+        """ Test that update_temperatures returns the correct value and updates temp_prev """
+        delta_t = 1800
+        temp_ext_air = 10
+        gains_internal = 200
+        gains_solar = 220
+        gains_heat_cool = 0
+        frac_convective = 1
+        ach = 0.4
+        avg_supply_temp = 10
+        
+        heat_balance_dict_expected = {
+            'air_node': {
+                'solar gains': 22.0,
+                'internal gains': 80.0,
+                'heating or cooling system gains': 0,
+                'energy to change internal temperature': 1617.0201164499708,
+                'thermal_bridges': -31.655330373346523,
+                'infiltration_ventilation': -247.6853738767846,
+                'fabric': -1439.6794121998396,
+            },
+            'internal_boundary': {
+                'fabric_int_air_convective': 1439.679412199842,
+                'fabric_int_sol': 198.0,
+                'fabric_int_int_gains': 120.0,
+                'fabric_int_heat_cool': 0.0,
+            },
+            'external_boundary': {
+                'solar gains': 220,
+                'internal gains': 200,
+                'heating or cooling system gains': 0,
+                'thermal_bridges': -31.655330373346523,
+                'infiltration_ventilation': -247.6853738767846,
+                'fabric_ext_air_convective': 465.59408303760006,
+                'fabric_ext_air_radiative': 355.39880327150297,
+                'fabric_ext_sol': -3204.6068977063023,
+                'fabric_ext_sky': -1124.4913565980596,
+                'opaque_fabric_ext': -2118.880733022755,
+                'transparent_fabric_ext': -137.91628674680447,
+                'ground_fabric_ext': -816.8733439646372,
+                'ZTC_fabric_ext': 0.0,
+                'ZTU_fabric_ext': -434.43500426106175,
+            }
+        }
+        
+        temp_prev_expected = np.array([
+            11.40867164, 12.01137488, 13.21678138, 14.42218788, 15.02489113,
+           -12.1159808,  -8.26009178, -0.68574761,  6.55776467,  9.87697085,
+            19.68360344, 18.98718416, 17.59434561, 16.20150706, 15.50508779,
+            -1.09693254,  4.34888975, 10.30679644, 12.52103871, 13.62815985,
+             0.19938929, 11.23269223,  9.28858272,  9.88213728, 11.0692464,
+            12.25635552, 12.84991008, 17.36170474
+        ], dtype=np.float64)
+        
+        heat_balance_dict = self.zone.update_temperatures(
+            delta_t, temp_ext_air, gains_internal, gains_solar, gains_heat_cool, frac_convective, ach, avg_supply_temp)
+        
+        np.testing.assert_allclose(self.zone._Zone__temp_prev, temp_prev_expected)
+        
+        self.assertEqual(heat_balance_dict.keys(), heat_balance_dict_expected.keys())
+        for key1 in heat_balance_dict_expected.keys():
+            self.assertEqual(heat_balance_dict[key1].keys(), heat_balance_dict_expected[key1].keys())
+            for key2 in heat_balance_dict_expected[key1].keys():
+                self.assertAlmostEqual(heat_balance_dict[key1][key2], heat_balance_dict_expected[key1][key2])
+                
+    def test_ach_req_to_reach_temperature(self):
+        """ Test that ach_req_to_reach_temperature returns the correct values """
+        ach = self.zone._Zone___ach_req_to_reach_temperature(21, 0.08, 48, 9.9, 8.8, 9.8, 8.2, 8.1)
+        self.assertAlmostEqual(ach, 0.08)
+        
+        ach = self.zone._Zone___ach_req_to_reach_temperature(21, 0.08, 48, 9.9, 12, 9.8, 8.2, 8.1)
+        self.assertAlmostEqual(ach, 0.08)
+        
+        ach = self.zone._Zone___ach_req_to_reach_temperature(21, 0.08, 48, 9.9, 8.8, 12, 8.2, 10)
+        self.assertAlmostEqual(ach, 21.65371789094187)
+        
+        ach = self.zone._Zone___ach_req_to_reach_temperature(5, 0.08, 48, 9.9, 8.8, 12, 11, 10)
+        self.assertAlmostEqual(ach, 48)
+
+    def test_calc_cooling_potential_from_ventilation(self):
+        """ Test that calc_cooling_potential_from_ventilation returns the correct values """
+        temp_operative_free, ach_cooling, ach_to_trigger_heating = self.zone._Zone__calc_cooling_potential_from_ventilation(
+            1800.0, 17.8, 6.6, 0.0, 0.0, 0.0, 21.0, 24.0, 22.0, 19.9, 20.0, None, 0.16, 0.13, 17.8)
+        
+        self.assertAlmostEqual(temp_operative_free, 19.9)
+        self.assertAlmostEqual(ach_cooling, 0.13)
+        self.assertAlmostEqual(ach_to_trigger_heating, 0.1306962441148573)
+        
+        temp_operative_free, ach_cooling, ach_to_trigger_heating = self.zone._Zone__calc_cooling_potential_from_ventilation(
+            1800.0, 17.8, 6.6, 0.0, 0.0, 0.0, 21.0, 24.0, 18.0, 19.9, 20.0, None, 0.16, 0.13, 17.8)
+        
+        self.assertAlmostEqual(temp_operative_free, 15.144632024928118)
+        self.assertAlmostEqual(ach_cooling, 0.13)
+        self.assertAlmostEqual(ach_to_trigger_heating, 0.1306962441148573)
+        
+        temp_operative_free, ach_cooling, ach_to_trigger_heating = self.zone._Zone__calc_cooling_potential_from_ventilation(
+            1800.0, 17.8, 6.6, 0.0, 0.0, 0.0, 21.0, 15.0, 18.0, 19.9, 20.0, None, 0.16, 0.13, 17.8)
+        
+        self.assertAlmostEqual(temp_operative_free, 19.9)
+        self.assertAlmostEqual(ach_cooling, 0.13)
+        self.assertAlmostEqual(ach_to_trigger_heating, 0.1306962441148573)
+
+    def test_interp_heat_cool_demand(self):
+        """ Test that interp_heat_cool_demand returns the correct values """
+        self.zone._Zone__temp_setpnt_basis = "air"
+        heat_cool_demand = self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 19, 19, 18, 21.2)
+        self.assertAlmostEqual(heat_cool_demand, 1.2500000000000002)
+        
+        self.zone._Zone__temp_setpnt_basis = "operative"
+        heat_cool_demand = self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 20, 19, 18, 18)
+        self.assertAlmostEqual(heat_cool_demand, 0)
+    
+    def test_interp_heat_cool_demand_invalid(self):
+        """ Test that interp_heat_cool_demand throws on invalid parameters """
+        with self.assertRaises(SystemExit):
+            self.zone._Zone__temp_setpnt_basis = "operative"
+            self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 19, 19, 18, 21.2)
+        
+        with self.assertRaises(SystemExit):
+            self.zone._Zone__temp_setpnt_basis = "air"
+            self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 20, 19, 18, 18)
+        
+        with self.assertRaises(SystemExit):
+            self.zone._Zone__temp_setpnt_basis = "invalid"
+            self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 19, 21, 18, 21.2)
+            
+    def test_space_heat_cool_demand(self):
+        """ Test that space_heat_cool_demand returns the correct values """
+        with self.assertRaises(SystemExit):
+            self.zone.space_heat_cool_demand(
+                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 24.0, 21.0, 2.8, 0.0, 0.0, 0.17, 0.14, None)
+            
+        space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = self.zone.space_heat_cool_demand(
+            0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None)
+        
+        self.assertAlmostEqual(space_heat_demand, 2.1541345392835387)
+        self.assertAlmostEqual(space_cool_demand, 0)
+        self.assertAlmostEqual(ach_cooling, 0.14)
+        self.assertAlmostEqual(ach_to_trigger_heating, 0.14)
+        
+        self.zone._Zone__control_obj = MagicMock()
+        self.zone._Zone__control_obj.setpnt.return_value = 25
+        
+        space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = self.zone.space_heat_cool_demand(
+            0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None)
+        
+        self.assertAlmostEqual(space_heat_demand, 2.1541345392835387)
+        self.assertAlmostEqual(space_cool_demand, 0)
+        self.assertAlmostEqual(ach_cooling, 0.14)
+        self.assertAlmostEqual(ach_to_trigger_heating, 0.14)
+        
+        with self.assertRaises(SystemExit):
+            self.zone._Zone__control_obj.setpnt.return_value = 20
+            self.zone.space_heat_cool_demand(
+                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None)
+        
+        self.zone._Zone__control_obj.setpnt.return_value = None
+        space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = self.zone.space_heat_cool_demand(
+            0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None)
+        
+        self.assertAlmostEqual(space_heat_demand, 2.1541345392835387)
+        self.assertAlmostEqual(space_cool_demand, 0)
+        self.assertAlmostEqual(ach_cooling, 0.14)
+        self.assertAlmostEqual(ach_to_trigger_heating, 0.14)
+        
+        with self.assertRaises(SystemExit):
+            self.zone._Zone__control_obj = None
+            self.zone.space_heat_cool_demand(
+                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 2.6e32, 2.7e32, 2.8, 0.0, 0.0, 0.17, 0.14, None)
+            
+        space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = self.zone.space_heat_cool_demand(
+            0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.2, 0.3, 0.17, 0.14, None)
+        
+        self.assertAlmostEqual(space_heat_demand, 2.153884539283528)
+        self.assertAlmostEqual(space_cool_demand, 0)
+        self.assertAlmostEqual(ach_cooling, 0.14)
+        self.assertAlmostEqual(ach_to_trigger_heating, 0.14)
+        
+        with patch.object(self.zone, "_Zone__temp_operative") as mock_temp_operative:
+            mock_temp_operative.return_value = 26
+            space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = self.zone.space_heat_cool_demand(
+                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None)
+            
+            self.assertAlmostEqual(space_heat_demand, 2.246566489135135)
+            self.assertAlmostEqual(space_cool_demand, 0)
+            self.assertAlmostEqual(ach_cooling, 0.14)
+            self.assertAlmostEqual(ach_to_trigger_heating, 0.14)
+            
+            mock_temp_operative.return_value = 24
+            space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = self.zone.space_heat_cool_demand(
+                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 24.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None)
+            
+            self.assertAlmostEqual(space_heat_demand, 0)
+            self.assertAlmostEqual(space_cool_demand, 0)
+            self.assertAlmostEqual(ach_cooling, 0.14)
+            self.assertAlmostEqual(ach_to_trigger_heating, 0.14)
+        
+        with patch.object(self.zone, "_Zone__interp_heat_cool_demand") as mock_interp_heat_cool_demand:
+            mock_interp_heat_cool_demand.return_value = -5
+            space_heat_demand, space_cool_demand, _, _ = self.zone.space_heat_cool_demand(
+                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None)
+            
+            self.assertAlmostEqual(space_heat_demand, 0)
+            self.assertAlmostEqual(space_cool_demand, -5)
+            
+            mock_interp_heat_cool_demand.return_value = 0
+            space_heat_demand, space_cool_demand, _, _ = self.zone.space_heat_cool_demand(
+                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None)
+            
+            self.assertAlmostEqual(space_heat_demand, 0)
+            self.assertAlmostEqual(space_cool_demand, 0)
+
+    def test_space_heat_cool_demand_fast_solver(self):
+        """ Test that space_heat_cool_demand uses the fast_solver if set """
+        with patch.object(self.zone, "_Zone__fast_solver", wraps=self.zone._Zone__fast_solver) as mock_fast_solver:
+            self.zone._Zone__use_fast_solver = False
+            self.zone.space_heat_cool_demand(0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None)
+            mock_fast_solver.assert_not_called()
+            
+            self.zone._Zone__use_fast_solver = True
+            self.zone.space_heat_cool_demand(0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None)
+            mock_fast_solver.assert_called()
 
     # def test_total_vent_heat_loss(self):
     #     """ Test that the correct total for ventilation heat loss is returned when queried """

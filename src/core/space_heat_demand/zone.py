@@ -1242,8 +1242,8 @@ class Zone:
 
     def total_vent_heat_loss(self) -> cython.double:
         """ Return the ventilation heat loss from all ventilation elements, in W / K """
-        total_vent_heat_loss: cython.double = 0
+        total_vent_heat_loss: cython.double = 0 # PRAGMA: nocover
         # TODO This doesn't work yet
         # if self.__vent_obj is not None:
         #     total_vent_heat_loss = self.__vent_obj.h_ve_average(self.__volume)
-        return total_vent_heat_loss
+        return total_vent_heat_loss # PRAGMA: nocover
