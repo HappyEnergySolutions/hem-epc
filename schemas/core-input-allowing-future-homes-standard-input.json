@@ -6344,7 +6344,7 @@
         "HeatSource": {
           "$ref": "#/$defs/SpaceHeatSystemHeatSource"
         },
-        "bypass_percentage_recirculated": {
+        "bypass_fraction_recirculated": {
           "anyOf": [
             {
               "type": "number"
@@ -6354,7 +6354,7 @@
             }
           ],
           "default": null,
-          "title": "Bypass Percentage Recirculated"
+          "title": "Bypass Fraction Recirculated"
         },
         "design_flow_rate": {
           "anyOf": [

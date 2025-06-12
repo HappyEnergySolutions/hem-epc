@@ -241,25 +241,25 @@ class TestEmitters(unittest.TestCase):
         self.fancoil = Emitters(None, [], 10.0, variable_flow, design_flow_rate, min_flow_rate, max_flow_rate, 0.0, self.heat_source, self.zone,
                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
     
-    def test_init_bypass_percentage_recirculated(self):
-        """ Test the handling of the bypass_percentage_recirculated parameter in the constructor """
+    def test_init_bypass_fraction_recirculated(self):
+        """ Test the handling of the bypass_fraction_recirculated parameter in the constructor """
         
         # Value of is converted to 0
-        bypass_percentage_recirculated = None
-        self.fancoil = Emitters(None, [], 10.0, True, 3, 3, 6, bypass_percentage_recirculated, self.heat_source, self.zone,
+        bypass_fraction_recirculated = None
+        self.fancoil = Emitters(None, [], 10.0, True, 3, 3, 6, bypass_fraction_recirculated, self.heat_source, self.zone,
                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
-        self.assertEqual(self.fancoil._Emitters__bypass_percentage_recirculated, 0)
+        self.assertEqual(self.fancoil._Emitters__bypass_fraction_recirculated, 0)
         
         # Throws on values too high
-        bypass_percentage_recirculated = 2
+        bypass_fraction_recirculated = 2
         with self.assertRaises(SystemExit):
-            self.fancoil = Emitters(None, [], 10.0, True, 3, 3, 6, bypass_percentage_recirculated, self.heat_source, self.zone,
+            self.fancoil = Emitters(None, [], 10.0, True, 3, 3, 6, bypass_fraction_recirculated, self.heat_source, self.zone,
                                     self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
         
         # Throws on values too low
-        bypass_percentage_recirculated = -1
+        bypass_fraction_recirculated = -1
         with self.assertRaises(SystemExit):
-            self.fancoil = Emitters(None, [], 10.0, True, 3, 3, 6, bypass_percentage_recirculated, self.heat_source, self.zone,
+            self.fancoil = Emitters(None, [], 10.0, True, 3, 3, 6, bypass_fraction_recirculated, self.heat_source, self.zone,
                                     self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
     
     def test_init_output_detailed_results(self):
@@ -1027,10 +1027,10 @@ class TestEmitters(unittest.TestCase):
         
     def test_return_temp_from_flow_rate_recirculated(self):
         """ Test that return_temp_from_flow_rate returns the correct values with a bypass percentage recirculated """
-        self.emitters._Emitters__bypass_percentage_recirculated = 50
+        self.emitters._Emitters__bypass_fraction_recirculated = 0.5
         temp_return_target, blended_temp_flow_target, flow_rate_m3s = self.emitters.return_temp_from_flow_rate(3, 50, 30)
-        self.assertAlmostEqual(temp_return_target, 39.97235042995121)
-        self.assertAlmostEqual(blended_temp_flow_target, 45.035817044530305)
+        self.assertAlmostEqual(temp_return_target, 42.404800078131366)
+        self.assertAlmostEqual(blended_temp_flow_target, 47.46826669271046)
         self.assertAlmostEqual(flow_rate_m3s, 0.00005)
         
     def test_demand_energy_flow_return_no_progress(self):

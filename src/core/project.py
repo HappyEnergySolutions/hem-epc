@@ -1633,7 +1633,7 @@ class Project:
                     data.get('design_flow_rate'),
                     data.get('min_flow_rate'),
                     data.get('max_flow_rate'),
-                    data.get('bypass_percentage_recirculated'),  # if does not exit return None
+                    data.get('bypass_fraction_recirculated'),  # if does not exit return None
                     heat_source_service,
                     self.__zones[data['Zone']],
                     self.__external_conditions,
