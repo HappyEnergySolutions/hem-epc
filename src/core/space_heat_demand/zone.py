@@ -1239,11 +1239,3 @@ class Zone:
         """ Return the total heat transfer coefficient for all
         thermal bridges in a zone, in W / K """
         return self.__tb_heat_trans_coeff
-
-    def total_vent_heat_loss(self) -> cython.double:
-        """ Return the ventilation heat loss from all ventilation elements, in W / K """
-        total_vent_heat_loss: cython.double = 0 # PRAGMA: nocover
-        # TODO This doesn't work yet
-        # if self.__vent_obj is not None:
-        #     total_vent_heat_loss = self.__vent_obj.h_ve_average(self.__volume)
-        return total_vent_heat_loss # PRAGMA: nocover
