@@ -139,7 +139,7 @@ class ChargeControl:
             self.__energy_to_store = 0.0
             
         else:
-            sys.exit("Invalid logic type for charge control.")
+            sys.exit("Invalid logic type for charge control.") # PRAGMA: nocover
 
     def logic_type(self):
         """ Return the logic type for this control """
@@ -676,7 +676,7 @@ class CombinationTimeControl:
         elif operation in {SupportedOperation.MAX, SupportedOperation.MIN, SupportedOperation.MEAN}:
             return all(results)
         else:
-            raise ValueError(f"Unsupported operation in combination: {operation}")
+            raise ValueError(f"Unsupported operation in combination: {operation}") # PRAGMA: nocover
 
     
     def __evaluate_control_in_req_period(self, control_name):
@@ -746,7 +746,7 @@ class CombinationTimeControl:
             elif operation == SupportedOperation.MEAN:
                 return sum(results) / len(results) > 0.5  # Mean evaluates to True if average > 0.5
             else:
-                raise ValueError(f"Unsupported operation: {operation}")
+                raise ValueError(f"Unsupported operation: {operation}") # PRAGMA: nocover
     
     def __evaluate_control_setpnt(self, control_name):
         """ Evaluate a single control """
@@ -785,7 +785,7 @@ class CombinationTimeControl:
                 result = self.__evaluate_control_setpnt(control)
             results.append(result)
         #Check a setpnt result is available from previous combination
-        if any(isinstance(result, (int, float)) for result in results):
+        if any(isinstance(result, (int, float)) and not isinstance(result, bool) for result in results):
             has_setpoint = True
         
         # Ensure valid combinations
@@ -833,7 +833,7 @@ class CombinationTimeControl:
             if control in self.__combination:
                 # If the control is a combination, recursively evaluate it
                 # Infinite recursion has been avoided by adding checks during control onbject creation
-                result = self.__evaluate_combination_target_charge(control)
+                result = self.__evaluate_combination_target_charge(control, temp_air)
             else:
                 result = self.__evaluate_control_target_charge(control, temp_air)
             results.append(result)
