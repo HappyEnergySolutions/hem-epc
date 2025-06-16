@@ -587,11 +587,3 @@ class TestZone(unittest.TestCase):
             self.zone._Zone__use_fast_solver = True
             self.zone.space_heat_cool_demand(0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None)
             mock_fast_solver.assert_called()
-
-    # def test_total_vent_heat_loss(self):
-    #     """ Test that the correct total for ventilation heat loss is returned when queried """
-    #     self.assertAlmostEqual(self.zone.total_vent_heat_loss(),
-    #                            157.9,
-    #                            1,
-    #                            "incorrect total ventilation heat loss returned")
-
