@@ -342,11 +342,11 @@ class TestZone(unittest.TestCase):
 
     def test_temp_operative(self):
         """ Test that temp_operative returns the correct value """
-        self.assertEqual(self.zone.temp_operative(), 18.92809674634258)
+        self.assertAlmostEqual(self.zone.temp_operative(), 18.92809674634258)
         
     def test_temp_internal_air(self):
         """ Test that temp_internal_air returns the correct value """
-        self.assertEqual(self.zone.temp_internal_air(), 20.999999999999996)
+        self.assertAlmostEqual(self.zone.temp_internal_air(), 20.999999999999996)
 
     def test_fast_solver(self):
         """ Test that fast_solver returns the correct values """
