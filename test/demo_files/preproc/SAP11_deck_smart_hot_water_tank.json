@@ -1,8 +1,8 @@
 {
     "temp_internal_air_static_calcs": 20.0,
 	"SimulationTime": {
-		"start": 0,
-		"end": 8760,
+		"start": 4044,
+		"end": 4716,
 		"step": 0.5
 	},
 	"ExternalConditions": {
