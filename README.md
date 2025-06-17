@@ -94,23 +94,6 @@ tariff files are provided in test/demo_files for use with the example json files
 * `tariff_data_demo_files_24timesteps.csv` provides hourly tariff data for 24 hours
 * `tariff_data_25-06-2024.csv` provides half-hourly tariff data for an entire year
 
-### Running with wrappers
-To run the calculation with a pre-/post-processing wrapper, add the appropriate wrapper flag to the
-command line (note that the inputs required in the input file may be slightly different than when
-running just the core calculation). For example, to run the simulation with Future Homes Standard
-assumptions:
-
-Ubuntu:
-```shell
-python src/hem.py test/demo_files/wrappers/future_homes_standard/demo_FHS.json --future-homes-standard --tariff-file test/demo_files/tariff_data_25-06-2024.csv --epw-file /path/to/weather_files/GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
-```
-Windows:
-```shell
-python src\hem.py test\demo_files\wrappers\future_homes_standard\demo_FHS.json --future-homes-standard --tariff-file test\demo_files\tariff_data_25-06-2024.csv --epw-file C:\path\to\weather_files\GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
-```
-Note that this particular input file also requires a tariff file to be provided, but this will not
-always be the case.
-
 ### Full list of command-line options
 For a full list of command-line options, run the following:
 
@@ -129,10 +112,15 @@ output files to this directory. The name of the output directory is based on the
 file, with the file extension removed and "\_\_results" added to the end, so for example if the input
 file is `test/demo_files/core/demo.json` then the outputs will be written to the folder
 `test/demo_files/core/demo__results/` along with a copy of the input file that produced those
-results. The names of the output files all start with the name of the input file (with the file
-extension removed), followed by whether the file contains core calculation results ("\_\_core\_\_") or
-wrapper results (e.g. "\_\_FHS\_\_" for the Future Homes Standard wrapper), followed by the name of the
-specific output file.
+results.
+
+When running the core model directly, the names of the output files all start with the name of the input file
+(with the file extension removed), followed by `__core__`, followed by the name of the specific output file.
+
+When running the core model as a library with the `run_project` function, the `output_file_run_name` parameter may be
+used to replace the `__core__` identifier with a custom identifier, which will be wrapped in `__` in the output file
+names.
+
 
 # Contribute
 HEM is currently not at a stage where we are in a position to accept external contributions

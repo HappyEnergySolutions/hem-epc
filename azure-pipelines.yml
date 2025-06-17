@@ -51,7 +51,7 @@ steps:
   displayName: Run unit tests
 
 - script: |
-    uv run pytest -v test/e2e/test_demo_files.py::test_core_demo_file
+    uv run pytest -v test/e2e/test_demo_files.py
   displayName: 'Run e2e tests for core demo files'
 
 # - script: |
