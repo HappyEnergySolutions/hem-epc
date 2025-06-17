@@ -22,6 +22,19 @@ repos:
       - id: destroyed-symlinks
       - id: no-commit-to-branch
         args: [ --branch, main ]
+  - repo: https://github.com/astral-sh/uv-pre-commit
+    rev: 0.7.11
+    hooks:
+      - id: uv-lock
+        args: [--check]  # Check only, don't alter the lock file
+      - id: uv-sync
+        name: "uv sync: check local venv matches lock file before committing"
+        args: [ --check ]
+        stages: [pre-commit, pre-push]
+      - id: uv-sync
+        name: "uv sync: automatically sync on checkout"
+        files: ^uv\.lock$
+
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.11.8
     hooks:

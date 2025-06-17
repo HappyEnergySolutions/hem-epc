@@ -1,3 +1,59 @@
+[project]
+name = "hem_core"
+version = "0.36.0"
+description = """
+The Home Energy Model (HEM) is the UK Government’s proposed National Calculation Methodology
+for assessing the energy performance of dwellings.
+
+This package is the core building physics / energy model for HEM.
+"""
+license = "MIT"
+license-files = ["LICENCE.txt"]
+readme = "README.md"
+classifiers = [
+  # Classifier/labels for the PyPi public index:
+  # https://pypi.org/classifiers/
+  "Development Status :: 3 - Alpha",
+  # Prevent uv from uploading to pypi by default.
+  # We'll add a public build pipeline in due course.
+  "Private :: Do Not Upload",
+]
+requires-python = "==3.12.*"
+dependencies = [
+    "cython==3.0.6",
+    "jsonschema==4.23.0",
+    "matplotlib==3.9.3",
+    "numpy==2.1.0",
+    "pandas==2.2.3",
+    "pydantic==2.11.4",
+    "scipy==1.14.1",
+]
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.2.0,<5",
+    "pytest>=8.3.2,<9",
+    "ruff>=0.11.8,<1",
+]
+
+[tool.uv]
+package = false
+managed = true
+add-bounds = "major"
+prerelease = "explicit"
+required-version = ">=0.7.0"
+
+[tool.pytest.ini_options]
+pythonpath = "src"
+testpaths = [
+  "test/unit_tests",
+  "test/e2e",
+]
+
+[tool.ruff]
+line-length = 100
+indent-width = 4
+target-version = "py312"
 exclude = [
     # Ruff automaticlly ignores any files/directories in .gitignore by default.
 
@@ -109,11 +165,7 @@ exclude = [
     "./tools/convert_input_file_zone_setpoints_to_schedules.py",
 ]
 
-line-length = 100
-indent-width = 4
-target-version = "py312"
-
-[lint]
+[tool.ruff.lint]
 # Add flake8-bugbear (`B`) rules, in addition to the defaults.
 extend-select = ["B"]
 # Allow fix for all enabled rules (when `--fix`) is provided.
@@ -122,7 +174,7 @@ unfixable = []
 # Allow unused variables when underscore-prefixed.
 dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
 
-[format]
+[tool.ruff.format]
 # Like Black
 quote-style = "double"
 indent-style = "space"
