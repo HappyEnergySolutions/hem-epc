@@ -10,11 +10,9 @@ strategy:
   matrix:
     Python312-Ubuntu2404:
       python.version: '3.12'
-      requirementsFile: 'requirements_3-12.txt'
       testImage: 'ubuntu-24.04'
     Python312-Win11:
       python.version: '3.12'
-      requirementsFile: 'requirements_3-12.txt'
       testImage: 'windows-2022'
 
 pool:
@@ -24,23 +22,36 @@ steps:
 - task: UsePythonVersion@0
   inputs:
     versionSpec: '$(python.version)'
-  displayName: 'Use Python $(python.version)'
+  displayName: Use Python $(python.version)
 
 - script: |
-    python -m pip install --upgrade pip
-    pip install -r $(requirementsFile)
-  displayName: 'Install dependencies'
+    pipx install uv
+  displayName: Install uv
+
+- bash: |
+    echo "##vso[task.setvariable variable=uv-cache-path;]$(uv cache dir)"
+
+# Cache the uv cache to save time between pipeline runs where dependencies haven't changed.
+- task: Cache@2
+  displayName: uv cache
+  inputs:
+    key: uv cache | "$(python.version)"
+    path: $(uv-cache-path)
 
 - script: |
-    pre-commit run --all-files
+    uv sync --locked
+  displayName: Install dependencies
+
+- script: |
+    uv run pre-commit run --all-files
   displayName: Run pre-commit checks
 
 - script: |
-    python3 -m unittest discover test/
-  displayName: 'Run unit tests'
+    uv run python -m unittest discover test/
+  displayName: Run unit tests
 
 - script: |
-    pytest -v test/e2e/test_demo_files.py::test_core_demo_file
+    uv run pytest -v test/e2e/test_demo_files.py::test_core_demo_file
   displayName: 'Run e2e tests for core demo files'
 
 # - script: |
