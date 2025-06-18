@@ -114,9 +114,9 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
             temp_charge_cut_delta = None
 
         if 'logic_type' in data:
-            logic_type = data['logic_type']
+            logic_type = enums.ControlLogicType(data['logic_type'])
         else:
-            logic_type = "Manual"
+            logic_type = enums.ControlLogicType.MANUAL
 
         # Simulating manual charge control
         # Set charge_level to 1.0 (max) for each day of simulation (plus 1)

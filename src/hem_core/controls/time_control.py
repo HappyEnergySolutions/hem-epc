@@ -14,30 +14,11 @@ from enum import Enum, auto
 # Local imports
 from hem_core import units
 
-
-class LogicType(Enum):
-    MANUAL = auto()
-    AUTOMATIC = auto()
-    CELECT = auto()
-    HHRSH = auto()
-    HB = auto()
-
-    @classmethod
-    def from_string(cls, strval):
-        strval = strval.lower()
-        if strval == 'manual':
-            return cls.MANUAL
-        elif strval == 'automatic':
-            return cls.AUTOMATIC
-        elif strval == 'celect':
-            return cls.CELECT
-        elif strval == 'hhrsh':
-            return cls.HHRSH
-        elif strval == 'heat_battery':
-            return cls.HB
-        else:
-            sys.exit(f'LogicType ({strval}) not valid.')
-            # TODO Exit just the current case instead of whole program entirely?
+# Import enums from the shared enums module
+from hem_core.input_output.enums import (
+    ControlLogicType,
+    ControlCombinationOperation,
+)
 
 class OnOffTimeControl:
     """ An object to model a time-only control with on/off (not modulating) operation """
@@ -66,7 +47,7 @@ class ChargeControl:
         that can respond to signals from the grid, for example when carbon intensity is low """
 
     def __init__(self, 
-                 logic_type, 
+                 logic_type: ControlLogicType,
                  schedule, 
                  simulation_time, 
                  start_day, 
@@ -82,7 +63,7 @@ class ChargeControl:
         """ Construct a ChargeControl object
 
         Arguments:
-        logic_type       -- Logic type: manual, automatic, celect, hhrsh
+        logic_type       -- ControlLogicType enum
         schedule         -- list of boolean values where true means "on" (one entry per hour)
         simulation_time  -- reference to SimulationTime object
         start_day        -- first day of the time series, day of the year, 0 to 365 (single value)
@@ -111,21 +92,20 @@ class ChargeControl:
         self.__external_sensor = external_sensor
 
         # Check definition is complete for chosen control logic
-        logic_type = LogicType.from_string(self.__logic_type)
-        if logic_type == LogicType.MANUAL:
+        if logic_type == ControlLogicType.MANUAL:
             pass
-        elif logic_type == LogicType.AUTOMATIC:
+        elif logic_type == ControlLogicType.AUTOMATIC:
             if self.__temp_charge_cut is None:
-                sys.exit("automatic ChargeControl definition is missing input parameters.")
-                
-        elif logic_type == LogicType.CELECT:
+                raise ValueError("automatic ChargeControl definition is missing input parameters.")
+
+        elif logic_type == ControlLogicType.CELECT:
             if self.__temp_charge_cut is None:
-                sys.exit("celect ChargeControl definition is missing input parameters.")
-                
-        elif logic_type == LogicType.HHRSH:
+                raise ValueError("celect ChargeControl definition is missing input parameters.")
+
+        elif logic_type == ControlLogicType.HHRSH:
             if self.__temp_charge_cut is None:
-                sys.exit("hhrsh ChargeControl definition is missing input parameters.")
-                
+                raise ValueError("hhrsh ChargeControl definition is missing input parameters.")
+
             self.__steps_day = int(units.hours_per_day / self.__simulation_time.timestep())
             self.__demand   = deque([None] * self.__steps_day, maxlen=self.__steps_day)
             self.__past_ext_temp     = deque([None] * self.__steps_day, maxlen=self.__steps_day)
@@ -135,13 +115,14 @@ class ChargeControl:
             self.__energy_to_store = 0.0
 
             # TODO: Consider adding solar data for HHRSH logic in addition to heating degree hours.
-        elif logic_type == LogicType.HB:
+        elif self.__logic_type == ControlLogicType.HEAT_BATTERY:
             self.__energy_to_store = 0.0
-            
-        else:
-            sys.exit("Invalid logic type for charge control.") # PRAGMA: nocover
 
-    def logic_type(self):
+        else:
+            raise ValueError("Invalid logic type for charge control.")  # PRAGMA: nocover
+
+
+    def logic_type(self) -> ControlLogicType:
         """ Return the logic type for this control """
         return self.__logic_type
 
@@ -161,9 +142,7 @@ class ChargeControl:
             # If unit is off send 0.0 for target charge
             target_charge_nominal = 0.0
         
-        logic_type = LogicType.from_string(self.__logic_type)
-        
-        if logic_type == LogicType.MANUAL or logic_type == LogicType.HB:
+        if self.__logic_type in (ControlLogicType.MANUAL, ControlLogicType.HEAT_BATTERY):
             target_charge = target_charge_nominal
         else:
             """ automatic, celect and hhrsh control include temperature charge cut logic """
@@ -174,7 +153,7 @@ class ChargeControl:
                 # Control logic cut when temp_air is over temp_charge cut
                 target_charge_nominal = 0.0
         
-        if logic_type == LogicType.AUTOMATIC:
+        if self.__logic_type == ControlLogicType.AUTOMATIC:
             # Automatic charge control can be achieved using internal thermostat(s) to
             # control the extent of charging of the heaters. All or nothing approach 
             
@@ -186,7 +165,7 @@ class ChargeControl:
             else:
                 target_charge = target_charge_nominal
 
-        elif logic_type == LogicType.CELECT:
+        elif self.__logic_type == ControlLogicType.CELECT:
             # A CELECT-type controller has electronic sensors throughout the dwelling linked 
             # to a central control device. It monitors the individual room sensors and optimises 
             # the charging of all the storage heaters individually (and may select direct acting 
@@ -203,7 +182,7 @@ class ChargeControl:
             else:
                 target_charge = target_charge_nominal
         
-        elif logic_type == LogicType.HHRSH:
+        elif self.__logic_type == ControlLogicType.HHRSH:
             # A ‘high heat retention storage heater’ is one with heat retention not less 
             # than 45% measured according to BS EN 60531. It incorporates a timer, electronic 
             # room thermostat and fan to control the heat output. It is also able to estimate 
@@ -287,8 +266,7 @@ class ChargeControl:
                 limit = max_charge_1 + slope * (external_temp - temp_1)
                 return limit
 
-        # Controlled system exit if something goes wrong
-        sys.exit("Calculation of limiting factor linked to external sensor for automatic control failed.")
+        raise RuntimeError("Calculation of limiting factor linked to external sensor for automatic control failed.")
     
 class OnOffCostMinimisingTimeControl:
 
@@ -334,7 +312,8 @@ class OnOffCostMinimisingTimeControl:
 
             # Set lowest cost times to True, then next lowest etc. until required
             # number of timesteps have been set to True
-            assert len(schedule_onoff_day) == len(schedule_day)
+            if len(schedule_onoff_day) != len(schedule_day):
+                raise ValueError("ERROR: Different lengths for schedule_onoff_day and schedule_day")
             timesteps_to_be_allocated = timesteps_on_daily
             for cost in schedule_day_cost_lowest:
                 for idx, entry in enumerate(schedule_day):
@@ -460,7 +439,7 @@ class SetpointTimeControl:
                 setpnt = self.__setpoint_min
             else: # min and max both set
                 if self.__default_to_max is None:
-                    sys.exit('ERROR: Setpoint not set but min and max both set, '
+                    raise ValueError('ERROR: Setpoint not set but min and max both set, '
                              'and which to use by default not specified')
                 elif self.__default_to_max:
                     setpnt = self.__setpoint_max
@@ -516,7 +495,7 @@ class SmartApplianceControl:
         for energysupply in self.__energy_supplies.keys():
             if len(power_timeseries[energysupply]) * timeseries_step <\
                 simulation_time.total_steps() * simulation_time.timestep():
-                sys.exit('ERROR: loadshifting power timeseries shorter than simulation length')
+                raise ValueError('ERROR: loadshifting power timeseries shorter than simulation length')
             
         
         #timeseries objects
@@ -601,22 +580,6 @@ class SmartApplianceControl:
                 self.__batteries[name]["battery_state_of_charge"][idx_24hr] = charge * chargeeff
 
 
-class SupportedOperation(Enum):
-    AND = auto()
-    OR = auto()
-    XOR = auto()
-    NOT = auto() 
-    MAX = auto()
-    MIN = auto()
-    MEAN = auto()   
-
-    @classmethod
-    def from_string(cls, strval):
-        if strval in cls.__members__:
-            return cls[strval]
-        else:
-            raise ValueError(f"Operation code ({strval}) not valid in CombinationTimeControl")
-
 class CombinationTimeControl:
     """ An object to model a control with nested combinations of other control types """
 
@@ -635,13 +598,13 @@ class CombinationTimeControl:
     
     def __evaluate_boolean_operation_is_on(self, operation, control_results):
         """ Evaluate a Boolean operation given the operation type and results """
-        if operation == SupportedOperation.AND:
+        if operation == ControlCombinationOperation.AND_:
             return all(control_results)
-        if operation == SupportedOperation.OR:
+        if operation == ControlCombinationOperation.OR_:
             return any(control_results)
-        elif operation == SupportedOperation.XOR:
+        elif operation == ControlCombinationOperation.XOR:
             return control_results.count(True) % 2 == 1
-        elif operation == SupportedOperation.NOT:
+        elif operation == ControlCombinationOperation.NOT_:
             if len(control_results) != 1:
                 raise ValueError("NOT operation requires exactly one operand.")
             return not control_results[0]
@@ -656,7 +619,7 @@ class CombinationTimeControl:
     def __evaluate_combination_is_on(self, combination_name):
         """ Evaluate a combination of controls """
         combination = self.__combination[combination_name]
-        operation = SupportedOperation.from_string(combination['operation'])
+        operation = ControlCombinationOperation(combination['operation'])
         controls = combination['controls']
 
         results = []
@@ -670,10 +633,10 @@ class CombinationTimeControl:
                 result = self.__evaluate_control_is_on(control)
             results.append(result)
             
-        if operation in {SupportedOperation.AND, SupportedOperation.OR, SupportedOperation.XOR, SupportedOperation.NOT}:
+        if operation in {ControlCombinationOperation.AND_, ControlCombinationOperation.OR_, ControlCombinationOperation.XOR, ControlCombinationOperation.NOT_}:
             return self.__evaluate_boolean_operation_is_on(operation, results)
         # If the operation is MAX,MIN or MEAN then AND is performed
-        elif operation in {SupportedOperation.MAX, SupportedOperation.MIN, SupportedOperation.MEAN}:
+        elif operation in {ControlCombinationOperation.MAX, ControlCombinationOperation.MIN, ControlCombinationOperation.MEAN}:
             return all(results)
         else:
             raise ValueError(f"Unsupported operation in combination: {operation}") # PRAGMA: nocover
@@ -699,7 +662,7 @@ class CombinationTimeControl:
         combinations and returns the evaluation result based on the specified operation. 
         Unsupported combinations or operations raise an error. """
         combination = self.__combination[combination_name]
-        operation = SupportedOperation.from_string(combination['operation'])
+        operation = ControlCombinationOperation(combination['operation'])
         controls = combination['controls']
     
         results = []
@@ -723,27 +686,27 @@ class CombinationTimeControl:
             results.append(result)
         # Ensure valid combinations
         if has_onoff and has_setpoint:
-            if operation != SupportedOperation.AND:
-                sys.exit("OnOff + Setpoint combination in_req_perdioc() only supports the AND operation")
+            if operation != ControlCombinationOperation.AND_:
+                raise ValueError("OnOff + Setpoint combination in_req_period() only supports the AND operation")
             # Combine results using AND for OnOff + Setpoint combination
             return all(results)
     
         elif has_onoff and not has_setpoint:
-            sys.exit("OnOff + OnOff combination is not applicable for in_req_period() operation")
+            raise ValueError("OnOff + OnOff combination is not applicable for in_req_period() operation")
     
         elif has_setpoint and not has_onoff:
             # Apply operations for Setpoint + Setpoint combinations based on the operation
-            if operation == SupportedOperation.AND:
+            if operation == ControlCombinationOperation.AND_:
                 return all(results)
-            elif operation == SupportedOperation.OR:
+            elif operation == ControlCombinationOperation.OR_:
                 return any(results)
-            elif operation == SupportedOperation.XOR:
+            elif operation == ControlCombinationOperation.XOR:
                 return sum(results) == 1  # XOR is true if exactly one result is True
-            elif operation == SupportedOperation.MAX:
+            elif operation == ControlCombinationOperation.MAX:
                 return max(results)
-            elif operation == SupportedOperation.MIN:
+            elif operation == ControlCombinationOperation.MIN:
                 return min(results)
-            elif operation == SupportedOperation.MEAN:
+            elif operation == ControlCombinationOperation.MEAN:
                 return sum(results) / len(results) > 0.5  # Mean evaluates to True if average > 0.5
             else:
                 raise ValueError(f"Unsupported operation: {operation}") # PRAGMA: nocover
@@ -763,7 +726,7 @@ class CombinationTimeControl:
     def __evaluate_combination_setpnt(self, combination_name):
         """ Evaluate a combination of controls """
         combination = self.__combination[combination_name]
-        operation = SupportedOperation.from_string(combination['operation'])
+        operation = ControlCombinationOperation(combination['operation'])
         controls = combination['controls']
     
         results = []
@@ -790,7 +753,7 @@ class CombinationTimeControl:
         
         # Ensure valid combinations
         if has_onoff and has_setpoint:
-            if operation == SupportedOperation.AND:  
+            if operation == ControlCombinationOperation.AND_:  
                 setpnt_value = [item for item in results if isinstance(item, float)]
                 bool_value =  [item for item in results if isinstance(item, bool)]
                 if len(setpnt_value) > 1:
@@ -800,18 +763,18 @@ class CombinationTimeControl:
                 else:
                     return None
             else:
-                sys.exit("OnOff + Setpoint combination setpnt() only supports the AND operation")
+                raise ValueError("OnOff + Setpoint combination setpnt() only supports the AND operation")
     
         elif has_onoff and not has_setpoint:
-            sys.exit("OnOff + OnOff combination is not applicable for setpnt() operation")
+            raise ValueError("OnOff + OnOff combination is not applicable for setpnt() operation")
     
         elif has_setpoint and not has_onoff:
             # Apply operations for Setpoint + Setpoint combinations based on the operation
-            if operation == SupportedOperation.MAX:
+            if operation == ControlCombinationOperation.MAX:
                 return max(results)
-            elif operation == SupportedOperation.MIN:
+            elif operation == ControlCombinationOperation.MIN:
                 return min(results)
-            elif operation == SupportedOperation.MEAN:
+            elif operation == ControlCombinationOperation.MEAN:
                 return sum(results) / len(results) > 0.5  # Mean evaluates to True if average > 0.5
             else:
                 raise ValueError(f"Unsupported operation: {operation}") 

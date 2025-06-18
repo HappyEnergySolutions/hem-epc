@@ -19,7 +19,7 @@ PATH_SRC = PATH_ROOT / "src"
 
 sys.path.insert(0, str(PATH_SRC))
 
-from hem_core.input_output.input import Input, SpaceHeatSystemWetDistribution  # noqa: E402  # Needs sys.path altered first
+from hem_core.input_output.input import Input, SpaceHeatSystemWetDistribution, ControlChargeTarget  # noqa: E402  # Needs sys.path altered first
 from hem_core.schema_utils import write_schema_files  # noqa: E402
 
 
@@ -564,4 +564,36 @@ class TestSpaceHeatSystemWetDistribution:
         with pytest.raises(ValidationError, match=expected_message):
             SpaceHeatSystemWetDistribution(
                 **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+
+class TestControlChargeTarget:
+    @pytest.fixture
+    def valid_example(self) -> ControlChargeTarget:
+        return ControlChargeTarget(
+            type="ChargeControl",
+            charge_level=None,
+            external_sensor=None,
+            logic_type=None,
+            schedule={"main": []},
+            start_day=0,
+            temp_charge_cut=None,
+            temp_charge_cut_delta=None,
+            time_series_step=0.1,
+        )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            ({"logic_type": "automatic"}, r"logic_type \(automatic\) requires temp_charge_cut"),
+            ({"logic_type": "celect"}, r"logic_type \(celect\) requires temp_charge_cut"),
+            ({"logic_type": "hhrsh"}, r"logic_type \(hhrsh\) requires temp_charge_cut"),
+        ],
+    )
+    def test_validate_logic_type(
+        self, inputs: dict[str, Any], expected_message: str, valid_example: ControlChargeTarget
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            ControlChargeTarget(
+                **(valid_example.model_dump() | inputs),
             )

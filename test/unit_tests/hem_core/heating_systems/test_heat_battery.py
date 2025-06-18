@@ -22,7 +22,8 @@ from hem_core.controls.time_control import SetpointTimeControl,ChargeControl
 from hem_core.heating_systems import ServiceType
 
 from hem_core.input_output.enums import (
-    FuelType
+    FuelType,
+ControlLogicType,
 )
 
 def contains_value(dicts, key, value):
@@ -410,7 +411,7 @@ class TestHeatBattery(unittest.TestCase):
                     {"temperature": 18.0, "max_charge": 0.0}
                 ]
             }
-        self.ctrl       = ChargeControl( "Manual",
+        self.ctrl       = ChargeControl( ControlLogicType.MANUAL,
                                             self.sched,
                                             self.simtime,
                                             0,
@@ -481,7 +482,7 @@ class TestHeatBattery(unittest.TestCase):
         self.sched  = expand_schedule(bool, {'main':[{'repeat': 1, 'value': True}]}, 
                                       "main", False)
         self.ctrl   = ChargeControl(
-                                        "Manual",
+                                        ControlLogicType.MANUAL,
                                         self.sched,
                                         self.simtime,
                                         0,
@@ -508,7 +509,7 @@ class TestHeatBattery(unittest.TestCase):
         self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat":2},
                                                      {"value": True, "repeat": 1}]},
                                             "main", True)
-        self.ctrl   = ChargeControl( "Manual",
+        self.ctrl   = ChargeControl( ControlLogicType.MANUAL,
                                         self.sched,
                                         self.simtime,
                                         0,
@@ -542,7 +543,7 @@ class TestHeatBattery(unittest.TestCase):
         self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat": 1},
                                                       {"value": True, "repeat": 2}]},
                                              "main", True)
-        self.ctrl   = ChargeControl("Manual",
+        self.ctrl   = ChargeControl(ControlLogicType.MANUAL,
                                        self.sched,
                                        self.simtime,
                                        0,
@@ -600,7 +601,7 @@ class TestHeatBattery(unittest.TestCase):
     def test_demand_energy_simultaneous_charging_and_discharging(self):
         """ Test that demand_energy passes the power to process_heat_battery_zones when simultaneous_charging_and_discharging is True """
         self.sched = expand_schedule(bool, {"main": [{"value": True, "repeat": 1}, {"value": True, "repeat": 2}]}, "main", True)
-        self.ctrl = ChargeControl("Manual", self.sched, self.simtime, 0, 1, [0.2, 0.3], None, None, None, None, self.extcond, self.external_sensor)
+        self.ctrl = ChargeControl(ControlLogicType.MANUAL, self.sched, self.simtime, 0, 1, [0.2, 0.3], None, None, None, None, self.extcond, self.external_sensor)
         self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.heatbattery = HeatBattery(self.heat_dict, self.ctrl, self.energysupply, self.energysupplyconn, self.simtime, self.extcond, n_zones=8, hb_time_step=20, minimum_time_required_to_run=120)
         self.heatbattery._HeatBattery__create_service_connection('new_service')
@@ -638,7 +639,7 @@ class TestHeatBattery(unittest.TestCase):
         
         def createHeatBattery():
             self.sched = expand_schedule(bool, {"main": [{"value": True, "repeat": 1}, {"value": True, "repeat": 2}]}, "main", True)
-            self.ctrl = ChargeControl("Manual", self.sched, self.simtime, 0, 1, [0.2, 0.3], None, None, None, None, self.extcond, self.external_sensor)
+            self.ctrl = ChargeControl(ControlLogicType.MANUAL, self.sched, self.simtime, 0, 1, [0.2, 0.3], None, None, None, None, self.extcond, self.external_sensor)
             self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
             self.heatbattery = HeatBattery(self.heat_dict, self.ctrl, self.energysupply, self.energysupplyconn, self.simtime, self.extcond, n_zones=8, hb_time_step=20, minimum_time_required_to_run=120)
             self.heatbattery._HeatBattery__create_service_connection('new_service')
@@ -679,7 +680,7 @@ class TestHeatBattery(unittest.TestCase):
         self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat": 1},
                                                       {"value": True, "repeat": 2}]},
                                              "main", True)
-        self.ctrl   = ChargeControl( "Manual",
+        self.ctrl   = ChargeControl( ControlLogicType.MANUAL,
                                         self.sched,
                                         self.simtime,
                                         0,
@@ -733,7 +734,7 @@ class TestHeatBattery(unittest.TestCase):
         self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat": 1},
                                                       {"value": True, "repeat": 1}]},
                                              "main", True)
-        self.ctrl   = ChargeControl( "Manual",
+        self.ctrl   = ChargeControl( ControlLogicType.MANUAL,
                                         self.sched,
                                         self.simtime,
                                         0,

@@ -19,6 +19,7 @@ from hem_core.external_conditions import ExternalConditions
 from hem_core.input_output.enums import (
     AirFlowType,
     FuelType,
+    ControlLogicType,
 )
 
 
@@ -109,7 +110,7 @@ class TestElecStorageHeater(unittest.TestCase):
         }
 
         # Create the ChargeControl object
-        self.charge_control = ChargeControl("Automatic", self.schedule, self.simtime, 0, 1, [1.0, 0.8], 
+        self.charge_control = ChargeControl(ControlLogicType.AUTOMATIC, self.schedule, self.simtime, 0, 1, [1.0, 0.8],
                                             22, None, None, None, self.external_conditions, self.external_sensor)
         
         self.mock_zone = Mock()
@@ -295,7 +296,7 @@ class TestElecStorageHeater(unittest.TestCase):
     
     def test_electric_charge_manual(self):
         """ Test electric charge calculation for manual control logic """
-        self.charge_control = ChargeControl("Manual", self.schedule, self.simtime, 0, 1, [1.0, 0.8],
+        self.charge_control = ChargeControl(ControlLogicType.MANUAL, self.schedule, self.simtime, 0, 1, [1.0, 0.8],
             22, None, None, None, self.external_conditions, self.external_sensor)
         
         self.heater = ElecStorageHeater(
@@ -328,7 +329,7 @@ class TestElecStorageHeater(unittest.TestCase):
             
     def test_electric_charge_celect(self):
         """ Test electric charge calculation for Celect control logic """
-        self.charge_control = ChargeControl("Celect", self.schedule, self.simtime, 0, 1, [1.0, 0.8],
+        self.charge_control = ChargeControl(ControlLogicType.CELECT, self.schedule, self.simtime, 0, 1, [1.0, 0.8],
             22, None, None, None, self.external_conditions, self.external_sensor)
         
         self.heater = ElecStorageHeater(
@@ -361,7 +362,7 @@ class TestElecStorageHeater(unittest.TestCase):
             
     def test_electric_charge_hhrsh(self):
         """ Test electric charge calculation for HHRSH control logic """
-        self.charge_control = ChargeControl("HHRSH", self.schedule, self.simtime, 0, 1, [1.0, 0.8],
+        self.charge_control = ChargeControl(ControlLogicType.HHRSH, self.schedule, self.simtime, 0, 1, [1.0, 0.8],
             22, None, None, None, self.external_conditions, self.external_sensor)
         
         self.heater = ElecStorageHeater(
@@ -393,7 +394,7 @@ class TestElecStorageHeater(unittest.TestCase):
     
     def test_electric_charge_hhrsh_negative_heat_retention_ratio(self):
         """ Test electric charge calculation for HHRSH control logic for negative heat_retention_ratio"""
-        self.charge_control = ChargeControl("HHRSH", self.schedule, self.simtime, 0, 1, [1.0, 0.8],
+        self.charge_control = ChargeControl(ControlLogicType.HHRSH, self.schedule, self.simtime, 0, 1, [1.0, 0.8],
             22, None, None, None, self.external_conditions, self.external_sensor)
         
         self.heater = ElecStorageHeater(
@@ -428,7 +429,7 @@ class TestElecStorageHeater(unittest.TestCase):
             
     def test_electric_charge_invalid_logic_type(self):
         """ Test electric charge calculation raises on an invalid logic type """
-        self.charge_control = ChargeControl("heat_battery", self.schedule, self.simtime, 0, 1, [1.0, 0.8],
+        self.charge_control = ChargeControl(ControlLogicType.HEAT_BATTERY, self.schedule, self.simtime, 0, 1, [1.0, 0.8],
             22, None, None, None, self.external_conditions, self.external_sensor)
         
         self.heater = ElecStorageHeater(
@@ -454,7 +455,7 @@ class TestElecStorageHeater(unittest.TestCase):
     
     def test_electric_charge_hhrsh_no_heat_retention_ratio(self):
         """ Test electric charge calculation for HHRSH control logic throws wihout heat_retention_ratio"""
-        self.charge_control = ChargeControl("HHRSH", self.schedule, self.simtime, 0, 1, [1.0, 0.8],
+        self.charge_control = ChargeControl(ControlLogicType.HHRSH, self.schedule, self.simtime, 0, 1, [1.0, 0.8],
             22, None, None, None, self.external_conditions, self.external_sensor)
         
         self.heater = ElecStorageHeater(
