@@ -1,5 +1,4 @@
 import json
-import os
 import sys
 import tempfile
 import unittest
@@ -16,16 +15,9 @@ from core.input_allowing_future_homes_standard_input import InputFHS  # noqa: E4
 from core.schema_utils import write_schema_files  # noqa: E402
 
 
-# Check for environment variable to skip JSON validation tests
-SKIP_JSON_VALIDATION = os.environ.get("SKIP_JSON_VALIDATION", "").lower() in ("1", "true", "yes")
-
-
 class TestInputAllowingFutureHomesStandardInput(unittest.TestCase):
     """Test class for FHS input validation and schema generation."""
 
-    @unittest.skipIf(
-        SKIP_JSON_VALIDATION, "Skipping JSON validation test (SKIP_JSON_VALIDATION set)"
-    )
     def test_demo_files_validation(self):
         """Test that all demo files in preproc folder validate against the FHS schema."""
 
@@ -114,9 +106,6 @@ class TestInputAllowingFutureHomesStandardInput(unittest.TestCase):
                 f"To regenerate preproc files, run: python3 tools/generate_preproc_files.py"
             )
 
-    @unittest.skipIf(
-        SKIP_JSON_VALIDATION, "Skipping schema generation test (SKIP_JSON_VALIDATION set)"
-    )
     def test_schema_is_up_to_date(self):
         """
         Test that ensures the core Input JSON schema file is always up-to-date with the Pydantic models.
@@ -241,9 +230,3 @@ class TestInputAllowingFutureHomesStandardInput(unittest.TestCase):
             f"Schema should contain definitions for some expected models. "
             f"Looking for: {expected_models}, Found definitions: {list(definitions.keys())}",
         )
-
-
-if __name__ == "__main__":
-    if SKIP_JSON_VALIDATION:
-        print("[WARN] SKIP_JSON_VALIDATION is set - JSON validation tests will be skipped")
-    unittest.main()

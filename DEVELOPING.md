@@ -56,26 +56,6 @@ E.g:
 pytest -k "Duct"
 ```
 
-
-### Skipping JSON validation tests during development
-To skip JSON validation tests (demo file validation and schema generation) during development, set the `SKIP_JSON_VALIDATION` environment variable:
-
-Ubuntu:
-```shell
-SKIP_JSON_VALIDATION=1 python3 -m unittest discover test/
-```
-
-Windows (Command Prompt):
-```shell
-set SKIP_JSON_VALIDATION=1
-python -m unittest discover test\
-```
-Windows (PowerShell):
-```shell
-$env:SKIP_JSON_VALIDATION = "1"
-python -m unittest discover test\
-```
-
 ## End-to-end tests
 In order to run the end-to-end tests, run the following:
 
