@@ -24,6 +24,7 @@ build_directory/
 # Ignore development tool caches
 .pytest_cache/
 .ruff_cache/
+.coverage
 
 # Ignore calculation results, except those used for e2e test comparison
 /**/*__results/*
