@@ -861,7 +861,7 @@ class TestBoiler(unittest.TestCase):
             self.simtime,
             self.extcond
             )
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.boiler.calc_boiler_eff(ServiceType.SPACE, 37, 3, 0)
                 
     def test_calc_energy_output_provided(self):

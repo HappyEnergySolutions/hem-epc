@@ -613,7 +613,7 @@ class Boiler:
         elif self.__boiler_location == "internal":
             temp_boiler_loc = self.__room_temp
         else:
-            sys.exit('boiler location ('+ str(self.__boiler_location) + ') not valid')
+            raise ValueError('boiler location ('+ str(self.__boiler_location) + ') not valid')
 
         # Calculate location adjustment
         location_adjustment = 0.0
