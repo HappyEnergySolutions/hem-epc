@@ -667,7 +667,7 @@ class TestBoiler(unittest.TestCase):
         """ Test constructor throws when modulation load is greater than 1 """
         self.boiler_dict["modulation_load"] = 1.1
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.boiler = Boiler(
                 self.boiler_dict,
                 self.energysupply,
