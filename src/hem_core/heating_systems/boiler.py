@@ -449,7 +449,7 @@ class Boiler:
         """ Create an EnergySupplyConnection for the service name given """
         # Check that service_name is not already registered
         if service_name in self.__energy_supply_connections.keys():
-            sys.exit("Error: Service name already used: "+service_name)
+            raise ValueError("Error: Service name already used: "+service_name)
             # TODO Exit just the current case instead of whole program entirely?
 
         # Set up EnergySupplyConnection for this service

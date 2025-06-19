@@ -688,7 +688,7 @@ class TestBoiler(unittest.TestCase):
         self.assertIn(self.service_name,
                       self.boiler._Boiler__energy_supply_connections)
         # Check system exit when connection is created with existing service name
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.boiler._Boiler__create_service_connection(self.service_name)
             
     def test_create_service_hot_water_combi(self):
