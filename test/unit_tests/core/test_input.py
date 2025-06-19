@@ -1,5 +1,4 @@
 import json
-import os
 import sys
 import tempfile
 import unittest
@@ -15,16 +14,10 @@ sys.path.insert(0, str(PATH_SRC))
 from core.input import Input  # noqa: E402  # Needs sys.path altered first
 from core.schema_utils import write_schema_files  # noqa: E402
 
-# Check for environment variable to skip JSON validation tests
-SKIP_JSON_VALIDATION = os.environ.get("SKIP_JSON_VALIDATION", "").lower() in ("1", "true", "yes")
-
 
 class TestInput(unittest.TestCase):
     """Test class for core Input validation and schema generation."""
 
-    @unittest.skipIf(
-        SKIP_JSON_VALIDATION, "Skipping JSON validation test (SKIP_JSON_VALIDATION set)"
-    )
     def test_demo_files_validation(self):
         """Test that all demo files in core folder validate against the core Input schema."""
 
@@ -110,9 +103,6 @@ class TestInput(unittest.TestCase):
                 f"Please update the failing demo files to match the current core Input schema."
             )
 
-    @unittest.skipIf(
-        SKIP_JSON_VALIDATION, "Skipping schema generation test (SKIP_JSON_VALIDATION set)"
-    )
     def test_core_input_schema_generation_is_up_to_date(self):
         """
         Test that ensures the core Input JSON schema file is always up-to-date with the Pydantic models.
@@ -253,9 +243,6 @@ class TestInput(unittest.TestCase):
         )
 
     # Convert the original pytest WWHRS validation tests to unittest
-    @unittest.skipIf(
-        SKIP_JSON_VALIDATION, "Skipping WWHRS validation test (SKIP_JSON_VALIDATION set)"
-    )
     def test_validate_shower_waste_water_heat_recovery_systems_empty(self):
         """Test WWHRS validation with empty configuration."""
         # Load a valid demo file as base
@@ -285,9 +272,6 @@ class TestInput(unittest.TestCase):
         except Exception as e:
             self.fail(f"Empty WWHRS validation should pass: {e}")
 
-    @unittest.skipIf(
-        SKIP_JSON_VALIDATION, "Skipping WWHRS validation test (SKIP_JSON_VALIDATION set)"
-    )
     def test_validate_shower_waste_water_heat_recovery_systems_valid_mixer_shower(self):
         """Test WWHRS validation with valid mixer shower configuration."""
         demo_files_dir = Path(__file__).parent.parent.parent / "demo_files" / "core"
@@ -338,9 +322,6 @@ class TestInput(unittest.TestCase):
         except Exception as e:
             self.fail(f"Valid mixer shower with WWHRS should pass: {e}")
 
-    @unittest.skipIf(
-        SKIP_JSON_VALIDATION, "Skipping WWHRS validation test (SKIP_JSON_VALIDATION set)"
-    )
     def test_validate_shower_waste_water_heat_recovery_systems_invalid_reference(self):
         """Test WWHRS validation with invalid WWHRS reference."""
         demo_files_dir = Path(__file__).parent.parent.parent / "demo_files" / "core"
@@ -398,9 +379,3 @@ class TestInput(unittest.TestCase):
         error_message = str(context.exception)
         self.assertIn("WWHRS", error_message, "Error should mention WWHRS validation issue")
         print("[PASS] WWHRS validation test (invalid reference) correctly failed")
-
-
-if __name__ == "__main__":
-    if SKIP_JSON_VALIDATION:
-        print("[WARN] SKIP_JSON_VALIDATION is set - JSON validation tests will be skipped")
-    unittest.main()

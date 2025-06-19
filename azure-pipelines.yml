@@ -47,7 +47,7 @@ steps:
   displayName: Run pre-commit checks
 
 - script: |
-    uv run python -m unittest discover test/
+    uv run pytest test/unit_tests/
   displayName: Run unit tests
 
 - script: |
