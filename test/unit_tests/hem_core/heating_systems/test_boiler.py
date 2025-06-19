@@ -1106,6 +1106,18 @@ class TestBoiler(unittest.TestCase):
         expected_efficiency = (-0.0006 * 50 + 0.933)-0.5
         self.assertAlmostEqual(efficiency, expected_efficiency)
 
+        # Invalid fuel code
+        with self.assertRaises(ValueError):
+            self.energysupply = EnergySupply("Invalid_code", self.simtime)
+            self.boiler = Boiler(
+            self.boiler_dict,
+            self.energysupply,
+            self.energy_supply_connection_aux,
+            self.simtime,
+            self.extcond
+            )
+            self.boiler.effvsreturntemp(50,0.5)
+
         # test_efficiency_without_offset
         self.energysupply = EnergySupply("mains_gas", self.simtime)
         self.boiler = Boiler(

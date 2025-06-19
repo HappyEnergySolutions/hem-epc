@@ -198,7 +198,7 @@ class TestEnergySupply(unittest.TestCase):
                 )
 
         # Check a system error is raised with new end user name
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(RuntimeError):
             self.energysupply._EnergySupply__energy_out('electricshower',10.0)
 
     def test_connect_diverter(self):
@@ -206,7 +206,7 @@ class TestEnergySupply(unittest.TestCase):
         self.energysupply.connect_diverter(self.diverter)
         self.assertEqual(self.energysupply._EnergySupply__diverter,self.diverter)
         #Check system exits if diverter is already connected
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(RuntimeError):
             self.energysupply.connect_diverter(self.diverter)
 
     def test_demand_energy(self):

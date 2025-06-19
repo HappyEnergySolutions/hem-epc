@@ -107,7 +107,7 @@ class EnergySupply:
                 if tariff_path is not None:
                     self.__tariff_data = TariffData(tariff_path)
                 else:
-                    sys.exit("Tariff data file not provided in command line arguments using --tariff-file option")
+                    raise ValueError("Tariff data file not provided in command line arguments using --tariff-file option")
                                     
 
     def __init_demand_list(self):
@@ -120,7 +120,7 @@ class EnergySupply:
         """ Return an EnergySupplyConnection object and initialise list for the end user demand """
         # Check that end_user_name is not already registered/connected
         if end_user_name in self.__demand_by_end_user.keys():
-            sys.exit("Error: End user name already used: "+end_user_name)
+            raise RuntimeError("Error: End user name already used: "+end_user_name)
             # TODO Exit just the current case instead of whole program entirely?
 
         self.__demand_by_end_user[end_user_name] = self.__init_demand_list()
@@ -130,7 +130,7 @@ class EnergySupply:
     def __energy_out(self, end_user_name, amount_demanded):
         # Check that end_user_name is already connected/registered
         if end_user_name not in self.__demand_by_end_user.keys():
-            sys.exit("Error: End user name ("+end_user_name+
+            raise RuntimeError("Error: End user name ("+end_user_name+
                      ") not already registered by calling connection function.")
             # TODO Exit just the current case instead of whole program entirely?
 
@@ -141,7 +141,7 @@ class EnergySupply:
 
     def connect_diverter(self, diverter):
         if self.__diverter is not None:
-            sys.exit('Diverter already connected.')
+            raise RuntimeError('Diverter already connected.')
         self.__diverter = diverter
 
     def __demand_energy(self, end_user_name, amount_demanded):
@@ -151,7 +151,7 @@ class EnergySupply:
         """
         # Check that end_user_name is already connected/registered
         if end_user_name not in self.__demand_by_end_user.keys():
-            sys.exit("Error: End user name ("+end_user_name+
+            raise RuntimeError("Error: End user name ("+end_user_name+
                      ") not already registered by calling connection function.")
             # TODO Exit just the current case instead of whole program entirely?
 
@@ -406,7 +406,7 @@ class EnergySupply:
         # elif function=='wind':
         #     beta_factor=1.0
         else:
-            sys.exit('Invalid value for beta_factor_function')
+            ValueError('Invalid value for beta_factor_function')
 
         """
         predicted beta should not be greater than 1/demand_ratio, otherwise
