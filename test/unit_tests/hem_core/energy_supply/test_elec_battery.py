@@ -15,6 +15,7 @@ test_setup()
 from hem_core.simulation_time import SimulationTime
 from hem_core.energy_supply.elec_battery import ElectricBattery
 from hem_core.external_conditions import ExternalConditions
+from hem_core.input_output.enums import BatteryLocation
 
 class TestElectricBattery(unittest.TestCase):
     """ Unit tests for ElectricBattery class """
@@ -111,17 +112,22 @@ class TestElectricBattery(unittest.TestCase):
     
     def test_limit_capacity_due_to_temp(self):
         """ Test that __limit_capacity_due_to_temp returns the correct values based on battery location """
-        self.elec_battery._ElectricBattery__battery_location = 'outside'
+        self.elec_battery._ElectricBattery__battery_location = BatteryLocation.OUTSIDE
         self.assertEqual(self.elec_battery._ElectricBattery__limit_capacity_due_to_temp(), 0.8496)
         
-        self.elec_battery._ElectricBattery__battery_location = 'inside'
+        self.elec_battery._ElectricBattery__battery_location = BatteryLocation.INSIDE
         self.assertEqual(self.elec_battery._ElectricBattery__limit_capacity_due_to_temp(), 1)
         
     def test_limit_capacity_due_to_temp_invalid_location(self):
         """ Test that __limit_capacity_due_to_temp throws for an invalid battery location """
-        self.elec_battery._ElectricBattery__battery_location = 'invalid'
-        with self.assertRaises(SystemExit):
+        invalid_battery_location = "invalid-location"
+        self.elec_battery._ElectricBattery__battery_location = invalid_battery_location
+        with self.assertRaises(ValueError) as context:
             self.elec_battery._ElectricBattery__limit_capacity_due_to_temp()
+        
+        # Check that the error message contains the invalid value and valid options
+        self.assertIn("Invalid battery location: invalid", str(context.exception))
+        self.assertIn("Valid options are:", str(context.exception))
         
     def test_capacity_temp_equ(self):
         """ test that __capacity_temp_equ returns the correct values """

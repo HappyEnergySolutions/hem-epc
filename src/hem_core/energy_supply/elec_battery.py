@@ -4,11 +4,11 @@
 This module contains objects that represent electric battery systems.
 """
 
-import sys
+from hem_core.input_output.enums import BatteryLocation
 
 class ElectricBattery:
     """ An object to represent an electric battery system """
-
+    # TODO: Type hint all arguments
     def __init__(self, capacity, charge_discharge_efficiency, battery_age,
                  minimum_charge_rate, maximum_charge_rate, maximum_discharge_rate, battery_location,
                  grid_charging_possible, simulation_time, external_conditions):
@@ -22,7 +22,9 @@ class ElectricBattery:
         minimum_charge_rate         -- the minimum charge rate one way trip the battery allows (kW)
         maximum_charge_rate         -- the maximum charge rate one way trip the battery allows (kW)
         maximum_discharge_rate      -- the maximum discharge rate one way trip the battery allows (kW)
-        battery_location            -- Location of battery (outside or inside)
+        battery_location            -- str enum specifying location of battery:
+                                        -- inside
+                                        -- outside
         grid_charging_possible      -- Is charging from the grid possible?
         simulation_time             -- reference to SimulationTime object
         external_conditions         -- reference to ExternalConditions object
@@ -189,12 +191,13 @@ class ElectricBattery:
             return -energy_accepted_by_battery*self.__one_way_battery_efficiency
 
     def __limit_capacity_due_to_temp(self):
-        if self.__battery_location == "outside":
+        # Raw string from JSON works due to StrEnum comparators
+        if self.__battery_location == BatteryLocation.OUTSIDE:
             air_temp = self.__external_conditions.air_temp()          
-        elif self.__battery_location == "inside": 
+        elif self.__battery_location == BatteryLocation.INSIDE: 
             air_temp = 20 # Fixed for now, but if we add zone location of battery (if inside) as an input, we could look this up in future.
         else:
-            sys.exit('Invalid battery location.')
+            raise ValueError(f"Invalid battery location: {self.__battery_location}. Valid options are: {[loc.value for loc in BatteryLocation]}")
             
         capacity_reduction_due_to_temp = max(0, min(1, self.__capacity_temp_equ(air_temp) ) )        
 
