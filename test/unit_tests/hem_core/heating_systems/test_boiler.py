@@ -1106,18 +1106,6 @@ class TestBoiler(unittest.TestCase):
         expected_efficiency = (-0.0006 * 50 + 0.933)-0.5
         self.assertAlmostEqual(efficiency, expected_efficiency)
 
-        # Invalid fuel code
-        with self.assertRaises(SystemExit):
-            self.energysupply = EnergySupply("Invalid_code", self.simtime)
-            self.boiler = Boiler(
-            self.boiler_dict,
-            self.energysupply,
-            self.energy_supply_connection_aux,
-            self.simtime,
-            self.extcond
-            )
-            self.boiler.effvsreturntemp(50,0.5)
-
         # test_efficiency_without_offset
         self.energysupply = EnergySupply("mains_gas", self.simtime)
         self.boiler = Boiler(
@@ -1154,7 +1142,7 @@ class TestBoiler(unittest.TestCase):
         self.assertAlmostEqual(self.boiler_lpg.high_value_correction_part_load(1),0.992758)
         
         # Invalid fuel code
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.energysupply = EnergySupply("Invalid_code", self.simtime)
             self.boiler_invalid = Boiler(
             self.boiler_dict,
@@ -1194,7 +1182,7 @@ class TestBoiler(unittest.TestCase):
         
     def test_init_with_invalid_code(self):
         # Invalid fuel code
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.energysupply = EnergySupply("Invalid_code", self.simtime)
             
     def test_net_to_gross_with_invalid_fuel(self):

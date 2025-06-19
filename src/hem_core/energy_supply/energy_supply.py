@@ -13,36 +13,10 @@ from enum import Enum,auto
 # Local library inputs
 from hem_core.energy_supply.tariff_data import TariffData
 
-class Fuel_code(Enum):
-    MAINS_GAS = auto()
-    ELECTRICITY = auto()
-    UNMET_DEMAND = auto()
-    CUSTOM = auto()
-    LPG_BULK = auto()
-    LPG_BOTTLED = auto()
-    LPG_CONDITION_11F = auto()
-    ENERGY_FROM_ENVIRONMENT = auto()
+from core.enums import (
+    FuelType
+)
 
-    @classmethod
-    def from_string(cls, strval):
-        if strval == 'mains_gas':
-            return cls.MAINS_GAS
-        elif strval == 'electricity':
-            return cls.ELECTRICITY
-        elif strval == 'unmet_demand':
-            return cls.UNMET_DEMAND
-        elif strval == 'custom':
-            return cls.CUSTOM
-        elif strval == 'LPG_bulk':
-            return cls.LPG_BULK
-        elif strval == 'LPG_bottled':
-            return cls.LPG_BOTTLED
-        elif strval == 'LPG_condition_11F':
-            return cls.LPG_CONDITION_11F
-        elif strval == 'energy_from_environment':
-            return cls.ENERGY_FROM_ENVIRONMENT
-        else:
-            sys.exit('fuel code ('+ str(strval) + ') not valid')
 
 class EnergySupplyConnection:
     """ An object to represent the connection of a system that consumes energy to the energy supply
@@ -103,7 +77,7 @@ class EnergySupply:
         demand_by_end_user -- dictionary of lists to hold demand from each end user on this
                               energy supply at each timestep
         """
-        self.__fuel_type          = Fuel_code.from_string(fuel_type)
+        self.__fuel_type          = FuelType(fuel_type)
         self.__simulation_time    = simulation_time
         self.__tariff             = tariff
         self.__threshold_charges  = threshold_charges  

@@ -16,7 +16,6 @@ import sys
 from enum import Enum, auto
 
 #Local imports
-from hem_core.energy_supply.energy_supply import Fuel_code
 from hem_core.heating_systems import ServiceType
 from hem_core.material_properties import WATER
 import hem_core.units as units
@@ -26,6 +25,7 @@ from numpy import interp
 from hem_core.input_output.enums import (
     BoilerHotWaterTest,
     HeatSourceLocation,
+    FuelType,
 )
 
 
@@ -844,14 +844,14 @@ class Boiler:
         mains_gas_dewpoint = 52.2
         lpg_dewpoint = 48.3
         #TODO: add remaining fuels 
-        if self.__fuel_code == Fuel_code.MAINS_GAS:
+        if self.__fuel_code == FuelType.MAINS_GAS:
             if return_temp < mains_gas_dewpoint:
                 theoretical_eff = -0.00007 * (return_temp)**2 + 0.0017 * return_temp + 0.979 
             else:
                 theoretical_eff = -0.0006 * return_temp + 0.9129
-        elif (self.__fuel_code == Fuel_code.LPG_BULK) or \
-             (self.__fuel_code == Fuel_code.LPG_BOTTLED) or \
-             (self.__fuel_code == Fuel_code.LPG_CONDITION_11F):
+        elif (self.__fuel_code == FuelType.LPG_BULK) or \
+             (self.__fuel_code == FuelType.LPG_BOTTLED) or \
+             (self.__fuel_code == FuelType.LPG_CONDITION_11_F):
             if return_temp < lpg_dewpoint:
                 theoretical_eff = -0.00006 * (return_temp)**2 + 0.0013 * return_temp + 0.9859
             else:
@@ -864,11 +864,11 @@ class Boiler:
 
     def high_value_correction_part_load(self, net_efficiency_part_load):
         """ Return a Boiler efficiency corrected for high values """
-        if self.__fuel_code == Fuel_code.MAINS_GAS:
+        if self.__fuel_code == FuelType.MAINS_GAS:
             maximum_part_load_eff = 1.08
-        elif (self.__fuel_code == Fuel_code.LPG_BULK) or \
-             (self.__fuel_code == Fuel_code.LPG_BOTTLED) or \
-             (self.__fuel_code == Fuel_code.LPG_CONDITION_11F):
+        elif (self.__fuel_code == FuelType.LPG_BULK) or \
+             (self.__fuel_code == FuelType.LPG_BOTTLED) or \
+             (self.__fuel_code == FuelType.LPG_CONDITION_11_F):
             maximum_part_load_eff = 1.06
         else:
             exit('Unknown fuel code '+str(self.__fuel_code))
@@ -886,11 +886,11 @@ class Boiler:
 
     def net_to_gross(self):
         """ Returns net to gross factor """
-        if self.__fuel_code == Fuel_code.MAINS_GAS:
+        if self.__fuel_code == FuelType.MAINS_GAS:
             net_to_gross = 0.901
-        elif (self.__fuel_code == Fuel_code.LPG_BULK) or \
-             (self.__fuel_code == Fuel_code.LPG_BOTTLED) or \
-             (self.__fuel_code == Fuel_code.LPG_CONDITION_11F):
+        elif (self.__fuel_code == FuelType.LPG_BULK) or \
+             (self.__fuel_code == FuelType.LPG_BOTTLED) or \
+             (self.__fuel_code == FuelType.LPG_CONDITION_11_F):
             net_to_gross = 0.921
         else:
             exit('Unknown fuel code '+str(self.__fuel_code))
