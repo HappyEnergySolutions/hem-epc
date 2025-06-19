@@ -1745,21 +1745,21 @@ class Project:
                 energy_supply_conn = energy_supply.connection(name)
 
                 pv_system = PhotovoltaicSystem(
-                    data['peak_power'],
-                    data['ventilation_strategy'],
-                    data['pitch'],
-                    init_orientation(data['orientation360']),
-                    data['base_height'], 
-                    data['height'],
-                    data['width'],
-                    self.__external_conditions,
-                    energy_supply_conn,
-                    self.__simtime,
-                    data["shading"],
-                    data['inverter_peak_power_dc'],
-                    data['inverter_peak_power_ac'],
-                    data['inverter_is_inside'],
-                    data['inverter_type'],
+                    peak_power=data['peak_power'],
+                    ventilation_strategy=data['ventilation_strategy'],
+                    pitch=data['pitch'],
+                    orientation=init_orientation(data['orientation360']),
+                    base_height=data['base_height'], 
+                    height=data['height'],
+                    width=data['width'],
+                    ext_cond=self.__external_conditions,
+                    energy_supply_conn=energy_supply_conn,
+                    simulation_time=self.__simtime,
+                    shading=data["shading"],
+                    inverter_peak_power_dc=data['inverter_peak_power_dc'],
+                    inverter_peak_power_ac=data['inverter_peak_power_ac'],
+                    inverter_is_inside=data['inverter_is_inside'],
+                    inverter_type=enums.InverterType(data['inverter_type']),
                     )
             else:
                 sys.exit(name + ': on site generation type ('
