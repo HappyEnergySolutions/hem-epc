@@ -17,13 +17,17 @@ from hem_core.energy_supply.energy_supply import EnergySupplyConnection, EnergyS
 from hem_core.heating_systems.instant_elec_heater import InstantElecHeater
 from hem_core.controls.time_control import SetpointTimeControl
 
+from hem_core.input_output.enums import (
+    FuelType
+)
+
 class TestInstantElecHeater(unittest.TestCase):
     """ Unit tests for InstantElecHeater class """
 
     def setUp(self):
         """ Create InstantElecHeater object to be tested """
         self.simtime            = SimulationTime(0, 4, 1)
-        energysupply            = EnergySupply("electricity", self.simtime)
+        energysupply            = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         energysupplyconn        = energysupply.connection("shower")
         control                 = SetpointTimeControl([21.0, 21.0, None, 21.0],self.simtime,0, 1.0)
         self.inselecheater      = InstantElecHeater(50, 0.4, energysupplyconn, self.simtime, control)

@@ -19,6 +19,9 @@ from hem_core.simulation_time import SimulationTime
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.dhw_demand import DHWDemand
 
+from hem_core.input_output.enums import (
+    FuelType
+)
 
 class TestDHWDemand(unittest.TestCase):
     """ Unit tests for DHWDemand class """
@@ -56,8 +59,8 @@ class TestDHWDemand(unittest.TestCase):
                                                                  self.utilisation_factor)
         self.wwhrs                  = {'Example_Inst_WWHRS': self.wwhrsb}
         self.energy_supplies        = {
-                                        '_unmet_demand': EnergySupply("unmet_demand", self.simtime), 
-                                        'mains elec': EnergySupply("electricity", self.simtime)
+                                        '_unmet_demand': EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
+                                        'mains elec': EnergySupply(FuelType.ELECTRICITY, self.simtime)
                                       }
         self.event_schedules        = {0: None, 1: None, 2: None, 3: None, 
                                        4: [{'start': 4.1, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'IES'}, 
@@ -176,8 +179,8 @@ class TestDHWDemand(unittest.TestCase):
     
     def test_calc_pipework_losses_with_no_pipework(self):
         self.energy_supplies = {
-            '_unmet_demand': EnergySupply("unmet_demand", self.simtime), 
-            'mains elec': EnergySupply("electricity", self.simtime)
+            '_unmet_demand': EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
+            'mains elec': EnergySupply(FuelType.ELECTRICITY, self.simtime)
             }
         hw_pipework_list = []
         
@@ -215,8 +218,8 @@ class TestDHWDemand(unittest.TestCase):
 
     def test_init_invalid_shower_type(self):
         self.energy_supplies = {
-            '_unmet_demand': EnergySupply("unmet_demand", self.simtime), 
-            'mains elec': EnergySupply("electricity", self.simtime)
+            '_unmet_demand': EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
+            'mains elec': EnergySupply(FuelType.ELECTRICITY, self.simtime)
             }
         
         shower_dict = {

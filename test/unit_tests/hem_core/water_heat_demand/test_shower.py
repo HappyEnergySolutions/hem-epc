@@ -18,6 +18,10 @@ from hem_core.energy_supply.energy_supply import EnergySupplyConnection, EnergyS
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.shower import MixerShower, InstantElecShower
 
+from hem_core.input_output.enums import (
+    FuelType
+)
+
 class TestMixerShower(unittest.TestCase):
     """ Unit tests for MixerShower class """
     def setUp(self):
@@ -100,7 +104,7 @@ class TestInstantElecShower(unittest.TestCase):
         self.simtime           = SimulationTime(0, 3, 1)
         coldwatertemps         = [2.0, 3.0, 4.0]
         coldwatersource        = ColdWaterSource(coldwatertemps, self.simtime, 0, 1)
-        self.energysupply      = EnergySupply("electricity", self.simtime)
+        self.energysupply      = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         energysupplyconn       = self.energysupply.connection("shower")
         self.instantelecshower = InstantElecShower(50, coldwatersource, energysupplyconn)
 

@@ -18,8 +18,11 @@ from hem_core.simulation_time import SimulationTime
 from hem_core.external_conditions import ExternalConditions
 from hem_core.energy_supply.elec_battery import ElectricBattery
 from hem_core.energy_supply.energy_supply import EnergySupply
-from hem_core.energy_supply.energy_supply import Fuel_code
 from hem_core.energy_supply.tariff_data import TariffData
+
+from hem_core.input_output.enums import (
+    FuelType
+)
 
 TARIFF_DATA = Path(__file__).parent / "../../../demo_files/tariff_data_25-06-2024.csv"
 
@@ -27,17 +30,13 @@ TARIFF_DATA = Path(__file__).parent / "../../../demo_files/tariff_data_25-06-202
 class TestFuelCode(unittest.TestCase):
     def test_from_string(self):
         test_cases = [
-            ("LPG_bottled", Fuel_code.LPG_BOTTLED),
-            ("LPG_condition_11F", Fuel_code.LPG_CONDITION_11F),
-            ("energy_from_environment", Fuel_code.ENERGY_FROM_ENVIRONMENT),
+            ("LPG_bottled", FuelType.LPG_BOTTLED),
+            ("LPG_condition_11F", FuelType.LPG_CONDITION_11_F),
+            ("energy_from_environment", FuelType.ENERGY_FROM_ENVIRONMENT),
         ]
         for value, expected in test_cases:
             with self.subTest(value=value):
-                self.assertEqual(Fuel_code.from_string(value), expected)
-
-    def test_from_string_invalid(self):
-        with self.assertRaises(SystemExit):
-            Fuel_code.from_string("invalid_fuel")
+                self.assertEqual(FuelType(value), expected)
 
 
 class TestEnergySupply(unittest.TestCase):
@@ -46,7 +45,7 @@ class TestEnergySupply(unittest.TestCase):
     def setUp(self):
         """ Create EnergySupply object to be tested """
         self.simtime            = SimulationTime(0, 8, 1)
-        self.energysupply       = EnergySupply("mains_gas", self.simtime)
+        self.energysupply       = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         """ Set up two different energy supply connections """
         self.energysupplyconn_1 = self.energysupply.connection("shower")
         self.energysupplyconn_2 = self.energysupply.connection("bath")
@@ -117,12 +116,12 @@ class TestEnergySupply(unittest.TestCase):
         # Test for EnergySupplyConnection fuel_type
         self.assertEqual(
             self.energysupplyconn_1.fuel_type(),
-            Fuel_code.MAINS_GAS
+            FuelType.MAINS_GAS
         )
 
     def test_no_battery_or_invalid_charging(self):
         """ Tests for EnergySupply with no battery or invalid battery charging due to no tariff data """            
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             EnergySupply("electricity", self.simtime, tariff_path=None,
                          elec_battery=ElectricBattery(
                              2, 0.8, 3, 0.001, 1.5, 1.5,
@@ -168,7 +167,7 @@ class TestEnergySupply(unittest.TestCase):
 
     def test_existing_user_name(self):
         """ Test that connecting with an existing end_user_name raises SystemExit """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(RuntimeError):
             self.energysupply.connection("shower")
 
     def test_init_demand_list(self):
@@ -222,7 +221,7 @@ class TestEnergySupply(unittest.TestCase):
                     self.energysupply._EnergySupply__demand_by_end_user["shower"][t_idx],
                     [10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0][t_idx]
                     )
-                with self.assertRaises(SystemExit):
+                with self.assertRaises(RuntimeError):
                     self.energysupply._EnergySupply__demand_energy("others", amount_demanded[t_idx])
 
     def test_supply_energy(self):
@@ -489,7 +488,7 @@ class TestEnergySupply(unittest.TestCase):
         self.elec_battery = ElectricBattery(2, 0.8, 3, 0.001, 1.5, 1.5,
                                             "outside", False, self.simtime, self.__external_conditions)
         self.energysupply = EnergySupply("electricity", self.simtime,elec_battery = self.elec_battery)
-
+        
         # Test with elec_battery
         shower_conn = self.energysupply.connection("shower")
         bath_conn = self.energysupply.connection("bath")
@@ -568,7 +567,7 @@ class TestEnergySupply(unittest.TestCase):
                                                                        0.7520360627543643, 0.7412136569401263])
 
         #Set priority
-        self.energysupply = EnergySupply("electricity", 
+        self.energysupply = EnergySupply(FuelType.ELECTRICITY,
                                          self.simtime,elec_battery = self.elec_battery,
                                          priority = ['diverter','ElectricBattery']) 
         shower_conn = self.energysupply.connection("shower")
@@ -611,7 +610,7 @@ class TestEnergySupplyWithExport(unittest.TestCase):
     def setUp(self):
         """ Create EnergySupply object to be tested """
         self.simtime = SimulationTime(0, 8, 1)
-        self.energysupply = EnergySupply("mains_gas", self.simtime, is_export_capable=False)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime, is_export_capable=False)
         """ Set up two different energy supply connections """
         self.energysupplyconn_1 = self.energysupply.connection("shower")
         self.energysupplyconn_2 = self.energysupply.connection("bath")

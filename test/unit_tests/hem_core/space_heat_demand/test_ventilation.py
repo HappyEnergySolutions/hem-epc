@@ -25,6 +25,7 @@ from hem_core.input_output.enums import (
     MechVentType,
     SupplyAirFlowRateControlType,
     SupplyAirTemperatureControlType,
+    FuelType,
 )
 
 # Define constants
@@ -594,7 +595,7 @@ class TestMechanicalVentilation(unittest.TestCase):
                                 design_outdoor_air_flow_rate = 0.5,
                                 simulation_time = self.simtime,
                                 energy_supply_conn = EnergySupplyConnection(
-                                    EnergySupply('electricity',self.simtime),
+                                    EnergySupply(FuelType.ELECTRICITY,self.simtime),
                                     'mech_vent_fans'),
                                 total_volume = 250.0,
                                 altitude = 0,
@@ -714,7 +715,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                                 design_outdoor_air_flow_rate = 0.5,
                                 simulation_time = self.simtime,
                                 energy_supply_conn = EnergySupplyConnection(
-                                    EnergySupply('electricity',self.simtime),
+                                    EnergySupply(FuelType.ELECTRICITY,self.simtime),
                                     'mech_vent_fans'),
                                 total_volume = 250.0,
                                 altitude = 0,

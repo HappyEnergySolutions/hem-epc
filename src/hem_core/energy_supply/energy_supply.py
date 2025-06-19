@@ -13,7 +13,7 @@ from enum import Enum,auto
 # Local library inputs
 from hem_core.energy_supply.tariff_data import TariffData
 
-from core.enums import (
+from hem_core.input_output.enums import (
     FuelType
 )
 
@@ -50,7 +50,7 @@ class EnergySupplyConnection:
         """ Forwards the amount of energy produced (in kWh) to the relevant EnergySupply object """
         self.__energy_supply._EnergySupply__supply_energy(self.__end_user_name, amount_produced)
 
-    def fuel_type(self):
+    def fuel_type(self) -> FuelType:
         return self.__energy_supply.fuel_type()
 
 class EnergySupply:
@@ -59,12 +59,11 @@ class EnergySupply:
     #      account for generators? Or do we just handle it in this object and
     #      have an empty list of generators when not electricity?
 
-    def __init__(self, fuel_type, simulation_time, tariff_path = None, tariff = None, threshold_charges = None, threshold_prices = None, elec_battery = None, priority = None, is_export_capable = True):
+    def __init__(self, fuel_type: FuelType, simulation_time, tariff_path = None, tariff = None, threshold_charges = None, threshold_prices = None, elec_battery = None, priority = None, is_export_capable = True):
         """ Construct an EnergySupply object
 
         Arguments:
-        fuel_type          -- string denoting type of fuel
-                              TODO Consider replacing with fuel_type object
+        fuel_type          -- FuelType object
         simulation_time    -- reference to SimulationTime object
         tariff             -- energy tariff
         threshold_charges  -- level of battery charge above which grid prohibited from charging battery (0 - 1)
@@ -77,7 +76,7 @@ class EnergySupply:
         demand_by_end_user -- dictionary of lists to hold demand from each end user on this
                               energy supply at each timestep
         """
-        self.__fuel_type          = FuelType(fuel_type)
+        self.__fuel_type          = fuel_type
         self.__simulation_time    = simulation_time
         self.__tariff             = tariff
         self.__threshold_charges  = threshold_charges  
@@ -418,7 +417,7 @@ class EnergySupply:
 
         return beta_factor
 
-    def fuel_type(self):
+    def fuel_type(self) -> FuelType:
         return self.__fuel_type
     
     def has_battery(self):

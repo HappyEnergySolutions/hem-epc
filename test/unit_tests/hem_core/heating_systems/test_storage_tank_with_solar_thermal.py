@@ -21,6 +21,10 @@ from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.controls.time_control import SetpointTimeControl
 
+from hem_core.input_output.enums import (
+    FuelType
+)
+
 class DummyProject:
   def __init__(self, temp_internal_air):
     self.__temp_internal_air = temp_internal_air
@@ -45,7 +49,7 @@ class Test_StorageTankWithSolarThermal(unittest.TestCase):
                                 212,
                                 1
                                 )
-        self.energysupply = EnergySupply("electricity", self.simtime)
+        self.energysupply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         energysupplyconnst = self.energysupply.connection("solarthermal")
 
         #Adding solarthermal to the test
