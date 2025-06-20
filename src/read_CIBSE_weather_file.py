@@ -6,7 +6,7 @@ This module reads in weather data from CIBSE csv file.
 
 import csv
 from enum import Enum
-import core.units as units
+import hem_core.units as units
 
 COLUMN_LONGITUDE = 3
 COLUMN_LATITUDE = 1
@@ -57,8 +57,7 @@ def CIBSE_weather_data_to_dict(weather_file):
         "longitude": longitude,
         "latitude": latitude,
         #conversion is needed as direct irradiation will be horizontal not normal from this file
-        "direct_beam_conversion_needed": True 
+        "direct_beam_conversion_needed": True
         }
 
     return external_conditions
-
