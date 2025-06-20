@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 """
-This script creates a JSON file using the packages from the batch processing tool 
+This script creates a JSON file using the packages from the batch processing tool
 """
 
 import sys
@@ -20,15 +20,9 @@ post_proc_path = os.path.join(this_dir,'post_processing')
 sys.path.append(os.path.abspath(post_proc_path))
 
 # Local imports
-from read_weather_file import weather_data_to_dict
-from read_CIBSE_weather_file import CIBSE_weather_data_to_dict
-from wrappers.future_homes_standard.future_homes_standard import \
-    apply_fhs_preprocessing, apply_fhs_postprocessing
-from wrappers.future_homes_standard.future_homes_standard_notional import \
-    apply_fhs_not_preprocessing
-from wrappers.future_homes_standard.future_homes_standard_FEE import \
-    apply_fhs_FEE_preprocessing, apply_fhs_FEE_postprocessing
-import hem
+from hem_core.tools.read_weather_file import weather_data_to_dict
+from hem_core.tools.read_CIBSE_weather_file import CIBSE_weather_data_to_dict
+from hem_core.cli import run_project
 from post_processing.QA_output_format import postproc_QA_output_format
 from post_processing.statistical_analysis import statistical_analysis
 
@@ -159,84 +153,6 @@ def generate_configs(dict_configs, current = None, configs = None):
     return configs
 
 
-def flatten_configs(dict_configs):
-    '''
-    The generate_configs function does not work with nested dictionaries.
-    For compatibility with the generate_configs function,
-    this function flattens the dictionary of configurations dict_configs
-    and stores lists of packages that were retrieved under the 
-    following sub-dictionaries: wrapper_postproc and wrapper_preproc,
-    in order to restructure the configuration dictionaries
-    after creating all configurations.
-    
-    Args:
-        dict_configs - dictionary of configurations
-        
-    Returns:
-        flat_dict_configs     - flattened dictionary of configurations
-        list_wrapper_preproc  - list of package headers retrieved under 
-                                flat_dict_configs['wrapper_preproc']
-        list_wrapper_postproc - list of package headers retrieved under 
-                                flat_dict_configs['wrapper_postproc']
-    '''
-    list_wrapper_preproc = []
-    list_wrapper_postproc = []
-    
-    flat_dict_configs = dict_configs.copy()
-    for key, value in flat_dict_configs.items():
-        if key == 'wrapper_postproc':
-            for k, v in value.items():
-                list_wrapper_postproc.append(k)
-        elif key == 'wrapper_preproc':
-            for k, v in value.items():
-                list_wrapper_preproc.append(k)
-    
-    for key in list_wrapper_postproc:
-        flat_dict_configs[key] = flat_dict_configs['wrapper_postproc'][key]
-    for key in list_wrapper_preproc:
-        flat_dict_configs[key] = flat_dict_configs['wrapper_preproc'][key]
-    
-    if 'wrapper_postproc' in flat_dict_configs.keys():
-        del flat_dict_configs['wrapper_postproc']
-    if 'wrapper_preproc' in flat_dict_configs.keys():
-        del flat_dict_configs['wrapper_preproc']
-    
-    return flat_dict_configs, list_wrapper_preproc, list_wrapper_postproc
-
-
-def restructure_configs(configs, list_wrapper_preproc, list_wrapper_postproc):
-    '''
-    This function restructed the flattened dictionary of configurations.
-    It nests packages back under the following sub-dictionaries:
-    wrapper_postproc and wrapper_preproc.
-    
-    Args:
-        configs - list of configuration dictionaries
-        list_wrapper_preproc  - list of package headers to be nested under
-                                config_dict['wrapper_preproc']
-        list_wrapper_postproc - list of package headers to be nested under
-                                config_dict['wrapper_postproc']
-    Returns:
-        new_configs - list of restructured configuration dictionaries
-    '''
-    new_configs = []
-    for config in configs:
-        new_config = {}
-        for key, value in config.items():
-            if key in list_wrapper_preproc:
-                if 'wrapper_preproc' not in new_config.keys():
-                    new_config['wrapper_preproc'] = {}
-                new_config['wrapper_preproc'][key] = value
-            elif key in list_wrapper_postproc:
-                if 'wrapper_postproc' not in new_config.keys():
-                    new_config['wrapper_postproc'] = {}
-                new_config['wrapper_postproc'][key] = value
-            else:
-                new_config[key] = value
-        new_configs.append(new_config)
-    return new_configs
-
-
 def collect_summary(packages_folder_path, run):
     '''
     For a given run configuration, this function collects the description 
@@ -252,19 +168,10 @@ def collect_summary(packages_folder_path, run):
     '''
     summary = {}
     for key in run.keys():
-        if key in ('wrapper_preproc', 'wrapper_postproc'):
-            sub_packages_folder_path = os.path.join(packages_folder_path,key)
-            for package_header, package_name in run[key].items():
-                package_folder_path = os.path.join(sub_packages_folder_path,package_header)
-                summary[package_header] = description_package(package_folder_path, package_name)
-        else:
-            package_header = key 
-            package_name = run[key]
-            if key == 'wrapper_flags':
-                summary[package_header] = package_name
-            else:
-                package_folder_path = os.path.join(packages_folder_path,package_header)
-                summary[package_header] = description_package(package_folder_path, package_name)
+        package_header = key
+        package_name = run[key]
+        package_folder_path = os.path.join(packages_folder_path,package_header)
+        summary[package_header] = description_package(package_folder_path, package_name)
     return summary
 
 def delete_r_c_u_value(bd_element_data_dict):
@@ -301,9 +208,6 @@ def create_json(run, packages_folder_path, filepath, external_conditions_dict, d
                                to be applied to the input JSON file before running the simulation.
         debug_JSONs          - flag to configure input JSON files to run for the first 10 hours of the year, 
                                to help debugging faulty packages.
-        sim_settings         - This is a dictionary holding additional information on the simulation, 
-                               it is required for applying certain FHS wrapper assumptions.
-                               For further information, please refer to the hem.py module.
     '''
     #collect base json snippet, 
     #this will form the core of the base case and 
@@ -360,14 +264,11 @@ def create_json(run, packages_folder_path, filepath, external_conditions_dict, d
                 if data["type"] == "BuildingElementAdjacentZTC" and data["pitch"] == 90: #party walls
                     delete_r_c_u_value(data)
                     data.update(fab_dict["party_wall"])
-    
-    #Apply other packages that are not wrapper related
+
+    #Apply other packages
     for package in run.keys():
         if package not in ["base_json",
                            "simplified_fabric",
-                           "wrapper_flags",
-                           "wrapper_preproc",
-                           "wrapper_postproc",
                            "tariff_file"]:
             try:
                 path = batch_package_folder(packages_folder_path,package)
@@ -386,8 +287,8 @@ def create_json(run, packages_folder_path, filepath, external_conditions_dict, d
                     project_dict.update(dict)
                 else:
                     merge_dicts(project_dict, dict)
-    
-    #apply weather data (required before wrapper is applied)
+
+    #apply weather data
     if external_conditions_dict is not None:
         # Note: Shading segments are an assessor input regardless, so save them
         # before overwriting the ExternalConditions and re-insert after
@@ -396,70 +297,8 @@ def create_json(run, packages_folder_path, filepath, external_conditions_dict, d
         project_dict["ExternalConditions"] = external_conditions_dict
         if shading_segments:
             project_dict["ExternalConditions"]["shading_segments"] = shading_segments
-    
-    
-    #edit wrapper related inputs and assumptions
 
-    #Overwrite any wrapper inputs with wrapper_preproc packages
-    if 'wrapper_preproc' in run.keys():
-        if not 'wrapper_flags' in run.keys():
-            #when using wrapper_preproc packages, a wrapper flag must be provided
-            sys.exit('If you wish to edit wrapper package inputs or assumptions, ' + \
-                 'you must provide at least one wrapper flag. ' + \
-                 'Optionas are: future-homes-standard, future-homes-standard-FEE, '+\
-                 'future-homes-standard-notA, future-homes-standard-notB, '+\
-                 'future-homes-standard-FEE-notA, future-homes-standard-FEE-notB')
-        w_packages_folder_path = os.path.join(packages_folder_path,'wrapper_preproc')
-        for package in run['wrapper_preproc'].keys():
-            path = batch_package_folder(w_packages_folder_path,package)
-            dict = json_package(path + '/',run['wrapper_preproc'][package])
-            if dict is not None:
-                merge_dicts(project_dict, dict)
 
-    #collect the wrapper flag
-    if 'wrapper_flags' in run.keys():
-        wrapper = run['wrapper_flags']
-        
-        #create and overwrite any assumptions with given wrapper
-        #TODO instead call the run_project function instead of copy pasting things from that function
-        options = [
-            "future-homes-standard",
-            "future-homes-standard-FEE",
-            "future-homes-standard-notA",
-            "future-homes-standard-notB",
-            "future-homes-standard-FEE-notA",
-            "future-homes-standard-FEE-notB",
-            ]
-        fhs_assumptions          = "future-homes-standard" == wrapper
-        fhs_FEE_assumptions      = "future-homes-standard-FEE" == wrapper
-        fhs_notA_assumptions     = "future-homes-standard-notA" == wrapper
-        fhs_notB_assumptions     = "future-homes-standard-notB" == wrapper
-        fhs_FEE_notA_assumptions = "future-homes-standard-FEE-notA" == wrapper
-        fhs_FEE_notB_assumptions = "future-homes-standard-FEE-notB" == wrapper
-        if wrapper not in options:
-            sys.exit(f'The wrapper {wrapper} is not an option.')
-        
-        if fhs_notA_assumptions or fhs_notB_assumptions \
-        or fhs_FEE_notA_assumptions or fhs_FEE_notB_assumptions:
-            project_dict = apply_fhs_not_preprocessing(project_dict, 
-                                                       fhs_notA_assumptions, 
-                                                       fhs_notB_assumptions,
-                                                       fhs_FEE_notA_assumptions,
-                                                       fhs_FEE_notB_assumptions)
-        if fhs_assumptions or fhs_notA_assumptions or fhs_notB_assumptions:
-            project_dict = apply_fhs_preprocessing(project_dict,sim_settings = sim_settings)
-        elif fhs_FEE_assumptions or fhs_FEE_notA_assumptions or fhs_FEE_notB_assumptions:
-            project_dict = apply_fhs_FEE_preprocessing(project_dict)
-    
-    #Overwite wrapper assumptions with wrapper_postproc packages
-    if 'wrapper_postproc' in run.keys():
-        w_packages_folder_path = os.path.join(packages_folder_path,'wrapper_postproc')
-        for package in run['wrapper_postproc'].keys():
-            path = batch_package_folder(w_packages_folder_path,package)
-            dict = json_package(path + '/',run['wrapper_postproc'][package])
-            if dict is not None:
-                merge_dicts(project_dict, dict)
-    
     #if debug-JSONs flag is True, reduce the number of timesteps to 10.
     if debug_JSONs:
         project_dict['SimulationTime']['start'] = 0
@@ -498,14 +337,9 @@ def process_config(config_filepath,
     summary = {} # this dictionary will collect package descriptions for each run
     for run_name in inp_dict: #run through each variant specified in the config JSON file
         config_count = 0
-        
-        #flatten the config dictionary for compatibility with generate_configs function
-        #but store which packages need to be re-nested under
-        #wrapper_preproc and wrapper_postproc with the function restructure_configs
-        flat_configs, list_wrapper_preproc, list_wrapper_postproc = flatten_configs(inp_dict[run_name])
-        configs = generate_configs(flat_configs)
-        configs = restructure_configs(configs, list_wrapper_preproc, list_wrapper_postproc)
-        
+
+        configs = generate_configs(inp_dict[run_name])
+
         for run in configs:
             
             f_name = f"{run_name}_{str(config_count)}"
@@ -529,21 +363,11 @@ def process_config(config_filepath,
                         debug_JSONs,
                         sim_settings)
             config_count += 1
-            
-            #wrappers are be specified in flags,
-            #they are specified under the wrapper element in the config file
-            #and the json variations get created with wrapper assumptions separately.
+
             if not variations_only:
-                hem.run_project(
+                run_project(
                     filepath,
                     None,
-                    preproc_only = False,
-                    fhs_assumptions = False,
-                    fhs_FEE_assumptions = False,
-                    fhs_notA_assumptions = False,
-                    fhs_notB_assumptions = False,
-                    fhs_FEE_notA_assumptions = False,
-                    fhs_FEE_notB_assumptions = False,
                     heat_balance = True,
                     detailed_output_heating_cooling = True,
                     tariff_data_filename = tariff_filepath,

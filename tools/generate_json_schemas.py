@@ -7,7 +7,7 @@ PATH_SRC = PATH_ROOT / "src"
 
 sys.path.append(str(PATH_SRC))
 
-from core.schema_utils import write_schema_files  # noqa: E402  # Needs sys.path altered first
+from hem_core.schema_utils import write_schema_files  # noqa: E402  # Needs sys.path altered first
 
 
 if __name__ == "__main__":

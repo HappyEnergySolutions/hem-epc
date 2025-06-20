@@ -381,17 +381,6 @@ def create_results_dictionary(
                 heat_balance_external_results_df = pd.read_csv(
                         filepath_or_buffer = json_filepath.replace(".json","__core__results_heat_balance_external_boundary.csv"),
                         header = [4,5]).astype(float)
-                        
-            elif os.path.exists(json_filepath.replace(".json","__FHS__results.csv")):
-                results_df = pd.read_csv(
-                    filepath_or_buffer = json_filepath.replace(".json","__FHS__results.csv"),
-                    header=[0,1])
-                heat_balance_air_node_results_df = pd.read_csv(
-                        filepath_or_buffer = json_filepath.replace(".json","__FHS__results_heat_balance_air_node.csv"),
-                        skiprows=[0,1,2,3,6], header = [4,5]).astype(float)
-                heat_balance_external_results_df = pd.read_csv(
-                        filepath_or_buffer = json_filepath.replace(".json","__FHS__results_heat_balance_external_boundary.csv"),
-                        skiprows=[0,1,2,3,6], header = [4,5]).astype(float)
             else:
                 warnings.warn(f"Results missing for archetype {archetype} and commit_id {commit_id}.")
 
