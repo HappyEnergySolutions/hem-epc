@@ -18,20 +18,13 @@ from hem_core.external_conditions import ExternalConditions
 from hem_core.controls.time_control import SetpointTimeControl
 from hem_core.heating_systems.boiler import Boiler, BoilerServiceWaterCombi,\
     BoilerServiceWaterRegular, BoilerServiceSpace, ServiceType,\
-    Boiler_HW_test, BoilerService
+    BoilerService
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.energy_supply.energy_supply import EnergySupply
 
-class TestBoiler_HW_test(unittest.TestCase):
-    def test_from_string(self):
-        self.assertEqual(Boiler_HW_test.from_string("M&L"), Boiler_HW_test.M_L)
-        self.assertEqual(Boiler_HW_test.from_string("M&S"), Boiler_HW_test.M_S)
-        self.assertEqual(Boiler_HW_test.from_string("M_only"), Boiler_HW_test.M_only)
-        self.assertEqual(Boiler_HW_test.from_string("No_additional_tests"), Boiler_HW_test.No_additional_tests)
-    
-    def test_from_string_invalid(self):
-        with self.assertRaises(SystemExit):
-            Boiler_HW_test.from_string("invalid")
+from core.enums import (
+    BoilerHotWaterTest
+)
 
 
 class TestBoilerService(unittest.TestCase):
@@ -255,37 +248,37 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
         self.boiler_service_water._BoilerServiceWaterCombi__rejected_factor_3 = 0.01
         
         # Below threshold_volume
-        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = Boiler_HW_test.M_S
+        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = BoilerHotWaterTest.M_S
         self.boiler_service_water._BoilerServiceWaterCombi__daily_HW_usage = 50
         self.assertAlmostEqual(self.boiler_service_water.boiler_combi_loss(200, 10), 50.621558333333326)
         
         # Above S profile
-        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = Boiler_HW_test.M_S
+        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = BoilerHotWaterTest.M_S
         self.boiler_service_water._BoilerServiceWaterCombi__daily_HW_usage = 150
         self.assertAlmostEqual(self.boiler_service_water.boiler_combi_loss(200, 10), 0.46155833333333335)
         
         # Below S profile
-        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = Boiler_HW_test.M_S
+        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = BoilerHotWaterTest.M_S
         self.boiler_service_water._BoilerServiceWaterCombi__daily_HW_usage = 30
         self.assertAlmostEqual(self.boiler_service_water.boiler_combi_loss(200, 10), 38.92555833333333)
         
         # Above L profile
-        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = Boiler_HW_test.M_L
+        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = BoilerHotWaterTest.M_L
         self.boiler_service_water._BoilerServiceWaterCombi__daily_HW_usage = 300
         self.assertAlmostEqual(self.boiler_service_water.boiler_combi_loss(200, 10), -198.73844166666666)
         
         # Below L profile
-        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = Boiler_HW_test.M_L
+        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = BoilerHotWaterTest.M_L
         self.boiler_service_water._BoilerServiceWaterCombi__daily_HW_usage = 30
         self.assertAlmostEqual(self.boiler_service_water.boiler_combi_loss(200, 10), 0.40555833333333335)
         
         # M only
-        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = Boiler_HW_test.M_only
+        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = BoilerHotWaterTest.M_ONLY
         self.boiler_service_water._BoilerServiceWaterCombi__daily_HW_usage = 150
         self.assertAlmostEqual(self.boiler_service_water.boiler_combi_loss(200, 10), 0.46155833333333335)
         
         # No additional tests
-        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = Boiler_HW_test.No_additional_tests
+        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = BoilerHotWaterTest.NO_ADDITIONAL_TESTS
         self.boiler_service_water._BoilerServiceWaterCombi__daily_HW_usage = 150
         self.assertAlmostEqual(self.boiler_service_water.boiler_combi_loss(200, 10), 0.684931506849315)
     
