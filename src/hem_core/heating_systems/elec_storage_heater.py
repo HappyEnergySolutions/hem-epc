@@ -5,14 +5,9 @@ This module provides object(s) to model the behaviour of electric storage heater
 """
 
 # Third-party imports
-import sys
-from enum import Enum, auto
+from enum import Enum
 from scipy.integrate import solve_ivp
 import numpy as np
-from scipy.integrate._ivp.ivp import OdeResult
-import types
-from typing import Union
-from collections import deque
 from copy import deepcopy
 from scipy.interpolate import interp1d
 
@@ -22,24 +17,12 @@ from hem_core.space_heat_demand.zone import Zone
 from hem_core.energy_supply.energy_supply import EnergySupplyConnection
 from hem_core.simulation_time import SimulationTime
 from hem_core.controls.time_control import LogicType, ChargeControl, SetpointTimeControl
+from hem_core.input_output.enums import AirFlowType
 
 class OutputMode(Enum):
     MIN = 'min'
     MAX = 'max'
 
-class AirFlowType(Enum):
-    FAN_ASSISTED = auto()
-    DAMPER_ONLY = auto()
-
-    @classmethod
-    def from_string(cls, strval):
-        if strval == 'fan-assisted':
-            return cls.FAN_ASSISTED
-        elif strval == 'damper-only':
-            return cls.DAMPER_ONLY
-        else:
-            sys.exit('AirFlowType (' + str(strval) + ') not valid.')
-            # TODO Exit just the current case instead of whole program entirely?
 
 class ElecStorageHeater:
     """ Class to represent electric storage heaters """
@@ -49,7 +32,7 @@ class ElecStorageHeater:
         pwr_in: float,
         rated_power_instant: float,
         storage_capacity: float,
-        air_flow_type: str,
+        air_flow_type: AirFlowType,
         frac_convective: float,
         fan_pwr: float,
         n_units: int,
@@ -69,9 +52,9 @@ class ElecStorageHeater:
         pwr_in               -- in kW (Charging)
         rated_power_instant  -- in kW (Instant backup)
         storage_capacity     -- in kWh
-        air_flow_type        -- string specifying type of Electric Storage Heater:
-                             -- fan-assisted
-                             -- damper-only
+        air_flow_type        -- str enum specifying type of Electric Storage Heater:
+                                -- AirFlowType.FAN_ASSISTED
+                                -- AirFlowType.DAMPER_ONLY
         frac_convective      -- convective fraction for heating (TODO: Check if necessary)
         fan_pwr              -- Fan power [W]
         n_units              -- number of units install in zone
@@ -92,7 +75,7 @@ class ElecStorageHeater:
         self.__pwr_in: float = pwr_in
         self.__pwr_instant: float = rated_power_instant
         self.__storage_capacity: float = storage_capacity
-        self.__air_flow_type: str = AirFlowType.from_string(air_flow_type)
+        self.__air_flow_type: AirFlowType = air_flow_type
         self.__frac_convective: float = frac_convective
         self.__n_units: int = n_units
         self.__zone: Zone = zone
@@ -447,7 +430,7 @@ class ElecStorageHeater:
             
             if energy_to_store > 0:
                 if self.__heat_retention_ratio is None:
-                    sys.exit("Heat retention ratio is required for HHRSH.")
+                    raise ValueError("Heat retention ratio is required for HHRSH.")
                     
                 energy_stored = self.__state_of_charge * self.__storage_capacity #kWh
                 
@@ -465,7 +448,7 @@ class ElecStorageHeater:
             target_charge: float = min(self.__charge_control.target_charge(None), target_charge_hhrsh)
 
         else:
-            sys.exit("Invalid logic type for charge control assigned to ElectricStorageHeater.")
+            raise ValueError("Invalid logic type for charge control assigned to ElectricStorageHeater.")
     
         return target_charge
       

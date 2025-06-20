@@ -1559,22 +1559,22 @@ class Project:
                 energy_supply_conn = energy_supply.connection(name)
 
                 space_heater = ElecStorageHeater(
-                    data['pwr_in'],
-                    data['rated_power_instant'],
-                    data['storage_capacity'],
-                    data['air_flow_type'],
-                    data['frac_convective'],
-                    data['fan_pwr'],
-                    data['n_units'],
-                    self.__zones[data['Zone']],
-                    energy_supply_conn,
-                    self.__simtime,
-                    ctrl,
-                    charge_control,
-                    data['ESH_min_output'],
-                    data['ESH_max_output'],
-                    self.__external_conditions,
-                    self.__detailed_output_heating_cooling,
+                    pwr_in=data['pwr_in'],
+                    rated_power_instant=data['rated_power_instant'],
+                    storage_capacity=data['storage_capacity'],
+                    air_flow_type=enums.AirFlowType(data['air_flow_type']),
+                    frac_convective=data['frac_convective'],
+                    fan_pwr=data['fan_pwr'],
+                    n_units=data['n_units'],
+                    zone=self.__zones[data['Zone']],
+                    energy_supply_conn=energy_supply_conn,
+                    simulation_time=self.__simtime,
+                    control=ctrl,
+                    charge_control=charge_control,
+                    ESH_min_output=data['ESH_min_output'],
+                    ESH_max_output=data['ESH_max_output'],
+                    ext_cond=self.__external_conditions,
+                    output_detailed_results=self.__detailed_output_heating_cooling,
                 )
             elif space_heater_type == 'WetDistribution':
                 energy_supply_conn_name = data['HeatSource']['name'] + '_space_heating: ' + name
