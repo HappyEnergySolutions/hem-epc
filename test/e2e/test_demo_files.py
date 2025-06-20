@@ -4,8 +4,8 @@ import pytest
 import numpy as np
 import pandas
 
-from read_CIBSE_weather_file import CIBSE_weather_data_to_dict
-from hem import run_project
+from hem_core.input_output.read_CIBSE_weather_file import CIBSE_weather_data_to_dict
+from hem_core.hem import run_project
 
 
 PATH_ROOT = Path(__file__).parent.parent.parent

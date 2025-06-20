@@ -1,6 +1,6 @@
 [project]
-name = "hem_core"
-version = "0.37.0a0"
+name = "hem-core"
+version = "0.37.0a1"
 description = """
 The Home Energy Model (HEM) is the UK Government’s proposed National Calculation Methodology
 for assessing the energy performance of dwellings.
@@ -37,12 +37,31 @@ dev = [
     "ruff>=0.11.8,<1",
 ]
 
+[project.scripts]
+hem-core = "hem_core.hem:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [tool.uv]
-package = false
+package = true
 managed = true
 add-bounds = "major"
 prerelease = "explicit"
 required-version = ">=0.7.0"
+keyring-provider = "subprocess"
+
+[tool.hatch.build]
+only-packages = true
+exclude = [
+  "test", "tools"
+]
+
+# Inject the version into source-code when building the package. This allows for:
+#     print(hem_core.VERSION)
+[tool.hatch.build.hooks.version]
+path = "src/hem_core/__init__.py"
 
 [tool.pytest.ini_options]
 pythonpath = "src"
@@ -61,9 +80,9 @@ exclude = [
     # Verbose list of existing files.
     # As we fix linting issues, delete each file from this list until we have no more ignores.
     "setup.py",
-    "./src/hem.py",
-    "./src/read_CIBSE_weather_file.py",
-    "./src/read_weather_file.py",
+    "./src/hem_core/hem.py",
+    "./src/hem_core/input_output/read_CIBSE_weather_file.py",
+    "./src/hem_core/input_output/read_weather_file.py",
     "./src/hem_core/controls/time_control.py",
     "./src/hem_core/cooling_systems/air_conditioning.py",
     "./src/hem_core/energy_supply/elec_battery.py",

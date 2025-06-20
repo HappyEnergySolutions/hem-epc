@@ -3,7 +3,7 @@ from typing import Annotated, Optional, Literal, Union
 
 from pydantic import Field, BaseModel, ConfigDict
 
-from hem_core.input import (
+from hem_core.input_output.input import (
     Input,
     ColdWaterSource,
     InfiltrationVentilation,
@@ -37,7 +37,7 @@ from hem_core.input import (
 )
 
 # Import enums from the shared enums module
-from hem_core.enums import (
+from hem_core.input_output.enums import (
     EnergySupplyType,
     HeatingControlType,
     SpaceHeatControlType,
@@ -379,7 +379,7 @@ class InputFHS(Input):
     Version of the HEM inputs for the FHS wrapper.
     """
 
-    # Modified fields from hem_core.input.Input
+    # Modified fields from hem_core.input_output.input.Input
     appliances: Annotated[
         Optional[Appliances],
         Field(

@@ -17,17 +17,16 @@ import datetime
 
 # Third-party imports
 import numpy as np
-import pydantic
 
 # Local imports
 import hem_core.units as units
 from hem_core.project import Project, calc_HTC_HLP
-from read_CIBSE_weather_file import CIBSE_weather_data_to_dict
-from read_weather_file import weather_data_to_dict
+from hem_core.input_output.read_CIBSE_weather_file import CIBSE_weather_data_to_dict
+from hem_core.input_output.read_weather_file import weather_data_to_dict
 from copy import deepcopy
 from hem_core.simulation_time import SimulationTime
-from hem_core.input import Input as InputRestrictive
-from hem_core.input_allowing_future_homes_standard_input import InputFHS as InputPermissive
+from hem_core.input_output.input import Input as InputRestrictive
+from hem_core.input_output.input_allowing_future_homes_standard_input import InputFHS as InputPermissive
 
 # Ensure numpy errors get raised properly
 # np.seterr('raise')
@@ -874,7 +873,7 @@ def write_core_output_file_summary(
             writer.writerows(cool_cop_rows)
 
 
-if __name__ == '__main__':
+def main():
     parser = argparse.ArgumentParser(description='Home Energy Model (HEM)')
     parser.add_argument(
         '--epw-file', '-w',
@@ -1004,3 +1003,6 @@ if __name__ == '__main__':
         with mp.Pool(processes=cli_args.parallel) as p:
             p.starmap(run_project, run_project_args)
 
+
+if __name__ == '__main__':
+    main()

@@ -11,7 +11,7 @@ PATH_SRC = PATH_ROOT / "src"
 
 sys.path.insert(0, str(PATH_SRC))
 
-from hem_core.input import Input  # noqa: E402  # Needs sys.path altered first
+from hem_core.input_output.input import Input  # noqa: E402  # Needs sys.path altered first
 from hem_core.schema_utils import write_schema_files  # noqa: E402
 
 
@@ -171,8 +171,8 @@ class TestInput(unittest.TestCase):
     def test_core_models_can_be_imported(self):
         """Test that core models can be imported successfully and have expected attributes."""
         try:
-            # Test importing the main classes from hem_core.input
-            from hem_core.input import (
+            # Test importing the main classes from hem_core.input_output.input
+            from hem_core.input_output.input import (
                 Input,
                 Zone,
                 EnergySupply,
