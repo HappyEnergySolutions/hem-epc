@@ -626,7 +626,7 @@ class TestHeatBattery(unittest.TestCase):
         
         self.assertAlmostEqual(
             self.heatbattery._HeatBattery__demand_energy('new_service', ServiceType.WATER_REGULAR, 0.06, 40, None, 55, 0, True),
-            0)
+            0.060186735519775915)
     
     def test_demand_energy_other(self):
         """ Test that remaining branches of demand_energy_other return the correct values """
@@ -708,7 +708,7 @@ class TestHeatBattery(unittest.TestCase):
         
         # Assertions to check the internal state 
         self.assertAlmostEqual(self.heatbattery._HeatBattery__total_time_running_current_timestep,
-                               0.25690083365212835)
+                               0.25690463025906096)
         self.assertTrue(contains_value(self.heatbattery._HeatBattery__service_results, 
                                        'service_name',
                                        'new_timestep_end_service'))

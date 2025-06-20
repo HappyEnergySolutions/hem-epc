@@ -6,6 +6,7 @@ This module provides object(s) to model the behaviour of heat batteries.
 
 # Third-party imports
 import sys
+import math
 from enum import Enum, auto
 import numpy as np
 #import types
@@ -1089,7 +1090,7 @@ class HeatBattery:
                 if time_step_s > self.__hb_time_step:
                     time_step_s = self.__hb_time_step
 
-                if (energy_demand - energy_delivered_HB) < 0.0001:
+                if math.isclose(energy_demand, energy_delivered_HB, abs_tol=1e-10):
                     #Energy supplied, run to complete water loop
                     if time_running_current_service > self.__minimum_time_required_to_run:
                         break

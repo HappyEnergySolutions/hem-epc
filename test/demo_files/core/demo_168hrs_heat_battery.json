@@ -5001,30 +5001,19 @@
 		"longitude": -1.55,
 		"shading_segments": [
 			{
-				"end": 135,
 				"end360": 45,
-				"number": 1,
-				"start": 180,
 				"start360": 0
 			},
 			{
-				"end": 90,
 				"end360": 90,
-				"number": 2,
-				"start": 135,
 				"start360": 45
 			},
 			{
-				"end": 45,
 				"end360": 135,
-				"number": 3,
-				"start": 90,
 				"start360": 90
 			},
 			{
-				"end": 0,
 				"end360": 180,
-				"number": 4,
 				"shading": [
 					{
 						"distance": 12,
@@ -5032,35 +5021,22 @@
 						"type": "obstacle"
 					}
 				],
-				"start": 45,
 				"start360": 135
 			},
 			{
-				"end": -45,
 				"end360": 225,
-				"number": 5,
-				"start": 0,
 				"start360": 180
 			},
 			{
-				"end": -90,
 				"end360": 270,
-				"number": 6,
-				"start": -45,
 				"start360": 225
 			},
 			{
-				"end": -135,
 				"end360": 315,
-				"number": 7,
-				"start": -90,
 				"start360": 270
 			},
 			{
-				"end": -180,
 				"end360": 360,
-				"number": 8,
-				"start": -135,
 				"start360": 315
 			}
 		],
@@ -5644,14 +5620,6 @@
 		}
 	},
 	"InfiltrationVentilation": {
-		"CombustionAppliances": {
-			"Fireplace": {
-				"appliance_type": "open_fireplace",
-				"exhaust_situation": "into_separate_duct",
-				"fuel_type": "wood",
-				"supply_situation": "room_air"
-			}
-		},
 		"Control_WindowAdjust": "_window_opening_adjust",
 		"Leaks": {
 			"env_area": 220,
@@ -6623,26 +6591,6 @@
 			"Zone": "zone 2"
 		}
 	},
-	"Tariff": {
-		"schedule": {
-			"day": [
-				{
-					"repeat": 7,
-					"value": 9.4
-				},
-				{
-					"repeat": 17,
-					"value": 19.6
-				}
-			],
-			"main": [
-				{
-					"repeat": 7,
-					"value": "day"
-				}
-			]
-		}
-	},
 	"WWHRS": {
 		"Waste Water Heat Recovery System": {
 			"ColdWaterSource": "header tank",
@@ -6700,7 +6648,6 @@
 					"area": 20.0,
 					"base_height": 0,
 					"height": 2.5,
-					"is_external_door": false,
 					"areal_heat_capacity": 19000,
 					"mass_distribution_class": "IE",
 					"orientation360": 90,
@@ -6714,7 +6661,6 @@
 					"area": 25.0,
 					"base_height": 0,
 					"height": 2.5,
-					"is_external_door": true,
 					"areal_heat_capacity": 19100,
 					"mass_distribution_class": "M",
 					"orientation360": 270,
@@ -6728,7 +6674,6 @@
 					"area": 20.0,
 					"base_height": 0,
 					"height": 2.5,
-					"is_external_door": false,
 					"areal_heat_capacity": 19200,
 					"mass_distribution_class": "E",
 					"orientation360": 0,
@@ -6742,7 +6687,6 @@
 					"area": 15.0,
 					"base_height": 0,
 					"height": 2.5,
-					"is_external_door": false,
 					"areal_heat_capacity": 19300,
 					"mass_distribution_class": "I",
 					"orientation360": 180,
@@ -6771,7 +6715,6 @@
 					"orientation360": 90,
 					"pitch": 90,
 					"thermal_resistance_construction": 0.4,
-					"security_risk": true,
 					"shading": [
 						{
 							"depth": 0.5,
@@ -6819,7 +6762,6 @@
 					"orientation360": 270,
 					"pitch": 90,
 					"thermal_resistance_construction": 0.4,
-					"security_risk": true,
 					"shading": [
 						{
 							"depth": 0.5,
@@ -6868,13 +6810,11 @@
 			"SpaceHeatSystem": "main 1",
 			"ThermalBridging": {
 				"TB1": {
-					"junction_type": "R5",
 					"length": 3.0,
 					"linear_thermal_transmittance": 1.0,
 					"type": "ThermalBridgeLinear"
 				},
 				"TB2": {
-					"junction_type": "R5",
 					"length": 2.0,
 					"linear_thermal_transmittance": 0.1,
 					"type": "ThermalBridgeLinear"
@@ -6895,7 +6835,6 @@
 					"area": 20.0,
 					"base_height": 0,
 					"height": 2.5,
-					"is_external_door": false,
 					"areal_heat_capacity": 19000,
 					"mass_distribution_class": "IE",
 					"orientation360": 90,
@@ -6916,7 +6855,6 @@
 					"orientation360": 90,
 					"pitch": 90,
 					"thermal_resistance_construction": 0.4,
-					"security_risk": false,
 					"shading": [
 						{
 							"depth": 0.5,
@@ -6964,7 +6902,6 @@
 					"orientation360": 270,
 					"pitch": 90,
 					"thermal_resistance_construction": 0.4,
-					"security_risk": false,
 					"shading": [
 						{
 							"depth": 0.5,
