@@ -1,17 +1,16 @@
 import os
 from pathlib import Path
+import subprocess
+
 import pytest
 import numpy as np
 import pandas
-
-from hem_core.input_output.read_CIBSE_weather_file import CIBSE_weather_data_to_dict
-from hem_core.hem import run_project
 
 
 PATH_ROOT = Path(__file__).parent.parent.parent
 
 
-def _test_demo_file(root: str, file: str, external_conditions_dict: dict):
+def _test_demo_file(root: str, file: str, cibse_weather_file: Path):
     # Run HEM on a demo file and check its results against the expected results
     dirs = os.path.normpath(root).split(os.path.sep)
     if len(dirs) <= 2 or dirs[2] not in ["core"]:
@@ -26,10 +25,14 @@ def _test_demo_file(root: str, file: str, external_conditions_dict: dict):
 
     tariff_data_filename = os.path.join("test", "demo_files", "tariff_data_demo_files_24timesteps.csv")
 
-    run_project(
-        demo_file,
-        external_conditions_dict=external_conditions_dict,
-        tariff_data_filename=tariff_data_filename,
+    _run_hem(
+        demo_file=demo_file,
+        arguments=[
+            "--CIBSE-weather-file",
+            str(cibse_weather_file),
+            "--tariff-file",
+            str(tariff_data_filename),
+        ]
     )
 
     demo_type = dirs[2]
@@ -46,12 +49,25 @@ def _test_demo_file(root: str, file: str, external_conditions_dict: dict):
     )
 
 
+def _run_hem(
+    demo_file: Path,
+    arguments: list[str],
+):
+    """Run HEM in a sub-process"""
+    args = ["hem-core", f"{demo_file}"] + arguments
+    process = subprocess.Popen(
+        args=args,  # Use arguments to get string escaping.
+    )
+    return_code = process.wait()
+    if return_code != 0:
+        pytest.fail(
+            f"HEM subprocess exited with non-zero status code: {return_code}\n"
+            f"Command:\n{' '.join(process.args)}\n\n"
+        )
 
-@pytest.fixture
-def external_conditions_dict():
-    weather_file = Path(__file__).resolve().parents[1] / "demo_files" / "London_weather_CIBSE_format.csv"
-    external_conditions_dict = CIBSE_weather_data_to_dict(weather_file)
-    return external_conditions_dict
+@pytest.fixture(scope="session")
+def cibse_weather_file() -> Path:
+    return PATH_ROOT / "test" / "demo_files" / "London_weather_CIBSE_format.csv"
 
 
 def _demo_files(path):
@@ -59,8 +75,8 @@ def _demo_files(path):
 
 
 @pytest.mark.parametrize("root,file", _demo_files(Path("test", "demo_files", "core")))
-def test_demo_file(root, file, external_conditions_dict):
-    _test_demo_file(root, file, external_conditions_dict)
+def test_demo_file(root, file, cibse_weather_file: Path):
+    _test_demo_file(root, file, cibse_weather_file)
 
 
 def _compare_results_files(
