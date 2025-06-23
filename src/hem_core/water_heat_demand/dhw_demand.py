@@ -14,7 +14,7 @@ import hem_core.water_heat_demand.misc as misc
 from hem_core.water_heat_demand.shower import MixerShower, InstantElecShower
 from hem_core.water_heat_demand.bath import Bath
 from hem_core.water_heat_demand.other_hot_water_uses import OtherHotWater
-
+from hem_core.enums import ShowerType
 
 class DHWDemand:
 
@@ -38,19 +38,21 @@ class DHWDemand:
         """ Construct a DHWDemand object """
         self.__event_schedules = event_schedules
 
-        def dict_to_shower(name, data):
+        def dict_to_shower(name, data: dict):
             """ Parse dictionary of shower data and return approprate shower object """
             cold_water_source = cold_water_sources[data['ColdWaterSource']]
             # TODO Need to handle error if ColdWaterSource name is invalid.
 
             shower_type = data['type']
-            if shower_type == 'MixerShower':
+            if shower_type == ShowerType.MIXER_SHOWER:
                 wwhrs_instance = None
                 if 'WWHRS' in data:
                     wwhrs_instance = wwhrs[data['WWHRS']] # find the instance of WWHRS linked to by the shower
 
-                shower = MixerShower(data['flowrate'], cold_water_source, wwhrs_instance)
-            elif shower_type == 'InstantElecShower':
+                shower = MixerShower(data['flowrate'], 
+                                     cold_water_source, 
+                                     wwhrs_instance)
+            elif shower_type == ShowerType.INSTANT_ELECTRIC_SHOWER:
                 energy_supply = energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
                 energy_supply_conn = energy_supply.connection(name)
@@ -61,8 +63,7 @@ class DHWDemand:
                     energy_supply_conn,
                     )
             else:
-                sys.exit(name + ': shower type (' + shower_type + ') not recognised.')
-                # TODO Exit just the current case instead of whole program entirely?
+                raise ValueError(f"{name}: Invalid shower type: {shower_type}")
             return shower
 
         self.__showers = {}

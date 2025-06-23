@@ -222,7 +222,7 @@ class TestDHWDemand(unittest.TestCase):
             'mixer':  {'type': 'InvalidType', 'flowrate': 8.0, 'ColdWaterSource': 'mains water', 'WWHRS': 'Example_Inst_WWHRS'} 
             }
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             DHWDemand(shower_dict,
                       self.baths_dict,
                       self.other_hw_users_dict,

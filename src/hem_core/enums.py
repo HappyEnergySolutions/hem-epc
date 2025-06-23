@@ -326,3 +326,8 @@ class FlueGasExhaustSituation(StrEnum):
 class WaterHeatingSchedule(StrEnum):
     ALL_DAY = "AllDay"
     HEATING_HOURS = "HeatingHours"
+
+
+class ShowerType(StrEnum):
+    MIXER_SHOWER = "MixerShower"
+    INSTANT_ELECTRIC_SHOWER = "InstantElecShower"
