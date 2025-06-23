@@ -10,6 +10,11 @@ from hem_core.material_properties import WATER
 import hem_core.units as units
 import warnings
 
+# Import enums from the shared enums module
+from hem_core.enums import (
+    WetEmitterType
+)
+
 # Standard library inputs
 import sys
 from enum import Enum,auto
@@ -34,23 +39,6 @@ def convert_flow_to_return_temp(flow_temp_celsius):
     """
     return (6.0 / 7.0) * flow_temp_celsius
 
-class WetEmitterType(Enum):
-    RADIATOR = auto()
-    UFH = auto()
-    FANCOIL = auto()
-
-    @classmethod
-    def from_string(cls, emitter_type_str):
-        emitter_type_map = {
-            "radiator": cls.RADIATOR,
-            "ufh": cls.UFH,
-            "fancoil": cls.FANCOIL
-        }
-        try:
-            return emitter_type_map[emitter_type_str.lower()]
-        except KeyError:
-            sys.exit(f"Unknown emitter type: {emitter_type_str}")
-    
 class Emitters:
 
     def __init__(
@@ -181,7 +169,7 @@ class Emitters:
         number_of_elements = 0
 
         for emitter in self.__emitters:
-            emitter['wet_emitter_type'] = WetEmitterType.from_string(emitter['wet_emitter_type'])
+            emitter['wet_emitter_type'] = WetEmitterType(emitter['wet_emitter_type'])
         
         # 1. Process Radiators First
         for emitter in self.__emitters:

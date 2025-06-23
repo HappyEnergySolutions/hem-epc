@@ -326,3 +326,9 @@ class FlueGasExhaustSituation(StrEnum):
 class WaterHeatingSchedule(StrEnum):
     ALL_DAY = "AllDay"
     HEATING_HOURS = "HeatingHours"
+
+
+class WetEmitterType(StrEnum):
+    RADIATOR = "radiator"
+    UFH = "ufh"
+    FANCOIL = "fancoil"

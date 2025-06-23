@@ -39,6 +39,7 @@ from hem_core.input_output.enums import (
     WindowTreatmentType,
     WasteWaterHeatRecoverySystemType,
     ZoneTemperatureControlBasis,
+    WetEmitterType,
 )
 
 
@@ -438,14 +439,14 @@ class WaterPipeworkSimple(StrictBaseModel):
 
 
 class WetEmitterRadiator(StrictBaseModel):
-    type: Annotated[Literal["radiator"], Field(alias="wet_emitter_type")]
+    type: Annotated[Literal[WetEmitterType.RADIATOR], Field(alias="wet_emitter_type")]
     c: float
     frac_convective: float
     n: float
 
 
 class WetEmitterUFH(StrictBaseModel):
-    type: Annotated[Literal["ufh"], Field(alias="wet_emitter_type")]
+    type: Annotated[Literal[WetEmitterType.UFH], Field(alias="wet_emitter_type")]
     emitter_floor_area: float
     equivalent_specific_thermal_mass: float
     frac_convective: float
@@ -453,7 +454,7 @@ class WetEmitterUFH(StrictBaseModel):
 
 
 class WetEmitterFanCoil(StrictBaseModel):
-    type: Annotated[Literal["fancoil"], Field(alias="wet_emitter_type")]
+    type: Annotated[Literal[WetEmitterType.FANCOIL], Field(alias="wet_emitter_type")]
     fancoil_test_data: FancoilTestData
     frac_convective: float
     n_units: Annotated[Optional[int], Field(default=1, gt=0)] = 1

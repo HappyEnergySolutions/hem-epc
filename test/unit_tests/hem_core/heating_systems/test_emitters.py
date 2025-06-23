@@ -17,15 +17,9 @@ test_setup()
 # Local imports
 from hem_core.simulation_time import SimulationTime
 from hem_core.energy_supply.energy_supply import EnergySupply
-from hem_core.heating_systems.emitters import Emitters, WetEmitterType,\
+from hem_core.heating_systems.emitters import Emitters,\
     Ecodesign_control_class
 from hem_core.external_conditions import ExternalConditions
-
-class TestWetEmitterType(unittest.TestCase):
-    def test_from_string_invalid(self):
-        """ Test that from_string throws when given an invalid value """
-        with self.assertRaises(SystemExit):
-            WetEmitterType.from_string("invalid")
 
 class TestEcodesign_control_class(unittest.TestCase):
     def test_from_num(self):
