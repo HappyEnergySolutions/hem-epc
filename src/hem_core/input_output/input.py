@@ -1192,6 +1192,12 @@ class SpaceHeatSystemWetDistribution(StrictBaseModel):
             )
         return self
 
+    @model_validator(mode="after")
+    def validate_design_flow_rate(self) -> Self:
+        if self.variable_flow is False and self.design_flow_rate is None:
+            raise ValueError("design_flow_rate is required if variable_flow is False.")
+        return self
+
 
 class SpaceHeatSystemWarmAir(StrictBaseModel):
     type: Literal["WarmAir"]

@@ -115,13 +115,10 @@ class Emitters:
             self.__min_flow_rate = min_flow_rate/units.seconds_per_minute   # l/min in input file, here converted to l/s
             self.__max_flow_rate = max_flow_rate/units.seconds_per_minute   # l/min in input file, here converted to l/s
         else:
-            if design_flow_rate is None:
-                sys.exit("design_flow_rate is required if variable_flow is False.")
-            else:
-                self.__design_flow_rate = design_flow_rate/units.seconds_per_minute  # l/min in input file, here converted to l/s
-                # For buffer tank calculations
-                self.__min_flow_rate = self.__design_flow_rate
-                self.__max_flow_rate = self.__design_flow_rate
+            self.__design_flow_rate = design_flow_rate/units.seconds_per_minute  # l/min in input file, here converted to l/s
+            # For buffer tank calculations
+            self.__min_flow_rate = self.__design_flow_rate
+            self.__max_flow_rate = self.__design_flow_rate
         
         if bypass_fraction_recirculated is None:
             self.__bypass_fraction_recirculated = 0.0

@@ -420,3 +420,23 @@ class TestSpaceHeatSystemWetDistribution:
             SpaceHeatSystemWetDistribution(
                 **(valid_example.model_dump(by_alias=True) | inputs),
             )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"variable_flow": False, "design_flow_rate": None},
+                "design_flow_rate is required if variable_flow is False.",
+            ),
+        ],
+    )
+    def test_validate_design_flow_rate(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: SpaceHeatSystemWetDistribution,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            SpaceHeatSystemWetDistribution(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
