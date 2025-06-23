@@ -26,6 +26,7 @@ from hem_core.material_properties import WATER
 
 from hem_core.enums import (
     HeatPumpSinkType,
+    BackupCtrlType,
 )
 
 # Constants
@@ -114,24 +115,6 @@ class SourceType(Enum):
         else:
             sys.exit( 'SourceType (' + str(source_type) \
                     + ') not defined as having water as source fluid or not.')
-
-
-class BackupCtrlType(Enum):
-    NONE = auto()
-    TOPUP = auto()
-    SUBSTITUTE = auto()
-
-    @classmethod
-    def from_string(cls, strval):
-        if strval == 'None':
-            return cls.NONE
-        elif strval == 'TopUp':
-            return cls.TOPUP
-        elif strval == 'Substitute':
-            return cls.SUBSTITUTE
-        else:
-            sys.exit('BackupType (' + str(strval) + ') not valid.')
-            # TODO Exit just the current case instead of whole program entirely?
 
 
 # Free functions
@@ -1495,7 +1478,7 @@ class HeatPump:
         # Assign hp_dict elements to member variables of this class
         self.__source_type = SourceType.from_string(hp_dict['source_type'])
         self.__sink_type = HeatPumpSinkType(hp_dict['sink_type'])
-        self.__backup_ctrl = BackupCtrlType.from_string(hp_dict['backup_ctrl_type'])
+        self.__backup_ctrl = BackupCtrlType(hp_dict['backup_ctrl_type'])
         if self.__backup_ctrl != BackupCtrlType.NONE:
             self.__time_delay_backup = float(hp_dict['time_delay_backup'])
             if boiler is None:

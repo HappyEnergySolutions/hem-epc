@@ -19,7 +19,7 @@ from hem_core.heating_systems.heat_pump import \
     HeatPumpTestData, SourceType,\
     interpolate_exhaust_air_heat_pump_test_data, \
     HeatPump, HeatPumpServiceWater, HeatPumpServiceSpace, \
-    HeatPumpServiceSpaceWarmAir, BackupCtrlType, HeatPump_HWOnly,\
+    HeatPumpServiceSpaceWarmAir, HeatPump_HWOnly,\
     HeatPumpService
 from hem_core.units import Celcius2Kelvin
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
@@ -37,6 +37,7 @@ from hem_core.heating_systems import ServiceType
 from hem_core.input_output.enums import (
     HeatSourceLocation,
     HeatPumpSinkType,
+    BackupCtrlType,
 )
 
 class Test_BufferTank(unittest.TestCase):
@@ -1404,25 +1405,6 @@ class TestSourceType(unittest.TestCase):
         with self.assertRaises(SystemExit):
             SourceType.source_fluid_is_water(None)
 
-
-class TestBackupCtrlType(unittest.TestCase):
-    def test_backup_ctrl_type_from_string(self):
-        """ Test that BackupCtrlType.from_string returns correct enum values """
-        for strval, expected in [
-            ['None', BackupCtrlType.NONE],
-            ['TopUp', BackupCtrlType.TOPUP],
-            ['Substitute', BackupCtrlType.SUBSTITUTE],
-            ]:
-            self.assertEqual(
-                BackupCtrlType.from_string(strval),
-                expected,
-                "incorrect BackupCtrlType returned"
-            )
-    
-    def test_backup_ctrl_type_from_string_invalid(self):
-        """ Test that from_string throws on an invalid value """
-        with self.assertRaises(SystemExit):
-            BackupCtrlType.from_string(None)
 
 class TestHeatPump(unittest.TestCase):
     def setUp(self):

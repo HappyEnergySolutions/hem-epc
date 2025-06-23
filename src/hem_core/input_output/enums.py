@@ -366,3 +366,9 @@ class FlueGasExhaustSituation(StrEnum):
 class WaterHeatingSchedule(StrEnum):
     ALL_DAY = "AllDay"
     HEATING_HOURS = "HeatingHours"
+
+
+class BackupCtrlType(StrEnum):
+    NONE = "None"
+    TOPUP = "TopUp"
+    SUBSTITUTE = "Substitute"
