@@ -227,7 +227,7 @@ class Emitters:
         
         # Ensure total UFH area does not exceed zone area
         if total_emitter_floor_area > floor_area:
-            sys.exit("Total UFH area (" + str(total_emitter_floor_area) + ") is bigger than Zone area (" + str(floor_area) + ")")
+            raise ValueError("Total UFH area (" + str(total_emitter_floor_area) + ") is bigger than Zone area (" + str(floor_area) + ")")
         
         # Considering the big differences in the calculation for c, n type emitters (like Radiators and UFH)
         # and fancoils that use a implicit (manufacturer data driven) approach, the initial implementation
@@ -311,7 +311,7 @@ class Emitters:
 
         if round(sum(power_total_weight),6) != 1.0:
             # If this error is triggered, then there is probably an error in the code above
-            sys.exit("ERROR: Sum of emitter weightings should equal 1.0, not " + str(sum(power_total_weight))) # PRAGMA: nocover
+            raise RuntimeError("ERROR: Sum of emitter weightings should equal 1.0, not " + str(sum(power_total_weight))) # PRAGMA: nocover
         return power_total_weight
 
     def temp_flow_return(self):

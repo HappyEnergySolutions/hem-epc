@@ -302,7 +302,7 @@ class TestEmitters(unittest.TestCase):
             }
         ]
         # Test that the constructor throws if emitter_floor_area is above the zone floor area
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                                self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
             
