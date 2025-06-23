@@ -180,24 +180,6 @@ class TestEmitters(unittest.TestCase):
     def test_init_invalid_flow_rate(self):
         """ Test that the constructor throws if the flow rates aren't given when needed """
         
-        # Min flow rate is needed if variable_flow is true
-        variable_flow = True
-        min_flow_rate = None
-        max_flow_rate = 18
-        design_flow_rate = 3
-        with self.assertRaises(SystemExit):
-            self.fancoil = Emitters(None, [], 10.0, variable_flow, design_flow_rate, min_flow_rate, max_flow_rate, 0.0, self.heat_source, self.zone,
-                                    self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
-        
-        # Max flow rate is needed if variable_flow is true
-        variable_flow = True    
-        min_flow_rate = 3
-        max_flow_rate = None
-        design_flow_rate = 3
-        with self.assertRaises(SystemExit):
-            self.fancoil = Emitters(None, [], 10.0, variable_flow, design_flow_rate, min_flow_rate, max_flow_rate, 0.0, self.heat_source, self.zone,
-                                    self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
-        
         # Max flow rate can be None if variable_flow is false
         variable_flow = False
         min_flow_rate = 3

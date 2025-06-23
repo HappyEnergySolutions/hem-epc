@@ -3,6 +3,14 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
+
+import pytest
+from pydantic import ValidationError
+
+from hem_core.input_output.enums import (
+    EcoDesignControllerClass,
+)
 
 # Add the src directory to Python path so we can import modules
 PATH_ROOT = Path(__file__).parent.parent.parent.parent.parent
@@ -11,7 +19,7 @@ PATH_SRC = PATH_ROOT / "src"
 
 sys.path.insert(0, str(PATH_SRC))
 
-from hem_core.input_output.input import Input  # noqa: E402  # Needs sys.path altered first
+from hem_core.input_output.input import Input, SpaceHeatSystemWetDistribution  # noqa: E402  # Needs sys.path altered first
 from hem_core.schema_utils import write_schema_files  # noqa: E402
 
 
@@ -361,3 +369,54 @@ class TestInput(unittest.TestCase):
         error_message = str(context.exception)
         self.assertIn("WWHRS", error_message, "Error should mention WWHRS validation issue")
         print("[PASS] WWHRS validation test (invalid reference) correctly failed")
+
+
+class TestSpaceHeatSystemWetDistribution:
+    @pytest.fixture
+    def valid_example(self) -> SpaceHeatSystemWetDistribution:
+        return SpaceHeatSystemWetDistribution(
+            type="WetDistribution",
+            HeatSource={"name": "immersion_system_heating"},
+            bypass_fraction_recirculated=0.0,
+            design_flow_rate=None,
+            design_flow_temp=55.0,
+            emitters=[
+                {"wet_emitter_type": "radiator", "c": 0.08, "n": 1.2, "frac_convective": 0.4}
+            ],
+            ecodesign_controller={"ecodesign_control_class": EcoDesignControllerClass.CLASS_VI},
+            max_flow_rate=18,
+            min_flow_rate=3,
+            temp_diff_emit_dsgn=10.0,
+            thermal_mass=0.14,
+            variable_flow=True,
+            Control="control_test",
+            Zone="zone_test",
+        )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"variable_flow": True, "min_flow_rate": None, "max_flow_rate": None},
+                r"Both min_flow_rate and max_flow_rate are required if variable_flow is True.",
+            ),
+            (
+                {"variable_flow": True, "min_flow_rate": 4, "max_flow_rate": None},
+                r"Both min_flow_rate and max_flow_rate are required if variable_flow is True.",
+            ),
+            (
+                {"variable_flow": True, "min_flow_rate": None, "max_flow_rate": 4},
+                r"Both min_flow_rate and max_flow_rate are required if variable_flow is True.",
+            ),
+        ],
+    )
+    def test_validate_flow_rate(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: SpaceHeatSystemWetDistribution,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            SpaceHeatSystemWetDistribution(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )

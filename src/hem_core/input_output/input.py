@@ -1184,6 +1184,14 @@ class SpaceHeatSystemWetDistribution(StrictBaseModel):
     energy_supply: Annotated[Optional[str], Field(alias="EnergySupply")] = None
     zone: Annotated[str, Field(alias="Zone")]
 
+    @model_validator(mode="after")
+    def validate_flow_rate(self) -> Self:
+        if self.variable_flow and (self.min_flow_rate is None or self.max_flow_rate is None):
+            raise ValueError(
+                "Both min_flow_rate and max_flow_rate are required if variable_flow is True."
+            )
+        return self
+
 
 class SpaceHeatSystemWarmAir(StrictBaseModel):
     type: Literal["WarmAir"]
