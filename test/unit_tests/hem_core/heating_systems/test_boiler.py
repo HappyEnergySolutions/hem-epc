@@ -22,7 +22,7 @@ from hem_core.heating_systems.boiler import Boiler, BoilerServiceWaterCombi,\
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.energy_supply.energy_supply import EnergySupply
 
-from core.enums import (
+from hem_core.enums import (
     BoilerHotWaterTest
 )
 

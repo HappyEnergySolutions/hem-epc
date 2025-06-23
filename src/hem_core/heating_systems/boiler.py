@@ -22,7 +22,7 @@ import hem_core.units as units
 from numpy import interp
 
 # Import enums from the shared enums module
-from core.enums import (
+from hem_core.enums import (
     BoilerHotWaterTest
 )
 
