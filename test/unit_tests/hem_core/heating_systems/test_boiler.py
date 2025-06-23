@@ -23,7 +23,8 @@ from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.energy_supply.energy_supply import EnergySupply
 
 from hem_core.enums import (
-    BoilerHotWaterTest
+    BoilerHotWaterTest,
+    HeatSourceLocation,
 )
 
 
@@ -56,7 +57,7 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
             "EnergySupply": "mains_gas",
             "efficiency_full_load": 0.868,
             "efficiency_part_load": 0.952,
-            "boiler_location": "internal",
+            "boiler_location": HeatSourceLocation.INTERNAL,
             "modulation_load" : 1,
             "electricity_circ_pump": 0.0600,
             "electricity_part_load" : 0.0131,
@@ -301,7 +302,7 @@ class TestBoilerServiceWaterRegular(unittest.TestCase):
             "temperature_return_": 60,
             "efficiency_full_load": 0.891,
             "efficiency_part_load": 0.991,
-            "boiler_location": "internal",
+            "boiler_location": HeatSourceLocation.INTERNAL,
             "modulation_load": 0.3,
             "electricity_circ_pump": 0.0600,
             "electricity_part_load" : 0.0131,
@@ -467,7 +468,7 @@ class TestBoilerServiceSpace(unittest.TestCase):
                        "EnergySupply": "mains_gas",
                        "efficiency_full_load": 0.868,
                        "efficiency_part_load": 0.952,
-                       "boiler_location": "internal",
+                       "boiler_location": HeatSourceLocation.INTERNAL,
                        "modulation_load" : 1,
                        "electricity_circ_pump": 0.0600,
                        "electricity_part_load" : 0.0131,
@@ -588,7 +589,7 @@ class TestBoiler(unittest.TestCase):
                        "EnergySupply": "mains_gas",
                        "efficiency_full_load": 0.88,
                        "efficiency_part_load": 0.986,
-                       "boiler_location": "internal",
+                       "boiler_location": HeatSourceLocation.INTERNAL,
                        "modulation_load" : 0.2,
                        "electricity_circ_pump": 0.0600,
                        "electricity_part_load" : 0.0131,
@@ -759,7 +760,7 @@ class TestBoiler(unittest.TestCase):
                        "EnergySupply": "mains_gas",
                        "efficiency_full_load": 0.88,
                        "efficiency_part_load": 0.986,
-                       "boiler_location": "external",
+                       "boiler_location": HeatSourceLocation.EXTERNAL,
                        "modulation_load" : 0.2,
                        "electricity_circ_pump": 0.0600,
                        "electricity_part_load" : 0.0131,
@@ -807,7 +808,7 @@ class TestBoiler(unittest.TestCase):
                        "EnergySupply": "mains_gas",
                        "efficiency_full_load": 0.88,
                        "efficiency_part_load": 0.986,
-                       "boiler_location": "external",
+                       "boiler_location": HeatSourceLocation.EXTERNAL,
                        "modulation_load" : 0.2,
                        "electricity_circ_pump": 0.0600,
                        "electricity_part_load" : 0.0131,
@@ -834,14 +835,14 @@ class TestBoiler(unittest.TestCase):
                 
     def test_calc_boiler_eff_with_invalid_location(self):
         self.boiler_dict["boiler_location"] = "invalid"
-        self.boiler = Boiler(
-            self.boiler_dict,
-            self.energysupply,
-            self.energy_supply_conn_auxiliary,
-            self.simtime,
-            self.extcond
-            )
         with self.assertRaises(ValueError):
+            self.boiler = Boiler(
+                self.boiler_dict,
+                self.energysupply,
+                self.energy_supply_conn_auxiliary,
+                self.simtime,
+                self.extcond
+            )
             self.boiler.calc_boiler_eff(ServiceType.SPACE, 37, 3, 0)
                 
     def test_calc_energy_output_provided(self):

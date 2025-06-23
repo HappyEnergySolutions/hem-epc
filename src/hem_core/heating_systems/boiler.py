@@ -23,7 +23,8 @@ from numpy import interp
 
 # Import enums from the shared enums module
 from hem_core.enums import (
-    BoilerHotWaterTest
+    BoilerHotWaterTest,
+    HeatSourceLocation,
 )
 
 
@@ -384,7 +385,7 @@ class Boiler:
         self.__service_results = []
 
         # boiler properties
-        self.__boiler_location = boiler_dict["boiler_location"]
+        self.__boiler_location = HeatSourceLocation(boiler_dict["boiler_location"])
         self.__min_modulation_load = boiler_dict["modulation_load"]
         self.__boiler_power = boiler_dict["rated_power"]
         full_load_gross = boiler_dict["efficiency_full_load"]
@@ -593,16 +594,15 @@ class Boiler:
         # A boiler’s efficiency reduces when installed outside due to an increase in case heat loss.
         # The following adjustment is made when the boiler is located outside 
         # (when installed inside no adjustment is necessary so location_adjustment=0)
-        if self.__boiler_location == "external":
-            temp_boiler_loc = outside_temp
-        elif self.__boiler_location == "internal":
-            temp_boiler_loc = self.__room_temp
-        else:
-            raise ValueError('boiler location ('+ str(self.__boiler_location) + ') not valid')
+        temps_based_on_boiler_location = {
+            HeatSourceLocation.EXTERNAL: outside_temp,
+            HeatSourceLocation.INTERNAL: self.__room_temp,
+        }
+        temp_boiler_loc = temps_based_on_boiler_location[self.__boiler_location]
 
         # Calculate location adjustment
         location_adjustment = 0.0
-        if self.__boiler_location == "external":
+        if self.__boiler_location == HeatSourceLocation.EXTERNAL:
             location_adjustment = self.location_adjustment(temp_return_feed, standing_loss, 
                 temp_boiler_loc)
 

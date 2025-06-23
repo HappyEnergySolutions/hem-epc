@@ -33,6 +33,10 @@ from hem_core.simulation_time import SimulationTime
 from hem_core.material_properties import WATER, MaterialProperties
 from hem_core.heating_systems.heat_pump import BufferTank
 
+from hem_core.enums import (
+    HeatSourceLocation,
+)
+
 class Test_BufferTank(unittest.TestCase):
     """ Unit tests for BufferTank class """
 
@@ -1814,7 +1818,7 @@ class TestHeatPump(unittest.TestCase):
                              'rated_power': 24.0, 
                              'efficiency_full_load': 0.891, 
                              'efficiency_part_load': 0.991, 
-                             'boiler_location': 'internal', 
+                             'boiler_location': HeatSourceLocation.INTERNAL,
                              'modulation_load': 0.3, 
                              'electricity_circ_pump': 0.06, 
                              'electricity_part_load': 0.0131, 
