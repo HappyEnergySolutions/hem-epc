@@ -204,18 +204,6 @@ class TestEmitters(unittest.TestCase):
         self.fancoil = Emitters(None, [], 10.0, True, 3, 3, 6, bypass_fraction_recirculated, self.heat_source, self.zone,
                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
         self.assertEqual(self.fancoil._Emitters__bypass_fraction_recirculated, 0)
-        
-        # Throws on values too high
-        bypass_fraction_recirculated = 2
-        with self.assertRaises(SystemExit):
-            self.fancoil = Emitters(None, [], 10.0, True, 3, 3, 6, bypass_fraction_recirculated, self.heat_source, self.zone,
-                                    self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
-        
-        # Throws on values too low
-        bypass_fraction_recirculated = -1
-        with self.assertRaises(SystemExit):
-            self.fancoil = Emitters(None, [], 10.0, True, 3, 3, 6, bypass_fraction_recirculated, self.heat_source, self.zone,
-                                    self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
     
     def test_init_output_detailed_results(self):
         """ Test the handling of the output_detailed_results parameter in the constructor """

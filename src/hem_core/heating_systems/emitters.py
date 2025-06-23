@@ -123,10 +123,7 @@ class Emitters:
         if bypass_fraction_recirculated is None:
             self.__bypass_fraction_recirculated = 0.0
         else:
-            if  0 <= bypass_fraction_recirculated <= 1:
-                self.__bypass_fraction_recirculated = bypass_fraction_recirculated
-            else:
-                sys.exit("bypass_fraction_recirculated must be a value between 0 and 1.")
+            self.__bypass_fraction_recirculated = bypass_fraction_recirculated
         
         self.__heat_source = heat_source
         self.__zone = zone

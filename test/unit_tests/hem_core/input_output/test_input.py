@@ -440,3 +440,27 @@ class TestSpaceHeatSystemWetDistribution:
             SpaceHeatSystemWetDistribution(
                 **(valid_example.model_dump(by_alias=True) | inputs),
             )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"bypass_fraction_recirculated": 2},
+                "bypass_fraction_recirculated must be a value between 0 and 1.",
+            ),
+            (
+                {"bypass_fraction_recirculated": -1},
+                "bypass_fraction_recirculated must be a value between 0 and 1.",
+            ),
+        ],
+    )
+    def test_validate_bypass_fraction_recirculated(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: SpaceHeatSystemWetDistribution,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            SpaceHeatSystemWetDistribution(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
