@@ -24,6 +24,10 @@ from hem_core.heating_systems.boiler import BoilerServiceSpace, BoilerServiceWat
 from hem_core.schedule import expand_schedule
 from hem_core.material_properties import WATER
 
+from hem_core.enums import (
+    HeatPumpSinkType,
+)
+
 # Constants
 N_EXER = 3.0
 
@@ -111,23 +115,6 @@ class SourceType(Enum):
             sys.exit( 'SourceType (' + str(source_type) \
                     + ') not defined as having water as source fluid or not.')
 
-
-class SinkType(Enum):
-    AIR = auto()
-    WATER = auto()
-    GLYCOL25 = auto()
-
-    @classmethod
-    def from_string(cls, strval):
-        if strval == 'Air':
-            return cls.AIR
-        elif strval == 'Water':
-            return cls.WATER
-        elif strval == 'Glycol25':
-            return cls.GLYCOL25
-        else:
-            sys.exit('SinkType (' + str(strval) + ') not valid.')
-            # TODO Exit just the current case instead of whole program entirely?
 
 class BackupCtrlType(Enum):
     NONE = auto()
@@ -1139,9 +1126,9 @@ class HeatPumpServiceSpace(HeatPumpService):
     """
 
     __TIME_CONSTANT_SPACE = {
-        SinkType.WATER: 1370,
-        SinkType.AIR: 120,
-        SinkType.GLYCOL25: 1370,
+        HeatPumpSinkType.WATER: 1370,
+        HeatPumpSinkType.AIR: 120,
+        HeatPumpSinkType.GLYCOL25: 1370,
         }
     __SERVICE_TYPE = ServiceType.SPACE
 
@@ -1507,7 +1494,7 @@ class HeatPump:
 
         # Assign hp_dict elements to member variables of this class
         self.__source_type = SourceType.from_string(hp_dict['source_type'])
-        self.__sink_type = SinkType.from_string(hp_dict['sink_type'])
+        self.__sink_type = HeatPumpSinkType(hp_dict['sink_type'])
         self.__backup_ctrl = BackupCtrlType.from_string(hp_dict['backup_ctrl_type'])
         if self.__backup_ctrl != BackupCtrlType.NONE:
             self.__time_delay_backup = float(hp_dict['time_delay_backup'])
@@ -1519,7 +1506,7 @@ class HeatPump:
             self.__power_max_backup = 0
         self.__modulating_ctrl = bool(hp_dict['modulating_control'])
         self.__time_constant_onoff_operation = float(hp_dict['time_constant_onoff_operation'])
-        if self.__sink_type != SinkType.AIR:
+        if self.__sink_type != HeatPumpSinkType.AIR:
             self.__temp_return_feed_max = Celcius2Kelvin(float(hp_dict['temp_return_feed_max']))
         self.__temp_lower_op_limit = Celcius2Kelvin(float(hp_dict['temp_lower_operating_limit']))
         self.__temp_diff_flow_return_min \
@@ -1594,10 +1581,10 @@ class HeatPump:
             self.__ext_air_ratio = sum(ext_air_ratio_list) / len(ext_air_ratio_list)
 
         if self.__modulating_ctrl:
-            if self.__sink_type == SinkType.AIR:
+            if self.__sink_type == HeatPumpSinkType.AIR:
                 self.__temp_min_modulation_rate_low = Celcius2Kelvin(20.0)
                 self.__min_modulation_rate_low = float(hp_dict['min_modulation_rate_20'])
-            elif self.__sink_type in (SinkType.WATER, SinkType.GLYCOL25):
+            elif self.__sink_type in (HeatPumpSinkType.WATER, HeatPumpSinkType.GLYCOL25):
                 self.__temp_min_modulation_rate_low = Celcius2Kelvin(35.0)
                 self.__min_modulation_rate_low = float(hp_dict['min_modulation_rate_35'])
             else:
@@ -1762,7 +1749,7 @@ class HeatPump:
         frac_convective -- convective fraction for heating
         volume_heated -- volume of zones heated (required for exhaust air HPs only), in m3
         """
-        if self.__sink_type != SinkType.AIR:
+        if self.__sink_type != HeatPumpSinkType.AIR:
             sys.exit('Warm air space heating service requires heat pump with sink type Air')
 
         if self.__boiler is not None:
@@ -2055,12 +2042,12 @@ class HeatPump:
                 exer_eff_op_cond * carnot_cop_op_cond * temp_spread_correction_factor,
                 )
 
-            if self.__sink_type == SinkType.AIR and service_type != ServiceType.WATER_REGULAR:
+            if self.__sink_type == HeatPumpSinkType.AIR and service_type != ServiceType.WATER_REGULAR:
                 limit_upper = 0.25
             else:
                 limit_upper = 1.0
 
-            if self.__sink_type == SinkType.AIR and service_type != ServiceType.WATER_REGULAR:
+            if self.__sink_type == HeatPumpSinkType.AIR and service_type != ServiceType.WATER_REGULAR:
                 limit_lower = 0.0
             else:
                 limit_lower = 0.9
@@ -2117,9 +2104,9 @@ class HeatPump:
         temp_source = self.__get_temp_source()
         below_min_ext_temp = temp_source <= self.__temp_lower_op_limit
 
-        if self.__sink_type == SinkType.WATER or self.__sink_type == SinkType.GLYCOL25:
+        if self.__sink_type == HeatPumpSinkType.WATER or self.__sink_type == HeatPumpSinkType.GLYCOL25:
             above_temp_return_feed_max = temp_return_feed > self.__temp_return_feed_max
-        elif self.__sink_type == SinkType.AIR:
+        elif self.__sink_type == HeatPumpSinkType.AIR:
             above_temp_return_feed_max = False
         else:
             sys.exit('Return feed temp check not defined for sink type')
@@ -2403,7 +2390,7 @@ class HeatPump:
         # Energy used by pumps
         energy_source_circ_pump \
             = time_running_current_service * self.__power_source_circ_pump
-        if service_type == ServiceType.SPACE and self.__sink_type == SinkType.AIR:
+        if service_type == ServiceType.SPACE and self.__sink_type == HeatPumpSinkType.AIR:
             # If warm air distribution add electricity for warm air fan
             energy_heating_warm_air_fan \
                 = time_running_current_service * self.__power_heating_warm_air_fan
@@ -2513,7 +2500,7 @@ class HeatPump:
                     / time_constant_for_service
 
                 # TODO Why does the divisor below differ for DHW from warm air HPs?
-                if service_type == ServiceType.WATER_REGULAR and self.__sink_type == SinkType.AIR:
+                if service_type == ServiceType.WATER_REGULAR and self.__sink_type == HeatPumpSinkType.AIR:
                     energy_input_HP_divisor \
                         = 1.0 \
                         - deg_coeff_op_cond \
@@ -2774,7 +2761,7 @@ class HeatPump:
             if service_on \
             and time_running_current_service > 0.0 and not math.isclose(time_running_current_service, 0.0, abs_tol=1e-10) \
             and not (time_running_subsequent_services > 0.0 and not math.isclose(time_running_subsequent_services, 0.0, abs_tol=1e-10)) \
-            and not (self.__sink_type == SinkType.AIR and service_type == ServiceType.WATER_REGULAR):
+            and not (self.__sink_type == HeatPumpSinkType.AIR and service_type == ServiceType.WATER_REGULAR):
                 energy_ancillary_when_off \
                     = (1.0 - deg_coeff_op_cond) \
                     * (compressor_power_min_load / load_ratio_continuous_min) \

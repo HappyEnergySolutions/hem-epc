@@ -16,7 +16,7 @@ test_setup()
 
 # Local imports
 from hem_core.heating_systems.heat_pump import \
-    HeatPumpTestData, SourceType, SinkType,\
+    HeatPumpTestData, SourceType,\
     interpolate_exhaust_air_heat_pump_test_data, \
     HeatPump, HeatPumpServiceWater, HeatPumpServiceSpace, \
     HeatPumpServiceSpaceWarmAir, BackupCtrlType, HeatPump_HWOnly,\
@@ -36,6 +36,7 @@ from hem_core.heating_systems import ServiceType
 
 from hem_core.input_output.enums import (
     HeatSourceLocation,
+    HeatPumpSinkType,
 )
 
 class Test_BufferTank(unittest.TestCase):
@@ -1186,7 +1187,7 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
     
     def test_demand_energy(self):
         """ Test that demand_energy returns the correct values """
-        self.heat_pump._HeatPump__sink_type = SinkType.WATER
+        self.heat_pump._HeatPump__sink_type = HeatPumpSinkType.WATER
         self.heat_pump._HeatPump__demand_energy.return_value = 10
         
         self.assertEqual(self.heatPumpServiceSpace.demand_energy(100, 50, 40), 10)
@@ -1197,7 +1198,7 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
         
     def test_demand_energy_off(self):
         """ Test that demand_energy passes 0 energy demand if the service is off """
-        self.heat_pump._HeatPump__sink_type = SinkType.WATER
+        self.heat_pump._HeatPump__sink_type = HeatPumpSinkType.WATER
         self.heat_pump._HeatPump__demand_energy.return_value = 0
         self.control = SetpointTimeControl([None], self.simtime, 0, 1)
         self.heatPumpServiceSpace = HeatPumpServiceSpace(self.heat_pump, self.service_name, 50, MagicMock(), self.control, 100)
@@ -1208,7 +1209,7 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
         
     def test_running_time_throughput_factor(self):
         """ Test that running_time_throughput_factor returns the correct values """
-        self.heat_pump._HeatPump__sink_type = SinkType.WATER
+        self.heat_pump._HeatPump__sink_type = HeatPumpSinkType.WATER
         self.heat_pump._HeatPump__running_time_throughput_factor.return_value = 10
         
         self.assertEqual(self.heatPumpServiceSpace.running_time_throughput_factor(5, 10, 50, 40), 10)
@@ -1218,7 +1219,7 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
         
     def test_running_time_throughput_factor_off(self):
         """ Test that running_time_throughput_factor passes 0 energy demand if the service is off """
-        self.heat_pump._HeatPump__sink_type = SinkType.WATER
+        self.heat_pump._HeatPump__sink_type = HeatPumpSinkType.WATER
         self.heat_pump._HeatPump__running_time_throughput_factor.return_value = 10
         self.control = SetpointTimeControl([None], self.simtime, 0, 1)
         self.heatPumpServiceSpace = HeatPumpServiceSpace(self.heat_pump, self.service_name, 50, MagicMock(), self.control, 100)
@@ -1403,27 +1404,6 @@ class TestSourceType(unittest.TestCase):
         with self.assertRaises(SystemExit):
             SourceType.source_fluid_is_water(None)
 
-
-class TestSinkType(unittest.TestCase):
-    """ Unit tests for SinkType """
-
-    def test_from_string(self):
-        """ Test that from_string function returns correct Enum values """
-        for strval, result in [
-            ['Air', SinkType.AIR],
-            ['Water', SinkType.WATER],
-            ['Glycol25', SinkType.GLYCOL25]
-            ]:
-            self.assertEqual(
-                SinkType.from_string(strval),
-                result,
-                "incorrect SourceType returned",
-                )
-            
-    def test_from_string_invalid(self):
-        """ Test that from_string throws on an invalid value """
-        with self.assertRaises(SystemExit):
-            SinkType.from_string(None)
 
 class TestBackupCtrlType(unittest.TestCase):
     def test_backup_ctrl_type_from_string(self):
@@ -2218,7 +2198,7 @@ class TestHeatPump(unittest.TestCase):
         self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary,
                                   self.simtime, self.extcond, self.number_of_zones, throughput_exhaust_air=1000)
         
-        self.heat_pump._HeatPump__sink_type = SinkType.from_string("Air")
+        self.heat_pump._HeatPump__sink_type = HeatPumpSinkType("Air")
         
         self.heat_pump.create_service_space_heating_warm_air("mains_gas", None, 0.5, 100)
         
@@ -2833,13 +2813,13 @@ class TestHeatPump(unittest.TestCase):
     
     def test_outside_operating_limits_sinktypes(self):
         """ Test that outside_operating_limits returns the correct values for different sink types """
-        self.heat_pump._HeatPump__sink_type = SinkType.WATER
+        self.heat_pump._HeatPump__sink_type = HeatPumpSinkType.WATER
         self.assertFalse(self.heat_pump._HeatPump__outside_operating_limits(300))
         
-        self.heat_pump._HeatPump__sink_type = SinkType.WATER
+        self.heat_pump._HeatPump__sink_type = HeatPumpSinkType.WATER
         self.assertTrue(self.heat_pump._HeatPump__outside_operating_limits(350))
         
-        self.heat_pump._HeatPump__sink_type = SinkType.AIR
+        self.heat_pump._HeatPump__sink_type = HeatPumpSinkType.AIR
         self.assertFalse(self.heat_pump._HeatPump__outside_operating_limits(350))
     
     def test_outside_operating_limits_invalid_sinktype(self):
@@ -2898,7 +2878,7 @@ class TestHeatPump(unittest.TestCase):
         self.assertAlmostEqual(energy_input_HP_divisor, 1.0)
         self.assertAlmostEqual(compressor_power_min_load, 0.05517241379310345)
         
-        self.heat_pump._HeatPump__sink_type = SinkType.AIR
+        self.heat_pump._HeatPump__sink_type = HeatPumpSinkType.AIR
         
         energy_input_HP, energy_input_HP_divisor, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
             True, False, True, 8.4, 0.4, 2.9, 0.9, 1.0, 1.0, 0.4, 1560, ServiceType.SPACE)
@@ -3683,9 +3663,9 @@ class TestHeatPump(unittest.TestCase):
                 additional_time_unavailable=0.0,
             )
         
-        # Test with BackupCtrlType.SUBSTITUTE and SinkType.AIR
+        # Test with BackupCtrlType.SUBSTITUTE and HeatPumpSinkType.AIR
         self.heat_pump_with_boiler._HeatPump__backup_ctrl = BackupCtrlType.SUBSTITUTE
-        self.heat_pump_with_boiler._HeatPump__sink_type = SinkType.AIR
+        self.heat_pump_with_boiler._HeatPump__sink_type = HeatPumpSinkType.AIR
         results = self.heat_pump_with_boiler._HeatPump__run_demand_energy_calc(
             service_name = 'service_boilerspace',
             service_type = ServiceType.SPACE,
@@ -3915,7 +3895,7 @@ class TestHeatPump(unittest.TestCase):
                                    'energy_delivered_total': 0.9999999999999999, 'energy_heating_circ_pump': 0.001781964843278653,
                                    'energy_source_circ_pump': 0.0011879765621857687, 'energy_output_required_boiler': 0.0,
                                    'energy_heating_warm_air_fan': 0, 'energy_output_delivered_boiler': 0.0},
-                                 {'service_name': 'service_boiler_demand_energy', 'service_type': ServiceType.WATER_REGULAR, 
+                                 {'service_name': 'service_boiler_demand_energy', 'service_type': ServiceType.WATER_REGULAR,
                                   'service_on': True, 'energy_output_required': 1.0, 'temp_output': 330.0, 
                                   'temp_source': 275.65, 'cop_op_cond': 3.107305509409639,
                                   'thermal_capacity_op_cond': 8.650924134797519, 'time_running': 0.11559458670751663,
@@ -4334,7 +4314,7 @@ class TestHeatPump(unittest.TestCase):
 
         self.assertAlmostEqual(self.heat_pump._HeatPump__total_time_running_current_timestep, 0.5939882810928845)
         self.assertEqual(self.heat_pump._HeatPump__service_results,
-                         [{'service_name': 'servicetimestep_demand_energy','service_type': ServiceType.WATER_REGULAR, 'service_on': True, 
+                         [{'service_name': 'servicetimestep_demand_energy','service_type': ServiceType.WATER_REGULAR, 'service_on': True,
                           'energy_output_required': 5.0, 'temp_output': 330.0, 'temp_source': 273.15, 'cop_op_cond': 2.9706605881515196,
                           'thermal_capacity_op_cond': 8.417674488123662, 'time_running': 0.5939882810928845, 'deg_coeff_op_cond': 0.9,
                           'time_constant_for_service': 1560, 'use_backup_heater_only': False,
