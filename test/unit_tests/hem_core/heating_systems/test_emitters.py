@@ -736,7 +736,7 @@ class TestEmitters(unittest.TestCase):
         
     def test_temp_emitter_req_exception(self):
         """ Test that temp_emitter_req throws if there is an error in fsolve """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(RuntimeError):
             with mock.patch('hem_core.heating_systems.emitters.fsolve', side_effect=RuntimeError("Mocked fsolve failure")):
                 self.emitters.temp_emitter_req(0.22, 2)
     
@@ -775,7 +775,7 @@ class TestEmitters(unittest.TestCase):
     
     def test_temp_emitter_exception(self):
         """ Test that temp_emitter throws on errors in solve_ivp """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(RuntimeError):
             with mock.patch('hem_core.heating_systems.emitters.solve_ivp', side_effect=RuntimeError("Mocked solve_ivp failure")):
                 self.emitters.temp_emitter(0, 2, 70, 10, 0.2, 25)
     
@@ -818,7 +818,7 @@ class TestEmitters(unittest.TestCase):
             'fan_power_W': [15, 19, 25, 33, 43, 56]
         }
         
-        with self.assertRaises(SystemExit):    
+        with self.assertRaises(ValueError):
             self.emitters.format_fancoil_manufacturer_data(test_data_invalid)
             
         # Test the function does a system exit if the fan_power_W list differ in length
@@ -830,7 +830,7 @@ class TestEmitters(unittest.TestCase):
             'fan_power_W': [15, 19, 25, 33, 43, 56]
         }
         
-        with self.assertRaises(SystemExit):    
+        with self.assertRaises(ValueError):
             self.emitters.format_fancoil_manufacturer_data(test_data_invalid)
             
     def test_fancoil_output_zero_power(self):
@@ -994,7 +994,7 @@ class TestEmitters(unittest.TestCase):
 
     def test_calc_emitter_cooldown_exception(self):
         """ Test that cal_emitter_cooldown throws on an exception in root """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(RuntimeError):
             with mock.patch('hem_core.heating_systems.emitters.root', side_effect=RuntimeError("Mocked root failure")):
                 self.emitters._Emitters__calc_emitter_cooldown(10, 20, 20, 1)
 
@@ -1035,7 +1035,7 @@ class TestEmitters(unittest.TestCase):
         
     def test_demand_energy_flow_return_no_progress(self):
         """ Test that demand_energy_flow_return throws if no progress is made calculating temperature """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(RuntimeError):
             self.fancoil = Emitters(None, [], 10.0, True, 10, 10, 20, 0.0, self.heat_source, self.zone,
                                     self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn, True)
             self.fancoil.demand_energy_flow_return(-1, 50, 40, True, False, None)
@@ -1117,7 +1117,7 @@ class TestEmitters(unittest.TestCase):
     
     def test_update_return_temp_exception(self):
         """ Test that update_return_temp throws if there is an error in fsolve """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(RuntimeError):
             with mock.patch('hem_core.heating_systems.emitters.fsolve', side_effect=RuntimeError("Mocked fsolve failure")):
                 self.emitters.update_return_temp(10, 10, 10, 10, 10, 10, False, False)
 

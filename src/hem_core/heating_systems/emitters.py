@@ -430,7 +430,7 @@ class Emitters:
                     temp_rm + 10,
                     )[0]
         except Exception as e:
-            sys.exit([str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno])
+            raise RuntimeError([str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno])
         return temp_emitter_req
 
     def __func_temp_emitter_change_rate(self, power_input):
@@ -512,7 +512,7 @@ class Emitters:
                     events=events,
                     )
         except Exception as e:
-            sys.exit([str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno])
+            raise RuntimeError([str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno])
 
         # Get time at which emitters reach max. temp
         time_temp_diff_max_reached = None
@@ -547,14 +547,14 @@ class Emitters:
         # Check all the fan speed lists are of the same length
         lists_length = all(len(i) == len(rows[0]) for i in rows)
         if not lists_length:
-            sys.exit("Fan speed lists of fancoil manufacturer data differ in length")
+            raise ValueError("Fan speed lists of fancoil manufacturer data differ in length")
         
         # Prepare fan_power data
         fan_power_row = ["Fan power (W)"] + [power for power in fan_power_W]
         
         # Check if the length of fan power matches the number of power outputs
         if len(fan_power_W) != len(rows[0]) - 1:  # Subtract 1 because of the "temperature_diff" column
-            sys.exit("Fan power data length does not match the length of fan speed data.")
+            raise ValueError("Fan power data length does not match the length of fan speed data.")
         
         # Convert to NumPy array
         temperature_data = np.array(rows)
@@ -843,7 +843,7 @@ class Emitters:
                         )
                     time_cooldown = result.x[0]
             except Exception as e:
-                sys.exit([str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno])
+                raise RuntimeError([str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno])
 
             # Limit cooldown time to be within timestep
             time_heating_start = max(0.0, min(time_cooldown, timestep))
@@ -1213,7 +1213,7 @@ class Emitters:
                 warnings.filterwarnings('error', category=RuntimeWarning)
                 temp_return_target = fsolve(energy_difference, initial_guess, xtol=1e-2, maxfev=100)[0]  # Adjusted tolerance
         except Exception as e:
-            sys.exit([str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno])
+            raise RuntimeError([str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno])
         
         if temp_return_target > temp_flow_target:  # This happens when energy_released_from_emitters < 0
             temp_return_target = temp_flow_target
