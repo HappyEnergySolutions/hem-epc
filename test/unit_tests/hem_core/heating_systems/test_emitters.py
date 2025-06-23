@@ -17,20 +17,8 @@ test_setup()
 # Local imports
 from hem_core.simulation_time import SimulationTime
 from hem_core.energy_supply.energy_supply import EnergySupply
-from hem_core.heating_systems.emitters import Emitters,\
-    Ecodesign_control_class
+from hem_core.heating_systems.emitters import Emitters
 from hem_core.external_conditions import ExternalConditions
-
-class TestEcodesign_control_class(unittest.TestCase):
-    def test_from_num(self):
-        self.assertEqual(Ecodesign_control_class.from_num(1), Ecodesign_control_class.class_I)
-        self.assertEqual(Ecodesign_control_class.from_num(2), Ecodesign_control_class.class_II)
-        self.assertEqual(Ecodesign_control_class.from_num(3), Ecodesign_control_class.class_III)
-        self.assertEqual(Ecodesign_control_class.from_num(4), Ecodesign_control_class.class_IV)
-        self.assertEqual(Ecodesign_control_class.from_num(5), Ecodesign_control_class.class_V)
-        self.assertEqual(Ecodesign_control_class.from_num(6), Ecodesign_control_class.class_VI)
-        self.assertEqual(Ecodesign_control_class.from_num(7), Ecodesign_control_class.class_VII)
-        self.assertEqual(Ecodesign_control_class.from_num(8), Ecodesign_control_class.class_VIII)
 
 class TestEmitters(unittest.TestCase):
     """ Unit tests for InstantElecHeater class """
@@ -672,7 +660,7 @@ class TestEmitters(unittest.TestCase):
                 "min_outdoor_temp": -4,
                 "max_outdoor_temp": 20,
                 "min_flow_temp": 30}
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
 
             self.emitters = Emitters(0.14, [
                                             {"wet_emitter_type": "radiator", "c": 0.08, "n": 1.2, "frac_convective": 0.4}

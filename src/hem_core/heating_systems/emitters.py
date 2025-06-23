@@ -12,7 +12,8 @@ import warnings
 
 # Import enums from the shared enums module
 from hem_core.enums import (
-    WetEmitterType
+    WetEmitterType,
+    EcoDesignControllerClass,
 )
 
 # Standard library inputs
@@ -142,11 +143,11 @@ class Emitters:
         self.__energy_supply_fan_coil_conn = energy_supply_fan_coil_conn
 
         self.__design_flow_temp = design_flow_temp
-        self.__ecodesign_control_class = Ecodesign_control_class.from_num(ecodesign_controller['ecodesign_control_class'])
-        if self.__ecodesign_control_class == Ecodesign_control_class.class_II \
-            or self.__ecodesign_control_class == Ecodesign_control_class.class_III \
-            or self.__ecodesign_control_class == Ecodesign_control_class.class_VI \
-            or self.__ecodesign_control_class == Ecodesign_control_class.class_VII:
+        self.__ecodesign_control_class = EcoDesignControllerClass(ecodesign_controller['ecodesign_control_class'])
+        if self.__ecodesign_control_class == EcoDesignControllerClass.CLASS_II \
+            or self.__ecodesign_control_class == EcoDesignControllerClass.CLASS_III \
+            or self.__ecodesign_control_class == EcoDesignControllerClass.CLASS_VI \
+            or self.__ecodesign_control_class == EcoDesignControllerClass.CLASS_VII:
             self.__min_outdoor_temp = ecodesign_controller['min_outdoor_temp']
             self.__max_outdoor_temp = ecodesign_controller['max_outdoor_temp']
             self.__min_flow_temp = ecodesign_controller['min_flow_temp']
@@ -324,10 +325,10 @@ class Emitters:
 
     def temp_flow_return(self):
         """ Calculate flow and return temperature based on ecodesign control class """
-        if self.__ecodesign_control_class == Ecodesign_control_class.class_II \
-            or self.__ecodesign_control_class == Ecodesign_control_class.class_III \
-            or self.__ecodesign_control_class == Ecodesign_control_class.class_VI \
-            or self.__ecodesign_control_class == Ecodesign_control_class.class_VII :
+        if self.__ecodesign_control_class == EcoDesignControllerClass.CLASS_II \
+            or self.__ecodesign_control_class == EcoDesignControllerClass.CLASS_III \
+            or self.__ecodesign_control_class == EcoDesignControllerClass.CLASS_VI \
+            or self.__ecodesign_control_class == EcoDesignControllerClass.CLASS_VII :
             # A heater flow temperature control that varies the flow temperature of 
             # water leaving the heat dependant upon prevailing outside temperature 
             # and selected weather compensation curve.
@@ -360,10 +361,10 @@ class Emitters:
                       / (self.__min_outdoor_temp - self.__max_outdoor_temp) \
                       )
 
-        elif self.__ecodesign_control_class == Ecodesign_control_class.class_I \
-            or self.__ecodesign_control_class == Ecodesign_control_class.class_IV \
-            or self.__ecodesign_control_class == Ecodesign_control_class.class_V \
-            or self.__ecodesign_control_class == Ecodesign_control_class.class_VIII :
+        elif self.__ecodesign_control_class == EcoDesignControllerClass.CLASS_I \
+            or self.__ecodesign_control_class == EcoDesignControllerClass.CLASS_IV \
+            or self.__ecodesign_control_class == EcoDesignControllerClass.CLASS_V \
+            or self.__ecodesign_control_class == EcoDesignControllerClass.CLASS_VIII :
             flow_temp = self.__design_flow_temp
 
         else:
@@ -1294,43 +1295,3 @@ class Emitters:
             energy_released_from_emitters \
                 = self.__thermal_mass * (self.__temp_emitter_prev - temp_emitter)
         return energy_released_from_emitters
-
-
-class Ecodesign_control_class(Enum):
-    # on/off room thermostat
-    class_I = auto()
-    # weather compensator with modulating heaters
-    class_II = auto()
-    # weather compensator with on/off heaters
-    class_III = auto()
-    # TPI room thermostat with on/off heaters
-    class_IV = auto()
-    # modulating room thermostat with modulating heaters
-    class_V = auto()
-    # weather compensator with room sensor for modulating heaters
-    class_VI = auto()
-    # weather compensator with room sensor for on/off heaters
-    class_VII = auto()
-    # multi room temperature control with modulating heaters
-    class_VIII = auto()
-    
-    @classmethod
-    def from_num(cls, numval):
-        if numval == 1:
-            return cls.class_I
-        elif numval == 2:
-            return cls.class_II
-        elif numval == 3:
-            return cls.class_III
-        elif numval == 4:
-            return cls.class_IV
-        elif numval == 5:
-            return cls.class_V
-        elif numval == 6:
-            return cls.class_VI
-        elif numval == 7:
-            return cls.class_VII
-        elif numval == 8:
-            return cls.class_VIII
-        else:
-            sys.exit('ecodesign control class ('+ str(numval) + ') not valid')

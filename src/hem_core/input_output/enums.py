@@ -64,7 +64,6 @@ class DuctType(StrEnum):
 
 
 class EcoDesignControllerClass(IntEnum):
-    # TODO Duplicates src/core/heating_systems/emitters.py, reconcile these.
     CLASS_I = 1
     "On/off room thermostat"
     CLASS_II = 2
