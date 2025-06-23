@@ -194,6 +194,12 @@ class BoilerBase(StrictBaseModel):
     modulation_load: float
     rated_power: float
 
+    @model_validator(mode="after")
+    def validate_modulation_load(self) -> Self:
+        if self.modulation_load > 1:
+            raise ValueError("modulation_load cannot be greater than 1")
+        return self
+
 
 class HeatSourceWetBoiler(BoilerBase):
     """Standalone boiler heat source"""

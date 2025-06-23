@@ -656,19 +656,6 @@ class TestBoiler(unittest.TestCase):
             self.extcond
             )
     
-    def test_invalid_modulation_load(self):
-        """ Test constructor throws when modulation load is greater than 1 """
-        self.boiler_dict["modulation_load"] = 1.1
-        
-        with self.assertRaises(ValueError):
-            self.boiler = Boiler(
-                self.boiler_dict,
-                self.energysupply,
-                self.energy_supply_conn_auxiliary,
-                self.simtime,
-                self.extcond
-                )
-    
     def test_create_service_connection(self):
         ''' Test creation of EnergySupplyConnection for the service name given''' 
         self.service_name = 'new_service'

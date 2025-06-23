@@ -386,8 +386,6 @@ class Boiler:
         # boiler properties
         self.__boiler_location = boiler_dict["boiler_location"]
         self.__min_modulation_load = boiler_dict["modulation_load"]
-        if self.__min_modulation_load > 1:
-            raise ValueError('Minimum modulation ratio cannot be greater than 1')
         self.__boiler_power = boiler_dict["rated_power"]
         full_load_gross = boiler_dict["efficiency_full_load"]
         part_load_gross = boiler_dict["efficiency_part_load"]
