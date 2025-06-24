@@ -206,7 +206,7 @@ class EnergySupply:
 
         Returns dictionary of lists, where dictionary keys are names of end users.
         """
-        # If the keys do match then we will just return the demand by end users
+        # If the keys do not match then we will just return the demand by end users
         if self.__demand_by_end_user.keys() != self.__energy_out_by_end_user.keys():
             return self.__demand_by_end_user
 
