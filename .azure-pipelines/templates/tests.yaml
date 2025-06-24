@@ -1,0 +1,51 @@
+# Run unit and end-to-end tests, optionally with coverage.
+---
+parameters:
+  - name: end_to_end
+    type: boolean
+    default: true
+  - name: coverage  # and'ed with the report_test_coverage matrix variable.
+    type: boolean
+    default: true
+  - name: pytest_extra_args
+    type: string
+    default: ""
+
+steps:
+
+  # Publishes the test results and coverage report.
+  # Although it has bugs for the coverage report's stylesheets...
+  # Could be replaced by manual calls to:
+  # - PublishTestResults@2
+  # - PublishCodeCoverageResults@2
+  - script: |
+      uv pip install pytest-azurepipelines
+    displayName: Install pytest-azurepipelines
+
+  - bash: |
+      EXTRA_ARGS="${{ parameters.pytest_extra_args }}"
+      echo "##vso[task.setvariable variable=extra_args;]$EXTRA_ARGS"
+    displayName: Setup extra arguments
+
+  - bash: |
+      EXTRA_ARGS="${{ variables.extra_args }}"
+      EXTRA_ARGS+=" --cov --cov-report=html"
+      echo "##vso[task.setvariable variable=extra_args;]$EXTRA_ARGS"
+    displayName: Set coverage arguments
+    condition: and(${{ eq(parameters.coverage, true) }}, variables.report_test_coverage)  # Easier than using bash conditions for == "true"
+
+  - bash: |
+      EXTRA_ARGS="${{ variables.extra_args }}"
+      EXTRA_ARGS+=" --no-coverage-upload"
+      echo "##vso[task.setvariable variable=extra_args;]$EXTRA_ARGS"
+    displayName: Set no coverage arguments
+    condition: not(and(${{ eq(parameters.coverage, true) }}, variables.report_test_coverage))
+
+  - script: |
+      uv run pytest test/unit_tests/ $(extra_args) --test-run-title="Unit tests - $(Agent.OS)"
+    displayName: Unit tests
+
+  - script: |
+      uv run pytest test/e2e/ $(extra_args) --test-run-title="End-to-end tests - $(Agent.OS)"
+    displayName: End-to-end tests
+    condition: and(succeeded(), ${{ parameters.end_to_end }})
