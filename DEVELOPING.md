@@ -3,10 +3,10 @@
 ## Development tools
 The key development tools used for HEM Core are:
 
-- `uv` is used for manging dependencies, the virtual environment, and installing different Python versions for compatibility testing.
-- `pre-commit` is used for enforcing linting checks etc
-- `ruff` is used for linting and formatting
-- `pytest` is used for running unit and end-to-end tests
+- [uv](#python-virtual-environment) is used for manging dependencies, the virtual environment, and installing different versions of Python for development.
+- [pre-commit](#pre-commit) is used for enforcing linting checks etc
+- [ruff](#ruff) is used for linting and formatting
+- [pytest](#tests) is used for running unit and end-to-end tests
 
 `uv` will install all of these as development dependencies.
 
@@ -112,29 +112,52 @@ We use an AzureDevOps pipeline to enforce linting and formatting checks.
 ## Ruff
 
 We use [Ruff](https://docs.astral.sh/ruff/) for linting and auto-formatting python code.
-(Some files are excluded until we have full test-coverage and then fix any linting issues)
 
-If your IDE has a [Ruff integration](https://docs.astral.sh/ruff/editors/) then it can
-run Ruff automatically whilst editing, so you'll see it reformat your code and highlight
-any linting errors as you work.
+Most existing files are excluded (in `pyproject.toml` `[tool.ruff]`) until we have full test-coverage and can then
+address the linting and formatting issues.
+
+New files should conform to ruff's linting and formatting rules.
+
+If your IDE has a [Ruff integration](https://docs.astral.sh/ruff/editors/)
+then it can run Ruff automatically whilst editing, so you'll see it reformat your code and highlight any linting errors
+as you work.
 
 ## pre-commit
 We use [pre-commit](https://pre-commit.com/) to run our linting checks before commit/push,
 to avoid re-running AzureDevOps pipelines and eating through the usage quota.
 
-pre-commit is also configured to run `uv sync` on git checkout/merge/rebase, if the
-`uv.lock` file has changed, which in most cases should mean you will always have
-the latest dependencies installed.
+Please install and set up the `pre-commit` hooks before commiting to this repository:
 
-*NB:* This will remove any packages you might have manually installed in your virtual-environment.
-
-*Installing pre-commit*
+### Installing pre-commit
 You will need a system level installation of [git](https://git-scm.com/), so if you are
 only using an IDE-plugin then you will also need to install git on your system.
 
 You will then need to run (once):
 ```shell
-uv run pre-commit install
+uv run pre-commit install --install-hooks
 ```
 
-After that, any git commit/push actions should trigger the hooks.
+After that, our hooks should be triggered whenever the correspinding git actions are run.
+`pre-commit install` only needs to be run once per repository, it will handle running and updating the hooks itself
+after that.
+
+> 🛠 Note
+>
+> You will need a system level installation of [git](https://git-scm.com/) to run `pre-commit`.
+> The Eclipse EGit plugin (and others?) do not provide a `git` executable in the shell,
+> so you will need to [install git](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git)
+> on your system.
+
+
+---
+
+# Azure Pipelines
+
+## .azure-pipelines/ci.yaml
+
+This pipeline runs continuous integration checks, to be run for each Pull Request targeting the `main` branch.
+
+## .azure-pipelines/build-private.yaml
+
+This pipeline builds and publishes the `hem-core` package to a private Azure Artifacts index. It should be run manually
+targeting a git tag (this is enforced in the pipeline).

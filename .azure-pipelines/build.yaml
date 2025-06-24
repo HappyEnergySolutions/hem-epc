@@ -1,0 +1,47 @@
+# Build the HEM Core python package, and publish it to the private Azure DevOps Artifact index.
+# This pipeline should only be run manually against a tagged version.
+---
+
+trigger: none  # Don't automatically trigger the build pipelines.
+
+variables:
+  - template: templates/uv_environment_variables.yaml
+  - group: BuildPackage  # Contains the ARTIFACT_FEED_PUBLISH_URL
+
+jobs:
+  - job: Build
+    displayName: Build package
+    pool:
+      vmImage: 'ubuntu-24.04'
+    steps:
+      - task: UsePythonVersion@0
+        inputs:
+          versionSpec: '3.12'
+
+      - template: templates/install_dependencies.yaml
+
+      - template: templates/check_git_tag.yaml
+      # Requires uv before we can get the version.
+
+      - script: |
+          uv build
+        displayName: Build package
+
+      # Run the unit tests against the built package to confirm it works as expected.
+      - script: |
+          uv venv .venv/
+          source .venv/bin/activate
+          uv pip install ../dist/hem_core-$(uv version --short)-py3-none-any.whl
+          uv sync --active --inexact --only-dev --no-install-project --locked --project ../
+          pytest unit_tests/
+        displayName: Run unit tests against the built package
+        # Work in the ./test/ directory, so that pytest can not pick up the source code.
+        workingDirectory: test
+        # We do not need to re-run the full e2e test suite, this is just to verify that all the correct code is in the
+        # package and that it operates when installed with pip.
+
+      - script: |
+          uv publish --publish-url=$(ARTIFACT_FEED_PUBLISH_URL)
+        displayName: Publish package
+        env:
+          UV_PUBLISH_TOKEN: $(System.AccessToken)

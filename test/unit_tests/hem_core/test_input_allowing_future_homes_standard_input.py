@@ -11,7 +11,7 @@ PATH_SRC = PATH_ROOT / "src"
 
 sys.path.insert(0, str(PATH_SRC))
 
-from hem_core.input_allowing_future_homes_standard_input import InputFHS  # noqa: E402  # Needs sys.path altered first
+from hem_core.input_output.input_allowing_future_homes_standard_input import InputFHS  # noqa: E402  # Needs sys.path altered first
 from hem_core.schema_utils import write_schema_files  # noqa: E402
 
 
@@ -161,7 +161,7 @@ class TestInputAllowingFutureHomesStandardInput(unittest.TestCase):
         """Test that core models can be imported successfully and have expected attributes."""
         try:
             # Test importing the main classes
-            from hem_core.input_allowing_future_homes_standard_input import (
+            from hem_core.input_output.input_allowing_future_homes_standard_input import (
                 InputFHS,
                 General,
                 Appliances,

@@ -2,7 +2,7 @@ from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator
 from typing import Annotated, Literal, Optional, Self, Union
 
 # Import all enums from the new enums module
-from .enums import (
+from hem_core.input_output.enums import (
     ApplianceReference,
     BatteryLocation,
     BoilerHotWaterTest,
