@@ -963,7 +963,7 @@ class Zone:
         zero_division_error_msg = (
             "Divide-by-zero in calculation of heating/cooling demand. "
             "This may be caused by the specification of very low overall "
-            "real heat capacity of BuildingElements and/or very high thermal "
+            "areal heat capacity of BuildingElements and/or very high thermal "
             "mass of WetDistribution.")
 
         if self.__temp_setpnt_basis == ZoneTemperatureControlBasis.OPERATIVE:
