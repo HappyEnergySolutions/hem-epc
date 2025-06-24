@@ -330,7 +330,7 @@ class TestZone(unittest.TestCase):
     def test_total_heat_loss_area_invalid_building_element(self):
         """ Test that total_heat_loss_area throws on an invalid building element """
         self.zone._Zone__building_elements = [None]
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.zone.total_heat_loss_area()
 
     def test_total_thermal_bridges(self):
@@ -479,21 +479,21 @@ class TestZone(unittest.TestCase):
     
     def test_interp_heat_cool_demand_invalid(self):
         """ Test that interp_heat_cool_demand throws on invalid parameters """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.zone._Zone__temp_setpnt_basis = "operative"
             self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 19, 19, 18, 21.2)
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.zone._Zone__temp_setpnt_basis = "air"
             self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 20, 19, 18, 18)
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.zone._Zone__temp_setpnt_basis = "invalid"
             self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 19, 21, 18, 21.2)
             
     def test_space_heat_cool_demand(self):
         """ Test that space_heat_cool_demand returns the correct values """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.zone.space_heat_cool_demand(
                 0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 24.0, 21.0, 2.8, 0.0, 0.0, 0.17, 0.14, None)
             
@@ -516,7 +516,7 @@ class TestZone(unittest.TestCase):
         self.assertAlmostEqual(ach_cooling, 0.14)
         self.assertAlmostEqual(ach_to_trigger_heating, 0.14)
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.zone._Zone__control_obj.setpnt.return_value = 20
             self.zone.space_heat_cool_demand(
                 0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None)
@@ -530,7 +530,7 @@ class TestZone(unittest.TestCase):
         self.assertAlmostEqual(ach_cooling, 0.14)
         self.assertAlmostEqual(ach_to_trigger_heating, 0.14)
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.zone._Zone__control_obj = None
             self.zone.space_heat_cool_demand(
                 0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 2.6e32, 2.7e32, 2.8, 0.0, 0.0, 0.17, 0.14, None)

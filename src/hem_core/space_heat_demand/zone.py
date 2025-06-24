@@ -18,6 +18,7 @@ from hem_core.material_properties import AIR
 from hem_core.space_heat_demand.building_element import \
     BuildingElementAdjacentUnconditionedSpace_Simple, BuildingElementAdjacentConditionedSpace, \
     BuildingElementGround, BuildingElementOpaque, BuildingElementTransparent
+from hem_core.enums import ZoneTemperatureControlBasis
 
 # Convective fractions
 # (default values from BS EN ISO 52016-1:2017, Table B.11)
@@ -958,41 +959,36 @@ class Zone:
             temp_int_air_free,
             temp_int_air_upper
             ):
+        
+        zero_division_error_msg = (
+            "Divide-by-zero in calculation of heating/cooling demand. "
+            "This may be caused by the specification of very low overall "
+            "real heat capacity of BuildingElements and/or very high thermal "
+            "mass of WetDistribution.")
 
-        if self.__temp_setpnt_basis == "operative":
+        if self.__temp_setpnt_basis == ZoneTemperatureControlBasis.OPERATIVE:
             if (temp_operative_upper - temp_operative_free) == 0.0:
-                sys.exit(
-                    "ERROR: Divide-by-zero in calculation of heating/cooling demand. "
-                    "This may be caused by the specification of very low overall "
-                    "areal heat capacity of BuildingElements and/or very high thermal "
-                    "mass of WetDistribution."
-                    )
+                raise ValueError(zero_division_error_msg)
             
             heat_cool_load_unrestricted \
                 = heat_cool_load_upper \
                 * (temp_setpnt - temp_operative_free) \
                 / (temp_operative_upper - temp_operative_free)
                 
-        elif self.__temp_setpnt_basis == "air":
+        elif self.__temp_setpnt_basis == ZoneTemperatureControlBasis.AIR:
             if (temp_int_air_upper - temp_int_air_free) == 0.0:
-                sys.exit(
-                    "ERROR: Divide-by-zero in calculation of heating/cooling demand. "
-                    "This may be caused by the specification of very low overall "
-                    "areal heat capacity of BuildingElements and/or very high thermal "
-                    "mass of WetDistribution."
-                    )
-            
+                raise ValueError(zero_division_error_msg)
+
             heat_cool_load_unrestricted \
                 = heat_cool_load_upper \
                 * (temp_setpnt - temp_int_air_free) \
                 / (temp_int_air_upper - temp_int_air_free)
-                
+
         else:
-            sys.exit(
-                "ERROR: Invalid temperature control basis has been used for zone. "
-                "Valid definitions are 'air' for dry bulb temperature "
-                "and 'operative' for operative temperature."
-                )
+            raise ValueError(
+                "Invalid temperature control basis has been used for zone. "
+                f"Valid definitions are {ZoneTemperatureControlBasis.AIR} for dry bulb temperature "
+                f"and {ZoneTemperatureControlBasis.OPERATIVE} for operative temperature.")
                 
         # Convert from W to kWh
         heat_cool_demand: cython.double \
@@ -1035,7 +1031,7 @@ class Zone:
         ach_cooling -- air changes per hour required to meet cooling requirement/target
         """
         if temp_setpnt_cool < temp_setpnt_heat:
-            sys.exit('ERROR: Cooling setpoint is below heating setpoint.')
+            raise ValueError("Cooling setpoint is below heating setpoint.")
 
         if self.__control_obj is not None:
             temp_setpnt_cool_vent_response = self.__control_obj.setpnt()
@@ -1043,12 +1039,13 @@ class Zone:
                 # Set cooling setpoint to Planck temperature to ensure no cooling demand
                 temp_setpnt_cool_vent_response = units.Kelvin2Celcius(1.4e32)
             if temp_setpnt_cool_vent_response < temp_setpnt_heat:
-                sys.exit('ERROR: Setpoint for additional ventilation is below heating setpoint.')
+                raise ValueError("Setpoint for additional ventilation is below heating setpoint.")
             temp_setpnt_cool_vent = temp_setpnt_cool_vent_response
         else:
             temp_setpnt_cool_vent = units.Kelvin2Celcius(1.4e32)
+
         if temp_setpnt_cool_vent < temp_setpnt_heat:
-            sys.exit('ERROR: Cooling ventilation setpoint is below heating setpoint.')
+            raise ValueError("Cooling ventilation setpoint is below heating setpoint.")
 
         # Calculate timestep in seconds
         delta_t: cython.double = delta_t_h * units.seconds_per_hour
@@ -1221,8 +1218,8 @@ class Zone:
             elif type(be) in (BuildingElementAdjacentConditionedSpace,):
                 continue
             else:
-                sys.exit(f"Building element {type(be)} is not recognised. \
-                    Please update zone.py function total_heat_loss_area.")
+                raise ValueError(f"Building element {type(be)} is not recognised. "
+                                 "Please update the total_heat_loss_area() function in zone.py.")
         return total_heat_loss_area
 
     def total_heat_capacity(self) -> cython.double:
