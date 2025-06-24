@@ -5,9 +5,6 @@ This module provides objects to represent the thermal zones in the building,
 and to calculate the temperatures in the zone and associated building elements.
 """
 
-# Standard library imports
-import sys
-
 # Third-party imports
 import numpy as np
 import cython
@@ -19,6 +16,7 @@ from hem_core.space_heat_demand.building_element import \
     BuildingElementAdjacentUnconditionedSpace_Simple, BuildingElementAdjacentConditionedSpace, \
     BuildingElementGround, BuildingElementOpaque, BuildingElementTransparent
 from hem_core.enums import ZoneTemperatureControlBasis
+
 
 # Convective fractions
 # (default values from BS EN ISO 52016-1:2017, Table B.11)
