@@ -1218,7 +1218,7 @@ class Zone:
             elif type(be) in (BuildingElementAdjacentConditionedSpace,):
                 continue
             else:
-                raise ValueError(f"Building element {type(be)} is not recognised. "
+                raise TypeError(f"Building element {type(be)} is not recognised. "
                                  "Please update the total_heat_loss_area() function in zone.py.")
         return total_heat_loss_area
 

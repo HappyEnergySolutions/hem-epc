@@ -330,7 +330,7 @@ class TestZone(unittest.TestCase):
     def test_total_heat_loss_area_invalid_building_element(self):
         """ Test that total_heat_loss_area throws on an invalid building element """
         self.zone._Zone__building_elements = [None]
-        with self.assertRaises(ValueError):
+        with self.assertRaises(TypeError):
             self.zone.total_heat_loss_area()
 
     def test_total_thermal_bridges(self):
