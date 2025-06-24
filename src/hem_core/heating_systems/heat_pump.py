@@ -27,6 +27,7 @@ from hem_core.material_properties import WATER
 from hem_core.enums import (
     HeatPumpSinkType,
     BackupCtrlType,
+    ServiceType,
 )
 
 # Constants
