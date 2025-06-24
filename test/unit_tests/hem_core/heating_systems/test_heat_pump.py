@@ -222,7 +222,7 @@ class Test_BufferTank(unittest.TestCase):
         data["max_flow_rate"] = 5
         data["min_flow_rate"] = 10
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.buffertank.calc_buffer_tank("new_service", data)[0]
             
     def test_calc_buffer_tank_detailed_results(self):
@@ -1898,7 +1898,7 @@ class TestHeatPump(unittest.TestCase):
         self.assertIn(self.service_name,
                       self.heat_pump._HeatPump__energy_supply_connections)
         # Check system exit when connection is created with exiting service name
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.heat_pump._HeatPump__create_service_connection(self.service_name)
     
         # Check with heat_network
@@ -2107,7 +2107,7 @@ class TestHeatPump(unittest.TestCase):
         self.volume_heated = 250.0
         self.frac_convective = 0.9
         # Check the system exit is raised when Sink type is not air
-        with self.assertRaises(SystemExit): 
+        with self.assertRaises(ValueError):
             self.heat_pump.create_service_space_heating_warm_air(
                                                         self.service_name,
                                                         self.control,
@@ -4711,7 +4711,7 @@ class TestHeatPump_HWOnly(unittest.TestCase):
     def test_init_efficiencies_invalid(self):
         """ Test that the constructor throws on invalid heat_dict data """
         self.heat_dict = {}
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.heat_pump = HeatPump_HWOnly(self.power_max, self.heat_dict, self.vol_daily_average,
                 self.tank_volume, self.daily_losses, self.heat_exchanger_surface_area,
                 self.in_use_factor_mismatch, self.tank_volume_declared,

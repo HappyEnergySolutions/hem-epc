@@ -366,7 +366,7 @@ class BufferTank:
             # We are currently assuming that, by design, buffer tanks always work with fix pumps on the 
             # tank-emitter side with higher flow than the flow in the hp-tank side. 
             if hp_flow >= self.__pump_fixed_flow_rate / seconds_per_minute:
-                sys.exit("HP-buffer tank flow > than buffer tank-emitter flow. Calculation aborted")
+                raise ValueError("HP-buffer tank flow > than buffer tank-emitter flow. Calculation aborted")
 
             flow_temp_increase_due_to_buffer = max(0,theoretical_hp_flow_temp - buffer_flow_temp)
             # TODO Consider circumstances where the flow rate on the hp-buffer loop exceed the flow rate in the 
@@ -1612,8 +1612,7 @@ class HeatPump:
         """ Return a HeatPumpService object """
         # Check that service_name is not already registered
         if service_name in self.__energy_supply_connections.keys():
-            sys.exit("Error: Service name already used: "+service_name)
-            # TODO Exit just the current case instead of whole program entirely?
+            raise ValueError("Error: Service name already used: "+service_name)
 
         # Set up EnergySupplyConnection for this service
         self.__energy_supply_connections[service_name] = \
@@ -1734,7 +1733,7 @@ class HeatPump:
         volume_heated -- volume of zones heated (required for exhaust air HPs only), in m3
         """
         if self.__sink_type != HeatPumpSinkType.AIR:
-            sys.exit('Warm air space heating service requires heat pump with sink type Air')
+            raise ValueError('Warm air space heating service requires heat pump with sink type Air')
 
         if self.__boiler is not None:
             # TODO More evidence is required before warm air space heating systems can work with hybrid heat pumps
@@ -2801,7 +2800,7 @@ class HeatPump:
         elif not heating_profile_on and not water_profile_on:
             energy_off_mode = timestep * self.__power_off_mode
         else:
-            sys.exit() # Should never get here. #PRAGMA: nocover
+            raise RuntimeError() # Should never get here. #PRAGMA: nocover
 
         energy_aux = energy_standby + energy_crankcase_heater_mode + energy_off_mode
         self.__energy_supply_connection_aux.demand_energy(energy_aux)
@@ -3122,7 +3121,7 @@ class HeatPump_HWOnly:
                         / (vol_daily_limit_upper - vol_daily_limit_lower) \
                         * (vol_daily_average - vol_daily_limit_lower)
             else:
-                sys.exit('Unrecognised combination of tapping profiles in test data')
+                raise ValueError('Unrecognised combination of tapping profiles in test data')
             return eff
 
         self.__initial_efficiency = init_efficiency()
