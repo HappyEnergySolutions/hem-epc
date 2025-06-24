@@ -44,6 +44,7 @@ def test_demo_file(
             "--tariff-file",
             str(tariff_file),
         ],
+        use_subprocess=not is_pdb_enabled,
     )
     _compare_results_files(
         actual=results_file,
@@ -91,11 +92,16 @@ def expected_results_file(demo_name: str) -> Path:
 def _run_hem(
     demo_file: Path,
     arguments: list[str],
+    use_subprocess: bool,
 ):
     """Run HEM in a sub-process"""
-    args = ["hem-core", f"{demo_file}"] + arguments
+    if not use_subprocess:
+        # Run the HEM main() function, to allow debugging the process.
+        hem.main([f"{demo_file}"] + arguments)
+        return
+
     process = subprocess.Popen(
-        args=args,  # Use arguments to get string escaping.
+        args=["hem-core", f"{demo_file}"] + arguments,  # Use arguments to get string escaping.
     )
     return_code = process.wait()
     if return_code != 0:

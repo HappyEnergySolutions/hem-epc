@@ -15,6 +15,14 @@ def path_root() -> Path:
     return PATH_ROOT
 
 
+@pytest.fixture(scope="session")
+def is_pdb_enabled(request):
+    """
+    Fixture to check if --pdb was used.
+    """
+    return hasattr(request.config, 'trace') or request.config.getoption("pdb")
+
+
 def _demo_file_parameters(*args: Path) -> list[Path]:
     # Generate each JSON demo file in one or more paths
     return [
