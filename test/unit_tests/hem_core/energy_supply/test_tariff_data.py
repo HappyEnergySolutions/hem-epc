@@ -8,10 +8,6 @@ This module contains unit tests for the tariff_data module
 import unittest
 from pathlib import Path
 
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
-test_setup()
-
 # Local imports
 from hem_core.energy_supply.tariff_data import TariffData
 

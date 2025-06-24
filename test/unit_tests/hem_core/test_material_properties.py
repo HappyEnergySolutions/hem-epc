@@ -7,10 +7,6 @@ This module contains unit tests for the material_properties module
 # Standard library imports
 import unittest
 
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
-test_setup()
-
 # Local imports
 from hem_core.material_properties import MaterialProperties
 
