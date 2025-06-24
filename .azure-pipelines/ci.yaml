@@ -9,9 +9,11 @@ strategy:
     Python312-Ubuntu2404:
       python.version: '3.12'
       vmImage: 'ubuntu-24.04'
+      coverage: true
     Python312-Win11:
       python.version: '3.12'
       vmImage: 'windows-2022'
+      coverage: false  # We can only upload coverage once per pipeline run
 
 pool:
   vmImage: $(vmImage)
@@ -44,12 +46,24 @@ steps:
     displayName: Run pre-commit checks
 
   - script: |
-      uv run pytest test/unit_tests/
-    displayName: Run unit tests
+      uv pip install pytest-azurepipelines
+      uv run pytest --test-run-title="Unit tests ($(vmImage))" --cov-report=html test/unit_tests/
+    displayName: Run unit tests (with coverage)
+    condition: eq(variables.coverage, 'true')
+    timeoutInMinutes: 15  # Much longer than a typical runtime (<5 minutes). Avoid runaway tests.
 
   - script: |
-      uv run pytest -v test/e2e/test_demo_files.py
-    displayName: Run e2e tests
+      uv pip install pytest-azurepipelines
+      uv run pytest --test-run-title="Unit tests ($(vmImage))" --no-cov test/unit_tests/
+    displayName: Run unit tests (no coverage)
+    condition: eq(variables.coverage, 'false')
+    timeoutInMinutes: 15
+
+  - script: |
+      uv run pytest --test-run-title="E2E tests ($(vmImage))" test/e2e/test_demo_files.py
+    displayName: Run e2e tests (no coverage)
+    # Implicitly no coverage for the e2e tests
+
 
   - script: |
       uv build

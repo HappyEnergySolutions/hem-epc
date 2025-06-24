@@ -95,6 +95,13 @@ The `--pdb` option for pytest is very useful to drop you into the python debugge
 
 `xdist` is smart enough to know that if you use `--pdb` it should not spawn multiple workers.
 
+## Coverage
+The `pytest-cov` plugin is set up to output a coverage report at the end of a test run when you use the `--cov` argument.
+
+`.azure-pipelines/ci.yaml` produces a coverage report for the **unit tests** and uses the `pytest-azurepipelines` plugin
+to output HTML coverage reports to the Azure  Pipeline runs. Coverage is only reported for unit tests, although the
+e2e tests are also important for covering specific scenarios and overall model consistency.
+
 # Running using Cython
 [Cython](https://cython.org/) can be used to compile Python code to C, to improve the runtime of HEM.
 To do this you need to run slightly different commands.
@@ -130,7 +137,7 @@ python build_directory\hem.py test\demo_files\core\demo.json --epw-file C:\path\
 
 # Linting
 
-We use an AzureDevOps pipeline to enforce linting and formatting checks.
+We use an AzureDevOps pipeline to enforce linting and formatting checks: `.azure-pipelines/ci.yaml`
 
 ## Ruff
 
@@ -170,7 +177,6 @@ after that.
 > The Eclipse EGit plugin (and others?) do not provide a `git` executable in the shell,
 > so you will need to [install git](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git)
 > on your system.
-
 
 ---
 
