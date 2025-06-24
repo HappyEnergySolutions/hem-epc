@@ -72,6 +72,29 @@ The results in the expected_results folder were generated using:
 Make sure that the number of tests that ran is greater than zero. If any of the tests failed, the
 output from running the pytest module should indicate the issue(s) that need to be resolved.
 
+
+## Running tests in parallel
+
+The [pytest-xdist plugin](https://pytest-xdist.readthedocs.io/en/stable/distribution.html)
+helps with running tests in parallel.
+
+Pytest is configured to automatically run with as many workers as you have physical CPU cores.
+
+You can also configure the number of workers at runtime with: `pytest -n4` (for 4 workers).
+
+Or more permanently you can set the `PYTEST_XDIST_AUTO_NUM_WORKERS` environment variable in your shell.
+
+There are diminishing returns with more than 4-ish workers, as each worker does take a small amount of time to set up.
+
+If you are running a single test, `xdist` will unfortunately still spawn multiple workers, so you can prevent that 
+with `pytest -n0 <test-file>`
+
+### Debugging tests
+
+The `--pdb` option for pytest is very useful to drop you into the python debugger on a test-failure.
+
+`xdist` is smart enough to know that if you use `--pdb` it should not spawn multiple workers.
+
 # Running using Cython
 [Cython](https://cython.org/) can be used to compile Python code to C, to improve the runtime of HEM.
 To do this you need to run slightly different commands.
