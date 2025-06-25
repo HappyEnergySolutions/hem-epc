@@ -1782,7 +1782,7 @@ class TestHeatPump(unittest.TestCase):
         self.heat_dict['source_type'] = 'HeatNetwork'
         self.energysupply = EnergySupply("mains_gas", self.simtime)
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary,
                                       self.simtime, self.extcond, self.number_of_zones)
     
@@ -1798,7 +1798,7 @@ class TestHeatPump(unittest.TestCase):
         ]
         self.energysupply = EnergySupply("mains_gas", self.simtime)
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary,
                                       self.simtime, self.extcond, self.number_of_zones, throughput_exhaust_air=1000)
     
@@ -1814,7 +1814,7 @@ class TestHeatPump(unittest.TestCase):
         ]
         self.energysupply = EnergySupply("mains_gas", self.simtime)
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary,
                                       self.simtime, self.extcond, self.number_of_zones, throughput_exhaust_air=1000)
     
@@ -1832,7 +1832,7 @@ class TestHeatPump(unittest.TestCase):
         ]
         self.energysupply = EnergySupply("mains_gas", self.simtime)
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary,
                                       self.simtime, self.extcond, self.number_of_zones, throughput_exhaust_air=1000)
 
@@ -1945,7 +1945,7 @@ class TestHeatPump(unittest.TestCase):
                                  self.simtime,
                                  self.extcond,
                                  self.number_of_zones)
-        with self.assertRaises(SystemExit):          
+        with self.assertRaises(ValueError):
             self.heat_pump.create_service_hot_water_combi( self.boiler_data,
                                                            self.service_name,
                                                            self.temp_hot_water,
@@ -2784,7 +2784,7 @@ class TestHeatPump(unittest.TestCase):
     
     def test_outside_operating_limits_invalid_sinktype(self):
         """ Test that outside_operating_limits throws on an invalid sink type """    
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.heat_pump._HeatPump__sink_type = None
             self.heat_pump._HeatPump__outside_operating_limits(350)
             

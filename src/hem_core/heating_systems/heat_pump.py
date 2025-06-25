@@ -685,7 +685,8 @@ class HeatPumpTestData:
                 # otherwise when exergy_lr_op_cond == test_record['theoretical_load_ratio']
                 # for the first record, idx == 0 which is not allowed
                 if test_record['theoretical_load_ratio'] > exergy_lr_op_cond:
-                    assert idx > 0
+                    if idx <= 0:
+                        raise ValueError("idx cannot be equal to 0")
                     found = True
                     # Current value of idx will be used later, so break out of loop
                     break
@@ -1433,7 +1434,7 @@ class HeatPump:
         # initialisation, which is implemented here
         if self.__source_type == SourceType.HEAT_NETWORK:
             if energy_supply_heat_source is None:
-                sys.exit('If HP uses heat network as source, then heat network must be specified')
+                raise ValueError('If HP uses heat network as source, then heat network must be specified')
             self.__temp_distribution_heat_network = hp_dict['temp_distribution_heat_network']
         self.__energy_supply_heat_source = energy_supply_heat_source
 
@@ -1457,7 +1458,7 @@ class HeatPump:
         #      range of test data. Decision to be made on whether to allow this
         #      and if so how to handle it in the calculation
         if self.__overvent_ratio > 1.0:
-            sys.exit("Exhaust air heat pump: Flow rate for associated ventilation "
+            raise ValueError("Exhaust air heat pump: Flow rate for associated ventilation "
                      "system is lower than flow rate in any of the test data provided.")
 
         # Check there is no remaining test data specific to an air flow rate
@@ -1466,7 +1467,7 @@ class HeatPump:
         # first place.
         for test_data_record in hp_dict['test_data_EN14825']:
             if 'air_flow_rate' in test_data_record:
-                sys.exit('Unexpected test data specific to an air flow rate')
+                raise ValueError('Unexpected test data specific to an air flow rate')
 
         # Parse and initialise heat pump test data
         self.__test_data = HeatPumpTestData(hp_dict['test_data_EN14825'])
@@ -1478,7 +1479,7 @@ class HeatPump:
             ext_air_ratio_list = [test_data['ext_air_ratio'] for test_data in hp_dict['test_data_EN14825']]
             same_ext_air_ratio = len(set(ext_air_ratio_list))
             if same_ext_air_ratio > 1:
-                sys.exit('Error: More than one unique external air ratio entered.')
+                raise ValueError('Error: More than one unique external air ratio entered.')
             self.__ext_air_ratio = sum(ext_air_ratio_list) / len(ext_air_ratio_list)
 
         if self.__modulating_ctrl:
@@ -1548,7 +1549,7 @@ class HeatPump:
             ):
 
         if self.__boiler == None:
-            sys.exit('Error: Missing Boiler object for hybrid heat pump. '
+            raise ValueError('Error: Missing Boiler object for hybrid heat pump. '
                      'Non-hybrid heat pumps cannot be used as an '
                      'instantaneous hot water system')
 
@@ -2009,7 +2010,7 @@ class HeatPump:
         elif self.__sink_type == HeatPumpSinkType.AIR:
             above_temp_return_feed_max = False
         else:
-            sys.exit('Return feed temp check not defined for sink type')
+            raise ValueError('Return feed temp check not defined for sink type')
 
         return below_min_ext_temp or above_temp_return_feed_max
 
