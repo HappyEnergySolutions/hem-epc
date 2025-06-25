@@ -29,8 +29,8 @@ class TestDHWDemand(unittest.TestCase):
         coldwatertemps              = [2.0, 3.0 ,4.0,2.0, 3.0 ,4.0,2.0, 3.0 ,4.0,2.0, 3.0 ,4.0,2.0, 3.0 ,4.0,2.0, 3.0 ,4.0,2.0, 3.0 ,4.0,2.0, 3.0 ,4.0]
         self.coldwatersource        = ColdWaterSource(coldwatertemps, self.simtime, 0, 1)
         self.shower_dict            = {
-                                        'mixer':  {'type': "MixerShower", 'flowrate': 8.0, 'ColdWaterSource': 'mains water',  'WWHRS': 'Example_Inst_WWHRS'}, 
-                                        'IES': {'type': "InstantElecShower", 'rated_power': 9.0, 'ColdWaterSource': 'mains water', 'EnergySupply': 'mains elec'}
+                                        'mixer':  {'type': 'MixerShower', 'flowrate': 8.0, 'ColdWaterSource': 'mains water',  'WWHRS': 'Example_Inst_WWHRS'}, 
+                                        'IES': {'type': 'InstantElecShower', 'rated_power': 9.0, 'ColdWaterSource': 'mains water', 'EnergySupply': 'mains elec'}
                                         }
         self.baths_dict             = {
                                          'medium': {'size': 100, 'ColdWaterSource': 'mains water', 'flowrate': 8.0}
