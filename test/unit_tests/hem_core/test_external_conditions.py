@@ -446,7 +446,7 @@ class TestExternalConditions(unittest.TestCase):
                                 current_day = 365),
                     3.15 
                     )
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.extcond._ExternalConditions__init_equation_of_time(current_day = 366)
     
     def test_init_time_shift(self):
@@ -1254,7 +1254,7 @@ class TestExternalConditions(unittest.TestCase):
                                           self.shading_segments_gap
                                         )
     
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.extcond_shading_gap.get_segment()
     
         # For the value of end > start  in second shading segment 
@@ -1284,7 +1284,7 @@ class TestExternalConditions(unittest.TestCase):
                                           self.shading_segments_value
                                         )
     
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.extcond_shading_value.get_segment()
         
         # For segment not found
@@ -1312,7 +1312,7 @@ class TestExternalConditions(unittest.TestCase):
                                           self.shading_segments_value
                                         )
     
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.extcond_shading_value.get_segment()
     
 
@@ -1484,7 +1484,7 @@ class TestExternalConditions(unittest.TestCase):
         # Test invalid shading type
         self.simtime.reset()
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.extcond.direct_shading_reduction_factor(base_height,
                                                          height,
                                                          width,
@@ -1500,7 +1500,7 @@ class TestExternalConditions(unittest.TestCase):
             },
             {"number": 5, "start": 0, "end": -180}
         ]
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.extcond.direct_shading_reduction_factor(base_height,
                                                          height,
                                                          width,
@@ -1888,7 +1888,7 @@ class TestExternalConditions(unittest.TestCase):
             {"number": 8, "start": -135, "end": -180}
         ]
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.extcond.diffuse_shading_reduction_factor(diffuse_breakdown, tilt, height, base_height, width, orientation, window_shading, f_sky)
             
     def test_diffuse_shading_reduction_factor_invalid_window_shading_type(self):
@@ -1904,7 +1904,7 @@ class TestExternalConditions(unittest.TestCase):
         
         self.extcond._ExternalConditions__shading_segments = []
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.extcond.diffuse_shading_reduction_factor(diffuse_breakdown, tilt, height, base_height, width, orientation, window_shading, f_sky)
 
     def test_diffuse_shading_reduction_factor_zero_diffuse_radiation(self):
@@ -1919,7 +1919,7 @@ class TestExternalConditions(unittest.TestCase):
         window_shading = []
         self.extcond._ExternalConditions__shading_segments = []
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.extcond.diffuse_shading_reduction_factor(diffuse_breakdown, tilt, height, base_height, width, orientation, window_shading, f_sky)
 
 

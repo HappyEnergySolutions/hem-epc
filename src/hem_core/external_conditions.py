@@ -21,6 +21,7 @@ import numpy as np
 import hem_core.units as units
 from hem_core.simulation_time import SimulationTime
 from hem_core.space_heat_demand.building_element import sky_view_factor
+from hem_core.input_output.enums import ShadingObjectType, WindowShadingType
 
 class ExternalConditions:
     """ An object to store and look up data on external conditions """
@@ -508,7 +509,7 @@ class ExternalConditions:
         elif nday <= 366:
             teq = 0.45 * (nday - 359)
         else:
-            sys.exit("Day of the year ("+str(nday)+") not valid")
+            raise ValueError(f"Invalid day of the year: {str(nday)}.")
 
         return teq
 
@@ -1145,15 +1146,15 @@ class ExternalConditions:
         if self.__shading_segments:
             for segment in self.__shading_segments:
                 if previous_segment_end != None and previous_segment_end != segment["start"]: 
-                    sys.exit("Error: No gaps between segments allowed")
+                    raise ValueError("Gaps between segments not allowed.")
                 previous_segment_end = segment["end"]
                 if segment["end"] > segment["start"]:
-                    sys.exit("Error: End orientation is less than the start orientation. Check shading inputs")
+                    raise ValueError("End orientation is less than the start orientation. Check shading inputs.")
                 if (azimuth < segment["start"] and azimuth > segment["end"]):
                     return segment
             #if not exited function yet then segment has not been found and there
             #is some sort of error
-            sys.exit("solar segment not found. Check shading inputs")
+            raise ValueError("Solar segment not found. Check shading inputs.")
 
     def obstacle_shading_height(self, Hkbase, Hobst, Lkobst ):
         """ calculates the height of the shading on the shaded surface (k),
@@ -1193,9 +1194,9 @@ class ExternalConditions:
         shading objects
 
         Arguments:
+        base_height    -- is the base height of the shaded surface k, in m
         height         -- is the height of the shaded surface (if surface is tilted then
                           this must be the vertical projection of the height), in m
-        base_height    -- is the base height of the shaded surface k, in m
         width          -- is the width of the shaded surface, in m
         orientation    -- is the orientation angle of the inclined surface, expressed as the 
                           geographical azimuth angle of the horizontal projection of the 
@@ -1218,18 +1219,18 @@ class ExternalConditions:
         #check for any shading objects in this segment
         if "shading" in segment.keys():
             for shade_obj in segment["shading"]:
-                if shade_obj["type"] == "obstacle":
+                if shade_obj["type"] == ShadingObjectType.OBSTACLE:
                     new_shade_height = self.obstacle_shading_height \
                     (base_height, shade_obj["height"], shade_obj["distance"])
 
                     Hshade_obst = max(Hshade_obst, new_shade_height)
-                elif shade_obj["type"] == "overhang":
+                elif shade_obj["type"] == ShadingObjectType.OVERHANG:
                     new_shade_height = self.overhang_shading_height \
                     (height, base_height, shade_obj["height"], shade_obj["distance"])
 
                     Hshade_ovh = max(Hshade_ovh, new_shade_height)
                 else:
-                    sys.exit("shading object type" + shade_obj["type"] + "not recognised")
+                    raise ValueError(f"Invalid ShadingObjectType: {shade_obj["type"]}.")
 
         # then check if there is any simple shading on this building element
         # (note only applicable to transparent building elements so window_shading
@@ -1240,18 +1241,18 @@ class ExternalConditions:
             azimuth = self.__solar_azimuth_angle[current_hour]
             # if there is then loop through all objects and calc shading heights/widths
             for shade_obj in window_shading:
-                if shade_obj["type"] =="obstacle":
+                if shade_obj["type"] == ShadingObjectType.OBSTACLE:
                     # For nearby obstacles, skip this loop. These will be dealt with later
                     continue
                 depth = shade_obj["depth"]
                 distance = shade_obj["distance"]
-                if shade_obj["type"] == "overhang":
+                if shade_obj["type"] == WindowShadingType.OVERHANG:
                     new_shade_height = (depth * tan(radians(altitude)) \
                                     / cos(radians(azimuth - orientation))) \
                                     - distance
 
                     Hshade_ovh = max(Hshade_ovh, new_shade_height)
-                elif shade_obj["type"] == "sidefinright":
+                elif shade_obj["type"] == WindowShadingType.SIDEFINRIGHT:
                     #check if the sun is in the opposite direction
                     check = azimuth - orientation
                     if check > 0:
@@ -1260,7 +1261,7 @@ class ExternalConditions:
                         new_finRshade = depth * tan(radians(azimuth - orientation)) \
                                         - distance
                     WfinR = max(WfinR, new_finRshade)
-                elif shade_obj["type"] == "sidefinleft":
+                elif shade_obj["type"] == WindowShadingType.SIDEFINLEFT:
                     #check if the sun is in the opposite direction
                     check = azimuth - orientation
                     if check < 0:
@@ -1270,7 +1271,7 @@ class ExternalConditions:
                                         - distance
                     WfinL = max(WfinL, new_finLshade)
                 else:
-                    sys.exit("shading object type " + shade_obj["type"] + " not recognised")
+                    raise ValueError(f"Invalid WindowShadingType: {shade_obj["type"]}.")
 
         # The height of the shade on the shaded surface from all obstacles is the 
         # largest of all, with as maximum value the height of the shaded object
@@ -1352,7 +1353,7 @@ class ExternalConditions:
         diffuse_irr_total = diffuse_irr_sky + diffuse_irr_hor + diffuse_irr_ref
         
         if diffuse_irr_total == 0:
-            sys.exit('Error: Zero diffuse radiation with non-zero direct radiation.')
+            raise ValueError("Zero diffuse radiation with non-zero direct radiation.")
         
         # PD CEN ISO/TR 52016-2:2017 Section F.6.2 is not clearly defined and has been ignored.
         # Calculation for remote obstacles uses a similar method to the simple facade object 
@@ -1487,7 +1488,7 @@ class ExternalConditions:
                   
                 if "shading" in segment.keys():
                     for shade_obj in segment["shading"]:
-                        if shade_obj["type"] == "obstacle":
+                        if shade_obj["type"] == ShadingObjectType.OBSTACLE:
                             H_shade = max(0., shade_obj["height"] - base_height) # height of shading object relative to element base
     
                             if f_sky == 1.: # Horizontal Element (tilt = 0)
@@ -1511,7 +1512,7 @@ class ExternalConditions:
                                         # as shadng is now determined by this angle not the tilt angle which is smaller
                                         f_sky_rr = min(f_sky_rr, rarc_prop * 0.5 * cos(radians(alpha_obst))) 
     
-                        elif shade_obj["type"] == "overhang":
+                        elif shade_obj["type"] == ShadingObjectType.OVERHANG:
                             H_shade = max(0., shade_obj["height"] - base_height) # base height of overhang object relative to element base
                             
                             if f_sky == 1.: # Horizontal Element (tilt = 0)
@@ -1535,9 +1536,9 @@ class ExternalConditions:
                                         
                                     else:
                                         f_sky_rr = 0.
-                                        
+
                         else:
-                            sys.exit("shading object type " + shade_obj["type"] + " not recognised")
+                            raise ValueError(f"Invalid ShadingObjectType for calculating diffuse shading reduction factor: {shade_obj["type"]}.")
                                 
                 f_sky_new += f_sky_ft + f_sky_rr
 
@@ -1611,7 +1612,7 @@ class ExternalConditions:
                     elif shade_obj["type"] == "obstacle":
                         obs_H_L_ls.append([shade_obj["height"],shade_obj["distance"],shade_obj["transparency"]])
                     else:
-                        sys.exit("shading object type " + shade_obj["type"] + " not recognised")
+                        raise ValueError(f"Invalid ShadingObjectType: {shade_obj["type"]}.")
         
             #the default values should not be used if shading is specified
             if len(ovh_D_L_ls) >= 2:
@@ -1788,15 +1789,15 @@ class ExternalConditions:
         shading objects
 
         Arguments:
+        base_height    -- is the base height of the shaded surface k, in m
         height         -- is the height of the shaded surface (if surface is tilted then
                           this must be the vertical projection of the height), in m
-        base_height    -- is the base height of the shaded surface k, in m
         width          -- is the width of the shaded surface, in m
+        tilt           -- is the tilt angle of the inclined surface from horizontal, measured 
+                          upwards facing, 0 to 180, in degrees;
         orientation    -- is the orientation angle of the inclined surface, expressed as the 
                           geographical azimuth angle of the horizontal projection of the 
                           inclined surface normal, -180 to 180, in degrees;
-        tilt           -- is the tilt angle of the inclined surface from horizontal, measured 
-                          upwards facing, 0 to 180, in degrees;
         window_shading -- data on overhangs and side fins associated to this building element
                           includes the shading object type, depth, anf distance from element
         """
@@ -1811,7 +1812,7 @@ class ExternalConditions:
         window_shading_expanded = []
         if window_shading:
             for shading_obj in window_shading: 
-                if shading_obj["type"] == "reveal":
+                if shading_obj["type"] == WindowShadingType.REVEAL:
                     window_shading_expanded.append(
                         {
                             "type": "overhang",
