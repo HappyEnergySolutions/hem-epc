@@ -4,8 +4,8 @@ import json
 
 import pydantic
 
-from hem_core.input import Input
-from hem_core.input_allowing_future_homes_standard_input import InputFHS
+from hem_core.input_output.input import Input
+from hem_core.input_output.input_allowing_future_homes_standard_input import InputFHS
 
 
 SCHEMA_MAPPING: dict[pydantic.BaseModel, Path] = {

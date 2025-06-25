@@ -54,33 +54,37 @@ Windows:
 To run the program, activate the Virtual Environment if it is not active already, and run the `hem.py`
 file, e.g. (assuming the working directory is the top-level folder of the repository):
 
+Alternatively, you can also use either:
+- `python -m hem_core`
+- `python src/hem_core/hem.py`
+
 Ubuntu:
 ```shell
-python src/hem.py test/demo_files/core/demo.json --epw-file /path/to/weather_files/GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
+uv run hem-core test/demo_files/core/demo.json --CIBSE-weather-file test/demo_files/London_weather_CIBSE_format.csv
 ```
 Windows:
 ```shell
-python src\hem.py test\demo_files\core\demo.json --epw-file C:\path\to\weather_files\GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
+uv run hem-core test\demo_files\core\demo.json --CIBSE-weather-file test\demo_files\London_weather_CIBSE_format.csv
 ```
 
 Note that the above requires an entire year's weather data to be provided in a weather file.
-In this example, this is provided in EnergyPlus (epw) format, but HEM also accepts weather files in
-CIBSE weather file format, using the `--CIBSE-weather-file` flag in place of the `--epw-file` flag.
+In this example, this is provided in CIBSE format, but HEM also accepts weather files in
+EnergyPlus (`.epw`) weather file format, using the `--epw-file` flag in place of the `--CIBSE-weather-file` flag.
 It is also possible to specify the weather data in the input file directly, in which case a separate
 weather file is not required. This repository does not provide any weather files but files in .epw
 format can be downloaded from [climate.onebuilding.org](https://climate.onebuilding.org).
 
 Note that where the input file specifies an electric battery that can be charged from the grid, the
 input file specifies the name of an electricity tariff for which data must be provided in a separate
-file, e.g.:
+file with the `--tariff-file` parameter, e.g.:
 
 Ubuntu:
 ```shell
-python src/hem.py test/demo_files/core/demo_elec_battery.json --tariff-file test/demo_files/tariff_data_demo_files_24timesteps.csv --epw-file /path/to/weather_files/GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
+uv run hem-core test/demo_files/core/demo_elec_battery.json --tariff-file test/demo_files/tariff_data_demo_files_24timesteps.csv --CIBSE-weather-file test\demo_files\London_weather_CIBSE_format.csv
 ```
 Windows:
 ```shell
-python src\hem.py test\demo_files\core\demo_elec_battery.json --tariff-file test\demo_files\tariff_data_demo_files_24timesteps.csv --epw-file C:\path\to\weather_files\GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
+uv run hem-core test\demo_files\core\demo_elec_battery.json --tariff-file test\demo_files\tariff_data_demo_files_24timesteps.csv --CIBSE-weather-file test\demo_files\London_weather_CIBSE_format.csv
 ```
 
 The tariff file can provide data for more than one tariff, with the name of the tariff specified at
@@ -97,13 +101,8 @@ tariff files are provided in test/demo_files for use with the example json files
 ### Full list of command-line options
 For a full list of command-line options, run the following:
 
-Ubuntu:
 ```shell
-python src/hem.py --help
-```
-Windows:
-```shell
-python src\hem.py --help
+uv run hem-core --help
 ```
 
 ### Outputs

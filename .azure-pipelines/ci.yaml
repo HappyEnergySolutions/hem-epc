@@ -1,0 +1,57 @@
+# Continuous Integration
+# Run linting checks and unit tests on every PR.
+---
+trigger:
+  - main  # Azure handles triggering for PRs through it's UI, so just trigger CI against main for now.
+
+strategy:
+  matrix:
+    Python312-Ubuntu2404:
+      python.version: '3.12'
+      vmImage: 'ubuntu-24.04'
+    Python312-Win11:
+      python.version: '3.12'
+      vmImage: 'windows-2022'
+
+pool:
+  vmImage: $(vmImage)
+
+variables:
+  - template: templates/uv_environment_variables.yaml
+  - name: PRE_COMMIT_HOME
+    value: $(Agent.TempDirectory)/cache/pre-commit
+
+steps:
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: '$(python.version)'
+    displayName: Use Python $(python.version)
+
+  - template: templates/install_dependencies.yaml
+
+  # Cache the uv cache to save time between pipeline runs where dependencies haven't changed.
+  - task: Cache@2
+    displayName: Cache pre-commit hooks
+    inputs:
+      key: '"pre-commit" | "$(Agent.OS)" | .pre-commit-config.yaml'
+      restoreKeys: |
+        "pre-commit" | "$(Agent.OS)"
+      # Never restore the cache across-agents, some Unix directory paths won't be valid on Windows.
+      path: $(PRE_COMMIT_HOME)
+
+  - script: |
+      uv run pre-commit run --all-files
+    displayName: Run pre-commit checks
+
+  - script: |
+      uv run pytest test/unit_tests/
+    displayName: Run unit tests
+
+  - script: |
+      uv run pytest -v test/e2e/test_demo_files.py
+    displayName: Run e2e tests
+
+  - script: |
+      uv build
+    displayName: Build (check)
+    # Check the package will build (but don't publish it yet)

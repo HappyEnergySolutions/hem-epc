@@ -3,7 +3,13 @@
 /**/__pycache__/*
 
 # Ignore Python Virtual Environment
-/venv/*
+.venv/
+
+# Ignore package build directory
+dist/
+
+# Ignore hatch generated __init__.py containing build version
+src/hem_core/__init__.py
 
 # Ignore Eclipse project config files
 /.project
