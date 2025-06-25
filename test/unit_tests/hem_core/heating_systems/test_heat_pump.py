@@ -1618,7 +1618,7 @@ class TestHeatPump(unittest.TestCase):
         self.heat_dict_exhaust  =  {
                                     'type': 'HeatPump',
                                    'EnergySupply': 'mains_gas',
-                                   'source_type': 'ExhaustAirMixed',
+                                   'source_type': SourceType.EXHAUST_AIR_MIXED,
                                    'sink_type': 'Water',
                                    'backup_ctrl_type': 'Substitute',
                                    'time_delay_backup': 2.0,
@@ -1820,7 +1820,7 @@ class TestHeatPump(unittest.TestCase):
     
     def test_init_unique_air_ratio(self):
         """ Test that the constructor throws there is unique air_flow_rate test data """
-        self.heat_dict['source_type'] = 'ExhaustAirMixed'
+        self.heat_dict['source_type'] = SourceType.EXHAUST_AIR_MIXED
         self.heat_dict['eahp_mixed_min_temp'] = 20
         self.heat_dict['eahp_mixed_max_temp'] = 30
         self.heat_dict['test_data_EN14825'] = [
@@ -2143,7 +2143,7 @@ class TestHeatPump(unittest.TestCase):
     
     def test_create_service_space_heating_warm_air_exhaust_air(self):
         """ Test that create_service_space_heating_warm_air updates __volume_heated_all_services for exhaust air """
-        self.heat_dict['source_type'] = 'ExhaustAirMixed'
+        self.heat_dict['source_type'] = SourceType.EXHAUST_AIR_MIXED
         self.heat_dict['eahp_mixed_min_temp'] = 20
         self.heat_dict['eahp_mixed_max_temp'] = 30
         self.heat_dict['test_data_EN14825'] = [
@@ -2686,7 +2686,7 @@ class TestHeatPump(unittest.TestCase):
         self.heat_dict_exhaust  =  {
                                     'type': 'HeatPump',
                                    'EnergySupply': 'mains_gas',
-                                   'source_type': 'ExhaustAirMixed',
+                                   'source_type': SourceType.EXHAUST_AIR_MIXED,
                                    'sink_type': 'Water',
                                    'backup_ctrl_type': 'Substitute',
                                    'time_delay_backup': -1,
