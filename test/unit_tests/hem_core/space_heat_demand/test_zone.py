@@ -22,7 +22,7 @@ from hem_core.space_heat_demand.building_element import \
 from hem_core.space_heat_demand.zone import Zone
 from hem_core.space_heat_demand.ventilation import Window, InfiltrationVentilation, Vent
 from hem_core.space_heat_demand.thermal_bridge import ThermalBridgeLinear, ThermalBridgePoint
-from hem_core.enums import ZoneTemperatureControlBasis
+from hem_core.input_output.enums import ZoneTemperatureControlBasis
 
 
 class TestZone(unittest.TestCase):

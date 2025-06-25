@@ -15,7 +15,7 @@ from hem_core.material_properties import AIR
 from hem_core.space_heat_demand.building_element import \
     BuildingElementAdjacentUnconditionedSpace_Simple, BuildingElementAdjacentConditionedSpace, \
     BuildingElementGround, BuildingElementOpaque, BuildingElementTransparent
-from hem_core.enums import ZoneTemperatureControlBasis
+from hem_core.input_output.enums import ZoneTemperatureControlBasis
 
 
 # Convective fractions
