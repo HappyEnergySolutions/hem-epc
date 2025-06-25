@@ -275,6 +275,11 @@ class ZoneTemperatureControlBasis(StrEnum):
     OPERATIVE = "operative"
 
 
+class ShowerType(StrEnum):
+    MIXER_SHOWER = "MixerShower"
+    INSTANT_ELECTRIC_SHOWER = "InstantElecShower"
+
+
 # FHS-specific enums
 class EnergySupplyType(StrEnum):
     MAINS_ELECTRIC = "mains elec"
@@ -326,8 +331,3 @@ class FlueGasExhaustSituation(StrEnum):
 class WaterHeatingSchedule(StrEnum):
     ALL_DAY = "AllDay"
     HEATING_HOURS = "HeatingHours"
-
-
-class ShowerType(StrEnum):
-    MIXER_SHOWER = "MixerShower"
-    INSTANT_ELECTRIC_SHOWER = "InstantElecShower"
