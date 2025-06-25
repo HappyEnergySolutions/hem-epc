@@ -6,7 +6,7 @@ This module provides object(s) to represent ductwork
 
 # Standard library imports
 from math import pi, log
-from hem_core.enums import DuctShape, DuctType, MVHRLocation
+from hem_core.input_output.enums import DuctShape, DuctType, MVHRLocation
 
 # Set default value for the heat transfer coefficient inside the duct, in W / m^2 K 
 INTERNAL_HTC = 15.5 # CIBSE Guide C, Table 3.25, air flow rate approx 3 m/s

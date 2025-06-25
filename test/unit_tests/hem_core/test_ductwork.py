@@ -15,7 +15,7 @@ test_setup()
 # Local imports
 from hem_core.simulation_time import SimulationTime
 from hem_core.ductwork import Ductwork, EXTERNAL_REFLECTIVE_HTC, EXTERNAL_NONREFLECTIVE_HTC
-from hem_core.enums import DuctShape, DuctType, MVHRLocation
+from hem_core.input_output.enums import DuctShape, DuctType, MVHRLocation
 
 
 class TestDuctworkCircular(unittest.TestCase):
