@@ -5,19 +5,39 @@ This module contains unit tests for the energy_supply module
 """
 
 # Standard library imports
+import os
 import unittest
 from unittest.mock import MagicMock
 
 # Set path to include modules to be tested (must be before local imports)
 from unit_tests.common import test_setup
-test_setup()
 
 # Local imports
 from hem_core.simulation_time import SimulationTime
 from hem_core.external_conditions import ExternalConditions
 from hem_core.energy_supply.elec_battery import ElectricBattery
-from hem_core.heating_systems.storage_tank import PVDiverter
-from hem_core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
+from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.energy_supply.energy_supply import Fuel_code
+from hem_core.energy_supply.tariff_data import TariffData
+
+TARIFF_DATA = os.path.join("test", "demo_files", "tariff_data_25-06-2024.csv")
+
+
+class TestFuelCode(unittest.TestCase):
+    def test_from_string(self):
+        test_cases = [
+            ("LPG_bottled", Fuel_code.LPG_BOTTLED),
+            ("LPG_condition_11F", Fuel_code.LPG_CONDITION_11F),
+            ("energy_from_environment", Fuel_code.ENERGY_FROM_ENVIRONMENT),
+        ]
+        for value, expected in test_cases:
+            with self.subTest(value=value):
+                self.assertEqual(Fuel_code.from_string(value), expected)
+
+    def test_from_string_invalid(self):
+        with self.assertRaises(SystemExit):
+            Fuel_code.from_string("invalid_fuel")
+
 
 class TestEnergySupply(unittest.TestCase):
     """ Unit tests for EnergySupply class """
@@ -30,172 +50,7 @@ class TestEnergySupply(unittest.TestCase):
         self.energysupplyconn_1 = self.energysupply.connection("shower")
         self.energysupplyconn_2 = self.energysupply.connection("bath")
 
-    def test_connection(self):
-        """ Test the correct end user name is assigned when creating the
-        two different connections.
-        """
-        self.assertEqual(
-            self.energysupplyconn_1._EnergySupplyConnection__end_user_name,
-            "shower",
-            "end user name for connection 1 not returned"
-            )
-        self.assertEqual(
-            self.energysupplyconn_2._EnergySupplyConnection__end_user_name,
-            "bath",
-            "end user name for connection 2 not returned"
-            )
-    
-        """ Test the energy supply is created as expected for the two
-        different connections.
-        """
-        self.assertIs(
-            self.energysupply,
-            self.energysupplyconn_1._EnergySupplyConnection__energy_supply,
-            "energy supply for connection 1 not returned"
-            )
-        self.assertIs(
-            self.energysupply,
-            self.energysupplyconn_2._EnergySupplyConnection__energy_supply,
-            "energy supply for connection 2 not returned"
-            )
-    
-    def test_init_demand_list(self):
-        '''Check the initialised list of zero is returned'''
-        self.assertEqual(self.energysupply._EnergySupply__init_demand_list(),
-                         [0, 0, 0, 0, 0, 0, 0, 0])
-    
-    def test_energy_out(self):        
-        # Check with existing end user name
-        amount_demand = [10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0]
-        for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                self.energysupply._EnergySupply__energy_out('shower',amount_demand[t_idx])
-                self.assertEqual(
-                    self.energysupply._EnergySupply__energy_out_by_end_user["shower"][t_idx],
-                    [10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0][t_idx]
-                    ) 
-        # Check a system error is raised with new end user name
-        with self.assertRaises(SystemExit):
-            self.energysupply._EnergySupply__energy_out('electricshower',10.0)
-    
-    def test_connect_diverter(self):
-    
-        self.diverter = MagicMock()
-        self.energysupply.connect_diverter(self.diverter)
-        self.assertEqual(self.energysupply._EnergySupply__diverter,self.diverter)
-        #Check system exits if diverter is already connected
-        with self.assertRaises(SystemExit):
-            self.energysupply.connect_diverter(self.diverter)
-    
-    def test_demand_energy(self):
-    
-        amount_demanded = [10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0]        
-        for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                self.energysupply._EnergySupply__demand_energy('shower',amount_demanded[t_idx])
-                self.assertEqual(
-                    self.energysupply._EnergySupply__demand_total[t_idx],
-                    [10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0][t_idx]
-                    ) 
-                self.assertEqual(
-                    self.energysupply._EnergySupply__demand_by_end_user["shower"][t_idx],
-                    [10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0][t_idx]
-                    )
-    
-    def test_supply_energy(self):
-    
-        amount_produced = [10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0]        
-        for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                self.energysupply._EnergySupply__supply_energy('shower',amount_produced[t_idx])
-                self.assertEqual(
-                    self.energysupply._EnergySupply__demand_total[t_idx],
-                    [-10.0,-20.0,-30.0,-40.0,-50.0,-60.0,-70.0,-80.0][t_idx]
-                    ) 
-                self.assertEqual(
-                    self.energysupply._EnergySupply__demand_by_end_user["shower"][t_idx],
-                     [-10.0,-20.0,-30.0,-40.0,-50.0,-60.0,-70.0,-80.0][t_idx]
-                    )
-    
-    def test_results_total(self):
-        """ Check the correct list of the total demand on this energy
-        source for each timestep is returned.
-        """
-        demandtotal = [50.0, 120.0, 190.0, 260.0, 330.0, 400.0, 470.0, 540.0]
-        for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                self.energysupplyconn_1.demand_energy((t_idx+1.0)*50.0)
-                self.energysupplyconn_2.demand_energy((t_idx)*20.0)
-                self.assertEqual(
-                    self.energysupply.results_total()[t_idx],
-                    demandtotal[t_idx],
-                    "incorrect total demand energy returned",
-                    )
-    
-    def test_results_by_end_user(self):
-        """ Check the correct list of the total demand on this energy
-        source for each timestep is returned for each connection.
-        """
-        demandtotal_1 = [50.0, 100.0, 150.0, 200.0, 250.0, 300.0, 350.0, 400.0]
-        demandtotal_2 = [0.0, 20.0, 40.0, 60.0, 80.0, 100.0, 120.0, 140.0]
-        for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                self.energysupplyconn_1.demand_energy((t_idx+1.0)*50.0)
-                self.energysupplyconn_2.demand_energy((t_idx)*20.0)
-                self.assertEqual(
-                    self.energysupply.results_by_end_user()["shower"][t_idx],
-                    demandtotal_1[t_idx],
-                    "incorrect demand by end user returned",
-                    )
-                self.assertEqual(
-                    self.energysupply.results_by_end_user()["bath"][t_idx],
-                    demandtotal_2[t_idx],
-                    "incorrect demand by end user returned",
-                    )
-    
-    def test_beta_factor(self):
-        """check beta factor and surplus supply/demand are calculated correctly"""
-        energysupplyconn_3 = self.energysupply.connection("PV")
-        betafactor = [1.0, 
-                      0.8973610789278808, 
-                      0.4677549807236648, 
-                      0.3297589507351858, 
-                      0.2578125, 
-                      0.2, 
-                      0.16319444444444445, 
-                      0.1377551020408163]
-    
-        surplus = [0.0, -8.21111368576954, -170.3184061684273, -482.57355547066624, -950.0, -1600.0, -2410.0, -3380.0]
-        demandnotmet = [50.0, 48.21111368576953, 40.31840616842726, 22.573555470666236, 0.0, 0.0, 0.0, 0.0]
-    
-        for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                self.energysupplyconn_1.demand_energy((t_idx+1.0)*50.0)
-                self.energysupplyconn_2.demand_energy((t_idx)*20.0)
-                energysupplyconn_3.supply_energy((t_idx)*(t_idx)*80.0)
-    
-                self.energysupply.calc_energy_import_export_betafactor()
-    
-                self.assertEqual(
-                    self.energysupply.get_beta_factor()[t_idx],
-                    betafactor[t_idx],
-                    "incorrect beta factor returned",
-                    )
-                self.assertEqual(
-                    self.energysupply.get_energy_export()[t_idx],
-                    surplus[t_idx],
-                    "incorrect energy export returned",
-                    )
-                self.assertEqual(
-                    self.energysupply.get_energy_import()[t_idx],
-                    demandnotmet[t_idx],
-                    "incorrect energy import returned",
-                    )
-
-    def test_calc_energy_import_export_betafactor(self):
-        
-        amount_demanded         = [50.0,100.0,150.0,200.0,250.0,300.0,350.0,400.0] 
-        amount_produced         = [50.0,90.0,130.0,210.0,2300.0,290.0,300.0,350.0]     
+        # For battery
         proj_dict = {
             "ExternalConditions": {
                 "air_temperatures": [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0],
@@ -257,10 +112,383 @@ class TestEnergySupply(unittest.TestCase):
             proj_dict['ExternalConditions']['direct_beam_conversion_needed'],
             proj_dict['ExternalConditions']['shading_segments']
             )
+
+        # Test for EnergySupplyConnection fuel_type
+        self.assertEqual(
+            self.energysupplyconn_1.fuel_type(),
+            Fuel_code.MAINS_GAS
+        )
+
+    def test_no_battery_or_invalid_charging(self):
+        """ Tests for EnergySupply with no battery or invalid battery charging due to no tariff data """            
+        with self.assertRaises(SystemExit):
+            EnergySupply("electricity", self.simtime, tariff_path=None,
+                         elec_battery=ElectricBattery(
+                             2, 0.8, 3, 0.001, 1.5, 1.5,
+                             battery_location="inside", grid_charging_possible=True, 
+                             simulation_time=self.simtime,
+                             external_conditions=self.__external_conditions)
+                        )
+        self.assertFalse(self.energysupply.has_battery())
+        self.assertIsNone(self.energysupply.get_battery_max_capacity())
+        self.assertIsNone(self.energysupply.get_battery_charge_efficiency())
+        self.assertIsNone(self.energysupply.get_battery_discharge_efficiency())
+        self.assertIsNone(self.energysupply.get_battery_max_discharge(0.7))
+        self.assertIsNone(self.energysupply.get_battery_available_charge())
+
+    def test_connection(self):
+        """ Test the correct end user name is assigned when creating the
+        two different connections.
+        """
+        self.assertEqual(
+            self.energysupplyconn_1._EnergySupplyConnection__end_user_name,
+            "shower",
+            "end user name for connection 1 not returned"
+            )
+        self.assertEqual(
+            self.energysupplyconn_2._EnergySupplyConnection__end_user_name,
+            "bath",
+            "end user name for connection 2 not returned"
+            )
+
+        """ Test the energy supply is created as expected for the two
+        different connections.
+        """
+        self.assertIs(
+            self.energysupply,
+            self.energysupplyconn_1._EnergySupplyConnection__energy_supply,
+            "energy supply for connection 1 not returned"
+            )
+        self.assertIs(
+            self.energysupply,
+            self.energysupplyconn_2._EnergySupplyConnection__energy_supply,
+            "energy supply for connection 2 not returned"
+            )
+
+    def test_existing_user_name(self):
+        """ Test that connecting with an existing end_user_name raises SystemExit """
+        with self.assertRaises(SystemExit):
+            self.energysupply.connection("shower")
+
+    def test_init_demand_list(self):
+        '''Check the initialised list of zero is returned'''
+        self.assertEqual(self.energysupply._EnergySupply__init_demand_list(),
+                         [0, 0, 0, 0, 0, 0, 0, 0])
+    
+    def test_energy_out(self):        
+        # Check with existing end user name
+        amount_demand = [10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0]
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.energysupply._EnergySupply__energy_out('shower',amount_demand[t_idx])
+                self.assertEqual(
+                    self.energysupply._EnergySupply__demand_total[t_idx],
+                    [0, 0, 0, 0, 0, 0, 0, 0][t_idx]
+                    )
+                self.assertEqual(
+                    self.energysupply._EnergySupply__energy_out_by_end_user["shower"][t_idx],
+                    [10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0][t_idx]
+                    )
+
+                # Check EnergySupplyConnection.energy_out
+                self.assertEqual(
+                    self.energysupplyconn_1.energy_out(amount_demand[t_idx]),
+                    self.energysupply._EnergySupply__energy_out("shower", amount_demand[t_idx])
+                )
+
+        # Check a system error is raised with new end user name
+        with self.assertRaises(SystemExit):
+            self.energysupply._EnergySupply__energy_out('electricshower',10.0)
+
+    def test_connect_diverter(self):
+        self.diverter = MagicMock()
+        self.energysupply.connect_diverter(self.diverter)
+        self.assertEqual(self.energysupply._EnergySupply__diverter,self.diverter)
+        #Check system exits if diverter is already connected
+        with self.assertRaises(SystemExit):
+            self.energysupply.connect_diverter(self.diverter)
+
+    def test_demand_energy(self):
+        amount_demanded = [10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0]
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.energysupply._EnergySupply__demand_energy('shower',amount_demanded[t_idx])
+                self.assertEqual(
+                    self.energysupply._EnergySupply__demand_total[t_idx],
+                    [10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0][t_idx]
+                    ) 
+                self.assertEqual(
+                    self.energysupply._EnergySupply__demand_by_end_user["shower"][t_idx],
+                    [10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0][t_idx]
+                    )
+                with self.assertRaises(SystemExit):
+                    self.energysupply._EnergySupply__demand_energy("others", amount_demanded[t_idx])
+
+    def test_supply_energy(self):
+        amount_produced = [10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0]
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.energysupply._EnergySupply__supply_energy('shower',amount_produced[t_idx])
+                self.assertEqual(
+                    self.energysupply._EnergySupply__demand_total[t_idx],
+                    [-10.0,-20.0,-30.0,-40.0,-50.0,-60.0,-70.0,-80.0][t_idx]
+                    ) 
+                self.assertEqual(
+                    self.energysupply._EnergySupply__demand_by_end_user["shower"][t_idx],
+                     [-10.0,-20.0,-30.0,-40.0,-50.0,-60.0,-70.0,-80.0][t_idx]
+                    )
+    
+    def test_results_total(self):
+        """ Check the correct list of the total demand on this energy
+        source for each timestep is returned.
+        """
+        demandtotal = [50.0, 120.0, 190.0, 260.0, 330.0, 400.0, 470.0, 540.0]
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.energysupplyconn_1.demand_energy((t_idx+1.0)*50.0)
+                self.energysupplyconn_2.demand_energy((t_idx)*20.0)
+                self.assertEqual(
+                    self.energysupply.results_total()[t_idx],
+                    demandtotal[t_idx],
+                    "incorrect total demand energy returned",
+                    )
+
+    def test_results_by_end_user_and_step(self):
+        """ Check the correct list of the total demand on this energy
+        source for each timestep is returned for each connection and time step.
+        """
+        demandtotal_1 = [50.0, 100.0, 150.0, 200.0, 250.0, 300.0, 350.0, 400.0]
+        demandtotal_2 = [0.0, 20.0, 40.0, 60.0, 80.0, 100.0, 120.0, 140.0]
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.energysupplyconn_1.demand_energy((t_idx+1.0)*50.0)
+                self.energysupplyconn_2.demand_energy((t_idx)*20.0)
+                self.assertEqual(
+                    self.energysupply.results_by_end_user()["shower"][t_idx],
+                    demandtotal_1[t_idx],
+                    "incorrect demand by end user returned",
+                    )
+                self.assertEqual(
+                    self.energysupply.results_by_end_user()["bath"][t_idx],
+                    demandtotal_2[t_idx],
+                    "incorrect demand by end user returned",
+                    )
+                self.assertEqual(
+                    self.energysupply.results_by_end_user_single_step(t_idx),
+                    {self.energysupplyconn_1._EnergySupplyConnection__end_user_name: demandtotal_1[t_idx],
+                     self.energysupplyconn_2._EnergySupplyConnection__end_user_name: demandtotal_2[t_idx],},
+                     "incorrect demands from each end user for the timestep returned"
+                )
+
+                # Case where end_user is not in __energy_out_by_end_user,
+                # (__demand_by_end_user.keys() != __energy_out_by_end_user.keys())
+                self.energysupply._EnergySupply__energy_out_by_end_user["others"] = demandtotal_1[t_idx]
+                self.assertEqual(
+                    self.energysupply.results_by_end_user()["shower"][t_idx],
+                    demandtotal_1[t_idx],
+                     "incorrect demands from each end user for the timestep returned"
+                )
+
+                # Testing the edge case at the last timestep,
+                # to check when an end_user exists only in __demand_by_end_user, not in __energy_out_by_end_user.
+                if t_idx == 7:
+                    self.energysupply._EnergySupply__demand_by_end_user["others1"] = [0.0]*8
+                    self.energysupply._EnergySupply__demand_by_end_user["others1"][t_idx] = (t_idx+1.0)*50.0
+                    self.assertEqual(
+                        self.energysupply.results_by_end_user_single_step(t_idx),
+                        {
+                            self.energysupplyconn_1._EnergySupplyConnection__end_user_name: demandtotal_1[t_idx],
+                            self.energysupplyconn_2._EnergySupplyConnection__end_user_name: demandtotal_2[t_idx],
+                            "others1": (t_idx+1.0)*50.0,
+                        },
+                    )
+
+    def test_beta_factor(self):
+        """check beta factor and surplus supply/demand are calculated correctly"""
+        energysupplyconn_3 = self.energysupply.connection("PV")
+        betafactor = [1.0, 
+                      0.8973610789278808, 
+                      0.4677549807236648, 
+                      0.3297589507351858, 
+                      0.2578125, 
+                      0.2, 
+                      0.16319444444444445, 
+                      0.1377551020408163]
+    
+        surplus = [0.0, -8.21111368576954, -170.3184061684273, -482.57355547066624, -950.0, -1600.0, -2410.0, -3380.0]
+        demandnotmet = [50.0, 48.21111368576953, 40.31840616842726, 22.573555470666236, 0.0, 0.0, 0.0, 0.0]
+
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.energysupplyconn_1.demand_energy((t_idx+1.0)*50.0)
+                self.energysupplyconn_2.demand_energy((t_idx)*20.0)
+                energysupplyconn_3.supply_energy((t_idx)*(t_idx)*80.0)
+
+                self.energysupply.calc_energy_import_export_betafactor()
+
+                self.assertEqual(
+                    self.energysupply.get_beta_factor()[t_idx],
+                    betafactor[t_idx],
+                    "incorrect beta factor returned",
+                    )
+                self.assertEqual(
+                    self.energysupply.get_energy_export()[t_idx],
+                    surplus[t_idx],
+                    "incorrect energy export returned",
+                    )
+                self.assertEqual(
+                    self.energysupply.get_energy_import()[t_idx],
+                    demandnotmet[t_idx],
+                    "incorrect energy import returned",
+                    )
+
+        # When beta_factor_faction is not PV (not captured when calling get_beta_factor())
+        with self.assertRaises(SystemExit):
+            self.energysupply.beta_factor_function(1.0, 1.0, "wind")
+
+        # When there is no demand, beta_factor_function returns 0
+        self.assertEqual(self.energysupply.beta_factor_function(5, 0, "PV"),
+                         0.0,
+                         "incorrect beta factor returned",
+                         )
+
+    def test_battery_with_grid_charging_and_priority(self):
+        """ Tests for EnergySupply battery with grid_charging, tariffs, and priority """
+        # Valid battery where there is grid charging and tariff_path is set
+        self.energysupply = EnergySupply(
+            "electricity", self.simtime,
+            tariff_path=TARIFF_DATA,
+            tariff="Variable Time of Day Tariff",
+            threshold_charges=[0.8, 0.7, 0.7, 0.8, 0.6, 0.8, 0.7, 0.7, 0.8, 0.7, 0.8, 0.8],
+            threshold_prices=[16, 16, 16, 20, 20, 20, 20, 20, 20, 20, 20, 20],
+            elec_battery = ElectricBattery(2, 0.8, 3, 0.001, 1.5, 
+                                           maximum_discharge_rate=1.5,
+                                           battery_location="inside", 
+                                           grid_charging_possible=True,
+                                           simulation_time=self.simtime,
+                                           external_conditions=self.__external_conditions),
+            priority=["ElectricBattery", "diverter"],
+            )
+
+        self.assertIsInstance(self.energysupply._EnergySupply__tariff_data,
+                              TariffData)
+        self.assertTrue(self.energysupply.has_battery())
+
+        battery_state_of_health = -0.04 * self.energysupply._EnergySupply__elec_battery._ElectricBattery__battery_age + 1
+
+        self.assertEqual(self.energysupply.get_battery_max_capacity(), 
+                         2 * battery_state_of_health # max capacity * state of health
+                         )
+        self.assertEqual(self.energysupply.get_battery_charge_efficiency(),
+                         0.8**0.5 * battery_state_of_health * 1 # one way efficiency * state of health * air_temp_capacity_factor
+                         )
+        self.assertEqual(self.energysupply.get_battery_discharge_efficiency(),
+                         1/(0.8**0.5) * battery_state_of_health * 1 # reverse one way efficiency * state of health * air_temp_capacity_factor
+                         )
+        self.assertEqual(self.energysupply.get_battery_max_discharge(0.7),
+                         (1.5 * 1) * -1 # max discharge rate * discharge factor * timestep * -1
+                         )
+        self.assertEqual(self.energysupply.get_battery_available_charge(),
+                         0)
+
+        expected_charging_state = [(True, 0.8, True), # elec_price/efficiency=13.5877158875 < 16; current charge=0
+                                   (False, 0.8, True), # elec_price/efficiency=12.16550081375 < 16;
+                                   (False, 0.8, False), # elec_price/efficiency=18.1486140875 !< 16
+                                   (False, 0.8, True), # elec_price/efficiency=11.6733265175 < 16
+                                   (False, 0.8, False), # elec_price/efficiency=25.5426676375 !< 16
+                                   (False, 0.8, False), # elec_price/efficiency=24.914735325 !< 16
+                                   (False, 0.8, False), # elec_price/efficiency=24.1577282 !< 16
+                                   (False, 0.8, False), # elec_price/efficiency=17.394483375 !< 16
+                                   ] 
+        expected_energy_import_from_grid = [1.5741918561598522, 0, 0, 0, 0, 0, 0, 0]
+        expected_diverted_energy = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        expected_generated_energy_into_battery = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        expected_energy_out_of_battery = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        expected_battery_state_of_charge = [0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8]
+
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertEqual(self.energysupply.is_charging_from_grid(),
+                                expected_charging_state[t_idx])
+                self.assertAlmostEqual(self.energysupply.calc_energy_import_from_grid_to_battery(),
+                                       expected_energy_import_from_grid[t_idx])
+
+                # Test for calc_energy_import_export_betafactor when "ElectricBattery" in priority
+                self.energysupply.calc_energy_import_export_betafactor()
+
+        self.assertEqual(self.energysupply.get_energy_diverted(),
+                    expected_diverted_energy)
+        self.assertEqual(self.energysupply.get_energy_to_from_battery(),
+                    (expected_generated_energy_into_battery,
+                    expected_energy_out_of_battery, 
+                    expected_energy_import_from_grid,
+                    expected_battery_state_of_charge))
+
+    def test_battery_with_grid_charging_no_priority(self):
+        """ Tests for battery with grid charging but no priority """
+        self.energysupply = EnergySupply(
+            "electricity", self.simtime, 
+            tariff_path=TARIFF_DATA,
+            tariff="Variable Time of Day Tariff",
+            threshold_charges=[0.8, 0.7, 0.7, 0.8, 0.6, 0.8, 0.7, 0.7, 0.8, 0.7, 0.8, 0.8],
+            threshold_prices=[16, 16, 16, 20, 20, 20, 20, 20, 20, 20, 20, 20],
+            elec_battery = ElectricBattery(2, 0.8, 3, 0.001, 1.5, 
+                                           maximum_discharge_rate=1.5,
+                                           battery_location="inside", 
+                                           grid_charging_possible=True,
+                                           simulation_time=self.simtime,
+                                           external_conditions=self.__external_conditions),
+            )
+
+        expected_generated_energy_into_battery = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        expected_energy_out_of_battery = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        expected_grid_energy_into_battery = [0, 0, 0, 0, 0, 0, 0, 0]
+        expected_battery_state_of_charge = [0, 0, 0, 0, 0, 0, 0, 0]
+
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.energysupply.calc_energy_import_export_betafactor()
+
+        self.assertEqual(self.energysupply.get_energy_to_from_battery(),
+                         (expected_generated_energy_into_battery,
+                          expected_energy_out_of_battery, 
+                          expected_grid_energy_into_battery,
+                          expected_battery_state_of_charge))
+
+    def test_battery_without_grid_charging(self):
+        """ Tests for battery without import from grid """
+        self.energysupply = EnergySupply(
+            "electricity", self.simtime, 
+            elec_battery = ElectricBattery(2, 0.8, 3, 0.001, 1.5, 
+                                           maximum_discharge_rate=1.5,
+                                           battery_location="inside", 
+                                           grid_charging_possible=False,
+                                           simulation_time=self.simtime,
+                                           external_conditions=self.__external_conditions)
+            )
+
+        expected_generated_energy_into_battery = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        expected_energy_out_of_battery = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        expected_grid_energy_into_battery = [0, 0, 0, 0, 0, 0, 0, 0]
+        expected_battery_state_of_charge = [0, 0, 0, 0, 0, 0, 0, 0]
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.energysupply.calc_energy_import_from_grid_to_battery()
+
+        self.assertEqual(self.energysupply.get_energy_to_from_battery(),
+                         (expected_generated_energy_into_battery,
+                          expected_energy_out_of_battery, 
+                          expected_grid_energy_into_battery,
+                          expected_battery_state_of_charge))
+
+    def test_calc_energy_import_export_betafactor(self):
+        amount_demanded         = [50.0,100.0,150.0,200.0,250.0,300.0,350.0,400.0] 
+        amount_produced         = [50.0,90.0,130.0,210.0,2300.0,290.0,300.0,350.0]
+
         self.elec_battery = ElectricBattery(2, 0.8, 3, 0.001, 1.5, 1.5,
                                             "outside", False, self.simtime, self.__external_conditions)
-        self.energysupply = EnergySupply("electricity", self.simtime,elec_battery = self.elec_battery)  
-        
+        self.energysupply = EnergySupply("electricity", self.simtime,elec_battery = self.elec_battery)
+
         # Test with elec_battery
         shower_conn = self.energysupply.connection("shower")
         bath_conn = self.energysupply.connection("bath")
@@ -269,7 +497,15 @@ class TestEnergySupply(unittest.TestCase):
                 self.energysupply._EnergySupply__demand_energy('shower',amount_demanded[t_idx])
                 self.energysupply._EnergySupply__supply_energy('bath',amount_produced[t_idx])
                 self.energysupply.calc_energy_import_export_betafactor()
-                
+
+        expected_generated_energy_into_battery = [1.6770509831248424, -0.0, -0.0, -0.0, 
+                                                  -0.0, -0.0, -0.0, -0.0]
+        expected_energy_out_of_battery = [-1.121472, -0.2201687864998738, -0.0, -0.0, 
+                                          0.0, -0.0, -0.0, -0.0]
+        expected_diverted_energy = [0, 0, 0, 0, 0, 0, 0, 0]
+        expected_grid_energy_into_battery = [0, 0, 0, 0, 0, 0, 0, 0] # grid charging not enabled in this case
+        expected_battery_state_of_charge = [0, 0, 0, 0, 0, 0, 0, 0]
+
         self.assertEqual(self.energysupply._EnergySupply__demand_total,[0.0, 10.0, 20.0, -10.0, -2050.0, 10.0, 50.0, 50.0])
         self.assertEqual(self.energysupply._EnergySupply__demand_not_met,[15.138528000000004, 34.37872423953049,
                                                                            52.991809292243516, 63.07009986960006,
@@ -279,23 +515,20 @@ class TestEnergySupply(unittest.TestCase):
                                                                           -32.991809292243516, -73.07009986960004, 
                                                                           -2050.0, -89.5880926222444, 
                                                                           -74.38918117369072, -90.5752200709558])
-        self.assertEqual(self.energysupply._EnergySupply__energy_generated_consumed,[33.739999999999995, 65.40110697396963,
-                                                                                     97.00819070775648, 136.92990013039994, 
-                                                                                     250.00000000000003, 200.4119073777556, 
-                                                                                     225.6108188263093, 259.42477992904423])
-        self.assertEqual(self.energysupply._EnergySupply__energy_into_battery_from_generation,[1.6770509831248424, -0.0, -0.0,
-                                                                               -0.0, -0.0,
-                                                                               -0.0, -0.0, -0.0])
-        self.assertEqual(self.energysupply._EnergySupply__energy_out_of_battery,[-1.121472, -0.2201687864998738,
-                                                                                 -0.0, -0.0, 0.0, 
-                                                                                 -0.0, -0.0, 
-                                                                                 -0.0])
-        self.assertEqual(self.energysupply._EnergySupply__energy_diverted,[0, 0, 0, 0, 0, 0, 0, 0])
-        self.assertEqual(self.energysupply._EnergySupply__beta_factor,[0.6748, 0.7266789663774403,
-                                                                       0.7462168515981268, 0.652047143478095,
-                                                                       0.10869565217391305, 0.6910755426819158,
-                                                                       0.7520360627543643, 0.7412136569401263])
-        
+        self.assertEqual(self.energysupply.get_energy_generated_consumed(),
+                         [33.739999999999995, 65.40110697396963, 97.00819070775648, 136.92990013039994,
+                          250.00000000000003, 200.4119073777556, 225.6108188263093, 259.42477992904423])
+        self.assertEqual(self.energysupply.get_energy_to_from_battery(),
+                         (expected_generated_energy_into_battery, 
+                          expected_energy_out_of_battery, 
+                          expected_grid_energy_into_battery,
+                          expected_battery_state_of_charge))
+        self.assertEqual(self.energysupply.get_energy_diverted(),
+                         expected_diverted_energy)
+        self.assertEqual(self.energysupply._EnergySupply__beta_factor,
+                         [0.6748, 0.7266789663774403, 0.7462168515981268, 0.652047143478095,
+                          0.10869565217391305, 0.6910755426819158, 0.7520360627543643, 0.7412136569401263])        
+
         # Test with PV diverter
         self.diverter = MagicMock()
         self.energysupply.connect_diverter(self.diverter)
@@ -369,7 +602,7 @@ class TestEnergySupply(unittest.TestCase):
                                                                        0.7462168515981268, 0.652047143478095,
                                                                        0.10869565217391305, 0.6910755426819158,
                                                                        0.7520360627543643, 0.7412136569401263])
-        
+
 
 class TestEnergySupplyWithExport(unittest.TestCase):
     """ Unit tests for EnergySupply class """
