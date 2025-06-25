@@ -38,6 +38,7 @@ from hem_core.input_output.enums import (
     HeatSourceLocation,
     HeatPumpSinkType,
     BackupCtrlType,
+    SourceType,
 )
 
 class Test_BufferTank(unittest.TestCase):
@@ -323,7 +324,7 @@ class TestHeatPumpFreeFunctions(unittest.TestCase):
                 "ext_air_ratio": 0.45
             },
         ]
-        source_type = SourceType.from_string('ExhaustAirMixed')
+        source_type = SourceType('ExhaustAirMixed')
         lowest_air_flow_rate_in_test_data, data_eahp_func_result \
             = interpolate_exhaust_air_heat_pump_test_data(140.0, data_eahp, source_type)
 
@@ -1253,7 +1254,7 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
         """ Test that temp_spread_correction raises on an invalid source """
         self.heat_pump._HeatPump__source_type = SourceType.OUTSIDE_AIR
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             with patch('hem_core.heating_systems.heat_pump.SourceType.source_fluid_is_air', return_value=False):
                 self.heatPumpServiceSpace.temp_spread_correction(40, 50)
 
@@ -1289,29 +1290,6 @@ class TestHeatPumpServiceSpaceWarmAir(unittest.TestCase):
 class TestSourceType(unittest.TestCase):
     """ Unit tests for SourceType """
 
-    def test_from_string(self):
-        """ Test that from_string function returns correct Enum values """
-        for strval, result in [
-            ['Ground', SourceType.GROUND],
-            ['OutsideAir', SourceType.OUTSIDE_AIR],
-            ['ExhaustAirMEV', SourceType.EXHAUST_AIR_MEV],
-            ['ExhaustAirMVHR', SourceType.EXHAUST_AIR_MVHR],
-            ['ExhaustAirMixed', SourceType.EXHAUST_AIR_MIXED],
-            ['WaterGround', SourceType.WATER_GROUND],
-            ['WaterSurface', SourceType.WATER_SURFACE],
-            ['HeatNetwork', SourceType.HEAT_NETWORK],
-            ]:
-            self.assertEqual(
-                SourceType.from_string(strval),
-                result,
-                "incorrect SourceType returned",
-                )
-            
-    def test_from_string_invalid(self):
-        """ Test that from_string throws on an invalid value """
-        with self.assertRaises(SystemExit):
-            SourceType.from_string(None)
-
     def test_is_exhaust_air(self):
         """ Test that is_exhaust_air function returns correct results """
         for source_type, result in [
@@ -1340,7 +1318,7 @@ class TestSourceType(unittest.TestCase):
             
     def test_is_exhaust_air_invalid(self):
         """ Test that is_exhaust_air throws on an invalid value """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             SourceType.is_exhaust_air(None)
 
     def test_source_fluid_is_air(self):
@@ -1371,7 +1349,7 @@ class TestSourceType(unittest.TestCase):
 
     def test_source_fluid_is_air_invalid(self):
         """ Test that source_fluid_is_air throws on an invalid value """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             SourceType.source_fluid_is_air(None)
 
     def test_source_fluid_is_water(self):
@@ -1402,7 +1380,7 @@ class TestSourceType(unittest.TestCase):
             
     def test_source_fluid_is_water_invalid(self):
         """ Test that source_fluid_is_water throws on an invalid value """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             SourceType.source_fluid_is_water(None)
 
 
@@ -4226,7 +4204,7 @@ class TestHeatPump(unittest.TestCase):
         
     def test_calc_auxiliary_energy_invalid_service_type(self):
         """ Test that calc_auxiliary_energy throws on an invalid service type """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.heat_pump._HeatPump__service_results = [{"service_type": None}]
             self.heat_pump._HeatPump__calc_auxiliary_energy(1, 0.5)
     

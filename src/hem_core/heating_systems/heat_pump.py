@@ -28,94 +28,11 @@ from hem_core.enums import (
     HeatPumpSinkType,
     BackupCtrlType,
     ServiceType,
+    SourceType,
 )
 
 # Constants
 N_EXER = 3.0
-
-
-# Data types
-
-class SourceType(Enum):
-    GROUND = auto()
-    OUTSIDE_AIR = auto()
-    EXHAUST_AIR_MEV = auto()
-    EXHAUST_AIR_MVHR = auto()
-    EXHAUST_AIR_MIXED = auto()
-    WATER_GROUND = auto()
-    WATER_SURFACE = auto()
-    HEAT_NETWORK = auto()
-
-    @classmethod
-    def from_string(cls, strval):
-        if strval == 'Ground':
-            return cls.GROUND
-        elif strval == 'OutsideAir':
-            return cls.OUTSIDE_AIR
-        elif strval == 'ExhaustAirMEV':
-            return cls.EXHAUST_AIR_MEV
-        elif strval == 'ExhaustAirMVHR':
-            return cls.EXHAUST_AIR_MVHR
-        elif strval == 'ExhaustAirMixed':
-            return cls.EXHAUST_AIR_MIXED
-        elif strval == 'WaterGround':
-            return cls.WATER_GROUND
-        elif strval == 'WaterSurface':
-            return cls.WATER_SURFACE
-        elif strval == 'HeatNetwork':
-            return cls.HEAT_NETWORK
-        else:
-            sys.exit('SourceType (' + str(strval) + ') not valid.')
-            # TODO Exit just the current case instead of whole program entirely?
-
-    @classmethod
-    def is_exhaust_air(cls, source_type):
-        # If string has been provided, convert to SourceType before running check
-        if isinstance(source_type, str):
-            source_type = cls.from_string(source_type)
-
-        if source_type in (cls.EXHAUST_AIR_MEV, cls.EXHAUST_AIR_MVHR, cls.EXHAUST_AIR_MIXED):
-            return True
-        elif source_type in (
-            cls.GROUND,
-            cls.OUTSIDE_AIR,
-            cls.WATER_GROUND,
-            cls.WATER_SURFACE,
-            cls.HEAT_NETWORK,
-            ):
-            return False
-        else:
-            sys.exit('SourceType (' + str(source_type) + ') not defined as exhaust air or not.')
-
-    @classmethod
-    def source_fluid_is_air(cls, source_type):
-        # If string has been provided, convert to SourceType before running check
-        if isinstance(source_type, str):
-            source_type = cls.from_string(source_type)
-
-        if source_type \
-        in (cls.OUTSIDE_AIR, cls.EXHAUST_AIR_MEV, cls.EXHAUST_AIR_MVHR, cls.EXHAUST_AIR_MIXED):
-            return True
-        elif source_type in (cls.GROUND, cls.WATER_GROUND, cls.WATER_SURFACE, cls.HEAT_NETWORK):
-            return False
-        else:
-            sys.exit( 'SourceType (' + str(source_type) \
-                    + ') not defined as having air as source fluid or not.')
-
-    @classmethod
-    def source_fluid_is_water(cls, source_type):
-        # If string has been provided, convert to SourceType before running check
-        if isinstance(source_type, str):
-            source_type = cls.from_string(source_type)
-
-        if source_type in (cls.GROUND, cls.WATER_GROUND, cls.WATER_SURFACE, cls.HEAT_NETWORK):
-            return True
-        elif source_type \
-        in (cls.OUTSIDE_AIR, cls.EXHAUST_AIR_MEV, cls.EXHAUST_AIR_MVHR, cls.EXHAUST_AIR_MIXED):
-            return False
-        else:
-            sys.exit( 'SourceType (' + str(source_type) \
-                    + ') not defined as having water as source fluid or not.')
 
 
 # Free functions
@@ -130,7 +47,7 @@ def carnot_cop(temp_source, temp_outlet, temp_diff_limit_low=None):
 def interpolate_exhaust_air_heat_pump_test_data(
         throughput_exhaust_air,
         hp_dict_test_data,
-        source_type,
+        source_type: SourceType,
         ):
     """ Interpolate between test data records for different air flow rates
     
@@ -1261,7 +1178,7 @@ class HeatPumpServiceSpace(HeatPumpService):
         elif SourceType.source_fluid_is_water(self._HeatPumpService__hp._HeatPump__source_type):
             temp_diff_evaporator = 10.0
         else:
-            sys.exit('SourceType not recognised')
+            raise ValueError('SourceType not recognised')
 
         # TODO The temp_spread_emitter input below (self.__temp_diff_emit_dsgn)
         #      is for no weather comp. Add weather comp case as well
@@ -1477,7 +1394,7 @@ class HeatPump:
         self.__time_running_continuous = 0.0
 
         # Assign hp_dict elements to member variables of this class
-        self.__source_type = SourceType.from_string(hp_dict['source_type'])
+        self.__source_type = SourceType(hp_dict['source_type'])
         self.__sink_type = HeatPumpSinkType(hp_dict['sink_type'])
         self.__backup_ctrl = BackupCtrlType(hp_dict['backup_ctrl_type'])
         if self.__backup_ctrl != BackupCtrlType.NONE:
@@ -1805,7 +1722,7 @@ class HeatPump:
         else:
             # If we reach here, then earlier input validation has failed, or a
             # SourceType option is missing above.
-            sys.exit('SourceType not valid.') # PRAGMA: nocover
+            raise ValueError('SourceType not valid.') # PRAGMA: nocover
 
         return Celcius2Kelvin(temp_source)
 
@@ -2778,7 +2695,7 @@ class HeatPump:
             elif service_data['service_type'] == ServiceType.WATER_REGULAR:
                 water_profile_on = service_data['service_on']
             else:
-                sys.exit('ServiceType not recognised')
+                raise ValueError('ServiceType not recognised')
 
         # Energy used in standby and crankcase heater mode
         # TODO Crankcase heater mode appears to be relevant only when HP is

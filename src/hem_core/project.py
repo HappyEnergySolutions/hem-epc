@@ -25,7 +25,7 @@ from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.energy_supply.elec_battery import ElectricBattery
 from hem_core.energy_supply.pv import PhotovoltaicSystem
 from hem_core.heating_systems.emitters import Emitters
-from hem_core.heating_systems.heat_pump import HeatPump, HeatPump_HWOnly, SourceType
+from hem_core.heating_systems.heat_pump import HeatPump, HeatPump_HWOnly
 from hem_core.heating_systems.storage_tank import \
     ImmersionHeater, SolarThermalSystem, StorageTank, PVDiverter, SmartHotWaterTank
 from hem_core.heating_systems.instant_elec_heater import InstantElecHeater
@@ -52,6 +52,9 @@ from hem_core.heating_systems.point_of_use import PointOfUse
 from hem_core.units import Kelvin2Celcius
 from hem_core.material_properties import WATER
 
+from hem_core.enums import (
+    SourceType,
+)
 
 # Constants
 # Set heating setpoint to absolute zero to ensure no heating demand
@@ -1055,7 +1058,7 @@ class Project:
                     else:
                         raise ValueError('Ventilation object does not exist')
 
-                if SourceType.from_string(data['source_type']) == SourceType.HEAT_NETWORK:
+                if SourceType(data['source_type']) == SourceType.HEAT_NETWORK:
                     energy_supply_heat_source = self.__energy_supplies[data['EnergySupply_heat_network']]
                     # TODO Check that EnergySupply object representing heat source
                     #      has an appropriate fuel type
