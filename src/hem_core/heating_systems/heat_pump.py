@@ -421,7 +421,7 @@ class HeatPumpTestData:
         #      records if data is available? Could/should we relax the
         #      restriction below?
         if len(self.__dsgn_flow_temps) < 1:
-            sys.exit('No test data provided for heat pump performance')
+            raise ValueError('No test data provided for heat pump performance')
         elif len(self.__dsgn_flow_temps) > 4:
             print( 'Warning: Test data for a maximum of 4 design flow temperatures is expected. '
                  + str(len(self.__dsgn_flow_temps)) + ' have been provided.'
@@ -429,9 +429,9 @@ class HeatPumpTestData:
         for dsgn_flow_temp, data in self.__testdata.items():
             if dupl[dsgn_flow_temp]:
                 if (len(data) - dupl[dsgn_flow_temp]) != 4:
-                    sys.exit('Expected 4 distinct records for each design flow temperature')
+                    raise ValueError('Expected 4 distinct records for each design flow temperature')
             elif len(data) != 5:
-                sys.exit('Expected 5 records for each design flow temperature')
+                raise ValueError('Expected 5 records for each design flow temperature')
 
         # Check if test letters ABCDF are present as expected
         test_letter_array = []
@@ -443,7 +443,7 @@ class HeatPumpTestData:
                     for test_letter_check in self.__test_letters_all:
                         if test_letter_check not in test_letter_array:
                             error_output = 'Expected test letter ' + test_letter_check + ' in ' + str(temperature) + ' degree temp data'
-                            sys.exit(error_output)
+                            raise ValueError(error_output)
                     test_letter_array = []
 
         # Sort the list of design flow temps
@@ -1489,7 +1489,7 @@ class HeatPump:
                 self.__temp_min_modulation_rate_low = Celcius2Kelvin(35.0)
                 self.__min_modulation_rate_low = float(hp_dict['min_modulation_rate_35'])
             else:
-                sys.exit('Sink type not recognised') #PRAGMA: nocover
+                raise ValueError('Sink type not recognised') #PRAGMA: nocover
 
             if 55.0 in self.__test_data._HeatPumpTestData__dsgn_flow_temps:
                 self.__temp_min_modulation_rate_high = Celcius2Kelvin(55.0)
@@ -1761,7 +1761,7 @@ class HeatPump:
             or self.__backup_ctrl == BackupCtrlType.NONE: \
             time_elapsed_hp = self.__total_time_running_current_timestep
         else:
-            sys.exit('Invalid BackupCtrlType')
+            raise ValueError('Invalid BackupCtrlType')
 
         if hybrid_boiler_service is not None:
             if isinstance(hybrid_boiler_service, BoilerServiceWaterRegular):
@@ -2273,7 +2273,7 @@ class HeatPump:
                 0.0,
                 )
         else:
-            sys.exit('Invalid BackupCtrlType') # PRAGMA: nocover
+            raise ValueError('Invalid BackupCtrlType') # PRAGMA: nocover
 
         # Calculate energy input to backup heater
         # TODO Account for backup heater efficiency, or call another heating
@@ -2479,7 +2479,7 @@ class HeatPump:
                 or self.__backup_ctrl == BackupCtrlType.NONE: \
                 time_elapsed_hp = self.__total_time_running_current_timestep
             else:
-                sys.exit('Invalid BackupCtrlType') # PRAGMA: nocover
+                raise ValueError('Invalid BackupCtrlType') # PRAGMA: nocover
 
             if isinstance(hybrid_boiler_service, BoilerServiceWaterRegular):
                 service_results['energy_output_delivered_boiler'], time_running_boiler = \

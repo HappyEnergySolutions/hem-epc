@@ -644,7 +644,7 @@ class TestHeatPumpTestData(unittest.TestCase):
         
     def test_init_no_temps(self):
         """ Test that init throws if there is no data """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             HeatPumpTestData([])
             
     def test_init_expected_five_letters(self):
@@ -661,7 +661,7 @@ class TestHeatPumpTestData(unittest.TestCase):
             {"test_letter": "D","capacity": 8.5,"cop": 4.3,"degradation_coeff": 0.98,"design_flow_temp": 55,"temp_outlet": 30,"temp_source": 0,"temp_test": 12},
         ]
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             HeatPumpTestData(data)
     
     def test_init_maximum_design_flow(self):
@@ -713,7 +713,7 @@ class TestHeatPumpTestData(unittest.TestCase):
             {"test_letter": "E","capacity": 8.5,"cop": 4.3,"degradation_coeff": 0.98,"design_flow_temp": 55,"temp_outlet": 30,"temp_source": 0,"temp_test": 12}
         ]
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             HeatPumpTestData(data)
         
     def test_init_four_distinct_records(self):
@@ -726,7 +726,7 @@ class TestHeatPumpTestData(unittest.TestCase):
             {"test_letter": "F","capacity": 8.4,"cop": 4.6,"degradation_coeff": 0.90,"design_flow_temp": 35,"temp_outlet": 34,"temp_source": 0,"temp_test": 1}
         ]
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             HeatPumpTestData(data)
             
     def test_init_regression_coeffs(self):
@@ -2363,7 +2363,7 @@ class TestHeatPump(unittest.TestCase):
         
         # Should throw on an invalid backup ctrl
         self.heat_pump_with_boiler._HeatPump__backup_ctrl = None
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.heat_pump_with_boiler._HeatPump__backup_energy_output_max(
                 temp_output,
                 temp_return_feed,
@@ -3565,7 +3565,7 @@ class TestHeatPump(unittest.TestCase):
         
         # Test with an invalid backup_ctrl
         self.heat_pump_with_boiler._HeatPump__backup_ctrl = None
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.heat_pump_with_boiler._HeatPump__run_demand_energy_calc(
                 service_name = 'service_boilerspace',
                 service_type = ServiceType.WATER_REGULAR,
@@ -3606,7 +3606,7 @@ class TestHeatPump(unittest.TestCase):
         })
         
         # Test with an invalid backup_ctrl
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.heat_pump_with_boiler._HeatPump__run_demand_energy_calc(
                 service_name = 'service_boilerspace',
                 service_type = ServiceType.WATER_REGULAR,
@@ -3898,7 +3898,7 @@ class TestHeatPump(unittest.TestCase):
         
         self.heat_pump_with_boiler._HeatPump__backup_ctrl = None
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.heat_pump_with_boiler._HeatPump__demand_energy(
                 service_name = 'service_boiler_demand_energy',
                 service_type = ServiceType.WATER_REGULAR,
