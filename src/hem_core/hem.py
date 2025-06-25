@@ -17,17 +17,16 @@ import datetime
 
 # Third-party imports
 import numpy as np
-import pydantic
 
 # Local imports
 import hem_core.units as units
 from hem_core.project import Project, calc_HTC_HLP
-from read_CIBSE_weather_file import CIBSE_weather_data_to_dict
-from read_weather_file import weather_data_to_dict
+from hem_core.input_output.read_CIBSE_weather_file import CIBSE_weather_data_to_dict
+from hem_core.input_output.read_weather_file import weather_data_to_dict
 from copy import deepcopy
 from hem_core.simulation_time import SimulationTime
-from hem_core.input import Input as InputRestrictive
-from hem_core.input_allowing_future_homes_standard_input import InputFHS as InputPermissive
+from hem_core.input_output.input import Input as InputRestrictive
+from hem_core.input_output.input_allowing_future_homes_standard_input import InputFHS as InputPermissive
 
 # Ensure numpy errors get raised properly
 # np.seterr('raise')
@@ -74,9 +73,37 @@ def validate_json_input(project_dict, filename, display_progress=False):
         print("  Use --no-validate-json to disable validation and proceed anyway.")
         raise SystemExit(1)
 
-def run_project(
+
+def run_project_from_inpfile(
         inp_filename,
         external_conditions_dict,
+        heat_balance,
+        detailed_output_heating_cooling,
+        use_fast_solver,
+        tariff_data_filename,
+        display_progress,
+        validate_json,
+        ):
+    with open(inp_filename) as json_file:
+        project_dict = json.load(json_file)
+
+    run_project(
+        inp_filename,
+        project_dict,
+        external_conditions_dict,
+        heat_balance,
+        detailed_output_heating_cooling,
+        use_fast_solver,
+        tariff_data_filename,
+        display_progress,
+        validate_json,
+        )
+
+
+def run_project(
+        inp_filename,
+        project_dict,
+        external_conditions_dict=None,
         heat_balance=False,
         detailed_output_heating_cooling=False,
         use_fast_solver=True,
@@ -93,9 +120,6 @@ def run_project(
     output_file_detailed = output_file_name_stub + 'results.csv'
     output_file_static = output_file_name_stub + 'results_static.csv'
     output_file_summary = output_file_name_stub + 'results_summary.csv'
-
-    with open(inp_filename) as json_file:
-        project_dict = json.load(json_file)
 
     if external_conditions_dict is not None:
         # Note: Shading segments are an assessor input regardless, so save them
@@ -250,6 +274,18 @@ def run_project(
                                             esh_output_dict)
 
     shutil.copy2(inp_filename, results_folder)
+
+    # TODO Return results as a single dict
+    return heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict, \
+        heat_capacity_param, heat_loss_form_factor, \
+        timestep_array, results_totals, results_end_user, \
+        energy_import, energy_export, energy_generated_consumed, \
+        energy_to_storage, energy_from_storage, storage_from_grid, battery_state_of_charge, energy_diverted, betafactor, \
+        zone_dict, zone_list, hc_system_dict, hot_water_dict, \
+        heat_cop_dict, cool_cop_dict, dhw_cop_dict, \
+        ductwork_gains, heat_balance_dict, heat_source_wet_results_dict, \
+        heat_source_wet_results_annual_dict, \
+        emitters_output_dict, esh_output_dict, vent_output_list, hot_water_source_results_dict
 
 
 def write_static_output_file(
@@ -874,7 +910,7 @@ def write_core_output_file_summary(
             writer.writerows(cool_cop_rows)
 
 
-if __name__ == '__main__':
+def define_cli_argument_parser():
     parser = argparse.ArgumentParser(description='Home Energy Model (HEM)')
     parser.add_argument(
         '--epw-file', '-w',
@@ -906,12 +942,6 @@ if __name__ == '__main__':
         default=0,
         help=('run calculations for different input files in parallel'
               '(specify no of files to run simultaneously)'),
-        )
-    parser.add_argument(
-        '--preprocess-only',
-        action='store_true',
-        default=False,
-        help='run prepocessing step only',
         )
     parser.add_argument(
         '--heat-balance',
@@ -949,33 +979,66 @@ if __name__ == '__main__':
         default=False,
         help='disable JSON schema validation (useful during development)',
         )
+    return parser
+
+
+def main():
+    parser = define_cli_argument_parser()
     cli_args = parser.parse_args()
 
     inp_filenames = cli_args.input_file
     epw_filename = cli_args.epw_file
     cibse_weather_filename = cli_args.CIBSE_weather_file
     tariff_data_filename = cli_args.tariff_file
-    preproc_only = cli_args.preprocess_only
+    parallel_threads = cli_args.parallel
     heat_balance = cli_args.heat_balance
     detailed_output_heating_cooling = cli_args.detailed_output_heating_cooling
     use_fast_solver = not cli_args.no_fast_solver
     display_progress = cli_args.display_progress
     validate_json = not cli_args.no_validate_json
 
-    if epw_filename is not None:
-        external_conditions_dict = weather_data_to_dict(epw_filename)
-    elif cibse_weather_filename is not None:
-        external_conditions_dict = CIBSE_weather_data_to_dict(cibse_weather_filename)
-    
-    else:
-        external_conditions_dict = None
+    run(
+        inp_filenames,
+        epw_filename,
+        cibse_weather_filename,
+        parallel_threads,
+        heat_balance,
+        detailed_output_heating_cooling,
+        use_fast_solver,
+        tariff_data_filename,
+        display_progress,
+        validate_json,
+        )
 
-    if cli_args.parallel == 0:
+
+def load_weather_data_from_file(epw_filename=None, cibse_weather_filename=None):
+    if epw_filename is not None:
+        return weather_data_to_dict(epw_filename)
+    elif cibse_weather_filename is not None:
+        return CIBSE_weather_data_to_dict(cibse_weather_filename)
+    else:
+        return None
+
+
+def run(
+        inp_filenames,
+        epw_filename,
+        cibse_weather_filename,
+        parallel_threads,
+        heat_balance,
+        detailed_output_heating_cooling,
+        use_fast_solver,
+        tariff_data_filename,
+        display_progress,
+        validate_json,
+        ):
+    external_conditions_dict = load_weather_data_from_file(epw_filename, cibse_weather_filename)
+    if parallel_threads == 0:
         print('Running '+str(len(inp_filenames))+' cases in series')
         for inpfile in inp_filenames:
-            if cli_args.display_progress:
+            if display_progress:
                 print(inpfile)
-            run_project(
+            run_project_from_inpfile(
                 inpfile,
                 external_conditions_dict,
                 heat_balance,
@@ -988,7 +1051,7 @@ if __name__ == '__main__':
     else:
         import multiprocessing as mp
         print('Running '+str(len(inp_filenames))+' cases in parallel'
-              ' ('+str(cli_args.parallel)+' at a time)')
+              ' ('+str(parallel_threads)+' at a time)')
         run_project_args = [
             ( inpfile,
               external_conditions_dict,
@@ -1001,6 +1064,9 @@ if __name__ == '__main__':
             )
             for inpfile in inp_filenames
             ]
-        with mp.Pool(processes=cli_args.parallel) as p:
-            p.starmap(run_project, run_project_args)
+        with mp.Pool(processes=parallel_threads) as p:
+            p.starmap(run_project_from_inpfile, run_project_args)
 
+
+if __name__ == '__main__':
+    main()
