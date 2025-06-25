@@ -20,8 +20,8 @@ post_proc_path = os.path.join(this_dir,'post_processing')
 sys.path.append(os.path.abspath(post_proc_path))
 
 # Local imports
-from hem_core.tools.read_weather_file import weather_data_to_dict
-from hem_core.tools.read_CIBSE_weather_file import CIBSE_weather_data_to_dict
+from hem_core.input_output.read_weather_file import weather_data_to_dict
+from hem_core.input_output.read_CIBSE_weather_file import CIBSE_weather_data_to_dict
 from hem_core.hem import run_project
 from post_processing.QA_output_format import postproc_QA_output_format
 from post_processing.statistical_analysis import statistical_analysis
