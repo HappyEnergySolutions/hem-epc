@@ -4,9 +4,6 @@
 This module provides objects to model heat networks
 """
 
-# Standard library imports
-import sys
-
 # Local imports
 from hem_core.material_properties import WATER
 from hem_core.units import hours_per_day, W_per_kW
@@ -250,7 +247,7 @@ class HeatNetwork:
         """ Create an EnergySupplyConnection for the service name given """
         # Check that service_name is not already registered
         if service_name in self.__energy_supply_connections.keys():
-            sys.exit("Error: Service name already used: "+service_name)
+            raise ValueError(f"Error: Service name already used: {service_name}")
             # TODO Exit just the current case instead of whole program entirely?
 
         # Set up EnergySupplyConnection for this service
