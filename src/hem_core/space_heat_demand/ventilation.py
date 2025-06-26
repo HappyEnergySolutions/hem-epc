@@ -30,6 +30,7 @@ from hem_core.input_output.enums import (
     MechVentType,
     SupplyAirFlowRateControlType,
     SupplyAirTemperatureControlType,
+    DuctShape,
 )
 
 # Define constants
@@ -1957,11 +1958,11 @@ def create_infiltration_ventilation(
                 if mech_vents_name not in space_heating_ductwork_dict:
                     space_heating_ductwork_dict[mech_vents_name] = []
                 for ductwork_data in mech_vents_data["ductwork"]:
-                    if ductwork_data['cross_section_shape'] == 'circular':
+                    if ductwork_data['cross_section_shape'] == DuctShape.CIRCULAR:
                         duct_perimeter = None
                         internal_diameter = ductwork_data['internal_diameter_mm'] / mm_per_m
                         external_diameter = ductwork_data['external_diameter_mm'] / mm_per_m
-                    elif ductwork_data['cross_section_shape'] == 'rectangular':
+                    elif ductwork_data['cross_section_shape'] == DuctShape.RECTANGULAR:
                         duct_perimeter = ductwork_data['duct_perimeter_mm'] / mm_per_m
                         internal_diameter = None
                         external_diameter = None
