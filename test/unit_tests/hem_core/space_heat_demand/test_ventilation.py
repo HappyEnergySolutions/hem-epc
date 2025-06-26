@@ -22,6 +22,7 @@ from hem_core.input_output.enums import (
     CombustionFuelType,
     CombustionAirSupplySituation,
     FlueGasExhaustSituation,
+    MechVentType,
 )
 
 # Define constants
@@ -586,7 +587,7 @@ class TestMechanicalVentilation(unittest.TestCase):
                                 sup_air_temp_ctrl = 'CONST',
                                 Q_H_des = 1.0,
                                 Q_C_des = 3.4,
-                                vent_type = 'MVHR',
+                                vent_type = MechVentType.MVHR,
                                 specific_fan_power = 1.5,
                                 design_outdoor_air_flow_rate = 0.5,
                                 simulation_time = self.simtime,
@@ -706,7 +707,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                                 sup_air_temp_ctrl = 'CONST',
                                 Q_H_des = 1.0,
                                 Q_C_des = 3.4,
-                                vent_type = 'MVHR',
+                                vent_type = MechVentType.MVHR,
                                 specific_fan_power = 1.5,
                                 design_outdoor_air_flow_rate = 0.5,
                                 simulation_time = self.simtime,

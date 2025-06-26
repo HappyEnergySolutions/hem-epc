@@ -27,6 +27,7 @@ from hem_core.input_output.enums import (
     CombustionFuelType,
     CombustionAirSupplySituation,
     FlueGasExhaustSituation,
+    MechVentType,
 )
 
 # Define constants
@@ -959,7 +960,7 @@ class MechanicalVentilation:
             sup_air_temp_ctrl,
             Q_H_des,
             Q_C_des,
-            vent_type,
+            vent_type: MechVentType,
             specific_fan_power,
             design_outdoor_air_flow_rate,
             simulation_time,
@@ -1029,7 +1030,7 @@ class MechanicalVentilation:
         Equations 10-17 from BS EN 16798-7
         Adjusted to be based on ventilation type instead of vent_sys_op.
         """
-        if self.__vent_type== "MVHR":
+        if self.__vent_type== MechVentType.MVHR:
             qv_SUP_req = self.__qv_ODA_req_design
             qv_ETA_req = -self.__qv_ODA_req_design
             # NOTE: Calculation of effective flow rate of external air (in func
@@ -1037,10 +1038,10 @@ class MechanicalVentilation:
             # supply and extract are perfectly balanced (as defined above), so
             # any future change to this assumption will need to be considered
             # with that in mind
-        elif self.__vent_type == "Intermittent MEV" or self.__vent_type == 'Centralised continuous MEV' or self.__vent_type == 'Decentralised continuous MEV':
+        elif self.__vent_type == MechVentType.INTERMITTENT_MEV or self.__vent_type == MechVentType.CENTRALISED_CONTINUOUS_MEV or self.__vent_type == MechVentType.DECENTRALISED_CONTINUOUS_MEV:
             qv_SUP_req = 0
             qv_ETA_req = -self.__qv_ODA_req_design
-        elif self.__vent_type == "PIV":
+        elif self.__vent_type == MechVentType.POSITIVE_INPUT_VENTILATION:
             qv_SUP_req = self.__qv_ODA_req_design
             qv_ETA_req = 0
         else:
@@ -1050,11 +1051,11 @@ class MechanicalVentilation:
 
     def __f_op_v(self):
         """ Returns the fraction of the timestep for which the ventilation is running """
-        if self.__vent_type == "Intermittent MEV":
+        if self.__vent_type == MechVentType.INTERMITTENT_MEV:
             f_op_V = self.__ctrl_intermittent_MEV.setpnt()
             if not 0 <= f_op_V <= 1:
                 sys.exit('Error f_op_V is not between 0 and 1.')
-        elif self.__vent_type in ("Decentralised continuous MEV", "Centralised continuous MEV", "MVHR"):
+        elif self.__vent_type in (MechVentType.DECENTRALISED_CONTINUOUS_MEV, MechVentType.CENTRALISED_CONTINUOUS_MEV, MechVentType.MVHR):
             #Assumed to operate continuously
             f_op_V = 1
         else:
@@ -1100,7 +1101,7 @@ class MechanicalVentilation:
                 )
             qv_SUP_dis_req = min(qv_SUP_dis_req, qv_SUP_dis_max_des)
 
-            if self.vent_type == "MVHR":
+            if self.vent_type == MechVentType.MVHR:
                 qv_ETA_dis_req = -qv_SUP_dis_req
             else:
                 qv_ETA_dis_req = 0
@@ -1136,21 +1137,21 @@ class MechanicalVentilation:
         zone_volume -- volume of the zone (m3)
         total_volume -- volume of the dwelling (m3)
         vent_type -- one of "Intermittent MEV", "Centralised continuous MEV",
-            "Decentralised continuous MEV", "MVHR" or "PIV".
+            "Decentralised continuous MEV", "MVHR" or "POSITIVE_INPUT_VENTILATION".
         """
         # Calculate energy use by fans
         fan_power_W = (self.__sfp * (self.__qv_ODA_req_design / seconds_per_hour) * litres_per_cubic_metre)\
                       * (zone_volume / total_volume)
         fan_energy_use_kWh = (fan_power_W / W_per_kW) * self.__simtime.timestep() * self.__f_op_v()
-        if self.__vent_type in ("Intermittent MEV", "Centralised continuous MEV", "Decentralised continuous MEV"):
+        if self.__vent_type in (MechVentType.INTERMITTENT_MEV, MechVentType.CENTRALISED_CONTINUOUS_MEV, MechVentType.DECENTRALISED_CONTINUOUS_MEV):
             #Fan energy use = 0
             supply_fan_energy_use_kWh = 0.0
             extract_fan_energy_use_in_kWh = fan_energy_use_kWh
-        elif self.__vent_type == 'MVHR':
+        elif self.__vent_type == MechVentType.MVHR:
             #Balanced, therefore split power between extract and supply fans
             supply_fan_energy_use_kWh = fan_energy_use_kWh / 2
             extract_fan_energy_use_in_kWh = fan_energy_use_kWh / 2
-        elif self.__vent_type == 'PIV':
+        elif self.__vent_type == MechVentType.POSITIVE_INPUT_VENTILATION:
             #Positive input, supply fans only
             supply_fan_energy_use_kWh = fan_energy_use_kWh
             extract_fan_energy_use_in_kWh = 0
@@ -1914,13 +1915,13 @@ def create_infiltration_ventilation(
             # TODO Need to handle error if EnergySupply name is invalid.
             energy_supply_conn = energy_supply.connection(mech_vents_name)
 
-            if mech_vents_data['vent_type'] == 'MVHR':
+            if mech_vents_data['vent_type'] == MechVentType.MVHR:
                 mech_vents_dict[mech_vents_name] = MechanicalVentilation(
                     mech_vents_data['sup_air_flw_ctrl'],
                     mech_vents_data['sup_air_temp_ctrl'],
                     0,  # mech_vents_data['design_zone_cooling_covered_by_mech_vent'],
                     0,  # mech_vents_data['design_zone_heating_covered_by_mech_vent'],
-                    mech_vents_data['vent_type'],
+                    MechVentType(mech_vents_data['vent_type']),
                     mech_vents_data['SFP'],
                     mech_vents_data['design_outdoor_air_flow_rate'],
                     simtime,
@@ -1931,13 +1932,13 @@ def create_infiltration_ventilation(
                     mvhr_eff=mech_vents_data['mvhr_eff'],
                 )
             elif mech_vents_data['vent_type'] in (
-            "Intermittent MEV", "Centralised continuous MEV", "Decentralised continuous MEV"):
+            MechVentType.INTERMITTENT_MEV, MechVentType.CENTRALISED_CONTINUOUS_MEV, MechVentType.DECENTRALISED_CONTINUOUS_MEV):
                 mech_vents_dict[mech_vents_name] = MechanicalVentilation(
                     mech_vents_data['sup_air_flw_ctrl'],
                     mech_vents_data['sup_air_temp_ctrl'],
                     0,  # mech_vents_data['design_zone_cooling_covered_by_mech_vent'],
                     0,  # mech_vents_data['design_zone_heating_covered_by_mech_vent'],
-                    mech_vents_data['vent_type'],
+                    MechVentType(mech_vents_data['vent_type']),
                     mech_vents_data['SFP'],
                     mech_vents_data['design_outdoor_air_flow_rate'],
                     simtime,
@@ -1950,7 +1951,7 @@ def create_infiltration_ventilation(
                 sys.exit("Mechanical ventilation type not recognised")
 
             # TODO not all dwellings have mech vents - update to make mech vents optional
-            if mech_vents_data['vent_type'] == "MVHR":
+            if mech_vents_data['vent_type'] == MechVentType.MVHR:
                 if mech_vents_name not in space_heating_ductwork_dict:
                     space_heating_ductwork_dict[mech_vents_name] = []
                 for ductwork_data in mech_vents_data["ductwork"]:
