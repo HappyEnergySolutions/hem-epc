@@ -405,7 +405,7 @@ class EnergySupply:
         # elif function=='wind':
         #     beta_factor=1.0
         else:
-            ValueError('Invalid value for beta_factor_function')
+            raise ValueError('Invalid value for beta_factor_function')
 
         """
         predicted beta should not be greater than 1/demand_ratio, otherwise

@@ -343,7 +343,7 @@ class TestEnergySupply(unittest.TestCase):
                     )
 
         # When beta_factor_faction is not PV (not captured when calling get_beta_factor())
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.energysupply.beta_factor_function(1.0, 1.0, "wind")
 
         # When there is no demand, beta_factor_function returns 0
