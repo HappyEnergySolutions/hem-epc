@@ -11,7 +11,7 @@ import hem_core.units as units
 import warnings
 
 # Import enums from the shared enums module
-from hem_core.enums import (
+from hem_core.input_output.enums import (
     WetEmitterType,
     EcoDesignControllerClass,
 )

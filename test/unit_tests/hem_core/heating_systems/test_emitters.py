@@ -20,7 +20,7 @@ from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.heating_systems.emitters import Emitters
 from hem_core.external_conditions import ExternalConditions
 
-from hem_core.enums import (
+from hem_core.input_output.enums import (
     WetEmitterType,
     EcoDesignControllerClass,
 )
