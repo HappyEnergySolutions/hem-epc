@@ -231,7 +231,7 @@ class TestEmitters(unittest.TestCase):
             }
         ]
         # Test that the constructor throws if thermal mass is None for a radiator type
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                     self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
             
@@ -273,7 +273,7 @@ class TestEmitters(unittest.TestCase):
             }
         ]
         # Test that the constructor throws if the fancoil_test_data is missing
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                                self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
             
@@ -286,7 +286,7 @@ class TestEmitters(unittest.TestCase):
             }
         ]
         # Test that the constructor throws if frac_convective is missing
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                                self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
             
@@ -323,7 +323,7 @@ class TestEmitters(unittest.TestCase):
             }
         ]
         # Test that the constructor throws if there is more than one fancoil
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                                self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
             

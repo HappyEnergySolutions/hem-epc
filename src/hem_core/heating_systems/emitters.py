@@ -168,7 +168,7 @@ class Emitters:
             if emitter['wet_emitter_type'] == WetEmitterType.RADIATOR:
                 number_of_elements += 1  # Increment the number of emitters
                 if self.__thermal_mass is None:
-                    sys.exit("Thermal Mass is required for Radiator type emitters.")
+                    raise ValueError("Thermal Mass is required for Radiator type emitters.")
                     # Thermal_mass is a required input for radiators -
                     # not underfloor. This is because the thermal mass of UFH is 
                     # included in the UFH-only 'equivalent_specific_thermal_mass' input.
@@ -201,7 +201,7 @@ class Emitters:
                 self.__flag_fancoil = True
                 
                 if "fancoil_test_data" not in emitter:
-                    sys.exit('Fancoil emitter type requires manufacturer data.')
+                    raise ValueError('Fancoil emitter type requires manufacturer data.')
                 
                 if "n_units" not in emitter:
                     emitter['n_units'] = 1
@@ -216,7 +216,7 @@ class Emitters:
         
             # Ensure frac_convective is provided
             if "frac_convective" not in emitter:
-                sys.exit("frac_convective expected for emitters.")
+                raise ValueError("frac_convective expected for emitters.")
             # TODO Calculate convective fraction for UFH from floor surface temperature Tf,
             # and the room air temperature, according the formula below.
             # Ta = self.__zone.temp_internal_air()  # room_air_temp
@@ -235,7 +235,7 @@ class Emitters:
         # currently enforced through using flag_fancoil.
         # Ensure only one fancoil is defined and it is the sole emitter type
         if self.__flag_fancoil and number_of_elements > 1:
-            sys.exit("Only one fancoil specification can be defined, and it must be the sole emitter type for the zone.")
+            raise ValueError("Only one fancoil specification can be defined, and it must be the sole emitter type for the zone.")
 
     def add_temperature_diff_zero(self, emitter):
         """ 
@@ -359,7 +359,7 @@ class Emitters:
             flow_temp = self.__design_flow_temp
 
         else:
-            sys.exit('Ecodesign control class ('+ str(self.__ecodesign_control_class) + ') not valid') # PRAGMA: nocover
+            raise ValueError('Ecodesign control class ('+ str(self.__ecodesign_control_class) + ') not valid') # PRAGMA: nocover
 
         # Needed for initialisation (initial guess) of flow and return temperatures
         return_temp = convert_flow_to_return_temp(flow_temp)
