@@ -122,7 +122,7 @@ class TestEnergySupply(unittest.TestCase):
     def test_no_battery_or_invalid_charging(self):
         """ Tests for EnergySupply with no battery or invalid battery charging due to no tariff data """            
         with self.assertRaises(ValueError):
-            EnergySupply("electricity", self.simtime, tariff_path=None,
+            EnergySupply(FuelType.ELECTRICITY, self.simtime, tariff_path=None,
                          elec_battery=ElectricBattery(
                              2, 0.8, 3, 0.001, 1.5, 1.5,
                              battery_location="inside", grid_charging_possible=True, 
@@ -356,7 +356,7 @@ class TestEnergySupply(unittest.TestCase):
         """ Tests for EnergySupply battery with grid_charging, tariffs, and priority """
         # Valid battery where there is grid charging and tariff_path is set
         self.energysupply = EnergySupply(
-            "electricity", self.simtime,
+            FuelType.ELECTRICITY, self.simtime,
             tariff_path=TARIFF_DATA,
             tariff="Variable Time of Day Tariff",
             threshold_charges=[0.8, 0.7, 0.7, 0.8, 0.6, 0.8, 0.7, 0.7, 0.8, 0.7, 0.8, 0.8],
@@ -427,7 +427,7 @@ class TestEnergySupply(unittest.TestCase):
     def test_battery_with_grid_charging_no_priority(self):
         """ Tests for battery with grid charging but no priority """
         self.energysupply = EnergySupply(
-            "electricity", self.simtime, 
+            FuelType.ELECTRICITY, self.simtime,
             tariff_path=TARIFF_DATA,
             tariff="Variable Time of Day Tariff",
             threshold_charges=[0.8, 0.7, 0.7, 0.8, 0.6, 0.8, 0.7, 0.7, 0.8, 0.7, 0.8, 0.8],
@@ -458,7 +458,7 @@ class TestEnergySupply(unittest.TestCase):
     def test_battery_without_grid_charging(self):
         """ Tests for battery without import from grid """
         self.energysupply = EnergySupply(
-            "electricity", self.simtime, 
+            FuelType.ELECTRICITY, self.simtime,
             elec_battery = ElectricBattery(2, 0.8, 3, 0.001, 1.5, 
                                            maximum_discharge_rate=1.5,
                                            battery_location="inside", 
@@ -487,7 +487,7 @@ class TestEnergySupply(unittest.TestCase):
 
         self.elec_battery = ElectricBattery(2, 0.8, 3, 0.001, 1.5, 1.5,
                                             "outside", False, self.simtime, self.__external_conditions)
-        self.energysupply = EnergySupply("electricity", self.simtime,elec_battery = self.elec_battery)
+        self.energysupply = EnergySupply(FuelType.ELECTRICITY, self.simtime,elec_battery = self.elec_battery)
         
         # Test with elec_battery
         shower_conn = self.energysupply.connection("shower")

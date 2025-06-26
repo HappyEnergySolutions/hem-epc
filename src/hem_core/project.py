@@ -257,7 +257,7 @@ def calc_HTC_HLP(proj_dict: dict):
     external_conditions = create_external_conditions(proj_dict["ExternalConditions"], simtime)
 
     energy_supplies = {}
-    energy_supply_unmet_demand = EnergySupply(FuelType.UNMET_DEMAND, simtime)
+    energy_supply_unmet_demand = EnergySupply(enums.FuelType.UNMET_DEMAND, simtime)
     energy_supplies['_unmet_demand'] = energy_supply_unmet_demand
     diverters = {}
     for name, data in proj_dict['EnergySupply'].items():
@@ -268,7 +268,7 @@ def calc_HTC_HLP(proj_dict: dict):
         if 'threshold_prices' not in data:
             data['threshold_prices'] = None
         energy_supplies[name] = EnergySupply(
-            FuelType(data['fuel']),
+            enums.FuelType(data['fuel']),
             simtime,
         )
         # TODO Consider replacing fuel type string with fuel type object
@@ -490,9 +490,9 @@ class Project:
                 = ColdWaterSource(data['temperatures'], self.__simtime, data['start_day'], data['time_series_step'])
 
         self.__energy_supplies = {}
-        energy_supply_unmet_demand = EnergySupply(FuelType.UNMET_DEMAND, self.__simtime)
+        energy_supply_unmet_demand = EnergySupply(enums.FuelType.UNMET_DEMAND, self.__simtime)
         self.__energy_supplies['_unmet_demand'] = energy_supply_unmet_demand
-        energy_supply_from_environment = EnergySupply(FuelType.ENERGY_FROM_ENVIRONMENT, self.__simtime)
+        energy_supply_from_environment = EnergySupply(enums.FuelType.ENERGY_FROM_ENVIRONMENT, self.__simtime)
         self.__energy_supplies['_energy_from_environment'] = energy_supply_from_environment
         diverters = {}
         for name, data in proj_dict['EnergySupply'].items():
@@ -518,7 +518,7 @@ class Project:
             else:
                 electric_battery = None
             self.__energy_supplies[name] = EnergySupply(
-                FuelType(data['fuel']),
+                enums.FuelType(data['fuel']),
                 self.__simtime,
                 tariff_data_filename,
                 data['tariff'],
