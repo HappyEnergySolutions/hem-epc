@@ -24,6 +24,7 @@ from hem_core.input_output.enums import (
     FlueGasExhaustSituation,
     MechVentType,
     SupplyAirFlowRateControlType,
+    SupplyAirTemperatureControlType,
 )
 
 # Define constants
@@ -585,7 +586,7 @@ class TestMechanicalVentilation(unittest.TestCase):
 
         self.__mechvent = MechanicalVentilation(
                                 sup_air_flw_ctrl = SupplyAirFlowRateControlType.ODA,
-                                sup_air_temp_ctrl = 'CONST',
+                                sup_air_temp_ctrl = SupplyAirTemperatureControlType.CONST,
                                 Q_H_des = 1.0,
                                 Q_C_des = 3.4,
                                 vent_type = MechVentType.MVHR,
@@ -705,7 +706,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
         
         self.mechvent = MechanicalVentilation(
                                 sup_air_flw_ctrl = SupplyAirFlowRateControlType.ODA,
-                                sup_air_temp_ctrl = 'CONST',
+                                sup_air_temp_ctrl = SupplyAirTemperatureControlType.CONST,
                                 Q_H_des = 1.0,
                                 Q_C_des = 3.4,
                                 vent_type = MechVentType.MVHR,

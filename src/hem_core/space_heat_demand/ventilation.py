@@ -29,6 +29,7 @@ from hem_core.input_output.enums import (
     FlueGasExhaustSituation,
     MechVentType,
     SupplyAirFlowRateControlType,
+    SupplyAirTemperatureControlType,
 )
 
 # Define constants
@@ -958,7 +959,7 @@ class MechanicalVentilation:
     def __init__(
             self,
             sup_air_flw_ctrl: SupplyAirFlowRateControlType,
-            sup_air_temp_ctrl,
+            sup_air_temp_ctrl: SupplyAirTemperatureControlType,
             Q_H_des,
             Q_C_des,
             vent_type: MechVentType,
@@ -998,7 +999,7 @@ class MechanicalVentilation:
         self.__E_v = 1 #Section B.3.3.7 defaults E_v = 1 (this is the assumption for perfect mixing)
         self.theta_z_t = 0 #TODO get Thermal zone temperature - used for LOAD
         self.__sup_air_flw_ctrl = SupplyAirFlowRateControlType.ODA #TODO currently hard coded until load comp implemented
-        self.__sup_air_temp_ctrl = "NO_CTRL"#TODO currently hard coded until load comp implemented
+        self.__sup_air_temp_ctrl = SupplyAirTemperatureControlType.NO_CTRL #TODO currently hard coded until load comp implemented
 
         # Arguments
         self.__Q_H_des = Q_H_des
@@ -1919,7 +1920,7 @@ def create_infiltration_ventilation(
             if mech_vents_data['vent_type'] == MechVentType.MVHR:
                 mech_vents_dict[mech_vents_name] = MechanicalVentilation(
                     SupplyAirFlowRateControlType(mech_vents_data['sup_air_flw_ctrl']),
-                    mech_vents_data['sup_air_temp_ctrl'],
+                    SupplyAirTemperatureControlType(mech_vents_data['sup_air_temp_ctrl']),
                     0,  # mech_vents_data['design_zone_cooling_covered_by_mech_vent'],
                     0,  # mech_vents_data['design_zone_heating_covered_by_mech_vent'],
                     MechVentType(mech_vents_data['vent_type']),
@@ -1936,7 +1937,7 @@ def create_infiltration_ventilation(
             MechVentType.INTERMITTENT_MEV, MechVentType.CENTRALISED_CONTINUOUS_MEV, MechVentType.DECENTRALISED_CONTINUOUS_MEV):
                 mech_vents_dict[mech_vents_name] = MechanicalVentilation(
                     SupplyAirFlowRateControlType(mech_vents_data['sup_air_flw_ctrl']),
-                    mech_vents_data['sup_air_temp_ctrl'],
+                    SupplyAirTemperatureControlType(mech_vents_data['sup_air_temp_ctrl']),
                     0,  # mech_vents_data['design_zone_cooling_covered_by_mech_vent'],
                     0,  # mech_vents_data['design_zone_heating_covered_by_mech_vent'],
                     MechVentType(mech_vents_data['vent_type']),
