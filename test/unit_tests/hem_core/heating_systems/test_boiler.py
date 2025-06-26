@@ -841,8 +841,7 @@ class TestBoiler(unittest.TestCase):
                 self.simtime,
                 self.extcond
             )
-            self.boiler.calc_boiler_eff(ServiceType.SPACE, 37, 3, 0)
-                
+
     def test_calc_energy_output_provided(self):
         
         self.assertAlmostEqual(self.boiler._Boiler__calc_energy_output_provided(

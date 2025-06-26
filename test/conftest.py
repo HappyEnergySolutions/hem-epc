@@ -1,4 +1,5 @@
-import os
+from copy import copy
+import json
 from pathlib import Path
 
 import pytest
@@ -39,6 +40,11 @@ def _demo_file_label(demo_file: Path) -> Path:
     return str(demo_file.relative_to(PATH_ROOT))
 
 
+@pytest.fixture(scope="session")
+def demo_files_core_path() -> Path:
+    return PATH_DEMO_FILES_CORE
+
+
 @pytest.fixture(
     scope="function",
     params=_demo_file_parameters(PATH_DEMO_FILES_CORE),
@@ -76,3 +82,25 @@ def baseline_demo_file() -> Path:
     Returns a single, consistent demo file for use as a baseline in tests.
     """
     return PATH_DEMO_FILES_CORE / "demo.json"
+
+
+@pytest.fixture(scope="session")
+def baseline_demo_file_json(baseline_demo_file: Path) -> str:
+    """
+    Returns the JSON string from the baseline demo file, for use as a baseline in tests.
+    """
+    with open(baseline_demo_file) as file:
+        return file.read()
+
+
+@pytest.fixture(scope="session")
+def _baseline_demo_file_dict(baseline_demo_file_json: str) -> dict:
+    return json.loads(baseline_demo_file_json)
+
+
+@pytest.fixture(scope="function")
+def baseline_demo_file_dict(_baseline_demo_file_dict) -> dict:
+    """
+    Returns the JSON string from the baseline demo file, for use as a baseline in tests.
+    """
+    return copy(_baseline_demo_file_dict)  # Copy the original so that tests can not alter the session fixture value.
