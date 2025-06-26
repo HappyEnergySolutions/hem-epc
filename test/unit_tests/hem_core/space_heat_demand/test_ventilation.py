@@ -17,6 +17,10 @@ from hem_core.simulation_time import SimulationTime
 from hem_core.external_conditions import ExternalConditions
 from hem_core.material_properties import AIR
 
+from hem_core.input_output.enums import (
+    CombustionApplianceType,
+)
+
 # Define constants
 p_a_ref = AIR.density_kg_per_m3()
 c_a = AIR.specific_heat_capacity_kWh()
@@ -52,19 +56,19 @@ class TestFunctions(unittest.TestCase):
         self.assertAlmostEqual(result, 8)
 
     def test_get_fuel_flow_factor(self):
-        self.assertEqual(get_fuel_flow_factor('wood', 'open_fireplace'), 2.8)
-        self.assertEqual(get_fuel_flow_factor('gas', 'closed_with_fan'), 0.38)
-        self.assertEqual(get_fuel_flow_factor('gas', 'open_gas_flue_balancer'), 0.78)
-        self.assertEqual(get_fuel_flow_factor('gas', 'open_gas_kitchen_stove'), 3.35)
-        self.assertEqual(get_fuel_flow_factor('gas', 'open_gas_fire'), 3.35)
-        self.assertEqual(get_fuel_flow_factor('oil', 'closed_fire'), 0.32)
-        self.assertEqual(get_fuel_flow_factor('coal', 'closed_fire'), 0.52)
+        self.assertEqual(get_fuel_flow_factor('wood', CombustionApplianceType.OPEN_FIREPLACE), 2.8)
+        self.assertEqual(get_fuel_flow_factor('gas', CombustionApplianceType.CLOSED_WITH_FAN), 0.38)
+        self.assertEqual(get_fuel_flow_factor('gas', CombustionApplianceType.OPEN_GAS_FLUE_BALANCER), 0.78)
+        self.assertEqual(get_fuel_flow_factor('gas', CombustionApplianceType.OPEN_GAS_KITCHEN_STOVE), 3.35)
+        self.assertEqual(get_fuel_flow_factor('gas', CombustionApplianceType.OPEN_GAS_FIRE), 3.35)
+        self.assertEqual(get_fuel_flow_factor('oil', CombustionApplianceType.CLOSED_FIRE), 0.32)
+        self.assertEqual(get_fuel_flow_factor('coal', CombustionApplianceType.CLOSED_FIRE), 0.52)
         
         with self.assertRaises(SystemExit):
             get_fuel_flow_factor('wood', 'invalid_appliance')
         
         with self.assertRaises(SystemExit):
-            get_fuel_flow_factor('invalid_fuel', 'closed_fire')
+            get_fuel_flow_factor('invalid_fuel', CombustionApplianceType.CLOSED_FIRE)
 
     def test_get_appliance_system_factor(self):
         self.assertEqual(get_appliance_system_factor('outside', 'into_room'), 0)
@@ -532,7 +536,7 @@ class TestCombustionApplicances(unittest.TestCase):
                                                 supply_situation  = 'room_air',
                                                 exhaust_situation = 'into_separate_duct',
                                                 fuel_type = 'wood',
-                                                appliance_type = 'open_fireplace'
+                                                appliance_type = CombustionApplianceType.OPEN_FIREPLACE
                                             ) 
         
     def test_calculate_air_flow_req_for_comb_appliance(self):
@@ -717,7 +721,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                                                 supply_situation  = 'room_air',
                                                 exhaust_situation = 'into_separate_duct',
                                                 fuel_type = 'wood',
-                                                appliance_type = 'open_fireplace'
+                                                appliance_type = CombustionApplianceType.OPEN_FIREPLACE
                                             ) 
         self.combustion_appliances_dict = {'Fireplace' : self.combustion_appliances}
         

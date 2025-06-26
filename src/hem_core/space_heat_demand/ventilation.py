@@ -22,6 +22,10 @@ from hem_core.space_heat_demand.building_element import BuildingElement, HeatFlo
 # Local imports
 from hem_core.ductwork import Ductwork
 
+from hem_core.input_output.enums import (
+    CombustionApplianceType,
+)
+
 # Define constants
 p_a_ref = AIR.density_kg_per_m3()
 c_a = AIR.specific_heat_capacity_kWh()
@@ -67,7 +71,7 @@ def air_change_rate_to_flow_rate(air_change_rate, zone_volume):
     """ Convert infiltration rate from ach to m^3/s """
     return air_change_rate * zone_volume / seconds_per_hour
 
-def get_fuel_flow_factor(fuel_type, appliance_type):
+def get_fuel_flow_factor(fuel_type, appliance_type: CombustionApplianceType):
     """ Table B.3 fuel flow factors
 
     Arguments:
@@ -76,28 +80,28 @@ def get_fuel_flow_factor(fuel_type, appliance_type):
         open_gas_flue_balancer', 'open_gas_kitchen_stove', 'open_gas_fire' or 'closed_fire'
     """
     if fuel_type == 'wood':
-        if appliance_type == 'open_fireplace':
+        if appliance_type == CombustionApplianceType.OPEN_FIREPLACE:
             f_ff = 2.8
         else:
             sys.exit("appliance_type: "+ str(appliance_type) +" not applicable for the fuel_type: "+ str(fuel_type) +" selected.")
     elif fuel_type == 'gas':
-        if appliance_type == 'closed_with_fan':
+        if appliance_type == CombustionApplianceType.CLOSED_WITH_FAN:
             f_ff = 0.38
-        elif appliance_type == 'open_gas_flue_balancer':
+        elif appliance_type == CombustionApplianceType.OPEN_GAS_FLUE_BALANCER:
             f_ff = 0.78
-        elif appliance_type == 'open_gas_kitchen_stove':
+        elif appliance_type == CombustionApplianceType.OPEN_GAS_KITCHEN_STOVE:
             f_ff = 3.35
-        elif appliance_type == 'open_gas_fire':
+        elif appliance_type == CombustionApplianceType.OPEN_GAS_FIRE:
             f_ff = 3.35
         else:
             sys.exit("appliance_type: "+ str(appliance_type) +" not applicable for the fuel_type: "+ str(fuel_type) +" selected.")
     elif fuel_type == 'oil':
-        if appliance_type == 'closed_fire':
+        if appliance_type == CombustionApplianceType.CLOSED_FIRE:
             f_ff = 0.32
         else:
             sys.exit("appliance_type: "+ str(appliance_type) +" not applicable for the fuel_type: "+ str(fuel_type) +" selected.")
     elif fuel_type == 'coal':
-        if appliance_type == 'closed_fire':
+        if appliance_type == CombustionApplianceType.CLOSED_FIRE:
             f_ff = 0.52
         else:
             sys.exit("appliance_type: "+ str(appliance_type) +" not applicable for the fuel_type: "+ str(fuel_type) +" selected.")
@@ -909,7 +913,7 @@ class CombustionAppliances:
                  supply_situation,
                  exhaust_situation,
                  fuel_type,
-                 appliance_type,
+                 appliance_type: CombustionApplianceType,
                  ):
         """Construct a CombustionAppliances object
         
@@ -1881,7 +1885,7 @@ def create_infiltration_ventilation(
                 combustion_appliances_data['supply_situation'],
                 combustion_appliances_data['exhaust_situation'],
                 combustion_appliances_data['fuel_type'],
-                combustion_appliances_data['appliance_type'],
+                CombustionApplianceType(combustion_appliances_data['appliance_type']),
             )
     # Empty dictionary for air terminal devices until passive ducts work
     atds_dict = {}
