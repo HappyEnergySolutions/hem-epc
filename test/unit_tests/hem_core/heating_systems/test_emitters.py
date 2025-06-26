@@ -20,6 +20,10 @@ from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.heating_systems.emitters import Emitters
 from hem_core.external_conditions import ExternalConditions
 
+from hem_core.enums import (
+    WetEmitterType,
+)
+
 class TestEmitters(unittest.TestCase):
     """ Unit tests for InstantElecHeater class """
 
@@ -109,7 +113,7 @@ class TestEmitters(unittest.TestCase):
         self.emitters = Emitters(0.14,
                                  [
                                   {
-                                   "wet_emitter_type": "radiator",
+                                   "wet_emitter_type": WetEmitterType.RADIATOR,
                                    "c": 0.08,
                                    "n": 1.2,
                                    "frac_convective": 0.4
@@ -168,7 +172,7 @@ class TestEmitters(unittest.TestCase):
         
         self.fancoil = Emitters(None, [
                                         {
-                                        "wet_emitter_type": "fancoil",
+                                        "wet_emitter_type": WetEmitterType.FANCOIL,
                                         "n_units": 1,
                                         "frac_convective": 0.4,
                                         "fancoil_test_data": self.fancoil_test_data
@@ -224,7 +228,7 @@ class TestEmitters(unittest.TestCase):
         """ Test the handling of the emitters parameter in the constructor """
         emitters = [
             {
-                "wet_emitter_type": "radiator",
+                "wet_emitter_type": WetEmitterType.RADIATOR,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4
@@ -237,7 +241,7 @@ class TestEmitters(unittest.TestCase):
             
         emitters = [
             {
-                "wet_emitter_type": "ufh",
+                "wet_emitter_type": WetEmitterType.UFH,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4,
@@ -253,7 +257,7 @@ class TestEmitters(unittest.TestCase):
         
         emitters = [
             {
-                "wet_emitter_type": "fancoil",
+                "wet_emitter_type": WetEmitterType.FANCOIL,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4,
@@ -266,7 +270,7 @@ class TestEmitters(unittest.TestCase):
         
         emitters = [
             {
-                "wet_emitter_type": "fancoil",
+                "wet_emitter_type": WetEmitterType.FANCOIL,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4
@@ -279,7 +283,7 @@ class TestEmitters(unittest.TestCase):
             
         emitters = [
             {
-                "wet_emitter_type": "fancoil",
+                "wet_emitter_type": WetEmitterType.FANCOIL,
                 "c": 0.08,
                 "n": 1.2,
                 "fancoil_test_data": self.fancoil_test_data
@@ -292,7 +296,7 @@ class TestEmitters(unittest.TestCase):
             
         emitters = [
             {
-                "wet_emitter_type": "ufh",
+                "wet_emitter_type": WetEmitterType.UFH,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4,
@@ -308,14 +312,14 @@ class TestEmitters(unittest.TestCase):
             
         emitters = [
             {
-                "wet_emitter_type": "fancoil",
+                "wet_emitter_type": WetEmitterType.FANCOIL,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4,
                 "fancoil_test_data": self.fancoil_test_data
             },
             {
-                "wet_emitter_type": "fancoil",
+                "wet_emitter_type": WetEmitterType.FANCOIL,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4,
@@ -329,7 +333,7 @@ class TestEmitters(unittest.TestCase):
             
         emitters = [
             {
-                "wet_emitter_type": "ufh",
+                "wet_emitter_type": WetEmitterType.UFH,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4,
@@ -338,7 +342,7 @@ class TestEmitters(unittest.TestCase):
                 "equivalent_specific_thermal_mass": 0
             },
             {
-                "wet_emitter_type": "ufh",
+                "wet_emitter_type": WetEmitterType.UFH,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4,
@@ -371,7 +375,7 @@ class TestEmitters(unittest.TestCase):
         """ Test that frac_convective returns the correct values for non-fancoil systems """    
         emitters = [
             {
-                "wet_emitter_type": "ufh",
+                "wet_emitter_type": WetEmitterType.UFH,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4,
@@ -380,7 +384,7 @@ class TestEmitters(unittest.TestCase):
                 "equivalent_specific_thermal_mass": 1
             },
             {
-                "wet_emitter_type": "ufh",
+                "wet_emitter_type": WetEmitterType.UFH,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.6,
@@ -398,7 +402,7 @@ class TestEmitters(unittest.TestCase):
         """ Test that power_output_emitter_weight returns the correct values when above temp """    
         emitters = [
             {
-                "wet_emitter_type": "ufh",
+                "wet_emitter_type": WetEmitterType.UFH,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4,
@@ -407,7 +411,7 @@ class TestEmitters(unittest.TestCase):
                 "equivalent_specific_thermal_mass": 1
             },
             {
-                "wet_emitter_type": "ufh",
+                "wet_emitter_type": WetEmitterType.UFH,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.6,
@@ -432,7 +436,7 @@ class TestEmitters(unittest.TestCase):
         """ Test that power_output_emitter_weight returns the correct values when below temp """    
         emitters = [
             {
-                "wet_emitter_type": "ufh",
+                "wet_emitter_type": WetEmitterType.UFH,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4,
@@ -441,7 +445,7 @@ class TestEmitters(unittest.TestCase):
                 "equivalent_specific_thermal_mass": 1
             },
             {
-                "wet_emitter_type": "ufh",
+                "wet_emitter_type": WetEmitterType.UFH,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.6,
@@ -465,7 +469,7 @@ class TestEmitters(unittest.TestCase):
         """ Test that temp_flow_return returns the correct values when the max temp is below air temp """
         emitters = [
             {
-                "wet_emitter_type": "fancoil",
+                "wet_emitter_type": WetEmitterType.FANCOIL,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4,
@@ -488,7 +492,7 @@ class TestEmitters(unittest.TestCase):
         """ Test that temp_flow_return returns returns a return_temp of 60 if the flow_temp is >= 70"""
         emitters = [
             {
-                "wet_emitter_type": "fancoil",
+                "wet_emitter_type": WetEmitterType.FANCOIL,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4,
@@ -565,7 +569,7 @@ class TestEmitters(unittest.TestCase):
                 "min_flow_temp": 30}
     
         self.emitters = Emitters(0.14, [
-                                        {"wet_emitter_type": "radiator", "c": 0.08, "n": 1.2, "frac_convective": 0.4}
+                                        {"wet_emitter_type": WetEmitterType.RADIATOR, "c": 0.08, "n": 1.2, "frac_convective": 0.4}
                                        ],
                                        10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
                                        self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
@@ -582,7 +586,7 @@ class TestEmitters(unittest.TestCase):
                 "min_flow_temp": 30}
     
         self.emitters = Emitters(0.14, [
-                                        {"wet_emitter_type": "radiator", "c": 0.08, "n": 1.2, "frac_convective": 0.4}
+                                        {"wet_emitter_type": WetEmitterType.RADIATOR, "c": 0.08, "n": 1.2, "frac_convective": 0.4}
                                        ],
                                        10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone, 
                                        self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
@@ -600,7 +604,7 @@ class TestEmitters(unittest.TestCase):
     
         self.emitters = Emitters(0.14, [
                                         {
-                                        "wet_emitter_type": "ufh",
+                                        "wet_emitter_type": WetEmitterType.UFH,
                                         "equivalent_specific_thermal_mass": 80,
                                         "system_performance_factor": 5,
                                         "emitter_floor_area": 80.0, 
@@ -624,7 +628,7 @@ class TestEmitters(unittest.TestCase):
         with self.assertRaises(ValueError):
 
             self.emitters = Emitters(0.14, [
-                                            {"wet_emitter_type": "radiator", "c": 0.08, "n": 1.2, "frac_convective": 0.4}
+                                            {"wet_emitter_type": WetEmitterType.RADIATOR, "c": 0.08, "n": 1.2, "frac_convective": 0.4}
                                            ],
                                            10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
                                            self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
@@ -639,7 +643,7 @@ class TestEmitters(unittest.TestCase):
                 "min_flow_temp": 30}
     
         self.emitters = Emitters(0.14, [
-                                        {"wet_emitter_type": "radiator", "c": 0.08, "n": 1.2, "frac_convective": 0.4}
+                                        {"wet_emitter_type": WetEmitterType.RADIATOR, "c": 0.08, "n": 1.2, "frac_convective": 0.4}
                                        ],
                                         10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
                                         self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
@@ -657,7 +661,7 @@ class TestEmitters(unittest.TestCase):
     
         self.emitters = Emitters(0.14, [
                                         {
-                                        "wet_emitter_type": "ufh",
+                                        "wet_emitter_type": WetEmitterType.UFH,
                                         "equivalent_specific_thermal_mass": 80,
                                         "system_performance_factor": 5,
                                         "emitter_floor_area": 80.0,
@@ -925,7 +929,7 @@ class TestEmitters(unittest.TestCase):
         self.emitters = Emitters(0.14,
                                  [
                                   {
-                                   "wet_emitter_type": "radiator",
+                                   "wet_emitter_type": WetEmitterType.RADIATOR,
                                    "c": 0.08,
                                    "n": 1.2,
                                    "frac_convective": 0.4
@@ -986,7 +990,7 @@ class TestEmitters(unittest.TestCase):
     def test_demand_energy_flow_return_no_demand(self):
         """ Test that the demand_energy_flow_return results are correct for zero demand """
         emitters = [{
-           "wet_emitter_type": "fancoil",
+           "wet_emitter_type": WetEmitterType.FANCOIL,
            "c": 0.08,
            "n": 1.2,
            "frac_convective": 0.4,
@@ -1008,7 +1012,7 @@ class TestEmitters(unittest.TestCase):
     def test_demand_energy_flow_return_with_buffer_tank(self):    
         """ Test that the demand_energy_flow_return calls demand_energy with emitters_data_for_buffer_tank """
         emitters = [{
-           "wet_emitter_type": "fancoil",
+           "wet_emitter_type": WetEmitterType.FANCOIL,
            "c": 0.08,
            "n": 1.2,
            "frac_convective": 0.4,
@@ -1031,7 +1035,7 @@ class TestEmitters(unittest.TestCase):
     def test_demand_energy_flow(self):
         """ Test that the temp_emitter_req value is used if target emitter temperature is reached on warm-up """
         emitters = [{
-           "wet_emitter_type": "radiator",
+           "wet_emitter_type": WetEmitterType.RADIATOR,
            "c": 0.08,
            "n": 1.2,
            "frac_convective": 0.4
