@@ -9,9 +9,9 @@ from math import cos, pi
 import numpy as np
 
 # Local imports
-import sys
 import hem_core.units as units
-from hem_core.space_heat_demand.building_element import projected_height, sky_view_factor
+from hem_core.space_heat_demand.building_element import projected_height
+from hem_core.input_output.enums import InverterType
 
 
 class PhotovoltaicSystem:
@@ -85,7 +85,7 @@ class PhotovoltaicSystem:
         # Calculate inverter efficiency based on direct shading factor and inverter type        
         x = f_sh_dir
         
-        if inverter_type == 'string_inverter':
+        if inverter_type == InverterType.STRING_INVERTER:
             thresh=0.7
             a = 2.7666
             b = -4.3397
@@ -98,7 +98,7 @@ class PhotovoltaicSystem:
             else:
                 return min(1, d * x ** 2 + e * x + f)
                 
-        elif inverter_type == 'optimised_inverter': # aka micro inverter
+        elif inverter_type == InverterType.OPTIMISED_INVERTER: # aka micro inverter
             thresh=0.42
             a = 2.7666
             b = -4.3397
@@ -112,7 +112,8 @@ class PhotovoltaicSystem:
                 return min(1, d * x ** 2 + e * x + f)
         else:
             return None
-    
+
+    # TODO: Type hint all arguments
     def __init__(self, peak_power, ventilation_strategy, pitch, orientation,
                  base_height, height, width,
                  ext_cond, energy_supply_conn, simulation_time, shading,
@@ -149,7 +150,9 @@ class PhotovoltaicSystem:
         inverter_peak_power_ac -- Peak power in kW; represents the peak electrical AC power input to the inverter
         inverter_is_inside -- tells us that the inverter is considered inside the building
         shading          -- TODO could add at a later date. 
-        inverter_type    -- type of inverter to help with calculation of efficiency of inverter when overshading
+        inverter_type    -- str enum specifying type of inverter:
+                            -- string_inverter
+                            -- optimised_inverter
         """
         self.__peak_power = peak_power
         self.__f_perf = self.__f_perf_lookup[ventilation_strategy]
@@ -190,7 +193,7 @@ class PhotovoltaicSystem:
         if f_sh_dir < 1:
             inv_shad_inefficiency = self.__inverter_efficiency_lookup(self.__inverter_type, f_sh_dir)
             if inv_shad_inefficiency is None:
-                sys.exit('Inverter type not recognised')
+                raise ValueError(f"Invalid inverter type: {self.__inverter_type}. Valid options are: {[inverter_type.value for inverter_type in InverterType]}")
         else:
             inv_shad_inefficiency = 1
 
