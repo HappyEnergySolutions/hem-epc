@@ -77,9 +77,13 @@ addopts = [
 ]
 
 [tool.coverage.run]
-source_pkgs = [
-    "hem_core",
+source = [
+    "src/hem_core/",
+    "test/unit_tests/"  # Cover the unit tests themselves too so we know they're fully running
 ]
+
+[tool.coverage.report]
+show_missing = true
 
 [tool.ruff]
 line-length = 100
