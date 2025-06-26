@@ -8,13 +8,13 @@ This module contains the hot water demand calculations.
 import sys
 
 # Local imports
-from hem_core.pipework import Pipework_Simple, Location
+from hem_core.pipework import Pipework_Simple
 import hem_core.units as units
 import hem_core.water_heat_demand.misc as misc
 from hem_core.water_heat_demand.shower import MixerShower, InstantElecShower
 from hem_core.water_heat_demand.bath import Bath
 from hem_core.water_heat_demand.other_hot_water_uses import OtherHotWater
-
+from hem_core.input_output.enums import WaterPipeworkLocation
 
 class DHWDemand:
 
@@ -107,7 +107,7 @@ class DHWDemand:
             # Calculate average length of pipework between HW system and tapping point
             length_average = data["length"] / total_no_of_hot_water_tapping_points
             pipework = Pipework_Simple(
-                Location.from_string(data["location"]),
+                WaterPipeworkLocation(data["location"]),
                 data["internal_diameter_mm"] / units.mm_per_m,
                 length_average,
                 "water",
@@ -314,12 +314,12 @@ class DHWDemand:
         cool_down_loss_external = 0
 
         for pipework in self.__hw_distribution_pipework:
-            if pipework.get_location() == Location.INTERNAL:
+            if pipework.get_location() == WaterPipeworkLocation.INTERNAL:
                 cool_down_loss_internal += pipework.cool_down_loss(
                     demand_water_temperature,
                     internal_air_temperature
                     )
-            elif pipework.get_location() == Location.EXTERNAL:
+            elif pipework.get_location() == WaterPipeworkLocation.EXTERNAL:
                 cool_down_loss_external += pipework.cool_down_loss(
                     demand_water_temperature,
                     external_air_temperature

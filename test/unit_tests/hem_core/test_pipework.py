@@ -16,26 +16,28 @@ from math import pi
 from hem_core import material_properties
 from hem_core.ductwork import EXTERNAL_REFLECTIVE_HTC, EXTERNAL_NONREFLECTIVE_HTC
 from hem_core.simulation_time import SimulationTime
-from hem_core.pipework import Pipework,Pipework_Simple,Location, INTERNAL_HTC_WATER,\
+from hem_core.pipework import Pipework,Pipework_Simple, INTERNAL_HTC_WATER,\
     INTERNAL_HTC_GLYCOL25, INTERNAL_HTC_AIR
+from hem_core.input_output.enums import WaterPipeworkLocation
+
 
 class TestLocation(unittest.TestCase):
     
     def test_from_string(self):
         """ Test that from_string function returns correct Enum values """
         for strval, result in [
-            ['external', Location.EXTERNAL],
-            ['internal', Location.INTERNAL],
+            ['external', WaterPipeworkLocation.EXTERNAL],
+            ['internal', WaterPipeworkLocation.INTERNAL],
             ]:
             self.assertEqual(
-                Location.from_string(strval),
+                WaterPipeworkLocation(strval),
                 result,
                 "incorrect location returned",
                 )
     
     def test_invalid_string(self):
         with self.assertRaises(ValueError):
-            Location.from_string("invalid")
+            WaterPipeworkLocation("invalid")
 
 class TestPipework(unittest.TestCase):
     """ Unit tests for Pipework class """
@@ -119,22 +121,22 @@ class TestPipework_Simple(unittest.TestCase):
     """ Unit tests for Pipework_Simple class """
     
     def setUp(self):
-        self.internal_pipe = Pipework_Simple(Location.INTERNAL,0.025, 2.5, 'water')
-        self.external_pipe = Pipework_Simple(Location.EXTERNAL,0.05, 7, 'water')
+        self.internal_pipe = Pipework_Simple(WaterPipeworkLocation.INTERNAL,0.025, 2.5, 'water')
+        self.external_pipe = Pipework_Simple(WaterPipeworkLocation.EXTERNAL,0.05, 7, 'water')
     
     def test_glycol(self):
-        pipe = Pipework_Simple(Location.INTERNAL, 0.05, 7, 'glycol25')
+        pipe = Pipework_Simple(WaterPipeworkLocation.INTERNAL, 0.05, 7, 'glycol25')
         self.assertEqual(pipe._Pipework_Simple__contents_properties, material_properties.GLYCOL25)
         
     def test_invalid_contents(self):
         '''Check system exits if contents are not valid'''
         with self.assertRaises(ValueError):
-            self.pipe = Pipework_Simple(Location.EXTERNAL,0.05, 7, 'invalid')
+            self.pipe = Pipework_Simple(WaterPipeworkLocation.EXTERNAL,0.05, 7, 'invalid')
         
     def test_get_location(self):
         
-        self.assertAlmostEqual(self.internal_pipe.get_location(),Location.INTERNAL)
-        self.assertAlmostEqual(self.external_pipe.get_location(),Location.EXTERNAL)
+        self.assertAlmostEqual(self.internal_pipe.get_location(), WaterPipeworkLocation.INTERNAL)
+        self.assertAlmostEqual(self.external_pipe.get_location(), WaterPipeworkLocation.EXTERNAL)
         
     def test_volume_litres(self):
         

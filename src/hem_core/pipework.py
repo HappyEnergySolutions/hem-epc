@@ -11,7 +11,7 @@ from enum import Enum, auto
 # Local imports
 import hem_core.units as units
 import hem_core.material_properties as material_properties
-from hem_core.input_output.enums import WaterPipeContentsType
+from hem_core.input_output.enums import WaterPipeContentsType, WaterPipeworkLocation
 
 
 # Set default values for the heat transfer coefficients inside the pipe, in W / m^2 K
@@ -27,24 +27,11 @@ INTERNAL_HTC_GLYCOL25 = INTERNAL_HTC_WATER
 EXTERNAL_REFLECTIVE_HTC = 5.7 # low emissivity reflective surface, CIBSE Guide C, Table 3.25
 EXTERNAL_NONREFLECTIVE_HTC = 10.0 # high emissivity non-reflective surface, CIBSE Guide C, Table 3.25
 
-class Location(Enum):
-    EXTERNAL = auto()
-    INTERNAL = auto()
-
-    #there's a newer way of doing this
-    @classmethod
-    def from_string(cls, strval):
-        if strval == 'external':
-            return cls.EXTERNAL
-        elif strval == 'internal':
-            return cls.INTERNAL
-        else:
-            raise ValueError(f"Invalid location: {str(strval)}.")
 
 class Pipework_Simple:
     """ An object to represent heat loss from pipework after flow has stopped """
 
-    def __init__(self, location: Enum, internal_diameter: float, length: float, contents: str):
+    def __init__(self, location: WaterPipeworkLocation, internal_diameter: float, length: float, contents: str):
         """Construct a Pipework_Simple object
 
         Arguments:
@@ -53,7 +40,7 @@ class Pipework_Simple:
         length                -- length of pipe, in m
         contents              -- whether the pipe is carrying air, water or glycol(25%)/water(75%)
         """
-        self.__location: Enum = location
+        self.__location: WaterPipeworkLocation = location
         self.__length: float = length
         self.__internal_diameter: float = internal_diameter
         self.__volume_litres: float \
@@ -100,7 +87,7 @@ class Pipework(Pipework_Simple):
     """ An object to represent steady state heat transfer in a hollow cyclinder (pipe)
     with radial heat flow. Method taken from 2021 ASHRAE Handbook, Section 4.4.2 """
 
-    def __init__(self, location, internal_diameter, external_diameter, length, k_insulation, thickness_insulation, reflective, contents):
+    def __init__(self, location: WaterPipeworkLocation, internal_diameter, external_diameter, length, k_insulation, thickness_insulation, reflective, contents):
         """Construct a Pipework object
 
         Arguments:
