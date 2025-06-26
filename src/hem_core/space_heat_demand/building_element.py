@@ -19,6 +19,16 @@ from enum import Enum, auto
 from hem_core.units import average_monthly_to_annual
 import hem_core.units as units
 
+from hem_core.input_output.enums import (
+    HeatFlowDirection,
+    MassDistributionClass,
+    FloorType,
+    WindShieldLocation,
+    WindowTreatmentType,
+    WindowTreatmentControl,
+    EdgeInsulationDirection,
+)
+
 # Difference between external air temperature and sky temperature
 # (default value for intermediate climatic region from BS EN ISO 52016-1:2017, Table B.19)
 temp_diff_sky = 11.0  # Kelvin
@@ -47,12 +57,6 @@ def calculate_area(height, width):
     area = height * width
     return area
 
-
-class HeatFlowDirection(Enum):
-    # Set up heat flow directions as enums
-    HORIZONTAL = auto()
-    UPWARDS = auto()
-    DOWNWARDS = auto()
 
 """
 
@@ -165,7 +169,7 @@ class HeatTransferInternal:
         elif pitch > PITCH_LIMIT_HORIZ_FLOOR:
             return R_SI_DOWNWARDS
         else:
-            sys.exit('Pitch class not recognised')
+            raise ValueError('Pitch class not recognised')
 
     def r_si(self):
         """ Return internal surface resistance, in m2 K / W """
@@ -203,7 +207,7 @@ class HeatTransferInternal:
         elif pitch > PITCH_LIMIT_HORIZ_FLOOR:
             return HeatFlowDirection.DOWNWARDS
         else:
-            sys.exit('Pitch class not recognised')
+            raise ValueError('Pitch class not recognised')
 
 class HeatTransferInternalCommon(HeatTransferInternal):
     pass
@@ -250,7 +254,7 @@ class HeatTransferThrough2Nodes(HeatTransferThrough):
 
 
 class HeatTransferThrough5Nodes(HeatTransferThrough):
-    def __init__(self, thermal_resistance_construction, mass_distribution_class, areal_heat_capacity):
+    def __init__(self, thermal_resistance_construction, mass_distribution_class: MassDistributionClass, areal_heat_capacity):
         super().__init__(thermal_resistance_construction,areal_heat_capacity)
         self.init_h_pli(thermal_resistance_construction)
         self.init_k_pli(mass_distribution_class, areal_heat_capacity)
@@ -260,27 +264,27 @@ class HeatTransferThrough5Nodes(HeatTransferThrough):
         h_inner = 3.0 / thermal_resistance_construction
         self._h_pli = [h_outer, h_inner, h_inner, h_outer]
 
-    def init_k_pli(self,mass_distribution_class,areal_heat_capacity):
-        if mass_distribution_class == 'I':
+    def init_k_pli(self,mass_distribution_class: MassDistributionClass,areal_heat_capacity):
+        if mass_distribution_class == MassDistributionClass.I:
             self.k_pli = [0.0, 0.0, 0.0, 0.0, areal_heat_capacity]
-        elif mass_distribution_class == 'E':
+        elif mass_distribution_class == MassDistributionClass.E:
             self.k_pli = [areal_heat_capacity, 0.0, 0.0, 0.0, 0.0]
-        elif mass_distribution_class == 'IE':
+        elif mass_distribution_class == MassDistributionClass.IE:
             k_ie = areal_heat_capacity / 2.0
             self.k_pli = [k_ie, 0.0, 0.0, 0.0, k_ie]
-        elif mass_distribution_class == 'D':
+        elif mass_distribution_class == MassDistributionClass.D:
             k_inner = areal_heat_capacity / 4.0
             k_outer = areal_heat_capacity / 8.0
             self.k_pli = [k_outer, k_inner, k_inner, k_inner, k_outer]
-        elif mass_distribution_class == 'M':
+        elif mass_distribution_class == MassDistributionClass.M:
             self.k_pli = [0.0, 0.0, areal_heat_capacity, 0.0, 0.0]
         else:
-            sys.exit("Mass distribution class (" + str(mass_distribution_class) + ") not valid")
+            raise ValueError(f"Mass distribution class ({mass_distribution_class}) not valid")
             # TODO Exit just the current case instead of whole program entirely?
 
 
 class HeatTransferThrough3Plus2Nodes(HeatTransferThrough):
-    def __init__(self,thermal_resistance_floor_construction,r_gr,mass_distribution_class,k_gr,areal_heat_capacity):
+    def __init__(self,thermal_resistance_floor_construction,r_gr,mass_distribution_class: MassDistributionClass,k_gr,areal_heat_capacity):
         super().__init__(None,areal_heat_capacity)
         # Calculate node conductances (h_pli) and node heat capacities (k_pli)
         # according to BS EN ISO 52016-1:2017, section 6.5.7.4
@@ -300,22 +304,22 @@ class HeatTransferThrough3Plus2Nodes(HeatTransferThrough):
         h_1 = 2.0 / r_gr
         self._h_pli = [h_1, h_2, h_3, h_4]
 
-    def init_k_pli(self,mass_distribution_class,k_gr,areal_heat_capacity):
-        if mass_distribution_class == 'I':
+    def init_k_pli(self,mass_distribution_class: MassDistributionClass,k_gr,areal_heat_capacity):
+        if mass_distribution_class == MassDistributionClass.I:
             self.k_pli = [0.0, k_gr, 0.0, 0.0, areal_heat_capacity]
-        elif mass_distribution_class == 'E':
+        elif mass_distribution_class == MassDistributionClass.E:
             self.k_pli = [0.0, k_gr, areal_heat_capacity, 0.0, 0.0]
-        elif mass_distribution_class == 'IE':
+        elif mass_distribution_class == MassDistributionClass.IE:
             k_ie = areal_heat_capacity / 2.0
             self.k_pli = [0.0, k_gr, k_ie, 0.0, k_ie]
-        elif mass_distribution_class == 'D':
+        elif mass_distribution_class == MassDistributionClass.D:
             k_inner = areal_heat_capacity / 2.0
             k_outer = areal_heat_capacity / 4.0
             self.k_pli = [0.0, k_gr, k_outer, k_inner, k_outer]
-        elif mass_distribution_class == 'M':
+        elif mass_distribution_class == MassDistributionClass.M:
             self.k_pli = [0.0, k_gr, 0.0, areal_heat_capacity, 0.0]
         else:
-            sys.exit("Mass distribution class (" + str(mass_distribution_class) + ") not valid")
+            raise ValueError(f"Mass distribution class ({mass_distribution_class}) not valid")
             # TODO Exit just the current case instead of whole program entirely?
 
 class HeatTransferOtherSide:
@@ -348,7 +352,7 @@ class HeatTransferOtherSide:
         #      environment, not e.g. elements to adjacent zones.
 
     def fabric_heat_loss(self):
-        assert False
+        raise RuntimeError("fabric_heat_loss can't be called")
 
 class HeatTransferOtherSideGround(HeatTransferOtherSide):
     # Assume values for temp_int_annual and temp_int_monthly
@@ -360,7 +364,7 @@ class HeatTransferOtherSideGround(HeatTransferOtherSide):
            20.46767703, 20.46860812, 20.43505593, 20.22266322, 19.82726777, 19.45430847,
            ]
 
-    def __init__(self,r_vi,d_we,thermal_conductivity,r_si,thermal_resistance_floor_construction,floor_type,periodic_penetration_depth,total_area,perimeter,u_value,psi_wall_floor_junc,h_upper,z_b,h_w,u_w,u_f_s,area_per_perimeter_vent,r_f_ins,shield_fact_location,edge_insulation,r_w_b):
+    def __init__(self,r_vi,d_we,thermal_conductivity,r_si,thermal_resistance_floor_construction,floor_type: FloorType,periodic_penetration_depth,total_area,perimeter,u_value,psi_wall_floor_junc,h_upper,z_b,h_w,u_w,u_f_s,area_per_perimeter_vent,r_f_ins,shield_fact_location: WindShieldLocation| None,edge_insulation,r_w_b):
         super().__init__()
 
         self.__temp_int_annual = average_monthly_to_annual(self.__TEMP_INT_MONTHLY)
@@ -379,28 +383,28 @@ class HeatTransferOtherSideGround(HeatTransferOtherSide):
             h_pe     -- external periodic heat transfer coefficient, in W / K
                         BS EN ISO 13370:2017 Annex H
             """
-            if floor_type == 'Slab_no_edge_insulation':
+            if floor_type == FloorType.SLAB_NO_EDGE_INSULATION:
                 h_pi, h_pe = init_slab_on_ground_floor_uninsulated_or_all_insulation()
                 return h_pi, h_pe
 
-            elif floor_type == 'Slab_edge_insulation':
+            elif floor_type == FloorType.SLAB_EDGE_INSULATION:
                 h_pi, h_pe = init_slab_on_ground_floor_edge_insulated()
                 return h_pi, h_pe
 
-            elif floor_type == 'Suspended_floor':
+            elif floor_type == FloorType.SUSPENDED_FLOOR:
                 h_pi, h_pe = init_suspended_floor()
                 return h_pi, h_pe
 
-            elif floor_type == 'Heated_basement':
+            elif floor_type == FloorType.HEATED_BASEMENT:
                 h_pi, h_pe = init_heated_basement()
                 return h_pi, h_pe
 
-            elif floor_type == 'Unheated_basement':
+            elif floor_type == FloorType.UNHEATED_BASEMENT:
                 h_pi, h_pe = init_unheated_basement()
                 return h_pi, h_pe
 
             else:
-                sys.exit("Type of Floor (" + str(floor_type) + ") is not valid")
+                raise ValueError(f"Type of Floor ({floor_type}) is not valid")
 
         def internal_temp_variation():
             # H.4.1., H.5.1. Internal temperature variation
@@ -478,12 +482,12 @@ class HeatTransferOtherSideGround(HeatTransferOtherSide):
             # Initialise edge width and depth
             h_pe_list = []
             for edge in edge_insulation:
-                if edge["type"] == "horizontal":
+                if edge["type"] == EdgeInsulationDirection.HORIZONTAL:
                     h_pe_list.append(h_pe_h(edge["width"], edge["edge_thermal_resistance"]))
-                elif edge["type"] == "vertical":
+                elif edge["type"] == EdgeInsulationDirection.VERTICAL:
                     h_pe_list.append(h_pe_v(edge["depth"], edge["edge_thermal_resistance"]))
                 else:
-                    sys.exit("Type edge_insulation (" + str(edge_insulation) + ") is not valid")
+                    raise ValueError(f"Type edge_insulation ({edge_insulation}) is not valid")
             h_pe = min(h_pe_list)
             return h_pe
 
@@ -558,17 +562,17 @@ class HeatTransferOtherSideGround(HeatTransferOtherSide):
         def wind_shield_fact():
             """  wind shielding factor """
             # Values from BS EN ISO 13370:2017 Table 8
-            if self.__shield_fact_location == 'Sheltered':
+            if self.__shield_fact_location == WindShieldLocation.SHELTERED:
                 wind_s_factor = 0.02
 
-            elif self.__shield_fact_location == 'Average':
+            elif self.__shield_fact_location == WindShieldLocation.AVERAGE:
                 wind_s_factor = 0.05
 
-            elif self.__shield_fact_location == 'Exposed':
+            elif self.__shield_fact_location == WindShieldLocation.EXPOSED:
                 wind_s_factor = 0.10
 
             else:
-                sys.exit("Type of wind shield location (" + str(self.__shield_fact_location) + ") is not valid")
+                raise ValueError(f"Type of wind shield location ({self.__shield_fact_location}) is not valid")
             return wind_s_factor
 
         def init_heated_basement():
@@ -929,7 +933,7 @@ class BuildingElementOpaque(BuildingElement,HeatTransferInternalCommon,HeatTrans
             solar_absorption_coeff,
             thermal_resistance_construction,
             areal_heat_capacity,
-            mass_distribution_class,
+            mass_distribution_class: MassDistributionClass,
             orientation,
             base_height,
             height,
@@ -989,7 +993,7 @@ class BuildingElementAdjacentConditionedSpace(BuildingElement,HeatTransferIntern
             pitch,
             thermal_resistance_construction,
             areal_heat_capacity,
-            mass_distribution_class,
+            mass_distribution_class: MassDistributionClass,
             ext_cond,
             ):
         """ Construct a BuildingElementAdjacentConditionedSpace object
@@ -1047,7 +1051,7 @@ class BuildingElementAdjacentUnconditionedSpace_Simple(BuildingElement,HeatTrans
             thermal_resistance_construction,
             thermal_resistance_unconditioned_space,
             areal_heat_capacity,
-            mass_distribution_class,
+            mass_distribution_class: MassDistributionClass,
             ext_cond,
             ):
         """ Construct a BuildingElementAdjacentUnconditionedSpace_Simple object
@@ -1097,14 +1101,14 @@ class BuildingElementGround(BuildingElement,HeatTransferInternalCommon,HeatTrans
             u_value,
             thermal_resistance_floor_construction,
             areal_heat_capacity,
-            mass_distribution_class,
-            floor_type,
+            mass_distribution_class: MassDistributionClass,
+            floor_type: FloorType,
             edge_insulation,
             h_upper,
             u_f_s,
             u_w,
             area_per_perimeter_vent,
-            shield_fact_location,
+            shield_fact_location: WindShieldLocation| None,
             d_we,
             r_f_ins,
             z_b,
@@ -1205,7 +1209,8 @@ class BuildingElementGround(BuildingElement,HeatTransferInternalCommon,HeatTrans
         r_si = 0.17 # ISO 6946 - internal surface resistance
         r_vi = (1.0 / u_value) - r_si - thermal_resistance_floor_construction - r_gr # in m2.K/W
         #BS EN ISO 13370:2017 Table 2 validty interval r_vi > 0
-        assert r_vi > 0, "r_vi should be greater than zero. check u-value and thermal_resistance_floor_construction inputs for floors"
+        if r_vi <= 0:
+            raise ValueError("r_vi should be greater than zero. check u-value and thermal_resistance_floor_construction inputs for floors")
 
         # Initialise the base BuildingElement class
         super().__init__(ext_cond, self._area, pitch)
@@ -1218,67 +1223,6 @@ class BuildingElementGround(BuildingElement,HeatTransferInternalCommon,HeatTrans
         """ Return the fabric heat loss for the building element """
         fabric_heat_loss = self._area * self.__u_value
         return fabric_heat_loss
-
-
-class WindowTreatmentType(Enum):
-    CURTAINS = auto()
-    BLINDS = auto()
-
-    @classmethod
-    def from_string(cls, strval):
-        lookup = {
-            'curtains': cls.CURTAINS,
-            'blinds': cls.BLINDS,
-            }
-        try:
-            treatment = lookup[strval]
-        except KeyError:
-            raise KeyError('Invalid window treatment type')
-        return treatment
-
-
-class WindowTreatmentCtrl(Enum):
-    MANUAL = auto()
-    MANUAL_MOTORISED = auto()
-    AUTO_MOTORISED = auto()
-    COMBINED_LIGHT_BLIND_HVAC = auto()
-
-    @classmethod
-    def from_string(cls, strval):
-        lookup = {
-            'manual': cls.MANUAL,
-            'manual_motorised': cls.MANUAL_MOTORISED,
-            'auto_motorised': cls.AUTO_MOTORISED,
-            'combined_light_blind_HVAC': cls.COMBINED_LIGHT_BLIND_HVAC,
-            }
-        try:
-            ctrl = lookup[strval]
-        except KeyError:
-            raise KeyError('Invalid window treatment control type: ' + str(strval))
-        return ctrl
-
-    @classmethod
-    def is_manual(cls, ctrl_type):
-        # If string has been provided, convert to WindowTreatmentCtrl before running check
-        if isinstance(ctrl_type, str):
-            ctrl_type = cls.from_string(ctrl_type)
-
-        if ctrl_type in (cls.MANUAL, cls.MANUAL_MOTORISED):
-            return True
-        elif ctrl_type in (cls.AUTO_MOTORISED, cls.COMBINED_LIGHT_BLIND_HVAC):
-            return False
-        else:
-            raise NotImplementedError('WindowTreatmentCtrl (' + str(ctrl_type) +
-                                      ') not defined as manual or not.') # PRAGMA: nocover
-
-    @classmethod
-    def is_automatic(cls, ctrl_type):
-        try:
-            result = not cls.is_manual(ctrl_type)
-        except NotImplementedError:  # PRAGMA: nocover
-            raise NotImplementedError('WindowTreatmentCtrl (' + str(ctrl_type) +
-                                      ') not defined as automatic or not.') # PRAGMA: nocover
-        return result
 
 
 class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,HeatTransferThrough2Nodes,HeatTransferOtherSideOutside,SolarRadiationInteractionTransmitted): # Common, 2 nodes, Outside, Transmitted
@@ -1338,8 +1282,8 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
         if treatment != None:
             for t in treatment:
                 t['time_last_adjusted'] = simtime.current_hour()
-                t['type'] = WindowTreatmentType.from_string(t['type'])
-                t['controls'] = WindowTreatmentCtrl.from_string(t['controls'])
+                t['type'] = WindowTreatmentType(t['type'])
+                t['controls'] = WindowTreatmentControl(t['controls'])
         self._treatment = treatment
 
         HeatTransferThrough2Nodes.__init__(self, thermal_resistance_construction)
@@ -1400,16 +1344,22 @@ class BuildingElementTransparent(BuildingElement,HeatTransferInternalCommon,Heat
                 elif ctrl_open is False:
                     close_treatment(treatment)
                 elif ctrl_open is None:
+                    controls = WindowTreatmentControl(treatment['controls'])
                     if closing_irrad_threshold is not None and surf_irrad > closing_irrad_threshold:
                         close_treatment(treatment)
-                    elif opening_irrad_threshold is not None and surf_irrad < opening_irrad_threshold \
-                     and ( WindowTreatmentCtrl.is_manual(treatment['controls']) \
-                        or WindowTreatmentCtrl.is_automatic(treatment['controls']) \
-                        and time_current - treatment['time_last_adjusted'] >= treatment["opening_delay_hrs"] \
-                        ):
+                    elif (
+                            opening_irrad_threshold is not None and surf_irrad < opening_irrad_threshold
+                            and (
+                                    controls.is_manual
+                                    or (
+                                            controls.is_automatic
+                                            and time_current - treatment['time_last_adjusted'] >= treatment["opening_delay_hrs"]
+                                    )
+                            )
+                    ):
                         open_treatment(treatment)
                 else:
-                    sys.exit('Invalid value for ctrl_open')
+                    raise ValueError('Invalid value for ctrl_open')
 
     def solar_gains(self):
         solar_gains = super().solar_gains()
