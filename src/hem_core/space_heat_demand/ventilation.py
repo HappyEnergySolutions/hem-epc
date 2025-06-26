@@ -26,6 +26,7 @@ from hem_core.input_output.enums import (
     CombustionApplianceType,
     CombustionFuelType,
     CombustionAirSupplySituation,
+    FlueGasExhaustSituation,
 )
 
 # Define constants
@@ -111,7 +112,7 @@ def get_fuel_flow_factor(fuel_type: CombustionFuelType, appliance_type: Combusti
         sys.exit(" fuel_type: "+ str(fuel_type) +" not found.")
     return f_ff
 
-def get_appliance_system_factor(supply_situation: CombustionAirSupplySituation, exhaust_situation):
+def get_appliance_system_factor(supply_situation: CombustionAirSupplySituation, exhaust_situation: FlueGasExhaustSituation):
     """Interpreted from Table B.2 from BS EN 16798-7, get the appliance system factor
     for a combustion appliance.
 
@@ -122,11 +123,11 @@ def get_appliance_system_factor(supply_situation: CombustionAirSupplySituation, 
     if supply_situation == CombustionAirSupplySituation.OUTSIDE:
         f_as = 0
     elif supply_situation == CombustionAirSupplySituation.ROOM_AIR:
-        if exhaust_situation == "into_room":
+        if exhaust_situation == FlueGasExhaustSituation.INTO_ROOM:
             f_as = 0
-        elif exhaust_situation == "into_separate_duct":
+        elif exhaust_situation == FlueGasExhaustSituation.INTO_SEPARATE_DUCT:
             f_as = 1
-        elif exhaust_situation == "into_mech_vent":
+        elif exhaust_situation == FlueGasExhaustSituation.INTO_MECH_VENT:
             sys.exit("Cannot currently handle 'exhaust_situation': "+ str(exhaust_situation) +" for combustion appliance.")
         else:
             sys.exit("'exhaust_situation': "+ str(exhaust_situation) +" not recognised for combustion appliance")
@@ -913,7 +914,7 @@ class CombustionAppliances:
     """ An object to represent CombustionAppliances """
     def __init__(self,
                  supply_situation: CombustionAirSupplySituation,
-                 exhaust_situation,
+                 exhaust_situation: FlueGasExhaustSituation,
                  fuel_type: CombustionFuelType,
                  appliance_type: CombustionApplianceType,
                  ):
@@ -1885,7 +1886,7 @@ def create_infiltration_ventilation(
             'CombustionAppliances'].items():
             combustion_appliances_dict[combustion_appliances_name] = CombustionAppliances(
                 CombustionAirSupplySituation(combustion_appliances_data['supply_situation']),
-                combustion_appliances_data['exhaust_situation'],
+                FlueGasExhaustSituation(combustion_appliances_data['exhaust_situation']),
                 CombustionFuelType(combustion_appliances_data['fuel_type']),
                 CombustionApplianceType(combustion_appliances_data['appliance_type']),
             )

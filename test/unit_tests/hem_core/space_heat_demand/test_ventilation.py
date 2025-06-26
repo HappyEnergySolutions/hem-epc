@@ -21,6 +21,7 @@ from hem_core.input_output.enums import (
     CombustionApplianceType,
     CombustionFuelType,
     CombustionAirSupplySituation,
+    FlueGasExhaustSituation,
 )
 
 # Define constants
@@ -73,18 +74,18 @@ class TestFunctions(unittest.TestCase):
             get_fuel_flow_factor('invalid_fuel', CombustionApplianceType.CLOSED_FIRE)
 
     def test_get_appliance_system_factor(self):
-        self.assertEqual(get_appliance_system_factor(CombustionAirSupplySituation.OUTSIDE, 'into_room'), 0)
-        self.assertEqual(get_appliance_system_factor(CombustionAirSupplySituation.ROOM_AIR, 'into_room'), 0)
-        self.assertEqual(get_appliance_system_factor(CombustionAirSupplySituation.ROOM_AIR, 'into_separate_duct'), 1)
+        self.assertEqual(get_appliance_system_factor(CombustionAirSupplySituation.OUTSIDE, FlueGasExhaustSituation.INTO_ROOM), 0)
+        self.assertEqual(get_appliance_system_factor(CombustionAirSupplySituation.ROOM_AIR, FlueGasExhaustSituation.INTO_ROOM), 0)
+        self.assertEqual(get_appliance_system_factor(CombustionAirSupplySituation.ROOM_AIR, FlueGasExhaustSituation.INTO_SEPARATE_DUCT), 1)
 
         with self.assertRaises(SystemExit):
-            get_appliance_system_factor(CombustionAirSupplySituation.ROOM_AIR, 'into_mech_vent')
+            get_appliance_system_factor(CombustionAirSupplySituation.ROOM_AIR, FlueGasExhaustSituation.INTO_MECH_VENT)
 
         with self.assertRaises(SystemExit):
             get_appliance_system_factor(CombustionAirSupplySituation.ROOM_AIR, 'invalid_exhaust')
 
         with self.assertRaises(SystemExit):
-            get_appliance_system_factor('invalid_supply', 'into_room')
+            get_appliance_system_factor('invalid_supply', FlueGasExhaustSituation.INTO_ROOM)
 
     def test_adjust_air_density_for_altitude(self):
         h_alt = 10  # meters
@@ -536,7 +537,7 @@ class TestCombustionApplicances(unittest.TestCase):
     def setUp(self):
         self.__combustion_appliances = CombustionAppliances(
                                                 supply_situation  = CombustionAirSupplySituation.ROOM_AIR,
-                                                exhaust_situation = 'into_separate_duct',
+                                                exhaust_situation = FlueGasExhaustSituation.INTO_SEPARATE_DUCT,
                                                 fuel_type = CombustionFuelType.WOOD,
                                                 appliance_type = CombustionApplianceType.OPEN_FIREPLACE
                                             ) 
@@ -721,7 +722,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
         
         self.combustion_appliances = CombustionAppliances(
                                                 supply_situation  = CombustionAirSupplySituation.ROOM_AIR,
-                                                exhaust_situation = 'into_separate_duct',
+                                                exhaust_situation = FlueGasExhaustSituation.INTO_SEPARATE_DUCT,
                                                 fuel_type = CombustionFuelType.WOOD,
                                                 appliance_type = CombustionApplianceType.OPEN_FIREPLACE
                                             )
