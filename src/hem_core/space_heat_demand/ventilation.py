@@ -28,6 +28,7 @@ from hem_core.input_output.enums import (
     CombustionAirSupplySituation,
     FlueGasExhaustSituation,
     MechVentType,
+    SupplyAirFlowRateControlType,
 )
 
 # Define constants
@@ -956,7 +957,7 @@ class MechanicalVentilation:
     """ An object to represent Mechanical Ventilation """
     def __init__(
             self,
-            sup_air_flw_ctrl,
+            sup_air_flw_ctrl: SupplyAirFlowRateControlType,
             sup_air_temp_ctrl,
             Q_H_des,
             Q_C_des,
@@ -996,7 +997,7 @@ class MechanicalVentilation:
         self.__f_sys = 1.1 #From table B.5, f_sys = 1.1
         self.__E_v = 1 #Section B.3.3.7 defaults E_v = 1 (this is the assumption for perfect mixing)
         self.theta_z_t = 0 #TODO get Thermal zone temperature - used for LOAD
-        self.__sup_air_flw_ctrl = "ODA" #TODO currently hard coded until load comp implemented
+        self.__sup_air_flw_ctrl = SupplyAirFlowRateControlType.ODA #TODO currently hard coded until load comp implemented
         self.__sup_air_temp_ctrl = "NO_CTRL"#TODO currently hard coded until load comp implemented
 
         # Arguments
@@ -1075,13 +1076,13 @@ class MechanicalVentilation:
         qv_SUP_req, qv_ETA_req = self.calc_req_ODA_flow_rates_at_ATDs()
 
         # Amount of air flow depends on controls
-        if self.__sup_air_flw_ctrl == "ODA":
+        if self.__sup_air_flw_ctrl == SupplyAirFlowRateControlType.ODA:
             f_op_V = self.__f_op_v()
 
             # Based on Equation 18 and 19
             qv_SUP_dis_req = f_op_V * qv_SUP_req
             qv_ETA_dis_req = f_op_V * qv_ETA_req
-        elif self.__sup_air_flw_ctrl == "LOAD":
+        elif self.__sup_air_flw_ctrl == SupplyAirFlowRateControlType.LOAD:
             #TODO load not implementented
             Q_H_V_req = 10 #TODO get (Q_H_V_req) heat to be supplied to thermal zone by the ventilation system at current timestep.
             Q_C_V_req = 10 ##TODO get (Q_C_V_req) heat to be extracted from thermal zone by the ventilation system at current timestep.
@@ -1917,7 +1918,7 @@ def create_infiltration_ventilation(
 
             if mech_vents_data['vent_type'] == MechVentType.MVHR:
                 mech_vents_dict[mech_vents_name] = MechanicalVentilation(
-                    mech_vents_data['sup_air_flw_ctrl'],
+                    SupplyAirFlowRateControlType(mech_vents_data['sup_air_flw_ctrl']),
                     mech_vents_data['sup_air_temp_ctrl'],
                     0,  # mech_vents_data['design_zone_cooling_covered_by_mech_vent'],
                     0,  # mech_vents_data['design_zone_heating_covered_by_mech_vent'],
@@ -1934,7 +1935,7 @@ def create_infiltration_ventilation(
             elif mech_vents_data['vent_type'] in (
             MechVentType.INTERMITTENT_MEV, MechVentType.CENTRALISED_CONTINUOUS_MEV, MechVentType.DECENTRALISED_CONTINUOUS_MEV):
                 mech_vents_dict[mech_vents_name] = MechanicalVentilation(
-                    mech_vents_data['sup_air_flw_ctrl'],
+                    SupplyAirFlowRateControlType(mech_vents_data['sup_air_flw_ctrl']),
                     mech_vents_data['sup_air_temp_ctrl'],
                     0,  # mech_vents_data['design_zone_cooling_covered_by_mech_vent'],
                     0,  # mech_vents_data['design_zone_heating_covered_by_mech_vent'],

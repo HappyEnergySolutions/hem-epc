@@ -193,6 +193,7 @@ class AirFlowType(StrEnum):
 
 class SupplyAirFlowRateControlType(StrEnum):
     ODA = "ODA"
+    LOAD = "LOAD"
 
 
 class SupplyAirTemperatureControlType(StrEnum):

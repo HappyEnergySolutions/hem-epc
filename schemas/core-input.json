@@ -5566,7 +5566,8 @@
     },
     "SupplyAirFlowRateControlType": {
       "enum": [
-        "ODA"
+        "ODA",
+        "LOAD"
       ],
       "title": "SupplyAirFlowRateControlType",
       "type": "string"
