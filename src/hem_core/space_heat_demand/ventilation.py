@@ -89,7 +89,7 @@ def get_fuel_flow_factor(fuel_type: CombustionFuelType, appliance_type: Combusti
         if appliance_type == CombustionApplianceType.OPEN_FIREPLACE:
             f_ff = 2.8
         else:
-            sys.exit("appliance_type: "+ str(appliance_type) +" not applicable for the fuel_type: "+ str(fuel_type) +" selected.")
+            raise ValueError("appliance_type: "+ str(appliance_type) +" not applicable for the fuel_type: "+ str(fuel_type) +" selected.")
     elif fuel_type == CombustionFuelType.GAS:
         if appliance_type == CombustionApplianceType.CLOSED_WITH_FAN:
             f_ff = 0.38
@@ -100,19 +100,19 @@ def get_fuel_flow_factor(fuel_type: CombustionFuelType, appliance_type: Combusti
         elif appliance_type == CombustionApplianceType.OPEN_GAS_FIRE:
             f_ff = 3.35
         else:
-            sys.exit("appliance_type: "+ str(appliance_type) +" not applicable for the fuel_type: "+ str(fuel_type) +" selected.")
+            raise ValueError("appliance_type: "+ str(appliance_type) +" not applicable for the fuel_type: "+ str(fuel_type) +" selected.")
     elif fuel_type == CombustionFuelType.OIL:
         if appliance_type == CombustionApplianceType.CLOSED_FIRE:
             f_ff = 0.32
         else:
-            sys.exit("appliance_type: "+ str(appliance_type) +" not applicable for the fuel_type: "+ str(fuel_type) +" selected.")
+            raise ValueError("appliance_type: "+ str(appliance_type) +" not applicable for the fuel_type: "+ str(fuel_type) +" selected.")
     elif fuel_type == CombustionFuelType.COAL:
         if appliance_type == CombustionApplianceType.CLOSED_FIRE:
             f_ff = 0.52
         else:
-            sys.exit("appliance_type: "+ str(appliance_type) +" not applicable for the fuel_type: "+ str(fuel_type) +" selected.")
+            raise ValueError("appliance_type: "+ str(appliance_type) +" not applicable for the fuel_type: "+ str(fuel_type) +" selected.")
     else:
-        sys.exit(" fuel_type: "+ str(fuel_type) +" not found.")
+        raise ValueError(" fuel_type: "+ str(fuel_type) +" not found.")
     return f_ff
 
 def get_appliance_system_factor(supply_situation: CombustionAirSupplySituation, exhaust_situation: FlueGasExhaustSituation):
@@ -131,11 +131,11 @@ def get_appliance_system_factor(supply_situation: CombustionAirSupplySituation, 
         elif exhaust_situation == FlueGasExhaustSituation.INTO_SEPARATE_DUCT:
             f_as = 1
         elif exhaust_situation == FlueGasExhaustSituation.INTO_MECH_VENT:
-            sys.exit("Cannot currently handle 'exhaust_situation': "+ str(exhaust_situation) +" for combustion appliance.")
+            raise ValueError("Cannot currently handle 'exhaust_situation': "+ str(exhaust_situation) +" for combustion appliance.")
         else:
-            sys.exit("'exhaust_situation': "+ str(exhaust_situation) +" not recognised for combustion appliance")
+            raise ValueError("'exhaust_situation': "+ str(exhaust_situation) +" not recognised for combustion appliance")
     else:
-        sys.exit("'supply_situation': "+ str(supply_situation) +" not recognised for combustion appliance")
+        raise ValueError("'supply_situation': "+ str(supply_situation) +" not recognised for combustion appliance")
     return f_as
 
 def adjust_air_density_for_altitude(h_alt):
@@ -295,7 +295,7 @@ def get_facade_direction(f_cross, orientation, pitch, wind_direction):
             else:
                 facade_direction = "Leeward"
     else:
-        sys.exit('f_cross should be set to True or False')
+        raise ValueError('f_cross should be set to True or False')
     return facade_direction
 
 def get_C_p_path(f_cross,
@@ -319,7 +319,7 @@ def get_C_p_path(f_cross,
     """
     if facade_direction == None:
         if orientation is None or pitch is None:
-            sys.exit('You have not entered a pitch or orientation for an opaque building element.')
+            raise ValueError('You have not entered a pitch or orientation for an opaque building element.')
         else:
             facade_direction = get_facade_direction(f_cross, orientation, pitch, wind_direction)
     if f_cross == True:
@@ -343,7 +343,7 @@ def get_C_p_path(f_cross,
     elif f_cross == False:
         C_p = {"Windward": 0.05, "Leeward": -0.05, "Neither": 0.0, "Roof": 0}
     else:
-        sys.exit('f_cross should be set to True or False')
+        raise ValueError('f_cross should be set to True or False')
     return C_p[facade_direction]
 
 
@@ -1047,7 +1047,7 @@ class MechanicalVentilation:
             qv_SUP_req = self.__qv_ODA_req_design
             qv_ETA_req = 0
         else:
-            sys.exit('Unrecognised ventilation system type')
+            raise ValueError('Unrecognised ventilation system type')
 
         return qv_SUP_req, qv_ETA_req
 
@@ -1056,12 +1056,12 @@ class MechanicalVentilation:
         if self.__vent_type == MechVentType.INTERMITTENT_MEV:
             f_op_V = self.__ctrl_intermittent_MEV.setpnt()
             if not 0 <= f_op_V <= 1:
-                sys.exit('Error f_op_V is not between 0 and 1.')
+                raise ValueError('Error f_op_V is not between 0 and 1.')
         elif self.__vent_type in (MechVentType.DECENTRALISED_CONTINUOUS_MEV, MechVentType.CENTRALISED_CONTINUOUS_MEV, MechVentType.MVHR):
             #Assumed to operate continuously
             f_op_V = 1
         else:
-            sys.exit('Unknown mechanical ventlation system type')
+            raise ValueError('Unknown mechanical ventlation system type')
         return f_op_V
 
     def calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
@@ -1108,7 +1108,7 @@ class MechanicalVentilation:
             else:
                 qv_ETA_dis_req = 0
         else:
-            sys.exit('Unknown sup_air_flw_ctrl type')
+            raise ValueError('Unknown sup_air_flw_ctrl type')
 
         # Calculate effective flow rate of external air
         # NOTE: Technically, the MVHR system supplies air at a higher
@@ -1158,7 +1158,7 @@ class MechanicalVentilation:
             supply_fan_energy_use_kWh = fan_energy_use_kWh
             extract_fan_energy_use_in_kWh = 0
         else:
-            sys.exit("Invalid ventilation type input.")
+            raise ValueError("Invalid ventilation type input.")
         self.__energy_supply_conn.demand_energy(supply_fan_energy_use_kWh)
         self.__energy_supply_conn.demand_energy(extract_fan_energy_use_in_kWh)
 
@@ -1377,7 +1377,7 @@ class InfiltrationVentilation:
             except RuntimeWarning as e:
                 continue
             except Exception as e:
-                sys.exit("Mass balance solver failed: " +str(e))
+                raise RuntimeError("Mass balance solver failed: " +str(e))
 
     def implicit_mass_balance_for_internal_reference_pressure(
             self,
@@ -1719,7 +1719,7 @@ class InfiltrationVentilation:
         # Determine if initial_ach is within the bounds
         if ach_min is not None and ach_max is not None:
             if ach_min > ach_max:
-                sys.exit('ERROR: Max ach limit is below the min ach limit for vent opening.')
+                raise ValueError('ERROR: Max ach limit is below the min ach limit for vent opening.')
             if ach_min <= initial_ach <= ach_max:
                 return initial_R_v_arg
 
@@ -1950,7 +1950,7 @@ def create_infiltration_ventilation(
                     ctrl_intermittent_MEV,
                 )
             else:
-                sys.exit("Mechanical ventilation type not recognised")
+                raise ValueError("Mechanical ventilation type not recognised")
 
             # TODO not all dwellings have mech vents - update to make mech vents optional
             if mech_vents_data['vent_type'] == MechVentType.MVHR:
@@ -1966,7 +1966,7 @@ def create_infiltration_ventilation(
                         internal_diameter = None
                         external_diameter = None
                     else:
-                        sys.exit("Duct shape not valid")
+                        raise ValueError("Duct shape not valid")
 
                     ductwork = Ductwork(
                         ductwork_data['cross_section_shape'],

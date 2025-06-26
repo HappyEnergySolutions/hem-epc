@@ -70,10 +70,10 @@ class TestFunctions(unittest.TestCase):
         self.assertEqual(get_fuel_flow_factor(CombustionFuelType.OIL, CombustionApplianceType.CLOSED_FIRE), 0.32)
         self.assertEqual(get_fuel_flow_factor(CombustionFuelType.COAL, CombustionApplianceType.CLOSED_FIRE), 0.52)
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             get_fuel_flow_factor(CombustionFuelType.WOOD, 'invalid_appliance')
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             get_fuel_flow_factor('invalid_fuel', CombustionApplianceType.CLOSED_FIRE)
 
     def test_get_appliance_system_factor(self):
@@ -81,13 +81,13 @@ class TestFunctions(unittest.TestCase):
         self.assertEqual(get_appliance_system_factor(CombustionAirSupplySituation.ROOM_AIR, FlueGasExhaustSituation.INTO_ROOM), 0)
         self.assertEqual(get_appliance_system_factor(CombustionAirSupplySituation.ROOM_AIR, FlueGasExhaustSituation.INTO_SEPARATE_DUCT), 1)
 
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             get_appliance_system_factor(CombustionAirSupplySituation.ROOM_AIR, FlueGasExhaustSituation.INTO_MECH_VENT)
 
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             get_appliance_system_factor(CombustionAirSupplySituation.ROOM_AIR, 'invalid_exhaust')
 
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             get_appliance_system_factor('invalid_supply', FlueGasExhaustSituation.INTO_ROOM)
 
     def test_adjust_air_density_for_altitude(self):
@@ -166,7 +166,7 @@ class TestFunctions(unittest.TestCase):
         self.assertEqual(get_facade_direction(False, 180, 70, 0), "Leeward")
         self.assertEqual(get_facade_direction(False, 270, 70, 0), "Neither")
 
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             get_facade_direction("invalid", 0, 45, 0)
 
     def test_get_C_p_path(self):
@@ -182,7 +182,7 @@ class TestFunctions(unittest.TestCase):
         self.assertAlmostEqual(get_C_p_path(False, "Normal", 10, 0, orientation=0, pitch=45), 0.00)
         self.assertAlmostEqual(get_C_p_path(False, "Normal", 15, 270, orientation=10, pitch=90), 0.00)
 
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             get_C_p_path(True, "Normal", 10, 0)
 
 class TestWindow(unittest.TestCase):
