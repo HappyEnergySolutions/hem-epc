@@ -1303,7 +1303,7 @@ class ExternalConditions:
 
         if window_shading:
             for shade_obj in window_shading:
-                if shade_obj["type"] =="obstacle":
+                if shade_obj["type"] == ShadingObjectType.OBSTACLE:
                  
                     new_shade_height = self.obstacle_shading_height \
                     (base_height, shade_obj["height"], shade_obj["distance"])
@@ -1603,13 +1603,13 @@ class ExternalConditions:
             
             if window_shading:
                 for shade_obj in window_shading:
-                    if shade_obj["type"] == "overhang":
+                    if shade_obj["type"] == WindowShadingType.OVERHANG:
                         ovh_D_L_ls.append([shade_obj["depth"],shade_obj["distance"]])
-                    elif shade_obj["type"] == "sidefinright":
+                    elif shade_obj["type"] == WindowShadingType.SIDEFINRIGHT:
                         finR_D_L_ls.append([shade_obj["depth"],shade_obj["distance"]])
-                    elif shade_obj["type"] == "sidefinleft":
+                    elif shade_obj["type"] == WindowShadingType.SIDEFINLEFT:
                         finL_D_L_ls.append([shade_obj["depth"],shade_obj["distance"]])
-                    elif shade_obj["type"] == "obstacle":
+                    elif shade_obj["type"] == ShadingObjectType.OBSTACLE:
                         obs_H_L_ls.append([shade_obj["height"],shade_obj["distance"],shade_obj["transparency"]])
                     else:
                         raise ValueError(f"Invalid ShadingObjectType: {shade_obj["type"]}.")
@@ -1815,21 +1815,21 @@ class ExternalConditions:
                 if shading_obj["type"] == WindowShadingType.REVEAL:
                     window_shading_expanded.append(
                         {
-                            "type": "overhang",
+                            "type": WindowShadingType.OVERHANG,
                             "depth": shading_obj["depth"],
                             "distance": shading_obj["distance"],
                         }
                     )
                     window_shading_expanded.append(
                         {
-                            "type": "sidefinleft",
+                            "type": WindowShadingType.SIDEFINLEFT,
                             "depth": shading_obj["depth"],
                             "distance": shading_obj["distance"]
                         }
                     )
                     window_shading_expanded.append(
                         {
-                            "type": "sidefinright",
+                            "type": WindowShadingType.SIDEFINRIGHT,
                             "depth": shading_obj["depth"],
                             "distance": shading_obj["distance"]
                         }
