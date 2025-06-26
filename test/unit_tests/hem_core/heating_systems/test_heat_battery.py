@@ -1163,6 +1163,3 @@ class TestHeatBattery(unittest.TestCase):
             self.assertEqual(results_annual[key].keys(), expected_results_annual[key].keys())
             for value in expected_results_annual[key]:
                 self.assertEqual(results_annual[key][value], expected_results_annual[key][value])
-
-if __name__ == '__main__':
-    unittest.main()

@@ -45,6 +45,3 @@ class TestUnits(unittest.TestCase):
             [48.0, 564.0],
             "incorrect conversion of per-timestep profile to daily profile",
             )
-
-if __name__ == '__main__':
-    unittest.main()

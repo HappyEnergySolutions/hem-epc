@@ -52,6 +52,3 @@ class TestMaterialProperties(unittest.TestCase):
             10,
             "incorrect volumetric energy content (kWh per litre)"
             )
-
-if __name__ == '__main__':
-    unittest.main()

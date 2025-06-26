@@ -927,6 +927,3 @@ class TestInfiltrationVentilation(unittest.TestCase):
             reporting_flag=None,
         )
         self.assertEqual(result, 0.5)
-
-if __name__ == '__main__':
-    unittest.main()
