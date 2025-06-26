@@ -12,6 +12,7 @@ from collections import OrderedDict
 
 # Local imports
 import hem_core.units as units
+from hem_core.input_output import enums
 from hem_core.simulation_time import SimulationTime, create_simulation_time
 from hem_core.external_conditions import ExternalConditions, create_external_conditions, init_orientation
 from hem_core.schedule import expand_schedule, expand_events
@@ -504,16 +505,16 @@ class Project:
                 data['threshold_prices'] = None
             if 'ElectricBattery' in data:
                 electric_battery = ElectricBattery(
-                    data['ElectricBattery']['capacity'],
-                    data['ElectricBattery']['charge_discharge_efficiency_round_trip'],
-                    data['ElectricBattery']['battery_age'],
-                    data['ElectricBattery']['minimum_charge_rate_one_way_trip'],
-                    data['ElectricBattery']['maximum_charge_rate_one_way_trip'],
-                    data['ElectricBattery']['maximum_discharge_rate_one_way_trip'],
-                    data['ElectricBattery']['battery_location'],
-                    data['ElectricBattery']['grid_charging_possible'],
-                    self.__simtime,
-                    self.__external_conditions
+                    capacity=data['ElectricBattery']['capacity'],
+                    charge_discharge_efficiency=data['ElectricBattery']['charge_discharge_efficiency_round_trip'],
+                    battery_age=data['ElectricBattery']['battery_age'],
+                    minimum_charge_rate=data['ElectricBattery']['minimum_charge_rate_one_way_trip'],
+                    maximum_charge_rate=data['ElectricBattery']['maximum_charge_rate_one_way_trip'],
+                    maximum_discharge_rate=data['ElectricBattery']['maximum_discharge_rate_one_way_trip'],
+                    battery_location=enums.BatteryLocation(data['ElectricBattery']['battery_location']),
+                    grid_charging_possible=data['ElectricBattery']['grid_charging_possible'],
+                    simulation_time=self.__simtime,
+                    external_conditions=self.__external_conditions
                 )
             else:
                 electric_battery = None
