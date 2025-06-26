@@ -25,6 +25,7 @@ from hem_core.ductwork import Ductwork
 from hem_core.input_output.enums import (
     CombustionApplianceType,
     CombustionFuelType,
+    CombustionAirSupplySituation,
 )
 
 # Define constants
@@ -110,7 +111,7 @@ def get_fuel_flow_factor(fuel_type: CombustionFuelType, appliance_type: Combusti
         sys.exit(" fuel_type: "+ str(fuel_type) +" not found.")
     return f_ff
 
-def get_appliance_system_factor(supply_situation, exhaust_situation):
+def get_appliance_system_factor(supply_situation: CombustionAirSupplySituation, exhaust_situation):
     """Interpreted from Table B.2 from BS EN 16798-7, get the appliance system factor
     for a combustion appliance.
 
@@ -118,9 +119,9 @@ def get_appliance_system_factor(supply_situation, exhaust_situation):
     supply_situation -- Combustion air supply situation: 'room_air' or 'outside'
     exhaust_situation -- flue gas exhaust situation: 'into_room', 'into_separate_duct' or 'into_mech_vent'
     """
-    if supply_situation == "outside":
+    if supply_situation == CombustionAirSupplySituation.OUTSIDE:
         f_as = 0
-    elif supply_situation == "room_air":
+    elif supply_situation == CombustionAirSupplySituation.ROOM_AIR:
         if exhaust_situation == "into_room":
             f_as = 0
         elif exhaust_situation == "into_separate_duct":
@@ -911,7 +912,7 @@ class Cowls:
 class CombustionAppliances:
     """ An object to represent CombustionAppliances """
     def __init__(self,
-                 supply_situation,
+                 supply_situation: CombustionAirSupplySituation,
                  exhaust_situation,
                  fuel_type: CombustionFuelType,
                  appliance_type: CombustionApplianceType,
@@ -1883,7 +1884,7 @@ def create_infiltration_ventilation(
         for combustion_appliances_name, combustion_appliances_data in infiltration_ventilation_dict[
             'CombustionAppliances'].items():
             combustion_appliances_dict[combustion_appliances_name] = CombustionAppliances(
-                combustion_appliances_data['supply_situation'],
+                CombustionAirSupplySituation(combustion_appliances_data['supply_situation']),
                 combustion_appliances_data['exhaust_situation'],
                 CombustionFuelType(combustion_appliances_data['fuel_type']),
                 CombustionApplianceType(combustion_appliances_data['appliance_type']),
