@@ -18,7 +18,6 @@ from hem_core.ductwork import EXTERNAL_REFLECTIVE_HTC, EXTERNAL_NONREFLECTIVE_HT
 from hem_core.simulation_time import SimulationTime
 from hem_core.pipework import Pipework,Pipework_Simple,Location, INTERNAL_HTC_WATER,\
     INTERNAL_HTC_GLYCOL25, INTERNAL_HTC_AIR
-from hem_core.input_output.enums import WaterPipeContentsType
 
 class TestLocation(unittest.TestCase):
     

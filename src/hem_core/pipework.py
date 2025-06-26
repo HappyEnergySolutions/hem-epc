@@ -60,13 +60,13 @@ class Pipework_Simple:
             = pi * (self.__internal_diameter/2) * (self.__internal_diameter/2) \
             * self.__length * units.litres_per_cubic_metre
 
-        if contents == WaterPipeContentsType.WATER:
+        if contents == "water":
             self.__contents_properties: material_properties.MaterialProperties \
                 = material_properties.WATER
-        elif contents == WaterPipeContentsType.GLYCOL25:
+        elif contents == "glycol25":
             self.__contents_properties: material_properties.MaterialProperties \
                 = material_properties.GLYCOL25
-        elif contents == WaterPipeContentsType.AIR:
+        elif contents == "air":
             self.__contents_properties: material_properties.MaterialProperties \
                 = material_properties.AIR
         else:
@@ -119,11 +119,11 @@ class Pipework(Pipework_Simple):
         super().__init__(location, internal_diameter, length, contents)
 
         """ Set the heat transfer coefficient inside the pipe, in W / m^2 K """
-        if contents == WaterPipeContentsType.AIR:
+        if contents == "air":
             internal_htc = INTERNAL_HTC_AIR
-        elif contents == WaterPipeContentsType.WATER:
+        elif contents == "water":
             internal_htc = INTERNAL_HTC_WATER
-        elif contents == WaterPipeContentsType.GLYCOL25:
+        elif contents == "glycol25":
             internal_htc = INTERNAL_HTC_GLYCOL25
         else:
             raise ValueError("Invalid pipe contents.")
