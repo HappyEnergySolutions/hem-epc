@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-
 """
 This script creates a JSON file using the packages from the batch processing tool
 """
@@ -7,17 +5,8 @@ This script creates a JSON file using the packages from the batch processing too
 import sys
 import json
 import os
-import subprocess
 import argparse
 import pandas as pd
-
-# Add src folder to path so that packages can be imported into tests
-this_dir = os.path.dirname(os.path.abspath(__file__))
-proj_path = this_dir.split('test')[0]
-src_path = os.path.join(proj_path, 'src')
-sys.path.append(os.path.abspath(src_path))
-post_proc_path = os.path.join(this_dir,'post_processing')
-sys.path.append(os.path.abspath(post_proc_path))
 
 # Local imports
 from hem_core.input_output.read_weather_file import weather_data_to_dict

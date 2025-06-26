@@ -1,7 +1,7 @@
 import json
-import sys
 import tempfile
 import unittest
+
 from pathlib import Path
 from typing import Any
 
@@ -11,16 +11,11 @@ from pydantic import ValidationError
 from hem_core.input_output.enums import (
     EcoDesignControllerClass,
 )
+from hem_core.input_output.input import Input, SpaceHeatSystemWetDistribution, ControlChargeTarget
+from hem_core.schema_utils import write_schema_files
 
-# Add the src directory to Python path so we can import modules
 PATH_ROOT = Path(__file__).parent.parent.parent.parent.parent
 PATH_SCHEMAS = PATH_ROOT / "schemas"
-PATH_SRC = PATH_ROOT / "src"
-
-sys.path.insert(0, str(PATH_SRC))
-
-from hem_core.input_output.input import Input, SpaceHeatSystemWetDistribution, ControlChargeTarget  # noqa: E402  # Needs sys.path altered first
-from hem_core.schema_utils import write_schema_files  # noqa: E402
 
 
 class TestInput(unittest.TestCase):
