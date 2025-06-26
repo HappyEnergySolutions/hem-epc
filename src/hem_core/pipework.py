@@ -6,12 +6,12 @@ This module provides object(s) to represent pipework
 
 # Standard library imports
 from math import pi, log
-import sys
 from enum import Enum, auto
 
 # Local imports
 import hem_core.units as units
 import hem_core.material_properties as material_properties
+from hem_core.input_output.enums import WaterPipeContentsType
 
 
 # Set default values for the heat transfer coefficients inside the pipe, in W / m^2 K
@@ -39,7 +39,7 @@ class Location(Enum):
         elif strval == 'internal':
             return cls.INTERNAL
         else:
-            sys.exit('Location (' + str(strval) + ') not valid.')
+            raise ValueError(f"Invalid location: {str(strval)}.")
 
 class Pipework_Simple:
     """ An object to represent heat loss from pipework after flow has stopped """
@@ -60,17 +60,17 @@ class Pipework_Simple:
             = pi * (self.__internal_diameter/2) * (self.__internal_diameter/2) \
             * self.__length * units.litres_per_cubic_metre
 
-        if contents == "water":
+        if contents == WaterPipeContentsType.WATER:
             self.__contents_properties: material_properties.MaterialProperties \
                 = material_properties.WATER
-        elif contents == "glycol25":
+        elif contents == WaterPipeContentsType.GLYCOL25:
             self.__contents_properties: material_properties.MaterialProperties \
                 = material_properties.GLYCOL25
-        elif contents == "air":
+        elif contents == WaterPipeContentsType.AIR:
             self.__contents_properties: material_properties.MaterialProperties \
                 = material_properties.AIR
         else:
-            sys.exit("No properties available for specified pipe content (" + str(contents) + ")")
+            raise ValueError(f"No properties available for specified pipe content: {str(contents)}.")
 
     def get_location(self):
         return self.__location
@@ -114,21 +114,19 @@ class Pipework(Pipework_Simple):
         contents              -- whether the pipe is carrying air, water or glycol(25%)/water(75%)
         """
         if external_diameter <= internal_diameter:
-            sys.exit("Pipework: external diameter must be greater than internal diameter")
+            raise ValueError("Pipework: External diameter must be greater than internal diameter.")
 
         super().__init__(location, internal_diameter, length, contents)
 
         """ Set the heat transfer coefficient inside the pipe, in W / m^2 K """
-        if contents == 'air':
+        if contents == WaterPipeContentsType.AIR:
             internal_htc = INTERNAL_HTC_AIR
-        elif contents == 'water':
+        elif contents == WaterPipeContentsType.WATER:
             internal_htc = INTERNAL_HTC_WATER
-        elif contents == 'glycol25':
+        elif contents == WaterPipeContentsType.GLYCOL25:
             internal_htc = INTERNAL_HTC_GLYCOL25
         else:
-            sys.exit('Contents of pipe not valid.') # pragma: no cover
-                # TODO Exit just the current case instead of whole program entirely?
-                # TODO Add code to log error
+            raise ValueError("Invalid pipe contents.")
 
         """ Set the heat transfer coefficient at the outer surface, in W / m^2 K """
         if reflective:

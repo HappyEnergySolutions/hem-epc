@@ -18,6 +18,7 @@ from hem_core.ductwork import EXTERNAL_REFLECTIVE_HTC, EXTERNAL_NONREFLECTIVE_HT
 from hem_core.simulation_time import SimulationTime
 from hem_core.pipework import Pipework,Pipework_Simple,Location, INTERNAL_HTC_WATER,\
     INTERNAL_HTC_GLYCOL25, INTERNAL_HTC_AIR
+from hem_core.input_output.enums import WaterPipeContentsType
 
 class TestLocation(unittest.TestCase):
     
@@ -34,7 +35,7 @@ class TestLocation(unittest.TestCase):
                 )
     
     def test_invalid_string(self):
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             Location.from_string("invalid")
 
 class TestPipework(unittest.TestCase):
@@ -91,11 +92,11 @@ class TestPipework(unittest.TestCase):
                                  msg="incorrect cool down loss returned")
                 
     def test_invalid_diameter(self):
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             Pipework("internal", 2, 1, 1.0, 0.035, 0.038, False, 'water')
             
     def test_invalid_contents(self):
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             Pipework("internal", 1, 2, 1.0, 0.035, 0.038, False, 'invalid')
             
     def test_interior_surface_resistance_from_contents(self):
@@ -128,7 +129,7 @@ class TestPipework_Simple(unittest.TestCase):
         
     def test_invalid_contents(self):
         '''Check system exits if contents are not valid'''
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.pipe = Pipework_Simple(Location.EXTERNAL,0.05, 7, 'invalid')
         
     def test_get_location(self):
