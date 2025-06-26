@@ -22,6 +22,7 @@ from hem_core.external_conditions import ExternalConditions
 
 from hem_core.enums import (
     WetEmitterType,
+    EcoDesignControllerClass,
 )
 
 class TestEmitters(unittest.TestCase):
@@ -105,7 +106,7 @@ class TestEmitters(unittest.TestCase):
             )
         
         self.ecodesign_controller = {
-                "ecodesign_control_class": 2,
+                "ecodesign_control_class": EcoDesignControllerClass.CLASS_II,
                 "min_outdoor_temp": -4,
                 "max_outdoor_temp": 20,
                 "min_flow_temp": 30}
@@ -421,7 +422,7 @@ class TestEmitters(unittest.TestCase):
             }
         ]
         self.ecodesign_controller = {
-            "ecodesign_control_class": 1,
+            "ecodesign_control_class": EcoDesignControllerClass.CLASS_I,
             "min_outdoor_temp": 10,
             "max_outdoor_temp": 15,
             "min_flow_temp": 30
@@ -455,7 +456,7 @@ class TestEmitters(unittest.TestCase):
             }
         ]
         self.ecodesign_controller = {
-            "ecodesign_control_class": 1,
+            "ecodesign_control_class": EcoDesignControllerClass.CLASS_I,
             "min_outdoor_temp": 10,
             "max_outdoor_temp": 15,
             "min_flow_temp": 30
@@ -477,7 +478,7 @@ class TestEmitters(unittest.TestCase):
             }
         ]
         ecodesign_controller = {
-            "ecodesign_control_class": 2,
+            "ecodesign_control_class": EcoDesignControllerClass.CLASS_II,
             "min_outdoor_temp": -2,
             "max_outdoor_temp": -1,
             "min_flow_temp": 30
@@ -500,7 +501,7 @@ class TestEmitters(unittest.TestCase):
             }
         ]
         ecodesign_controller = {
-            "ecodesign_control_class": 1
+            "ecodesign_control_class": EcoDesignControllerClass.CLASS_I
         }
         emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                            self.ext_cond, ecodesign_controller, 80.0, self.simtime,self.energysupplyconn)
@@ -563,7 +564,7 @@ class TestEmitters(unittest.TestCase):
     
         #Test with different outdoor temp
         self.ecodesign_controller = {
-                "ecodesign_control_class": 2,
+                "ecodesign_control_class": EcoDesignControllerClass.CLASS_II,
                 "min_outdoor_temp": 10,
                 "max_outdoor_temp": 15,
                 "min_flow_temp": 30}
@@ -580,7 +581,7 @@ class TestEmitters(unittest.TestCase):
     
         #Test with different control class
         self.ecodesign_controller = {
-                "ecodesign_control_class": 4,
+                "ecodesign_control_class": EcoDesignControllerClass.CLASS_IV,
                 "min_outdoor_temp": -4,
                 "max_outdoor_temp": 20,
                 "min_flow_temp": 30}
@@ -597,7 +598,7 @@ class TestEmitters(unittest.TestCase):
     
         #Test with different control class and ufh
         self.ecodesign_controller = {
-                "ecodesign_control_class": 4,
+                "ecodesign_control_class": EcoDesignControllerClass.CLASS_IV,
                 "min_outdoor_temp": -4,
                 "max_outdoor_temp": 20,
                 "min_flow_temp": 30}
@@ -637,7 +638,7 @@ class TestEmitters(unittest.TestCase):
     def test_power_output_emitter(self):
         '''Test emitter output at given emitter and room temp'''
         self.ecodesign_controller = {
-                "ecodesign_control_class": 2,
+                "ecodesign_control_class": EcoDesignControllerClass.CLASS_II,
                 "min_outdoor_temp": -4,
                 "max_outdoor_temp": 20,
                 "min_flow_temp": 30}
@@ -654,7 +655,7 @@ class TestEmitters(unittest.TestCase):
     def test_power_output_emitter_ufh(self):
         '''Test ufh emitter output at given emitter and room temp'''
         self.ecodesign_controller = {
-                "ecodesign_control_class": 2,
+                "ecodesign_control_class": EcoDesignControllerClass.CLASS_II,
                 "min_outdoor_temp": -4,
                 "max_outdoor_temp": 20,
                 "min_flow_temp": 30}
