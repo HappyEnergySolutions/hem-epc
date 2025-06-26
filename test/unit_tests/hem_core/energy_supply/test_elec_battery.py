@@ -6,6 +6,8 @@ This module contains unit tests for the elec_battery module
 
 # Standard library imports
 import unittest
+import pytest
+import re
 
 # Set path to include modules to be tested (must be before local imports)
 from unit_tests.common import test_setup
@@ -122,12 +124,12 @@ class TestElectricBattery(unittest.TestCase):
         """ Test that __limit_capacity_due_to_temp throws for an invalid battery location """
         invalid_battery_location = "invalid-location"
         self.elec_battery._ElectricBattery__battery_location = invalid_battery_location
-        with self.assertRaises(ValueError) as context:
-            self.elec_battery._ElectricBattery__limit_capacity_due_to_temp()
+
+        expected_options = [loc.value for loc in BatteryLocation]
+        expected_message = f"Invalid battery location: {invalid_battery_location}. Valid options are: {expected_options}"
         
-        # Check that the error message contains the invalid value and valid options
-        self.assertIn("Invalid battery location: invalid", str(context.exception))
-        self.assertIn("Valid options are:", str(context.exception))
+        with pytest.raises(ValueError, match=re.escape(expected_message)):
+            self.elec_battery._ElectricBattery__limit_capacity_due_to_temp()
         
     def test_capacity_temp_equ(self):
         """ test that __capacity_temp_equ returns the correct values """
