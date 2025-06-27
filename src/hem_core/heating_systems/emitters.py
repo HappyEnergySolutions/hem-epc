@@ -135,10 +135,12 @@ class Emitters:
 
         self.__design_flow_temp = design_flow_temp
         self.__ecodesign_control_class = EcoDesignControllerClass(ecodesign_controller['ecodesign_control_class'])
-        if self.__ecodesign_control_class == EcoDesignControllerClass.CLASS_II \
-            or self.__ecodesign_control_class == EcoDesignControllerClass.CLASS_III \
-            or self.__ecodesign_control_class == EcoDesignControllerClass.CLASS_VI \
-            or self.__ecodesign_control_class == EcoDesignControllerClass.CLASS_VII:
+        if self.__ecodesign_control_class in (
+                EcoDesignControllerClass.CLASS_II,
+                EcoDesignControllerClass.CLASS_III,
+                EcoDesignControllerClass.CLASS_VI,
+                EcoDesignControllerClass.CLASS_VII
+        ):
             self.__min_outdoor_temp = ecodesign_controller['min_outdoor_temp']
             self.__max_outdoor_temp = ecodesign_controller['max_outdoor_temp']
             self.__min_flow_temp = ecodesign_controller['min_flow_temp']
@@ -316,10 +318,12 @@ class Emitters:
 
     def temp_flow_return(self):
         """ Calculate flow and return temperature based on ecodesign control class """
-        if self.__ecodesign_control_class == EcoDesignControllerClass.CLASS_II \
-            or self.__ecodesign_control_class == EcoDesignControllerClass.CLASS_III \
-            or self.__ecodesign_control_class == EcoDesignControllerClass.CLASS_VI \
-            or self.__ecodesign_control_class == EcoDesignControllerClass.CLASS_VII :
+        if self.__ecodesign_control_class in (
+                EcoDesignControllerClass.CLASS_II,
+                EcoDesignControllerClass.CLASS_III,
+                EcoDesignControllerClass.CLASS_VI,
+                EcoDesignControllerClass.CLASS_VII
+        ):
             # A heater flow temperature control that varies the flow temperature of 
             # water leaving the heat dependant upon prevailing outside temperature 
             # and selected weather compensation curve.
@@ -352,10 +356,12 @@ class Emitters:
                       / (self.__min_outdoor_temp - self.__max_outdoor_temp) \
                       )
 
-        elif self.__ecodesign_control_class == EcoDesignControllerClass.CLASS_I \
-            or self.__ecodesign_control_class == EcoDesignControllerClass.CLASS_IV \
-            or self.__ecodesign_control_class == EcoDesignControllerClass.CLASS_V \
-            or self.__ecodesign_control_class == EcoDesignControllerClass.CLASS_VIII :
+        elif self.__ecodesign_control_class in (
+                EcoDesignControllerClass.CLASS_I,
+                EcoDesignControllerClass.CLASS_IV,
+                EcoDesignControllerClass.CLASS_V,
+                EcoDesignControllerClass.CLASS_VIII
+        ):
             flow_temp = self.__design_flow_temp
 
         else:
