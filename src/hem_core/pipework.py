@@ -148,6 +148,25 @@ class Pipework(Pipework_Simple):
         """ Calculate the external surface resistance, in K m / W  """
         self.__external_surface_resistance = 1.0 / (external_htc * pi * self.__D_insulation)
 
+        """ Calculate total thermal resistance, in K m / W """
+        self.__total_resistance = self.__interior_surface_resistance + self.__insulation_resistance + self.__external_surface_resistance
+
+        """ Calculate the linear thermal transmittance (non embedded), in W / m K """
+        self.__linear_thermal_transmittance = 1 / self.__total_resistance
+
+    def c_equivalence(self):
+        """" Return the c value equivalent and thermal mass for the pipework as if working like a emitter
+        """
+        # Calculate c value equivalent
+        # Assuming initially pipework is embedded as per Standard EN15316-3:2017
+        # We first calculate the linear thermal transmittance of the pipe
+        
+        
+        c = 1 / 1000 * (self.__linear_thermal_transmittance) * self._Pipework_Simple__length
+        thermal_mass = self._Pipework_Simple__volume_litres
+        
+        return c, thermal_mass
+
     def heat_loss(self, inside_temp, outside_temp):
         """" Return the heat loss from the pipe for the current timestep
 
@@ -155,12 +174,9 @@ class Pipework(Pipework_Simple):
         inside_temp    -- temperature of water (or air) inside the pipe, in degrees C
         outside_temp   -- temperature outside the pipe, in degrees C
         """
-        # Calculate total thermal resistance
-        total_resistance = self.__interior_surface_resistance + self.__insulation_resistance + self.__external_surface_resistance
-
         # Calculate the heat loss for the current timestep, in W
         heat_loss \
-            = (inside_temp - outside_temp) / (total_resistance) * self._Pipework_Simple__length
+            = (inside_temp - outside_temp) / (self.__total_resistance) * self._Pipework_Simple__length
 
         return heat_loss
 

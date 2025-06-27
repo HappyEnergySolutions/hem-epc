@@ -1628,6 +1628,7 @@ class Project:
                 space_heater = Emitters(
                     data.get('thermal_mass'),  # if thermal mass does not exit in json file return None.
                     data['emitters'],
+                    data['pipework'],
                     data['temp_diff_emit_dsgn'],
                     data.get('variable_flow'),
                     data.get('design_flow_rate'),

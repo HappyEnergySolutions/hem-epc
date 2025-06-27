@@ -7,6 +7,7 @@ This module provides objects to represent radiator, underfloor and fancoil emitt
 #local imports
 import hem_core.external_conditions as external_conditions
 from hem_core.material_properties import WATER
+from hem_core.pipework import Pipework
 import hem_core.units as units
 import warnings
 
@@ -57,6 +58,7 @@ class Emitters:
             self,
             thermal_mass,
             emitters,
+            pipework,
             temp_diff_emit_dsgn,
             variable_flow,
             design_flow_rate,
@@ -120,6 +122,7 @@ class Emitters:
         # TODO Is it possible to have both radiators and fancoils in the same zone?
         self.__thermal_mass = thermal_mass
         self.__emitters = emitters
+        self.__pipework = pipework
         self.__temp_diff_emit_dsgn = temp_diff_emit_dsgn
         self.__variable_flow = variable_flow
         if self.__variable_flow:
@@ -166,6 +169,22 @@ class Emitters:
         
         # Set initial values
         self.__temp_emitter_prev = 20.0
+        
+        # Pre-processing internal pipeworks into equivalent emitters
+        for pipework in self.__pipework:
+            if pipework['location'] == "internal":
+                pipework_emitter = Pipework(
+                    pipework['location'], 
+                    pipework['internal_diameter_mm'] / units.mm_per_m, 
+                    pipework['external_diameter_mm'] / units.mm_per_m, 
+                    pipework['length'], 
+                    pipework['insulation_thermal_conductivity'], 
+                    pipework['insulation_thickness_mm'], 
+                    pipework['surface_reflectivity'], 
+                    pipework['pipe_contents']
+                )
+                pw_c, pw_thermal_mass = pipework_emitter.c_equivalence()
+                print(pw_c, pw_thermal_mass)
         
         # Create instance variable for emitter detailed output 
         if self.__output_detailed_results:
