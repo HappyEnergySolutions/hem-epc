@@ -18,26 +18,8 @@ from hem_core.ductwork import EXTERNAL_REFLECTIVE_HTC, EXTERNAL_NONREFLECTIVE_HT
 from hem_core.simulation_time import SimulationTime
 from hem_core.pipework import Pipework,Pipework_Simple, INTERNAL_HTC_WATER,\
     INTERNAL_HTC_GLYCOL25, INTERNAL_HTC_AIR
-from hem_core.input_output.enums import WaterPipeworkLocation
+from hem_core.input_output.enums import WaterPipeworkLocation, WaterPipeContentsType
 
-
-class TestLocation(unittest.TestCase):
-    
-    def test_from_string(self):
-        """ Test that from_string function returns correct Enum values """
-        for strval, result in [
-            ['external', WaterPipeworkLocation.EXTERNAL],
-            ['internal', WaterPipeworkLocation.INTERNAL],
-            ]:
-            self.assertEqual(
-                WaterPipeworkLocation(strval),
-                result,
-                "incorrect location returned",
-                )
-    
-    def test_invalid_string(self):
-        with self.assertRaises(ValueError):
-            WaterPipeworkLocation("invalid")
 
 class TestPipework(unittest.TestCase):
     """ Unit tests for Pipework class """
@@ -45,7 +27,7 @@ class TestPipework(unittest.TestCase):
     def setUp(self):
         """ Create Pipework object to be tested """
         self.simtime = SimulationTime(0, 8, 1)
-        self.pipework = Pipework("internal", 0.025, 0.027, 1.0, 0.035, 0.038, False, 'water')
+        self.pipework = Pipework(WaterPipeworkLocation.INTERNAL, 0.025, 0.027, 1.0, 0.035, 0.038, False, WaterPipeContentsType.WATER)
 
     def test_interior_surface_resistance(self):
         """ Test that correct interior surface resistance is returned when queried """
@@ -94,38 +76,38 @@ class TestPipework(unittest.TestCase):
                 
     def test_invalid_diameter(self):
         with self.assertRaises(ValueError):
-            Pipework("internal", 2, 1, 1.0, 0.035, 0.038, False, 'water')
+            Pipework(WaterPipeworkLocation.INTERNAL, 2, 1, 1.0, 0.035, 0.038, False, WaterPipeContentsType.WATER)
             
     def test_invalid_contents(self):
         with self.assertRaises(ValueError):
-            Pipework("internal", 1, 2, 1.0, 0.035, 0.038, False, 'invalid')
+            Pipework(WaterPipeworkLocation.INTERNAL, 1, 2, 1.0, 0.035, 0.038, False, 'invalid')
             
     def test_interior_surface_resistance_from_contents(self):
-        pipework = Pipework("internal", 1, 2, 1, 1, 1, False, 'water')
+        pipework = Pipework(WaterPipeworkLocation.INTERNAL, 1, 2, 1, 1, 1, False, WaterPipeContentsType.WATER)
         self.assertEqual(pipework._Pipework__interior_surface_resistance, 1 / (INTERNAL_HTC_WATER * pi))
         
-        pipework = Pipework("internal", 1, 2, 1, 1, 1, False, 'glycol25')
+        pipework = Pipework(WaterPipeworkLocation.INTERNAL, 1, 2, 1, 1, 1, False, WaterPipeContentsType.GLYCOL25)
         self.assertEqual(pipework._Pipework__interior_surface_resistance, 1 / (INTERNAL_HTC_GLYCOL25 * pi))
         
-        pipework = Pipework("internal", 1, 2, 1, 1, 1, False, 'air')
+        pipework = Pipework(WaterPipeworkLocation.INTERNAL, 1, 2, 1, 1, 1, False, WaterPipeContentsType.AIR)
         self.assertEqual(pipework._Pipework__interior_surface_resistance, 1 / (INTERNAL_HTC_AIR * pi))
         
     def test_external_surface_resistance_from_reflective(self):
-        pipework = Pipework("internal", 1, 2, 1, 1, 1, False, 'water')
+        pipework = Pipework(WaterPipeworkLocation.INTERNAL, 1, 2, 1, 1, 1, False, WaterPipeContentsType.WATER)
         self.assertEqual(pipework._Pipework__external_surface_resistance, 1 / (EXTERNAL_NONREFLECTIVE_HTC * pi * 4))
         
-        pipework = Pipework("internal", 1, 2, 1, 1, 1, True, 'water')
+        pipework = Pipework(WaterPipeworkLocation.INTERNAL, 1, 2, 1, 1, 1, True, WaterPipeContentsType.WATER)
         self.assertEqual(pipework._Pipework__external_surface_resistance, 1 / (EXTERNAL_REFLECTIVE_HTC * pi * 4))
                        
 class TestPipework_Simple(unittest.TestCase):
     """ Unit tests for Pipework_Simple class """
     
     def setUp(self):
-        self.internal_pipe = Pipework_Simple(WaterPipeworkLocation.INTERNAL,0.025, 2.5, 'water')
-        self.external_pipe = Pipework_Simple(WaterPipeworkLocation.EXTERNAL,0.05, 7, 'water')
+        self.internal_pipe = Pipework_Simple(WaterPipeworkLocation.INTERNAL,0.025, 2.5, WaterPipeContentsType.WATER)
+        self.external_pipe = Pipework_Simple(WaterPipeworkLocation.EXTERNAL,0.05, 7, WaterPipeContentsType.WATER)
     
     def test_glycol(self):
-        pipe = Pipework_Simple(WaterPipeworkLocation.INTERNAL, 0.05, 7, 'glycol25')
+        pipe = Pipework_Simple(WaterPipeworkLocation.INTERNAL, 0.05, 7, WaterPipeContentsType.GLYCOL25)
         self.assertEqual(pipe._Pipework_Simple__contents_properties, material_properties.GLYCOL25)
         
     def test_invalid_contents(self):

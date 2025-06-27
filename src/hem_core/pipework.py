@@ -6,7 +6,6 @@ This module provides object(s) to represent pipework
 
 # Standard library imports
 from math import pi, log
-from enum import Enum, auto
 
 # Local imports
 import hem_core.units as units
@@ -31,7 +30,7 @@ EXTERNAL_NONREFLECTIVE_HTC = 10.0 # high emissivity non-reflective surface, CIBS
 class Pipework_Simple:
     """ An object to represent heat loss from pipework after flow has stopped """
 
-    def __init__(self, location: WaterPipeworkLocation, internal_diameter: float, length: float, contents: str):
+    def __init__(self, location: WaterPipeworkLocation, internal_diameter: float, length: float, contents: WaterPipeContentsType):
         """Construct a Pipework_Simple object
 
         Arguments:
@@ -47,13 +46,13 @@ class Pipework_Simple:
             = pi * (self.__internal_diameter/2) * (self.__internal_diameter/2) \
             * self.__length * units.litres_per_cubic_metre
 
-        if contents == "water":
+        if contents == WaterPipeContentsType.WATER:
             self.__contents_properties: material_properties.MaterialProperties \
                 = material_properties.WATER
-        elif contents == "glycol25":
+        elif contents == WaterPipeContentsType.GLYCOL25:
             self.__contents_properties: material_properties.MaterialProperties \
                 = material_properties.GLYCOL25
-        elif contents == "air":
+        elif contents == WaterPipeContentsType.AIR:
             self.__contents_properties: material_properties.MaterialProperties \
                 = material_properties.AIR
         else:
@@ -87,7 +86,7 @@ class Pipework(Pipework_Simple):
     """ An object to represent steady state heat transfer in a hollow cyclinder (pipe)
     with radial heat flow. Method taken from 2021 ASHRAE Handbook, Section 4.4.2 """
 
-    def __init__(self, location: WaterPipeworkLocation, internal_diameter, external_diameter, length, k_insulation, thickness_insulation, reflective, contents):
+    def __init__(self, location: WaterPipeworkLocation, internal_diameter, external_diameter, length, k_insulation, thickness_insulation, reflective, contents: WaterPipeContentsType):
         """Construct a Pipework object
 
         Arguments:
@@ -106,11 +105,11 @@ class Pipework(Pipework_Simple):
         super().__init__(location, internal_diameter, length, contents)
 
         """ Set the heat transfer coefficient inside the pipe, in W / m^2 K """
-        if contents == "air":
+        if contents == WaterPipeContentsType.AIR:
             internal_htc = INTERNAL_HTC_AIR
-        elif contents == "water":
+        elif contents == WaterPipeContentsType.WATER:
             internal_htc = INTERNAL_HTC_WATER
-        elif contents == "glycol25":
+        elif contents == WaterPipeContentsType.GLYCOL25:
             internal_htc = INTERNAL_HTC_GLYCOL25
         else:
             raise ValueError("Invalid pipe contents.")

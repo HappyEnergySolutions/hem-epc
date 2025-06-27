@@ -6939,7 +6939,8 @@
     "WaterPipeContentsType": {
       "enum": [
         "water",
-        "glycol25"
+        "glycol25",
+        "air"
       ],
       "title": "WaterPipeContentsType",
       "type": "string"
