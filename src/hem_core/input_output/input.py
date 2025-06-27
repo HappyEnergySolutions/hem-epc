@@ -476,7 +476,7 @@ class WindowShadingObject(StrictBaseModel):
 
 
 class WindowShadingObstacle(StrictBaseModel):
-    type: Literal["obstacle"]
+    type: Literal[ShadingObjectType.OBSTACLE]
     height: float
     distance: float
     transparency: float
