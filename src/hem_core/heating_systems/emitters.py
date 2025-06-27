@@ -97,6 +97,7 @@ class Emitters:
                     For Fancoils:
                         n_units -- Number of units of this specification of fancoil in Zone
                         fancoil_test_data -- Manufacturer's data for fancoil unit
+        pipework -- list of each distribution pipework characteristics as required by pipework.py with diameters in mm instead of m
         temp_diff_emit_dsgn -- design temperature difference across the emitters, in deg C or K
         variable_flow -- the heat source can modulate flow rate.
         design_flow_rate -- constant flow rate if the heat source can´t modulate flow rate.
@@ -169,22 +170,6 @@ class Emitters:
         
         # Set initial values
         self.__temp_emitter_prev = 20.0
-        
-        # Pre-processing internal pipeworks into equivalent emitters
-        for pipework in self.__pipework:
-            if pipework['location'] == "internal":
-                pipework_emitter = Pipework(
-                    pipework['location'], 
-                    pipework['internal_diameter_mm'] / units.mm_per_m, 
-                    pipework['external_diameter_mm'] / units.mm_per_m, 
-                    pipework['length'], 
-                    pipework['insulation_thermal_conductivity'], 
-                    pipework['insulation_thickness_mm'], 
-                    pipework['surface_reflectivity'], 
-                    pipework['pipe_contents']
-                )
-                pw_c, pw_thermal_mass = pipework_emitter.c_equivalence()
-                print(pw_c, pw_thermal_mass)
         
         # Create instance variable for emitter detailed output 
         if self.__output_detailed_results:
@@ -262,6 +247,37 @@ class Emitters:
             # self.__frac_convective = ((8.92 * (Tf - Ta) ** 1.1 / (Tf - Ta)) - 5.5) / (8.92 * ( Tf - Ta ) ** 1.1 / ( Tf - Ta ))
             # Need to come up with a method to calculate floor surface temperature.
         
+        # Pre-processing internal pipeworks into equivalent emitters
+        self.__pipework_list = []
+        for pipework in self.__pipework:
+            if pipework['location'] == "internal":
+                pipework_emitter = Pipework(
+                    pipework['location'], 
+                    pipework['internal_diameter_mm'] / units.mm_per_m, 
+                    pipework['external_diameter_mm'] / units.mm_per_m, 
+                    pipework['length'], 
+                    pipework['insulation_thermal_conductivity'], 
+                    pipework['insulation_thickness_mm'], 
+                    pipework['surface_reflectivity'], 
+                    pipework['pipe_contents']
+                )
+                if self.__flag_fancoil:
+                    self.__pipework_list.append(pipework_emitter)
+                else:
+                    pw_c, pw_thermal_mass = pipework_emitter.c_equivalence()
+                    # Create a new radiator entry
+                    new_radiator = {
+                        "wet_emitter_type": "radiator",
+                        "c": pw_c,
+                        "n": 1.0,
+                        "frac_convective": 0.7
+                    }
+                    self.__thermal_mass += pw_thermal_mass
+                    
+                    # Add it to the emitters list
+                    self.__emitters.append(new_radiator)
+                    number_of_elements += 1
+        #print(self.__emitters)
         # Final initialisation checks:
         
         # Ensure total UFH area does not exceed zone area
@@ -932,6 +948,13 @@ class Emitters:
             if self.__flag_fancoil:
                 delta_T_fancoil = temp_emitter_max - temp_rm_prev
                 temp_emitter = "n/a"
+                
+                # Removing pipework internal distribution losses in space from energy demand to be delivered by fancoil
+                pw_heat_loss = 0.0
+                for pipework in self.__pipework_list:
+                    pw_heat_loss += pipework.heat_loss(temp_flow_target, temp_rm_prev) * timestep / units.W_per_kW
+                energy_demand -= pw_heat_loss
+                
                 power_req_from_fan_coil = energy_demand / self.__fancoil['n_units'] / timestep
                 power_delivered_by_fancoil, fan_power_single_unit, fraction_timestep_running = self.fancoil_output(
                     delta_T_fancoil,
@@ -939,7 +962,8 @@ class Emitters:
                     self.__fancoil['fan_power_data'],
                     power_req_from_fan_coil
                     )
-                power_req_from_heat_source = (power_delivered_by_fancoil - fan_power_single_unit) * self.__fancoil['n_units']
+                # Adding back pipework internal distribution losses to power required from heat source
+                power_req_from_heat_source = (power_delivered_by_fancoil - fan_power_single_unit) * self.__fancoil['n_units'] + pw_heat_loss / timestep
                 fan_power = fan_power_single_unit * self.__fancoil['n_units']
                 energy_demand = (power_req_from_heat_source + fan_power) * timestep
                 fan_energy_kWh = fan_power / units.W_per_kW * timestep * fraction_timestep_running

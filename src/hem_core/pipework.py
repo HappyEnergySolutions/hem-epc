@@ -12,6 +12,7 @@ from enum import Enum, auto
 # Local imports
 import hem_core.units as units
 import hem_core.material_properties as material_properties
+from hem_core.material_properties import WATER
 
 
 # Set default values for the heat transfer coefficients inside the pipe, in W / m^2 K
@@ -163,8 +164,9 @@ class Pipework(Pipework_Simple):
         
         
         c = 1 / 1000 * (self.__linear_thermal_transmittance) * self._Pipework_Simple__length
-        thermal_mass = self._Pipework_Simple__volume_litres
-        
+        thermal_mass = self._Pipework_Simple__volume_litres * WATER.specific_heat_capacity() / units.J_per_kWh
+        # TODO: Add thermal mass of pipe itself
+
         return c, thermal_mass
 
     def heat_loss(self, inside_temp, outside_temp):

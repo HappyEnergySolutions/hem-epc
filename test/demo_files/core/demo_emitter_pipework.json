@@ -322,15 +322,15 @@
 			"emitters":[
 				{
 					"wet_emitter_type": "radiator",
-					"c": 0.08,
+					"c": 0.02,
 					"n": 1.2,
-					"frac_convective": 0.4
+					"frac_convective": 0.7
 				},
 				{
 					"wet_emitter_type": "radiator",
-					"c": 0.1,
+					"c": 0.02,
 					"n": 1.3,
-					"frac_convective": 0.4
+					"frac_convective": 0.7
 				}
 			],
 			"pipework": [
@@ -340,7 +340,7 @@
 					"external_diameter_mm": 16,
 					"length": 10.0,
 					"insulation_thermal_conductivity": 0.040,
-					"insulation_thickness_mm": 40,
+					"insulation_thickness_mm": 20,
 					"surface_reflectivity": false,
 					"pipe_contents": "water"
 				}
@@ -368,9 +368,9 @@
 			"emitters":[
 				{
 					"wet_emitter_type": "radiator",
-					"c": 0.08,
+					"c": 0.02,
 					"n": 1.2,
-					"frac_convective": 0.4
+					"frac_convective": 0.7
 				},
 				{
 					"wet_emitter_type": "ufh",
@@ -385,9 +385,9 @@
 					"location": "internal",
 					"internal_diameter_mm": 24,
 					"external_diameter_mm": 26,
-					"length": 10.0,
+					"length": 0.0,
 					"insulation_thermal_conductivity": 0.040,
-					"insulation_thickness_mm": 40,
+					"insulation_thickness_mm": 0,
 					"surface_reflectivity": false,
 					"pipe_contents": "water"
 				}
