@@ -849,9 +849,7 @@ class Boiler:
                 theoretical_eff = -0.00007 * (return_temp)**2 + 0.0017 * return_temp + 0.979 
             else:
                 theoretical_eff = -0.0006 * return_temp + 0.9129
-        elif (self.__fuel_code == FuelType.LPG_BULK) or \
-             (self.__fuel_code == FuelType.LPG_BOTTLED) or \
-             (self.__fuel_code == FuelType.LPG_CONDITION_11_F):
+        elif self.__fuel_code in (FuelType.LPG_BULK, FuelType.LPG_BOTTLED, FuelType.LPG_CONDITION_11_F):
             if return_temp < lpg_dewpoint:
                 theoretical_eff = -0.00006 * (return_temp)**2 + 0.0013 * return_temp + 0.9859
             else:
@@ -866,9 +864,7 @@ class Boiler:
         """ Return a Boiler efficiency corrected for high values """
         if self.__fuel_code == FuelType.MAINS_GAS:
             maximum_part_load_eff = 1.08
-        elif (self.__fuel_code == FuelType.LPG_BULK) or \
-             (self.__fuel_code == FuelType.LPG_BOTTLED) or \
-             (self.__fuel_code == FuelType.LPG_CONDITION_11_F):
+        elif self.__fuel_code in (FuelType.LPG_BULK, FuelType.LPG_BOTTLED, FuelType.LPG_CONDITION_11_F):
             maximum_part_load_eff = 1.06
         else:
             exit('Unknown fuel code '+str(self.__fuel_code))
@@ -888,9 +884,7 @@ class Boiler:
         """ Returns net to gross factor """
         if self.__fuel_code == FuelType.MAINS_GAS:
             net_to_gross = 0.901
-        elif (self.__fuel_code == FuelType.LPG_BULK) or \
-             (self.__fuel_code == FuelType.LPG_BOTTLED) or \
-             (self.__fuel_code == FuelType.LPG_CONDITION_11_F):
+        elif self.__fuel_code in (FuelType.LPG_BULK, FuelType.LPG_BOTTLED, FuelType.LPG_CONDITION_11_F):
             net_to_gross = 0.921
         else:
             exit('Unknown fuel code '+str(self.__fuel_code))
