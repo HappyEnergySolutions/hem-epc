@@ -227,7 +227,7 @@ class Emitters:
         
         # Ensure total UFH area does not exceed zone area
         if total_emitter_floor_area > floor_area:
-            raise ValueError("Total UFH area (" + str(total_emitter_floor_area) + ") is bigger than Zone area (" + str(floor_area) + ")")
+            raise ValueError(f"Total UFH area ({total_emitter_floor_area}) is bigger than Zone area ({floor_area})")
         
         # Considering the big differences in the calculation for c, n type emitters (like Radiators and UFH)
         # and fancoils that use a implicit (manufacturer data driven) approach, the initial implementation
@@ -359,7 +359,7 @@ class Emitters:
             flow_temp = self.__design_flow_temp
 
         else:
-            raise ValueError('Ecodesign control class ('+ str(self.__ecodesign_control_class) + ') not valid') # PRAGMA: nocover
+            raise ValueError(f'Ecodesign control class ({self.__ecodesign_control_class}) not valid') # PRAGMA: nocover
 
         # Needed for initialisation (initial guess) of flow and return temperatures
         return_temp = convert_flow_to_return_temp(flow_temp)
