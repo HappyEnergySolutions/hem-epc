@@ -1612,7 +1612,7 @@ class ExternalConditions:
                     elif shade_obj["type"] == ShadingObjectType.OBSTACLE:
                         obs_H_L_ls.append([shade_obj["height"],shade_obj["distance"],shade_obj["transparency"]])
                     else:
-                        raise ValueError(f"Invalid ShadingObjectType or WindowShadingType: {shade_obj["type"]}.")
+                        raise ValueError(f"Invalid window shading: {shade_obj["type"]}.")
         
             #the default values should not be used if shading is specified
             if len(ovh_D_L_ls) >= 2:
