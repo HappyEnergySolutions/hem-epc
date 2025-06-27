@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator, field_validator
+from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator
 from typing import Annotated, Literal, Optional, Self, Union
 
 # Import all enums from the new enums module
@@ -1169,7 +1169,7 @@ class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
 class SpaceHeatSystemWetDistribution(StrictBaseModel):
     type: Literal["WetDistribution"]
     heat_source: Annotated[SpaceHeatSystemHeatSource, Field(alias="HeatSource")]
-    bypass_fraction_recirculated: Optional[float] = None
+    bypass_fraction_recirculated: Optional[float] = Field(default=None, ge=0, le=1)
     design_flow_rate: Optional[float] = None
     design_flow_temp: int
     emitters: Annotated[list[WetEmitter], Field(min_length=1)]
@@ -1197,12 +1197,6 @@ class SpaceHeatSystemWetDistribution(StrictBaseModel):
         if self.variable_flow is False and self.design_flow_rate is None:
             raise ValueError("design_flow_rate is required if variable_flow is False.")
         return self
-
-    @field_validator("bypass_fraction_recirculated", mode="after")
-    def validate_bypass_fraction_recirculated(cls, value: float) -> float:
-        if value is not None and (value < 0 or value > 1):
-            raise ValueError("bypass_fraction_recirculated must be a value between 0 and 1.")
-        return value
 
 
 class SpaceHeatSystemWarmAir(StrictBaseModel):

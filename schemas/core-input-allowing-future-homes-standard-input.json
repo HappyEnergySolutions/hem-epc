@@ -6347,6 +6347,8 @@
         "bypass_fraction_recirculated": {
           "anyOf": [
             {
+              "maximum": 1,
+              "minimum": 0,
               "type": "number"
             },
             {

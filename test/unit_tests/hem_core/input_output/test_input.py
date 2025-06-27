@@ -446,11 +446,11 @@ class TestSpaceHeatSystemWetDistribution:
         [
             (
                 {"bypass_fraction_recirculated": 2},
-                "bypass_fraction_recirculated must be a value between 0 and 1.",
+                "Input should be less than or equal to 1",
             ),
             (
                 {"bypass_fraction_recirculated": -1},
-                "bypass_fraction_recirculated must be a value between 0 and 1.",
+                "Input should be greater than or equal to 0",
             ),
         ],
     )
