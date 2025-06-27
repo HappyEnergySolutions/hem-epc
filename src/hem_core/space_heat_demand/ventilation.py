@@ -1041,7 +1041,11 @@ class MechanicalVentilation:
             # supply and extract are perfectly balanced (as defined above), so
             # any future change to this assumption will need to be considered
             # with that in mind
-        elif self.__vent_type == MechVentType.INTERMITTENT_MEV or self.__vent_type == MechVentType.CENTRALISED_CONTINUOUS_MEV or self.__vent_type == MechVentType.DECENTRALISED_CONTINUOUS_MEV:
+        elif self.__vent_type in (
+                MechVentType.INTERMITTENT_MEV,
+                MechVentType.CENTRALISED_CONTINUOUS_MEV,
+                MechVentType.DECENTRALISED_CONTINUOUS_MEV
+        ):
             qv_SUP_req = 0
             qv_ETA_req = -self.__qv_ODA_req_design
         elif self.__vent_type == MechVentType.POSITIVE_INPUT_VENTILATION:
