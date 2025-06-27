@@ -22,7 +22,7 @@ class Ductwork:
     with radial heat flow and 2. A rectangular cross-section. ISO 12241:2022 """
 
     def __init__(self,
-                 cross_section_shape,
+                 cross_section_shape: DuctShape,
                  duct_perimeter,
                  internal_diameter,
                  external_diameter,
@@ -30,8 +30,8 @@ class Ductwork:
                  k_insulation,
                  thickness_insulation,
                  reflective,
-                 duct_type,
-                 MVHR_location,
+                 duct_type: DuctType,
+                 MVHR_location: MVHRLocation,
                  mvhr_eff,
                  ):
         """Construct a ductwork object
