@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 # Add the src directory to Python path so we can import modules
-PATH_ROOT = Path(__file__).parent.parent.parent.parent
+PATH_ROOT = Path(__file__).parent.parent.parent.parent.parent
 PATH_SCHEMAS = PATH_ROOT / "schemas"
 PATH_SRC = PATH_ROOT / "src"
 
@@ -22,7 +22,7 @@ class TestInput(unittest.TestCase):
         """Test that all demo files in core folder validate against the core Input schema."""
 
         # Define the directory containing demo files
-        demo_files_dir = Path(__file__).parent.parent.parent / "demo_files" / "core"
+        demo_files_dir = PATH_ROOT / "test" / "demo_files" / "core"
 
         # Check if the demo files directory exists
         if not demo_files_dir.exists():
@@ -246,20 +246,14 @@ class TestInput(unittest.TestCase):
     def test_validate_shower_waste_water_heat_recovery_systems_empty(self):
         """Test WWHRS validation with empty configuration."""
         # Load a valid demo file as base
-        demo_files_dir = Path(__file__).parent.parent.parent / "demo_files" / "core"
+        demo_files_dir = PATH_ROOT / "test" / "demo_files" / "core"
         demo_files = list(demo_files_dir.glob("*.json"))
-
-        if not demo_files:
-            self.skipTest("No demo files found - skipping WWHRS validation tests")
 
         # Use the first available demo file
         demo_file_path = demo_files[0]
 
-        try:
-            with open(demo_file_path, "r") as f:
-                base_input = json.load(f)
-        except Exception:
-            self.skipTest("Could not load demo file - skipping WWHRS validation tests")
+        with open(demo_file_path, "r") as f:
+            base_input = json.load(f)
 
         # Test with empty WWHRS and HotWaterDemand
         modified_input = base_input.copy()
@@ -274,20 +268,14 @@ class TestInput(unittest.TestCase):
 
     def test_validate_shower_waste_water_heat_recovery_systems_valid_mixer_shower(self):
         """Test WWHRS validation with valid mixer shower configuration."""
-        demo_files_dir = Path(__file__).parent.parent.parent / "demo_files" / "core"
+        demo_files_dir = PATH_ROOT / "test" / "demo_files" / "core"
         demo_files = list(demo_files_dir.glob("*.json"))
-
-        if not demo_files:
-            self.skipTest("No demo files found - skipping WWHRS validation tests")
 
         # Use the first available demo file
         demo_file_path = demo_files[0]
 
-        try:
-            with open(demo_file_path, "r") as f:
-                base_input = json.load(f)
-        except Exception:
-            self.skipTest("Could not load demo file - skipping WWHRS validation tests")
+        with open(demo_file_path, "r") as f:
+            base_input = json.load(f)
 
         # Test with valid mixer shower and WWHRS
         modified_input = base_input.copy()
@@ -324,20 +312,14 @@ class TestInput(unittest.TestCase):
 
     def test_validate_shower_waste_water_heat_recovery_systems_invalid_reference(self):
         """Test WWHRS validation with invalid WWHRS reference."""
-        demo_files_dir = Path(__file__).parent.parent.parent / "demo_files" / "core"
+        demo_files_dir = PATH_ROOT / "test" / "demo_files" / "core"
         demo_files = list(demo_files_dir.glob("*.json"))
-
-        if not demo_files:
-            self.skipTest("No demo files found - skipping WWHRS validation tests")
 
         # Use the first available demo file
         demo_file_path = demo_files[0]
 
-        try:
-            with open(demo_file_path, "r") as f:
-                base_input = json.load(f)
-        except Exception:
-            self.skipTest("Could not load demo file - skipping WWHRS validation tests")
+        with open(demo_file_path, "r") as f:
+            base_input = json.load(f)
 
         # Test with invalid WWHRS reference
         modified_input = base_input.copy()
