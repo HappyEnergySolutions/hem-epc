@@ -398,15 +398,15 @@ class TestSpaceHeatSystemWetDistribution:
         [
             (
                 {"variable_flow": True, "min_flow_rate": None, "max_flow_rate": None},
-                r"Both min_flow_rate and max_flow_rate are required if variable_flow is True.",
+                "Both min_flow_rate and max_flow_rate are required if variable_flow is True.",
             ),
             (
                 {"variable_flow": True, "min_flow_rate": 4, "max_flow_rate": None},
-                r"Both min_flow_rate and max_flow_rate are required if variable_flow is True.",
+                "Both min_flow_rate and max_flow_rate are required if variable_flow is True.",
             ),
             (
                 {"variable_flow": True, "min_flow_rate": None, "max_flow_rate": 4},
-                r"Both min_flow_rate and max_flow_rate are required if variable_flow is True.",
+                "Both min_flow_rate and max_flow_rate are required if variable_flow is True.",
             ),
         ],
     )
