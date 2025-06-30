@@ -26,6 +26,14 @@ from hem_core.schema_utils import write_schema_files  # noqa: E402
 class TestInput(unittest.TestCase):
     """Test class for core Input validation and schema generation."""
 
+    def _load_base_demo_file(self):
+        """Helper method to load a base demo file."""
+        demo_files_dir = PATH_ROOT / "test" / "demo_files" / "core"
+        demo_files = list(demo_files_dir.glob("*.json"))
+        demo_file_path = demo_files[0]
+        with open(demo_file_path, "r") as f:
+            return json.load(f)
+
     def test_demo_files_validation(self):
         """Test that all demo files in core folder validate against the core Input schema."""
 
@@ -96,12 +104,6 @@ class TestInput(unittest.TestCase):
 
         print("\n[STATS] Validation Summary:")
         print(f"   [PASS] Successful: {len(successful_files)}/{len(validation_results)} files")
-        if failed_files:
-            print(f"   [FAIL] Failed: {len(failed_files)} files")
-            for file_name, _, _error in failed_files:
-                print(f"      - {file_name}")
-
-        # Fail the test if any files failed validation
         if failed_files:
             failed_details = "\n".join(
                 [f"  • {file_name}: {error}" for file_name, _, error in failed_files]
@@ -250,23 +252,12 @@ class TestInput(unittest.TestCase):
             f"Looking for: {expected_models}, Found definitions: {list(definitions.keys())}",
         )
 
-    # Convert the original pytest WWHRS validation tests to unittest
     def test_validate_shower_waste_water_heat_recovery_systems_empty(self):
         """Test WWHRS validation with empty configuration."""
-        # Load a valid demo file as base
-        demo_files_dir = PATH_ROOT / "test" / "demo_files" / "core"
-        demo_files = list(demo_files_dir.glob("*.json"))
-
-        # Use the first available demo file
-        demo_file_path = demo_files[0]
-
-        with open(demo_file_path, "r") as f:
-            base_input = json.load(f)
-
+        base_input = self._load_base_demo_file()
         # Test with empty WWHRS and HotWaterDemand
         modified_input = base_input.copy()
         modified_input.update({"WWHRS": None, "HotWaterDemand": {}})
-
         try:
             validated_input = Input.model_validate(modified_input)
             self.assertIsInstance(validated_input, Input)
@@ -276,15 +267,7 @@ class TestInput(unittest.TestCase):
 
     def test_validate_shower_waste_water_heat_recovery_systems_valid_mixer_shower(self):
         """Test WWHRS validation with valid mixer shower configuration."""
-        demo_files_dir = PATH_ROOT / "test" / "demo_files" / "core"
-        demo_files = list(demo_files_dir.glob("*.json"))
-
-        # Use the first available demo file
-        demo_file_path = demo_files[0]
-
-        with open(demo_file_path, "r") as f:
-            base_input = json.load(f)
-
+        base_input = self._load_base_demo_file()
         # Test with valid mixer shower and WWHRS
         modified_input = base_input.copy()
         modified_input.update(
@@ -310,7 +293,6 @@ class TestInput(unittest.TestCase):
                 },
             }
         )
-
         try:
             validated_input = Input.model_validate(modified_input)
             self.assertIsInstance(validated_input, Input)
@@ -320,15 +302,7 @@ class TestInput(unittest.TestCase):
 
     def test_validate_shower_waste_water_heat_recovery_systems_invalid_reference(self):
         """Test WWHRS validation with invalid WWHRS reference."""
-        demo_files_dir = PATH_ROOT / "test" / "demo_files" / "core"
-        demo_files = list(demo_files_dir.glob("*.json"))
-
-        # Use the first available demo file
-        demo_file_path = demo_files[0]
-
-        with open(demo_file_path, "r") as f:
-            base_input = json.load(f)
-
+        base_input = self._load_base_demo_file()
         # Test with invalid WWHRS reference
         modified_input = base_input.copy()
         modified_input.update(
@@ -360,15 +334,142 @@ class TestInput(unittest.TestCase):
                 },
             }
         )
-
         # This should fail validation
         with self.assertRaises(Exception) as context:
             Input.model_validate(modified_input)
-
         # Check that the error message mentions the missing WWHRS
         error_message = str(context.exception)
         self.assertIn("WWHRS", error_message, "Error should mention WWHRS validation issue")
         print("[PASS] WWHRS validation test (invalid reference) correctly failed")
+
+    def test_validate_exhaust_air_heat_pump_ventilation_compatibility_valid_combinations(self):
+        """Test that compatible exhaust air heat pump and ventilation combinations pass validation."""
+        valid_combinations = [
+            ("ExhaustAirMEV", "MVHR"),
+            ("ExhaustAirMEV", "Centralised continuous MEV"),
+            ("ExhaustAirMVHR", "MVHR"),
+            ("ExhaustAirMixed", "MVHR"),
+        ]
+
+        for source_type, vent_type in valid_combinations:
+            base_input = self._load_base_demo_file()
+            modified_input = self._create_exhaust_air_heat_pump_config(
+                base_input, source_type, vent_type
+            )
+            # Should not raise any exception
+            validated_input = Input.model_validate(modified_input)
+            assert isinstance(validated_input, Input)
+
+    def test_validate_exhaust_air_heat_pump_ventilation_compatibility_invalid_combinations(self):
+        """Test that incompatible exhaust air heat pump and ventilation combinations fail validation."""
+        invalid_combinations = [
+            ("ExhaustAirMEV", "Intermittent MEV"),
+            ("ExhaustAirMEV", "Decentralised continuous MEV"),
+            ("ExhaustAirMVHR", "Intermittent MEV"),
+            ("ExhaustAirMixed", "Decentralised continuous MEV"),
+        ]
+
+        for source_type, vent_type in invalid_combinations:
+            base_input = self._load_base_demo_file()
+            modified_input = self._create_exhaust_air_heat_pump_config(
+                base_input, source_type, vent_type
+            )
+            with pytest.raises(Exception) as excinfo:
+                Input.model_validate(modified_input)
+            error_message = str(excinfo.value)
+            assert "System incompatibilities found" in error_message
+            assert source_type in error_message
+            assert vent_type in error_message
+
+    def test_validate_exhaust_air_heat_pump_ventilation_compatibility_edge_cases(self):
+        """Test edge cases where validation should pass regardless of configuration."""
+        # Test case 1: No heat pumps
+        base_input = self._load_base_demo_file()
+        modified_input = base_input.copy()
+        modified_input["InfiltrationVentilation"]["MechanicalVentilation"] = {
+            "mechvent1": self._create_ventilation_config("Intermittent MEV")
+        }
+        # Should not raise any exception
+        validated_input = Input.model_validate(modified_input)
+        assert isinstance(validated_input, Input)
+
+        # Test case 2: No mechanical ventilation
+        base_input = self._load_base_demo_file()
+        modified_input = base_input.copy()
+        modified_input["HeatSourceWet"] = self._create_heat_pump_config("ExhaustAirMEV")
+        # Should not raise any exception
+        validated_input = Input.model_validate(modified_input)
+        assert isinstance(validated_input, Input)
+
+    def _create_heat_pump_config(self, source_type):
+        """Helper method to create heat pump configuration."""
+        return {
+            "hp": {
+                "type": "HeatPump",
+                "EnergySupply": "mains elec",
+                "source_type": source_type,
+                "sink_type": "Water",
+                "backup_ctrl_type": "TopUp",
+                "time_delay_backup": 1.0,
+                "modulating_control": True,
+                "min_modulation_rate_35": 0.35,
+                "min_modulation_rate_55": 0.4,
+                "time_constant_onoff_operation": 140,
+                "temp_return_feed_max": 70.0,
+                "temp_lower_operating_limit": -5.0,
+                "min_temp_diff_flow_return_for_hp_to_operate": 0.0,
+                "var_flow_temp_ctrl_during_test": True,
+                "power_heating_circ_pump": 0.015,
+                "power_source_circ_pump": 0.010,
+                "power_standby": 0.015,
+                "power_crankcase_heater": 0.01,
+                "power_off": 0.015,
+                "power_max_backup": 3.0,
+                "MechanicalVentilation": "mechvent1",
+                "test_data_EN14825": [self._MINIMAL_TEST_DATA],
+            }
+        }
+
+    def _create_ventilation_config(self, vent_type):
+        """Helper method to create ventilation configuration."""
+        return {
+            "sup_air_flw_ctrl": "ODA",
+            "sup_air_temp_ctrl": "NO_CTRL",
+            "vent_type": vent_type,
+            "Control": f"{vent_type.replace(' ', '_')}_Control",
+            "SFP": 1.5,
+            "EnergySupply": "mains elec",
+            "design_outdoor_air_flow_rate": 0.5,
+        }
+
+    def _create_exhaust_air_heat_pump_config(self, base_input, source_type, vent_type):
+        """Helper method to create complete exhaust air heat pump configuration."""
+        modified_input = base_input.copy()
+        modified_input.update(
+            {
+                "HeatSourceWet": self._create_heat_pump_config(source_type),
+                "InfiltrationVentilation": {
+                    **base_input.get("InfiltrationVentilation", {}),
+                    "MechanicalVentilation": {
+                        "mechvent1": self._create_ventilation_config(vent_type)
+                    },
+                },
+            }
+        )
+        return modified_input
+
+    # Minimal test data constant
+    _MINIMAL_TEST_DATA = {
+        "air_flow_rate": 100.0,
+        "test_letter": "A",
+        "capacity": 8.4,
+        "cop": 4.6,
+        "degradation_coeff": 0.90,
+        "design_flow_temp": 35,
+        "temp_outlet": 34,
+        "temp_source": 0,
+        "temp_test": -7,
+    }
 
 
 class TestSpaceHeatSystemWetDistribution:

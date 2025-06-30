@@ -23,6 +23,14 @@ class BoilerHotWaterTest(StrEnum):
     NO_ADDITIONAL_TESTS = "No_additional_tests"
 
 
+class BuildingElementType(StrEnum):
+    OPAQUE = "BuildingElementOpaque"
+    TRANSPARENT = "BuildingElementTransparent"
+    GROUND = "BuildingElementGround"
+    ADJACENT_CONDITIONED = "BuildingElementAdjacentConditionedSpace"
+    ADJACENT_UNCONDITIONED_SPACE_SIMPLE = "BuildingElementAdjacentUnconditionedSpace_Simple"
+
+
 class ControlCombinationOperation(StrEnum):
     AND_ = "AND"
     OR_ = "OR"
@@ -129,6 +137,13 @@ class HeatSourceLocation(StrEnum):
     EXTERNAL = "external"
 
 
+class HeatSourceWetType(StrEnum):
+    HEAT_PUMP = "HeatPump"
+    BOILER = "Boiler"
+    HEAT_BATTERY = "HeatBattery"
+    HIU = "HIU"
+
+
 class InverterType(StrEnum):
     OPTIMISED_INVERTER = "optimised_inverter"
     STRING_INVERTER = "string_inverter"
@@ -213,6 +228,19 @@ class TestLetter(StrEnum):
     C = "C"
     D = "D"
     F = "F"
+
+
+class TimeControlType(StrEnum):
+    ON_OFF_TIME = "OnOffTimeControl"
+    SETPOINT_TIME = "SetpointTimeControl"
+    CHARGE = "ChargeControl"
+    ON_OFF_COST_MINIMISING = "OnOffCostMinimisingTimeControl"
+    COMBINATION = "CombinationTimeControl"
+
+
+class ThermalBridgingType(StrEnum):
+    LINEAR = "ThermalBridgeLinear"
+    POINT = "ThermalBridgePoint"
 
 
 class MechVentType(StrEnum):

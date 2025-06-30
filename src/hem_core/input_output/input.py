@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator
+from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator, field_validator
 from typing import Annotated, Literal, Optional, Self, Union
 
 # Import all enums from the new enums module
@@ -6,6 +6,7 @@ from hem_core.input_output.enums import (
     ApplianceReference,
     BatteryLocation,
     BoilerHotWaterTest,
+    BuildingElementType,
     ControlCombinationOperation,
     ControlLogicType,
     DuctShape,
@@ -17,6 +18,7 @@ from hem_core.input_output.enums import (
     HeatPumpSinkType,
     HeatPumpSourceType,
     HeatSourceLocation,
+    HeatSourceWetType,
     InverterType,
     MVHRLocation,
     MassDistributionClass,
@@ -29,6 +31,8 @@ from hem_core.input_output.enums import (
     SupplyAirTemperatureControlType,
     TerrainClass,
     TestLetter,
+    TimeControlType,
+    ThermalBridgingType,
     MechVentType,
     VentilationShieldClass,
     WaterPipeContentsType,
@@ -43,11 +47,19 @@ from hem_core.input_output.enums import (
 )
 
 
+class IncompatibleSystemError(ValueError):
+    """Raised when two systems are incompatible."""
+
+    pass
+
+
 # Common type definitions for reuse
 PitchAngle = Annotated[
     float,
     Field(
-        description="Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)"
+        ge=0,
+        le=180,
+        description="Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)",
     ),
 ]
 
@@ -61,7 +73,9 @@ PitchAnglePV = Annotated[
 Orientation360 = Annotated[
     float,
     Field(
-        description="The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: ˚)"
+        ge=0,
+        le=360,
+        description="The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: ˚)",
     ),
 ]
 
@@ -384,13 +398,13 @@ class SpaceHeatSystemHeatSource(StrictBaseModel):
 
 
 class ThermalBridgingLinear(StrictBaseModel):
-    type: Literal["ThermalBridgeLinear"]
+    type: Literal[ThermalBridgingType.LINEAR]
     length: float
     linear_thermal_transmittance: float
 
 
 class ThermalBridgingPoint(StrictBaseModel):
-    type: Literal["ThermalBridgePoint"]
+    type: Literal[ThermalBridgingType.POINT]
     heat_transfer_coeff: float
 
 
@@ -522,40 +536,157 @@ class Bath(StrictBaseModel):
     size: Annotated[float, Field(description="Volume held by bath (unit: litre)")]
 
 
-class BuildingElementOpaque(StrictBaseModel):
-    type: Literal["BuildingElementOpaque"]
+class BuildingElementBase(StrictBaseModel):
+    """Base class with fields common to all building elements"""
+
     area: Annotated[
-        float,
+        float | None,
+        Field(gt=0, description="Area of the building element (m²), must be positive if provided"),
+    ] = None
+    areal_heat_capacity: Annotated[
+        float | None,
+        Field(gt=0, description="Areal heat capacity (J/m².K), must be positive if provided"),
+    ] = None
+    pitch: PitchAngle
+    orientation360: Annotated[
+        Orientation360 | None,
+        Field(description="Orientation of the building element (degrees from North)"),
+    ] = None
+    thermal_resistance_construction: Annotated[
+        float | None,
+        Field(gt=0, description="Thermal resistance (m².K/W), must be positive if provided"),
+    ] = None
+    u_value: Annotated[
+        float | None, Field(gt=0, description="U-value (W/m²·K), must be positive if provided")
+    ] = None
+    height: Annotated[
+        float | None,
+        Field(gt=0, description="Height of the building element (m), must be positive if provided"),
+    ] = None
+    width: Annotated[
+        float | None,
+        Field(gt=0, description="Width of the building element (m), must be positive if provided"),
+    ] = None
+
+    @model_validator(mode="after")
+    def validate_required_fields(self):
+        # At least one of u_value or thermal_resistance_construction must be provided
+        if self.u_value is None and self.thermal_resistance_construction is None:
+            raise ValueError("Must specify either 'thermal_resistance_construction' or 'u_value'")
+        return self
+
+
+class WindowTreatment(StrictBaseModel):
+    control_closing_irrad: Annotated[str | None, Field(alias="Control_closing_irrad")] = None
+    control_open: Annotated[str | None, Field(alias="Control_open")] = None
+    control_opening_irrad: Annotated[str | None, Field(alias="Control_opening_irrad")] = None
+    controls: WindowTreatmentControl
+    delta_r: float
+    is_open: Annotated[
+        bool | None,
         Field(
-            description="Net area of the opaque building element (i.e. minus any windows / doors / etc.) (unit: m²)"
+            description="This field should be a boolean - any string provided will be ignored and treated as a null."
         ),
-    ]
-    areal_heat_capacity: Annotated[float, Field(description="Areal heat capacity (unit: J/m².K)")]
+    ] = None
+    opening_delay_hrs: float | None = None
+    trans_red: float
+    type: WindowTreatmentType
+
+
+class BuildingElementTransparent(BuildingElementBase):
+    type: Literal[BuildingElementType.TRANSPARENT]
+    control_window_openable: Annotated[str | None, Field(alias="Control_WindowOpenable")] = None
     base_height: Annotated[
         float,
         Field(
-            description="The distance between the ground and the lowest edge of the element (unit: m)"
+            ge=0,
+            description="The distance between the ground and the lowest edge of the element (unit: m)",
         ),
     ]
-    height: Annotated[float, Field(description="The height of the building element (unit: m)")]
-    is_unheated_pitched_roof: Optional[bool] = None
-    mass_distribution_class: Annotated[
-        MassDistributionClass,
+    frame_area_fraction: Annotated[
+        float,
         Field(
-            description="Mass distribution class of the building element, one of: evenly distributed (D); concentrated on external side (E); concentrated on internal side (I); concentrated on internal and external sides (IE); concentrated in middle (M)."
+            description="The frame area fraction of window, ratio of the projected frame area to the overall projected area of the glazed element of the window"
         ),
     ]
-    orientation360: Orientation360
-    pitch: PitchAngle
+    free_area_height: float
+    g_value: Annotated[
+        float,
+        Field(description="Total solar energy transmittance of the transparent part of the window"),
+    ]
+    max_window_open_area: float
+    mid_height: float
+    shading: list[WindowShading]
+    thermal_resistance_construction: Annotated[
+        float | None, Field(description="Thermal resistance (unit: m².K/W)")
+    ] = None
+    treatment: list[WindowTreatment] | None = None
+    window_part_list: list[WindowPart]
+    mass_distribution_class: Annotated[
+        MassDistributionClass | None,
+        Field(description="Mass distribution class of the building element, if relevant"),
+    ] = None
+
+    @model_validator(mode="after")
+    def validate_area_height_width(self):
+        # If area is not provided, calculate it from height and width
+        if self.area is None:
+            if self.height is None or self.width is None:
+                raise ValueError(
+                    "For transparent elements, either 'area' must be provided or both 'height' and 'width' must be provided."
+                )
+            self.area = self.height * self.width
+        else:
+            # If area is provided, validate it matches height * width if both are provided
+            if self.height is not None and self.width is not None:
+                if abs(self.area - self.height * self.width) > 1e-6:
+                    raise ValueError("For transparent elements, area must equal height * width")
+
+        # Set default areal_heat_capacity for transparent elements if not provided
+        if self.areal_heat_capacity is None:
+            # Windows have much lower thermal mass than walls
+            self.areal_heat_capacity = 1000.0  # J/m².K for typical glazing
+
+        return self
+
+
+class BuildingElementOpaque(BuildingElementBase):
+    type: Literal[BuildingElementType.OPAQUE]
+    base_height: Annotated[
+        float,
+        Field(
+            ge=0,
+            description="The distance between the ground and the lowest edge of the element (unit: m)",
+        ),
+    ]
+    is_unheated_pitched_roof: bool | None = None
     solar_absorption_coeff: Annotated[
         float,
         Field(description="Solar absorption coefficient at the external surface (dimensionless)"),
     ]
     thermal_resistance_construction: Annotated[
-        Optional[float], Field(description="Thermal resistance (unit: m².K/W)")
+        float | None, Field(description="Thermal resistance (unit: m².K/W)")
     ] = None
-    u_value: Optional[float] = None
-    width: Annotated[float, Field(description="The width of the building element (unit: m)")]
+    mass_distribution_class: MassDistributionClass
+
+
+class BuildingElementAdjacentConditionedSpace(BuildingElementBase):
+    type: Literal[BuildingElementType.ADJACENT_CONDITIONED]
+    thermal_resistance_construction: Annotated[
+        float | None, Field(description="Thermal resistance (unit: m².K/W)")
+    ] = None
+    mass_distribution_class: MassDistributionClass
+
+
+class BuildingElementAdjacentUnconditionedSpaceSimple(BuildingElementBase):
+    type: Literal[BuildingElementType.ADJACENT_UNCONDITIONED_SPACE_SIMPLE]
+    thermal_resistance_construction: Annotated[
+        float | None, Field(description="Thermal resistance (unit: m2.K/W)")
+    ] = None
+    thermal_resistance_unconditioned_space: Annotated[
+        float, Field(description="Effective thermal resistance of unheated space (unit: m².K/W)")
+    ]
+    mass_distribution_class: MassDistributionClass
 
 
 class BuildingElementGroundBase(StrictBaseModel):
@@ -734,47 +865,24 @@ class BuildingElementGroundUnheatedBasement(BuildingElementGroundBase):
 
 # Discriminated union based on floor_type
 BuildingElementGround = Annotated[
-    Union[
-        BuildingElementGroundSlabNoEdgeInsulation,
-        BuildingElementGroundSlabEdgeInsulation,
-        BuildingElementGroundSuspendedFloor,
-        BuildingElementGroundHeatedBasement,
-        BuildingElementGroundUnheatedBasement,
-    ],
+    BuildingElementGroundSlabNoEdgeInsulation
+    | BuildingElementGroundSlabEdgeInsulation
+    | BuildingElementGroundSuspendedFloor
+    | BuildingElementGroundHeatedBasement
+    | BuildingElementGroundUnheatedBasement,
     Field(discriminator="floor_type"),
 ]
 
 
-class BuildingElementAdjacentConditionedSpace(StrictBaseModel):
-    type: Literal["BuildingElementAdjacentConditionedSpace"]
-    area: float
-    areal_heat_capacity: Annotated[float, Field(description="Areal heat capacity (unit: J/m².K)")]
-    mass_distribution_class: MassDistributionClass
-    pitch: Annotated[
-        float,
-        Field(
-            description="Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)"
-        ),
-    ]
-    thermal_resistance_construction: Annotated[
-        Optional[float], Field(description="Thermal resistance (unit: m².K/W)")
-    ] = None
-    u_value: Optional[float] = None
-
-
-class BuildingElementAdjacentUnconditionedSpace_Simple(StrictBaseModel):
-    type: Literal["BuildingElementAdjacentUnconditionedSpace_Simple"]
-    area: Annotated[float, Field(description="Area of this building element (unit: m²)")]
-    areal_heat_capacity: Annotated[float, Field(description="Areal heat capacity (unit: J/m2.K)")]
-    mass_distribution_class: MassDistributionClass
-    pitch: PitchAngle
-    thermal_resistance_construction: Annotated[
-        Optional[float], Field(description="Thermal resistance (unit: m2.K/W)")
-    ] = None
-    thermal_resistance_unconditioned_space: Annotated[
-        float, Field(description="Effective thermal resistance of unheated space (unit: m².K/W)")
-    ]
-    u_value: Optional[float] = None
+# Discriminated union based on type
+BuildingElement = Annotated[
+    BuildingElementOpaque
+    | BuildingElementTransparent
+    | BuildingElementGround
+    | BuildingElementAdjacentConditionedSpace
+    | BuildingElementAdjacentUnconditionedSpaceSimple,
+    Field(discriminator="type"),
+]
 
 
 class ControlCombination(StrictBaseModel):
@@ -802,7 +910,7 @@ class ControlCombinations(RootModel[dict[str, ControlCombination]]):
 
 
 class ControlCombinationTime(StrictBaseModel):
-    type: Literal["CombinationTimeControl"]
+    type: Literal[TimeControlType.COMBINATION]
     combination: ControlCombinations
 
 
@@ -1239,23 +1347,6 @@ class WasteWaterHeatRecoverySystem(StrictBaseModel):
     utilisation_factor: float
 
 
-class WindowTreatment(StrictBaseModel):
-    control_closing_irrad: Annotated[Optional[str], Field(alias="Control_closing_irrad")] = None
-    control_open: Annotated[Optional[str], Field(alias="Control_open")] = None
-    control_opening_irrad: Annotated[Optional[str], Field(alias="Control_opening_irrad")] = None
-    controls: WindowTreatmentControl
-    delta_r: float
-    is_open: Annotated[
-        Optional[bool],
-        Field(
-            description="This field should be a boolean - any string provided will be ignored and treated as a null."
-        ),
-    ] = None
-    opening_delay_hrs: Optional[float] = None
-    trans_red: float
-    type: WindowTreatmentType
-
-
 class ApplianceGains(StrictBaseModel):
     events: Annotated[
         Optional[list[ApplianceGainsEvent]],
@@ -1288,59 +1379,12 @@ class BoilerCostScheduleHybrid(StrictBaseModel):
     cost_schedule_time_series_step: float
 
 
-class BuildingElementTransparent(StrictBaseModel):
-    type: Literal["BuildingElementTransparent"]
-    control_window_openable: Annotated[Optional[str], Field(alias="Control_WindowOpenable")] = None
-    base_height: Annotated[
-        float,
-        Field(
-            description="The distance between the ground and the lowest edge of the element (unit: m)"
-        ),
-    ]
-    frame_area_fraction: Annotated[
-        float,
-        Field(
-            description="The frame area fraction of window, ratio of the projected frame area to the overall projected area of the glazed element of the window"
-        ),
-    ]
-    free_area_height: float
-    g_value: Annotated[
-        float,
-        Field(description="Total solar energy transmittance of the transparent part of the window"),
-    ]
-    height: Annotated[float, Field(description="The height of the building element (unit: m)")]
-    max_window_open_area: float
-    mid_height: float
-    orientation360: Orientation360
-    pitch: PitchAngle
-    shading: list[WindowShading]
-    thermal_resistance_construction: Annotated[
-        Optional[float], Field(description="Thermal resistance (unit: m².K/W)")
-    ] = None
-    treatment: Optional[list[WindowTreatment]] = None
-    u_value: Optional[float] = None
-    width: Annotated[float, Field(description="The width of the building element (unit: m)")]
-    window_part_list: list[WindowPart]
-
-
-BuildingElement = Annotated[
-    Union[
-        BuildingElementOpaque,
-        BuildingElementTransparent,
-        BuildingElementGround,
-        BuildingElementAdjacentConditionedSpace,
-        BuildingElementAdjacentUnconditionedSpace_Simple,
-    ],
-    Field(discriminator="type"),
-]
-
-
 class ChargeLevel(RootModel[Union[float, list[float], ScheduleForDouble]]):
     root: Union[float, list[float], ScheduleForDouble]
 
 
 class ControlOnOffTimer(StrictBaseModel):
-    type: Literal["OnOffTimeControl"]
+    type: Literal[TimeControlType.ON_OFF_TIME]
     allow_null: Optional[bool] = None
     schedule: Annotated[
         ScheduleForBoolean,
@@ -1356,7 +1400,7 @@ class ControlOnOffTimer(StrictBaseModel):
 
 
 class ControlOnOffCostMinimising(StrictBaseModel):
-    type: Literal["OnOffCostMinimisingTimeControl"]
+    type: Literal[TimeControlType.ON_OFF_COST_MINIMISING]
     schedule: Annotated[
         ScheduleForDouble, Field(description="List of cost values (one entry per time_series_step)")
     ]
@@ -1371,7 +1415,7 @@ class ControlOnOffCostMinimising(StrictBaseModel):
 
 
 class ControlSetpointTimer(StrictBaseModel):
-    type: Literal["SetpointTimeControl"]
+    type: Literal[TimeControlType.SETPOINT_TIME]
     advanced_start: Annotated[
         Optional[float],
         Field(
@@ -1400,7 +1444,7 @@ class ControlSetpointTimer(StrictBaseModel):
 
 
 class ControlChargeTarget(StrictBaseModel):
-    type: Literal["ChargeControl"]
+    type: Literal[TimeControlType.CHARGE]
     charge_level: Annotated[
         Optional[ChargeLevel], Field(description="Proportion of the charge targeted for each day")
     ] = None
@@ -1601,6 +1645,15 @@ class Zone(StrictBaseModel):
     ]
     volume: float
 
+    @field_validator("space_heat_system", "space_cool_system", mode="before")
+    @classmethod
+    def validate_system_list_no_duplicates(cls, value, info):
+        """Validate that space heat and cool system lists have no duplicate entries."""
+        if value is not None and isinstance(value, list):
+            if len(value) != len(set(value)):
+                raise ValueError(f"Invalid input: duplicate entry in {info.field_name} list")
+        return value
+
 
 HotWaterSourceDetails = Annotated[
     Union[
@@ -1708,3 +1761,58 @@ class Input(StrictBaseModel):
                         f"WWHRS value '{shower.waste_water_heat_recovery_system}' not found in Input.WWHRS (from Input.HotWaterDemand.Shower['{shower_name}'].WWHRS)"
                     )
         return self  # Valid
+
+    @model_validator(mode="after")
+    def validate_exhaust_air_heat_pump_ventilation_compatibility(self) -> Self:
+        """Validate that exhaust air heat pumps are compatible with ventilation systems."""
+        # Early return if no mechanical ventilation or heat pumps
+        if (
+            self.infiltration_ventilation.mechanical_ventilation is None
+            or self.heat_source_wet is None
+        ):
+            return self
+
+        incompatible_vent_types = {
+            MechVentType.INTERMITTENT_MEV,
+            MechVentType.DECENTRALISED_CONTINUOUS_MEV,
+        }
+
+        exhaust_air_source_types = {
+            HeatPumpSourceType.EXHAUST_AIR_MEV,
+            HeatPumpSourceType.EXHAUST_AIR_MVHR,
+            HeatPumpSourceType.EXHAUST_AIR_MIXED,
+        }
+
+        exhaust_air_heat_pumps = [
+            (hp_name, hp_data.source_type)
+            for hp_name, hp_data in self.heat_source_wet.items()
+            if (
+                hp_data.type == HeatSourceWetType.HEAT_PUMP
+                and hp_data.source_type in exhaust_air_source_types
+            )
+        ]
+
+        if not exhaust_air_heat_pumps:
+            return self
+
+        incompatible_vents = [
+            (vent_name, vent_data.vent_type)
+            for vent_name, vent_data in self.infiltration_ventilation.mechanical_ventilation.items()
+            if vent_data.vent_type in incompatible_vent_types
+        ]
+
+        if incompatible_vents and exhaust_air_heat_pumps:
+            incompatibilities = [
+                f"Exhaust air heat pump '{hp_name}' (source type: {source_type}) "
+                f"is incompatible with ventilation system '{vent_name}' "
+                f"(vent type: {vent_type})"
+                for hp_name, source_type in exhaust_air_heat_pumps
+                for vent_name, vent_type in incompatible_vents
+            ]
+            raise IncompatibleSystemError(
+                f"System incompatibilities found: {'; '.join(incompatibilities)}. "
+                "Exhaust air heat pumps do not work with Intermittent MEV or "
+                "Decentralised continuous MEV."
+            )
+
+        return self
