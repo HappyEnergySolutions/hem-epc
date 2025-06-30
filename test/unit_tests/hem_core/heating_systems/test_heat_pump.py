@@ -33,7 +33,7 @@ from hem_core.simulation_time import SimulationTime
 from hem_core.material_properties import WATER, MaterialProperties
 from hem_core.heating_systems.heat_pump import BufferTank
 
-from hem_core.enums import (
+from hem_core.input_output.enums import (
     HeatSourceLocation,
 )
 
