@@ -4547,6 +4547,15 @@
       "title": "PhotovoltaicVentilationStrategy",
       "type": "string"
     },
+    "PipeworkContents": {
+      "enum": [
+        "water",
+        "glycol25",
+        "air"
+      ],
+      "title": "PipeworkContents",
+      "type": "string"
+    },
     "ScheduleEntryForBoolean": {
       "anyOf": [
         {
@@ -5875,15 +5884,6 @@
       "title": "WaterHeatingEvents",
       "type": "object"
     },
-    "WaterPipeContentsType": {
-      "enum": [
-        "water",
-        "glycol25",
-        "air"
-      ],
-      "title": "WaterPipeContentsType",
-      "type": "string"
-    },
     "WaterPipework": {
       "additionalProperties": false,
       "properties": {
@@ -5911,7 +5911,7 @@
           "$ref": "#/$defs/WaterPipeworkLocation"
         },
         "pipe_contents": {
-          "$ref": "#/$defs/WaterPipeContentsType"
+          "$ref": "#/$defs/PipeworkContents"
         },
         "surface_reflectivity": {
           "title": "Surface Reflectivity",

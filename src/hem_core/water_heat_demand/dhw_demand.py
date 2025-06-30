@@ -14,7 +14,7 @@ import hem_core.water_heat_demand.misc as misc
 from hem_core.water_heat_demand.shower import MixerShower, InstantElecShower
 from hem_core.water_heat_demand.bath import Bath
 from hem_core.water_heat_demand.other_hot_water_uses import OtherHotWater
-from hem_core.input_output.enums import WaterPipeworkLocation, WaterPipeContentsType
+from hem_core.input_output.enums import WaterPipeworkLocation, PipeworkContents
 
 class DHWDemand:
 
@@ -110,7 +110,7 @@ class DHWDemand:
                 WaterPipeworkLocation(data["location"]),
                 data["internal_diameter_mm"] / units.mm_per_m,
                 length_average,
-                WaterPipeContentsType.WATER,
+                PipeworkContents.WATER,
             )
 
             return(pipework)
