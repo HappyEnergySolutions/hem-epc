@@ -87,9 +87,9 @@ class TestSchedule(unittest.TestCase):
         
     def test_expand_schedule_invalid_type(self):
         """ Test that expand_schedule throws on an invalid schedule type """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             expand_schedule(dict, self.schedule, "main", False)
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             expand_schedule(str, self.schedule, "main", False)
     
     def test_expand_schedule_with_nullable_allowed(self):
@@ -100,7 +100,7 @@ class TestSchedule(unittest.TestCase):
     def test_expand_schedule_with_nullable_not_allowed(self):
         """ Test that Nones are not allowed if nullable is False """
         self.schedule["main"] = [{"value": None, "repeat": 2}]
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             expand_schedule(bool, self.schedule, "main", False)
         
     def test_expand_events(self):
