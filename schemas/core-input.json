@@ -4822,22 +4822,28 @@
     "SimulationTime": {
       "additionalProperties": false,
       "properties": {
-        "end": {
-          "title": "End",
-          "type": "number"
-        },
         "start": {
+          "description": "The start time of the simulation, in hours from an arbitrary zero point",
+          "minimum": 0,
           "title": "Start",
           "type": "number"
         },
+        "end": {
+          "description": "The end time of the simulation, in hours from the same arbitrary zero point as starttime",
+          "minimum": 0,
+          "title": "End",
+          "type": "number"
+        },
         "step": {
+          "description": "The time increment for each step of the calculation, in hours",
+          "exclusiveMinimum": 0,
           "title": "Step",
           "type": "number"
         }
       },
       "required": [
-        "end",
         "start",
+        "end",
         "step"
       ],
       "title": "SimulationTime",

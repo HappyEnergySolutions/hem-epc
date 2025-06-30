@@ -344,9 +344,18 @@ Shower = Annotated[
 
 
 class SimulationTime(StrictBaseModel):
-    end: float
-    start: float
-    step: float
+    start: Annotated[
+        float,
+        Field(description="The start time of the simulation, in hours from an arbitrary zero point", ge=0),
+    ]
+    end: Annotated[
+        float,
+        Field(description="The end time of the simulation, in hours from the same arbitrary zero point as starttime", ge=0),
+    ]
+    step: Annotated[
+        float,
+        Field(description="The time increment for each step of the calculation, in hours", gt=0),
+    ]
 
 
 class SmartApplianceBattery(StrictBaseModel):
