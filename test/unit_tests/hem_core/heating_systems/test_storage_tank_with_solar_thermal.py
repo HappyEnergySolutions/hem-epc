@@ -12,14 +12,14 @@ from unit_tests.common import test_setup
 test_setup()
 
 # Local imports
+from hem_core.input_output.enums import SolarCollectorLoopLocation
 from hem_core.simulation_time import SimulationTime
 from hem_core.external_conditions import ExternalConditions
-from hem_core.material_properties import WATER, MaterialProperties
-from hem_core.heating_systems.storage_tank import StorageTank, ImmersionHeater, SolarThermalSystem
+from hem_core.material_properties import WATER
+from hem_core.heating_systems.storage_tank import StorageTank,SolarThermalSystem
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
-from hem_core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
-from hem_core.controls.time_control import OnOffTimeControl, SetpointTimeControl
-from hem_core import project
+from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.controls.time_control import SetpointTimeControl
 
 class DummyProject:
   def __init__(self, temp_internal_air):
@@ -109,7 +109,7 @@ class Test_StorageTankWithSolarThermal(unittest.TestCase):
             proj_dict['ExternalConditions']['direct_beam_conversion_needed'],
             proj_dict['ExternalConditions']['shading_segments']
             )
-        self.solthermal  = SolarThermalSystem("OUT", 3, 1, 0.8, 0.9, 3.5, 0, 1, 100, 10, 
+        self.solthermal  = SolarThermalSystem(SolarCollectorLoopLocation.OUT, 3, 1, 0.8, 0.9, 3.5, 0, 1, 100, 10, 
                                               energysupplyconnst, 30, 0, 0.5, 
                                               self.__external_conditions, self.simtime, 
                                               DummyProject(20), controlmax,

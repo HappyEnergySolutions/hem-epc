@@ -1216,11 +1216,11 @@ class Project:
                 energy_supply_conn = energy_supply.connection(name)
 
                 heat_source = ImmersionHeater(
-                    data['power'],
-                    energy_supply_conn,
-                    self.__simtime,
-                    ctrlmin,
-                    ctrlmax
+                    rated_power=data['power'],
+                    energy_supply_conn=energy_supply_conn,
+                    simulation_time=self.__simtime,
+                    controlmin=ctrlmin,
+                    controlmax=ctrlmax
                     )
             elif heat_source_type == 'SolarThermalSystem':
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
@@ -1232,26 +1232,26 @@ class Project:
                 energy_supply_from_environment_conn = energy_supply_from_environment.connection(name)
                 contents = WATER
                 heat_source = SolarThermalSystem(
-                    data['sol_loc'],
-                    data['area_module'],
-                    data['modules'],
-                    data['peak_collector_efficiency'],
-                    data['incidence_angle_modifier'],
-                    data['first_order_hlc'],
-                    data['second_order_hlc'],
-                    data['collector_mass_flow_rate'],
-                    data['power_pump'],
-                    data['power_pump_control'],
-                    energy_supply_conn,
-                    data['tilt'],
-                    init_orientation(data['orientation360']),
-                    data['solar_loop_piping_hlc'],
-                    self.__external_conditions,
-                    self.__simtime,
-                    self,
-                    ctrlmax,
-                    contents,
-                    energy_supply_from_environment_conn
+                    sol_loc=enums.SolarCollectorLoopLocation(data['sol_loc']),
+                    area_module=data['area_module'],
+                    modules=data['modules'],
+                    peak_collector_efficiency=data['peak_collector_efficiency'],
+                    incidence_angle_modifier=data['incidence_angle_modifier'],
+                    first_order_hlc=data['first_order_hlc'],
+                    second_order_hlc=data['second_order_hlc'],
+                    collector_mass_flow_rate=data['collector_mass_flow_rate'],
+                    power_pump=data['power_pump'],
+                    power_pump_control=data['power_pump_control'],
+                    energy_supply_conn=energy_supply_conn,
+                    tilt=data['tilt'],
+                    orientation=init_orientation(data['orientation360']),
+                    solar_loop_piping_hlc=data['solar_loop_piping_hlc'],
+                    ext_cond=self.__external_conditions,
+                    simulation_time=self.__simtime,
+                    project=self,
+                    controlmax=ctrlmax,
+                    contents=contents,
+                    energy_supply_from_environment_conn=energy_supply_from_environment_conn
                     )
                 
             elif heat_source_type == 'HeatSourceWet':
