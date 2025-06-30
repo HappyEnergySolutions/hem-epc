@@ -796,7 +796,7 @@ class StorageTank:
             return self.__project.temp_internal_air_prev_timestep()
         else: 
             #if the location is neither external nor internal, raise an AssertionError
-            assert False, f"Unexpected location value: {location}"
+            raise ValueError(f"Unexpected location: {location}")
 
     def get_cold_water_source(self):
         return self._cold_feed

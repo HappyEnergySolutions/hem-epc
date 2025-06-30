@@ -23,7 +23,7 @@ from hem_core.controls.time_control import SetpointTimeControl
 from hem_core.external_conditions import ExternalConditions
 from hem_core.pipework import Pipework
 from hem_core import project
-from hem_core.input_output.enums import WaterPipeworkLocation
+from hem_core.input_output.enums import WaterPipeworkLocation, WaterPipeContentsType
 
 class DummyProject:
   def __init__(self, temp_internal_air):
@@ -233,14 +233,14 @@ class Test_StorageTank(unittest.TestCase):
                     )
     def test_temp_surrounding_primary_pipework(self):
         # External Pipe
-        self.pipework = Pipework(WaterPipeworkLocation.EXTERNAL, 0.025, 0.027, 1.0, 0.035, 0.038, False, 'water')        
+        self.pipework = Pipework(WaterPipeworkLocation.EXTERNAL, 0.025, 0.027, 1.0, 0.035, 0.038, False, WaterPipeContentsType.WATER)        
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertEqual(self.storagetank.temp_surrounding_primary_pipework(self.pipework),
                                  [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0][t_idx])
     
         # Internal Pipe
-        self.pipework = Pipework(WaterPipeworkLocation.INTERNAL, 0.025, 0.027, 1.0, 0.035, 0.038, False, 'water')        
+        self.pipework = Pipework(WaterPipeworkLocation.INTERNAL, 0.025, 0.027, 1.0, 0.035, 0.038, False, WaterPipeContentsType.WATER)        
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
@@ -249,7 +249,7 @@ class Test_StorageTank(unittest.TestCase):
     
         #Invalid pipe location
         with self.assertRaises(AttributeError):
-            self.pipework = Pipework(WaterPipeworkLocation.INVALID, 0.025, 0.027, 1.0, 0.035, 0.038, False, 'water')
+            self.pipework = Pipework(WaterPipeworkLocation.INVALID, 0.025, 0.027, 1.0, 0.035, 0.038, False, WaterPipeContentsType.WATER)
     
     def test_get_cold_water_source(self):
         self.assertTrue(isinstance(self.storagetank.get_cold_water_source(),ColdWaterSource))
