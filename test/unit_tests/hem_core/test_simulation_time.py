@@ -12,7 +12,7 @@ from unit_tests.common import test_setup
 test_setup()
 
 # Local imports
-from hem_core.simulation_time import SimulationTime
+from hem_core.simulation_time import SimulationTime, create_simulation_time
 
 class TestSimulationTime(unittest.TestCase):
     """ Unit tests for SimulationTime class """
