@@ -120,7 +120,7 @@ class SimulationTime:
         
         # TODO: (Potential) Decide from which hour of the day the system should be targeting next day charge level
         # Currently 9pm
-        if self.current_hour() >= 21:
+        if self.hour_of_day() >= 21:
             return math.floor(self.current_day() + 1 - start_day)
         else:
             return math.floor(self.current_day() - start_day)
