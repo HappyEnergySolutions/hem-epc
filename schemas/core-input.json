@@ -4194,7 +4194,7 @@
       "additionalProperties": {
         "$ref": "#/$defs/InternalGainsDetails"
       },
-      "description": "A dictionary of internal gains entries where:\n- Keys are user-defined names (e.g., \"ColdWaterLosses\", \"EvaporativeLosses\", \"metabolic gains\", etc.)\n- Values conform to the InternalGainsDetails schema\n- No specific entries are required - all entries are optional and user-defined",
+      "description": "A dictionary of internal gains entries where:\n- Keys are user-defined names (e.g., \"ColdWaterLosses\", \"EvaporativeLosses\", \"metabolic gains\", etc.)\n- Values conform to the InternalGainsDetails schema\n- No specific entries are required - all entries are optional and user-defined\n- Note: Despite the name, this container includes both gains and losses",
       "title": "InternalGains",
       "type": "object"
     },
@@ -4205,12 +4205,16 @@
           "$ref": "#/$defs/ScheduleForDouble"
         },
         "start_day": {
+          "description": "Day of year when time series starts (0-365)",
           "maximum": 365,
           "minimum": 0,
           "title": "Start Day",
           "type": "integer"
         },
         "time_series_step": {
+          "description": "Time step in hours (must be positive and <= 24 hours)",
+          "exclusiveMinimum": 0,
+          "maximum": 24,
           "title": "Time Series Step",
           "type": "number"
         }
@@ -4562,6 +4566,7 @@
           "type": "null"
         }
       ],
+      "description": "A schedule entry that can be a direct value, repeating pattern, or reference.\n\nExamples:\n    # Direct boolean value\n    true\n\n    # Repeating pattern (heating on for 8 hours, off for 16 hours)\n    {\"repeat\": 24, \"value\": true}\n\n    # Reference to another schedule\n    \"weekday_heating_schedule\"\n\n    # Complex repeating pattern with reference\n    {\"repeat\": 7, \"value\": \"daily_pattern\"}",
       "title": "ScheduleEntryForBoolean"
     },
     "ScheduleEntryForDouble": {
@@ -4579,6 +4584,7 @@
           "type": "null"
         }
       ],
+      "description": "A schedule entry that can be a direct value, repeating pattern, or reference.\n\nExamples:\n    # Direct float value (temperature setpoint)\n    21.5\n\n    # Repeating pattern (21.5\u00b0C for 8 hours, 18\u00b0C for 16 hours)\n    {\"repeat\": 24, \"value\": 21.5}\n\n    # Reference to another schedule\n    \"weekday_temp_schedule\"\n\n    # Complex repeating pattern with reference\n    {\"repeat\": 7, \"value\": \"daily_temp_pattern\"}\n\n    # Power level schedule\n    2.5  # 2.5 kW constant power",
       "title": "ScheduleEntryForDouble"
     },
     "ScheduleForBoolean": {
@@ -4627,14 +4633,17 @@
     },
     "ScheduleRepeaterForBoolean": {
       "additionalProperties": false,
+      "description": "Defines a repeating pattern for boolean schedule values.\n\nExamples:\n    # Repeat 'true' 24 times (once per hour)\n    {\"repeat\": 24, \"value\": true}\n\n    # Reference another schedule, repeat 7 times (once per day)\n    {\"repeat\": 7, \"value\": \"weekday_schedule\"}",
       "properties": {
         "repeat": {
+          "description": "Number of times to repeat the value",
           "minimum": 0,
           "title": "Repeat",
           "type": "integer"
         },
         "value": {
-          "$ref": "#/$defs/ScheduleRepeaterValueForBoolean"
+          "$ref": "#/$defs/ScheduleRepeaterValueForBoolean",
+          "description": "Value to repeat or schedule reference"
         }
       },
       "required": [
@@ -4646,14 +4655,17 @@
     },
     "ScheduleRepeaterForDouble": {
       "additionalProperties": false,
+      "description": "Defines a repeating pattern for double (float) schedule values.\n\nExamples:\n    # Repeat temperature setpoint 21.5\u00b0C 24 times (once per hour)\n    {\"repeat\": 24, \"value\": 21.5}\n\n    # Reference another schedule, repeat 7 times (once per day)\n    {\"repeat\": 7, \"value\": \"weekday_temp_schedule\"}\n\n    # Repeat power level 2.5 kW for 8 hours\n    {\"repeat\": 8, \"value\": 2.5}",
       "properties": {
         "repeat": {
+          "description": "Number of times to repeat the value",
           "minimum": 0,
           "title": "Repeat",
           "type": "integer"
         },
         "value": {
-          "$ref": "#/$defs/ScheduleRepeaterValueForDouble"
+          "$ref": "#/$defs/ScheduleRepeaterValueForDouble",
+          "description": "Value to repeat or schedule reference"
         }
       },
       "required": [
