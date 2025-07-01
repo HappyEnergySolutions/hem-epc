@@ -346,11 +346,16 @@ Shower = Annotated[
 class SimulationTime(StrictBaseModel):
     start: Annotated[
         float,
-        Field(description="The start time of the simulation, in hours from the start of the year", ge=0),
+        Field(
+            description="The start time of the simulation, in hours from the start of the year",
+            ge=0,
+        ),
     ]
     end: Annotated[
         float,
-        Field(description="The end time of the simulation, in hours from the start of the year", gt=0),
+        Field(
+            description="The end time of the simulation, in hours from the start of the year", gt=0
+        ),
     ]
     step: Annotated[
         float,
