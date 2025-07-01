@@ -18,7 +18,7 @@ from hem_core.heating_systems.wwhrs import WWHRS_InstantaneousSystemB
 from hem_core.simulation_time import SimulationTime
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.dhw_demand import DHWDemand
-from hem_core.input_output.enums import ShowerType
+
 
 class TestDHWDemand(unittest.TestCase):
     """ Unit tests for DHWDemand class """
