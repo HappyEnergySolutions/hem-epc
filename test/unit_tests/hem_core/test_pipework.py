@@ -17,7 +17,7 @@ from hem_core import material_properties
 from hem_core.ductwork import EXTERNAL_REFLECTIVE_HTC, EXTERNAL_NONREFLECTIVE_HTC
 from hem_core.simulation_time import SimulationTime
 from hem_core.pipework import Pipework,Pipework_Simple, INTERNAL_HTC_WATER,\
-    INTERNAL_HTC_GLYCOL25, INTERNAL_HTC_AIR
+    INTERNAL_HTC_GLYCOL25
 from hem_core.input_output.enums import WaterPipeworkLocation, PipeworkContents
 
 
@@ -88,9 +88,6 @@ class TestPipework(unittest.TestCase):
         
         pipework = Pipework(WaterPipeworkLocation.INTERNAL, 1, 2, 1, 1, 1, False, PipeworkContents.GLYCOL25)
         self.assertEqual(pipework._Pipework__interior_surface_resistance, 1 / (INTERNAL_HTC_GLYCOL25 * pi))
-        
-        pipework = Pipework(WaterPipeworkLocation.INTERNAL, 1, 2, 1, 1, 1, False, PipeworkContents.AIR)
-        self.assertEqual(pipework._Pipework__interior_surface_resistance, 1 / (INTERNAL_HTC_AIR * pi))
         
     def test_external_surface_resistance_from_reflective(self):
         pipework = Pipework(WaterPipeworkLocation.INTERNAL, 1, 2, 1, 1, 1, False, PipeworkContents.WATER)

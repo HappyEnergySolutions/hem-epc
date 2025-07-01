@@ -5429,8 +5429,7 @@
     "PipeworkContents": {
       "enum": [
         "water",
-        "glycol25",
-        "air"
+        "glycol25"
       ],
       "title": "PipeworkContents",
       "type": "string"

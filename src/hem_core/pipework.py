@@ -14,7 +14,6 @@ from hem_core.input_output.enums import PipeworkContents, WaterPipeworkLocation
 
 
 # Set default values for the heat transfer coefficients inside the pipe, in W / m^2 K
-INTERNAL_HTC_AIR = 15.5 # CIBSE Guide C, Table 3.25, air flow rate approx 3 m/s
 INTERNAL_HTC_WATER = 1500.0 # CIBSE Guide C, Table 3.32 #Note, consider changing to 1478.4
 INTERNAL_HTC_GLYCOL25 = INTERNAL_HTC_WATER
 # TODO In the absence of a specific figure, use same value for water/glycol mix as for water.
@@ -37,7 +36,7 @@ class Pipework_Simple:
         location              -- location of the pipework
         internal_diameter     -- internal diameter of the pipe, in m
         length                -- length of pipe, in m
-        contents              -- whether the pipe is carrying air, water or glycol(25%)/water(75%)
+        contents              -- whether the pipe is carrying water or glycol(25%)/water(75%)
         """
         self.__location: WaterPipeworkLocation = location
         self.__length: float = length
@@ -52,9 +51,6 @@ class Pipework_Simple:
         elif contents == PipeworkContents.GLYCOL25:
             self.__contents_properties: material_properties.MaterialProperties \
                 = material_properties.GLYCOL25
-        elif contents == PipeworkContents.AIR:
-            self.__contents_properties: material_properties.MaterialProperties \
-                = material_properties.AIR
         else:
             raise ValueError(f"No properties available for specified pipe content: {str(contents)}.")
 
@@ -97,7 +93,7 @@ class Pipework(Pipework_Simple):
         k_insulation          -- thermal conductivity of the insulation, in W / m K
         thickness_insulation  -- thickness of the pipe insulation, in m
         reflective            -- whether the surface is reflective or not (boolean input)
-        contents              -- whether the pipe is carrying air, water or glycol(25%)/water(75%)
+        contents              -- whether the pipe is carrying water or glycol(25%)/water(75%)
         """
         if external_diameter <= internal_diameter:
             raise ValueError("Pipework: External diameter must be greater than internal diameter.")
@@ -105,9 +101,7 @@ class Pipework(Pipework_Simple):
         super().__init__(location, internal_diameter, length, contents)
 
         """ Set the heat transfer coefficient inside the pipe, in W / m^2 K """
-        if contents == PipeworkContents.AIR:
-            internal_htc = INTERNAL_HTC_AIR
-        elif contents == PipeworkContents.WATER:
+        if contents == PipeworkContents.WATER:
             internal_htc = INTERNAL_HTC_WATER
         elif contents == PipeworkContents.GLYCOL25:
             internal_htc = INTERNAL_HTC_GLYCOL25
@@ -136,7 +130,7 @@ class Pipework(Pipework_Simple):
         """" Return the heat loss from the pipe for the current timestep
 
         Arguments:
-        inside_temp    -- temperature of water (or air) inside the pipe, in degrees C
+        inside_temp    -- temperature of water inside the pipe, in degrees C
         outside_temp   -- temperature outside the pipe, in degrees C
         """
         # Calculate total thermal resistance
@@ -153,7 +147,7 @@ class Pipework(Pipework_Simple):
         over the timestep.
 
         Arguments:
-        inside_temp   -- temperature of water (or air) inside the pipe, in degrees C
+        inside_temp   -- temperature of water inside the pipe, in degrees C
         outside_temp  -- temperature outside the pipe, in degrees C
         """
         heat_loss_kWh = (units.seconds_per_hour * self.heat_loss(inside_temp, outside_temp)) / units.W_per_kW # heat loss for the one hour timestep in kWh

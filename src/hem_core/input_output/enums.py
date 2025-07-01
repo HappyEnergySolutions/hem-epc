@@ -232,7 +232,6 @@ class VentilationShieldClass(StrEnum):
 class PipeworkContents(StrEnum):
     WATER = "water"
     GLYCOL25 = "glycol25"
-    AIR = "air"
 
 
 class WaterPipeworkLocation(StrEnum):
