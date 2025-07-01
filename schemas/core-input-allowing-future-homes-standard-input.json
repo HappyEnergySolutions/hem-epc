@@ -3330,6 +3330,8 @@
         "latitude": {
           "anyOf": [
             {
+              "maximum": 90,
+              "minimum": -90,
               "type": "number"
             },
             {
@@ -3343,6 +3345,8 @@
         "longitude": {
           "anyOf": [
             {
+              "maximum": 180,
+              "minimum": -180,
               "type": "number"
             },
             {
@@ -3373,6 +3377,9 @@
           "anyOf": [
             {
               "items": {
+                "description": "The fraction of solar radiation incident on the ground that is reflected. Also called the albedo.",
+                "maximum": 1,
+                "minimum": 0,
                 "type": "number"
               },
               "type": "array"
@@ -3389,6 +3396,9 @@
           "anyOf": [
             {
               "items": {
+                "description": "Wind direction where North=0, East=90, South=180, West=270. Wind direction is reported by the direction from which it originates, e.g. a southerly (180 degree) wind blows from the south to the north. (Unit: \u02da)",
+                "maximum": 360,
+                "minimum": 0,
                 "type": "number"
               },
               "type": "array"
@@ -6280,15 +6290,20 @@
       "additionalProperties": false,
       "properties": {
         "distance": {
+          "description": "Distance of the shading object from the building. (Unit: m)",
+          "minimum": 0,
           "title": "Distance",
           "type": "number"
         },
         "height": {
+          "description": "Height of the shading object. (Unit: m)",
+          "exclusiveMinimum": 0,
           "title": "Height",
           "type": "number"
         },
         "type": {
-          "$ref": "#/$defs/ShadingObjectType"
+          "$ref": "#/$defs/ShadingObjectType",
+          "description": "The type of shading object."
         }
       },
       "required": [
