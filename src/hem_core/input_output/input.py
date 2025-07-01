@@ -39,6 +39,7 @@ from hem_core.input_output.enums import (
     WindowTreatmentType,
     WasteWaterHeatRecoverySystemType,
     ZoneTemperatureControlBasis,
+    WetEmitterType,
 )
 
 
@@ -343,9 +344,23 @@ Shower = Annotated[
 
 
 class SimulationTime(StrictBaseModel):
-    end: float
-    start: float
-    step: float
+    start: Annotated[
+        float,
+        Field(
+            description="The start time of the simulation, in hours from the start of the year",
+            ge=0,
+        ),
+    ]
+    end: Annotated[
+        float,
+        Field(
+            description="The end time of the simulation, in hours from the start of the year", gt=0
+        ),
+    ]
+    step: Annotated[
+        float,
+        Field(description="The time increment for each step of the calculation, in hours", gt=0),
+    ]
 
 
 class SmartApplianceBattery(StrictBaseModel):
@@ -438,14 +453,14 @@ class WaterPipeworkSimple(StrictBaseModel):
 
 
 class WetEmitterRadiator(StrictBaseModel):
-    type: Annotated[Literal["radiator"], Field(alias="wet_emitter_type")]
+    type: Annotated[Literal[WetEmitterType.RADIATOR], Field(alias="wet_emitter_type")]
     c: float
     frac_convective: float
     n: float
 
 
 class WetEmitterUFH(StrictBaseModel):
-    type: Annotated[Literal["ufh"], Field(alias="wet_emitter_type")]
+    type: Annotated[Literal[WetEmitterType.UFH], Field(alias="wet_emitter_type")]
     emitter_floor_area: float
     equivalent_specific_thermal_mass: float
     frac_convective: float
@@ -453,7 +468,7 @@ class WetEmitterUFH(StrictBaseModel):
 
 
 class WetEmitterFanCoil(StrictBaseModel):
-    type: Annotated[Literal["fancoil"], Field(alias="wet_emitter_type")]
+    type: Annotated[Literal[WetEmitterType.FANCOIL], Field(alias="wet_emitter_type")]
     fancoil_test_data: FancoilTestData
     frac_convective: float
     n_units: Annotated[Optional[int], Field(default=1, gt=0)] = 1
@@ -476,7 +491,7 @@ class WindowShadingObject(StrictBaseModel):
 
 
 class WindowShadingObstacle(StrictBaseModel):
-    type: Literal["obstacle"]
+    type: Literal[ShadingObjectType.OBSTACLE]
     height: float
     distance: float
     transparency: float
@@ -1168,7 +1183,7 @@ class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
 class SpaceHeatSystemWetDistribution(StrictBaseModel):
     type: Literal["WetDistribution"]
     heat_source: Annotated[SpaceHeatSystemHeatSource, Field(alias="HeatSource")]
-    bypass_fraction_recirculated: Optional[float] = None
+    bypass_fraction_recirculated: Annotated[Optional[float], Field(ge=0, le=1)] = None
     design_flow_rate: Optional[float] = None
     design_flow_temp: int
     emitters: Annotated[list[WetEmitter], Field(min_length=1)]
@@ -1182,6 +1197,20 @@ class SpaceHeatSystemWetDistribution(StrictBaseModel):
     control: Annotated[str, Field(alias="Control")]
     energy_supply: Annotated[Optional[str], Field(alias="EnergySupply")] = None
     zone: Annotated[str, Field(alias="Zone")]
+
+    @model_validator(mode="after")
+    def validate_flow_rate(self) -> Self:
+        if self.variable_flow and (self.min_flow_rate is None or self.max_flow_rate is None):
+            raise ValueError(
+                "Both min_flow_rate and max_flow_rate are required if variable_flow is True."
+            )
+        return self
+
+    @model_validator(mode="after")
+    def validate_design_flow_rate(self) -> Self:
+        if self.variable_flow is False and self.design_flow_rate is None:
+            raise ValueError("design_flow_rate is required if variable_flow is False.")
+        return self
 
 
 class SpaceHeatSystemWarmAir(StrictBaseModel):

@@ -13,16 +13,15 @@ from unittest.mock import MagicMock
 test_setup()
 
 # Local imports
+from hem_core.input_output.enums import SolarCollectorLoopLocation
 from hem_core.simulation_time import SimulationTime
-from hem_core.material_properties import WATER, MaterialProperties
 from hem_core.heating_systems.storage_tank import StorageTank, \
             ImmersionHeater,PVDiverter,SolarThermalSystem, SmartHotWaterTank
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
-from hem_core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
+from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.controls.time_control import SetpointTimeControl
 from hem_core.external_conditions import ExternalConditions
 from hem_core.pipework import Pipework
-from hem_core import project
 from hem_core.input_output.enums import WaterPipeworkLocation, PipeworkContents
 
 class DummyProject:
@@ -345,7 +344,7 @@ class Test_StorageTank(unittest.TestCase):
             proj_dict['ExternalConditions']['direct_beam_conversion_needed'],
             proj_dict['ExternalConditions']['shading_segments']
             )
-        self.solthermal  = SolarThermalSystem("OUT", 3, 1, 0.8, 0.9, 3.5, 0, 1, 100, 10, 
+        self.solthermal  = SolarThermalSystem(SolarCollectorLoopLocation.OUT, 3, 1, 0.8, 0.9, 3.5, 0, 1, 100, 10, 
                                               self.energysupplyconnst, 30, 0, 0.5, 
                                               self.__external_conditions, self.simtime, 
                                               DummyProject(20), self.controlmax,
@@ -562,6 +561,7 @@ class Test_StorageTank(unittest.TestCase):
                                  (0.04665869119015863, 9.854304934823482),
                                  (0.04665869119015863, 9.854304934823482)][t_idx])
     
+    # TODO:  This test should either be uncommented out or deleted
     # def test_heat_source_output(self):
     #
     #     # Heat source is immersion heater
@@ -884,7 +884,7 @@ class TestSolarThermalSystem(unittest.TestCase):
             proj_dict['ExternalConditions']['direct_beam_conversion_needed'],
             proj_dict['ExternalConditions']['shading_segments']
             )
-        self.solthermal  = SolarThermalSystem("OUT", 3, 1, 0.8, 0.9, 3.5, 0, 1, 100, 10, 
+        self.solthermal  = SolarThermalSystem(SolarCollectorLoopLocation.OUT, 3, 1, 0.8, 0.9, 3.5, 0, 1, 100, 10, 
                                               self.energysupplyconnst, 30, 0, 0.5, 
                                               self.__external_conditions, self.simtime, 
                                               DummyProject(20), self.controlmax,
@@ -908,7 +908,7 @@ class TestSolarThermalSystem(unittest.TestCase):
                 0.6056200608960752,0,0,0,0,0,0,0][t_idx])
                         
         
-        self.sol_loc  = 'NHS'        
+        self.sol_loc  = SolarCollectorLoopLocation.NHS        
         self.solar_thermal_system_NHS = SolarThermalSystem(self.sol_loc,
                                                        3, 1, 0.8, 0.9, 3.5, 0, 1, 100, 10, 
                                                        self.energysupplyconnst, 30, 0, 0.5, 
@@ -926,7 +926,7 @@ class TestSolarThermalSystem(unittest.TestCase):
                                  1.371973979418296,1.7258993403230973,1.1747553079327355,
                                  0.8406166626304539,0.6058552224757895,0,0,0,0,0,0,0][t_idx])
         
-        self.sol_loc  = 'HS'        
+        self.sol_loc  = SolarCollectorLoopLocation.HS        
         self.solar_thermal_system_HS = SolarThermalSystem(self.sol_loc,
                                                        3, 1, 0.8, 0.9, 3.5, 0, 1, 100, 10, 
                                                        self.energysupplyconnst, 30, 0, 0.5, 
