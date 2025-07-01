@@ -65,7 +65,7 @@ class Pipework_Simple:
         temp in kWh
 
         Arguments:
-        inside_temp   -- temperature of water (or air) inside the pipe, in degrees C
+        inside_temp   -- temperature of water inside the pipe, in degrees C
         outside_temp  -- temperature outside the pipe, in degrees C
         """
         cool_down_loss: float \
