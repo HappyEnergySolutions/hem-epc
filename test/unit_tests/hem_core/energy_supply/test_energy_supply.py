@@ -166,8 +166,8 @@ class TestEnergySupply(unittest.TestCase):
             )
 
     def test_existing_user_name(self):
-        """ Test that connecting with an existing end_user_name raises SystemExit """
-        with self.assertRaises(RuntimeError):
+        """ Test that connecting with an existing end_user_name raises ValueError """
+        with self.assertRaises(ValueError):
             self.energysupply.connection("shower")
 
     def test_init_demand_list(self):

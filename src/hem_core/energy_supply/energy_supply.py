@@ -119,7 +119,7 @@ class EnergySupply:
         """ Return an EnergySupplyConnection object and initialise list for the end user demand """
         # Check that end_user_name is not already registered/connected
         if end_user_name in self.__demand_by_end_user.keys():
-            raise RuntimeError("Error: End user name already used: "+end_user_name)
+            raise ValueError("Error: End user name already used: "+end_user_name)
             # TODO Exit just the current case instead of whole program entirely?
 
         self.__demand_by_end_user[end_user_name] = self.__init_demand_list()
