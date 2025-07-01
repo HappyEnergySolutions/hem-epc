@@ -28,9 +28,8 @@ class SimulationTime:
         """ Construct a SimulationTime object
 
         Arguments:
-        starttime -- The start time of the simulation, in hours from an arbitrary zero point
-        endtime   -- The end time of the simulation, in hours from the same
-                     arbitrary zero point as starttime
+        starttime -- The start time of the simulation, in hours from the start of the year
+        endtime   -- The end time of the simulation, in hours from the start of the year
         step      -- The time increment for each step of the calculation, in hours
 
         Other variables:
