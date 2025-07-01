@@ -2809,14 +2809,17 @@
       "additionalProperties": false,
       "properties": {
         "Emissions Factor kgCO2e/kWh": {
+          "description": "Emissions Factor kgCO2e/kWh",
           "title": "Emissions Factor Kgco2E/Kwh",
           "type": "number"
         },
         "Emissions Factor kgCO2e/kWh including out-of-scope emissions": {
+          "description": "Emissions Factor kgCO2e/kWh including out-of-scope emissions",
           "title": "Emissions Factor Kgco2E/Kwh Including Out-Of-Scope Emissions",
           "type": "number"
         },
         "Primary Energy Factor kWh/kWh delivered": {
+          "description": "Primary Energy Factor kWh/kWh delivered",
           "title": "Primary Energy Factor Kwh/Kwh Delivered",
           "type": "number"
         }
@@ -2988,33 +2991,48 @@
       "additionalProperties": false,
       "properties": {
         "battery_age": {
+          "description": "The starting age of the battery (in years)",
+          "minimum": 0,
           "title": "Battery Age",
           "type": "number"
         },
         "battery_location": {
-          "$ref": "#/$defs/BatteryLocation"
+          "$ref": "#/$defs/BatteryLocation",
+          "description": "The location of the battery (inside/outside)"
         },
         "capacity": {
+          "description": "The maximum capacity of the battery (kWh)",
+          "minimum": 0,
           "title": "Capacity",
           "type": "number"
         },
         "charge_discharge_efficiency_round_trip": {
+          "description": "Charge/discharge round trip efficiency of battery system (between 0 & 1)",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Charge Discharge Efficiency Round Trip",
           "type": "number"
         },
         "grid_charging_possible": {
+          "description": "Is charging from the grid possible?",
           "title": "Grid Charging Possible",
           "type": "boolean"
         },
         "maximum_charge_rate_one_way_trip": {
+          "description": "The maximum charge rate one way trip the battery allows (kW)",
+          "minimum": 0,
           "title": "Maximum Charge Rate One Way Trip",
           "type": "number"
         },
         "maximum_discharge_rate_one_way_trip": {
+          "description": "The maximum discharge rate one way trip the battery allows (kW)",
+          "minimum": 0,
           "title": "Maximum Discharge Rate One Way Trip",
           "type": "number"
         },
         "minimum_charge_rate_one_way_trip": {
+          "description": "The minimum charge rate one way trip the battery allows (kW)",
+          "minimum": 0,
           "title": "Minimum Charge Rate One Way Trip",
           "type": "number"
         }
@@ -3036,6 +3054,7 @@
       "additionalProperties": false,
       "properties": {
         "Controlmax": {
+          "description": "Reference to a control schedule of maximum temperature setpoints",
           "title": "Controlmax",
           "type": "string"
         },
@@ -3063,7 +3082,8 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Indicates that an electric battery is present"
         },
         "diverter": {
           "anyOf": [
@@ -3074,7 +3094,8 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Indicates that the supply has a diverter"
         },
         "factor": {
           "anyOf": [
@@ -3085,10 +3106,12 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Defines different energy factors"
         },
         "fuel": {
-          "$ref": "#/$defs/FuelType"
+          "$ref": "#/$defs/FuelType",
+          "description": "Type of combustion fuel"
         },
         "is_export_capable": {
           "description": "Denotes that this energy supply can export its surplus supply",
@@ -3108,6 +3131,7 @@
             }
           ],
           "default": null,
+          "description": "Priority order of energy surplus",
           "title": "Priority"
         },
         "tariff": {
@@ -3125,6 +3149,7 @@
         "threshold_charges": {
           "anyOf": [
             {
+              "description": "Level of battery charge above which grid prohibited from charging battery (0 - 1)",
               "items": {
                 "type": "number"
               },
@@ -3142,6 +3167,7 @@
         "threshold_prices": {
           "anyOf": [
             {
+              "description": "Grid price below which battery is permitted to charge from grid (p/kWh)",
               "items": {
                 "type": "number"
               },
