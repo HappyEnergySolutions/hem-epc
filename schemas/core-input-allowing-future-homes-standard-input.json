@@ -5750,14 +5750,14 @@
       "additionalProperties": false,
       "properties": {
         "start": {
-          "description": "The start time of the simulation, in hours from an arbitrary zero point",
+          "description": "The start time of the simulation, in hours from the start of the year",
           "minimum": 0,
           "title": "Start",
           "type": "number"
         },
         "end": {
-          "description": "The end time of the simulation, in hours from the same arbitrary zero point as starttime",
-          "minimum": 0,
+          "description": "The end time of the simulation, in hours from the start of the year",
+          "exclusiveMinimum": 0,
           "title": "End",
           "type": "number"
         },
