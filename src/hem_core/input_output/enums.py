@@ -64,7 +64,6 @@ class DuctType(StrEnum):
 
 
 class EcoDesignControllerClass(IntEnum):
-    # TODO Duplicates src/core/heating_systems/emitters.py, reconcile these.
     CLASS_I = 1
     "On/off room thermostat"
     CLASS_II = 2
@@ -278,6 +277,12 @@ class ZoneTemperatureControlBasis(StrEnum):
 class ShowerType(StrEnum):
     MIXER_SHOWER = "MixerShower"
     INSTANT_ELECTRIC_SHOWER = "InstantElecShower"
+
+
+class WetEmitterType(StrEnum):
+    RADIATOR = "radiator"
+    UFH = "ufh"
+    FANCOIL = "fancoil"
 
 
 # FHS-specific enums

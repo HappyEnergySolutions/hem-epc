@@ -20,7 +20,8 @@ knots_per_m_per_sec = 1 / (1852 / 3600)
 mm_per_m = 1000
 
 def average_monthly_to_annual(list_monthly_averages):
-    assert len(list_monthly_averages) == 12
+    if len(list_monthly_averages) != 12:
+        raise ValueError("list_monthly_averages should have a length of 12")
     return sum([
         month_ave * days_in_month[month_idx]
         for month_idx, month_ave in enumerate(list_monthly_averages)
@@ -29,12 +30,14 @@ def average_monthly_to_annual(list_monthly_averages):
 
 def Celcius2Kelvin(temp_C, allow_none = False):
     if allow_none and temp_C is None: return None
-    assert temp_C >= -273.15
+    if temp_C < -273.15:
+        raise ValueError("temp_C should be greater than or equal to -273.15 (absolute zero on the Celsius scale)")
     return temp_C + 273.15
 
 def Kelvin2Celcius(temp_K, allow_none = False):
     if allow_none and temp_K is None: return None
-    assert temp_K >= 0
+    if temp_K < 0:
+        raise ValueError("temp_K should be greater than or equal to 0 (absolute zero on the Kelvin scale)")
     return temp_K - 273.15
 
 def convert_profile_to_daily(original_profile, timestep):

@@ -7,6 +7,8 @@ This module contains unit tests for the Photovoltaic System module
 # Standard library imports
 import unittest
 from unittest.mock import MagicMock
+import pytest
+import re
 
 # Set path to include modules to be tested (must be before local imports)
 from unit_tests.common import test_setup
@@ -16,8 +18,9 @@ test_setup()
 # Local imports
 from hem_core.simulation_time import SimulationTime
 from hem_core.external_conditions import ExternalConditions
-from hem_core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
+from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.energy_supply.pv import PhotovoltaicSystem
+from hem_core.input_output.enums import InverterType
 
 class TestPhotovoltaicSystem(unittest.TestCase):
     """ Unit tests for PhotovoltaicSystem class """
@@ -104,7 +107,7 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                 2.5,
                 0.05,
                 False,
-                "optimised_inverter",
+                InverterType.OPTIMISED_INVERTER,
                 )
         
         energysupplyconn = self.energysupply.connection("pv generation with shading")
@@ -125,7 +128,7 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                  2.5,
                  0.02,
                 True,
-                "string_inverter",
+                InverterType.STRING_INVERTER,
                 )
 
     def test_is_inside(self):
@@ -194,16 +197,16 @@ class TestPhotovoltaicSystem(unittest.TestCase):
     def test_inverter_efficiency_lookup(self):
         """ Test that each combination of inverter efficiency types are correct below and above thresholds """
         self.assertAlmostEqual(
-            self.pv_system._PhotovoltaicSystem__inverter_efficiency_lookup('string_inverter', 0.9),
+            self.pv_system._PhotovoltaicSystem__inverter_efficiency_lookup(InverterType.STRING_INVERTER, 0.9),
             0.8613180000000007)
         self.assertAlmostEqual(
-            self.pv_system._PhotovoltaicSystem__inverter_efficiency_lookup('string_inverter', 0.5),
+            self.pv_system._PhotovoltaicSystem__inverter_efficiency_lookup(InverterType.STRING_INVERTER, 0.5),
             0.7419000000000002)
         self.assertAlmostEqual(
-            self.pv_system._PhotovoltaicSystem__inverter_efficiency_lookup('optimised_inverter', 0.9),
+            self.pv_system._PhotovoltaicSystem__inverter_efficiency_lookup(InverterType.OPTIMISED_INVERTER, 0.9),
             0.993716)
         self.assertAlmostEqual(
-            self.pv_system._PhotovoltaicSystem__inverter_efficiency_lookup('optimised_inverter', 0.3),
+            self.pv_system._PhotovoltaicSystem__inverter_efficiency_lookup(InverterType.OPTIMISED_INVERTER, 0.3),
             1)
         
     def test_inverter_efficiency_lookup_invalid_type(self):
@@ -214,14 +217,19 @@ class TestPhotovoltaicSystem(unittest.TestCase):
         
     def test_produce_energy_invalid_inverter_type(self):
         """ Test that an invalid inverter efficiency throws from produce_energy """
+        invalid_inverter_type = 'invalid-type'
+
         self.pv_system._PhotovoltaicSystem__external_conditions = MagicMock()
         self.pv_system._PhotovoltaicSystem__external_conditions.\
             shading_reduction_factor_direct_diffuse.return_value = (0.8, 1)
         self.pv_system._PhotovoltaicSystem__external_conditions.\
             calculated_direct_diffuse_total_irradiance.return_value = (0.5, 0.5, 0.5)
-        self.pv_system._PhotovoltaicSystem__inverter_type = 'invalid'
+        self.pv_system._PhotovoltaicSystem__inverter_type = invalid_inverter_type
+
+        expected_options = [inverter_type.value for inverter_type in InverterType]
+        expected_message = f"Invalid inverter type: {invalid_inverter_type}. Valid options are: {expected_options}"
         
-        with self.assertRaises(SystemExit):
+        with pytest.raises(ValueError, match=re.escape(expected_message)):
             self.pv_system.produce_energy()
     
     def test_product_energy_zero_ratio_of_rated_output(self):

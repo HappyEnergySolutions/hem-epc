@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 # Add the src directory to Python path so we can import modules
-PATH_ROOT = Path(__file__).parent.parent.parent.parent
+PATH_ROOT = Path(__file__).parent.parent.parent.parent.parent
 PATH_SCHEMAS = PATH_ROOT / "schemas"
 PATH_SRC = PATH_ROOT / "src"
 
@@ -22,7 +22,7 @@ class TestInputAllowingFutureHomesStandardInput(unittest.TestCase):
         """Test that all demo files in preproc folder validate against the FHS schema."""
 
         # Define the directory containing demo files
-        demo_files_dir = Path(__file__).parent.parent.parent / "demo_files" / "preproc"
+        demo_files_dir = PATH_ROOT / "test" / "demo_files" / "preproc"
 
         # Check if the demo files directory exists
         if not demo_files_dir.exists():

@@ -145,7 +145,7 @@ wheels = [
 
 [[package]]
 name = "hem-core"
-version = "0.37.0a5"
+version = "0.37.0"
 source = { editable = "." }
 dependencies = [
     { name = "cython" },

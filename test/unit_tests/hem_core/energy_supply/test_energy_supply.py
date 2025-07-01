@@ -8,6 +8,7 @@ This module contains unit tests for the energy_supply module
 import os
 import unittest
 from unittest.mock import MagicMock
+from pathlib import Path
 
 # Set path to include modules to be tested (must be before local imports)
 from unit_tests.common import test_setup
@@ -20,7 +21,7 @@ from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.energy_supply.energy_supply import Fuel_code
 from hem_core.energy_supply.tariff_data import TariffData
 
-TARIFF_DATA = os.path.join("test", "demo_files", "tariff_data_25-06-2024.csv")
+TARIFF_DATA = Path(__file__).parent / "../../../demo_files/tariff_data_25-06-2024.csv"
 
 
 class TestFuelCode(unittest.TestCase):

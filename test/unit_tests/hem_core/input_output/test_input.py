@@ -3,15 +3,23 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
+
+import pytest
+from pydantic import ValidationError
+
+from hem_core.input_output.enums import (
+    EcoDesignControllerClass,
+)
 
 # Add the src directory to Python path so we can import modules
-PATH_ROOT = Path(__file__).parent.parent.parent.parent
+PATH_ROOT = Path(__file__).parent.parent.parent.parent.parent
 PATH_SCHEMAS = PATH_ROOT / "schemas"
 PATH_SRC = PATH_ROOT / "src"
 
 sys.path.insert(0, str(PATH_SRC))
 
-from hem_core.input_output.input import Input  # noqa: E402  # Needs sys.path altered first
+from hem_core.input_output.input import Input, SpaceHeatSystemWetDistribution  # noqa: E402  # Needs sys.path altered first
 from hem_core.schema_utils import write_schema_files  # noqa: E402
 
 
@@ -22,7 +30,7 @@ class TestInput(unittest.TestCase):
         """Test that all demo files in core folder validate against the core Input schema."""
 
         # Define the directory containing demo files
-        demo_files_dir = Path(__file__).parent.parent.parent / "demo_files" / "core"
+        demo_files_dir = PATH_ROOT / "test" / "demo_files" / "core"
 
         # Check if the demo files directory exists
         if not demo_files_dir.exists():
@@ -246,20 +254,14 @@ class TestInput(unittest.TestCase):
     def test_validate_shower_waste_water_heat_recovery_systems_empty(self):
         """Test WWHRS validation with empty configuration."""
         # Load a valid demo file as base
-        demo_files_dir = Path(__file__).parent.parent.parent / "demo_files" / "core"
+        demo_files_dir = PATH_ROOT / "test" / "demo_files" / "core"
         demo_files = list(demo_files_dir.glob("*.json"))
-
-        if not demo_files:
-            self.skipTest("No demo files found - skipping WWHRS validation tests")
 
         # Use the first available demo file
         demo_file_path = demo_files[0]
 
-        try:
-            with open(demo_file_path, "r") as f:
-                base_input = json.load(f)
-        except Exception:
-            self.skipTest("Could not load demo file - skipping WWHRS validation tests")
+        with open(demo_file_path, "r") as f:
+            base_input = json.load(f)
 
         # Test with empty WWHRS and HotWaterDemand
         modified_input = base_input.copy()
@@ -274,20 +276,14 @@ class TestInput(unittest.TestCase):
 
     def test_validate_shower_waste_water_heat_recovery_systems_valid_mixer_shower(self):
         """Test WWHRS validation with valid mixer shower configuration."""
-        demo_files_dir = Path(__file__).parent.parent.parent / "demo_files" / "core"
+        demo_files_dir = PATH_ROOT / "test" / "demo_files" / "core"
         demo_files = list(demo_files_dir.glob("*.json"))
-
-        if not demo_files:
-            self.skipTest("No demo files found - skipping WWHRS validation tests")
 
         # Use the first available demo file
         demo_file_path = demo_files[0]
 
-        try:
-            with open(demo_file_path, "r") as f:
-                base_input = json.load(f)
-        except Exception:
-            self.skipTest("Could not load demo file - skipping WWHRS validation tests")
+        with open(demo_file_path, "r") as f:
+            base_input = json.load(f)
 
         # Test with valid mixer shower and WWHRS
         modified_input = base_input.copy()
@@ -324,20 +320,14 @@ class TestInput(unittest.TestCase):
 
     def test_validate_shower_waste_water_heat_recovery_systems_invalid_reference(self):
         """Test WWHRS validation with invalid WWHRS reference."""
-        demo_files_dir = Path(__file__).parent.parent.parent / "demo_files" / "core"
+        demo_files_dir = PATH_ROOT / "test" / "demo_files" / "core"
         demo_files = list(demo_files_dir.glob("*.json"))
-
-        if not demo_files:
-            self.skipTest("No demo files found - skipping WWHRS validation tests")
 
         # Use the first available demo file
         demo_file_path = demo_files[0]
 
-        try:
-            with open(demo_file_path, "r") as f:
-                base_input = json.load(f)
-        except Exception:
-            self.skipTest("Could not load demo file - skipping WWHRS validation tests")
+        with open(demo_file_path, "r") as f:
+            base_input = json.load(f)
 
         # Test with invalid WWHRS reference
         modified_input = base_input.copy()
@@ -379,3 +369,98 @@ class TestInput(unittest.TestCase):
         error_message = str(context.exception)
         self.assertIn("WWHRS", error_message, "Error should mention WWHRS validation issue")
         print("[PASS] WWHRS validation test (invalid reference) correctly failed")
+
+
+class TestSpaceHeatSystemWetDistribution:
+    @pytest.fixture
+    def valid_example(self) -> SpaceHeatSystemWetDistribution:
+        return SpaceHeatSystemWetDistribution(
+            type="WetDistribution",
+            HeatSource={"name": "immersion_system_heating"},
+            bypass_fraction_recirculated=0.0,
+            design_flow_rate=None,
+            design_flow_temp=55.0,
+            emitters=[
+                {"wet_emitter_type": "radiator", "c": 0.08, "n": 1.2, "frac_convective": 0.4}
+            ],
+            ecodesign_controller={"ecodesign_control_class": EcoDesignControllerClass.CLASS_VI},
+            max_flow_rate=18,
+            min_flow_rate=3,
+            temp_diff_emit_dsgn=10.0,
+            thermal_mass=0.14,
+            variable_flow=True,
+            Control="control_test",
+            Zone="zone_test",
+        )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"variable_flow": True, "min_flow_rate": None, "max_flow_rate": None},
+                "Both min_flow_rate and max_flow_rate are required if variable_flow is True.",
+            ),
+            (
+                {"variable_flow": True, "min_flow_rate": 4, "max_flow_rate": None},
+                "Both min_flow_rate and max_flow_rate are required if variable_flow is True.",
+            ),
+            (
+                {"variable_flow": True, "min_flow_rate": None, "max_flow_rate": 4},
+                "Both min_flow_rate and max_flow_rate are required if variable_flow is True.",
+            ),
+        ],
+    )
+    def test_validate_flow_rate(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: SpaceHeatSystemWetDistribution,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            SpaceHeatSystemWetDistribution(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"variable_flow": False, "design_flow_rate": None},
+                "design_flow_rate is required if variable_flow is False.",
+            ),
+        ],
+    )
+    def test_validate_design_flow_rate(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: SpaceHeatSystemWetDistribution,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            SpaceHeatSystemWetDistribution(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"bypass_fraction_recirculated": 2},
+                "Input should be less than or equal to 1",
+            ),
+            (
+                {"bypass_fraction_recirculated": -1},
+                "Input should be greater than or equal to 0",
+            ),
+        ],
+    )
+    def test_validate_bypass_fraction_recirculated(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: SpaceHeatSystemWetDistribution,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            SpaceHeatSystemWetDistribution(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )

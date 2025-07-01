@@ -6,6 +6,7 @@ This module contains unit tests for the building_element module
 
 # Standard library imports
 import unittest
+import numpy as np
 
 # Set path to include modules to be tested (must be before local imports)
 from unit_tests.common import test_setup
@@ -18,9 +19,11 @@ from hem_core.simulation_time import SimulationTime
 from hem_core.space_heat_demand.building_element import \
     BuildingElementOpaque, BuildingElementGround, BuildingElementTransparent, \
     BuildingElementAdjacentConditionedSpace, BuildingElementAdjacentUnconditionedSpace_Simple
-from hem_core.space_heat_demand.zone import *
-from hem_core.space_heat_demand.ventilation import Window, InfiltrationVentilation, Vent, Leaks
+from hem_core.space_heat_demand.zone import Zone
+from hem_core.space_heat_demand.ventilation import Window, InfiltrationVentilation, Vent
 from hem_core.space_heat_demand.thermal_bridge import ThermalBridgeLinear, ThermalBridgePoint
+from hem_core.input_output.enums import ZoneTemperatureControlBasis
+
 
 class TestZone(unittest.TestCase):
     """ Unit tests for Zone class """
@@ -257,7 +260,7 @@ class TestZone(unittest.TestCase):
 
         self.temp_ext_air_init = 2.2
         self.temp_setpnt_init = 21.0
-        self.temp_setpnt_basis = "air"
+        self.temp_setpnt_basis = ZoneTemperatureControlBasis.AIR
     
         self.zone = Zone(80.0,
                          250.0,
@@ -330,7 +333,7 @@ class TestZone(unittest.TestCase):
     def test_total_heat_loss_area_invalid_building_element(self):
         """ Test that total_heat_loss_area throws on an invalid building element """
         self.zone._Zone__building_elements = [None]
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(TypeError):
             self.zone.total_heat_loss_area()
 
     def test_total_thermal_bridges(self):
@@ -469,31 +472,31 @@ class TestZone(unittest.TestCase):
 
     def test_interp_heat_cool_demand(self):
         """ Test that interp_heat_cool_demand returns the correct values """
-        self.zone._Zone__temp_setpnt_basis = "air"
+        self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.AIR
         heat_cool_demand = self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 19, 19, 18, 21.2)
         self.assertAlmostEqual(heat_cool_demand, 1.2500000000000002)
         
-        self.zone._Zone__temp_setpnt_basis = "operative"
+        self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.OPERATIVE
         heat_cool_demand = self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 20, 19, 18, 18)
         self.assertAlmostEqual(heat_cool_demand, 0)
     
     def test_interp_heat_cool_demand_invalid(self):
         """ Test that interp_heat_cool_demand throws on invalid parameters """
-        with self.assertRaises(SystemExit):
-            self.zone._Zone__temp_setpnt_basis = "operative"
+        with self.assertRaises(ValueError):
+            self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.OPERATIVE
             self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 19, 19, 18, 21.2)
         
-        with self.assertRaises(SystemExit):
-            self.zone._Zone__temp_setpnt_basis = "air"
+        with self.assertRaises(ValueError):
+            self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.AIR
             self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 20, 19, 18, 18)
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.zone._Zone__temp_setpnt_basis = "invalid"
             self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 19, 21, 18, 21.2)
             
     def test_space_heat_cool_demand(self):
         """ Test that space_heat_cool_demand returns the correct values """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.zone.space_heat_cool_demand(
                 0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 24.0, 21.0, 2.8, 0.0, 0.0, 0.17, 0.14, None)
             
@@ -516,7 +519,7 @@ class TestZone(unittest.TestCase):
         self.assertAlmostEqual(ach_cooling, 0.14)
         self.assertAlmostEqual(ach_to_trigger_heating, 0.14)
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.zone._Zone__control_obj.setpnt.return_value = 20
             self.zone.space_heat_cool_demand(
                 0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None)
@@ -530,7 +533,7 @@ class TestZone(unittest.TestCase):
         self.assertAlmostEqual(ach_cooling, 0.14)
         self.assertAlmostEqual(ach_to_trigger_heating, 0.14)
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.zone._Zone__control_obj = None
             self.zone.space_heat_cool_demand(
                 0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 2.6e32, 2.7e32, 2.8, 0.0, 0.0, 0.17, 0.14, None)

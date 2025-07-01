@@ -30,7 +30,7 @@ def expand_schedule(sched_type, sched_dict, sched_main, nullable):
     """
     if sched_type == dict or sched_type == str:
         # Exit with error if specified value type is dict or string, as these have special meanings
-        sys.exit("Schedule type cannot be dict or string")
+        raise ValueError("Schedule type cannot be dict or string")
         # TODO Exit just the current case instead of whole program entirely?
 
     def process_schedule_entry(sched_entry):
@@ -50,9 +50,7 @@ def expand_schedule(sched_type, sched_dict, sched_main, nullable):
             return [sched_entry]
         else:
             # If entry is of an unexpected type, exit with error message
-            sys.exit( "Invalid type (" + str(type(sched_entry)) + ") in schedule entry. Expected " \
-                    + str(sched_type)
-                    )
+            raise ValueError(f"Invalid type ({type(sched_entry)}) in schedule entry. Expected {sched_type})")
 
     def process_schedule_entries(sched):
         """ Process all entries in a schedule (list) """
