@@ -1,77 +1,96 @@
 import os
+from pathlib import Path
 import subprocess
-import platform
+
 import pytest
-
-from hem import CIBSE_weather_data_to_dict, run_project
-
-
-def _run_command(cmd: str):
-    print(f"executing cmd: {cmd}")
-    # TODO: Use subprocess.run
-    ret = os.system(cmd)
-    assert ret == 0, f"{cmd}"
+import numpy as np
+import pandas
 
 
-def _test_demo_file(root: str, file: str, external_conditions_dict: dict):
+PATH_ROOT = Path(__file__).parent.parent.parent
+
+
+def _test_demo_file(root: str, file: str, cibse_weather_file: Path):
     # Run HEM on a demo file and check its results against the expected results
     dirs = os.path.normpath(root).split(os.path.sep)
-    if len(dirs) <= 2 or dirs[2] not in ["core", "wrappers"]:
+    if len(dirs) <= 2 or dirs[2] not in ["core"]:
         print("Warning: Found file " + str(file) + " in unexpected location " + str(root) + ". Skipping.")
         return
     if dirs[2] == "core" and len(dirs) != 3:
-        print("Warning: Found file " + str(file) + " in unexpected location " + str(root) + ". Skipping.")
-        return
-    if dirs[2] == "wrappers" and (len(dirs) != 4 or dirs[3] not in ["future_homes_standard"]):
         print("Warning: Found file " + str(file) + " in unexpected location " + str(root) + ". Skipping.")
         return
     demo_dir = dirs[2:]
     demo_base = file[:-5]  # Remove the trailing .json
     demo_file = os.path.join(root, f"{file}")
 
-    if dirs[2] == "core":
-        tariff_data_filename = os.path.join("test", "demo_files", "tariff_data_demo_files_24timesteps.csv")
-    elif dirs[2] == "wrappers" and dirs[3] == "future_homes_standard":
-        tariff_data_filename = os.path.join("test", "demo_files", "tariff_data_25-06-2024.csv")
+    tariff_data_filename = os.path.join("test", "demo_files", "tariff_data_demo_files_24timesteps.csv")
 
-    fhs_assumptions = True if "future_homes_standard" in root else False
-    run_project(
-        demo_file,
-        external_conditions_dict=external_conditions_dict,
-        fhs_assumptions=fhs_assumptions,
-        tariff_data_filename=tariff_data_filename,
-        )
+    _run_hem(
+        demo_file=demo_file,
+        arguments=[
+            "--CIBSE-weather-file",
+            str(cibse_weather_file),
+            "--tariff-file",
+            str(tariff_data_filename),
+        ]
+    )
 
-    demo_type = "FHS" if (dirs[2] == "wrappers" and dirs[3] == "future_homes_standard") else dirs[2]
+    demo_type = dirs[2]
     # Results will be output in test/demo_files/{*demo_dir}/{demo_base}__results/{demo_file}__{demo_type}__results.csv
-    results_file = os.path.join(root, f"{demo_base}__results", f"{demo_base}__{demo_type}__results.csv")
+    results_file = Path(os.path.abspath(root)).joinpath(f"{demo_base}__results", f"{demo_base}__{demo_type}__results.csv")
     # Expected results are in test/e2e/expected_results/{*demo_dir}/{demo_base}__results/{demo_file}__{demo_type}__results.csv
-    expected_results_file = os.path.join(
+    expected_results_file = Path(PATH_ROOT).joinpath(
         "test", "e2e", "expected_results", *demo_dir, f"{demo_base}__results", f"{demo_base}__{demo_type}__results.csv"
     )
-    # Compare the 2 files
-    # Note: This has not been tested on MacOS (Darwin), but it is included here to avoid putting up
-    #       unnecessary barriers to running on MacOS.
-    # TODO: Implement the comparison in a way that is platform-independent and produces better
-    #       messages about non-matching results
-    if platform.system() in ('Linux', 'Darwin'):
-        cmd = f"diff {results_file} {expected_results_file}"
-    elif platform.system() == 'Windows':
-        cmd = f"fc {results_file} {expected_results_file}"
-    else:
-        sys.exit("Unsupported platform: " + str(platform.system()))
-    _run_command(cmd)
+
+    _compare_results_files(
+        actual=results_file,
+        expected=expected_results_file,
+    )
 
 
-def test_all_demo_files():
-    # Run HEM with all the files under the directory test/demo_files
-    weather_file = os.getenv("HEM_WEATHER_FILE")
-    if not weather_file:
-        print("No weather file defined. Please set its filename using the env var HEM_WEATHER_FILE")
-        exit(1)
+def _run_hem(
+    demo_file: Path,
+    arguments: list[str],
+):
+    """Run HEM in a sub-process"""
+    args = ["hem-core", f"{demo_file}"] + arguments
+    process = subprocess.Popen(
+        args=args,  # Use arguments to get string escaping.
+    )
+    return_code = process.wait()
+    if return_code != 0:
+        pytest.fail(
+            f"HEM subprocess exited with non-zero status code: {return_code}\n"
+            f"Command:\n{' '.join(process.args)}\n\n"
+        )
 
-    external_conditions_dict = CIBSE_weather_data_to_dict(weather_file)
-    for root, dirs, files in os.walk(os.path.join("test", "demo_files")):
-        for file in files:
-            if file.endswith(".json"):
-                _test_demo_file(root, file, external_conditions_dict)
+@pytest.fixture(scope="session")
+def cibse_weather_file() -> Path:
+    return PATH_ROOT / "test" / "demo_files" / "London_weather_CIBSE_format.csv"
+
+
+def _demo_files(path):
+    return [(str(file.parent), file.name) for file in path.rglob("*.json")]
+
+
+@pytest.mark.parametrize("root,file", _demo_files(Path("test", "demo_files", "core")))
+def test_demo_file(root, file, cibse_weather_file: Path):
+    _test_demo_file(root, file, cibse_weather_file)
+
+
+def _compare_results_files(
+    actual: Path, expected: Path
+):
+    header = [0, 1]
+    actual_df = pandas.read_csv(actual, header=header, dtype=np.float64)
+    expected_df = pandas.read_csv(expected, header=header, dtype=np.float64)
+
+    try:
+        pandas.testing.assert_frame_equal(
+            actual_df, expected_df, atol=1e-10, rtol=1e-6
+        )
+    except AssertionError as ex:
+        ex.add_note(f"Actual file: {actual.relative_to(PATH_ROOT)}")
+        ex.add_note(f"Expected file: {expected.relative_to(PATH_ROOT)}")
+        raise ex

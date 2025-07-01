@@ -8,7 +8,7 @@ root_path = os.path.dirname(os.path.abspath(__file__))
 src_path = os.path.join(root_path, "src")
 build_path = os.path.join(root_path, "build_directory")
 cythonize_files = [
-    os.path.join(build_path, "core", "space_heat_demand", "zone.py"),
+    os.path.join(build_path, "hem_core", "space_heat_demand", "zone.py"),
 ]
 
 class BuildExtCustom(build_ext):
@@ -33,7 +33,7 @@ def copy_files_to_build_dir():
         for file in files:
             if file.endswith('.pyc'):
                 pyc_file = os.path.join(root, file)
-                os.remove(pyc_file)    
+                os.remove(pyc_file)
 
 if __name__ == "__main__":
     print('Create build folder, converting to C')

@@ -1,11 +1,11 @@
-# Introduction 
-The Home Energy Model (HEM) is the UK Government’s proposed National Calculation Methodology 
+# Introduction
+The Home Energy Model (HEM) is the UK Government’s proposed National Calculation Methodology
 for assessing the energy performance of dwellings. HEM was previously known as SAP 11 and any
 references to SAP 11 should be interpreted as references to HEM.
 
 Please note that HEM is currently in development and should not be used for any official purpose.
 
-# Getting Started
+# Getting started
 
 ## Supported platforms
 This program has been tested on the following platforms:
@@ -13,49 +13,79 @@ This program has been tested on the following platforms:
 - Python 3.12 running on Ubuntu 24.04
 - Python 3.12 running on Microsoft Windows 11
 
+
 ## Installing dependencies
-In order to run the code in this repository, it is recommended that you set up a Python Virtual
-Environment and install the dependencies listed in the relevant requirements file.
 
-You can do this as follows: with the top level of the repository as your working directory, set up
-the Virtual Environment by running:
+Python dependencies are defined in `pyproject.toml`, using [uv](https://docs.astral.sh/uv/)
+to lock dependency versions and to manage virtual environments.
 
-	# Python 3.12 on Ubuntu 24.04:
-	python3 -m venv venv
-	source ./venv/bin/activate
-	pip install -r requirements_3-12.txt
+`uv` does not depend on python being installed on your system, and
+[their installation instructions](https://docs.astral.sh/uv/getting-started/installation/)
+explain how to install it on most operating systems.
 
-	# Python 3.12 on Windows 11:
-	python -m venv venv
-	venv\Scripts\activate
-	pip install -r requirements_3-12.txt
+`uv` also manages installing and switching between multiple Python language versions on
+your system. ([Documentation](https://docs.astral.sh/uv/concepts/python-versions/))
+
+Once you have `uv` installed, you can quickly set up a virtual environment and install
+the necessary dependencies by running the following (with the top level of the repository
+as your working directory):
+
+```shell
+uv sync
+```
+
+This will:
+- Create a virtual environment at `.venv`
+- Download a compatible version of Python for the virtual-environment
+- Download and install the HEM dependencies
+
+You can then to enter the virtual environment.
+Ubuntu:
+```shell
+source .venv/bin/activate
+```
+Windows:
+```shell
+.venv\Scripts\activate
+```
+
 
 ## Running calculations
-To run the program, activate the Virtual Environment if it is not active already, and run the hem.py
+To run the program, activate the Virtual Environment if it is not active already, and run the `hem.py`
 file, e.g. (assuming the working directory is the top-level folder of the repository):
 
-	# Ubuntu:
-	python3 src/hem.py test/demo_files/core/demo.json --epw-file /path/to/weather_files/GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
+Alternatively, you can also use either:
+- `python -m hem_core`
+- `python src/hem_core/hem.py`
 
-	# Windows:
-	python src\hem.py test\demo_files\core\demo.json --epw-file C:\path\to\weather_files\GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
+Ubuntu:
+```shell
+uv run hem-core test/demo_files/core/demo.json --CIBSE-weather-file test/demo_files/London_weather_CIBSE_format.csv
+```
+Windows:
+```shell
+uv run hem-core test\demo_files\core\demo.json --CIBSE-weather-file test\demo_files\London_weather_CIBSE_format.csv
+```
 
 Note that the above requires an entire year's weather data to be provided in a weather file.
-In this example, this is provided in EnergyPlus (epw) format, but HEM also accepts weather files in
-CIBSE weather file format, using the `--CIBSE-weather-file` flag in place of the `--epw-file` flag.
+In this example, this is provided in CIBSE format, but HEM also accepts weather files in
+EnergyPlus (`.epw`) weather file format, using the `--epw-file` flag in place of the `--CIBSE-weather-file` flag.
 It is also possible to specify the weather data in the input file directly, in which case a separate
 weather file is not required. This repository does not provide any weather files but files in .epw
 format can be downloaded from [climate.onebuilding.org](https://climate.onebuilding.org).
 
 Note that where the input file specifies an electric battery that can be charged from the grid, the
 input file specifies the name of an electricity tariff for which data must be provided in a separate
-file, e.g.:
+file with the `--tariff-file` parameter, e.g.:
 
-	# Ubuntu:
-	python3 src/hem.py test/demo_files/core/demo_elec_battery.json --tariff-file test/demo_files/tariff_data_demo_files_24timesteps.csv --epw-file /path/to/weather_files/GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
-
-	# Windows:
-	python src\hem.py test\demo_files\core\demo_elec_battery.json --tariff-file test\demo_files\tariff_data_demo_files_24timesteps.csv --epw-file C:\path\to\weather_files\GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
+Ubuntu:
+```shell
+uv run hem-core test/demo_files/core/demo_elec_battery.json --tariff-file test/demo_files/tariff_data_demo_files_24timesteps.csv --CIBSE-weather-file test\demo_files\London_weather_CIBSE_format.csv
+```
+Windows:
+```shell
+uv run hem-core test\demo_files\core\demo_elec_battery.json --tariff-file test\demo_files\tariff_data_demo_files_24timesteps.csv --CIBSE-weather-file test\demo_files\London_weather_CIBSE_format.csv
+```
 
 The tariff file can provide data for more than one tariff, with the name of the tariff specified at
 the top of each column, and HEM will look up the column where the heading matches the name of the
@@ -68,29 +98,12 @@ tariff files are provided in test/demo_files for use with the example json files
 * `tariff_data_demo_files_24timesteps.csv` provides hourly tariff data for 24 hours
 * `tariff_data_25-06-2024.csv` provides half-hourly tariff data for an entire year
 
-### Running with wrappers
-To run the calculation with a pre-/post-processing wrapper, add the appropriate wrapper flag to the
-command line (note that the inputs required in the input file may be slightly different than when
-running just the core calculation). For example, to run the simulation with Future Homes Standard
-assumptions:
-
-	# Ubuntu:
-	python3 src/hem.py test/demo_files/wrappers/future_homes_standard/demo_FHS.json --future-homes-standard --tariff-file test/demo_files/tariff_data_25-06-2024.csv --epw-file /path/to/weather_files/GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
-
-	# Windows:
-	python src\hem.py test\demo_files\wrappers\future_homes_standard\demo_FHS.json --future-homes-standard --tariff-file test\demo_files\tariff_data_25-06-2024.csv --epw-file C:\path\to\weather_files\GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
-
-Note that this particular input file also requires a tariff file to be provided, but this will not
-always be the case.
-
 ### Full list of command-line options
 For a full list of command-line options, run the following:
 
-	# Ubuntu:
-	python3 src/hem.py --help
-
-	# Windows:
-	python src\hem.py --help
+```shell
+uv run hem-core --help
+```
 
 ### Outputs
 For each input file, HEM creates a results directory in the same directory as the input file, and saves
@@ -98,80 +111,24 @@ output files to this directory. The name of the output directory is based on the
 file, with the file extension removed and "\_\_results" added to the end, so for example if the input
 file is `test/demo_files/core/demo.json` then the outputs will be written to the folder
 `test/demo_files/core/demo__results/` along with a copy of the input file that produced those
-results. The names of the output files all start with the name of the input file (with the file
-extension removed), followed by whether the file contains core calculation results ("\_\_core\_\_") or
-wrapper results (e.g. "\_\_FHS\_\_" for the Future Homes Standard wrapper), followed by the name of the
-specific output file.
+results.
 
+When running the core model directly, the names of the output files all start with the name of the input file
+(with the file extension removed), followed by `__core__`, followed by the name of the specific output file.
 
-# Build and Test
-## Unit tests
-This project makes use of the unittest module in the Python standard library.
-
-To run all unit tests (with the top level of the repository as your working directory), run:
-
-	# Ubuntu:
-	python3 -m unittest discover test/
-	
-	# Windows:
-	python -m unittest discover test\
-
-If the tests were successful, you should see output that looks similar to the below:
-
-	Ran 4 tests in 0.001s
-	
-	OK
-
-## End-to-end tests
-
-In order to run the end-to-end tests you will require the environment variable HEM_WEATHER_FILE to
-be set up pointing to the weather file to be used:
-
-	# Ubuntu:
-	export HEM_WEATHER_FILE=<path to the weather filename>
-	pytest test/e2e
-
-	# Windows:
-	set HEM_WEATHER_FILE=<path to the weather filename>
-	pytest test\e2e
-
-The results in the expected_results folder were generated using:
-
-* Python 3.12
-* The library versions specified in `requirements_3-12.txt`
-* The `Leeds_TRY_2020High50_.csv` weather file from CIBSE
-
-Make sure that the number of tests that ran is greater than zero. If any of the tests failed, the
-output from running the pytest module should indicate the issue(s) that need to be resolved.
-
-## Running using Cython
-Cython can be used to compile Python code to C to improve the runtime of HEM. To do this you need to run slightly different commands.
-
-Before running make sure you have activated the Virtual Environment and installed dependencies.
-Then you run the following commands to convert and run the C version of HEM.
-
-### Ubuntu:
-1. Convert specific .py files to C using Cython and save them to a new directory called "build_directory": 
-
-	```python3 setup.py build_ext --inplace```
-
-2. Then you can run HEM with a similar command, but looking at the build_directory/ rather than src/: 
-
-	```python3 build_directory/hem.py test/demo_files/core/demo.json --epw-file /path/to/weather_files/GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw```
-
-### Windows:
-1. Convert specific .py files to C using Cython and save them to a new directory called "build_directory": 
-
-	```python setup.py build_ext --inplace```
-
-2. Then you can run HEM with a similar command, but looking at the build_directory/ rather than src/: 
-
-	```python build_directory\hem.py test\demo_files\core\demo.json --epw-file C:\path\to\weather_files\GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw```
+When running the core model as a library with the `run_project` function, the `output_file_run_name` parameter may be
+used to replace the `__core__` identifier with a custom identifier, which will be wrapped in `__` in the output file
+names.
 
 
 # Contribute
-HEM is currently not at a stage where we are in a position to accept external contributions 
+HEM is currently not at a stage where we are in a position to accept external contributions
 to the codebase.
 
+# Developer documentation
+Developer documentation can be found in [DEVELOPING.md](DEVELOPING.md).
+
 # Licence
-This software is available under the [MIT License](LICENCE).
+This software is available under the [MIT License](LICENCE.txt).
+
+Contains public sector information licensed under the Open Government Licence (example weather files derived from MIDAS Open data).

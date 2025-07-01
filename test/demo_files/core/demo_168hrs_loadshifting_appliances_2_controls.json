@@ -28,8 +28,7 @@
             "gains_fraction": 0.7,
             "priority": 2,
             "start_day": 0,
-            "time_series_step": 1,
-            "type": "Clothes_drying"
+            "time_series_step": 1
         },
         "Clothes_washing": {
             "EnergySupply": "mains elec",
@@ -77,7 +76,6 @@
                 "demand_limit_weighted": 14,
                 "max_shift_hrs": 12,
                 "priority": 2,
-                "weight": "Tariff",
                 "weight_timeseries": [
                     9.4,
                     9.4,
@@ -252,8 +250,7 @@
             },
             "priority": 1,
             "start_day": 0,
-            "time_series_step": 1,
-            "type": "Clothes_washing"
+            "time_series_step": 1
         },
         "Dishwasher": {
             "EnergySupply": "mains elec",
@@ -286,7 +283,6 @@
                 "demand_limit_weighted": 14,
                 "max_shift_hrs": 12,
                 "priority": 1,
-                "weight": "Tariff",
                 "weight_timeseries": [
                     9.4,
                     9.4,
@@ -461,8 +457,7 @@
             },
             "priority": 0,
             "start_day": 0,
-            "time_series_step": 1,
-            "type": "Dishwasher"
+            "time_series_step": 1
         },
         "Fridge": {
             "EnergySupply": "mains elec",
@@ -642,8 +637,7 @@
                 ]
             },
             "start_day": 0,
-            "time_series_step": 1,
-            "type": "Fridge"
+            "time_series_step": 1
         },
         "Fridge-Freezer": {
             "EnergySupply": "mains elec",
@@ -823,8 +817,7 @@
                 ]
             },
             "start_day": 0,
-            "time_series_step": 1,
-            "type": "Fridge-Freezer"
+            "time_series_step": 1
         },
         "Hobs": {
             "EnergySupply": "mains gas",
@@ -869,8 +862,7 @@
             "gains_fraction": 0.5,
             "priority": 5,
             "start_day": 0,
-            "time_series_step": 1,
-            "type": "Hobs"
+            "time_series_step": 1
         },
         "Kettle": {
             "EnergySupply": "mains elec",
@@ -955,8 +947,7 @@
             "gains_fraction": 1.0,
             "priority": 8,
             "start_day": 0,
-            "time_series_step": 1,
-            "type": "Kettle"
+            "time_series_step": 1
         },
         "Microwave": {
             "EnergySupply": "mains elec",
@@ -1016,8 +1007,7 @@
             "gains_fraction": 1.0,
             "priority": 9,
             "start_day": 0,
-            "time_series_step": 1,
-            "type": "Microwave"
+            "time_series_step": 1
         },
         "Otherdevices": {
             "EnergySupply": "mains elec",
@@ -1197,8 +1187,7 @@
                 ]
             },
             "start_day": 0,
-            "time_series_step": 1,
-            "type": "Otherdevices"
+            "time_series_step": 1
         },
         "Oven": {
             "EnergySupply": "mains elec",
@@ -1238,8 +1227,7 @@
             "gains_fraction": 0.5,
             "priority": 4,
             "start_day": 0,
-            "time_series_step": 1,
-            "type": "Oven"
+            "time_series_step": 1
         },
         "lighting": {
             "EnergySupply": "mains elec",
@@ -1587,398 +1575,7 @@
                 ]
             },
             "start_day": 0,
-            "time_series_step": 0.5,
-            "type": "lighting"
-        }
-    },
-    "Appliances": {
-        "Clothes_drying": {
-            "kWh_per_100cycle": 213.0,
-            "kg_load": 7.0
-        },
-        "Clothes_washing": {
-            "kWh_per_100cycle": 79.0,
-            "kg_load": 7.0,
-            "loadshifting": {
-                "demand_limit_weighted": 14,
-                "max_shift_hrs": 12,
-                "priority": 2,
-                "weight": "Tariff",
-                "weight_timeseries": [
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    9.4
-                ]
-            }
-        },
-        "Dishwasher": {
-            "kWh_per_100cycle": 92.0,
-            "loadshifting": {
-                "demand_limit_weighted": 14,
-                "max_shift_hrs": 12,
-                "priority": 1,
-                "weight": "Tariff",
-                "weight_timeseries": [
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    9.4,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    19.6,
-                    9.4
-                ]
-            }
-        },
-        "Fridge": {
-            "kWh_per_annum": 223.0
-        },
-        "Fridge-Freezer": {
-            "kWh_per_annum": 223.0
-        },
-        "Hobs": {
-            "Energysupply": "mains gas",
-            "kWh_per_cycle": 0.8
-        },
-        "Kettle": {
-            "kWh_per_cycle": 0.1
-        },
-        "Microwave": {
-            "kWh_per_cycle": 0.08
-        },
-        "Otherdevices": {
-            "kWh_per_annum": 848.4947909741824
-        },
-        "Oven": {
-            "Energysupply": "mains elec",
-            "kWh_per_cycle": 0.8
+            "time_series_step": 0.5
         }
     },
     "ColdWaterSource": {
@@ -6444,30 +6041,19 @@
         "longitude": -1.55,
         "shading_segments": [
             {
-                "end": 135,
                 "end360": 45,
-                "number": 1,
-                "start": 180,
                 "start360": 0
             },
             {
-                "end": 90,
                 "end360": 90,
-                "number": 2,
-                "start": 135,
                 "start360": 45
             },
             {
-                "end": 45,
                 "end360": 135,
-                "number": 3,
-                "start": 90,
                 "start360": 90
             },
             {
-                "end": 0,
                 "end360": 180,
-                "number": 4,
                 "shading": [
                     {
                         "distance": 12,
@@ -6475,35 +6061,22 @@
                         "type": "obstacle"
                     }
                 ],
-                "start": 45,
                 "start360": 135
             },
             {
-                "end": -45,
                 "end360": 225,
-                "number": 5,
-                "start": 0,
                 "start360": 180
             },
             {
-                "end": -90,
                 "end360": 270,
-                "number": 6,
-                "start": -45,
                 "start360": 225
             },
             {
-                "end": -135,
                 "end360": 315,
-                "number": 7,
-                "start": -90,
                 "start360": 270
             },
             {
-                "end": -180,
                 "end360": 360,
-                "number": 8,
-                "start": -135,
                 "start360": 315
             }
         ],
@@ -7021,12 +6594,6 @@
             0.5
         ]
     },
-    "General": {
-        "build_type": "house",
-        "storeys_in_building": 1
-    },
-    "GroundFloorArea": 50,
-    "HeatingControlType": "SeparateTempControl",
     "HotWaterDemand": {
         "Bath": {
             "medium": {
@@ -7077,7 +6644,6 @@
             "ColdWaterSource": "header tank",
             "HeatSource": {
                 "immersion": {
-                    "Control": "hw timer",
                     "Controlmax": "_HW_max_temp",
                     "Controlmin": "_HW_min_temp",
                     "EnergySupply": "mains elec",
@@ -7089,23 +6655,12 @@
             },
             "daily_losses": 1.68,
             "init_temp": 60.0,
-            "min_temp": 52.0,
-            "setpoint_temp": 55.0,
             "type": "StorageTank",
             "volume": 80.0
         }
     },
     "InfiltrationVentilation": {
-        "CombustionAppliances": {
-            "Fireplace": {
-                "appliance_type": "open_fireplace",
-                "exhaust_situation": "into_separate_duct",
-                "fuel_type": "wood",
-                "supply_situation": "room_air"
-            }
-        },
         "Control_WindowAdjust": "_window_opening_adjust",
-        "Cowls": {},
         "Leaks": {
             "env_area": 220,
             "test_pressure": 50,
@@ -7118,14 +6673,11 @@
                 "EnergySupply": "mains elec",
                 "SFP": 1.5,
                 "design_outdoor_air_flow_rate": 0.5,
-                "design_zone_cooling_covered_by_mech_vent": 3.4,
-                "design_zone_heating_covered_by_mech_vent": 1,
                 "sup_air_flw_ctrl": "ODA",
-                "sup_air_temp_ctrl": "CONST",
+                "sup_air_temp_ctrl": "NO_CTRL",
                 "vent_type": "Intermittent MEV"
             }
         },
-        "PDUs": {},
         "Vents": {
             "vent1": {
                 "area_cm2": 100,
@@ -7136,8 +6688,7 @@
             }
         },
         "altitude": 30,
-        "cross_vent_factor": true,
-        "noise_nuisance": true,
+        "cross_vent_possible": true,
         "shield_class": "Normal",
         "terrain_class": "OpenField",
         "ventilation_zone_base_height": 2.5
@@ -7956,8 +7507,6 @@
             "time_series_step": 0.5
         }
     },
-    "NumberOfBedrooms": 2,
-    "NumberOfWetRooms": 2,
     "OnSiteGeneration": {
         "PV 1": {
             "EnergySupply": "mains elec",
@@ -7976,8 +7525,6 @@
             "width": 1
         }
     },
-    "PartGcompliance": true,
-    "PartO_active_cooling_required": true,
     "SimulationTime": {
         "end": 168,
         "start": 0,
@@ -8017,26 +7564,6 @@
             "type": "InstantElecHeater"
         }
     },
-    "Tariff": {
-        "schedule": {
-            "day": [
-                {
-                    "repeat": 7,
-                    "value": 9.4
-                },
-                {
-                    "repeat": 17,
-                    "value": 19.6
-                }
-            ],
-            "main": [
-                {
-                    "repeat": 7,
-                    "value": "day"
-                }
-            ]
-        }
-    },
     "WWHRS": {
         "Waste Water Heat Recovery System": {
             "ColdWaterSource": "header tank",
@@ -8047,7 +7574,6 @@
                 43.6,
                 39.6
             ],
-            "electrical_consumption": 0,
             "flow_rates": [
                 5,
                 7,
@@ -8058,9 +7584,6 @@
             "type": "WWHRS_InstantaneousSystemA",
             "utilisation_factor": 0.972
         }
-    },
-    "Window_Opening_For_Cooling": {
-        "equivalent_area": 3.0
     },
     "Zone": {
         "zone 1": {
@@ -8098,7 +7621,6 @@
                     "area": 20.0,
                     "base_height": 0,
                     "height": 2.5,
-                    "is_external_door": false,
                     "areal_heat_capacity": 19000,
                     "mass_distribution_class": "IE",
                     "orientation360": 90,
@@ -8112,7 +7634,6 @@
                     "area": 25.0,
                     "base_height": 0,
                     "height": 2.5,
-                    "is_external_door": true,
                     "areal_heat_capacity": 19100,
                     "mass_distribution_class": "M",
                     "orientation360": 270,
@@ -8126,7 +7647,6 @@
                     "area": 20.0,
                     "base_height": 0,
                     "height": 2.5,
-                    "is_external_door": false,
                     "areal_heat_capacity": 19200,
                     "mass_distribution_class": "E",
                     "orientation360": 0,
@@ -8140,7 +7660,6 @@
                     "area": 15.0,
                     "base_height": 0,
                     "height": 2.5,
-                    "is_external_door": false,
                     "areal_heat_capacity": 19300,
                     "mass_distribution_class": "I",
                     "orientation360": 180,
@@ -8169,7 +7688,6 @@
                     "orientation360": 90,
                     "pitch": 90,
                     "thermal_resistance_construction": 0.4,
-                    "security_risk": true,
                     "shading": [
                         {
                             "depth": 0.5,
@@ -8189,14 +7707,12 @@
                     ],
                     "treatment": [
                         {
-                            "closing_irrad": 300.0,
                             "controls": "manual",
                             "delta_r": 0.05,
-                            "opening_irrad": 200.0,
                             "trans_red": 0.5,
                             "type": "blinds",
-                            "is_open": "False",
-                            "waking_hour": 8
+                            "is_open": false,
+                            "opening_delay_hrs": 2
                         }
                     ],
                     "type": "BuildingElementTransparent",
@@ -8219,7 +7735,6 @@
                     "orientation360": 270,
                     "pitch": 90,
                     "thermal_resistance_construction": 0.4,
-                    "security_risk": true,
                     "shading": [
                         {
                             "depth": 0.5,
@@ -8239,22 +7754,20 @@
                     ],
                     "treatment": [
                         {
-                            "closing_irrad": 300.0,
                             "controls": "manual",
                             "delta_r": 0.05,
-                            "opening_irrad": 200.0,
                             "trans_red": 0.5,
                             "type": "blinds",
-                            "waking_hour": 8,
-                            "is_open": "False"
+                            "is_open": false,
+                            "opening_delay_hrs": 2
                         },
                         {
                             "controls": "auto_motorised",
                             "delta_r": 0.05,
                             "trans_red": 0.8,
                             "type": "curtains",
-                            "is_open": "False",
-                            "waking_hour": 8
+                            "is_open": false,
+                            "opening_delay_hrs": 2
                         }
                     ],
                     "type": "BuildingElementTransparent",
@@ -8266,21 +7779,15 @@
                     ]
                 }
             },
-            "Lighting": {
-                "efficacy": 56.0
-            },
             "SpaceCoolSystem": "cooling system 1",
-            "SpaceHeatControl": "livingroom",
             "SpaceHeatSystem": "main 1",
             "ThermalBridging": {
                 "TB1": {
-                    "junction_type": "R5",
                     "length": 3.0,
                     "linear_thermal_transmittance": 1.0,
                     "type": "ThermalBridgeLinear"
                 },
                 "TB2": {
-                    "junction_type": "R5",
                     "length": 2.0,
                     "linear_thermal_transmittance": 0.1,
                     "type": "ThermalBridgeLinear"
@@ -8301,7 +7808,6 @@
                     "area": 20.0,
                     "base_height": 0,
                     "height": 2.5,
-                    "is_external_door": false,
                     "areal_heat_capacity": 19000,
                     "mass_distribution_class": "IE",
                     "orientation360": 90,
@@ -8322,7 +7828,6 @@
                     "orientation360": 90,
                     "pitch": 90,
                     "thermal_resistance_construction": 0.4,
-                    "security_risk": false,
                     "shading": [
                         {
                             "depth": 0.5,
@@ -8342,14 +7847,12 @@
                     ],
                     "treatment": [
                         {
-                            "closing_irrad": 300.0,
                             "controls": "manual",
                             "delta_r": 0.05,
-                            "opening_irrad": 200.0,
                             "trans_red": 0.5,
                             "type": "blinds",
-                            "is_open": "False",
-                            "waking_hour": 8
+                            "is_open": false,
+                            "opening_delay_hrs": 2
                         }
                     ],
                     "type": "BuildingElementTransparent",
@@ -8372,7 +7875,6 @@
                     "orientation360": 270,
                     "pitch": 90,
                     "thermal_resistance_construction": 0.4,
-                    "security_risk": false,
                     "shading": [
                         {
                             "depth": 0.5,
@@ -8392,22 +7894,20 @@
                     ],
                     "treatment": [
                         {
-                            "closing_irrad": 300.0,
                             "controls": "manual",
                             "delta_r": 0.05,
-                            "opening_irrad": 200.0,
                             "trans_red": 0.5,
                             "type": "blinds",
-                            "is_open": "False",
-                            "waking_hour": 8
+                            "is_open": false,
+                            "opening_delay_hrs": 2
                         },
                         {
                             "controls": "auto_motorised",
                             "delta_r": 0.05,
                             "trans_red": 0.8,
                             "type": "curtains",
-                            "is_open": "False",
-                            "waking_hour": 8
+                            "is_open": false,
+                            "opening_delay_hrs": 2
                         }
                     ],
                     "type": "BuildingElementTransparent",
@@ -8419,11 +7919,7 @@
                     ]
                 }
             },
-            "Lighting": {
-                "efficacy": 56.0
-            },
             "SpaceCoolSystem": "cooling system 2",
-            "SpaceHeatControl": "restofdwelling",
             "SpaceHeatSystem": "main 2",
             "ThermalBridging": 1.0,
             "area": 400.0,

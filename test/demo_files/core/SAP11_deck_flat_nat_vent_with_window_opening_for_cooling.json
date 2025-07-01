@@ -2,19 +2,19 @@
     "temp_internal_air_static_calcs": 20.0,
 	"SimulationTime": {
 		"start": 0,
-		"end": 8760,
+		"end": 4380,
 		"step": 0.5
 	},
 	"ExternalConditions": {
 		"shading_segments": [
-		    {"number": 1, "start360": 0, "end360": 45},
-			{"number": 2, "start360": 45, "end360": 90},
-			{"number": 3, "start360": 90, "end360": 135},
-			{"number": 4, "start360": 135, "end360": 180},
-			{"number": 5, "start360": 180, "end360": 225},
-			{"number": 6, "start360": 225, "end360": 270},
-			{"number": 7, "start360": 270, "end360": 315},
-			{"number": 8, "start360": 315, "end360": 360}
+			{"start360": 0, "end360": 45},
+			{"start360": 45, "end360": 90},
+			{"start360": 90, "end360": 135},
+			{"start360": 135, "end360": 180},
+			{"start360": 180, "end360": 225},
+			{"start360": 225, "end360": 270},
+			{"start360": 270, "end360": 315},
+			{"start360": 315, "end360": 360}
 		]
 
 	},
@@ -8967,30 +8967,20 @@
 			"rated_power": 6.0,
 			"EnergySupply": "mains elec",
 			"Control": "heating timer",
-			"frac_convective": 0.95,
-			"Zone": "zone 1"
+			"frac_convective": 0.95
 		},
 		"heating system zone 2":{
 			"type": "InstantElecHeater",
 			"rated_power": 6.0,
 			"EnergySupply": "mains elec",
 			"Control": "heating timer",
-			"frac_convective": 0.95,
-			"Zone": "zone 2"
+			"frac_convective": 0.95
 		}
 	},
-	"Window_Opening_For_Cooling": {
-		"equivalent_area": 3.0
-	},
-	
-	"General": {
-	    "storeys_in_building": 2,
-	    "storey_of_dwelling": 1,
-	    "build_type": "flat"
-    },
-	
+
+
 	"InfiltrationVentilation": {
-		"cross_vent_factor": true,
+		"cross_vent_possible": true,
 		"shield_class": "Normal",
 		"terrain_class": "OpenField",
         "ventilation_zone_base_height": 2.5,
@@ -9013,49 +9003,30 @@
 			"ventilation_zone_height" : 6,
 			"test_pressure": 50,
 			"test_result": 1.2,
-			"area_roof": 100,
-			"area_facades":50,
 			"env_area":220
 		},
 		"MechanicalVentilation": {
 			"mechvent1":{
 				"sup_air_flw_ctrl": "ODA",
-				"sup_air_temp_ctrl": "CONST",
-				"design_zone_cooling_covered_by_mech_vent": 3.4,
-				"design_zone_heating_covered_by_mech_vent": 1,
+				"sup_air_temp_ctrl": "NO_CTRL",
 				"vent_type": "Centralised continuous MEV",
 				"SFP":1.5,
 				"EnergySupply": "mains elec",
 				"design_outdoor_air_flow_rate": 80
-			}
-		},
-		"PDUs": {
-		},
-		"Cowls": {
-		},
-		"CombustionAppliances":{
-			"Fireplace":{
-				"supply_situation":"room_air",
-				"exhaust_situation": "into_separate_duct",
-				"fuel_type": "wood",
-				"appliance_type": "open_fireplace"
 			}
 		}
 	},
 	"Zone": {
 		"zone 1": {
 			"SpaceHeatSystem": "heating system zone 1",
-			"Control_WindowOpening": "window opening",
 			"area": 14.73,
 			"volume":35.1,
-			"temp_setpnt_heat": 21.0,
-			"temp_setpnt_cool": 21.1,
 			"temp_setpnt_init": 21.0,
 			"BuildingElement": {
 				"living external wall": {
 					"type": "BuildingElementOpaque",
 					"area": 6.52,
-					"solar_absorption_coeff": 0.7, 
+					"solar_absorption_coeff": 0.7,
 					"thermal_resistance_construction": 5.145,
 					"areal_heat_capacity": 51000,
 					"mass_distribution_class": "I",
@@ -9197,17 +9168,14 @@
 		},
 		"zone 2": {
 			"SpaceHeatSystem": "heating system zone 2",
-			"Control_WindowOpening": "window opening",
 			"area": 15.3,
 			"volume":36.06,
-			"temp_setpnt_heat": 21.0,
-			"temp_setpnt_cool": 21.1,
 			"temp_setpnt_init": 21.0,
 			"BuildingElement": {
 				"bath external wall": {
 					"type": "BuildingElementOpaque",
 					"area": 2.33,
-					"solar_absorption_coeff": 0.7, 
+					"solar_absorption_coeff": 0.7,
 					"thermal_resistance_construction": 5.145,
 					"areal_heat_capacity": 51000,
 					"mass_distribution_class": "I",
@@ -9220,7 +9188,7 @@
 				"bed external wall": {
 					"type": "BuildingElementOpaque",
 					"area": 6.6,
-					"solar_absorption_coeff": 0.7, 
+					"solar_absorption_coeff": 0.7,
 					"thermal_resistance_construction": 5.145,
 					"areal_heat_capacity": 51000,
 					"mass_distribution_class": "I",

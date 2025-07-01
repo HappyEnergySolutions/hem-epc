@@ -1,8 +1,15 @@
 # Ignore .pyc files
 /**/*.pyc
+/**/__pycache__/*
 
 # Ignore Python Virtual Environment
-/venv/*
+.venv/
+
+# Ignore package build directory
+dist/
+
+# Ignore hatch generated __init__.py containing build version
+src/hem_core/__init__.py
 
 # Ignore Eclipse project config files
 /.project
@@ -11,15 +18,22 @@
 # Ignore Visual Studio project config files
 /.vs
 
+# Ignore InteliJ/PyCharm project config files
+.idea/
+
 # Ignore Cython build related files
 *.pyd
 *.c
 *.so
 build_directory/
 
+# Ignore development tool caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+
 # Ignore calculation results, except those used for e2e test comparison
 /**/*__results/*
-/.pytest_cache/
 !/test/e2e/expected_results/**/*__results/*
 
 # Ignore jupyter notebook checkpoint files
