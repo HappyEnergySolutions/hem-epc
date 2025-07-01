@@ -350,18 +350,56 @@ class SimulationTime(StrictBaseModel):
 
 
 class SmartApplianceBattery(StrictBaseModel):
-    battery_state_of_charge: dict[str, list[float]]
-    energy_into_battery_from_generation: dict[str, list[float]]
-    energy_into_battery_from_grid: dict[str, list[float]]
-    energy_out_of_battery: dict[str, list[float]]
+    battery_state_of_charge: Annotated[
+        dict[str, Annotated[list[float], Field(min_length=1)]],
+        Field(
+            description="Dictionary of lists containing the battery state of charge for each timestep for each energy supply",
+        ),
+    ]
+    energy_into_battery_from_generation: Annotated[
+        dict[str, Annotated[list[float], Field(min_length=1)]],
+        Field(
+            description="Dictionary of lists containing energy sent to the battery from generation for each timestep for each energy supply (unit: kWh)",
+        ),
+    ]
+    energy_into_battery_from_grid: Annotated[
+        dict[str, Annotated[list[float], Field(min_length=1)]],
+        Field(
+            description="Dictionary of lists containing energy sent to the battery from the grid for each timestep for each energy supply (unit: kWh)",
+        ),
+    ]
+    energy_out_of_battery: Annotated[
+        dict[str, Annotated[list[float], Field(min_length=1)]],
+        Field(
+            description="Dictionary of lists containing energy drawn from the battery for each timestep for each energy supply (unit: kWh)",
+        ),
+    ]
 
 
 class SmartApplianceControl(StrictBaseModel):
-    appliances: Annotated[list[str], Field(alias="Appliances")]
+    appliances: Annotated[
+        list[str],
+        Field(
+            alias="Appliances",
+            description="List of names of all appliance objects in the simulation",
+        ),
+    ]
     battery24hr: SmartApplianceBattery
-    non_appliance_demand_24hr: dict[str, list[float]]
-    power_timeseries: dict[str, list[float]]
-    time_series_step: float
+    non_appliance_demand_24hr: Annotated[
+        dict[str, Annotated[list[float], Field(min_length=1)]],
+        Field(
+            description="Dictionary of lists containing demand per end user for each timestep for each energy supply (unit: W)"
+        ),
+    ]
+    power_timeseries: Annotated[
+        dict[str, list[float]],
+        Field(
+            description="Dictionary of lists containing expected power for appliances for each energy supply, for the entire length of the simulation (unit: W)"
+        ),
+    ]
+    time_series_step: Annotated[
+        float, Field(description="Timestep of the power time series (unit: hours)")
+    ]
 
 
 class SpaceHeatSystemHeatSource(StrictBaseModel):

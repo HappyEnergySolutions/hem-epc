@@ -4851,8 +4851,10 @@
             "items": {
               "type": "number"
             },
+            "minItems": 1,
             "type": "array"
           },
+          "description": "Dictionary of lists containing the battery state of charge for each timestep for each energy supply",
           "title": "Battery State Of Charge",
           "type": "object"
         },
@@ -4861,8 +4863,10 @@
             "items": {
               "type": "number"
             },
+            "minItems": 1,
             "type": "array"
           },
+          "description": "Dictionary of lists containing energy sent to the battery from generation for each timestep for each energy supply (unit: kWh)",
           "title": "Energy Into Battery From Generation",
           "type": "object"
         },
@@ -4871,8 +4875,10 @@
             "items": {
               "type": "number"
             },
+            "minItems": 1,
             "type": "array"
           },
+          "description": "Dictionary of lists containing energy sent to the battery from the grid for each timestep for each energy supply (unit: kWh)",
           "title": "Energy Into Battery From Grid",
           "type": "object"
         },
@@ -4881,8 +4887,10 @@
             "items": {
               "type": "number"
             },
+            "minItems": 1,
             "type": "array"
           },
+          "description": "Dictionary of lists containing energy drawn from the battery for each timestep for each energy supply (unit: kWh)",
           "title": "Energy Out Of Battery",
           "type": "object"
         }
@@ -4900,6 +4908,7 @@
       "additionalProperties": false,
       "properties": {
         "Appliances": {
+          "description": "List of names of all appliance objects in the simulation",
           "items": {
             "type": "string"
           },
@@ -4914,8 +4923,10 @@
             "items": {
               "type": "number"
             },
+            "minItems": 1,
             "type": "array"
           },
+          "description": "Dictionary of lists containing demand per end user for each timestep for each energy supply (unit: W)",
           "title": "Non Appliance Demand 24Hr",
           "type": "object"
         },
@@ -4926,10 +4937,12 @@
             },
             "type": "array"
           },
+          "description": "Dictionary of lists containing expected power for appliances for each energy supply, for the entire length of the simulation (unit: W)",
           "title": "Power Timeseries",
           "type": "object"
         },
         "time_series_step": {
+          "description": "Timestep of the power time series (unit: hours)",
           "title": "Time Series Step",
           "type": "number"
         }
