@@ -3272,6 +3272,8 @@
               "items": {
                 "type": "number"
               },
+              "maxItems": 24,
+              "minItems": 24,
               "type": "array"
             },
             {
@@ -3289,6 +3291,8 @@
               "items": {
                 "type": "number"
               },
+              "maxItems": 24,
+              "minItems": 24,
               "type": "array"
             },
             {
@@ -3319,6 +3323,8 @@
               "items": {
                 "type": "number"
               },
+              "maxItems": 24,
+              "minItems": 24,
               "type": "array"
             },
             {
@@ -3384,6 +3390,8 @@
                 "minimum": 0,
                 "type": "number"
               },
+              "maxItems": 24,
+              "minItems": 24,
               "type": "array"
             },
             {
@@ -3420,6 +3428,8 @@
               "items": {
                 "type": "number"
               },
+              "maxItems": 24,
+              "minItems": 24,
               "type": "array"
             },
             {

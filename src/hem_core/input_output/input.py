@@ -2206,13 +2206,19 @@ WindDirection = Annotated[
 class ExternalConditionsInput(StrictBaseModel):
     air_temperatures: Annotated[
         Optional[list[float]],
-        Field(description="List of external air temperatures, one entry per hour (unit: ˚C)"),
+        Field(
+            description="List of external air temperatures, one entry per hour (unit: ˚C)",
+            min_length=24,
+            max_length=24,
+        ),
     ] = None
     diffuse_horizontal_radiation: Annotated[
         Optional[list[float]],
         Field(
             description="List of diffuse horizontal radiation values, one entry per hour (unit: W/m²)",
             ge=0,
+            min_length=24,
+            max_length=24,
         ),
     ] = None
     direct_beam_conversion_needed: Annotated[
@@ -2226,6 +2232,8 @@ class ExternalConditionsInput(StrictBaseModel):
         Field(
             description="List of direct beam radiation values, one entry per hour (unit: W/m²)",
             ge=0,
+            min_length=24,
+            max_length=24,
         ),
     ] = None
     latitude: Annotated[
@@ -2252,7 +2260,11 @@ class ExternalConditionsInput(StrictBaseModel):
     ] = None
     solar_reflectivity_of_ground: Annotated[
         Optional[list[GroundReflectance]],
-        Field(description="List of ground reflectivity values, 0 to 1, one entry per hour"),
+        Field(
+            description="List of ground reflectivity values, 0 to 1, one entry per hour",
+            min_length=24,
+            max_length=24,
+        ),
     ] = None
     wind_directions: Annotated[
         Optional[list[WindDirection]],
@@ -2262,7 +2274,12 @@ class ExternalConditionsInput(StrictBaseModel):
     ] = None
     wind_speeds: Annotated[
         Optional[list[float]],
-        Field(description="List of wind speeds, one entry per hour (unit: m/s)", ge=0),
+        Field(
+            description="List of wind speeds, one entry per hour (unit: m/s)",
+            ge=0,
+            min_length=24,
+            max_length=24,
+        ),
     ] = None
 
 
