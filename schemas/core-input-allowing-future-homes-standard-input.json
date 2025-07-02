@@ -2809,17 +2809,14 @@
       "additionalProperties": false,
       "properties": {
         "Emissions Factor kgCO2e/kWh": {
-          "description": "Emissions Factor kgCO2e/kWh",
           "title": "Emissions Factor Kgco2E/Kwh",
           "type": "number"
         },
         "Emissions Factor kgCO2e/kWh including out-of-scope emissions": {
-          "description": "Emissions Factor kgCO2e/kWh including out-of-scope emissions",
           "title": "Emissions Factor Kgco2E/Kwh Including Out-Of-Scope Emissions",
           "type": "number"
         },
         "Primary Energy Factor kWh/kWh delivered": {
-          "description": "Primary Energy Factor kWh/kWh delivered",
           "title": "Primary Energy Factor Kwh/Kwh Delivered",
           "type": "number"
         }

@@ -1,19 +1,21 @@
 import json
 
 from pathlib import Path
-from typing import Any
+from typing import Any, List
 
 import pytest
 from pydantic import ValidationError
 
 from hem_core.input_output.enums import (
     EcoDesignControllerClass,
+    FuelType,
 )
 from hem_core.input_output.input import (
     Input,
     SpaceHeatSystemWetDistribution,
     ControlChargeTarget,
     ControlSetpointTimer,
+    EnergySupply,
 )
 from hem_core.schema_utils import write_schema_files
 
@@ -495,3 +497,39 @@ class TestControlSetpointTimerValidation:
 
         with pytest.raises(ValueError, match="setpoint_max must be greater than setpoint_min"):
             ControlSetpointTimer.model_validate(data)
+
+
+class TestEnergySupply:
+    @pytest.fixture
+    def valid_example(self) -> EnergySupply:
+        return EnergySupply(
+            ElectricBattery=None,
+            diverter=None,
+            factor=None,
+            fuel=FuelType.ELECTRICITY,
+            is_export_capable=True,
+            priority=None,
+            tariff=None,
+            threshold_charges=None,
+            threshold_prices=None,
+        )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"threshold_charges": (0.4, 0.3, 0.6, 1.2, 0.3, 0.9) * 2},
+                "All elements of threshold_charges should be between 0 and 1",
+            ),
+        ],
+    )
+    def test_validate_threshold_charges(
+        self,
+        inputs: dict[str, List[float]],
+        expected_message: str,
+        valid_example: EnergySupply,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            EnergySupply(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )

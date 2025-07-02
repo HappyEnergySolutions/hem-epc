@@ -1,6 +1,6 @@
 import annotated_types
 from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator, field_validator
-from typing import Annotated, Literal, Optional, Self, Union
+from typing import Annotated, Literal, Optional, Self, Union, List
 
 # Import all enums from the new enums module
 from hem_core.input_output.enums import (
@@ -153,20 +153,18 @@ class ColdWaterSource(TimeSeriesBase):
 class CustomEnergySourceFactor(StrictBaseModel):
     emissions_factor_kg_co2e_k_wh: Annotated[
         float,
-        Field(alias="Emissions Factor kgCO2e/kWh", description="Emissions Factor kgCO2e/kWh"),
+        Field(alias="Emissions Factor kgCO2e/kWh"),
     ]
     emissions_factor_kg_co2e_k_wh_including_out_of_scope_emissions: Annotated[
         float,
         Field(
             alias="Emissions Factor kgCO2e/kWh including out-of-scope emissions",
-            description="Emissions Factor kgCO2e/kWh including out-of-scope emissions",
         ),
     ]
     primary_energy_factor_k_wh_k_wh_delivered: Annotated[
         float,
         Field(
             alias="Primary Energy Factor kWh/kWh delivered",
-            description="Primary Energy Factor kWh/kWh delivered",
         ),
     ]
 
@@ -1086,6 +1084,12 @@ class EnergySupply(StrictBaseModel):
             ),
         ]
     ] = None
+
+    @field_validator("threshold_charges", mode="after")
+    def validate_threshold_charges(cls, values: List[float]):
+        if values is not None and not all(0 <= i <= 1 for i in values):
+            raise ValueError("All elements of threshold_charges should be between 0 and 1")
+        return values
 
 
 class ExternalSensor(StrictBaseModel):
