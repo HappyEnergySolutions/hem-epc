@@ -1832,7 +1832,9 @@ class ShadingObject(StrictBaseModel):
 
 
 class ShadingSegment(StrictBaseModel):
-    end360: Annotated[float, Field(description="The end angle of the shading segment (clockwise).")]
+    end360: Annotated[
+        float, Field(description="The end angle of the shading segment (clockwise).", ge=0, le=360)
+    ]
     shading: Annotated[
         Optional[list[ShadingObject]],
         Field(
@@ -1840,7 +1842,7 @@ class ShadingSegment(StrictBaseModel):
         ),
     ] = None
     start360: Annotated[
-        float, Field(description="Starting angle of the shading segment (clockwise).")
+        float, Field(description="Starting angle of the shading segment (clockwise).", ge=0, le=360)
     ]
 
 
@@ -2209,7 +2211,8 @@ class ExternalConditionsInput(StrictBaseModel):
     diffuse_horizontal_radiation: Annotated[
         Optional[list[float]],
         Field(
-            description="List of diffuse horizontal radiation values, one entry per hour (unit: W/m²)"
+            description="List of diffuse horizontal radiation values, one entry per hour (unit: W/m²)",
+            ge=0,
         ),
     ] = None
     direct_beam_conversion_needed: Annotated[
@@ -2220,7 +2223,10 @@ class ExternalConditionsInput(StrictBaseModel):
     ] = None
     direct_beam_radiation: Annotated[
         Optional[list[float]],
-        Field(description="List of direct beam radiation values, one entry per hour (unit: W/m²)"),
+        Field(
+            description="List of direct beam radiation values, one entry per hour (unit: W/m²)",
+            ge=0,
+        ),
     ] = None
     latitude: Annotated[
         Optional[float],
@@ -2256,7 +2262,7 @@ class ExternalConditionsInput(StrictBaseModel):
     ] = None
     wind_speeds: Annotated[
         Optional[list[float]],
-        Field(description="List of wind speeds, one entry per hour (unit: m/s)"),
+        Field(description="List of wind speeds, one entry per hour (unit: m/s)", ge=0),
     ] = None
 
 

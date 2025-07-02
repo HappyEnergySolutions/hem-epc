@@ -2829,6 +2829,7 @@
         "diffuse_horizontal_radiation": {
           "anyOf": [
             {
+              "ge": 0,
               "items": {
                 "type": "number"
               },
@@ -2858,6 +2859,7 @@
         "direct_beam_radiation": {
           "anyOf": [
             {
+              "ge": 0,
               "items": {
                 "type": "number"
               },
@@ -2958,6 +2960,7 @@
         "wind_speeds": {
           "anyOf": [
             {
+              "ge": 0,
               "items": {
                 "type": "number"
               },
@@ -5451,6 +5454,8 @@
       "properties": {
         "end360": {
           "description": "The end angle of the shading segment (clockwise).",
+          "maximum": 360,
+          "minimum": 0,
           "title": "End360",
           "type": "number"
         },
@@ -5472,6 +5477,8 @@
         },
         "start360": {
           "description": "Starting angle of the shading segment (clockwise).",
+          "maximum": 360,
+          "minimum": 0,
           "title": "Start360",
           "type": "number"
         }
