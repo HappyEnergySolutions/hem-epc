@@ -3319,6 +3319,7 @@
           "type": "number"
         },
         "modulation_load": {
+          "maximum": 1,
           "title": "Modulation Load",
           "type": "number"
         },
@@ -3668,6 +3669,7 @@
           "type": "number"
         },
         "modulation_load": {
+          "maximum": 1,
           "title": "Modulation Load",
           "type": "number"
         },

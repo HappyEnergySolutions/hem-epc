@@ -19,7 +19,7 @@ PATH_SRC = PATH_ROOT / "src"
 
 sys.path.insert(0, str(PATH_SRC))
 
-from hem_core.input_output.input import Input, SpaceHeatSystemWetDistribution, BoilerBase  # noqa: E402  # Needs sys.path altered first
+from hem_core.input_output.input import Input, SpaceHeatSystemWetDistribution  # noqa: E402  # Needs sys.path altered first
 from hem_core.schema_utils import write_schema_files  # noqa: E402
 
 
@@ -462,37 +462,5 @@ class TestSpaceHeatSystemWetDistribution:
     ):
         with pytest.raises(ValidationError, match=expected_message):
             SpaceHeatSystemWetDistribution(
-                **(valid_example.model_dump(by_alias=True) | inputs),
-            )
-
-
-class TestBoilerBase:
-    @pytest.fixture
-    def valid_example(self) -> BoilerBase:
-        return BoilerBase(
-            EnergySupply="mains_gas",
-            EnergySupply_aux="mains elec",
-            boiler_location="internal",
-            efficiency_full_load=0.868,
-            efficiency_part_load=0.952,
-            electricity_circ_pump=0.0600,
-            electricity_full_load=0.0388,
-            electricity_part_load=0.0131,
-            electricity_standby=0.0244,
-            modulation_load=1,
-            rated_power=16.85,
-        )
-
-    @pytest.mark.parametrize(
-        "inputs, expected_message",
-        [
-            ({"modulation_load": 2}, r"modulation_load cannot be greater than 1"),
-        ],
-    )
-    def test_validate_modulation_load(
-        self, inputs: dict[str, Any], expected_message: str, valid_example: BoilerBase
-    ):
-        with pytest.raises(ValidationError, match=expected_message):
-            BoilerBase(
                 **(valid_example.model_dump(by_alias=True) | inputs),
             )

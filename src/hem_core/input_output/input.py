@@ -191,14 +191,8 @@ class BoilerBase(StrictBaseModel):
     electricity_full_load: float
     electricity_part_load: float
     electricity_standby: float
-    modulation_load: float
+    modulation_load: Annotated[float, Field(le=1)]
     rated_power: float
-
-    @model_validator(mode="after")
-    def validate_modulation_load(self) -> Self:
-        if self.modulation_load > 1:
-            raise ValueError("modulation_load cannot be greater than 1")
-        return self
 
 
 class HeatSourceWetBoiler(BoilerBase):
