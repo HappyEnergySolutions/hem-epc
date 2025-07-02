@@ -15,14 +15,14 @@ test_setup()
 # Local imports
 from hem_core.input_output.enums import SolarCollectorLoopLocation
 from hem_core.simulation_time import SimulationTime
-from hem_core.material_properties import WATER
 from hem_core.heating_systems.storage_tank import StorageTank, \
             ImmersionHeater,PVDiverter,SolarThermalSystem, SmartHotWaterTank
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.controls.time_control import SetpointTimeControl
 from hem_core.external_conditions import ExternalConditions
-from hem_core.pipework import Pipework,Location
+from hem_core.pipework import Pipework
+from hem_core.input_output.enums import WaterPipeworkLocation, PipeworkContents
 
 class DummyProject:
   def __init__(self, temp_internal_air):
@@ -232,14 +232,14 @@ class Test_StorageTank(unittest.TestCase):
                     )
     def test_temp_surrounding_primary_pipework(self):
         # External Pipe
-        self.pipework = Pipework(Location.EXTERNAL, 0.025, 0.027, 1.0, 0.035, 0.038, False, 'water')        
+        self.pipework = Pipework(WaterPipeworkLocation.EXTERNAL, 0.025, 0.027, 1.0, 0.035, 0.038, False, PipeworkContents.WATER)        
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertEqual(self.storagetank.temp_surrounding_primary_pipework(self.pipework),
                                  [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0][t_idx])
     
         # Internal Pipe
-        self.pipework = Pipework(Location.INTERNAL, 0.025, 0.027, 1.0, 0.035, 0.038, False, 'water')        
+        self.pipework = Pipework(WaterPipeworkLocation.INTERNAL, 0.025, 0.027, 1.0, 0.035, 0.038, False, PipeworkContents.WATER)        
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
@@ -248,7 +248,7 @@ class Test_StorageTank(unittest.TestCase):
     
         #Invalid pipe location
         with self.assertRaises(AttributeError):
-            self.pipework = Pipework(Location.INVALID, 0.025, 0.027, 1.0, 0.035, 0.038, False, 'water')
+            self.pipework = Pipework(WaterPipeworkLocation.INVALID, 0.025, 0.027, 1.0, 0.035, 0.038, False, PipeworkContents.WATER)
     
     def test_get_cold_water_source(self):
         self.assertTrue(isinstance(self.storagetank.get_cold_water_source(),ColdWaterSource))

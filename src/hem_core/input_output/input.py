@@ -31,7 +31,7 @@ from hem_core.input_output.enums import (
     TestLetter,
     MechVentType,
     VentilationShieldClass,
-    WaterPipeContentsType,
+    PipeworkContents,
     WaterPipeworkLocation,
     WindShieldLocation,
     WindowShadingType,
@@ -441,7 +441,7 @@ class WaterPipework(StrictBaseModel):
     internal_diameter_mm: float
     length: float
     location: WaterPipeworkLocation
-    pipe_contents: WaterPipeContentsType
+    pipe_contents: PipeworkContents
     surface_reflectivity: bool
 
 

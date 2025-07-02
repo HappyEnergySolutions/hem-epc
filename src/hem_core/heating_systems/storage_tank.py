@@ -17,9 +17,9 @@ import numpy as np
 import hem_core.units as units
 from hem_core.input_output.enums import SolarCollectorLoopLocation
 from hem_core.material_properties import WATER
-from hem_core.pipework import Location, Pipework
+from hem_core.pipework import Pipework
 from hem_core.water_heat_demand.misc import frac_hot_water
-
+from hem_core.input_output.enums import WaterPipeworkLocation
 
 class StorageTank:
     """ An object to represent a hot water storage tank/cylinder
@@ -129,7 +129,7 @@ class StorageTank:
         if primary_pipework_lst:
             for pipework_data in primary_pipework_lst:
                 new_pipework = Pipework(
-                    Location.from_string(pipework_data["location"]),
+                    WaterPipeworkLocation(pipework_data["location"]),
                     pipework_data["internal_diameter"],
                     pipework_data["external_diameter"],
                     pipework_data["length"],
@@ -791,13 +791,13 @@ class StorageTank:
 
     def temp_surrounding_primary_pipework(self, pipework_data):
         location = pipework_data.get_location()
-        if location == Location.EXTERNAL:
+        if location == WaterPipeworkLocation.EXTERNAL:
             return self.__external_conditions.air_temp()
-        elif location == Location.INTERNAL:
+        elif location == WaterPipeworkLocation.INTERNAL:
             return self.__project.temp_internal_air_prev_timestep()
         else: 
             #if the location is neither external nor internal, raise an AssertionError
-            assert False, f"Unexpected location value: {location}"
+            raise ValueError(f"Unexpected location: {location}")
 
     def get_cold_water_source(self):
         return self._cold_feed
@@ -1085,7 +1085,7 @@ class StorageTank:
                     = pipework_data.heat_loss(temp_flow, self.temp_surrounding_primary_pipework(pipework_data))
                 # Check if pipework location is internal
                 location = pipework_data.get_location()
-                if location == Location.INTERNAL:
+                if location == WaterPipeworkLocation.INTERNAL:
                     primary_gains_W += primary_pipework_losses_W
                 primary_pipework_losses_kWh \
                     += primary_pipework_losses_W * self._simulation_time.timestep() / units.W_per_kW
@@ -1094,7 +1094,7 @@ class StorageTank:
         if input_energy_adj == 0.0 and self.__input_energy_adj_prev_timestep > 0.0:
             for pipework_data in self.__primary_pipework_lst:
                 location = pipework_data.get_location()
-                if location == Location.INTERNAL:
+                if location == WaterPipeworkLocation.INTERNAL:
                     primary_gains_W \
                         += pipework_data.cool_down_loss(temp_flow, self.temp_surrounding_primary_pipework(pipework_data)) \
                             * units.W_per_kW / self._simulation_time.timestep()

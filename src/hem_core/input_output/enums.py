@@ -228,7 +228,7 @@ class VentilationShieldClass(StrEnum):
     SHIELDED = "Shielded"
 
 
-class WaterPipeContentsType(StrEnum):
+class PipeworkContents(StrEnum):
     WATER = "water"
     GLYCOL25 = "glycol25"
 
