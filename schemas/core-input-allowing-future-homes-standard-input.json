@@ -6775,6 +6775,55 @@
       "title": "SolarThermalSystem",
       "type": "object"
     },
+    "SpaceCoolSystemAirConditioning": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "AirConditioning",
+          "title": "Type",
+          "type": "string"
+        },
+        "Control": {
+          "description": "References a key in $.Control",
+          "title": "Control",
+          "type": "string"
+        },
+        "EnergySupply": {
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "cooling_capacity": {
+          "description": "Maximum cooling capacity of the system (unit: kW)",
+          "minimum": 0,
+          "title": "Cooling Capacity",
+          "type": "number"
+        },
+        "efficiency": {
+          "description": "Efficiency of the air conditioning system. SEER (Seasonal energy efficiency ratio)",
+          "minimum": 0,
+          "title": "Efficiency",
+          "type": "number"
+        },
+        "frac_convective": {
+          "description": "Convective fraction for cooling",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Frac Convective",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "Control",
+        "EnergySupply",
+        "cooling_capacity",
+        "efficiency",
+        "frac_convective"
+      ],
+      "title": "SpaceCoolSystemAirConditioning",
+      "type": "object"
+    },
     "SpaceCoolSystemFHS": {
       "additionalProperties": false,
       "description": "FHS-specific version of SpaceCoolSystem with additional fields",
@@ -6801,7 +6850,7 @@
           "type": "number"
         },
         "efficiency": {
-          "description": "SEER (Seasonal energy efficiency ratio)",
+          "description": "Efficiency of the air conditioning system. SEER (Seasonal energy efficiency ratio)",
           "minimum": 0,
           "title": "Efficiency",
           "type": "number"
@@ -6925,8 +6974,8 @@
           "type": "number"
         },
         "n_units": {
-          "description": "Number of units installed in zone",
-          "exclusiveMinimum": 0,
+          "description": "Number of units installed in the zone.",
+          "minimum": 0,
           "title": "N Units",
           "type": "integer"
         },
@@ -6943,8 +6992,8 @@
           "type": "number"
         },
         "storage_capacity": {
-          "description": "(unit: kWh)",
-          "exclusiveMinimum": 0,
+          "description": "Storage capacity of the electric storage heater. (Unit: kWh)",
+          "minimum": 0,
           "title": "Storage Capacity",
           "type": "number"
         },
@@ -7001,6 +7050,48 @@
       "title": "SpaceHeatSystemHeatSource",
       "type": "object"
     },
+    "SpaceHeatSystemInstantElectricHeater": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "InstantElecHeater",
+          "title": "Type",
+          "type": "string"
+        },
+        "EnergySupply": {
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "Control": {
+          "description": "References a key in $.Control",
+          "title": "Control",
+          "type": "string"
+        },
+        "frac_convective": {
+          "description": "Convective fraction for heating",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Frac Convective",
+          "type": "number"
+        },
+        "rated_power": {
+          "description": "Rated power of the instant electric heater (unit: kW)",
+          "minimum": 0,
+          "title": "Rated Power",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "EnergySupply",
+        "Control",
+        "frac_convective",
+        "rated_power"
+      ],
+      "title": "SpaceHeatSystemInstantElectricHeater",
+      "type": "object"
+    },
     "SpaceHeatSystemInstantElectricHeaterFHS": {
       "additionalProperties": false,
       "description": "FHS-specific version of SpaceHeatSystemInstantElectricHeater with additional fields",
@@ -7028,7 +7119,7 @@
           "type": "number"
         },
         "rated_power": {
-          "description": "(unit: kW)",
+          "description": "Rated power of the instant electric heater (unit: kW)",
           "minimum": 0,
           "title": "Rated Power",
           "type": "number"
@@ -7066,6 +7157,39 @@
         "rated_power"
       ],
       "title": "SpaceHeatSystemInstantElectricHeaterFHS",
+      "type": "object"
+    },
+    "SpaceHeatSystemWarmAir": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "WarmAir",
+          "title": "Type",
+          "type": "string"
+        },
+        "HeatSource": {
+          "$ref": "#/$defs/SpaceHeatSystemHeatSource"
+        },
+        "Control": {
+          "description": "References a key in $.Control",
+          "title": "Control",
+          "type": "string"
+        },
+        "frac_convective": {
+          "description": "Convective fraction for heating",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Frac Convective",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "HeatSource",
+        "Control",
+        "frac_convective"
+      ],
+      "title": "SpaceHeatSystemWarmAir",
       "type": "object"
     },
     "SpaceHeatSystemWarmAirFHS": {
@@ -7124,6 +7248,187 @@
         "frac_convective"
       ],
       "title": "SpaceHeatSystemWarmAirFHS",
+      "type": "object"
+    },
+    "SpaceHeatSystemWetDistribution": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "WetDistribution",
+          "title": "Type",
+          "type": "string"
+        },
+        "HeatSource": {
+          "$ref": "#/$defs/SpaceHeatSystemHeatSource"
+        },
+        "bypass_fraction_recirculated": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fraction of return back into flow water",
+          "title": "Bypass Fraction Recirculated"
+        },
+        "design_flow_rate": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Constant flow rate if the heat source can't modulate flow rate (unit: l/s)",
+          "title": "Design Flow Rate"
+        },
+        "design_flow_temp": {
+          "description": "(unit: Celsius)",
+          "minimum": 0,
+          "title": "Design Flow Temp",
+          "type": "integer"
+        },
+        "emitters": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "fancoil": "#/$defs/WetEmitterFanCoil",
+                "radiator": "#/$defs/WetEmitterRadiator",
+                "ufh": "#/$defs/WetEmitterUFH"
+              },
+              "propertyName": "wet_emitter_type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/WetEmitterRadiator"
+              },
+              {
+                "$ref": "#/$defs/WetEmitterUFH"
+              },
+              {
+                "$ref": "#/$defs/WetEmitterFanCoil"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Emitters",
+          "type": "array"
+        },
+        "pipework": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/WaterPipework"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pipework"
+        },
+        "ecodesign_controller": {
+          "$ref": "#/$defs/EcoDesignController"
+        },
+        "max_flow_rate": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Maximum flow rate allowed",
+          "title": "Max Flow Rate"
+        },
+        "min_flow_rate": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Minimum flow rate allowed",
+          "title": "Min Flow Rate"
+        },
+        "temp_diff_emit_dsgn": {
+          "description": "Design temperature difference across the emitters (unit: deg C or K)",
+          "minimum": 0,
+          "title": "Temp Diff Emit Dsgn",
+          "type": "number"
+        },
+        "thermal_mass": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Thermal mass of the emitters. (Unit: kWh/K)",
+          "title": "Thermal Mass"
+        },
+        "variable_flow": {
+          "description": "Whether the heat source can modulate flow rate.",
+          "title": "Variable Flow",
+          "type": "boolean"
+        },
+        "Control": {
+          "description": "References a key in $.Control",
+          "title": "Control",
+          "type": "string"
+        },
+        "EnergySupply": {
+          "anyOf": [
+            {
+              "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Energysupply"
+        },
+        "Zone": {
+          "description": "Zone in which the emitters are located. References a key in $.Zone",
+          "title": "Zone",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "HeatSource",
+        "design_flow_temp",
+        "emitters",
+        "ecodesign_controller",
+        "temp_diff_emit_dsgn",
+        "variable_flow",
+        "Control",
+        "Zone"
+      ],
+      "title": "SpaceHeatSystemWetDistribution",
       "type": "object"
     },
     "SpaceHeatSystemWetDistributionFHS": {
@@ -7262,11 +7567,11 @@
             }
           ],
           "default": null,
-          "description": "(unit: kWh / K)",
+          "description": "Thermal mass of the emitters. (Unit: kWh/K)",
           "title": "Thermal Mass"
         },
         "variable_flow": {
-          "description": "Heat source can modulate flow rate",
+          "description": "Whether the heat source can modulate flow rate.",
           "title": "Variable Flow",
           "type": "boolean"
         },
@@ -7289,7 +7594,7 @@
           "title": "Energysupply"
         },
         "Zone": {
-          "description": "References a key in $.Zone",
+          "description": "Zone in which the emitters are located. References a key in $.Zone",
           "title": "Zone",
           "type": "string"
         },
@@ -8305,17 +8610,38 @@
               }
             ]
           },
+          "description": "Dictionary of building elements present in the zone.",
           "title": "Buildingelement",
           "type": "object"
         },
         "SpaceCoolSystem": {
           "anyOf": [
             {
-              "type": "string"
+              "discriminator": {
+                "mapping": {
+                  "AirConditioning": "#/$defs/SpaceCoolSystemAirConditioning"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/SpaceCoolSystemAirConditioning"
+                }
+              ]
             },
             {
               "items": {
-                "type": "string"
+                "discriminator": {
+                  "mapping": {
+                    "AirConditioning": "#/$defs/SpaceCoolSystemAirConditioning"
+                  },
+                  "propertyName": "type"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/SpaceCoolSystemAirConditioning"
+                  }
+                ]
               },
               "type": "array",
               "uniqueItems": true
@@ -8325,16 +8651,61 @@
             }
           ],
           "default": null,
+          "description": "Cooling system details of the zone.",
           "title": "Spacecoolsystem"
         },
         "SpaceHeatSystem": {
           "anyOf": [
             {
-              "type": "string"
+              "discriminator": {
+                "mapping": {
+                  "ElecStorageHeater": "#/$defs/SpaceHeatSystemElectricStorageHeater",
+                  "InstantElecHeater": "#/$defs/SpaceHeatSystemInstantElectricHeater",
+                  "WarmAir": "#/$defs/SpaceHeatSystemWarmAir",
+                  "WetDistribution": "#/$defs/SpaceHeatSystemWetDistribution"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/SpaceHeatSystemInstantElectricHeater"
+                },
+                {
+                  "$ref": "#/$defs/SpaceHeatSystemElectricStorageHeater"
+                },
+                {
+                  "$ref": "#/$defs/SpaceHeatSystemWetDistribution"
+                },
+                {
+                  "$ref": "#/$defs/SpaceHeatSystemWarmAir"
+                }
+              ]
             },
             {
               "items": {
-                "type": "string"
+                "discriminator": {
+                  "mapping": {
+                    "ElecStorageHeater": "#/$defs/SpaceHeatSystemElectricStorageHeater",
+                    "InstantElecHeater": "#/$defs/SpaceHeatSystemInstantElectricHeater",
+                    "WarmAir": "#/$defs/SpaceHeatSystemWarmAir",
+                    "WetDistribution": "#/$defs/SpaceHeatSystemWetDistribution"
+                  },
+                  "propertyName": "type"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/SpaceHeatSystemInstantElectricHeater"
+                  },
+                  {
+                    "$ref": "#/$defs/SpaceHeatSystemElectricStorageHeater"
+                  },
+                  {
+                    "$ref": "#/$defs/SpaceHeatSystemWetDistribution"
+                  },
+                  {
+                    "$ref": "#/$defs/SpaceHeatSystemWarmAir"
+                  }
+                ]
               },
               "type": "array",
               "uniqueItems": true
@@ -8344,6 +8715,7 @@
             }
           ],
           "default": null,
+          "description": "Heating system details of the zone.",
           "title": "Spaceheatsystem"
         },
         "ThermalBridging": {
@@ -8372,10 +8744,12 @@
               "type": "object"
             }
           ],
+          "description": "Overall heat transfer coefficient of the thermal bridge (in W/K), or dictionary of linear thermal transmittance details of the thermal bridges in the zone.",
           "title": "Thermalbridging"
         },
         "area": {
-          "description": "Useful floor area of the zone (unit: m\u00b2)",
+          "description": "Useful floor area of the zone (Unit: m\u00b2)",
+          "exclusiveMinimum": 0,
           "title": "Area",
           "type": "number"
         },
@@ -8388,7 +8762,8 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Basis for zone temperature control."
         },
         "temp_setpnt_init": {
           "description": "Setpoint temperature to use during initialisation (unit: \u02daC)",
@@ -8396,6 +8771,8 @@
           "type": "number"
         },
         "volume": {
+          "description": "Total volume of the zone (Unit: m\u00b3)",
+          "exclusiveMinimum": 0,
           "title": "Volume",
           "type": "number"
         },
@@ -8408,7 +8785,8 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Type of heating control in the zone."
         },
         "Lighting": {
           "anyOf": [
@@ -8419,7 +8797,8 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Details of the lighting in the zone."
         }
       },
       "required": [

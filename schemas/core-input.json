@@ -5883,7 +5883,7 @@
           "type": "number"
         },
         "efficiency": {
-          "description": "SEER (Seasonal energy efficiency ratio)",
+          "description": "Efficiency of the air conditioning system. SEER (Seasonal energy efficiency ratio)",
           "minimum": 0,
           "title": "Efficiency",
           "type": "number"
@@ -5975,8 +5975,8 @@
           "type": "number"
         },
         "n_units": {
-          "description": "Number of units installed in zone",
-          "exclusiveMinimum": 0,
+          "description": "Number of units installed in the zone.",
+          "minimum": 0,
           "title": "N Units",
           "type": "integer"
         },
@@ -5993,8 +5993,8 @@
           "type": "number"
         },
         "storage_capacity": {
-          "description": "(unit: kWh)",
-          "exclusiveMinimum": 0,
+          "description": "Storage capacity of the electric storage heater. (Unit: kWh)",
+          "minimum": 0,
           "title": "Storage Capacity",
           "type": "number"
         },
@@ -6077,7 +6077,7 @@
           "type": "number"
         },
         "rated_power": {
-          "description": "(unit: kW)",
+          "description": "Rated power of the instant electric heater (unit: kW)",
           "minimum": 0,
           "title": "Rated Power",
           "type": "number"
@@ -6261,11 +6261,11 @@
             }
           ],
           "default": null,
-          "description": "(unit: kWh / K)",
+          "description": "Thermal mass of the emitters. (Unit: kWh/K)",
           "title": "Thermal Mass"
         },
         "variable_flow": {
-          "description": "Heat source can modulate flow rate",
+          "description": "Whether the heat source can modulate flow rate.",
           "title": "Variable Flow",
           "type": "boolean"
         },
@@ -6288,7 +6288,7 @@
           "title": "Energysupply"
         },
         "Zone": {
-          "description": "References a key in $.Zone",
+          "description": "Zone in which the emitters are located. References a key in $.Zone",
           "title": "Zone",
           "type": "string"
         }
@@ -7254,17 +7254,38 @@
               }
             ]
           },
+          "description": "Dictionary of building elements present in the zone (e.g. walls, floors, windows, etc.).",
           "title": "Buildingelement",
           "type": "object"
         },
         "SpaceCoolSystem": {
           "anyOf": [
             {
-              "type": "string"
+              "discriminator": {
+                "mapping": {
+                  "AirConditioning": "#/$defs/SpaceCoolSystemAirConditioning"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/SpaceCoolSystemAirConditioning"
+                }
+              ]
             },
             {
               "items": {
-                "type": "string"
+                "discriminator": {
+                  "mapping": {
+                    "AirConditioning": "#/$defs/SpaceCoolSystemAirConditioning"
+                  },
+                  "propertyName": "type"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/SpaceCoolSystemAirConditioning"
+                  }
+                ]
               },
               "type": "array",
               "uniqueItems": true
@@ -7274,16 +7295,61 @@
             }
           ],
           "default": null,
+          "description": "Cooling system details of the zone.",
           "title": "Spacecoolsystem"
         },
         "SpaceHeatSystem": {
           "anyOf": [
             {
-              "type": "string"
+              "discriminator": {
+                "mapping": {
+                  "ElecStorageHeater": "#/$defs/SpaceHeatSystemElectricStorageHeater",
+                  "InstantElecHeater": "#/$defs/SpaceHeatSystemInstantElectricHeater",
+                  "WarmAir": "#/$defs/SpaceHeatSystemWarmAir",
+                  "WetDistribution": "#/$defs/SpaceHeatSystemWetDistribution"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/SpaceHeatSystemInstantElectricHeater"
+                },
+                {
+                  "$ref": "#/$defs/SpaceHeatSystemElectricStorageHeater"
+                },
+                {
+                  "$ref": "#/$defs/SpaceHeatSystemWetDistribution"
+                },
+                {
+                  "$ref": "#/$defs/SpaceHeatSystemWarmAir"
+                }
+              ]
             },
             {
               "items": {
-                "type": "string"
+                "discriminator": {
+                  "mapping": {
+                    "ElecStorageHeater": "#/$defs/SpaceHeatSystemElectricStorageHeater",
+                    "InstantElecHeater": "#/$defs/SpaceHeatSystemInstantElectricHeater",
+                    "WarmAir": "#/$defs/SpaceHeatSystemWarmAir",
+                    "WetDistribution": "#/$defs/SpaceHeatSystemWetDistribution"
+                  },
+                  "propertyName": "type"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/SpaceHeatSystemInstantElectricHeater"
+                  },
+                  {
+                    "$ref": "#/$defs/SpaceHeatSystemElectricStorageHeater"
+                  },
+                  {
+                    "$ref": "#/$defs/SpaceHeatSystemWetDistribution"
+                  },
+                  {
+                    "$ref": "#/$defs/SpaceHeatSystemWarmAir"
+                  }
+                ]
               },
               "type": "array",
               "uniqueItems": true
@@ -7293,6 +7359,7 @@
             }
           ],
           "default": null,
+          "description": "Heating system details of the zone.",
           "title": "Spaceheatsystem"
         },
         "ThermalBridging": {
@@ -7321,10 +7388,12 @@
               "type": "object"
             }
           ],
+          "description": "Overall heat transfer coefficient of the thermal bridge (in W/K), or dictionary of linear thermal transmittance details of the thermal bridges in the zone.",
           "title": "Thermalbridging"
         },
         "area": {
-          "description": "Useful floor area of the zone (unit: m\u00b2)",
+          "description": "Useful floor area of the zone (Unit: m\u00b2)",
+          "exclusiveMinimum": 0,
           "title": "Area",
           "type": "number"
         },
@@ -7337,7 +7406,8 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Basis for zone temperature control."
         },
         "temp_setpnt_init": {
           "description": "Setpoint temperature to use during initialisation (unit: \u02daC)",
@@ -7345,6 +7415,8 @@
           "type": "number"
         },
         "volume": {
+          "description": "Total volume of the zone (Unit: m\u00b3)",
+          "exclusiveMinimum": 0,
           "title": "Volume",
           "type": "number"
         }
