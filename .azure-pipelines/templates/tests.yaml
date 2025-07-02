@@ -42,3 +42,9 @@ steps:
     # Never run e2e tests with coverage reports.
     # We will run manual coverage checks occasionally, but doing it on CI dramatically increases the runtime of builds.
     condition: and(succeeded(), ${{ parameters.end_to_end }})
+
+  - script: |
+      uv run coverage json
+      uv run coverage-threshold
+    displayName: Coverage thresholds
+    condition: and(succeeded(), ${{ parameters.coverage }})

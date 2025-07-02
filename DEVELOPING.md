@@ -96,11 +96,62 @@ The `--pdb` option for pytest is very useful to drop you into the python debugge
 `xdist` is smart enough to know that if you use `--pdb` it should not spawn multiple workers.
 
 ## Coverage
-The `pytest-cov` plugin is set up to output a coverage report at the end of a test run when you use the `--cov` argument.
+Code-coverage is checked for the **unit tests**, in both a pre-commit hook and on the Azure DevOps CI pipeline.
 
-`.azure-pipelines/ci.yaml` produces a coverage report for the **unit tests** and uses the `pytest-azurepipelines` plugin
-to output HTML coverage reports to the Azure  Pipeline runs. Coverage is only reported for unit tests, although the
-e2e tests are also important for covering specific scenarios and overall model consistency.
+The standard code coverage threshold is set to 100% for new code, and for existing code which already has full coverage.
+
+Several files also have lower coverage thresholds set ().
+This enforces that coverage does not _decrease_ in these files, until they are brought up to 100% coverage.
+
+We allow for pragmatically excluding certain lines from code with `# pragma: no cover` comments
+(e.g. error-conditions which should not be reachable under normal operation).
+
+### Tools
+Several tools are used for collecting and reporting on code coverage:
+- [coverage](https://coverage.readthedocs.io)
+  - This the main python code-coverage package.
+- [pytest-cov](https://pytest-cov.readthedocs.io)
+  - This makes it simple to measure coverage across multiple `pytest-xdist` workers
+- [coverage-threshold](https://github.com/DeanWay/coverage-threshold)
+  - This enables setting per-file line coverage targets, allowing us to prevent coverage
+    decreasing without having to first meet 100% coverage on all files.
+  - These thresholds are defined in `pyproject.toml` in the `[tool.coverage-threshold]` section.
+
+### Manually reporting coverage
+
+`coverage` can output several report formats.
+
+First run the unit tests with the `--cov` flag to generate the coverage data:
+```shell
+pytest test/unit_tests/ --cov
+```
+
+By default, this will output a text report with the percentage coverage for each file. This can be made a bit more useful with:
+- `--cov-report=term-missing` to show the line numbers which do not have coverage
+- `--cov-report=term-missing:skip-covered` to skip reporting files which have 100% coverage
+
+`coverage` can also be used to produce other report formats, the most useful of which is the HTML report:
+```shell
+coverage html
+```
+The report can then be viewed at: `htmlcov/index.html`
+
+### Coverage for E2E tests
+
+> ⏳ Slow<br>
+> Running the E2E tests with coverage collection _significantly_ increases their run-time by over 4x.<br>
+> For this reason, we do not run E2E coverage reporting for every PR.
+
+Running a coverage report for the end-to-end tests is much the same as for the unit tests above:
+```shell
+pytest test/e2e/ --cov
+coverage html
+```
+
+### CI pipeline
+
+`.azure-pipelines/ci.yaml` produces a HTML coverage report for the **unit tests** and uses the `pytest-azurepipelines`
+plugin to upload the report on the Azure Pipeline run results.
 
 # Running using Cython
 [Cython](https://cython.org/) can be used to compile Python code to C, to improve the runtime of HEM.

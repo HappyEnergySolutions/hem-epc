@@ -32,6 +32,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "coverage>=7.9.1,<8.0.0",
+    "coverage-threshold>=0.6.2,<0.7.0",
     "pre-commit>=4.2.0,<5",
     "pyright>=1.1.402",
     "pytest>=8.3.2,<9",
@@ -79,11 +80,35 @@ addopts = [
 [tool.coverage.run]
 source = [
     "src/hem_core/",
-    "test/unit_tests/"  # Cover the unit tests themselves too so we know they're fully running
+    "test/unit_tests/"  # Cover the unit tests themselves too, so we know they are fully running.
 ]
 
 [tool.coverage.report]
 show_missing = true
+
+[tool.coverage-threshold]
+line_coverage_min = 87  # Overall line coverage.
+
+[tool.coverage-threshold.modules]
+# Standard coverage thresholds.
+"src/hem_core/" = { file_line_coverage_min = 100 }
+"test/unit_test/" = { file_line_coverage_min = 100 }
+# Exceptions for uncovered complex core code.
+"src/hem_core/hem.py" = { file_line_coverage_min = 0 }
+"src/hem_core/project.py" = { file_line_coverage_min = 0 }
+# Temporary exceptions which we should increase coverage for.
+"src/hem_core/heating_systems/heat_battery.py" = { file_line_coverage_min = 95 }
+"src/hem_core/heating_systems/storage_tank.py" = { file_line_coverage_min = 85 }
+"src/hem_core/input_output/input.py" = { file_line_coverage_min = 97 }
+"src/hem_core/input_output/read_CIBSE_weather_file.py" = { file_line_coverage_min = 0 }
+"src/hem_core/input_output/read_weather_file.py" = { file_line_coverage_min = 0 }
+"src/hem_core/pipework.py" = { file_line_coverage_min = 98 }
+"src/hem_core/schedule.py" = { file_line_coverage_min = 92 }
+"src/hem_core/space_heat_demand/building_element.py" = { file_line_coverage_min = 99 }
+"src/hem_core/units.py" = { file_line_coverage_min = 90 }
+"src/hem_core/space_heat_demand/ventilation.py" = { file_line_coverage_min = 71 }
+"src/hem_core/water_heat_demand/dhw_demand.py" = { file_line_coverage_min = 71 }
+"test/unit_tests/hem_core/input_output/test_input_allowing_future_homes_standard_input.py" = { file_line_coverage_min = 78 }
 
 [tool.ruff]
 line-length = 100
