@@ -6002,6 +6002,31 @@
           "description": "The zone where the unit(s) is/are installed. References a key in $.Zone.",
           "title": "Zone",
           "type": "string"
+        },
+        "temp_setback": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Setback temperature of the electric storage heater. (Unit: \u02daC)",
+          "title": "Temp Setback"
+        },
+        "advanced_start": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Advanced Start"
         }
       },
       "required": [
@@ -6167,12 +6192,13 @@
           "title": "Design Flow Rate"
         },
         "design_flow_temp": {
-          "description": "(unit: Celsius)",
-          "minimum": 0,
+          "description": "Design flow temperature (Unit: \u02daC)",
+          "minimum": -273.15,
           "title": "Design Flow Temp",
-          "type": "integer"
+          "type": "number"
         },
         "emitters": {
+          "description": "Wet emitter details of the heating system.",
           "items": {
             "discriminator": {
               "mapping": {
@@ -6457,10 +6483,14 @@
           "type": "string"
         },
         "length": {
+          "description": "Length of the thermal bridge over which the linear thermal transmittance applies. (Unit: m)",
+          "minimum": 0,
           "title": "Length",
           "type": "number"
         },
         "linear_thermal_transmittance": {
+          "description": "Linear thermal transmittance of the thermal bridge. (Unit: W/m.K)",
+          "minimum": 0,
           "title": "Linear Thermal Transmittance",
           "type": "number"
         }
@@ -6482,6 +6512,8 @@
           "type": "string"
         },
         "heat_transfer_coeff": {
+          "description": "Heat transfer coefficient of the thermal bridge. (Unit: W/K)",
+          "minimum": 0,
           "title": "Heat Transfer Coeff",
           "type": "number"
         }

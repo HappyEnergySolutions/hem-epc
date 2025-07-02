@@ -312,28 +312,36 @@ class SpaceCoolSystemFHS(SpaceCoolSystem):
     """FHS-specific version of SpaceCoolSystem with additional fields"""
 
     advanced_start: Optional[float] = None
-    temp_setback: Optional[float] = None
+    temp_setback: Annotated[
+        Optional[float], Field(description="Setback temperature of the cooling system. (Unit: ˚C)")
+    ] = None
 
 
 class SpaceHeatSystemInstantElectricHeaterFHS(SpaceHeatSystemInstantElectricHeater):
     """FHS-specific version of SpaceHeatSystemInstantElectricHeater with additional fields"""
 
     advanced_start: Optional[float] = None
-    temp_setback: Optional[float] = None
+    temp_setback: Annotated[
+        Optional[float], Field(description="Setback temperature of the heating system. (Unit: ˚C)")
+    ] = None
 
 
 class SpaceHeatSystemWarmAirFHS(SpaceHeatSystemWarmAir):
     """FHS-specific version of SpaceHeatSystemWarmAir with additional fields"""
 
     advanced_start: Optional[float] = None
-    temp_setback: Optional[float] = None
+    temp_setback: Annotated[
+        Optional[float], Field(description="Setback temperature of the heating system. (Unit: ˚C)")
+    ] = None
 
 
 class SpaceHeatSystemWetDistributionFHS(SpaceHeatSystemWetDistribution):
     """FHS-specific version of SpaceHeatSystemWetDistribution with additional fields"""
 
     advanced_start: Optional[float] = None
-    temp_setback: Optional[float] = None
+    temp_setback: Annotated[
+        Optional[float], Field(description="Setback temperature of the heating system. (Unit: ˚C)")
+    ] = None
 
 
 SpaceHeatSystemFHS = Annotated[
@@ -373,6 +381,7 @@ class ZoneFHS(Zone):
         Field(
             alias="ThermalBridging",
             description="Overall heat transfer coefficient of the thermal bridge (in W/K), or dictionary of linear thermal transmittance details of the thermal bridges in the zone.",
+            ge=0,
         ),
     ]
 

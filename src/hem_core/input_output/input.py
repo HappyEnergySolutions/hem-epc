@@ -742,14 +742,28 @@ class SpaceHeatSystemHeatSource(StrictBaseModel):
 
 
 class ThermalBridgingLinear(StrictBaseModel):
-    type: Literal[ThermalBridgingType.LINEAR]
-    length: float
-    linear_thermal_transmittance: float
+    type: Literal["ThermalBridgeLinear"]
+    length: Annotated[
+        float,
+        Field(
+            description="Length of the thermal bridge over which the linear thermal transmittance applies. (Unit: m)",
+            ge=0,
+        ),
+    ]
+    linear_thermal_transmittance: Annotated[
+        float,
+        Field(
+            description="Linear thermal transmittance of the thermal bridge. (Unit: W/m.K)", ge=0
+        ),
+    ]
 
 
 class ThermalBridgingPoint(StrictBaseModel):
     type: Literal[ThermalBridgingType.POINT]
-    heat_transfer_coeff: float
+    heat_transfer_coeff: Annotated[
+        float,
+        Field(description="Heat transfer coefficient of the thermal bridge. (Unit: W/K)", ge=0),
+    ]
 
 
 ThermalBridging = Annotated[
@@ -2079,8 +2093,11 @@ class SpaceHeatSystemWetDistribution(StrictBaseModel):
             ge=0,
         ),
     ] = None
-    design_flow_temp: Annotated[int, Field(description="(unit: Celsius)", ge=0)]
-    emitters: Annotated[list[WetEmitter], Field(min_length=1)]
+    design_flow_temp: Annotated[DegreesCelsius, Field(description="Design flow temperature (Unit: ˚C)")]
+    emitters: Annotated[
+        list[WetEmitter],
+        Field(description="Wet emitter details of the heating system.", min_length=1),
+    ]
     pipework: Optional[list[WaterPipework]] = None
     ecodesign_controller: EcoDesignController
     max_flow_rate: Annotated[
