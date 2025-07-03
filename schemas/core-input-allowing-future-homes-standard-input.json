@@ -3051,7 +3051,7 @@
       "additionalProperties": false,
       "properties": {
         "Controlmax": {
-          "description": "Reference to a control schedule of maximum temperature setpoints",
+          "description": "Reference to a control schedule of maximum temperature setpoints (this should be a reference to $.control)",
           "title": "Controlmax",
           "type": "string"
         },

@@ -1036,7 +1036,7 @@ class EnergyDiverter(StrictBaseModel):
         str,
         Field(
             alias="Controlmax",
-            description="Reference to a control schedule of maximum temperature setpoints",
+            description="Reference to a control schedule of maximum temperature setpoints (this should be a reference to $.control)",
         ),
     ]
     heat_source: Annotated[str, Field(alias="HeatSource")]
