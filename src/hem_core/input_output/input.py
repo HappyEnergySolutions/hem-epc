@@ -2216,7 +2216,6 @@ class ExternalConditionsInput(StrictBaseModel):
         Optional[list[float]],
         Field(
             description="List of diffuse horizontal radiation values, one entry per hour (unit: W/m²)",
-            ge=0,
             min_length=24,
             max_length=24,
         ),
@@ -2231,7 +2230,6 @@ class ExternalConditionsInput(StrictBaseModel):
         Optional[list[float]],
         Field(
             description="List of direct beam radiation values, one entry per hour (unit: W/m²)",
-            ge=0,
             min_length=24,
             max_length=24,
         ),
@@ -2276,7 +2274,6 @@ class ExternalConditionsInput(StrictBaseModel):
         Optional[list[float]],
         Field(
             description="List of wind speeds, one entry per hour (unit: m/s)",
-            ge=0,
             min_length=24,
             max_length=24,
         ),

@@ -3287,7 +3287,6 @@
         "diffuse_horizontal_radiation": {
           "anyOf": [
             {
-              "ge": 0,
               "items": {
                 "type": "number"
               },
@@ -3319,7 +3318,6 @@
         "direct_beam_radiation": {
           "anyOf": [
             {
-              "ge": 0,
               "items": {
                 "type": "number"
               },
@@ -3424,7 +3422,6 @@
         "wind_speeds": {
           "anyOf": [
             {
-              "ge": 0,
               "items": {
                 "type": "number"
               },
