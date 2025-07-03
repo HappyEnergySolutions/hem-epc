@@ -4329,6 +4329,7 @@
             }
           ],
           "default": null,
+          "description": "$.control",
           "title": "Control Ventadjustmax"
         },
         "Control_VentAdjustMin": {
@@ -4341,6 +4342,7 @@
             }
           ],
           "default": null,
+          "description": "$.control",
           "title": "Control Ventadjustmin"
         },
         "Control_WindowAdjust": {
@@ -4353,10 +4355,12 @@
             }
           ],
           "default": null,
+          "description": "$.control",
           "title": "Control Windowadjust"
         },
         "Leaks": {
-          "$ref": "#/$defs/VentilationLeaks"
+          "$ref": "#/$defs/VentilationLeaks",
+          "description": "List of the required inputs for Leaks"
         },
         "MechanicalVentilation": {
           "anyOf": [
@@ -4371,18 +4375,21 @@
             }
           ],
           "default": null,
+          "description": "Provides details about available mechanical ventilation systems",
           "title": "Mechanicalventilation"
         },
         "Vents": {
           "additionalProperties": {
             "$ref": "#/$defs/Vent"
           },
+          "description": "Provides details about available non-mechanical ventilation systems",
           "title": "Vents",
           "type": "object"
         },
         "ach_max_static_calcs": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -4390,11 +4397,13 @@
             }
           ],
           "default": null,
+          "description": "Maximum ACH (Air Changes per Hour) limit",
           "title": "Ach Max Static Calcs"
         },
         "ach_min_static_calcs": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -4402,9 +4411,11 @@
             }
           ],
           "default": null,
+          "description": "Minimum ACH (Air Changes per Hour) limit",
           "title": "Ach Min Static Calcs"
         },
         "altitude": {
+          "description": "Altitude of dwelling above sea level (unit: m)",
           "title": "Altitude",
           "type": "number"
         },
@@ -4413,19 +4424,22 @@
           "type": "boolean"
         },
         "shield_class": {
-          "$ref": "#/$defs/VentilationShieldClass"
+          "$ref": "#/$defs/VentilationShieldClass",
+          "description": "Indicates the exposure to wind of an air flow path on a facade (can can be open, normal and shielded)"
         },
         "terrain_class": {
           "$ref": "#/$defs/TerrainClass"
         },
         "ventilation_zone_base_height": {
-          "description": "Base height of the ventilation zone relative to ground (m)",
+          "description": "Base height of the ventilation zone relative to ground (unit: m)",
           "title": "Ventilation Zone Base Height",
           "type": "number"
         },
         "vent_opening_ratio_init": {
           "anyOf": [
             {
+              "maximum": 1,
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -4433,6 +4447,7 @@
             }
           ],
           "default": null,
+          "description": "Initial vent position, 0 = vents closed and 1 = vents fully open",
           "title": "Vent Opening Ratio Init"
         }
       },
@@ -4532,19 +4547,23 @@
             }
           ],
           "default": null,
+          "description": "$.control",
           "title": "Control"
         },
         "EnergySupply": {
+          "description": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
         "SFP": {
           "description": "Specific fan power, inclusive of any in use factors (unit: W/l/s)",
+          "minimum": 0,
           "title": "Sfp",
           "type": "number"
         },
         "design_outdoor_air_flow_rate": {
           "description": "(unit: m\u00b3/hour)",
+          "minimum": 0,
           "title": "Design Outdoor Air Flow Rate",
           "type": "number"
         },
@@ -4561,11 +4580,13 @@
             }
           ],
           "default": null,
+          "description": "List of ductworks installed in this ventilation system",
           "title": "Ductwork"
         },
         "mvhr_eff": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -4585,16 +4606,20 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Location of the MVHR unit (inside or outside the thermal envelope)"
         },
         "sup_air_flw_ctrl": {
-          "$ref": "#/$defs/SupplyAirFlowRateControlType"
+          "$ref": "#/$defs/SupplyAirFlowRateControlType",
+          "description": "Supply air flow rate control"
         },
         "sup_air_temp_ctrl": {
-          "$ref": "#/$defs/SupplyAirTemperatureControlType"
+          "$ref": "#/$defs/SupplyAirTemperatureControlType",
+          "description": "Supply air temperature control"
         },
         "vent_type": {
-          "$ref": "#/$defs/MechVentType"
+          "$ref": "#/$defs/MechVentType",
+          "description": "Ventilation system type"
         }
       },
       "required": [
@@ -4612,11 +4637,13 @@
       "additionalProperties": false,
       "properties": {
         "cross_section_shape": {
-          "$ref": "#/$defs/DuctShape"
+          "$ref": "#/$defs/DuctShape",
+          "description": "Whether the cross-section of duct is circular or rectangular (square)"
         },
         "duct_perimeter_mm": {
           "anyOf": [
             {
+              "exclusiveMinimum": 0,
               "type": "number"
             },
             {
@@ -4632,6 +4659,7 @@
         "external_diameter_mm": {
           "anyOf": [
             {
+              "exclusiveMinimum": 0,
               "type": "number"
             },
             {
@@ -4642,16 +4670,20 @@
           "title": "External Diameter Mm"
         },
         "insulation_thermal_conductivity": {
+          "description": "Thermal conductivity of the insulation (unit: W / m K)",
+          "minimum": 0,
           "title": "Insulation Thermal Conductivity",
           "type": "number"
         },
         "insulation_thickness_mm": {
+          "minimum": 0,
           "title": "Insulation Thickness Mm",
           "type": "number"
         },
         "internal_diameter_mm": {
           "anyOf": [
             {
+              "exclusiveMinimum": 0,
               "type": "number"
             },
             {
@@ -4662,6 +4694,7 @@
           "title": "Internal Diameter Mm"
         },
         "length": {
+          "exclusiveMinimum": 0,
           "title": "Length",
           "type": "number"
         },
@@ -5929,10 +5962,14 @@
       "additionalProperties": false,
       "properties": {
         "area_cm2": {
+          "description": "Equivalent area of a vent (unit: m2)",
+          "exclusiveMinimum": 0,
           "title": "Area Cm2",
           "type": "number"
         },
         "mid_height_air_flow_path": {
+          "description": "Mid height of air flow path relative to ventilation zone (unit: m)",
+          "exclusiveMinimum": 0,
           "title": "Mid Height Air Flow Path",
           "type": "number"
         },
@@ -5952,6 +5989,7 @@
         },
         "pressure_difference_ref": {
           "description": "Reference pressure difference for an air terminal device (unit: Pa)",
+          "minimum": 0,
           "title": "Pressure Difference Ref",
           "type": "number"
         }
@@ -5971,20 +6009,25 @@
       "properties": {
         "env_area": {
           "description": "Reference area of the envelope airtightness index",
+          "minimum": 0,
           "title": "Env Area",
           "type": "number"
         },
         "test_pressure": {
           "description": "Reference pressure difference (unit: Pa)",
+          "minimum": 0,
           "title": "Test Pressure",
           "type": "number"
         },
         "test_result": {
           "description": "Flow rate through",
+          "minimum": 0,
           "title": "Test Result",
           "type": "number"
         },
         "ventilation_zone_height": {
+          "description": "Height of ventilation zone (unit: m)",
+          "minimum": 0,
           "title": "Ventilation Zone Height",
           "type": "number"
         }
