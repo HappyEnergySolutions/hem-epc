@@ -2208,16 +2208,12 @@ class ExternalConditionsInput(StrictBaseModel):
         Optional[list[float]],
         Field(
             description="List of external air temperatures, one entry per hour (unit: ˚C)",
-            min_length=24,
-            max_length=24,
         ),
     ] = None
     diffuse_horizontal_radiation: Annotated[
         Optional[list[float]],
         Field(
             description="List of diffuse horizontal radiation values, one entry per hour (unit: W/m²)",
-            min_length=24,
-            max_length=24,
         ),
     ] = None
     direct_beam_conversion_needed: Annotated[
@@ -2230,8 +2226,6 @@ class ExternalConditionsInput(StrictBaseModel):
         Optional[list[float]],
         Field(
             description="List of direct beam radiation values, one entry per hour (unit: W/m²)",
-            min_length=24,
-            max_length=24,
         ),
     ] = None
     latitude: Annotated[
@@ -2260,8 +2254,6 @@ class ExternalConditionsInput(StrictBaseModel):
         Optional[list[GroundReflectance]],
         Field(
             description="List of ground reflectivity values, 0 to 1, one entry per hour",
-            min_length=24,
-            max_length=24,
         ),
     ] = None
     wind_directions: Annotated[
@@ -2274,8 +2266,6 @@ class ExternalConditionsInput(StrictBaseModel):
         Optional[list[float]],
         Field(
             description="List of wind speeds, one entry per hour (unit: m/s)",
-            min_length=24,
-            max_length=24,
         ),
     ] = None
 
