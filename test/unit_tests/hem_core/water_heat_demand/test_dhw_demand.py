@@ -19,6 +19,7 @@ from hem_core.simulation_time import SimulationTime
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.dhw_demand import DHWDemand
 
+
 class TestDHWDemand(unittest.TestCase):
     """ Unit tests for DHWDemand class """
 
@@ -222,7 +223,7 @@ class TestDHWDemand(unittest.TestCase):
             'mixer':  {'type': 'InvalidType', 'flowrate': 8.0, 'ColdWaterSource': 'mains water', 'WWHRS': 'Example_Inst_WWHRS'} 
             }
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             DHWDemand(shower_dict,
                       self.baths_dict,
                       self.other_hw_users_dict,

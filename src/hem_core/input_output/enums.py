@@ -274,6 +274,11 @@ class ZoneTemperatureControlBasis(StrEnum):
     OPERATIVE = "operative"
 
 
+class ShowerType(StrEnum):
+    MIXER_SHOWER = "MixerShower"
+    INSTANT_ELECTRIC_SHOWER = "InstantElecShower"
+
+
 class WetEmitterType(StrEnum):
     RADIATOR = "radiator"
     UFH = "ufh"

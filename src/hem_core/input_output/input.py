@@ -39,6 +39,7 @@ from hem_core.input_output.enums import (
     WindowTreatmentType,
     WasteWaterHeatRecoverySystemType,
     ZoneTemperatureControlBasis,
+    ShowerType,
     WetEmitterType,
 )
 
@@ -318,7 +319,7 @@ class ScheduleRepeaterForDouble(StrictBaseModel):
 
 
 class ShowerMixer(StrictBaseModel):
-    type: Literal["MixerShower"]
+    type: Literal[ShowerType.MIXER_SHOWER]
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     waste_water_heat_recovery_system: Annotated[
         Optional[str],
@@ -331,7 +332,7 @@ class ShowerMixer(StrictBaseModel):
 
 
 class ShowerInstantElectric(StrictBaseModel):
-    type: Literal["InstantElecShower"]
+    type: Literal[ShowerType.INSTANT_ELECTRIC_SHOWER]
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     rated_power: float
