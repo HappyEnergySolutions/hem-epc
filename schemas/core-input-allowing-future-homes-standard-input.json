@@ -5058,7 +5058,8 @@
         "Intermittent MEV",
         "Centralised continuous MEV",
         "Decentralised continuous MEV",
-        "MVHR"
+        "MVHR",
+        "Positive input ventilation"
       ],
       "title": "MechVentType",
       "type": "string"
@@ -6616,7 +6617,8 @@
     },
     "SupplyAirFlowRateControlType": {
       "enum": [
-        "ODA"
+        "ODA",
+        "LOAD"
       ],
       "title": "SupplyAirFlowRateControlType",
       "type": "string"

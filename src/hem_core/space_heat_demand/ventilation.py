@@ -22,6 +22,17 @@ from hem_core.space_heat_demand.building_element import BuildingElement, HeatFlo
 # Local imports
 from hem_core.ductwork import Ductwork
 
+from hem_core.input_output.enums import (
+    CombustionApplianceType,
+    CombustionFuelType,
+    CombustionAirSupplySituation,
+    FlueGasExhaustSituation,
+    MechVentType,
+    SupplyAirFlowRateControlType,
+    SupplyAirTemperatureControlType,
+    DuctShape,
+)
+
 # Define constants
 p_a_ref = AIR.density_kg_per_m3()
 c_a = AIR.specific_heat_capacity_kWh()
@@ -67,7 +78,7 @@ def air_change_rate_to_flow_rate(air_change_rate, zone_volume):
     """ Convert infiltration rate from ach to m^3/s """
     return air_change_rate * zone_volume / seconds_per_hour
 
-def get_fuel_flow_factor(fuel_type, appliance_type):
+def get_fuel_flow_factor(fuel_type: CombustionFuelType, appliance_type: CombustionApplianceType):
     """ Table B.3 fuel flow factors
 
     Arguments:
@@ -75,37 +86,37 @@ def get_fuel_flow_factor(fuel_type, appliance_type):
     appliance_type -- options are 'open_fireplace', 'closed_with_fan',
         open_gas_flue_balancer', 'open_gas_kitchen_stove', 'open_gas_fire' or 'closed_fire'
     """
-    if fuel_type == 'wood':
-        if appliance_type == 'open_fireplace':
+    if fuel_type == CombustionFuelType.WOOD:
+        if appliance_type == CombustionApplianceType.OPEN_FIREPLACE:
             f_ff = 2.8
         else:
-            sys.exit("appliance_type: "+ str(appliance_type) +" not applicable for the fuel_type: "+ str(fuel_type) +" selected.")
-    elif fuel_type == 'gas':
-        if appliance_type == 'closed_with_fan':
+            raise ValueError("appliance_type: "+ str(appliance_type) +" not applicable for the fuel_type: "+ str(fuel_type) +" selected.")
+    elif fuel_type == CombustionFuelType.GAS:
+        if appliance_type == CombustionApplianceType.CLOSED_WITH_FAN:
             f_ff = 0.38
-        elif appliance_type == 'open_gas_flue_balancer':
+        elif appliance_type == CombustionApplianceType.OPEN_GAS_FLUE_BALANCER:
             f_ff = 0.78
-        elif appliance_type == 'open_gas_kitchen_stove':
+        elif appliance_type == CombustionApplianceType.OPEN_GAS_KITCHEN_STOVE:
             f_ff = 3.35
-        elif appliance_type == 'open_gas_fire':
+        elif appliance_type == CombustionApplianceType.OPEN_GAS_FIRE:
             f_ff = 3.35
         else:
-            sys.exit("appliance_type: "+ str(appliance_type) +" not applicable for the fuel_type: "+ str(fuel_type) +" selected.")
-    elif fuel_type == 'oil':
-        if appliance_type == 'closed_fire':
+            raise ValueError("appliance_type: "+ str(appliance_type) +" not applicable for the fuel_type: "+ str(fuel_type) +" selected.")
+    elif fuel_type == CombustionFuelType.OIL:
+        if appliance_type == CombustionApplianceType.CLOSED_FIRE:
             f_ff = 0.32
         else:
-            sys.exit("appliance_type: "+ str(appliance_type) +" not applicable for the fuel_type: "+ str(fuel_type) +" selected.")
-    elif fuel_type == 'coal':
-        if appliance_type == 'closed_fire':
+            raise ValueError("appliance_type: "+ str(appliance_type) +" not applicable for the fuel_type: "+ str(fuel_type) +" selected.")
+    elif fuel_type == CombustionFuelType.COAL:
+        if appliance_type == CombustionApplianceType.CLOSED_FIRE:
             f_ff = 0.52
         else:
-            sys.exit("appliance_type: "+ str(appliance_type) +" not applicable for the fuel_type: "+ str(fuel_type) +" selected.")
+            raise ValueError("appliance_type: "+ str(appliance_type) +" not applicable for the fuel_type: "+ str(fuel_type) +" selected.")
     else:
-        sys.exit(" fuel_type: "+ str(fuel_type) +" not found.")
+        raise ValueError(" fuel_type: "+ str(fuel_type) +" not found.")
     return f_ff
 
-def get_appliance_system_factor(supply_situation, exhaust_situation):
+def get_appliance_system_factor(supply_situation: CombustionAirSupplySituation, exhaust_situation: FlueGasExhaustSituation):
     """Interpreted from Table B.2 from BS EN 16798-7, get the appliance system factor
     for a combustion appliance.
 
@@ -113,19 +124,19 @@ def get_appliance_system_factor(supply_situation, exhaust_situation):
     supply_situation -- Combustion air supply situation: 'room_air' or 'outside'
     exhaust_situation -- flue gas exhaust situation: 'into_room', 'into_separate_duct' or 'into_mech_vent'
     """
-    if supply_situation == "outside":
+    if supply_situation == CombustionAirSupplySituation.OUTSIDE:
         f_as = 0
-    elif supply_situation == "room_air":
-        if exhaust_situation == "into_room":
+    elif supply_situation == CombustionAirSupplySituation.ROOM_AIR:
+        if exhaust_situation == FlueGasExhaustSituation.INTO_ROOM:
             f_as = 0
-        elif exhaust_situation == "into_separate_duct":
+        elif exhaust_situation == FlueGasExhaustSituation.INTO_SEPARATE_DUCT:
             f_as = 1
-        elif exhaust_situation == "into_mech_vent":
-            sys.exit("Cannot currently handle 'exhaust_situation': "+ str(exhaust_situation) +" for combustion appliance.")
+        elif exhaust_situation == FlueGasExhaustSituation.INTO_MECH_VENT:
+            raise ValueError("Cannot currently handle 'exhaust_situation': "+ str(exhaust_situation) +" for combustion appliance.")
         else:
-            sys.exit("'exhaust_situation': "+ str(exhaust_situation) +" not recognised for combustion appliance")
+            raise ValueError("'exhaust_situation': "+ str(exhaust_situation) +" not recognised for combustion appliance")
     else:
-        sys.exit("'supply_situation': "+ str(supply_situation) +" not recognised for combustion appliance")
+        raise ValueError("'supply_situation': "+ str(supply_situation) +" not recognised for combustion appliance")
     return f_as
 
 def adjust_air_density_for_altitude(h_alt):
@@ -285,7 +296,7 @@ def get_facade_direction(f_cross, orientation, pitch, wind_direction):
             else:
                 facade_direction = "Leeward"
     else:
-        sys.exit('f_cross should be set to True or False')
+        raise ValueError('f_cross should be set to True or False')
     return facade_direction
 
 def get_C_p_path(f_cross,
@@ -309,7 +320,7 @@ def get_C_p_path(f_cross,
     """
     if facade_direction == None:
         if orientation is None or pitch is None:
-            sys.exit('You have not entered a pitch or orientation for an opaque building element.')
+            raise ValueError('You have not entered a pitch or orientation for an opaque building element.')
         else:
             facade_direction = get_facade_direction(f_cross, orientation, pitch, wind_direction)
     if f_cross == True:
@@ -333,7 +344,7 @@ def get_C_p_path(f_cross,
     elif f_cross == False:
         C_p = {"Windward": 0.05, "Leeward": -0.05, "Neither": 0.0, "Roof": 0}
     else:
-        sys.exit('f_cross should be set to True or False')
+        raise ValueError('f_cross should be set to True or False')
     return C_p[facade_direction]
 
 
@@ -906,10 +917,10 @@ class Cowls:
 class CombustionAppliances:
     """ An object to represent CombustionAppliances """
     def __init__(self,
-                 supply_situation,
-                 exhaust_situation,
-                 fuel_type,
-                 appliance_type,
+                 supply_situation: CombustionAirSupplySituation,
+                 exhaust_situation: FlueGasExhaustSituation,
+                 fuel_type: CombustionFuelType,
+                 appliance_type: CombustionApplianceType,
                  ):
         """Construct a CombustionAppliances object
         
@@ -948,11 +959,11 @@ class MechanicalVentilation:
     """ An object to represent Mechanical Ventilation """
     def __init__(
             self,
-            sup_air_flw_ctrl,
-            sup_air_temp_ctrl,
+            sup_air_flw_ctrl: SupplyAirFlowRateControlType,
+            sup_air_temp_ctrl: SupplyAirTemperatureControlType,
             Q_H_des,
             Q_C_des,
-            vent_type,
+            vent_type: MechVentType,
             specific_fan_power,
             design_outdoor_air_flow_rate,
             simulation_time,
@@ -988,8 +999,8 @@ class MechanicalVentilation:
         self.__f_sys = 1.1 #From table B.5, f_sys = 1.1
         self.__E_v = 1 #Section B.3.3.7 defaults E_v = 1 (this is the assumption for perfect mixing)
         self.theta_z_t = 0 #TODO get Thermal zone temperature - used for LOAD
-        self.__sup_air_flw_ctrl = "ODA" #TODO currently hard coded until load comp implemented
-        self.__sup_air_temp_ctrl = "NO_CTRL"#TODO currently hard coded until load comp implemented
+        self.__sup_air_flw_ctrl = SupplyAirFlowRateControlType.ODA #TODO currently hard coded until load comp implemented
+        self.__sup_air_temp_ctrl = SupplyAirTemperatureControlType.NO_CTRL #TODO currently hard coded until load comp implemented
 
         # Arguments
         self.__Q_H_des = Q_H_des
@@ -1022,7 +1033,7 @@ class MechanicalVentilation:
         Equations 10-17 from BS EN 16798-7
         Adjusted to be based on ventilation type instead of vent_sys_op.
         """
-        if self.__vent_type== "MVHR":
+        if self.__vent_type== MechVentType.MVHR:
             qv_SUP_req = self.__qv_ODA_req_design
             qv_ETA_req = -self.__qv_ODA_req_design
             # NOTE: Calculation of effective flow rate of external air (in func
@@ -1030,28 +1041,32 @@ class MechanicalVentilation:
             # supply and extract are perfectly balanced (as defined above), so
             # any future change to this assumption will need to be considered
             # with that in mind
-        elif self.__vent_type == "Intermittent MEV" or self.__vent_type == 'Centralised continuous MEV' or self.__vent_type == 'Decentralised continuous MEV':
+        elif self.__vent_type in (
+                MechVentType.INTERMITTENT_MEV,
+                MechVentType.CENTRALISED_CONTINUOUS_MEV,
+                MechVentType.DECENTRALISED_CONTINUOUS_MEV
+        ):
             qv_SUP_req = 0
             qv_ETA_req = -self.__qv_ODA_req_design
-        elif self.__vent_type == "PIV":
+        elif self.__vent_type == MechVentType.POSITIVE_INPUT_VENTILATION:
             qv_SUP_req = self.__qv_ODA_req_design
             qv_ETA_req = 0
         else:
-            sys.exit('Unrecognised ventilation system type')
+            raise ValueError('Unrecognised ventilation system type')
 
         return qv_SUP_req, qv_ETA_req
 
     def __f_op_v(self):
         """ Returns the fraction of the timestep for which the ventilation is running """
-        if self.__vent_type == "Intermittent MEV":
+        if self.__vent_type == MechVentType.INTERMITTENT_MEV:
             f_op_V = self.__ctrl_intermittent_MEV.setpnt()
             if not 0 <= f_op_V <= 1:
-                sys.exit('Error f_op_V is not between 0 and 1.')
-        elif self.__vent_type in ("Decentralised continuous MEV", "Centralised continuous MEV", "MVHR"):
+                raise ValueError('Error f_op_V is not between 0 and 1.')
+        elif self.__vent_type in (MechVentType.DECENTRALISED_CONTINUOUS_MEV, MechVentType.CENTRALISED_CONTINUOUS_MEV, MechVentType.MVHR):
             #Assumed to operate continuously
             f_op_V = 1
         else:
-            sys.exit('Unknown mechanical ventlation system type')
+            raise ValueError('Unknown mechanical ventlation system type')
         return f_op_V
 
     def calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
@@ -1067,13 +1082,13 @@ class MechanicalVentilation:
         qv_SUP_req, qv_ETA_req = self.calc_req_ODA_flow_rates_at_ATDs()
 
         # Amount of air flow depends on controls
-        if self.__sup_air_flw_ctrl == "ODA":
+        if self.__sup_air_flw_ctrl == SupplyAirFlowRateControlType.ODA:
             f_op_V = self.__f_op_v()
 
             # Based on Equation 18 and 19
             qv_SUP_dis_req = f_op_V * qv_SUP_req
             qv_ETA_dis_req = f_op_V * qv_ETA_req
-        elif self.__sup_air_flw_ctrl == "LOAD":
+        elif self.__sup_air_flw_ctrl == SupplyAirFlowRateControlType.LOAD:
             #TODO load not implementented
             Q_H_V_req = 10 #TODO get (Q_H_V_req) heat to be supplied to thermal zone by the ventilation system at current timestep.
             Q_C_V_req = 10 ##TODO get (Q_C_V_req) heat to be extracted from thermal zone by the ventilation system at current timestep.
@@ -1093,12 +1108,12 @@ class MechanicalVentilation:
                 )
             qv_SUP_dis_req = min(qv_SUP_dis_req, qv_SUP_dis_max_des)
 
-            if self.vent_type == "MVHR":
+            if self.vent_type == MechVentType.MVHR:
                 qv_ETA_dis_req = -qv_SUP_dis_req
             else:
                 qv_ETA_dis_req = 0
         else:
-            sys.exit('Unknown sup_air_flw_ctrl type')
+            raise ValueError('Unknown sup_air_flw_ctrl type')
 
         # Calculate effective flow rate of external air
         # NOTE: Technically, the MVHR system supplies air at a higher
@@ -1129,26 +1144,26 @@ class MechanicalVentilation:
         zone_volume -- volume of the zone (m3)
         total_volume -- volume of the dwelling (m3)
         vent_type -- one of "Intermittent MEV", "Centralised continuous MEV",
-            "Decentralised continuous MEV", "MVHR" or "PIV".
+            "Decentralised continuous MEV", "MVHR" or "POSITIVE_INPUT_VENTILATION".
         """
         # Calculate energy use by fans
         fan_power_W = (self.__sfp * (self.__qv_ODA_req_design / seconds_per_hour) * litres_per_cubic_metre)\
                       * (zone_volume / total_volume)
         fan_energy_use_kWh = (fan_power_W / W_per_kW) * self.__simtime.timestep() * self.__f_op_v()
-        if self.__vent_type in ("Intermittent MEV", "Centralised continuous MEV", "Decentralised continuous MEV"):
+        if self.__vent_type in (MechVentType.INTERMITTENT_MEV, MechVentType.CENTRALISED_CONTINUOUS_MEV, MechVentType.DECENTRALISED_CONTINUOUS_MEV):
             #Fan energy use = 0
             supply_fan_energy_use_kWh = 0.0
             extract_fan_energy_use_in_kWh = fan_energy_use_kWh
-        elif self.__vent_type == 'MVHR':
+        elif self.__vent_type == MechVentType.MVHR:
             #Balanced, therefore split power between extract and supply fans
             supply_fan_energy_use_kWh = fan_energy_use_kWh / 2
             extract_fan_energy_use_in_kWh = fan_energy_use_kWh / 2
-        elif self.__vent_type == 'PIV':
+        elif self.__vent_type == MechVentType.POSITIVE_INPUT_VENTILATION:
             #Positive input, supply fans only
             supply_fan_energy_use_kWh = fan_energy_use_kWh
             extract_fan_energy_use_in_kWh = 0
         else:
-            sys.exit("Invalid ventilation type input.")
+            raise ValueError("Invalid ventilation type input.")
         self.__energy_supply_conn.demand_energy(supply_fan_energy_use_kWh)
         self.__energy_supply_conn.demand_energy(extract_fan_energy_use_in_kWh)
 
@@ -1367,7 +1382,7 @@ class InfiltrationVentilation:
             except RuntimeWarning as e:
                 continue
             except Exception as e:
-                sys.exit("Mass balance solver failed: " +str(e))
+                raise RuntimeError("Mass balance solver failed") from e
 
     def implicit_mass_balance_for_internal_reference_pressure(
             self,
@@ -1709,7 +1724,7 @@ class InfiltrationVentilation:
         # Determine if initial_ach is within the bounds
         if ach_min is not None and ach_max is not None:
             if ach_min > ach_max:
-                sys.exit('ERROR: Max ach limit is below the min ach limit for vent opening.')
+                raise ValueError('ERROR: Max ach limit is below the min ach limit for vent opening.')
             if ach_min <= initial_ach <= ach_max:
                 return initial_R_v_arg
 
@@ -1878,10 +1893,10 @@ def create_infiltration_ventilation(
         for combustion_appliances_name, combustion_appliances_data in infiltration_ventilation_dict[
             'CombustionAppliances'].items():
             combustion_appliances_dict[combustion_appliances_name] = CombustionAppliances(
-                combustion_appliances_data['supply_situation'],
-                combustion_appliances_data['exhaust_situation'],
-                combustion_appliances_data['fuel_type'],
-                combustion_appliances_data['appliance_type'],
+                CombustionAirSupplySituation(combustion_appliances_data['supply_situation']),
+                FlueGasExhaustSituation(combustion_appliances_data['exhaust_situation']),
+                CombustionFuelType(combustion_appliances_data['fuel_type']),
+                CombustionApplianceType(combustion_appliances_data['appliance_type']),
             )
     # Empty dictionary for air terminal devices until passive ducts work
     atds_dict = {}
@@ -1907,13 +1922,13 @@ def create_infiltration_ventilation(
             # TODO Need to handle error if EnergySupply name is invalid.
             energy_supply_conn = energy_supply.connection(mech_vents_name)
 
-            if mech_vents_data['vent_type'] == 'MVHR':
+            if mech_vents_data['vent_type'] == MechVentType.MVHR:
                 mech_vents_dict[mech_vents_name] = MechanicalVentilation(
-                    mech_vents_data['sup_air_flw_ctrl'],
-                    mech_vents_data['sup_air_temp_ctrl'],
+                    SupplyAirFlowRateControlType(mech_vents_data['sup_air_flw_ctrl']),
+                    SupplyAirTemperatureControlType(mech_vents_data['sup_air_temp_ctrl']),
                     0,  # mech_vents_data['design_zone_cooling_covered_by_mech_vent'],
                     0,  # mech_vents_data['design_zone_heating_covered_by_mech_vent'],
-                    mech_vents_data['vent_type'],
+                    MechVentType(mech_vents_data['vent_type']),
                     mech_vents_data['SFP'],
                     mech_vents_data['design_outdoor_air_flow_rate'],
                     simtime,
@@ -1924,13 +1939,13 @@ def create_infiltration_ventilation(
                     mvhr_eff=mech_vents_data['mvhr_eff'],
                 )
             elif mech_vents_data['vent_type'] in (
-            "Intermittent MEV", "Centralised continuous MEV", "Decentralised continuous MEV"):
+            MechVentType.INTERMITTENT_MEV, MechVentType.CENTRALISED_CONTINUOUS_MEV, MechVentType.DECENTRALISED_CONTINUOUS_MEV):
                 mech_vents_dict[mech_vents_name] = MechanicalVentilation(
-                    mech_vents_data['sup_air_flw_ctrl'],
-                    mech_vents_data['sup_air_temp_ctrl'],
+                    SupplyAirFlowRateControlType(mech_vents_data['sup_air_flw_ctrl']),
+                    SupplyAirTemperatureControlType(mech_vents_data['sup_air_temp_ctrl']),
                     0,  # mech_vents_data['design_zone_cooling_covered_by_mech_vent'],
                     0,  # mech_vents_data['design_zone_heating_covered_by_mech_vent'],
-                    mech_vents_data['vent_type'],
+                    MechVentType(mech_vents_data['vent_type']),
                     mech_vents_data['SFP'],
                     mech_vents_data['design_outdoor_air_flow_rate'],
                     simtime,
@@ -1940,23 +1955,23 @@ def create_infiltration_ventilation(
                     ctrl_intermittent_MEV,
                 )
             else:
-                sys.exit("Mechanical ventilation type not recognised")
+                raise ValueError("Mechanical ventilation type not recognised")
 
             # TODO not all dwellings have mech vents - update to make mech vents optional
-            if mech_vents_data['vent_type'] == "MVHR":
+            if mech_vents_data['vent_type'] == MechVentType.MVHR:
                 if mech_vents_name not in space_heating_ductwork_dict:
                     space_heating_ductwork_dict[mech_vents_name] = []
                 for ductwork_data in mech_vents_data["ductwork"]:
-                    if ductwork_data['cross_section_shape'] == 'circular':
+                    if ductwork_data['cross_section_shape'] == DuctShape.CIRCULAR:
                         duct_perimeter = None
                         internal_diameter = ductwork_data['internal_diameter_mm'] / mm_per_m
                         external_diameter = ductwork_data['external_diameter_mm'] / mm_per_m
-                    elif ductwork_data['cross_section_shape'] == 'rectangular':
+                    elif ductwork_data['cross_section_shape'] == DuctShape.RECTANGULAR:
                         duct_perimeter = ductwork_data['duct_perimeter_mm'] / mm_per_m
                         internal_diameter = None
                         external_diameter = None
                     else:
-                        sys.exit("Duct shape not valid")
+                        raise ValueError("Duct shape not valid")
 
                     ductwork = Ductwork(
                         ductwork_data['cross_section_shape'],

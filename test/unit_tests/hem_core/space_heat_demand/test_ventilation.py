@@ -17,6 +17,16 @@ from hem_core.simulation_time import SimulationTime
 from hem_core.external_conditions import ExternalConditions
 from hem_core.material_properties import AIR
 
+from hem_core.input_output.enums import (
+    CombustionApplianceType,
+    CombustionFuelType,
+    CombustionAirSupplySituation,
+    FlueGasExhaustSituation,
+    MechVentType,
+    SupplyAirFlowRateControlType,
+    SupplyAirTemperatureControlType,
+)
+
 # Define constants
 p_a_ref = AIR.density_kg_per_m3()
 c_a = AIR.specific_heat_capacity_kWh()
@@ -52,33 +62,33 @@ class TestFunctions(unittest.TestCase):
         self.assertAlmostEqual(result, 8)
 
     def test_get_fuel_flow_factor(self):
-        self.assertEqual(get_fuel_flow_factor('wood', 'open_fireplace'), 2.8)
-        self.assertEqual(get_fuel_flow_factor('gas', 'closed_with_fan'), 0.38)
-        self.assertEqual(get_fuel_flow_factor('gas', 'open_gas_flue_balancer'), 0.78)
-        self.assertEqual(get_fuel_flow_factor('gas', 'open_gas_kitchen_stove'), 3.35)
-        self.assertEqual(get_fuel_flow_factor('gas', 'open_gas_fire'), 3.35)
-        self.assertEqual(get_fuel_flow_factor('oil', 'closed_fire'), 0.32)
-        self.assertEqual(get_fuel_flow_factor('coal', 'closed_fire'), 0.52)
+        self.assertEqual(get_fuel_flow_factor(CombustionFuelType.WOOD, CombustionApplianceType.OPEN_FIREPLACE), 2.8)
+        self.assertEqual(get_fuel_flow_factor(CombustionFuelType.GAS, CombustionApplianceType.CLOSED_WITH_FAN), 0.38)
+        self.assertEqual(get_fuel_flow_factor(CombustionFuelType.GAS, CombustionApplianceType.OPEN_GAS_FLUE_BALANCER), 0.78)
+        self.assertEqual(get_fuel_flow_factor(CombustionFuelType.GAS, CombustionApplianceType.OPEN_GAS_KITCHEN_STOVE), 3.35)
+        self.assertEqual(get_fuel_flow_factor(CombustionFuelType.GAS, CombustionApplianceType.OPEN_GAS_FIRE), 3.35)
+        self.assertEqual(get_fuel_flow_factor(CombustionFuelType.OIL, CombustionApplianceType.CLOSED_FIRE), 0.32)
+        self.assertEqual(get_fuel_flow_factor(CombustionFuelType.COAL, CombustionApplianceType.CLOSED_FIRE), 0.52)
         
-        with self.assertRaises(SystemExit):
-            get_fuel_flow_factor('wood', 'invalid_appliance')
+        with self.assertRaises(ValueError):
+            get_fuel_flow_factor(CombustionFuelType.WOOD, 'invalid_appliance')
         
-        with self.assertRaises(SystemExit):
-            get_fuel_flow_factor('invalid_fuel', 'closed_fire')
+        with self.assertRaises(ValueError):
+            get_fuel_flow_factor('invalid_fuel', CombustionApplianceType.CLOSED_FIRE)
 
     def test_get_appliance_system_factor(self):
-        self.assertEqual(get_appliance_system_factor('outside', 'into_room'), 0)
-        self.assertEqual(get_appliance_system_factor('room_air', 'into_room'), 0)
-        self.assertEqual(get_appliance_system_factor('room_air', 'into_separate_duct'), 1)
+        self.assertEqual(get_appliance_system_factor(CombustionAirSupplySituation.OUTSIDE, FlueGasExhaustSituation.INTO_ROOM), 0)
+        self.assertEqual(get_appliance_system_factor(CombustionAirSupplySituation.ROOM_AIR, FlueGasExhaustSituation.INTO_ROOM), 0)
+        self.assertEqual(get_appliance_system_factor(CombustionAirSupplySituation.ROOM_AIR, FlueGasExhaustSituation.INTO_SEPARATE_DUCT), 1)
 
-        with self.assertRaises(SystemExit):
-            get_appliance_system_factor('room_air', 'into_mech_vent')
+        with self.assertRaises(ValueError):
+            get_appliance_system_factor(CombustionAirSupplySituation.ROOM_AIR, FlueGasExhaustSituation.INTO_MECH_VENT)
 
-        with self.assertRaises(SystemExit):
-            get_appliance_system_factor('room_air', 'invalid_exhaust')
+        with self.assertRaises(ValueError):
+            get_appliance_system_factor(CombustionAirSupplySituation.ROOM_AIR, 'invalid_exhaust')
 
-        with self.assertRaises(SystemExit):
-            get_appliance_system_factor('invalid_supply', 'into_room')
+        with self.assertRaises(ValueError):
+            get_appliance_system_factor('invalid_supply', FlueGasExhaustSituation.INTO_ROOM)
 
     def test_adjust_air_density_for_altitude(self):
         h_alt = 10  # meters
@@ -156,7 +166,7 @@ class TestFunctions(unittest.TestCase):
         self.assertEqual(get_facade_direction(False, 180, 70, 0), "Leeward")
         self.assertEqual(get_facade_direction(False, 270, 70, 0), "Neither")
 
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             get_facade_direction("invalid", 0, 45, 0)
 
     def test_get_C_p_path(self):
@@ -172,7 +182,7 @@ class TestFunctions(unittest.TestCase):
         self.assertAlmostEqual(get_C_p_path(False, "Normal", 10, 0, orientation=0, pitch=45), 0.00)
         self.assertAlmostEqual(get_C_p_path(False, "Normal", 15, 270, orientation=10, pitch=90), 0.00)
 
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             get_C_p_path(True, "Normal", 10, 0)
 
 class TestWindow(unittest.TestCase):
@@ -529,10 +539,10 @@ class TestLeaks(unittest.TestCase):
 class TestCombustionApplicances(unittest.TestCase):
     def setUp(self):
         self.__combustion_appliances = CombustionAppliances(
-                                                supply_situation  = 'room_air',
-                                                exhaust_situation = 'into_separate_duct',
-                                                fuel_type = 'wood',
-                                                appliance_type = 'open_fireplace'
+                                                supply_situation  = CombustionAirSupplySituation.ROOM_AIR,
+                                                exhaust_situation = FlueGasExhaustSituation.INTO_SEPARATE_DUCT,
+                                                fuel_type = CombustionFuelType.WOOD,
+                                                appliance_type = CombustionApplianceType.OPEN_FIREPLACE
                                             ) 
         
     def test_calculate_air_flow_req_for_comb_appliance(self):
@@ -575,11 +585,11 @@ class TestMechanicalVentilation(unittest.TestCase):
         ]
 
         self.__mechvent = MechanicalVentilation(
-                                sup_air_flw_ctrl = 'ODA',
-                                sup_air_temp_ctrl = 'CONST',
+                                sup_air_flw_ctrl = SupplyAirFlowRateControlType.ODA,
+                                sup_air_temp_ctrl = SupplyAirTemperatureControlType.CONST,
                                 Q_H_des = 1.0,
                                 Q_C_des = 3.4,
-                                vent_type = 'MVHR',
+                                vent_type = MechVentType.MVHR,
                                 specific_fan_power = 1.5,
                                 design_outdoor_air_flow_rate = 0.5,
                                 simulation_time = self.simtime,
@@ -695,11 +705,11 @@ class TestInfiltrationVentilation(unittest.TestCase):
                         }
         
         self.mechvent = MechanicalVentilation(
-                                sup_air_flw_ctrl = 'ODA',
-                                sup_air_temp_ctrl = 'CONST',
+                                sup_air_flw_ctrl = SupplyAirFlowRateControlType.ODA,
+                                sup_air_temp_ctrl = SupplyAirTemperatureControlType.CONST,
                                 Q_H_des = 1.0,
                                 Q_C_des = 3.4,
-                                vent_type = 'MVHR',
+                                vent_type = MechVentType.MVHR,
                                 specific_fan_power = 1.5,
                                 design_outdoor_air_flow_rate = 0.5,
                                 simulation_time = self.simtime,
@@ -714,11 +724,11 @@ class TestInfiltrationVentilation(unittest.TestCase):
         self.mechvent_dict = {'mechvent1' : self.mechvent}
         
         self.combustion_appliances = CombustionAppliances(
-                                                supply_situation  = 'room_air',
-                                                exhaust_situation = 'into_separate_duct',
-                                                fuel_type = 'wood',
-                                                appliance_type = 'open_fireplace'
-                                            ) 
+                                                supply_situation  = CombustionAirSupplySituation.ROOM_AIR,
+                                                exhaust_situation = FlueGasExhaustSituation.INTO_SEPARATE_DUCT,
+                                                fuel_type = CombustionFuelType.WOOD,
+                                                appliance_type = CombustionApplianceType.OPEN_FIREPLACE
+                                            )
         self.combustion_appliances_dict = {'Fireplace' : self.combustion_appliances}
         
         

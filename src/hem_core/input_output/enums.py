@@ -192,6 +192,7 @@ class AirFlowType(StrEnum):
 
 class SupplyAirFlowRateControlType(StrEnum):
     ODA = "ODA"
+    LOAD = "LOAD"
 
 
 class SupplyAirTemperatureControlType(StrEnum):
@@ -220,6 +221,7 @@ class MechVentType(StrEnum):
     CENTRALISED_CONTINUOUS_MEV = "Centralised continuous MEV"
     DECENTRALISED_CONTINUOUS_MEV = "Decentralised continuous MEV"
     MVHR = "MVHR"
+    POSITIVE_INPUT_VENTILATION = "Positive input ventilation"
 
 
 class VentilationShieldClass(StrEnum):
