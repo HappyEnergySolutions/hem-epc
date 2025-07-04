@@ -17,34 +17,17 @@ from enum import Enum, auto
 
 #Local imports
 from hem_core.energy_supply.energy_supply import Fuel_code
+from hem_core.heating_systems import ServiceType
 from hem_core.material_properties import WATER
 import hem_core.units as units
 from numpy import interp
 
-class ServiceType(Enum):
-    WATER_COMBI = auto()
-    WATER_REGULAR = auto()
-    SPACE = auto()
+# Import enums from the shared enums module
+from hem_core.input_output.enums import (
+    BoilerHotWaterTest,
+    HeatSourceLocation,
+)
 
-
-class Boiler_HW_test(Enum):
-    M_L = auto()
-    M_S = auto()
-    M_only = auto()
-    No_additional_tests = auto()
-
-    @classmethod
-    def from_string(cls, strval):
-        if strval == 'M&L':
-            return cls.M_L
-        elif strval == 'M&S':
-            return cls.M_S
-        elif strval == 'M_only':
-            return cls.M_only
-        elif strval == 'No_additional_tests':
-            return cls.No_additional_tests
-        else:
-            sys.exit('Hot water test ('+ str(strval) + ') not valid')
 
 class BoilerService:
     """ A base class for objects representing services (e.g. water heating) provided by a boiler.
@@ -114,16 +97,16 @@ class BoilerServiceWaterCombi(BoilerService):
         self.__simulation_time = simulation_time
 
         hw_tests = boiler_data["separate_DHW_tests"]
-        self.__separate_DHW_tests = Boiler_HW_test.from_string(hw_tests)
+        self.__separate_DHW_tests = BoilerHotWaterTest(hw_tests)
 
-        if (self.__separate_DHW_tests == Boiler_HW_test.M_L) \
-            or (self.__separate_DHW_tests == Boiler_HW_test.M_S):
+        if (self.__separate_DHW_tests == BoilerHotWaterTest.M_L) \
+            or (self.__separate_DHW_tests == BoilerHotWaterTest.M_S):
             #tapping cycle M and S, or M and L
             self.__rejected_energy_1 = boiler_data["rejected_energy_1"]
             self.__storage_loss_factor_2 = boiler_data["storage_loss_factor_2"]
             self.__rejected_factor_3 = boiler_data["rejected_factor_3"]
 
-        elif self.__separate_DHW_tests == Boiler_HW_test.M_only:
+        elif self.__separate_DHW_tests == BoilerHotWaterTest.M_ONLY:
             #tapping cycle M only test results
             self.__rejected_energy_1 = boiler_data["rejected_energy_1"]
             self.__storage_loss_factor_2 = boiler_data["storage_loss_factor_2"]
@@ -159,7 +142,7 @@ class BoilerServiceWaterCombi(BoilerService):
 
         return self._boiler._Boiler__demand_energy(
             self.__service_name,
-            ServiceType.WATER_COMBI,
+            ServiceType.DOMESTIC_HOT_WATER_COMBI,
             energy_demand,
             return_temperature
             )
@@ -177,32 +160,32 @@ class BoilerServiceWaterCombi(BoilerService):
         hw_litres_L_profile = 199.8
 
         daily_vol_factor = hw_litres_M_profile - self.__daily_HW_usage
-        if self.__separate_DHW_tests == Boiler_HW_test.M_S \
+        if self.__separate_DHW_tests == BoilerHotWaterTest.M_S \
             and self.__daily_HW_usage < hw_litres_S_profile:
             daily_vol_factor = 64.2
-        elif (self.__separate_DHW_tests == Boiler_HW_test.M_L \
+        elif (self.__separate_DHW_tests == BoilerHotWaterTest.M_L \
             and self.__daily_HW_usage < hw_litres_M_profile) \
-            or (self.__separate_DHW_tests == Boiler_HW_test.M_S \
+            or (self.__separate_DHW_tests == BoilerHotWaterTest.M_S \
             and self.__daily_HW_usage > hw_litres_M_profile):
             daily_vol_factor = 0
-        elif self.__separate_DHW_tests == Boiler_HW_test.M_L \
+        elif self.__separate_DHW_tests == BoilerHotWaterTest.M_L \
             and self.__daily_HW_usage > hw_litres_L_profile:
             daily_vol_factor = -99.6
 
         combi_loss = 0.0
-        if (self.__separate_DHW_tests == Boiler_HW_test.M_L) \
-            or (self.__separate_DHW_tests == Boiler_HW_test.M_S):
+        if (self.__separate_DHW_tests == BoilerHotWaterTest.M_L) \
+            or (self.__separate_DHW_tests == BoilerHotWaterTest.M_S):
             #combi loss calculation with tapping cycle M and S, or M and L
             combi_loss = (energy_demand * \
                           (self.__rejected_energy_1 + daily_vol_factor * self.__rejected_factor_3)) * fu \
                           + self.__storage_loss_factor_2 * (timestep / units.hours_per_day)
 
-        elif self.__separate_DHW_tests == Boiler_HW_test.M_only:
+        elif self.__separate_DHW_tests == BoilerHotWaterTest.M_ONLY:
             #combi loss calculation with tapping cycle M only test results
             combi_loss = (energy_demand * (self.__rejected_energy_1)) * fu \
                 + self.__storage_loss_factor_2 * (timestep / units.hours_per_day)
 
-        elif self.__separate_DHW_tests == Boiler_HW_test.No_additional_tests:
+        elif self.__separate_DHW_tests == BoilerHotWaterTest.NO_ADDITIONAL_TESTS:
             # when no additional hot water test has been done
             default_combi_loss = 600 # annual default (kWh/day)
             combi_loss = default_combi_loss / units.days_per_year \
@@ -288,7 +271,7 @@ class BoilerServiceWaterRegular(BoilerService):
 
         return self._boiler._Boiler__demand_energy(
             self.__service_name,
-            ServiceType.WATER_REGULAR,
+            ServiceType.DOMESTIC_HOT_WATER_REGULAR,
             energy_demand,
             temp_return,
             hybrid_service_bool = hybrid_service_bool,
@@ -397,10 +380,8 @@ class Boiler:
         self.__service_results = []
 
         # boiler properties
-        self.__boiler_location = boiler_dict["boiler_location"]
+        self.__boiler_location = HeatSourceLocation(boiler_dict["boiler_location"])
         self.__min_modulation_load = boiler_dict["modulation_load"]
-        if self.__min_modulation_load > 1:
-            sys.exit('Minimum modulation ratio cannot be greater than 1')
         self.__boiler_power = boiler_dict["rated_power"]
         full_load_gross = boiler_dict["efficiency_full_load"]
         part_load_gross = boiler_dict["efficiency_part_load"]
@@ -449,7 +430,7 @@ class Boiler:
         """ Create an EnergySupplyConnection for the service name given """
         # Check that service_name is not already registered
         if service_name in self.__energy_supply_connections.keys():
-            sys.exit("Error: Service name already used: "+service_name)
+            raise ValueError("Error: Service name already used: "+service_name)
             # TODO Exit just the current case instead of whole program entirely?
 
         # Set up EnergySupplyConnection for this service
@@ -608,22 +589,21 @@ class Boiler:
         # A boiler’s efficiency reduces when installed outside due to an increase in case heat loss.
         # The following adjustment is made when the boiler is located outside 
         # (when installed inside no adjustment is necessary so location_adjustment=0)
-        if self.__boiler_location == "external":
-            temp_boiler_loc = outside_temp
-        elif self.__boiler_location == "internal":
-            temp_boiler_loc = self.__room_temp
-        else:
-            sys.exit('boiler location ('+ str(self.__boiler_location) + ') not valid')
+        temps_based_on_boiler_location = {
+            HeatSourceLocation.EXTERNAL: outside_temp,
+            HeatSourceLocation.INTERNAL: self.__room_temp,
+        }
+        temp_boiler_loc = temps_based_on_boiler_location[self.__boiler_location]
 
         # Calculate location adjustment
         location_adjustment = 0.0
-        if self.__boiler_location == "external":
+        if self.__boiler_location == HeatSourceLocation.EXTERNAL:
             location_adjustment = self.location_adjustment(temp_return_feed, standing_loss, 
                 temp_boiler_loc)
 
         # Calculate cycling adjustment
         cycling_adjustment = 0.0
-        if (0.0 < prop_of_timestep_at_min_rate < 1.0) and service_type != ServiceType.WATER_COMBI:
+        if (0.0 < prop_of_timestep_at_min_rate < 1.0) and service_type != ServiceType.DOMESTIC_HOT_WATER_COMBI:
             cycling_adjustment = self.__cycling_adjustment(temp_return_feed, 
                 standing_loss,
                 prop_of_timestep_at_min_rate,

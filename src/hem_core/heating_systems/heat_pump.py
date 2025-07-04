@@ -19,6 +19,7 @@ from numpy.polynomial.polynomial import polyfit
 
 # Local imports
 from hem_core.units import Celcius2Kelvin, Kelvin2Celcius, hours_per_day, W_per_kW, kJ_per_kWh, seconds_per_minute
+from hem_core.heating_systems import ServiceType
 from hem_core.heating_systems.boiler import BoilerServiceSpace, BoilerServiceWaterRegular
 from hem_core.schedule import expand_schedule
 from hem_core.material_properties import WATER
@@ -144,10 +145,6 @@ class BackupCtrlType(Enum):
         else:
             sys.exit('BackupType (' + str(strval) + ') not valid.')
             # TODO Exit just the current case instead of whole program entirely?
-
-class ServiceType(Enum):
-    WATER = auto()
-    SPACE = auto()
 
 
 # Free functions
@@ -1050,7 +1047,7 @@ class HeatPumpServiceWater(HeatPumpService):
     """
 
     __TIME_CONSTANT_WATER = 1560
-    __SERVICE_TYPE = ServiceType.WATER
+    __SERVICE_TYPE = ServiceType.WATER_REGULAR
 
     def __init__(
             self,
@@ -2058,12 +2055,12 @@ class HeatPump:
                 exer_eff_op_cond * carnot_cop_op_cond * temp_spread_correction_factor,
                 )
 
-            if self.__sink_type == SinkType.AIR and service_type != ServiceType.WATER:
+            if self.__sink_type == SinkType.AIR and service_type != ServiceType.WATER_REGULAR:
                 limit_upper = 0.25
             else:
                 limit_upper = 1.0
 
-            if self.__sink_type == SinkType.AIR and service_type != ServiceType.WATER:
+            if self.__sink_type == SinkType.AIR and service_type != ServiceType.WATER_REGULAR:
                 limit_lower = 0.0
             else:
                 limit_lower = 0.9
@@ -2516,7 +2513,7 @@ class HeatPump:
                     / time_constant_for_service
 
                 # TODO Why does the divisor below differ for DHW from warm air HPs?
-                if service_type == ServiceType.WATER and self.__sink_type == SinkType.AIR:
+                if service_type == ServiceType.WATER_REGULAR and self.__sink_type == SinkType.AIR:
                     energy_input_HP_divisor \
                         = 1.0 \
                         - deg_coeff_op_cond \
@@ -2777,7 +2774,7 @@ class HeatPump:
             if service_on \
             and time_running_current_service > 0.0 and not math.isclose(time_running_current_service, 0.0, abs_tol=1e-10) \
             and not (time_running_subsequent_services > 0.0 and not math.isclose(time_running_subsequent_services, 0.0, abs_tol=1e-10)) \
-            and not (self.__sink_type == SinkType.AIR and service_type == ServiceType.WATER):
+            and not (self.__sink_type == SinkType.AIR and service_type == ServiceType.WATER_REGULAR):
                 energy_ancillary_when_off \
                     = (1.0 - deg_coeff_op_cond) \
                     * (compressor_power_min_load / load_ratio_continuous_min) \
@@ -2808,7 +2805,7 @@ class HeatPump:
         for service_data in self.__service_results:
             if service_data['service_type'] == ServiceType.SPACE:
                 heating_profile_on = service_data['service_on']
-            elif service_data['service_type'] == ServiceType.WATER:
+            elif service_data['service_type'] == ServiceType.WATER_REGULAR:
                 water_profile_on = service_data['service_on']
             else:
                 sys.exit('ServiceType not recognised')
@@ -2932,7 +2929,7 @@ class HeatPump:
                     result = service_results[service_idx][parameter]
                     results_per_timestep[service_name][(parameter, param_unit)].append(result)
             # For water heating service, record hot water energy delivered from tank
-            if self.__detailed_results[0][service_idx]['service_type'] == ServiceType.WATER :
+            if self.__detailed_results[0][service_idx]['service_type'] == ServiceType.WATER_REGULAR :
                 # For DHW, need to include storage and primary circuit losses.
                 # Can do this by replacing H4 numerator with total energy
                 # draw-off from hot water cylinder.

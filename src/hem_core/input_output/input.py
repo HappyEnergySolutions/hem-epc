@@ -192,7 +192,7 @@ class BoilerBase(StrictBaseModel):
     electricity_full_load: float
     electricity_part_load: float
     electricity_standby: float
-    modulation_load: float
+    modulation_load: Annotated[float, Field(le=1)]
     rated_power: float
 
 
