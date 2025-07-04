@@ -1382,7 +1382,7 @@ class InfiltrationVentilation:
             except RuntimeWarning as e:
                 continue
             except Exception as e:
-                raise RuntimeError("Mass balance solver failed: " +str(e))
+                raise RuntimeError("Mass balance solver failed") from e
 
     def implicit_mass_balance_for_internal_reference_pressure(
             self,
