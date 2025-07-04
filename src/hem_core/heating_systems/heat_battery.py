@@ -13,14 +13,11 @@ import numpy as np
 
 # Local imports
 import hem_core.units as units
+from hem_core.heating_systems import ServiceType
 from hem_core.simulation_time import SimulationTime
 from hem_core.controls.time_control import ChargeControl
 from hem_core.units import Celcius2Kelvin, Kelvin2Celcius
 from hem_core.material_properties import WATER
-
-class ServiceType(Enum):
-    WATER_REGULAR = auto()
-    SPACE = auto()
 
 class OperationMode(Enum):
     NORMAL = auto()
@@ -140,7 +137,7 @@ class HeatBatteryServiceWaterRegular(HeatBatteryService):
             
         return self._heat_battery._HeatBattery__demand_energy(
             self.__service_name,
-            ServiceType.WATER_REGULAR,
+            ServiceType.DOMESTIC_HOT_WATER_REGULAR,
             energy_demand,
             self.__cold_feed.temperature(),
             self.__temp_hot_water,
@@ -156,7 +153,7 @@ class HeatBatteryServiceWaterRegular(HeatBatteryService):
 
         return self._heat_battery._HeatBattery__demand_energy(
             self.__service_name,
-            ServiceType.WATER_REGULAR,
+            ServiceType.DOMESTIC_HOT_WATER_REGULAR,
             energy_demand,
             temp_return,
             self.__controlmax.setpnt(),
@@ -1300,7 +1297,7 @@ class HeatBattery:
                         result = service_results[service_idx][parameter]
                         results_per_timestep[service_name][(parameter, param_unit)].append(result)
             # For water heating service, record hot water energy delivered from tank
-            if self.__detailed_results[0][service_idx]['service_type'] == ServiceType.WATER_REGULAR :
+            if self.__detailed_results[0][service_idx]['service_type'] == ServiceType.DOMESTIC_HOT_WATER_REGULAR :
                 # For DHW, need to include storage and primary circuit losses.
                 # Can do this by replacing H4 numerator with total energy
                 # draw-off from hot water cylinder.

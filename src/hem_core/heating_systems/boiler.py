@@ -17,6 +17,7 @@ from enum import Enum, auto
 
 #Local imports
 from hem_core.energy_supply.energy_supply import Fuel_code
+from hem_core.heating_systems import ServiceType
 from hem_core.material_properties import WATER
 import hem_core.units as units
 from numpy import interp
@@ -26,12 +27,6 @@ from hem_core.input_output.enums import (
     BoilerHotWaterTest,
     HeatSourceLocation,
 )
-
-
-class ServiceType(Enum):
-    WATER_COMBI = auto()
-    WATER_REGULAR = auto()
-    SPACE = auto()
 
 
 class BoilerService:
@@ -147,7 +142,7 @@ class BoilerServiceWaterCombi(BoilerService):
 
         return self._boiler._Boiler__demand_energy(
             self.__service_name,
-            ServiceType.WATER_COMBI,
+            ServiceType.DOMESTIC_HOT_WATER_COMBI,
             energy_demand,
             return_temperature
             )
@@ -276,7 +271,7 @@ class BoilerServiceWaterRegular(BoilerService):
 
         return self._boiler._Boiler__demand_energy(
             self.__service_name,
-            ServiceType.WATER_REGULAR,
+            ServiceType.DOMESTIC_HOT_WATER_REGULAR,
             energy_demand,
             temp_return,
             hybrid_service_bool = hybrid_service_bool,
@@ -608,7 +603,7 @@ class Boiler:
 
         # Calculate cycling adjustment
         cycling_adjustment = 0.0
-        if (0.0 < prop_of_timestep_at_min_rate < 1.0) and service_type != ServiceType.WATER_COMBI:
+        if (0.0 < prop_of_timestep_at_min_rate < 1.0) and service_type != ServiceType.DOMESTIC_HOT_WATER_COMBI:
             cycling_adjustment = self.__cycling_adjustment(temp_return_feed, 
                 standing_loss,
                 prop_of_timestep_at_min_rate,

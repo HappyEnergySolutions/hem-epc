@@ -19,6 +19,7 @@ from hem_core.external_conditions import ExternalConditions
 from hem_core.heating_systems.heat_battery import *
 from hem_core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
 from hem_core.controls.time_control import SetpointTimeControl,ChargeControl
+from hem_core.heating_systems import ServiceType
 
 def contains_value(dicts, key, value):
     '''Function to determine the list of dict has a specific value'''    
@@ -175,7 +176,7 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
         # Check if the heat battery's demand_energy method was called correctly
         self.mock_heat_battery._HeatBattery__demand_energy.assert_called_once_with(
                         self.service_name,
-                        ServiceType.WATER_REGULAR,
+                        ServiceType.DOMESTIC_HOT_WATER_REGULAR,
                         energy_demand,
                         temp_return,
                         55.0, 
@@ -194,7 +195,7 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
         # Check if the heat battery's demand_energy method was called with zero energy demand
         self.mock_heat_battery._HeatBattery__demand_energy.assert_called_once_with(
                         self.service_name,
-                        ServiceType.WATER_REGULAR,
+                        ServiceType.DOMESTIC_HOT_WATER_REGULAR,
                         0.0,
                         temp_return,
                         55,
@@ -572,7 +573,7 @@ class TestHeatBattery(unittest.TestCase):
             with self.subTest(i=t_idx):        
                 self.assertAlmostEqual(self.heatbattery._HeatBattery__demand_energy(
                                        'new_service', 
-                                       ServiceType.WATER_REGULAR,
+                                       ServiceType.DOMESTIC_HOT_WATER_REGULAR,
                                        5.0,
                                        40.0,
                                        52.5,
@@ -602,7 +603,7 @@ class TestHeatBattery(unittest.TestCase):
         
         # Test without simultaneous charging
         with patch.object(self.heatbattery, '_HeatBattery__process_heat_battery_zones', wraps=self.heatbattery._HeatBattery__process_heat_battery_zones) as mock_process:
-            self.heatbattery._HeatBattery__demand_energy('new_service', ServiceType.WATER_REGULAR, 0.08, 40, 79, 55, 0, True)
+            self.heatbattery._HeatBattery__demand_energy('new_service', ServiceType.DOMESTIC_HOT_WATER_REGULAR, 0.08, 40, 79, 55, 0, True)
             self.assertAlmostEqual(mock_process.call_args[1]['pwr_in'], 0)
         
         self.heat_dict['simultaneous_charging_and_discharging'] = True
@@ -612,7 +613,7 @@ class TestHeatBattery(unittest.TestCase):
         
         # Test with simultaneous charging
         with patch.object(self.heatbattery, '_HeatBattery__process_heat_battery_zones', wraps=self.heatbattery._HeatBattery__process_heat_battery_zones) as mock_process:
-            self.heatbattery._HeatBattery__demand_energy('new_service', ServiceType.WATER_REGULAR, 0.08, 40, 79, 55, 0, True)
+            self.heatbattery._HeatBattery__demand_energy('new_service', ServiceType.DOMESTIC_HOT_WATER_REGULAR, 0.08, 40, 79, 55, 0, True)
             self.assertAlmostEqual(mock_process.call_args[1]['pwr_in'], 20)
     
     def test_demand_energy_simultaneous_no_temp_output(self):
@@ -621,11 +622,11 @@ class TestHeatBattery(unittest.TestCase):
         self.heatbattery._HeatBattery__create_service_connection('new_service')
         
         self.assertAlmostEqual(
-            self.heatbattery._HeatBattery__demand_energy('new_service', ServiceType.WATER_REGULAR, 0.08, 40, None, 55, 0, True),
+            self.heatbattery._HeatBattery__demand_energy('new_service', ServiceType.DOMESTIC_HOT_WATER_REGULAR, 0.08, 40, None, 55, 0, True),
             0.08021138263537801)
         
         self.assertAlmostEqual(
-            self.heatbattery._HeatBattery__demand_energy('new_service', ServiceType.WATER_REGULAR, 0.06, 40, None, 55, 0, True),
+            self.heatbattery._HeatBattery__demand_energy('new_service', ServiceType.DOMESTIC_HOT_WATER_REGULAR, 0.06, 40, None, 55, 0, True),
             0.060186735519775915)
     
     def test_demand_energy_other(self):
@@ -639,18 +640,18 @@ class TestHeatBattery(unittest.TestCase):
             self.heatbattery._HeatBattery__create_service_connection('new_service')
         
         createHeatBattery()
-        self.assertEqual(self.heatbattery._HeatBattery__demand_energy('new_service', ServiceType.WATER_REGULAR, 0.08, 40, 40, 55, 0, True), 0.08021138263537801)
+        self.assertEqual(self.heatbattery._HeatBattery__demand_energy('new_service', ServiceType.DOMESTIC_HOT_WATER_REGULAR, 0.08, 40, 40, 55, 0, True), 0.08021138263537801)
 
         createHeatBattery()
         self.heatbattery._HeatBattery__hb_time_step = 119
-        self.assertEqual(self.heatbattery._HeatBattery__demand_energy('new_service', ServiceType.WATER_REGULAR, 0.08, 40, 40, 55, 0, True), 0.08021138263537801)
+        self.assertEqual(self.heatbattery._HeatBattery__demand_energy('new_service', ServiceType.DOMESTIC_HOT_WATER_REGULAR, 0.08, 40, 40, 55, 0, True), 0.08021138263537801)
         
         createHeatBattery()
         self.heatbattery._HeatBattery__hb_time_step = 20
-        self.assertEqual(self.heatbattery._HeatBattery__demand_energy('new_service', ServiceType.WATER_REGULAR, 0.08, 40, 80, 55, 0, True), 0)
+        self.assertEqual(self.heatbattery._HeatBattery__demand_energy('new_service', ServiceType.DOMESTIC_HOT_WATER_REGULAR, 0.08, 40, 80, 55, 0, True), 0)
         
         createHeatBattery()
-        self.assertEqual(self.heatbattery._HeatBattery__demand_energy('new_service', ServiceType.WATER_REGULAR, 0.08, 40, 79, 55, 0, True), 0.08021138263537801)
+        self.assertEqual(self.heatbattery._HeatBattery__demand_energy('new_service', ServiceType.DOMESTIC_HOT_WATER_REGULAR, 0.08, 40, 79, 55, 0, True), 0.08021138263537801)
         
     def test_calc_auxiliary_energy(self):  
         """Check heat battery auxilary energy consumption"""
@@ -700,7 +701,7 @@ class TestHeatBattery(unittest.TestCase):
         
         # Change the state of HeatBattery object parameters
         self.heatbattery._HeatBattery__demand_energy('new_timestep_end_service', 
-                                       ServiceType.WATER_REGULAR,
+                                       ServiceType.DOMESTIC_HOT_WATER_REGULAR,
                                        5.0,
                                        40.0,
                                        55.0,
@@ -946,7 +947,7 @@ class TestHeatBattery(unittest.TestCase):
             },
             'new_service': {
                 ('service_name', None): ['new_service', 'new_service'],
-                ('service_type', None): [ServiceType.WATER_REGULAR, ServiceType.WATER_REGULAR],
+                ('service_type', None): [ServiceType.DOMESTIC_HOT_WATER_REGULAR, ServiceType.DOMESTIC_HOT_WATER_REGULAR],
                 ('service_on', None): [True, True],
                 ('energy_output_required', 'kWh'): [100, 100],
                 ('temp_output', 'degC'): [55.0, 55.0],
@@ -1007,7 +1008,7 @@ class TestHeatBattery(unittest.TestCase):
         
         for t_idx, _, _ in self.simtime:
             self.heatbattery._HeatBattery__demand_energy(service_name,
-                ServiceType.WATER_REGULAR,
+                ServiceType.DOMESTIC_HOT_WATER_REGULAR,
                 100,
                 40,
                 55.0, 

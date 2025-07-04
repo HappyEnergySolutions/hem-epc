@@ -17,10 +17,11 @@ from hem_core.simulation_time import SimulationTime
 from hem_core.external_conditions import ExternalConditions
 from hem_core.controls.time_control import SetpointTimeControl
 from hem_core.heating_systems.boiler import Boiler, BoilerServiceWaterCombi,\
-    BoilerServiceWaterRegular, BoilerServiceSpace, ServiceType,\
+    BoilerServiceWaterRegular, BoilerServiceSpace,\
     BoilerService
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.heating_systems import ServiceType
 
 from hem_core.input_output.enums import (
     BoilerHotWaterTest,
@@ -398,7 +399,7 @@ class TestBoilerServiceWaterRegular(unittest.TestCase):
                 self.assertAlmostEqual(
                     self.boiler._Boiler__demand_energy(
                         "boiler_test",
-                        ServiceType.WATER_REGULAR,
+                        ServiceType.DOMESTIC_HOT_WATER_REGULAR,
                         [0.7241412, 0.1748878][t_idx],
                         self.temp_return_feed[t_idx]
                         ),
@@ -878,7 +879,7 @@ class TestBoiler(unittest.TestCase):
             with self.subTest(i=t_idx): 
                 self.assertAlmostEqual(self.boiler._Boiler__demand_energy(
                                                     service_name = 'boiler_demand_energy',
-                                                    service_type = ServiceType.WATER_COMBI,
+                                                    service_type = ServiceType.DOMESTIC_HOT_WATER_COMBI,
                                                     energy_output_required = 10,
                                                     temp_return_feed = 37,
                                                     hybrid_service_bool = False,
@@ -1043,7 +1044,7 @@ class TestBoiler(unittest.TestCase):
         self.boiler._Boiler__create_service_connection('boiler_demand_energy')
         
         self.boiler._Boiler__demand_energy( service_name = 'boiler_demand_energy',
-                                            service_type = ServiceType.WATER_COMBI,
+                                            service_type = ServiceType.DOMESTIC_HOT_WATER_COMBI,
                                             energy_output_required = 10,
                                             temp_return_feed = 60,
                                             hybrid_service_bool = False,

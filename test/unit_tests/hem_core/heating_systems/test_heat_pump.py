@@ -16,7 +16,7 @@ test_setup()
 
 # Local imports
 from hem_core.heating_systems.heat_pump import \
-    HeatPumpTestData, SourceType, SinkType, ServiceType,\
+    HeatPumpTestData, SourceType, SinkType,\
     interpolate_exhaust_air_heat_pump_test_data, \
     HeatPump, HeatPumpServiceWater, HeatPumpServiceSpace, \
     HeatPumpServiceSpaceWarmAir, BackupCtrlType, HeatPump_HWOnly,\
@@ -32,6 +32,7 @@ from hem_core.controls.time_control import SetpointTimeControl, OnOffTimeControl
 from hem_core.simulation_time import SimulationTime
 from hem_core.material_properties import WATER, MaterialProperties
 from hem_core.heating_systems.heat_pump import BufferTank
+from hem_core.heating_systems import ServiceType
 
 from hem_core.input_output.enums import (
     HeatSourceLocation,
@@ -1111,7 +1112,7 @@ class TestHeatPumpServiceWater(unittest.TestCase):
         self.heat_pump._HeatPump__energy_output_max.return_value = 5
         
         self.assertEqual(self.heatPumpServiceWater.energy_output_max(50, 40), 5)
-        self.heat_pump._HeatPump__energy_output_max.assert_called_once_with(323.15, 313.15, None, ServiceType.WATER)
+        self.heat_pump._HeatPump__energy_output_max.assert_called_once_with(323.15, 313.15, None, ServiceType.WATER_REGULAR)
         
     def test_energy_output_max_no_temp_return(self):
         """ Test that energy_output_max returns 0 with no temp_return """
@@ -1127,7 +1128,7 @@ class TestHeatPumpServiceWater(unittest.TestCase):
         self.assertEqual(self.heatPumpServiceWater.demand_energy(5, 50, 40), 5)
         
         self.heat_pump._HeatPump__demand_energy.assert_called_once_with(
-            'new_service', ServiceType.WATER, 5, 323.15, 313.15, 303.15, 1560, True, temp_used_for_scaling=283.15, hybrid_boiler_service=None)
+            'new_service', ServiceType.WATER_REGULAR, 5, 323.15, 313.15, 303.15, 1560, True, temp_used_for_scaling=283.15, hybrid_boiler_service=None)
         
     def test_demand_energy_no_temp_return(self):
         """ Test that demand_energy returns the correct values from the heat pump service with no temp_return """
@@ -1137,7 +1138,7 @@ class TestHeatPumpServiceWater(unittest.TestCase):
         self.assertEqual(self.heatPumpServiceWater.demand_energy(5, 50, None), 2)
         
         self.heat_pump._HeatPump__demand_energy.assert_called_once_with(
-            'new_service', ServiceType.WATER, 0.0, 323.15, None, 303.15, 1560, True, temp_used_for_scaling=283.15, hybrid_boiler_service=None)
+            'new_service', ServiceType.WATER_REGULAR, 0.0, 323.15, None, 303.15, 1560, True, temp_used_for_scaling=283.15, hybrid_boiler_service=None)
         
     def test_demand_energy_no_temp_flow(self):
         """ Test that demand_energy throws when temp_flow is None """
@@ -2718,7 +2719,7 @@ class TestHeatPump(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.heat_pump._HeatPump__demand_energy(
                                                 service_name = 'service_backupheater',
-                                                service_type = ServiceType.WATER,
+                                                service_type = ServiceType.WATER_REGULAR,
                                                 energy_output_required = 500.0,
                                                 temp_output = 330.0, # Kelvin
                                                 temp_return_feed =330.0, # Kelvin
@@ -2868,19 +2869,19 @@ class TestHeatPump(unittest.TestCase):
     def test_energy_input_compressor(self):
         """ Test that energy_input_compressor returns the correct values for different parameters and sink types """
         energy_input_HP, energy_input_HP_divisor, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
-            True, False, False, 8.4, 8.4, 2.9, 0.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER)
+            True, False, False, 8.4, 8.4, 2.9, 0.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
         self.assertAlmostEqual(energy_input_HP, 2.896551724137931)
         self.assertEqual(energy_input_HP_divisor, None)
         self.assertAlmostEqual(compressor_power_min_load, 1.1586206896551725)
         
         energy_input_HP, energy_input_HP_divisor, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
-            False, False, False, 8.4, 8.4, 2.9, 0.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER)
+            False, False, False, 8.4, 8.4, 2.9, 0.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
         self.assertAlmostEqual(energy_input_HP, 0.0)
         self.assertEqual(energy_input_HP_divisor, None)
         self.assertAlmostEqual(compressor_power_min_load, 1.1586206896551725)
         
         energy_input_HP, energy_input_HP_divisor, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
-            False, False, False, 8.4, None, 2.9, 0.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER)
+            False, False, False, 8.4, None, 2.9, 0.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
         self.assertAlmostEqual(energy_input_HP, 0.0)
         self.assertAlmostEqual(energy_input_HP_divisor, 1.0)
         self.assertAlmostEqual(compressor_power_min_load, 0.0)
@@ -2892,7 +2893,7 @@ class TestHeatPump(unittest.TestCase):
         self.assertAlmostEqual(compressor_power_min_load, 0.05517241379310345)
         
         energy_input_HP, energy_input_HP_divisor, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
-            True, False, True, 8.4, 0.4, 2.9, 0.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER)
+            True, False, True, 8.4, 0.4, 2.9, 0.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
         self.assertAlmostEqual(energy_input_HP, 0.13793103448275862)
         self.assertAlmostEqual(energy_input_HP_divisor, 1.0)
         self.assertAlmostEqual(compressor_power_min_load, 0.05517241379310345)
@@ -2906,7 +2907,7 @@ class TestHeatPump(unittest.TestCase):
         self.assertAlmostEqual(compressor_power_min_load, 0.05517241379310345)
         
         energy_input_HP, energy_input_HP_divisor, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
-            True, False, True, 8.4, 0.4, 2.9, 0.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER)
+            True, False, True, 8.4, 0.4, 2.9, 0.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
         self.assertAlmostEqual(energy_input_HP, 0.058694057226705794)
         self.assertAlmostEqual(energy_input_HP_divisor, 2.35)
         self.assertAlmostEqual(compressor_power_min_load, 0.05517241379310345)
@@ -3123,7 +3124,7 @@ class TestHeatPump(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertEqual(self.heat_pump_with_boiler._HeatPump__run_demand_energy_calc(
                                                           service_name = 'service_boilerspace',
-                                                          service_type = ServiceType.WATER,
+                                                          service_type = ServiceType.WATER_REGULAR,
                                                           energy_output_required = 1.0,
                                                           temp_output = 320.0, # Kelvin
                                                           temp_return_feed =310.0, # Kelvin
@@ -3136,7 +3137,7 @@ class TestHeatPump(unittest.TestCase):
                                                           boiler_eff = 1.0,
                                                           additional_time_unavailable=0.0,
                                                           ),
-                 [{'service_name': 'service_boilerspace', 'service_type': ServiceType.WATER,
+                 [{'service_name': 'service_boilerspace', 'service_type': ServiceType.WATER_REGULAR,
                   'service_on': True,'energy_output_required': 1.0, 'temp_output': 320.0,
                   'temp_source': 273.15,'cop_op_cond': 3.421525960735136,
                   'thermal_capacity_op_cond': 8.496784419801095,'time_running': 0.11769158196712368,
@@ -3146,7 +3147,7 @@ class TestHeatPump(unittest.TestCase):
                   'energy_delivered_total': 1.0,
                   'energy_heating_circ_pump': 0.001765373729506855, 'energy_source_circ_pump': 0.0011769158196712369,
                   'energy_output_required_boiler': 0.0, 'energy_heating_warm_air_fan': 0},
-                 {'service_name': 'service_boilerspace', 'service_type': ServiceType.WATER,
+                 {'service_name': 'service_boilerspace', 'service_type': ServiceType.WATER_REGULAR,
                   'service_on': True, 'energy_output_required': 1.0, 'temp_output': 320.0,
                   'temp_source': 275.65, 'cop_op_cond': 3.566917590730002,
                   'thermal_capacity_op_cond': 8.732226164023768, 'time_running': 0.11451833486859722,
@@ -3164,7 +3165,7 @@ class TestHeatPump(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertEqual(self.heat_pump._HeatPump__run_demand_energy_calc(service_name = 'service_no_boiler',
-                                                          service_type = ServiceType.WATER,
+                                                          service_type = ServiceType.WATER_REGULAR,
                                                           energy_output_required = 1.0,
                                                           temp_output = 330.0, # Kelvin
                                                           temp_return_feed =330.0, # Kelvin
@@ -3177,7 +3178,7 @@ class TestHeatPump(unittest.TestCase):
                                                           boiler_eff = None,
                                                           additional_time_unavailable=0.0,
                                                           ),
-                    [{'service_name': 'service_no_boiler', 'service_type': ServiceType.WATER,'service_on': True,
+                    [{'service_name': 'service_no_boiler', 'service_type': ServiceType.WATER_REGULAR,'service_on': True,
                       'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 273.15,
                       'cop_op_cond': 2.9706605881515196, 'thermal_capacity_op_cond': 8.417674488123662,
                       'time_running': 0.11879765621857688, 'deg_coeff_op_cond': 0.9,
@@ -3187,7 +3188,7 @@ class TestHeatPump(unittest.TestCase):
                       'energy_delivered_total': 0.9999999999999999,
                       'energy_heating_circ_pump': 0.001781964843278653, 'energy_source_circ_pump': 0.0011879765621857687,
                       'energy_output_required_boiler': 0.0, 'energy_heating_warm_air_fan': 0},
-                      {'service_name': 'service_no_boiler', 'service_type': ServiceType.WATER, 'service_on': True, 
+                      {'service_name': 'service_no_boiler', 'service_type': ServiceType.WATER_REGULAR, 'service_on': True,
                        'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 275.65, 
                        'cop_op_cond': 3.107305509409639, 'thermal_capacity_op_cond': 8.650924134797519,
                        'time_running': 0.11559458670751663, 'deg_coeff_op_cond': 0.9,
@@ -3279,7 +3280,7 @@ class TestHeatPump(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertEqual(self.heat_pump_mod_ctrl._HeatPump__run_demand_energy_calc(
                                                         service_name = 'service_backup_modctrl',
-                                                        service_type = ServiceType.WATER,
+                                                        service_type = ServiceType.WATER_REGULAR,
                                                         energy_output_required = 1.0,
                                                         temp_output = 330.0, # Kelvin
                                                         temp_return_feed =330.0, # Kelvin
@@ -3292,7 +3293,7 @@ class TestHeatPump(unittest.TestCase):
                                                         boiler_eff = None,
                                                         additional_time_unavailable=0.0,
                                                         ),
-                         [{'service_name': 'service_backup_modctrl', 'service_type': ServiceType.WATER, 'service_on': True, 
+                         [{'service_name': 'service_backup_modctrl', 'service_type': ServiceType.WATER_REGULAR, 'service_on': True,
                            'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 273.15, 
                            'cop_op_cond': 2.955763623095467, 'thermal_capacity_op_cond': 8.857000000000003, 
                            'time_running': 0.11290504685559441, 'deg_coeff_op_cond': 0.9, 'time_constant_for_service': 1560,
@@ -3301,7 +3302,7 @@ class TestHeatPump(unittest.TestCase):
                            'energy_delivered_total': 1.0, 
                            'energy_heating_circ_pump': 0.0016935757028339162, 'energy_source_circ_pump': 0.0011290504685559442, 
                            'energy_output_required_boiler': 0.0, 'energy_heating_warm_air_fan': 0},
-                           {'service_name': 'service_backup_modctrl', 'service_type': ServiceType.WATER, 'service_on': True, 
+                           {'service_name': 'service_backup_modctrl', 'service_type': ServiceType.WATER_REGULAR, 'service_on': True,
                             'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 275.65, 'cop_op_cond': 3.091723311370327, 
                             'thermal_capacity_op_cond': 8.807000000000002, 'time_running': 0.1135460429204042, 'deg_coeff_op_cond': 0.9, 
                             'time_constant_for_service': 1560, 'use_backup_heater_only': False, 'energy_delivered_HP': 1.0, 
@@ -3317,7 +3318,7 @@ class TestHeatPump(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertEqual(self.heat_pump._HeatPump__run_demand_energy_calc(service_name = 'service_erengy_output_required',
-                                                          service_type = ServiceType.WATER,
+                                                          service_type = ServiceType.WATER_REGULAR,
                                                           energy_output_required = 50,
                                                           temp_output = 330.0, # Kelvin
                                                           temp_return_feed =330.0, # Kelvin
@@ -3330,14 +3331,14 @@ class TestHeatPump(unittest.TestCase):
                                                           boiler_eff = None,
                                                           additional_time_unavailable=0.0,
                                                           ),
-                             [{'service_name': 'service_erengy_output_required', 'service_type': ServiceType.WATER, 'service_on': False, 
+                             [{'service_name': 'service_erengy_output_required', 'service_type': ServiceType.WATER_REGULAR, 'service_on': False,
                                'energy_output_required': 50.0, 'temp_output': 330.0, 'temp_source': 273.15, 'cop_op_cond': 2.9706605881515196,
                                'thermal_capacity_op_cond': 8.417674488123662, 'time_running': 0.0, 'deg_coeff_op_cond': 0.9,
                                'time_constant_for_service': 1560, 'use_backup_heater_only': False,
                                'energy_delivered_HP': 0.0, 'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0, 
                                'energy_delivered_total': 0.0, 'energy_heating_circ_pump': 0.0, 
                                'energy_source_circ_pump': 0.0, 'energy_output_required_boiler': 0.0, 'energy_heating_warm_air_fan': 0},
-                              {'service_name': 'service_erengy_output_required', 'service_type': ServiceType.WATER, 'service_on': False, 
+                              {'service_name': 'service_erengy_output_required', 'service_type': ServiceType.WATER_REGULAR, 'service_on': False,
                                'energy_output_required': 50.0, 'temp_output': 330.0, 'temp_source': 275.65, 'cop_op_cond': 3.107305509409639,
                                'thermal_capacity_op_cond': 8.650924134797519, 'time_running': 0.0, 'deg_coeff_op_cond': 0.9,
                                'time_constant_for_service': 1560, 'use_backup_heater_only': False, 'energy_delivered_HP': 0.0, 'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0, 
@@ -3375,7 +3376,7 @@ class TestHeatPump(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertEqual(self.heat_pump_with_boiler._HeatPump__run_demand_energy_calc(
                                                         service_name = 'service_boilerspace_service_off',
-                                                        service_type = ServiceType.WATER,
+                                                        service_type = ServiceType.WATER_REGULAR,
                                                         energy_output_required = 1.0,
                                                         temp_output = 330.0, # Kelvin
                                                         temp_return_feed =330.0, # Kelvin
@@ -3388,14 +3389,14 @@ class TestHeatPump(unittest.TestCase):
                                                         boiler_eff = 1.0,
                                                         additional_time_unavailable=0.0,
                                                         ),
-                            [{'service_name': 'service_boilerspace_service_off', 'service_type': ServiceType.WATER, 'service_on': False,
+                            [{'service_name': 'service_boilerspace_service_off', 'service_type': ServiceType.WATER_REGULAR, 'service_on': False,
                                'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 273.15, 'cop_op_cond': 2.9706605881515196,
                                'thermal_capacity_op_cond': 8.417674488123662, 'time_running': 0.0, 'deg_coeff_op_cond': 0.9,
                                'time_constant_for_service': 1560, 'use_backup_heater_only': False,
                                'energy_delivered_HP': 0.0, 'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0, 
                                'energy_delivered_total': 0.0, 'energy_heating_circ_pump': 0.0, 
                                'energy_source_circ_pump': 0.0, 'energy_output_required_boiler': 0.0, 'energy_heating_warm_air_fan': 0},
-                             {'service_name': 'service_boilerspace_service_off', 'service_type': ServiceType.WATER, 'service_on': False,
+                             {'service_name': 'service_boilerspace_service_off', 'service_type': ServiceType.WATER_REGULAR, 'service_on': False,
                                'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 275.65, 'cop_op_cond': 3.107305509409639,
                                'thermal_capacity_op_cond': 8.650924134797519, 'time_running': 0.0, 'deg_coeff_op_cond': 0.9,
                                'time_constant_for_service': 1560, 'use_backup_heater_only': False,
@@ -3542,10 +3543,10 @@ class TestHeatPump(unittest.TestCase):
     
         self.heat_pump_with_boiler = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary, self.simtime, self.extcond, self.number_of_zones, boiler = self.boiler)
         
-        # Test with ServiceType.WATER
+        # Test with ServiceType.WATER_REGULAR
         results = self.heat_pump_with_boiler._HeatPump__run_demand_energy_calc(
             service_name = 'service_boilerspace',
-            service_type = ServiceType.WATER,
+            service_type = ServiceType.WATER_REGULAR,
             energy_output_required = 1.0,
             temp_output = 320.0,
             temp_return_feed = 310.0,
@@ -3561,7 +3562,7 @@ class TestHeatPump(unittest.TestCase):
         
         self.assertEqual(results, {
             'service_name': 'service_boilerspace',
-            'service_type': ServiceType.WATER,
+            'service_type': ServiceType.WATER_REGULAR,
             'service_on': True,
             'energy_output_required': 1.0,
             'time_constant_for_service': 1560,
@@ -3585,7 +3586,7 @@ class TestHeatPump(unittest.TestCase):
         # Test with service_on set to false
         results = self.heat_pump_with_boiler._HeatPump__run_demand_energy_calc(
             service_name = 'service_boilerspace',
-            service_type = ServiceType.WATER,
+            service_type = ServiceType.WATER_REGULAR,
             energy_output_required = 1.0,
             temp_output = None,
             temp_return_feed = 310.0,
@@ -3601,7 +3602,7 @@ class TestHeatPump(unittest.TestCase):
         
         self.assertEqual(results, {
             'service_name': 'service_boilerspace',
-            'service_type': ServiceType.WATER,
+            'service_type': ServiceType.WATER_REGULAR,
             'service_on': False,
             'energy_output_required': 1.0,
             'time_constant_for_service': 1560,
@@ -3627,7 +3628,7 @@ class TestHeatPump(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.heat_pump_with_boiler._HeatPump__run_demand_energy_calc(
                 service_name = 'service_boilerspace',
-                service_type = ServiceType.WATER,
+                service_type = ServiceType.WATER_REGULAR,
                 energy_output_required = 1.0,
                 temp_output = 300,
                 temp_return_feed = 310.0,
@@ -3643,7 +3644,7 @@ class TestHeatPump(unittest.TestCase):
         
         self.assertEqual(results, {
             'service_name': 'service_boilerspace',
-            'service_type': ServiceType.WATER,
+            'service_type': ServiceType.WATER_REGULAR,
             'service_on': False,
             'energy_output_required': 1.0,
             'time_constant_for_service': 1560,
@@ -3668,7 +3669,7 @@ class TestHeatPump(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.heat_pump_with_boiler._HeatPump__run_demand_energy_calc(
                 service_name = 'service_boilerspace',
-                service_type = ServiceType.WATER,
+                service_type = ServiceType.WATER_REGULAR,
                 energy_output_required = 1.0,
                 temp_output = 330,
                 temp_return_feed = 310.0,
@@ -3890,7 +3891,7 @@ class TestHeatPump(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(self.heat_pump_with_boiler._HeatPump__demand_energy(
                                                          service_name = 'service_boiler_demand_energy',
-                                                         service_type = ServiceType.WATER,
+                                                         service_type = ServiceType.WATER_REGULAR,
                                                          energy_output_required = 1.0,
                                                          temp_output = 330.0, # Kelvin
                                                          temp_return_feed =330.0, # Kelvin
@@ -3903,7 +3904,7 @@ class TestHeatPump(unittest.TestCase):
                                                          ),
                                     [1.0,1.0][t_idx] )
         self.assertEqual(self.heat_pump_with_boiler._HeatPump__service_results,
-                                 [{'service_name': 'service_boiler_demand_energy', 'service_type': ServiceType.WATER, 
+                                 [{'service_name': 'service_boiler_demand_energy', 'service_type': ServiceType.WATER_REGULAR,
                                    'service_on': True, 'energy_output_required': 1.0, 'temp_output': 330.0, 
                                    'temp_source': 273.15, 'cop_op_cond': 2.9706605881515196,
                                    'thermal_capacity_op_cond': 8.417674488123662, 'time_running': 0.11879765621857688,
@@ -3914,7 +3915,7 @@ class TestHeatPump(unittest.TestCase):
                                    'energy_delivered_total': 0.9999999999999999, 'energy_heating_circ_pump': 0.001781964843278653,
                                    'energy_source_circ_pump': 0.0011879765621857687, 'energy_output_required_boiler': 0.0,
                                    'energy_heating_warm_air_fan': 0, 'energy_output_delivered_boiler': 0.0},
-                                 {'service_name': 'service_boiler_demand_energy', 'service_type': ServiceType.WATER, 
+                                 {'service_name': 'service_boiler_demand_energy', 'service_type': ServiceType.WATER_REGULAR, 
                                   'service_on': True, 'energy_output_required': 1.0, 'temp_output': 330.0, 
                                   'temp_source': 275.65, 'cop_op_cond': 3.107305509409639,
                                   'thermal_capacity_op_cond': 8.650924134797519, 'time_running': 0.11559458670751663,
@@ -3960,7 +3961,7 @@ class TestHeatPump(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.heat_pump_with_boiler._HeatPump__demand_energy(
                 service_name = 'service_boiler_demand_energy',
-                service_type = ServiceType.WATER,
+                service_type = ServiceType.WATER_REGULAR,
                 energy_output_required = 1.0,
                 temp_output = 330.0, # Kelvin
                 temp_return_feed = 330.0, # Kelvin
@@ -3976,7 +3977,7 @@ class TestHeatPump(unittest.TestCase):
         
         results = self.heat_pump_with_boiler._HeatPump__demand_energy(
             service_name = 'service_boiler_demand_energy',
-            service_type = ServiceType.WATER,
+            service_type = ServiceType.WATER_REGULAR,
             energy_output_required = 1.0,
             temp_output = 330.0, # Kelvin
             temp_return_feed = 330.0, # Kelvin
@@ -4021,7 +4022,7 @@ class TestHeatPump(unittest.TestCase):
         time_running, throughput_factor_zone = self.heat_pump_exhaust._HeatPump__running_time_throughput_factor(
                                                         space_heat_running_time_cumulative = 0,
                                                         service_name = 'service_runtime_throughput',
-                                                        service_type = ServiceType.WATER,
+                                                        service_type = ServiceType.WATER_REGULAR,
                                                         energy_output_required = 1.0,
                                                         temp_output = 330.0, # Kelvin
                                                         temp_return_feed =330.0, # Kelvin
@@ -4047,7 +4048,7 @@ class TestHeatPump(unittest.TestCase):
         self.heat_pump._HeatPump__service_results = [
             {
                 'service_name': 'service_water',
-                'service_type': ServiceType.WATER,
+                'service_type': ServiceType.WATER_REGULAR,
                 'service_on': True,
                 'energy_output_required': 1.0,
                 'temp_output': 330.0,
@@ -4119,7 +4120,7 @@ class TestHeatPump(unittest.TestCase):
             [
                 {
                     'service_name': 'service_water',
-                    'service_type': ServiceType.WATER,
+                    'service_type': ServiceType.WATER_REGULAR,
                     'service_on': True,
                     'energy_output_required': 1.0,
                     'temp_output': 330.0,
@@ -4220,7 +4221,7 @@ class TestHeatPump(unittest.TestCase):
         self.heat_pump._HeatPump__create_service_connection('service_anc_energy')
         self.heat_pump._HeatPump__demand_energy(
                                                 service_name = 'service_anc_energy',
-                                                service_type = ServiceType.WATER,
+                                                service_type = ServiceType.WATER_REGULAR,
                                                           energy_output_required = 1.0,
                                                           temp_output = 330.0, # Kelvin
                                                           temp_return_feed =330.0, # Kelvin
@@ -4283,7 +4284,7 @@ class TestHeatPump(unittest.TestCase):
         self.heat_pump_with_nw._HeatPump__create_service_connection('service_extract_energy')
         self.heat_pump_with_nw._HeatPump__demand_energy(
                                                           service_name = 'service_extract_energy',
-                                                          service_type = ServiceType.WATER,
+                                                          service_type = ServiceType.WATER_REGULAR,
                                                           energy_output_required = 1.0,
                                                           temp_output = 330.0, # Kelvin
                                                           temp_return_feed =330.0, # Kelvin
@@ -4319,7 +4320,7 @@ class TestHeatPump(unittest.TestCase):
         self.heat_pump._HeatPump__create_service_connection('servicetimestep_demand_energy')
         self.heat_pump._HeatPump__demand_energy(
                                                 service_name = 'servicetimestep_demand_energy',
-                                                service_type = ServiceType.WATER,
+                                                service_type = ServiceType.WATER_REGULAR,
                                                 energy_output_required = 5.0,
                                                 temp_output = 330.0, # Kelvin
                                                 temp_return_feed =330.0, # Kelvin
@@ -4333,7 +4334,7 @@ class TestHeatPump(unittest.TestCase):
 
         self.assertAlmostEqual(self.heat_pump._HeatPump__total_time_running_current_timestep, 0.5939882810928845)
         self.assertEqual(self.heat_pump._HeatPump__service_results,
-                         [{'service_name': 'servicetimestep_demand_energy','service_type': ServiceType.WATER, 'service_on': True, 
+                         [{'service_name': 'servicetimestep_demand_energy','service_type': ServiceType.WATER_REGULAR, 'service_on': True, 
                           'energy_output_required': 5.0, 'temp_output': 330.0, 'temp_source': 273.15, 'cop_op_cond': 2.9706605881515196,
                           'thermal_capacity_op_cond': 8.417674488123662, 'time_running': 0.5939882810928845, 'deg_coeff_op_cond': 0.9,
                           'time_constant_for_service': 1560, 'use_backup_heater_only': False,
@@ -4374,7 +4375,7 @@ class TestHeatPump(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             self.heat_pump._HeatPump__demand_energy(
                                                     service_name = 'servicetimestep_demand_energy',
-                                                    service_type = ServiceType.WATER,
+                                                    service_type = ServiceType.WATER_REGULAR,
                                                     energy_output_required = 5.0,
                                                     temp_output = 330.0, # Kelvin
                                                     temp_return_feed =330.0, # Kelvin
@@ -4396,7 +4397,7 @@ class TestHeatPump(unittest.TestCase):
             },
             'servicetimestep_demand_energy': {
                 ('service_name', None): ['servicetimestep_demand_energy', 'servicetimestep_demand_energy'],
-                ('service_type', None): [ServiceType.WATER, ServiceType.WATER],
+                ('service_type', None): [ServiceType.WATER_REGULAR, ServiceType.WATER_REGULAR],
                 ('service_on', None): [True, True],
                 ('energy_output_required', 'kWh'): [5.0, 5.0],
                 ('temp_output', 'K'): [330.0, 330.0],
