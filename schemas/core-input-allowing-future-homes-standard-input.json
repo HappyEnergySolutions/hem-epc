@@ -131,6 +131,7 @@
         }
       ],
       "default": null,
+      "description": "Dictionary of available wet heat sources, keyed by user-defined names (e.g., 'boiler', 'hp', 'HeatNetwork', 'hb1'). Other models reference these keys via their heat_source_wet fields.",
       "title": "Heatsourcewet"
     },
     "HotWaterDemand": {
@@ -782,7 +783,7 @@
       "additionalProperties": false,
       "properties": {
         "ColdWaterSource": {
-          "description": "References a key (e.g., 'header tank', 'mains water') in $.ColdWaterSource",
+          "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
           "title": "Coldwatersource",
           "type": "string"
         },
@@ -4804,20 +4805,25 @@
           "type": "string"
         },
         "ColdWaterSource": {
+          "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
           "title": "Coldwatersource",
           "type": "string"
         },
         "HeatSourceWet": {
+          "description": "References a key (e.g., 'boiler', 'hp', 'HeatNetwork', 'hb1') in $.HeatSourceWet",
           "title": "Heatsourcewet",
           "type": "string"
         },
         "daily_HW_usage": {
+          "description": "Daily hot water usage for the combi boiler system (unit: litre/day)",
+          "minimum": 0,
           "title": "Daily Hw Usage",
           "type": "number"
         },
         "rejected_energy_1": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -4825,11 +4831,13 @@
             }
           ],
           "default": null,
+          "description": "Rejected energy factor 1 for combi boiler efficiency calculations (unit: kWh)",
           "title": "Rejected Energy 1"
         },
         "rejected_factor_3": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -4837,18 +4845,23 @@
             }
           ],
           "default": null,
+          "description": "Rejected energy factor 3 for combi boiler efficiency calculations (dimensionless)",
           "title": "Rejected Factor 3"
         },
         "separate_DHW_tests": {
-          "$ref": "#/$defs/BoilerHotWaterTest"
+          "$ref": "#/$defs/BoilerHotWaterTest",
+          "description": "Type of separate domestic hot water test performed on the combi boiler (M&L, M&S, M_only, or No_additional_tests)"
         },
         "setpoint_temp": {
+          "description": "Temperature setpoint for the combi boiler hot water output (unit: \u02daC)",
+          "minimum": -273.15,
           "title": "Setpoint Temp",
           "type": "number"
         },
         "storage_loss_factor_2": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -4856,6 +4869,7 @@
             }
           ],
           "default": null,
+          "description": "Storage loss factor 2 for combi boiler efficiency calculations (dimensionless)",
           "title": "Storage Loss Factor 2"
         }
       },
@@ -4923,16 +4937,20 @@
           "type": "string"
         },
         "ColdWaterSource": {
+          "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
           "title": "Coldwatersource",
           "type": "string"
         },
         "HeatSourceWet": {
+          "description": "References a key (e.g., 'boiler', 'hp', 'HeatNetwork', 'hb1') in $.HeatSourceWet",
           "title": "Heatsourcewet",
           "type": "string"
         },
         "setpoint_temp": {
           "anyOf": [
             {
+              "description": "Temperature measurement in degrees Celsius (unit: \u02daC)",
+              "minimum": -273.15,
               "type": "number"
             },
             {
@@ -4940,6 +4958,7 @@
             }
           ],
           "default": null,
+          "description": "Temperature setpoint for the HIU hot water output (unit: \u02daC)",
           "title": "Setpoint Temp"
         }
       },
@@ -4960,10 +4979,12 @@
           "type": "string"
         },
         "ColdWaterSource": {
+          "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
           "title": "Coldwatersource",
           "type": "string"
         },
         "HeatSourceWet": {
+          "description": "References a key (e.g., 'boiler', 'hp', 'HeatNetwork', 'hb1') in $.HeatSourceWet",
           "title": "Heatsourcewet",
           "type": "string"
         }
@@ -4985,18 +5006,32 @@
           "type": "string"
         },
         "ColdWaterSource": {
+          "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
           "title": "Coldwatersource",
           "type": "string"
         },
         "EnergySupply": {
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
         "efficiency": {
-          "title": "Efficiency",
-          "type": "number"
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Thermal efficiency of the point-of-use water heater (dimensionless, 0-1)",
+          "title": "Efficiency"
         },
         "setpoint_temp": {
+          "description": "Temperature setpoint for the point-of-use water heater output (unit: \u02daC)",
+          "minimum": -273.15,
           "title": "Setpoint Temp",
           "type": "number"
         }
@@ -5021,10 +5056,12 @@
           "type": "string"
         },
         "ColdWaterSource": {
+          "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
           "title": "Coldwatersource",
           "type": "string"
         },
         "EnergySupply_pump": {
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply Pump",
           "type": "string"
         },
@@ -5058,18 +5095,26 @@
           "type": "object"
         },
         "daily_losses": {
+          "description": "Daily standby losses due to tank insulation at standardised conditions (unit: kWh/24h)",
+          "minimum": 0,
           "title": "Daily Losses",
           "type": "number"
         },
         "init_temp": {
+          "description": "Initial temperature of the smart hot water tank at the start of simulation (unit: \u02daC)",
+          "minimum": -273.15,
           "title": "Init Temp",
           "type": "number"
         },
         "max_flow_rate_pump_l_per_min": {
+          "description": "Maximum flow rate of the pump (unit: litre/minute)",
+          "minimum": 0,
           "title": "Max Flow Rate Pump L Per Min",
           "type": "number"
         },
         "power_pump_kW": {
+          "description": "Electrical power consumption of the pump (unit: kW)",
+          "minimum": 0,
           "title": "Power Pump Kw",
           "type": "number"
         },
@@ -5086,6 +5131,7 @@
             }
           ],
           "default": null,
+          "description": "List of primary pipework components connected to the smart hot water tank",
           "title": "Primary Pipework"
         },
         "temp_setpnt_max": {
@@ -5094,10 +5140,14 @@
           "type": "string"
         },
         "temp_usable": {
+          "description": "Temperature below which water is considered unusable (unit: \u02daC)",
+          "minimum": -273.15,
           "title": "Temp Usable",
           "type": "number"
         },
         "volume": {
+          "description": "Total volume of tank (unit: litre)",
+          "minimum": 0,
           "title": "Volume",
           "type": "number"
         }
@@ -5814,7 +5864,7 @@
       "additionalProperties": false,
       "properties": {
         "ColdWaterSource": {
-          "description": "References a key (e.g., 'header tank', 'mains water') in $.ColdWaterSource",
+          "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
           "title": "Coldwatersource",
           "type": "string"
         },
@@ -6316,7 +6366,7 @@
           "type": "string"
         },
         "ColdWaterSource": {
-          "description": "References a key (e.g., 'header tank', 'mains water') in $.ColdWaterSource",
+          "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
           "title": "Coldwatersource",
           "type": "string"
         },
@@ -6350,7 +6400,7 @@
           "type": "string"
         },
         "ColdWaterSource": {
-          "description": "References a key (e.g., 'header tank', 'mains water') in $.ColdWaterSource",
+          "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
           "title": "Coldwatersource",
           "type": "string"
         },
@@ -7197,6 +7247,7 @@
           "type": "string"
         },
         "ColdWaterSource": {
+          "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
           "title": "Coldwatersource",
           "type": "string"
         },
@@ -7226,17 +7277,20 @@
               }
             ]
           },
+          "description": "Dictionary of heating systems connected to the storage tank",
           "title": "Heatsource",
           "type": "object"
         },
         "daily_losses": {
           "description": "Measured standby losses due to cylinder insulation at standardised conditions (unit: kWh/24h)",
+          "minimum": 0,
           "title": "Daily Losses",
           "type": "number"
         },
         "heat_exchanger_surface_area": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -7244,9 +7298,12 @@
             }
           ],
           "default": null,
+          "description": "Surface area of the heat exchanger within the storage tank (unit: m\u00b2)",
           "title": "Heat Exchanger Surface Area"
         },
         "init_temp": {
+          "description": "Initial temperature of the storage tank at the start of simulation (unit: \u02daC)",
+          "minimum": -273.15,
           "title": "Init Temp",
           "type": "number"
         },
@@ -7263,10 +7320,12 @@
             }
           ],
           "default": null,
+          "description": "List of primary pipework components connected to the storage tank",
           "title": "Primary Pipework"
         },
         "volume": {
           "description": "Total volume of tank (unit: litre)",
+          "minimum": 0,
           "title": "Volume",
           "type": "number"
         }
@@ -7482,7 +7541,7 @@
           "$ref": "#/$defs/WasteWaterHeatRecoverySystemType"
         },
         "ColdWaterSource": {
-          "description": "References key in $.ColdWaterSource",
+          "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
           "title": "Coldwatersource",
           "type": "string"
         },

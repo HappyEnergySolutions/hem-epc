@@ -28,6 +28,7 @@ from hem_core.input_output.enums import (
     HeatPumpSourceType,
     HeatSourceLocation,
     HeatSourceWetType,
+    HotWaterSourceType,
     InverterType,
     MVHRLocation,
     MassDistributionClass,
@@ -66,6 +67,7 @@ RValue = Annotated[float, annotated_types.Gt(0)]
 UValue = Annotated[float, annotated_types.Gt(0)]
 
 
+# Domain errors
 class IncompatibleSystemError(ValueError):
     """Raised when two systems are incompatible."""
 
@@ -73,22 +75,6 @@ class IncompatibleSystemError(ValueError):
 
 
 # Common type definitions for reuse
-ColdWaterSourceReference = Annotated[
-    str,
-    Field(
-        alias="ColdWaterSource",
-        description="References a key (e.g., 'header tank', 'mains water') in $.ColdWaterSource",
-    ),
-]
-
-EnergySupplyReference = Annotated[
-    str,
-    Field(
-        alias="EnergySupply",
-        description="References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
-    ),
-]
-
 PitchAngle = Annotated[
     float,
     Field(
@@ -124,6 +110,30 @@ DegreesCelsius = Annotated[
     Field(
         description="Temperature measurement in degrees Celsius (unit: ˚C)",
         ge=-273.15,  # Absolute zero
+    ),
+]
+
+EnergySupplyReference = Annotated[
+    str,
+    Field(
+        alias="EnergySupply",
+        description="References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+    ),
+]
+
+ColdWaterSourceReference = Annotated[
+    str,
+    Field(
+        alias="ColdWaterSource",
+        description='References a key (e.g., "mains water") in $.ColdWaterSource',
+    ),
+]
+
+HeatSourceWetReference = Annotated[
+    str,
+    Field(
+        alias="HeatSourceWet",
+        description="References a key (e.g., 'boiler', 'hp', 'HeatNetwork', 'hb1') in $.HeatSourceWet",
     ),
 ]
 
@@ -461,36 +471,83 @@ class HeatSourceWetHIU(StrictBaseModel):
 
 
 class HotWaterSourceCombiBoiler(StrictBaseModel):
-    type: Literal["CombiBoiler"]
-    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
-    heat_source_wet: Annotated[str, Field(alias="HeatSourceWet")]
-    daily_hw_usage: Annotated[float, Field(alias="daily_HW_usage")]
-    rejected_energy_1: Optional[float] = None
-    rejected_factor_3: Optional[float] = None
-    separate_dhw_tests: Annotated[BoilerHotWaterTest, Field(alias="separate_DHW_tests")]
-    setpoint_temp: float
-    storage_loss_factor_2: Optional[float] = None
+    type: Literal[HotWaterSourceType.COMBI_BOILER]
+    cold_water_source: ColdWaterSourceReference
+    heat_source_wet: HeatSourceWetReference
+    daily_hw_usage: Annotated[
+        float,
+        Field(
+            alias="daily_HW_usage",
+            description="Daily hot water usage for the combi boiler system (unit: litre/day)",
+            ge=0,
+        ),
+    ]
+    rejected_energy_1: Annotated[
+        float | None,
+        Field(
+            description="Rejected energy factor 1 for combi boiler efficiency calculations (unit: kWh)",
+            ge=0,
+        ),
+    ] = None
+    rejected_factor_3: Annotated[
+        float | None,
+        Field(
+            description="Rejected energy factor 3 for combi boiler efficiency calculations (dimensionless)",
+            ge=0,
+        ),
+    ] = None
+    separate_dhw_tests: Annotated[
+        BoilerHotWaterTest,
+        Field(
+            alias="separate_DHW_tests",
+            description="Type of separate domestic hot water test performed on the combi boiler (M&L, M&S, M_only, or No_additional_tests)",
+        ),
+    ]
+    setpoint_temp: Annotated[
+        DegreesCelsius,
+        Field(description="Temperature setpoint for the combi boiler hot water output (unit: ˚C)"),
+    ]
+    storage_loss_factor_2: Annotated[
+        float | None,
+        Field(
+            description="Storage loss factor 2 for combi boiler efficiency calculations (dimensionless)",
+            ge=0,
+        ),
+    ] = None
 
 
 class HotWaterSourceHUI(StrictBaseModel):
-    type: Literal["HIU"]
-    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
-    heat_source_wet: Annotated[str, Field(alias="HeatSourceWet")]
-    setpoint_temp: Optional[float] = None
+    type: Literal[HotWaterSourceType.HIU]
+    cold_water_source: ColdWaterSourceReference
+    heat_source_wet: HeatSourceWetReference
+    setpoint_temp: Annotated[
+        DegreesCelsius | None,
+        Field(description="Temperature setpoint for the HIU hot water output (unit: ˚C)"),
+    ] = None
 
 
 class HotWaterSourcePointOfUse(StrictBaseModel):
-    type: Literal["PointOfUse"]
-    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    efficiency: float
-    setpoint_temp: float
+    type: Literal[HotWaterSourceType.POINT_OF_USE]
+    cold_water_source: ColdWaterSourceReference
+    energy_supply: EnergySupplyReference
+    efficiency: Annotated[
+        FloatBetween0and1 | None,
+        Field(
+            description="Thermal efficiency of the point-of-use water heater (dimensionless, 0-1)",
+        ),
+    ]
+    setpoint_temp: Annotated[
+        DegreesCelsius,
+        Field(
+            description="Temperature setpoint for the point-of-use water heater output (unit: ˚C)"
+        ),
+    ]
 
 
 class HotWaterSourceHeatBattery(StrictBaseModel):
-    type: Literal["HeatBattery"]
-    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
-    heat_source_wet: Annotated[str, Field(alias="HeatSourceWet")]
+    type: Literal[HotWaterSourceType.HEAT_BATTERY]
+    cold_water_source: ColdWaterSourceReference
+    heat_source_wet: HeatSourceWetReference
 
 
 class MechanicalVentilationDuctwork(StrictBaseModel):
@@ -1470,20 +1527,64 @@ class HotWaterDemand(StrictBaseModel):
 
 
 class HotWaterSourceSmartHotWaterTank(StrictBaseModel):
-    type: Literal["SmartHotWaterTank"]
-    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
-    energy_supply_pump: Annotated[str, Field(alias="EnergySupply_pump")]
-    heat_source: Annotated[dict[str, HotWaterHeatSource], Field(alias="HeatSource")]
-    daily_losses: float
-    init_temp: float
-    max_flow_rate_pump_l_per_min: float
-    power_pump_k_w: Annotated[float, Field(alias="power_pump_kW")]
-    primary_pipework: Optional[list[WaterPipework]] = None
+    type: Literal[HotWaterSourceType.SMART_HOT_WATER_TANK]
+    cold_water_source: ColdWaterSourceReference
+    energy_supply_pump: Annotated[EnergySupplyReference, Field(alias="EnergySupply_pump")]
+    heat_source: Annotated[
+        dict[str, HotWaterHeatSource],
+        Field(
+            alias="HeatSource",
+            description="Dictionary of heating systems connected to the smart hot water tank",
+        ),
+    ]
+    daily_losses: Annotated[
+        float,
+        Field(
+            description="Daily standby losses due to tank insulation at standardised conditions (unit: kWh/24h)",
+            ge=0,
+        ),
+    ]
+    init_temp: Annotated[
+        DegreesCelsius,
+        Field(
+            description="Initial temperature of the smart hot water tank at the start of simulation (unit: ˚C)"
+        ),
+    ]
+    max_flow_rate_pump_l_per_min: Annotated[
+        float,
+        Field(
+            description="Maximum flow rate of the pump (unit: litre/minute)",
+            ge=0,
+        ),
+    ]
+    power_pump_k_w: Annotated[
+        float,
+        Field(
+            alias="power_pump_kW",
+            description="Electrical power consumption of the pump (unit: kW)",
+            ge=0,
+        ),
+    ]
+    primary_pipework: Annotated[
+        list[WaterPipework] | None,
+        Field(
+            description="List of primary pipework components connected to the smart hot water tank"
+        ),
+    ] = None
     temp_setpnt_max: Annotated[
         str, Field(description="Reference to a control schedule of maximum state of charge values")
     ]
-    temp_usable: float
-    volume: float
+    temp_usable: Annotated[
+        DegreesCelsius,
+        Field(description="Temperature below which water is considered unusable (unit: ˚C)"),
+    ]
+    volume: Annotated[
+        float,
+        Field(
+            description="Total volume of tank (unit: litre)",
+            ge=0,
+        ),
+    ]
 
 
 class MechanicalVentilation(StrictBaseModel):
@@ -1819,9 +1920,7 @@ SpaceHeatSystem = Annotated[
 
 class WasteWaterHeatRecoverySystem(StrictBaseModel):
     type: WasteWaterHeatRecoverySystemType
-    cold_water_source: Annotated[
-        str, Field(alias="ColdWaterSource", description="References key in $.ColdWaterSource")
-    ]
+    cold_water_source: ColdWaterSourceReference
     efficiencies: Annotated[
         list[NonNegativeFloat],
         Field(
@@ -2233,19 +2332,46 @@ class InfiltrationVentilation(StrictBaseModel):
 
 
 class StorageTank(StrictBaseModel):
-    type: Literal["StorageTank"]
-    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
-    heat_source: Annotated[dict[str, HotWaterHeatSource], Field(alias="HeatSource")]
+    type: Literal[HotWaterSourceType.STORAGE_TANK]
+    cold_water_source: ColdWaterSourceReference
+    heat_source: Annotated[
+        dict[str, HotWaterHeatSource],
+        Field(
+            alias="HeatSource",
+            description="Dictionary of heating systems connected to the storage tank",
+        ),
+    ]
     daily_losses: Annotated[
         float,
         Field(
-            description="Measured standby losses due to cylinder insulation at standardised conditions (unit: kWh/24h)"
+            description="Measured standby losses due to cylinder insulation at standardised conditions (unit: kWh/24h)",
+            ge=0,
         ),
     ]
-    heat_exchanger_surface_area: Optional[float] = None
-    init_temp: float
-    primary_pipework: Optional[list[WaterPipework]] = None
-    volume: Annotated[float, Field(description="Total volume of tank (unit: litre)")]
+    heat_exchanger_surface_area: Annotated[
+        float | None,
+        Field(
+            description="Surface area of the heat exchanger within the storage tank (unit: m²)",
+            ge=0,
+        ),
+    ] = None
+    init_temp: Annotated[
+        DegreesCelsius,
+        Field(
+            description="Initial temperature of the storage tank at the start of simulation (unit: ˚C)"
+        ),
+    ]
+    primary_pipework: Annotated[
+        list[WaterPipework] | None,
+        Field(description="List of primary pipework components connected to the storage tank"),
+    ] = None
+    volume: Annotated[
+        float,
+        Field(
+            description="Total volume of tank (unit: litre)",
+            ge=0,
+        ),
+    ]
 
 
 class Zone(StrictBaseModel):
@@ -2281,14 +2407,12 @@ class Zone(StrictBaseModel):
 
 
 HotWaterSourceDetails = Annotated[
-    Union[
-        StorageTank,
-        HotWaterSourceCombiBoiler,
-        HotWaterSourceHUI,
-        HotWaterSourcePointOfUse,
-        HotWaterSourceSmartHotWaterTank,
-        HotWaterSourceHeatBattery,
-    ],
+    StorageTank
+    | HotWaterSourceCombiBoiler
+    | HotWaterSourceHUI
+    | HotWaterSourcePointOfUse
+    | HotWaterSourceSmartHotWaterTank
+    | HotWaterSourceHeatBattery,
     Field(discriminator="type"),
 ]
 
@@ -2344,8 +2468,12 @@ class Input(StrictBaseModel):
     events: Annotated[WaterHeatingEvents, Field(alias="Events")]
     external_conditions: Annotated[ExternalConditionsInput, Field(alias="ExternalConditions")]
     heat_source_wet: Annotated[
-        Optional[dict[str, HeatSourceWet]],
-        Field(alias="HeatSourceWet"),
+        dict[str, HeatSourceWet] | None,
+        Field(
+            None,
+            alias="HeatSourceWet",
+            description="Dictionary of available wet heat sources, keyed by user-defined names (e.g., 'boiler', 'hp', 'HeatNetwork', 'hb1'). Other models reference these keys via their heat_source_wet fields.",
+        ),
     ] = None
     hot_water_demand: Annotated[HotWaterDemand, Field(alias="HotWaterDemand")]
     hot_water_source: Annotated[HotWaterSource, Field(alias="HotWaterSource")]
