@@ -5011,7 +5011,7 @@
             }
           ],
           "default": null,
-          "description": "$.control",
+          "description": "References a key in $.Control",
           "title": "Control Ventadjustmax"
         },
         "Control_VentAdjustMin": {
@@ -5024,7 +5024,7 @@
             }
           ],
           "default": null,
-          "description": "$.control",
+          "description": "References a key in $.Control",
           "title": "Control Ventadjustmin"
         },
         "Control_WindowAdjust": {
@@ -5037,7 +5037,7 @@
             }
           ],
           "default": null,
-          "description": "$.control",
+          "description": "References a key in $.Control",
           "title": "Control Windowadjust"
         },
         "Leaks": {
@@ -5430,11 +5430,11 @@
             }
           ],
           "default": null,
-          "description": "References a key in $.control",
+          "description": "References a key in $.Control",
           "title": "Control"
         },
         "EnergySupply": {
-          "description": "References a key in $.energy_supply",
+          "description": "References a key in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },

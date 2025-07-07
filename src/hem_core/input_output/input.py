@@ -1,3 +1,4 @@
+import annotated_types
 from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator, field_validator
 from typing import Annotated, Literal, Optional, Self, Union
 
@@ -46,6 +47,9 @@ from hem_core.input_output.enums import (
     ShowerType,
     WetEmitterType,
 )
+
+# Custom types
+FloatBetween0and1 = Annotated[float, annotated_types.Interval(ge=0, le=1)]
 
 
 class IncompatibleSystemError(ValueError):
@@ -1118,11 +1122,11 @@ class MechanicalVentilation(StrictBaseModel):
         Optional[str],
         Field(
             alias="Control",
-            description="References a key in $.control",
+            description="References a key in $.Control",
         ),
     ] = None
     energy_supply: Annotated[
-        str, Field(alias="EnergySupply", description="References a key in $.energy_supply")
+        str, Field(alias="EnergySupply", description="References a key in $.EnergySupply")
     ]
     sfp: Annotated[
         float,
@@ -1628,13 +1632,16 @@ HeatSourceWet = Annotated[
 
 class InfiltrationVentilation(StrictBaseModel):
     control_vent_adjust_max: Annotated[
-        Optional[str], Field(alias="Control_VentAdjustMax", description="$.control")
+        Optional[str],
+        Field(alias="Control_VentAdjustMax", description="References a key in $.Control"),
     ] = None
     control_vent_adjust_min: Annotated[
-        Optional[str], Field(alias="Control_VentAdjustMin", description="$.control")
+        Optional[str],
+        Field(alias="Control_VentAdjustMin", description="References a key in $.Control"),
     ] = None
     control_window_adjust: Annotated[
-        Optional[str], Field(alias="Control_WindowAdjust", description="$.control")
+        Optional[str],
+        Field(alias="Control_WindowAdjust", description="References a key in $.Control"),
     ] = None
     leaks: Annotated[
         VentilationLeaks, Field(alias="Leaks", description="List of the required inputs for Leaks")
@@ -1672,11 +1679,9 @@ class InfiltrationVentilation(StrictBaseModel):
         float, Field(description="Base height of the ventilation zone relative to ground (unit: m)")
     ]
     vent_opening_ratio_init: Annotated[
-        Optional[float],
+        Optional[FloatBetween0and1],
         Field(
             description="Initial vent position, 0 = vents closed and 1 = vents fully open",
-            ge=0,
-            le=1,
         ),
     ] = None
 
