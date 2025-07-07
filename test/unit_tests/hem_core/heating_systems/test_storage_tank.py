@@ -24,6 +24,10 @@ from hem_core.external_conditions import ExternalConditions
 from hem_core.pipework import Pipework
 from hem_core.input_output.enums import WaterPipeworkLocation, PipeworkContents
 
+from hem_core.input_output.enums import (
+    FuelType
+)
+
 class DummyProject:
   def __init__(self, temp_internal_air):
     self.__temp_internal_air = temp_internal_air
@@ -56,7 +60,7 @@ class Test_StorageTank(unittest.TestCase):
                                0,
                                1
                                )
-        self.energysupply = EnergySupply("electricity", self.simtime)
+        self.energysupply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         self.energysupplyconn = self.energysupply.connection("immersion")
         self.imheater         = ImmersionHeater(50.0, self.energysupplyconn, self.simtime, self.controlmin, self.controlmax)
         self.heat_source_dict = {self.imheater: (0.1, 0.33)}
@@ -280,7 +284,7 @@ class Test_StorageTank(unittest.TestCase):
                                 212,
                                 1
                                 )
-        self.energysupply = EnergySupply("electricity", self.simtime)
+        self.energysupply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         self.energysupplyconnst = self.energysupply.connection("solarthermal")
 
         #Adding solarthermal to the test
@@ -689,7 +693,7 @@ class Test_ImmersionHeater(unittest.TestCase):
     def setUp(self):
         """ Create ImmersionHeater object to be tested """
         self.simtime          = SimulationTime(0, 4, 1)
-        self.energysupply     = EnergySupply("mains_gas", self.simtime)
+        self.energysupply     = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         energysupplyconn      = self.energysupply.connection("shower")
         controlmin            = SetpointTimeControl([52, 52, None, 52], self.simtime, 0, 1)
         controlmax            = SetpointTimeControl([60, 60, 60, 60], self.simtime, 0, 1)
@@ -732,7 +736,7 @@ class TestPVDiverter(unittest.TestCase):
         self.simtime          = SimulationTime(0, 4, 1)
         self.coldwatertemps   = [10.6, 11.0, 11.5, 12.1]
         self.coldfeed         = ColdWaterSource(self.coldwatertemps, self.simtime, 0, 1)
-        self.energysupply     = EnergySupply("mains_gas", self.simtime)
+        self.energysupply     = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         energysupplyconn      = self.energysupply.connection("shower")
         controlmin            = SetpointTimeControl([52, 52, None, 52], self.simtime, 0, 1)
         controlmax            = SetpointTimeControl([60, 60, 60, 60], self.simtime, 0, 1)
@@ -820,7 +824,7 @@ class TestSolarThermalSystem(unittest.TestCase):
                                 212,
                                 1
                                 )
-        self.energysupply = EnergySupply("electricity", self.simtime)
+        self.energysupply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         self.energysupplyconnst = self.energysupply.connection("solarthermal")
 
         #Adding solarthermal to the test
@@ -1037,7 +1041,7 @@ class TestSmartHotWaterTank(unittest.TestCase):
                                0,
                                1
                                )
-        self.energysupply = EnergySupply("electricity", self.simtime)
+        self.energysupply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         energysupplyconn = self.energysupply.connection("immersion")
         imheater         = ImmersionHeater(5.0, energysupplyconn, self.simtime, self.controlmin, self.controlmax)
         self.heat_source_dict = {imheater: (0.6, None)}

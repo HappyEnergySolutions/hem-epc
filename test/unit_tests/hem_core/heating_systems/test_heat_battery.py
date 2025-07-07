@@ -21,6 +21,10 @@ from hem_core.energy_supply.energy_supply import EnergySupply, EnergySupplyConne
 from hem_core.controls.time_control import SetpointTimeControl,ChargeControl
 from hem_core.heating_systems import ServiceType
 
+from hem_core.input_output.enums import (
+    FuelType
+)
+
 def contains_value(dicts, key, value):
     '''Function to determine the list of dict has a specific value'''    
     return any(d.get(key) == value for d in dicts)
@@ -356,7 +360,7 @@ class TestHeatBattery(unittest.TestCase):
                                           {'main':[{'repeat': 1, 'value': False}]}, 
                                            "main", False)
 
-        self.energysupply       = EnergySupply("mains_gas", self.simtime)
+        self.energysupply       = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.energysupplyconn = self.energysupply.connection("WaterHeating")
         self.windspeed = [3.7, 3.8]
         self.wind_direction = [200, 220]
@@ -597,7 +601,7 @@ class TestHeatBattery(unittest.TestCase):
         """ Test that demand_energy passes the power to process_heat_battery_zones when simultaneous_charging_and_discharging is True """
         self.sched = expand_schedule(bool, {"main": [{"value": True, "repeat": 1}, {"value": True, "repeat": 2}]}, "main", True)
         self.ctrl = ChargeControl("Manual", self.sched, self.simtime, 0, 1, [0.2, 0.3], None, None, None, None, self.extcond, self.external_sensor)
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.heatbattery = HeatBattery(self.heat_dict, self.ctrl, self.energysupply, self.energysupplyconn, self.simtime, self.extcond, n_zones=8, hb_time_step=20, minimum_time_required_to_run=120)
         self.heatbattery._HeatBattery__create_service_connection('new_service')
         
@@ -607,7 +611,7 @@ class TestHeatBattery(unittest.TestCase):
             self.assertAlmostEqual(mock_process.call_args[1]['pwr_in'], 0)
         
         self.heat_dict['simultaneous_charging_and_discharging'] = True
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.heatbattery = HeatBattery(self.heat_dict, self.ctrl, self.energysupply, self.energysupplyconn, self.simtime, self.extcond, n_zones=8, hb_time_step=20, minimum_time_required_to_run=120)
         self.heatbattery._HeatBattery__create_service_connection('new_service')
         
@@ -635,7 +639,7 @@ class TestHeatBattery(unittest.TestCase):
         def createHeatBattery():
             self.sched = expand_schedule(bool, {"main": [{"value": True, "repeat": 1}, {"value": True, "repeat": 2}]}, "main", True)
             self.ctrl = ChargeControl("Manual", self.sched, self.simtime, 0, 1, [0.2, 0.3], None, None, None, None, self.extcond, self.external_sensor)
-            self.energysupply = EnergySupply("mains_gas", self.simtime)
+            self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
             self.heatbattery = HeatBattery(self.heat_dict, self.ctrl, self.energysupply, self.energysupplyconn, self.simtime, self.extcond, n_zones=8, hb_time_step=20, minimum_time_required_to_run=120)
             self.heatbattery._HeatBattery__create_service_connection('new_service')
         

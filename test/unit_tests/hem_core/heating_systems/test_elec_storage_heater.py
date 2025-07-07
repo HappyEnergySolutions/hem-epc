@@ -16,7 +16,10 @@ from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater
 from hem_core.controls.time_control import SetpointTimeControl, ChargeControl
 from hem_core.external_conditions import ExternalConditions
-from hem_core.input_output.enums import AirFlowType
+from hem_core.input_output.enums import (
+    AirFlowType,
+    FuelType,
+)
 
 
 class TestElecStorageHeater(unittest.TestCase):
@@ -113,7 +116,7 @@ class TestElecStorageHeater(unittest.TestCase):
         self.mock_zone.temp_internal_air.return_value = 20.0
         self.mock_zone.setpnt_init.return_value = 21.0
 
-        energysupply = EnergySupply("electricity", self.simtime)
+        energysupply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         self.energysupplyconn = energysupply.connection("storage_heater")
 
         self.control = SetpointTimeControl([21.0, 21.0, None, 21.0] + [None] * 20, self.simtime, 0, 1.0)

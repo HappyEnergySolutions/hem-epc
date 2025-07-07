@@ -23,6 +23,7 @@ from hem_core.external_conditions import ExternalConditions
 from hem_core.input_output.enums import (
     WetEmitterType,
     EcoDesignControllerClass,
+    FuelType,
 )
 
 class TestEmitters(unittest.TestCase):
@@ -130,7 +131,7 @@ class TestEmitters(unittest.TestCase):
                                  self.zone,
                                  self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
         
-        self.energysupply     = EnergySupply("electricity", self.simtime)
+        self.energysupply     = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         self.energysupplyconn = self.energysupply.connection("main")
         
         self.fancoil_test_data = {

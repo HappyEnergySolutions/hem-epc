@@ -17,13 +17,17 @@ from hem_core.energy_supply.energy_supply import EnergySupplyConnection, EnergyS
 from hem_core.cooling_systems.air_conditioning import AirConditioning
 from hem_core.controls.time_control import SetpointTimeControl
 
+from hem_core.input_output.enums import (
+    FuelType
+)
+
 class TestAirConditioning(unittest.TestCase):
     """ Unit tests for AirConditioning class """
 
     def setUp(self):
         """ Create AirConditioning object to be tested """
         self.simtime            = SimulationTime(0, 4, 1)
-        self.energysupply       = EnergySupply("electricity", self.simtime)
+        self.energysupply       = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         energysupplyconn        = self.energysupply.connection("aircon")
         control                 = SetpointTimeControl([21.0, 21.0, None, 21.0],self.simtime,0, 1.0)
         self.aircon = AirConditioning(50, 2.0, 0.4, energysupplyconn, self.simtime, control)

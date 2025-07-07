@@ -26,6 +26,7 @@ from hem_core.heating_systems import ServiceType
 from hem_core.input_output.enums import (
     BoilerHotWaterTest,
     HeatSourceLocation,
+    FuelType,
 )
 
 
@@ -78,7 +79,7 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
             "daily_HW_usage" : 132.5802
             }
         self.simtime = SimulationTime(0, 2, 1)
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.volume_demanded = [{'41.0': {'warm_temp': 41.0, 'warm_vol': 48.0},
                                  '43.0': {'warm_temp': 43.0, 'warm_vol': 100.0}, 
                                  '40.0': {'warm_temp': 40.0, 'warm_vol': 0.0}, 
@@ -316,7 +317,7 @@ class TestBoilerServiceWaterRegular(unittest.TestCase):
             }
         
         self.simtime = SimulationTime(0, 2, 1)
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.volume_demanded = [10, 2]
         self.temp_return_feed = [51.05, 60.00]
 
@@ -477,7 +478,7 @@ class TestBoilerServiceSpace(unittest.TestCase):
                        "electricity_standby" : 0.0244,
                       }
         self.simtime = SimulationTime(0, 3, 1)
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.energy_demanded = [10.0, 2.0, 2.0]
         self.temp_flow = [55.0, 65.0, 65.0]
         self.temp_return_feed = [50.0, 60.0, 60.0]
@@ -598,7 +599,7 @@ class TestBoiler(unittest.TestCase):
                        "electricity_standby" : 0.0244
                       }
         self.simtime = SimulationTime(0, 2, 1)
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.energy_supply_conn_auxiliary = MagicMock()
         self.energy_output_required = [2.0, 10.0]
         self.temp_return_feed = [51.05, 60.00]
@@ -991,7 +992,7 @@ class TestBoiler(unittest.TestCase):
 
     def test_calc_auxiliary_energy(self):
         '''Check boiler electrical consumption'''
-        self.energysupply_aux = EnergySupply("electricity", self.simtime)
+        self.energysupply_aux = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         self.energy_supply_conn_auxiliary = self.energysupply_aux.connection('boiler_auxillary')        
         
         self.boiler = Boiler(
@@ -1087,7 +1088,7 @@ class TestBoiler(unittest.TestCase):
         self.assertAlmostEqual(efficiency, expected_efficiency)
 
         # test_lpg_efficiency_below_dewpoint
-        self.energysupply = EnergySupply("LPG_bulk", self.simtime)
+        self.energysupply = EnergySupply(FuelType.LPG_BULK, self.simtime)
         self.energy_supply_connection_aux = MagicMock()
         self.boiler_lpg = Boiler(
             self.boiler_dict,
@@ -1106,20 +1107,8 @@ class TestBoiler(unittest.TestCase):
         expected_efficiency = (-0.0006 * 50 + 0.933)-0.5
         self.assertAlmostEqual(efficiency, expected_efficiency)
 
-        # Invalid fuel code
-        with self.assertRaises(SystemExit):
-            self.energysupply = EnergySupply("Invalid_code", self.simtime)
-            self.boiler = Boiler(
-            self.boiler_dict,
-            self.energysupply,
-            self.energy_supply_connection_aux,
-            self.simtime,
-            self.extcond
-            )
-            self.boiler.effvsreturntemp(50,0.5)
-
         # test_efficiency_without_offset
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.boiler = Boiler(
             self.boiler_dict,
             self.energysupply,
@@ -1141,7 +1130,7 @@ class TestBoiler(unittest.TestCase):
         self.assertAlmostEqual(self.boiler.high_value_correction_part_load(1),0.992758)
         
         # Fuel Code LPG_Bulk
-        self.energysupply = EnergySupply("LPG_bulk", self.simtime)
+        self.energysupply = EnergySupply(FuelType.LPG_BULK, self.simtime)
         self.energy_supply_connection_aux = MagicMock()
         self.boiler_lpg = Boiler(
             self.boiler_dict,
@@ -1152,18 +1141,6 @@ class TestBoiler(unittest.TestCase):
             )
         self.assertAlmostEqual(self.boiler_lpg.high_value_correction_part_load(5),1.06)
         self.assertAlmostEqual(self.boiler_lpg.high_value_correction_part_load(1),0.992758)
-        
-        # Invalid fuel code
-        with self.assertRaises(SystemExit):
-            self.energysupply = EnergySupply("Invalid_code", self.simtime)
-            self.boiler_invalid = Boiler(
-            self.boiler_dict,
-            self.energysupply,
-            self.energy_supply_connection_aux,
-            self.simtime,
-            self.extcond
-            )
-            self.boiler_invalid.high_value_correction_part_load(0.5)    
 
     def test_high_value_correction_part_load_with_invalid_fuel(self):
         self.boiler._Boiler__fuel_code = 'invalid'
@@ -1181,7 +1158,7 @@ class TestBoiler(unittest.TestCase):
         self.assertAlmostEqual(self.boiler.net_to_gross(),0.901)
                 
         #Fuel Code LPG_Bulk        
-        self.energysupply = EnergySupply("LPG_bulk", self.simtime)
+        self.energysupply = EnergySupply(FuelType.LPG_BULK, self.simtime)
         self.energy_supply_connection_aux = MagicMock()
         self.boiler_lpg = Boiler(
             self.boiler_dict,
@@ -1191,12 +1168,7 @@ class TestBoiler(unittest.TestCase):
             self.extcond
             )
         self.assertAlmostEqual(self.boiler_lpg.net_to_gross(),0.921)
-        
-    def test_init_with_invalid_code(self):
-        # Invalid fuel code
-        with self.assertRaises(SystemExit):
-            self.energysupply = EnergySupply("Invalid_code", self.simtime)
-            
+
     def test_net_to_gross_with_invalid_fuel(self):
         self.boiler._Boiler__fuel_code = 'invalid'
         with self.assertRaises(SystemExit):

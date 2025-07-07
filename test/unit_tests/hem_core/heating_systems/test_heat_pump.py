@@ -38,6 +38,10 @@ from hem_core.input_output.enums import (
     HeatSourceLocation,
 )
 
+from hem_core.input_output.enums import (
+    FuelType
+)
+
 class Test_BufferTank(unittest.TestCase):
     """ Unit tests for BufferTank class """
 
@@ -1559,7 +1563,7 @@ class TestHeatPump(unittest.TestCase):
                                                   ]
                                    }
         self.simtime        = SimulationTime(0, 2, 1)
-        self.energysupply   = EnergySupply("mains_gas", self.simtime)
+        self.energysupply   = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.energy_supply_conn_name_auxiliary = 'HeatPump_auxiliary: hp'
         self.windspeed      = [3.7, 3.8]
         self.wind_direction = [200, 220]
@@ -1830,7 +1834,7 @@ class TestHeatPump(unittest.TestCase):
         """ Test that power_max_backup is 0 if there if BackupCtrlType is None """
         
         self.heat_dict['backup_ctrl_type'] = 'None'
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         
         self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary,
                                   self.simtime, self.extcond, self.number_of_zones)
@@ -1840,7 +1844,7 @@ class TestHeatPump(unittest.TestCase):
     def test_init_missing_heat_network(self):
         """ Test that the constructor throws if the heat network isn't specified """
         self.heat_dict['source_type'] = 'HeatNetwork'
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         
         with self.assertRaises(SystemExit):
             self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary,
@@ -1856,7 +1860,7 @@ class TestHeatPump(unittest.TestCase):
             {'test_letter': 'D', 'air_flow_rate': 1050, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 43, 'temp_test': 43, 'capacity': 13, 'cop': 1, 'degradation_coeff': 0.9},
             {'test_letter': 'F', 'air_flow_rate': 1050, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 44, 'temp_test': 44, 'capacity': 14, 'cop': 1, 'degradation_coeff': 1.0}
         ]
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         
         with self.assertRaises(SystemExit):
             self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary,
@@ -1872,7 +1876,7 @@ class TestHeatPump(unittest.TestCase):
             {'test_letter': 'D', 'air_flow_rate': 50},
             {'test_letter': 'F', 'air_flow_rate': 50}
         ]
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         
         with self.assertRaises(SystemExit):
             self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary,
@@ -1890,7 +1894,7 @@ class TestHeatPump(unittest.TestCase):
             {'test_letter': 'D', 'eahp_mixed_ext_air_ratio': 0.5, 'air_flow_rate': 50, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 43, 'temp_test': 43, 'capacity': 13, 'cop': 1, 'degradation_coeff': 0.9},
             {'test_letter': 'F', 'eahp_mixed_ext_air_ratio': 0.6, 'air_flow_rate': 50, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 44, 'temp_test': 44, 'capacity': 14, 'cop': 1, 'degradation_coeff': 1.0}
         ]
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         
         with self.assertRaises(SystemExit):
             self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary,
@@ -1899,7 +1903,7 @@ class TestHeatPump(unittest.TestCase):
     def test_init_buffer_tank(self):
         """ Test that the buffer tank is initialised if given """
         self.heat_dict['BufferTank'] = {'daily_losses': 10, 'volume': 100, 'pump_fixed_flow_rate': 5, 'pump_power_at_flow_rate': 10}
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary,
                                   self.simtime, self.extcond, self.number_of_zones, throughput_exhaust_air=1000)
         
@@ -1908,7 +1912,7 @@ class TestHeatPump(unittest.TestCase):
     def test_buffer_int_gains(self):
         """ Test that buffer_int_gains returns the gains from the buffer tank """
         self.heat_dict['BufferTank'] = {'daily_losses': 10, 'volume': 100, 'pump_fixed_flow_rate': 5, 'pump_power_at_flow_rate': 10}
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary,
                                   self.simtime, self.extcond, self.number_of_zones, throughput_exhaust_air=1000)
         self.heat_pump._HeatPump__buffer_tank = MagicMock()
@@ -1918,7 +1922,7 @@ class TestHeatPump(unittest.TestCase):
         
     def test_buffer_int_gains_no_buffer_tank(self):
         """ Test that buffer_int_gains returns 0 if there is no buffer tank """
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary,
                                   self.simtime, self.extcond, self.number_of_zones, throughput_exhaust_air=1000)
         
@@ -1942,7 +1946,7 @@ class TestHeatPump(unittest.TestCase):
         # Check with heat_network
         self.energy_supply_conn_name_auxiliary = 'HeatPump_auxiliary: hp1'
         self.energy_supply_heat_source = EnergySupply(simulation_time = self.simtime ,
-                                                      fuel_type = 'custom')
+                                                      fuel_type = FuelType.CUSTOM)
         self.heat_pump_nw = HeatPump(self.heat_dict_heat_nw,
                                  self.energysupply,
                                  self.energy_supply_conn_name_auxiliary,
@@ -2213,7 +2217,7 @@ class TestHeatPump(unittest.TestCase):
             {'test_letter': 'D', 'eahp_mixed_ext_air_ratio': 0.5, 'air_flow_rate': 50, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 43, 'temp_test': 43, 'capacity': 13, 'cop': 1, 'degradation_coeff': 0.9},
             {'test_letter': 'F', 'eahp_mixed_ext_air_ratio': 0.5, 'air_flow_rate': 50, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 44, 'temp_test': 44, 'capacity': 14, 'cop': 1, 'degradation_coeff': 1.0}
         ]
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         
         self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary,
                                   self.simtime, self.extcond, self.number_of_zones, throughput_exhaust_air=1000)
@@ -2244,7 +2248,7 @@ class TestHeatPump(unittest.TestCase):
         # Check with heat_network
         self.energy_supply_conn_name_auxiliary = 'HeatPump_auxiliary: heat_nw'
         self.energy_supply_heat_source = EnergySupply(simulation_time = self.simtime ,
-                                         fuel_type = 'custom')
+                                         fuel_type = FuelType.CUSTOM)
         self.heat_pump_nw = HeatPump(self.heat_dict_heat_nw,
                                  self.energysupply,
                                  self.energy_supply_conn_name_auxiliary,
@@ -2261,7 +2265,7 @@ class TestHeatPump(unittest.TestCase):
         
         self.heat_dict['source_type'] = 'WaterGround'
         self.energy_supply_conn_name_auxiliary = 'HeatPump_auxiliary: heat_nw'
-        self.energy_supply_heat_source = EnergySupply('custom', self.simtime)
+        self.energy_supply_heat_source = EnergySupply(FuelType.CUSTOM, self.simtime)
         self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary, self.simtime, self.extcond,
                                      self.number_of_zones, energy_supply_heat_source = self.energy_supply_heat_source)
         self.assertAlmostEqual(self.heat_pump._HeatPump__get_temp_source(), 298.15)
@@ -2273,7 +2277,7 @@ class TestHeatPump(unittest.TestCase):
             
         self.heat_dict['source_type'] = 'WaterSurface'
         self.energy_supply_conn_name_auxiliary = 'HeatPump_auxiliary: heat_nw'
-        self.energy_supply_heat_source = EnergySupply('custom', self.simtime)
+        self.energy_supply_heat_source = EnergySupply(FuelType.CUSTOM, self.simtime)
         self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary, self.simtime, self.extcond,
                                      self.number_of_zones, energy_supply_heat_source = self.energy_supply_heat_source)
         self.assertAlmostEqual(self.heat_pump._HeatPump__get_temp_source(), 299.15)
@@ -2286,7 +2290,7 @@ class TestHeatPump(unittest.TestCase):
         
         self.heat_dict['source_type'] = 'Ground'
         self.energy_supply_conn_name_auxiliary = 'HeatPump_auxiliary: heat_nw'
-        self.energy_supply_heat_source = EnergySupply('custom', self.simtime)
+        self.energy_supply_heat_source = EnergySupply(FuelType.CUSTOM, self.simtime)
         self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary, self.simtime, self.extcond,
                                      self.number_of_zones, energy_supply_heat_source = self.energy_supply_heat_source, project = project)
         self.heat_pump._HeatPump__source_type = SourceType.EXHAUST_AIR_MVHR
@@ -2299,7 +2303,7 @@ class TestHeatPump(unittest.TestCase):
             
         self.heat_dict['source_type'] = 'Ground'
         self.energy_supply_conn_name_auxiliary = 'HeatPump_auxiliary: heat_nw'
-        self.energy_supply_heat_source = EnergySupply('custom', self.simtime)
+        self.energy_supply_heat_source = EnergySupply(FuelType.CUSTOM, self.simtime)
         self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary, self.simtime, self.extcond,
                                      self.number_of_zones, energy_supply_heat_source = self.energy_supply_heat_source)
         self.assertAlmostEqual(self.heat_pump._HeatPump__get_temp_source(), 281.15)
@@ -2312,7 +2316,7 @@ class TestHeatPump(unittest.TestCase):
             
         self.heat_dict['source_type'] = 'Ground'
         self.energy_supply_conn_name_auxiliary = 'HeatPump_auxiliary: heat_nw'
-        self.energy_supply_heat_source = EnergySupply('custom', self.simtime)
+        self.energy_supply_heat_source = EnergySupply(FuelType.CUSTOM, self.simtime)
         self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary, self.simtime, self.extcond,
                                      self.number_of_zones, energy_supply_heat_source = self.energy_supply_heat_source, project = project)
         self.heat_pump._HeatPump__source_type = SourceType.EXHAUST_AIR_MEV
@@ -2505,7 +2509,7 @@ class TestHeatPump(unittest.TestCase):
         }
         
         self.heat_dict['BufferTank'] = {'daily_losses': 10, 'volume': 100, 'pump_fixed_flow_rate': 50, 'pump_power_at_flow_rate': 10}
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary,
                                   self.simtime, self.extcond, self.number_of_zones, throughput_exhaust_air=1000)
         
@@ -2541,7 +2545,7 @@ class TestHeatPump(unittest.TestCase):
             'cost_schedule_boiler': {'main': [{'value': 4, 'repeat': 8}]}
         }
         
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary,
                                   self.simtime, self.extcond, self.number_of_zones, throughput_exhaust_air=1000,
                                   cost_schedule_hybrid_hp=cost_schedule_hybrid_hp, boiler=self.boiler)
@@ -2573,7 +2577,7 @@ class TestHeatPump(unittest.TestCase):
             'cost_schedule_boiler': {'main': [{'value': 5, 'repeat': 8}]}
         }
         
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary,
                                   self.simtime, self.extcond, self.number_of_zones, throughput_exhaust_air=1000,
                                   cost_schedule_hybrid_hp=cost_schedule_hybrid_hp, boiler=self.boiler)
@@ -2603,7 +2607,7 @@ class TestHeatPump(unittest.TestCase):
         
         self.heat_dict['BackupCtrlType'] = 'TOPUP'
         
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary,
                                   self.simtime, self.extcond, self.number_of_zones, throughput_exhaust_air=1000,
                                   boiler=self.boiler)
@@ -4272,7 +4276,7 @@ class TestHeatPump(unittest.TestCase):
     
         self.energy_supply_conn_name_auxiliary = 'HeatPump_auxiliary: hp1'
     
-        self.energy_supply_heat_source = EnergySupply(simulation_time = self.simtime ,fuel_type = 'custom')
+        self.energy_supply_heat_source = EnergySupply(simulation_time = self.simtime ,fuel_type = FuelType.CUSTOM)
         self.heat_pump_with_nw = HeatPump(self.heat_dict_heat_nw,
                                  self.energysupply,
                                  self.energy_supply_conn_name_auxiliary,
@@ -4365,7 +4369,7 @@ class TestHeatPump(unittest.TestCase):
 
     def test_output_detailed_results_water(self):
         """ Check that output_detailed_results returns the correct results for water types """
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         
         self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary,
                                   self.simtime, self.extcond, self.number_of_zones, output_detailed_results=True)
@@ -4494,7 +4498,7 @@ class TestHeatPump(unittest.TestCase):
 
     def test_output_detailed_results_space(self):
         """ Check that output_detailed_results returns the correct results for space types """
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         
         self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary,
                                   self.simtime, self.extcond, self.number_of_zones, output_detailed_results=True)
@@ -4623,7 +4627,7 @@ class TestHeatPump(unittest.TestCase):
 
     def test_calc_service_cop_zero_values(self):
         """ Check that calc_service_cop returns the correct values with zero values """
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         
         self.heat_pump = HeatPump(self.heat_dict, self.energysupply, self.energy_supply_conn_name_auxiliary,
                                   self.simtime, self.extcond, self.number_of_zones, output_detailed_results=True)
@@ -4665,7 +4669,7 @@ class TestHeatPump_HWOnly(unittest.TestCase):
             }
         }
         self.simtime        = SimulationTime(0, 2, 1)
-        self.energysupply   = EnergySupply("mains_gas", self.simtime)
+        self.energysupply   = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.energy_supply_conn_name = 'HeatPump: hp'
         self.energysupplyconnection = self.energysupply.connection("end_user_name")
 
