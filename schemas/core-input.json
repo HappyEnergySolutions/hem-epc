@@ -546,27 +546,56 @@
     "BuildingElementAdjacentConditionedSpace": {
       "additionalProperties": false,
       "properties": {
-        "type": {
-          "const": "BuildingElementAdjacentConditionedSpace",
-          "title": "Type",
-          "type": "string"
-        },
         "area": {
-          "title": "Area",
-          "type": "number"
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Area of the building element (m\u00b2), must be positive if provided",
+          "title": "Area"
         },
         "areal_heat_capacity": {
-          "description": "Areal heat capacity (unit: J/m\u00b2.K)",
-          "title": "Areal Heat Capacity",
-          "type": "number"
-        },
-        "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass"
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Areal heat capacity (J/m\u00b2.K), must be positive if provided",
+          "title": "Areal Heat Capacity"
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "maximum": 180,
+          "minimum": 0,
           "title": "Pitch",
           "type": "number"
+        },
+        "orientation360": {
+          "anyOf": [
+            {
+              "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Orientation of the building element (degrees from North)",
+          "title": "Orientation360"
         },
         "thermal_resistance_construction": {
           "anyOf": [
@@ -584,6 +613,7 @@
         "u_value": {
           "anyOf": [
             {
+              "exclusiveMinimum": 0,
               "type": "number"
             },
             {
@@ -591,44 +621,107 @@
             }
           ],
           "default": null,
+          "description": "U-value (W/m\u00b2\u00b7K), must be positive if provided",
           "title": "U Value"
+        },
+        "height": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Height of the building element (m), must be positive if provided",
+          "title": "Height"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Width of the building element (m), must be positive if provided",
+          "title": "Width"
+        },
+        "type": {
+          "const": "BuildingElementAdjacentConditionedSpace",
+          "title": "Type",
+          "type": "string"
+        },
+        "mass_distribution_class": {
+          "$ref": "#/$defs/MassDistributionClass"
         }
       },
       "required": [
+        "pitch",
         "type",
-        "area",
-        "areal_heat_capacity",
-        "mass_distribution_class",
-        "pitch"
+        "mass_distribution_class"
       ],
       "title": "BuildingElementAdjacentConditionedSpace",
       "type": "object"
     },
-    "BuildingElementAdjacentUnconditionedSpace_Simple": {
+    "BuildingElementAdjacentUnconditionedSpaceSimple": {
       "additionalProperties": false,
       "properties": {
-        "type": {
-          "const": "BuildingElementAdjacentUnconditionedSpace_Simple",
-          "title": "Type",
-          "type": "string"
-        },
         "area": {
-          "description": "Area of this building element (unit: m\u00b2)",
-          "title": "Area",
-          "type": "number"
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Area of the building element (m\u00b2), must be positive if provided",
+          "title": "Area"
         },
         "areal_heat_capacity": {
-          "description": "Areal heat capacity (unit: J/m2.K)",
-          "title": "Areal Heat Capacity",
-          "type": "number"
-        },
-        "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass"
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Areal heat capacity (J/m\u00b2.K), must be positive if provided",
+          "title": "Areal Heat Capacity"
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "maximum": 180,
+          "minimum": 0,
           "title": "Pitch",
           "type": "number"
+        },
+        "orientation360": {
+          "anyOf": [
+            {
+              "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Orientation of the building element (degrees from North)",
+          "title": "Orientation360"
         },
         "thermal_resistance_construction": {
           "anyOf": [
@@ -643,14 +736,10 @@
           "description": "Thermal resistance (unit: m2.K/W)",
           "title": "Thermal Resistance Construction"
         },
-        "thermal_resistance_unconditioned_space": {
-          "description": "Effective thermal resistance of unheated space (unit: m\u00b2.K/W)",
-          "title": "Thermal Resistance Unconditioned Space",
-          "type": "number"
-        },
         "u_value": {
           "anyOf": [
             {
+              "exclusiveMinimum": 0,
               "type": "number"
             },
             {
@@ -658,18 +747,58 @@
             }
           ],
           "default": null,
+          "description": "U-value (W/m\u00b2\u00b7K), must be positive if provided",
           "title": "U Value"
+        },
+        "height": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Height of the building element (m), must be positive if provided",
+          "title": "Height"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Width of the building element (m), must be positive if provided",
+          "title": "Width"
+        },
+        "type": {
+          "const": "BuildingElementAdjacentUnconditionedSpace_Simple",
+          "title": "Type",
+          "type": "string"
+        },
+        "thermal_resistance_unconditioned_space": {
+          "description": "Effective thermal resistance of unheated space (unit: m\u00b2.K/W)",
+          "title": "Thermal Resistance Unconditioned Space",
+          "type": "number"
+        },
+        "mass_distribution_class": {
+          "$ref": "#/$defs/MassDistributionClass"
         }
       },
       "required": [
-        "type",
-        "area",
-        "areal_heat_capacity",
-        "mass_distribution_class",
         "pitch",
-        "thermal_resistance_unconditioned_space"
+        "type",
+        "thermal_resistance_unconditioned_space",
+        "mass_distribution_class"
       ],
-      "title": "BuildingElementAdjacentUnconditionedSpace_Simple",
+      "title": "BuildingElementAdjacentUnconditionedSpaceSimple",
       "type": "object"
     },
     "BuildingElementGroundHeatedBasement": {
@@ -721,6 +850,8 @@
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "maximum": 180,
+          "minimum": 0,
           "title": "Pitch",
           "type": "number"
         },
@@ -905,6 +1036,8 @@
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "maximum": 180,
+          "minimum": 0,
           "title": "Pitch",
           "type": "number"
         },
@@ -1038,6 +1171,8 @@
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "maximum": 180,
+          "minimum": 0,
           "title": "Pitch",
           "type": "number"
         },
@@ -1171,6 +1306,8 @@
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "maximum": 180,
+          "minimum": 0,
           "title": "Pitch",
           "type": "number"
         },
@@ -1343,6 +1480,8 @@
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "maximum": 180,
+          "minimum": 0,
           "title": "Pitch",
           "type": "number"
         },
@@ -1460,61 +1599,56 @@
     "BuildingElementOpaque": {
       "additionalProperties": false,
       "properties": {
-        "type": {
-          "const": "BuildingElementOpaque",
-          "title": "Type",
-          "type": "string"
-        },
         "area": {
-          "description": "Net area of the opaque building element (i.e. minus any windows / doors / etc.) (unit: m\u00b2)",
-          "title": "Area",
-          "type": "number"
-        },
-        "areal_heat_capacity": {
-          "description": "Areal heat capacity (unit: J/m\u00b2.K)",
-          "title": "Areal Heat Capacity",
-          "type": "number"
-        },
-        "base_height": {
-          "description": "The distance between the ground and the lowest edge of the element (unit: m)",
-          "title": "Base Height",
-          "type": "number"
-        },
-        "height": {
-          "description": "The height of the building element (unit: m)",
-          "title": "Height",
-          "type": "number"
-        },
-        "is_unheated_pitched_roof": {
           "anyOf": [
             {
-              "type": "boolean"
+              "exclusiveMinimum": 0,
+              "type": "number"
             },
             {
               "type": "null"
             }
           ],
           "default": null,
-          "title": "Is Unheated Pitched Roof"
+          "description": "Area of the building element (m\u00b2), must be positive if provided",
+          "title": "Area"
         },
-        "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass",
-          "description": "Mass distribution class of the building element, one of: evenly distributed (D); concentrated on external side (E); concentrated on internal side (I); concentrated on internal and external sides (IE); concentrated in middle (M)."
-        },
-        "orientation360": {
-          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
-          "title": "Orientation360",
-          "type": "number"
+        "areal_heat_capacity": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Areal heat capacity (J/m\u00b2.K), must be positive if provided",
+          "title": "Areal Heat Capacity"
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "maximum": 180,
+          "minimum": 0,
           "title": "Pitch",
           "type": "number"
         },
-        "solar_absorption_coeff": {
-          "description": "Solar absorption coefficient at the external surface (dimensionless)",
-          "title": "Solar Absorption Coeff",
-          "type": "number"
+        "orientation360": {
+          "anyOf": [
+            {
+              "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Orientation of the building element (degrees from North)",
+          "title": "Orientation360"
         },
         "thermal_resistance_construction": {
           "anyOf": [
@@ -1532,6 +1666,7 @@
         "u_value": {
           "anyOf": [
             {
+              "exclusiveMinimum": 0,
               "type": "number"
             },
             {
@@ -1539,25 +1674,75 @@
             }
           ],
           "default": null,
+          "description": "U-value (W/m\u00b2\u00b7K), must be positive if provided",
           "title": "U Value"
         },
+        "height": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Height of the building element (m), must be positive if provided",
+          "title": "Height"
+        },
         "width": {
-          "description": "The width of the building element (unit: m)",
-          "title": "Width",
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Width of the building element (m), must be positive if provided",
+          "title": "Width"
+        },
+        "type": {
+          "const": "BuildingElementOpaque",
+          "title": "Type",
+          "type": "string"
+        },
+        "base_height": {
+          "description": "The distance between the ground and the lowest edge of the element (unit: m)",
+          "minimum": 0,
+          "title": "Base Height",
           "type": "number"
+        },
+        "is_unheated_pitched_roof": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Is Unheated Pitched Roof"
+        },
+        "solar_absorption_coeff": {
+          "description": "Solar absorption coefficient at the external surface (dimensionless)",
+          "title": "Solar Absorption Coeff",
+          "type": "number"
+        },
+        "mass_distribution_class": {
+          "$ref": "#/$defs/MassDistributionClass"
         }
       },
       "required": [
-        "type",
-        "area",
-        "areal_heat_capacity",
-        "base_height",
-        "height",
-        "mass_distribution_class",
-        "orientation360",
         "pitch",
+        "type",
+        "base_height",
         "solar_absorption_coeff",
-        "width"
+        "mass_distribution_class"
       ],
       "title": "BuildingElementOpaque",
       "type": "object"
@@ -1565,6 +1750,112 @@
     "BuildingElementTransparent": {
       "additionalProperties": false,
       "properties": {
+        "area": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Area of the building element (m\u00b2), must be positive if provided",
+          "title": "Area"
+        },
+        "areal_heat_capacity": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Areal heat capacity (J/m\u00b2.K), must be positive if provided",
+          "title": "Areal Heat Capacity"
+        },
+        "pitch": {
+          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "maximum": 180,
+          "minimum": 0,
+          "title": "Pitch",
+          "type": "number"
+        },
+        "orientation360": {
+          "anyOf": [
+            {
+              "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Orientation of the building element (degrees from North)",
+          "title": "Orientation360"
+        },
+        "thermal_resistance_construction": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Thermal resistance (unit: m\u00b2.K/W)",
+          "title": "Thermal Resistance Construction"
+        },
+        "u_value": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "U-value (W/m\u00b2\u00b7K), must be positive if provided",
+          "title": "U Value"
+        },
+        "height": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Height of the building element (m), must be positive if provided",
+          "title": "Height"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Width of the building element (m), must be positive if provided",
+          "title": "Width"
+        },
         "type": {
           "const": "BuildingElementTransparent",
           "title": "Type",
@@ -1584,6 +1875,7 @@
         },
         "base_height": {
           "description": "The distance between the ground and the lowest edge of the element (unit: m)",
+          "minimum": 0,
           "title": "Base Height",
           "type": "number"
         },
@@ -1601,27 +1893,12 @@
           "title": "G Value",
           "type": "number"
         },
-        "height": {
-          "description": "The height of the building element (unit: m)",
-          "title": "Height",
-          "type": "number"
-        },
         "max_window_open_area": {
           "title": "Max Window Open Area",
           "type": "number"
         },
         "mid_height": {
           "title": "Mid Height",
-          "type": "number"
-        },
-        "orientation360": {
-          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
-          "title": "Orientation360",
-          "type": "number"
-        },
-        "pitch": {
-          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
-          "title": "Pitch",
           "type": "number"
         },
         "shading": {
@@ -1638,19 +1915,6 @@
           "title": "Shading",
           "type": "array"
         },
-        "thermal_resistance_construction": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Thermal resistance (unit: m\u00b2.K/W)",
-          "title": "Thermal Resistance Construction"
-        },
         "treatment": {
           "anyOf": [
             {
@@ -1666,44 +1930,36 @@
           "default": null,
           "title": "Treatment"
         },
-        "u_value": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "U Value"
-        },
-        "width": {
-          "description": "The width of the building element (unit: m)",
-          "title": "Width",
-          "type": "number"
-        },
         "window_part_list": {
           "items": {
             "$ref": "#/$defs/WindowPart"
           },
           "title": "Window Part List",
           "type": "array"
+        },
+        "mass_distribution_class": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MassDistributionClass"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Mass distribution class of the building element, if relevant"
         }
       },
       "required": [
+        "pitch",
         "type",
         "base_height",
         "frame_area_fraction",
         "free_area_height",
         "g_value",
-        "height",
         "max_window_open_area",
         "mid_height",
-        "orientation360",
-        "pitch",
         "shading",
-        "width",
         "window_part_list"
       ],
       "title": "BuildingElementTransparent",
@@ -4485,6 +4741,8 @@
         },
         "orientation360": {
           "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
+          "maximum": 360,
+          "minimum": 0,
           "title": "Orientation360",
           "type": "number"
         },
@@ -5015,6 +5273,8 @@
         },
         "orientation360": {
           "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
+          "maximum": 360,
+          "minimum": 0,
           "title": "Orientation360",
           "type": "number"
         },
@@ -5678,11 +5938,15 @@
         },
         "orientation360": {
           "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
+          "maximum": 360,
+          "minimum": 0,
           "title": "Orientation360",
           "type": "number"
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "maximum": 180,
+          "minimum": 0,
           "title": "Pitch",
           "type": "number"
         },
@@ -6275,7 +6539,7 @@
             "discriminator": {
               "mapping": {
                 "BuildingElementAdjacentConditionedSpace": "#/$defs/BuildingElementAdjacentConditionedSpace",
-                "BuildingElementAdjacentUnconditionedSpace_Simple": "#/$defs/BuildingElementAdjacentUnconditionedSpace_Simple",
+                "BuildingElementAdjacentUnconditionedSpace_Simple": "#/$defs/BuildingElementAdjacentUnconditionedSpaceSimple",
                 "BuildingElementGround": {
                   "discriminator": {
                     "mapping": {
@@ -6350,7 +6614,7 @@
                 "$ref": "#/$defs/BuildingElementAdjacentConditionedSpace"
               },
               {
-                "$ref": "#/$defs/BuildingElementAdjacentUnconditionedSpace_Simple"
+                "$ref": "#/$defs/BuildingElementAdjacentUnconditionedSpaceSimple"
               }
             ]
           },
