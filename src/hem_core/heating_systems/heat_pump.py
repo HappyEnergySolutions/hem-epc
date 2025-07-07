@@ -9,6 +9,7 @@ BS EN 15316-4-2:2017 and is described in the SAP calculation method CALCM-01.
 
 # Standard library imports
 import sys
+import typing
 from copy import deepcopy
 from enum import Enum, auto
 import math
@@ -27,12 +28,78 @@ from hem_core.material_properties import WATER
 from hem_core.input_output.enums import (
     HeatPumpSinkType,
     HeatPumpBackupControlType,
-    SourceType,
 )
 
 # Constants
 N_EXER = 3.0
 
+
+# Data types
+
+class SourceType(Enum):
+    GROUND = "Ground"
+    OUTSIDE_AIR = "OutsideAir"
+    EXHAUST_AIR_MEV = "ExhaustAirMEV"
+    EXHAUST_AIR_MVHR = "ExhaustAirMVHR"
+    EXHAUST_AIR_MIXED = "ExhaustAirMixed"
+    WATER_GROUND = "WaterGround"
+    WATER_SURFACE = "WaterSurface"
+    HEAT_NETWORK = "HeatNetwork"
+
+    @classmethod
+    def is_exhaust_air(cls, source_type: typing.Self | str) -> bool:
+        # If string has been provided, convert to SourceType before running check
+        if isinstance(source_type, str):
+            source_type = cls(source_type)
+
+        if source_type in (cls.EXHAUST_AIR_MEV, cls.EXHAUST_AIR_MVHR, cls.EXHAUST_AIR_MIXED):
+            return True
+        elif source_type in (
+            cls.GROUND,
+            cls.OUTSIDE_AIR,
+            cls.WATER_GROUND,
+            cls.WATER_SURFACE,
+            cls.HEAT_NETWORK,
+        ):
+            return False
+        else:
+            raise ValueError(f"SourceType ({source_type}) not defined as exhaust air or not.")
+
+    @classmethod
+    def source_fluid_is_air(cls, source_type: typing.Self | str) -> bool:
+        # If string has been provided, convert to SourceType before running check
+        if isinstance(source_type, str):
+            source_type = cls(source_type)
+
+        if source_type in (
+            cls.OUTSIDE_AIR,
+            cls.EXHAUST_AIR_MEV,
+            cls.EXHAUST_AIR_MVHR,
+            cls.EXHAUST_AIR_MIXED,
+        ):
+            return True
+        elif source_type in (cls.GROUND, cls.WATER_GROUND, cls.WATER_SURFACE, cls.HEAT_NETWORK):
+            return False
+        else:
+            raise ValueError(f"SourceType ({source_type}) not defined as having air as source fluid or not.")
+
+    @classmethod
+    def source_fluid_is_water(cls, source_type: typing.Self | str) -> bool:
+        # If string has been provided, convert to SourceType before running check
+        if isinstance(source_type, str):
+            source_type = cls(source_type)
+
+        if source_type in (cls.GROUND, cls.WATER_GROUND, cls.WATER_SURFACE, cls.HEAT_NETWORK):
+            return True
+        elif source_type in (
+            cls.OUTSIDE_AIR,
+            cls.EXHAUST_AIR_MEV,
+            cls.EXHAUST_AIR_MVHR,
+            cls.EXHAUST_AIR_MIXED,
+        ):
+            return False
+        else:
+            raise ValueError(f"SourceType ({source_type}) not defined as having water as source fluid or not.")
 
 # Free functions
 

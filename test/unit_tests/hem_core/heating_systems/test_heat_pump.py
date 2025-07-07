@@ -38,7 +38,6 @@ from hem_core.input_output.enums import (
     HeatSourceLocation,
     HeatPumpSinkType,
     HeatPumpBackupControlType,
-    SourceType,
 )
 
 class Test_BufferTank(unittest.TestCase):

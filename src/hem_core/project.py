@@ -25,7 +25,7 @@ from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.energy_supply.elec_battery import ElectricBattery
 from hem_core.energy_supply.pv import PhotovoltaicSystem
 from hem_core.heating_systems.emitters import Emitters
-from hem_core.heating_systems.heat_pump import HeatPump, HeatPump_HWOnly
+from hem_core.heating_systems.heat_pump import HeatPump, HeatPump_HWOnly, SourceType
 from hem_core.heating_systems.storage_tank import \
     ImmersionHeater, SolarThermalSystem, StorageTank, PVDiverter, SmartHotWaterTank
 from hem_core.heating_systems.instant_elec_heater import InstantElecHeater
@@ -1035,7 +1035,7 @@ class Project:
             if heat_source_type == enums.HeatSourceWetType.HEAT_PUMP:
                 throughput_exhaust_air = None
                 proj_obj = None
-                if enums.SourceType.is_exhaust_air(data['source_type']):
+                if SourceType.is_exhaust_air(data['source_type']):
                     # Check that ventilation system exists and is compatible with exhaust air HP
                     if self.__mech_vents is not None:
                         for mech_vent in self.__mech_vents:
@@ -1054,7 +1054,7 @@ class Project:
                     else:
                         raise ValueError('Ventilation object does not exist')
 
-                if enums.SourceType(data['source_type']) == enums.SourceType.HEAT_NETWORK:
+                if SourceType(data['source_type']) == SourceType.HEAT_NETWORK:
                     energy_supply_heat_source = self.__energy_supplies[data['EnergySupply_heat_network']]
                     # TODO Check that EnergySupply object representing heat source
                     #      has an appropriate fuel type
