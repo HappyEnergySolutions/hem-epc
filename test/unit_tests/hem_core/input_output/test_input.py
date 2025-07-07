@@ -9,7 +9,12 @@ from pydantic import ValidationError
 from hem_core.input_output.enums import (
     EcoDesignControllerClass,
 )
-from hem_core.input_output.input import Input, SpaceHeatSystemWetDistribution, ControlChargeTarget
+from hem_core.input_output.input import (
+    Input,
+    SpaceHeatSystemWetDistribution,
+    ControlChargeTarget,
+    ControlSetpointTimer,
+)
 from hem_core.schema_utils import write_schema_files
 
 PATH_ROOT = Path(__file__).parent.parent.parent.parent.parent
@@ -454,3 +459,39 @@ class TestControlChargeTarget:
             ControlChargeTarget(
                 **(valid_example.model_dump() | inputs),
             )
+
+
+class TestControlSetpointTimerValidation:
+    """Test validation for ControlSetpointTimer setpoint bounds."""
+
+    @pytest.fixture
+    def base_data(self):
+        """Set up common test data."""
+        return {
+            "type": "SetpointTimeControl",
+            "start_day": 0,
+            "time_series_step": 1.0,
+            "schedule": {"main": [{"value": 21.0, "repeat": 24}]},
+        }
+
+    def test_valid_setpoint_bounds(self, base_data):
+        """Test that valid setpoint bounds pass validation."""
+        data = base_data.copy()
+        data.update({"setpoint_min": 18.0, "setpoint_max": 25.0})
+
+        control = ControlSetpointTimer.model_validate(data)
+        assert control.setpoint_min == 18.0
+        assert control.setpoint_max == 25.0
+
+    def test_invalid_setpoint_bounds(self, base_data):
+        """Test that invalid setpoint bounds fail validation."""
+        data = base_data.copy()
+        data.update(
+            {
+                "setpoint_min": 18.0,
+                "setpoint_max": 18.0,  # Equal to min - should fail
+            }
+        )
+
+        with pytest.raises(ValueError, match="setpoint_max must be greater than setpoint_min"):
+            ControlSetpointTimer.model_validate(data)

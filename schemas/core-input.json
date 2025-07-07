@@ -44,6 +44,7 @@
       "anyOf": [
         {
           "additionalProperties": {
+            "description": "Control schedule configuration for heating and energy systems.",
             "discriminator": {
               "mapping": {
                 "ChargeControl": "#/$defs/ControlChargeTarget",
@@ -301,6 +302,20 @@
     "ApplianceGains": {
       "additionalProperties": false,
       "properties": {
+        "start_day": {
+          "description": "First day of the time series, day of the year, 0 to 365",
+          "maximum": 365,
+          "minimum": 0,
+          "title": "Start Day",
+          "type": "integer"
+        },
+        "time_series_step": {
+          "description": "Duration in hours (must be within 24-hour period)",
+          "maximum": 24,
+          "minimum": 0,
+          "title": "Time Series Step",
+          "type": "number"
+        },
         "Events": {
           "anyOf": [
             {
@@ -372,25 +387,13 @@
             }
           ],
           "default": null
-        },
-        "start_day": {
-          "description": "First day of the time series, day of the year, 0 to 365",
-          "maximum": 365,
-          "minimum": 0,
-          "title": "Start Day",
-          "type": "integer"
-        },
-        "time_series_step": {
-          "description": "Timestep of the time series data (unit: hours)",
-          "title": "Time Series Step",
-          "type": "number"
         }
       },
       "required": [
-        "EnergySupply",
-        "gains_fraction",
         "start_day",
-        "time_series_step"
+        "time_series_step",
+        "EnergySupply",
+        "gains_fraction"
       ],
       "title": "ApplianceGains",
       "type": "object"
@@ -1992,6 +1995,13 @@
           "title": "Start Day",
           "type": "integer"
         },
+        "time_series_step": {
+          "description": "Duration in hours (must be within 24-hour period)",
+          "maximum": 24,
+          "minimum": 0,
+          "title": "Time Series Step",
+          "type": "number"
+        },
         "temperatures": {
           "description": "List of cold water temperatures, one entry per hour (unit: \u02daC)",
           "items": {
@@ -1999,17 +2009,12 @@
           },
           "title": "Temperatures",
           "type": "array"
-        },
-        "time_series_step": {
-          "description": "Timestep of the time series data (unit: hours)",
-          "title": "Time Series Step",
-          "type": "number"
         }
       },
       "required": [
         "start_day",
-        "temperatures",
-        "time_series_step"
+        "time_series_step",
+        "temperatures"
       ],
       "title": "ColdWaterSource",
       "type": "object"
@@ -2017,6 +2022,20 @@
     "ControlChargeTarget": {
       "additionalProperties": false,
       "properties": {
+        "start_day": {
+          "description": "First day of the time series, day of the year, 0 to 365",
+          "maximum": 365,
+          "minimum": 0,
+          "title": "Start Day",
+          "type": "integer"
+        },
+        "time_series_step": {
+          "description": "Duration in hours (must be within 24-hour period)",
+          "maximum": 24,
+          "minimum": 0,
+          "title": "Time Series Step",
+          "type": "number"
+        },
         "type": {
           "const": "ChargeControl",
           "title": "Type",
@@ -2060,16 +2079,11 @@
           "$ref": "#/$defs/ScheduleForBoolean",
           "description": "List of boolean values where true means 'on' (one entry per hour)"
         },
-        "start_day": {
-          "description": "First day of the time series, day of the year, 0 to 365",
-          "maximum": 365,
-          "minimum": 0,
-          "title": "Start Day",
-          "type": "integer"
-        },
         "temp_charge_cut": {
           "anyOf": [
             {
+              "description": "Temperature measurement in degrees Celsius (unit: \u02daC)",
+              "minimum": -273.15,
               "type": "number"
             },
             {
@@ -2077,30 +2091,27 @@
             }
           ],
           "default": null,
+          "description": "Temperature at which charging should stop",
           "title": "Temp Charge Cut"
         },
         "temp_charge_cut_delta": {
           "anyOf": [
             {
-              "$ref": "#/$defs/ScheduleForDouble"
+              "$ref": "#/$defs/ScheduleForDegreesCelsius"
             },
             {
               "type": "null"
             }
           ],
-          "default": null
-        },
-        "time_series_step": {
-          "description": "Timestep of the time series data (unit: hours)",
-          "title": "Time Series Step",
-          "type": "number"
+          "default": null,
+          "description": "Temperature delta schedule for charge cut-off adjustment (unit: \u02daC)"
         }
       },
       "required": [
-        "type",
-        "schedule",
         "start_day",
-        "time_series_step"
+        "time_series_step",
+        "type",
+        "schedule"
       ],
       "title": "ControlChargeTarget",
       "type": "object"
@@ -2181,6 +2192,20 @@
     "ControlOnOffCostMinimising": {
       "additionalProperties": false,
       "properties": {
+        "start_day": {
+          "description": "First day of the time series, day of the year, 0 to 365",
+          "maximum": 365,
+          "minimum": 0,
+          "title": "Start Day",
+          "type": "integer"
+        },
+        "time_series_step": {
+          "description": "Duration in hours (must be within 24-hour period)",
+          "maximum": 24,
+          "minimum": 0,
+          "title": "Time Series Step",
+          "type": "number"
+        },
         "type": {
           "const": "OnOffCostMinimisingTimeControl",
           "title": "Type",
@@ -2190,30 +2215,20 @@
           "$ref": "#/$defs/ScheduleForDouble",
           "description": "List of cost values (one entry per time_series_step)"
         },
-        "start_day": {
-          "description": "First day of the time series, day of the year, 0 to 365",
-          "maximum": 365,
-          "minimum": 0,
-          "title": "Start Day",
-          "type": "integer"
-        },
         "time_on_daily": {
-          "description": "Number of 'on' hours to be set per day",
+          "description": "Duration in hours (must be within 24-hour period)",
+          "maximum": 24,
+          "minimum": 0,
           "title": "Time On Daily",
-          "type": "number"
-        },
-        "time_series_step": {
-          "description": "Timestep of the time series data (unit: hours)",
-          "title": "Time Series Step",
           "type": "number"
         }
       },
       "required": [
+        "start_day",
+        "time_series_step",
         "type",
         "schedule",
-        "start_day",
-        "time_on_daily",
-        "time_series_step"
+        "time_on_daily"
       ],
       "title": "ControlOnOffCostMinimising",
       "type": "object"
@@ -2221,6 +2236,20 @@
     "ControlOnOffTimer": {
       "additionalProperties": false,
       "properties": {
+        "start_day": {
+          "description": "First day of the time series, day of the year, 0 to 365",
+          "maximum": 365,
+          "minimum": 0,
+          "title": "Start Day",
+          "type": "integer"
+        },
+        "time_series_step": {
+          "description": "Duration in hours (must be within 24-hour period)",
+          "maximum": 24,
+          "minimum": 0,
+          "title": "Time Series Step",
+          "type": "number"
+        },
         "type": {
           "const": "OnOffTimeControl",
           "title": "Type",
@@ -2241,7 +2270,20 @@
         "schedule": {
           "$ref": "#/$defs/ScheduleForBoolean",
           "description": "List of boolean values where true means on, one entry per hour"
-        },
+        }
+      },
+      "required": [
+        "start_day",
+        "time_series_step",
+        "type",
+        "schedule"
+      ],
+      "title": "ControlOnOffTimer",
+      "type": "object"
+    },
+    "ControlSetpointTimer": {
+      "additionalProperties": false,
+      "properties": {
         "start_day": {
           "description": "First day of the time series, day of the year, 0 to 365",
           "maximum": 365,
@@ -2250,23 +2292,12 @@
           "type": "integer"
         },
         "time_series_step": {
-          "description": "Timestep of the time series data (unit: hours)",
+          "description": "Duration in hours (must be within 24-hour period)",
+          "maximum": 24,
+          "minimum": 0,
           "title": "Time Series Step",
           "type": "number"
-        }
-      },
-      "required": [
-        "type",
-        "schedule",
-        "start_day",
-        "time_series_step"
-      ],
-      "title": "ControlOnOffTimer",
-      "type": "object"
-    },
-    "ControlSetpointTimer": {
-      "additionalProperties": false,
-      "properties": {
+        },
         "type": {
           "const": "SetpointTimeControl",
           "title": "Type",
@@ -2275,6 +2306,7 @@
         "advanced_start": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -2299,12 +2331,14 @@
           "title": "Default To Max"
         },
         "schedule": {
-          "$ref": "#/$defs/ScheduleForDouble",
-          "description": "list of float values (one entry per hour)"
+          "$ref": "#/$defs/ScheduleForDegreesCelsius",
+          "description": "Temperature setpoint schedule (one entry per hour)"
         },
         "setpoint_max": {
           "anyOf": [
             {
+              "description": "Temperature measurement in degrees Celsius (unit: \u02daC)",
+              "minimum": -273.15,
               "type": "number"
             },
             {
@@ -2318,6 +2352,8 @@
         "setpoint_min": {
           "anyOf": [
             {
+              "description": "Temperature measurement in degrees Celsius (unit: \u02daC)",
+              "minimum": -273.15,
               "type": "number"
             },
             {
@@ -2327,25 +2363,13 @@
           "default": null,
           "description": "Minimum setpoint allowed",
           "title": "Setpoint Min"
-        },
-        "start_day": {
-          "description": "First day of the time series, day of the year, 0 to 365",
-          "maximum": 365,
-          "minimum": 0,
-          "title": "Start Day",
-          "type": "integer"
-        },
-        "time_series_step": {
-          "description": "Timestep of the time series data (unit: hours)",
-          "title": "Time Series Step",
-          "type": "number"
         }
       },
       "required": [
-        "type",
-        "schedule",
         "start_day",
-        "time_series_step"
+        "time_series_step",
+        "type",
+        "schedule"
       ],
       "title": "ControlSetpointTimer",
       "type": "object"
@@ -4459,28 +4483,28 @@
     "InternalGainsDetails": {
       "additionalProperties": false,
       "properties": {
-        "schedule": {
-          "$ref": "#/$defs/ScheduleForDouble"
-        },
         "start_day": {
-          "description": "Day of year when time series starts (0-365)",
+          "description": "First day of the time series, day of the year, 0 to 365",
           "maximum": 365,
           "minimum": 0,
           "title": "Start Day",
           "type": "integer"
         },
         "time_series_step": {
-          "description": "Time step in hours (must be positive and <= 24 hours)",
-          "exclusiveMinimum": 0,
+          "description": "Duration in hours (must be within 24-hour period)",
           "maximum": 24,
+          "minimum": 0,
           "title": "Time Series Step",
           "type": "number"
+        },
+        "schedule": {
+          "$ref": "#/$defs/ScheduleForDouble"
         }
       },
       "required": [
-        "schedule",
         "start_day",
-        "time_series_step"
+        "time_series_step",
+        "schedule"
       ],
       "title": "InternalGainsDetails",
       "type": "object"
@@ -4838,6 +4862,25 @@
       "description": "A schedule entry that can be a direct value, repeating pattern, or reference.\n\nExamples:\n    # Direct boolean value\n    true\n\n    # Repeating pattern (heating on for 8 hours, off for 16 hours)\n    {\"repeat\": 24, \"value\": true}\n\n    # Reference to another schedule\n    \"weekday_heating_schedule\"\n\n    # Complex repeating pattern with reference\n    {\"repeat\": 7, \"value\": \"daily_pattern\"}",
       "title": "ScheduleEntryForBoolean"
     },
+    "ScheduleEntryForDegreesCelsius": {
+      "anyOf": [
+        {
+          "description": "Temperature measurement in degrees Celsius (unit: \u02daC)",
+          "minimum": -273.15,
+          "type": "number"
+        },
+        {
+          "$ref": "#/$defs/ScheduleRepeaterForDegreesCelsius"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "ScheduleEntryForDegreesCelsius"
+    },
     "ScheduleEntryForDouble": {
       "anyOf": [
         {
@@ -4867,6 +4910,17 @@
       "title": "ScheduleForBoolean",
       "type": "object"
     },
+    "ScheduleForDegreesCelsius": {
+      "additionalProperties": {
+        "items": {
+          "$ref": "#/$defs/ScheduleEntryForDegreesCelsius"
+        },
+        "type": "array"
+      },
+      "description": "A dictionary of temperature schedule entries where:\n- Keys are user-defined names (e.g., \"main\", \"week\", \"weekend\")\n- Values are lists of ScheduleEntryForDegreesCelsius\n- The \"main\" entry is required",
+      "title": "ScheduleForDegreesCelsius",
+      "type": "object"
+    },
     "ScheduleForDouble": {
       "additionalProperties": {
         "items": {
@@ -4888,6 +4942,19 @@
         }
       ],
       "title": "ScheduleRepeaterEntryForBoolean"
+    },
+    "ScheduleRepeaterEntryForDegreesCelsius": {
+      "anyOf": [
+        {
+          "description": "Temperature measurement in degrees Celsius (unit: \u02daC)",
+          "minimum": -273.15,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "ScheduleRepeaterEntryForDegreesCelsius"
     },
     "ScheduleRepeaterEntryForDouble": {
       "anyOf": [
@@ -4922,6 +4989,25 @@
       "title": "ScheduleRepeaterForBoolean",
       "type": "object"
     },
+    "ScheduleRepeaterForDegreesCelsius": {
+      "additionalProperties": false,
+      "properties": {
+        "repeat": {
+          "minimum": 0,
+          "title": "Repeat",
+          "type": "integer"
+        },
+        "value": {
+          "$ref": "#/$defs/ScheduleRepeaterValueForDegreesCelsius"
+        }
+      },
+      "required": [
+        "repeat",
+        "value"
+      ],
+      "title": "ScheduleRepeaterForDegreesCelsius",
+      "type": "object"
+    },
     "ScheduleRepeaterForDouble": {
       "additionalProperties": false,
       "description": "Defines a repeating pattern for double (float) schedule values.\n\nExamples:\n    # Repeat temperature setpoint 21.5\u00b0C 24 times (once per hour)\n    {\"repeat\": 24, \"value\": 21.5}\n\n    # Reference another schedule, repeat 7 times (once per day)\n    {\"repeat\": 7, \"value\": \"weekday_temp_schedule\"}\n\n    # Repeat power level 2.5 kW for 8 hours\n    {\"repeat\": 8, \"value\": 2.5}",
@@ -4954,6 +5040,17 @@
         }
       ],
       "title": "ScheduleRepeaterValueForBoolean"
+    },
+    "ScheduleRepeaterValueForDegreesCelsius": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/ScheduleRepeaterEntryForDegreesCelsius"
+        }
+      ],
+      "title": "ScheduleRepeaterValueForDegreesCelsius"
     },
     "ScheduleRepeaterValueForDouble": {
       "anyOf": [
