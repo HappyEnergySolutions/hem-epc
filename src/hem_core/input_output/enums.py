@@ -315,65 +315,6 @@ class WetEmitterType(StrEnum):
     FANCOIL = "fancoil"
 
 
-# FHS-specific enums
-class EnergySupplyType(StrEnum):
-    MAINS_ELECTRIC = "mains elec"
-    MAINS_GAS = "mains gas"
-
-
-class HeatingControlType(StrEnum):
-    SEPARATE_TIME_AND_TEMP_CONTROL = "SeparateTimeAndTempControl"
-    SEPARATE_TEMP_CONTROL = "SeparateTempControl"
-
-
-class SpaceHeatControlType(StrEnum):
-    LIVINGROOM = "livingroom"
-    RESTOFDWELLING = "restofdwelling"
-
-
-class BuildType(StrEnum):
-    HOUSE = "house"
-    FLAT = "flat"
-
-
-class CombustionAirSupplySituation(StrEnum):
-    ROOM_AIR = "room_air"
-    OUTSIDE = "outside"
-
-
-class CombustionApplianceType(StrEnum):
-    OPEN_FIREPLACE = "open_fireplace"
-    CLOSED_WITH_FAN = "closed_with_fan"
-    OPEN_GAS_FLUE_BALANCER = "open_gas_flue_balancer"
-    OPEN_GAS_KITCHEN_STOVE = "open_gas_kitchen_stove"
-    OPEN_GAS_FIRE = "open_gas_fire"
-    CLOSED_FIRE = "closed_fire"
-
-
-class CombustionFuelType(StrEnum):
-    WOOD = "wood"
-    GAS = "gas"
-    OIL = "oil"
-    COAL = "coal"
-
-
-class FlueGasExhaustSituation(StrEnum):
-    INTO_ROOM = "into_room"
-    INTO_SEPARATE_DUCT = "into_separate_duct"
-    INTO_MECH_VENT = "into_mech_vent"
-
-
-class WaterHeatingSchedule(StrEnum):
-    ALL_DAY = "AllDay"
-    HEATING_HOURS = "HeatingHours"
-
-
-class BackupCtrlType(StrEnum):
-    NONE = "None"
-    TOPUP = "TopUp"
-    SUBSTITUTE = "Substitute"
-
-
 class SourceType(StrEnum):
     GROUND = "Ground"
     OUTSIDE_AIR = "OutsideAir"
@@ -448,3 +389,56 @@ class SourceType(StrEnum):
                 + str(source_type)
                 + ") not defined as having water as source fluid or not."
             )
+
+
+# FHS-specific enums
+class EnergySupplyType(StrEnum):
+    MAINS_ELECTRIC = "mains elec"
+    MAINS_GAS = "mains gas"
+
+
+class HeatingControlType(StrEnum):
+    SEPARATE_TIME_AND_TEMP_CONTROL = "SeparateTimeAndTempControl"
+    SEPARATE_TEMP_CONTROL = "SeparateTempControl"
+
+
+class SpaceHeatControlType(StrEnum):
+    LIVINGROOM = "livingroom"
+    RESTOFDWELLING = "restofdwelling"
+
+
+class BuildType(StrEnum):
+    HOUSE = "house"
+    FLAT = "flat"
+
+
+class CombustionAirSupplySituation(StrEnum):
+    ROOM_AIR = "room_air"
+    OUTSIDE = "outside"
+
+
+class CombustionApplianceType(StrEnum):
+    OPEN_FIREPLACE = "open_fireplace"
+    CLOSED_WITH_FAN = "closed_with_fan"
+    OPEN_GAS_FLUE_BALANCER = "open_gas_flue_balancer"
+    OPEN_GAS_KITCHEN_STOVE = "open_gas_kitchen_stove"
+    OPEN_GAS_FIRE = "open_gas_fire"
+    CLOSED_FIRE = "closed_fire"
+
+
+class CombustionFuelType(StrEnum):
+    WOOD = "wood"
+    GAS = "gas"
+    OIL = "oil"
+    COAL = "coal"
+
+
+class FlueGasExhaustSituation(StrEnum):
+    INTO_ROOM = "into_room"
+    INTO_SEPARATE_DUCT = "into_separate_duct"
+    INTO_MECH_VENT = "into_mech_vent"
+
+
+class WaterHeatingSchedule(StrEnum):
+    ALL_DAY = "AllDay"
+    HEATING_HOURS = "HeatingHours"

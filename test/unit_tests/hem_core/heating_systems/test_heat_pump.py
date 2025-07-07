@@ -37,7 +37,7 @@ from hem_core.heating_systems import ServiceType
 from hem_core.input_output.enums import (
     HeatSourceLocation,
     HeatPumpSinkType,
-    BackupCtrlType,
+    HeatPumpBackupControlType,
     SourceType,
 )
 
@@ -1767,7 +1767,7 @@ class TestHeatPump(unittest.TestCase):
                              'electricity_standby': 0.0244}
 
     def test_init_no_backup_ctrl_type(self):
-        """ Test that power_max_backup is 0 if there if BackupCtrlType is None """
+        """ Test that power_max_backup is 0 if there is HeatPumpBackupControlType is None """
         
         self.heat_dict['backup_ctrl_type'] = 'None'
         self.energysupply = EnergySupply("mains_gas", self.simtime)
@@ -2876,13 +2876,13 @@ class TestHeatPump(unittest.TestCase):
     
     @patch.object(HeatPump, '_HeatPump__backup_heater_delay_time_elapsed', return_value=True)
     @patch.object(HeatPump, '_HeatPump__backup_energy_output_max', return_value=5.0)
-    def test_inadequate_capacity_topup(self, mock_backup_energy_output_max, 
+    def test_inadequate_capacity_TOP_UP(self, mock_backup_energy_output_max, 
                                        mock_backup_heater_delay_time_elapsed):
         ''' Function __inadequate_capacity can be tested with Mock as its function call  
         __backup_energy_output_max references BoilerServiceWaterRegular/BoilerServiceSpace
         which inherits Boiler object.Inherited parameters cannot be accessed from TestHeatPump class'''
     
-        self.heat_pump.__backup_ctrl = BackupCtrlType.TOPUP
+        self.heat_pump.__backup_ctrl = HeatPumpBackupControlType.TOP_UP
         result = self.heat_pump._HeatPump__inadequate_capacity(
             energy_output_required= 5.0,
             thermal_capacity_op_cond= 1.0,
@@ -2900,7 +2900,7 @@ class TestHeatPump(unittest.TestCase):
     @patch.object(HeatPump, '_HeatPump__backup_energy_output_max', return_value=5.0)
     def test_inadequate_capacity_substitute(self, mock_backup_energy_output_max,
                                              mock_backup_heater_delay_time_elapsed):
-        self.heat_pump.__backup_ctrl = BackupCtrlType.SUBSTITUTE
+        self.heat_pump.__backup_ctrl = HeatPumpBackupControlType.SUBSTITUTE
         result = self.heat_pump._HeatPump__inadequate_capacity(
             energy_output_required=5.0,
             thermal_capacity_op_cond=1,
@@ -2918,7 +2918,7 @@ class TestHeatPump(unittest.TestCase):
     @patch.object(HeatPump, '_HeatPump__backup_energy_output_max', return_value=5.0)
     def test_inadequate_capacity_no_delay_elapsed(self, mock_backup_energy_output_max,
                                                    mock_backup_heater_delay_time_elapsed):
-        self.heat_pump.__backup_ctrl = BackupCtrlType.TOPUP
+        self.heat_pump.__backup_ctrl = HeatPumpBackupControlType.TOP_UP
         result = self.heat_pump._HeatPump__inadequate_capacity(
             energy_output_required=5.0,
             thermal_capacity_op_cond=5.0,
@@ -2936,7 +2936,7 @@ class TestHeatPump(unittest.TestCase):
     @patch.object(HeatPump, '_HeatPump__backup_energy_output_max', return_value=5.0)
     def test_inadequate_capacity_insufficient_backup(self, mock_backup_energy_output_max,
                                                       mock_backup_heater_delay_time_elapsed):
-        self.heat_pump.__backup_ctrl = BackupCtrlType.SUBSTITUTE
+        self.heat_pump.__backup_ctrl = HeatPumpBackupControlType.SUBSTITUTE
         result = self.heat_pump._HeatPump__inadequate_capacity(
             energy_output_required=5.0,
             thermal_capacity_op_cond=5.0,
@@ -2971,7 +2971,7 @@ class TestHeatPump(unittest.TestCase):
                                                      self.number_of_zones,
                                                      cost_schedule_hybrid_hp = self.cost_schedule_hybrid_hp)
     
-        self.heat_pump_with_cost_schedule.__backup_ctrl = BackupCtrlType.SUBSTITUTE
+        self.heat_pump_with_cost_schedule.__backup_ctrl = HeatPumpBackupControlType.SUBSTITUTE
         self.assertFalse(self.heat_pump_with_cost_schedule.\
                          _HeatPump__is_heat_pump_cost_effective(cop_op_cond, boiler_eff))
     
@@ -3623,8 +3623,8 @@ class TestHeatPump(unittest.TestCase):
                 additional_time_unavailable=0.0,
             )
         
-        # Test with BackupCtrlType.SUBSTITUTE and HeatPumpSinkType.AIR
-        self.heat_pump_with_boiler._HeatPump__backup_ctrl = BackupCtrlType.SUBSTITUTE
+        # Test with HeatPumpBackupControlType.SUBSTITUTE and HeatPumpSinkType.AIR
+        self.heat_pump_with_boiler._HeatPump__backup_ctrl = HeatPumpBackupControlType.SUBSTITUTE
         self.heat_pump_with_boiler._HeatPump__sink_type = HeatPumpSinkType.AIR
         results = self.heat_pump_with_boiler._HeatPump__run_demand_energy_calc(
             service_name = 'service_boilerspace',
@@ -3913,7 +3913,7 @@ class TestHeatPump(unittest.TestCase):
                 hybrid_boiler_service = self.boilerservicespace,
                 )
         
-        self.heat_pump_with_boiler._HeatPump__backup_ctrl = BackupCtrlType.SUBSTITUTE
+        self.heat_pump_with_boiler._HeatPump__backup_ctrl = HeatPumpBackupControlType.SUBSTITUTE
         
         results = self.heat_pump_with_boiler._HeatPump__demand_energy(
             service_name = 'service_boiler_demand_energy',

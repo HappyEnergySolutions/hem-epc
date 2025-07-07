@@ -26,7 +26,7 @@ from hem_core.material_properties import WATER
 
 from hem_core.input_output.enums import (
     HeatPumpSinkType,
-    BackupCtrlType,
+    HeatPumpBackupControlType,
     SourceType,
 )
 
@@ -1319,7 +1319,7 @@ class HeatPump:
                 - "Air"
                 - "Water"
                 - "Glycol25" (mix of 25% glycol and 75% water)
-            - BackupCtrlType -- string specifying control arrangement for backup
+            - HeatPumpBackupControlType -- string specifying control arrangement for backup
                                 heater, one of:
                 - "None" -- backup heater disabled or not present
                 - "TopUp" -- when heat pump has insufficient capacity, backup
@@ -1396,8 +1396,8 @@ class HeatPump:
         # Assign hp_dict elements to member variables of this class
         self.__source_type = SourceType(hp_dict['source_type'])
         self.__sink_type = HeatPumpSinkType(hp_dict['sink_type'])
-        self.__backup_ctrl = BackupCtrlType(hp_dict['backup_ctrl_type'])
-        if self.__backup_ctrl != BackupCtrlType.NONE:
+        self.__backup_ctrl = HeatPumpBackupControlType(hp_dict['backup_ctrl_type'])
+        if self.__backup_ctrl != HeatPumpBackupControlType.NONE:
             self.__time_delay_backup = float(hp_dict['time_delay_backup'])
             if boiler is None:
                 self.__power_max_backup = hp_dict['power_max_backup']
@@ -1753,15 +1753,14 @@ class HeatPump:
             hybrid_boiler_service=None,
             ):
 
-        if self.__backup_ctrl == BackupCtrlType.TOPUP:
+        if self.__backup_ctrl == HeatPumpBackupControlType.TOP_UP:
             # For top up mode, the time passed to the functions
             # should be set to None, as the time available is independant.
             time_elapsed_hp = None
-        elif self.__backup_ctrl == BackupCtrlType.SUBSTITUTE \
-            or self.__backup_ctrl == BackupCtrlType.NONE: \
+        elif self.__backup_ctrl in (HeatPumpBackupControlType.SUBSTITUTE, HeatPumpBackupControlType.NONE):
             time_elapsed_hp = self.__total_time_running_current_timestep
         else:
-            raise ValueError('Invalid BackupCtrlType')
+            raise ValueError('Invalid HeatPumpBackupControlType')
 
         if hybrid_boiler_service is not None:
             if isinstance(hybrid_boiler_service, BoilerServiceWaterRegular):
@@ -1860,10 +1859,10 @@ class HeatPump:
             else:
                 power_max_HP = self.__thermal_capacity_op_cond(temp_output, temp_source)
 
-            if self.__backup_ctrl == BackupCtrlType.NONE \
+            if self.__backup_ctrl == HeatPumpBackupControlType.NONE \
             or not self.__backup_heater_delay_time_elapsed() and not outside_operating_limits:
                 energy_max = power_max_HP * time_available
-            elif self.__backup_ctrl == BackupCtrlType.TOPUP:
+            elif self.__backup_ctrl == HeatPumpBackupControlType.TOP_UP:
                 energy_max_backup = self.__backup_energy_output_max(
                     temp_output,
                     temp_return_feed,
@@ -1872,7 +1871,7 @@ class HeatPump:
                     hybrid_boiler_service,
                     )
                 energy_max = (power_max_HP * time_available) + energy_max_backup
-            elif self.__backup_ctrl == BackupCtrlType.SUBSTITUTE:
+            elif self.__backup_ctrl == HeatPumpBackupControlType.SUBSTITUTE:
                 energy_max_backup = self.__backup_energy_output_max(
                     temp_output,
                     temp_return_feed,
@@ -2039,10 +2038,10 @@ class HeatPump:
                 hybrid_boiler_service,
                 )
 
-        if (   self.__backup_ctrl == BackupCtrlType.TOPUP 
+        if (   self.__backup_ctrl == HeatPumpBackupControlType.TOP_UP 
            and self.__backup_heater_delay_time_elapsed()
            ) \
-        or (   self.__backup_ctrl == BackupCtrlType.SUBSTITUTE
+        or (   self.__backup_ctrl == HeatPumpBackupControlType.SUBSTITUTE
            and self.__backup_heater_delay_time_elapsed()
            and energy_max_backup > thermal_capacity_op_cond * time_available
            ):
@@ -2099,9 +2098,9 @@ class HeatPump:
                 boiler_eff,
                 )
 
-        return  self.__backup_ctrl != BackupCtrlType.NONE \
+        return  self.__backup_ctrl != HeatPumpBackupControlType.NONE \
             and (  outside_operating_limits \
-                or (inadequate_capacity and self.__backup_ctrl == BackupCtrlType.SUBSTITUTE) \
+                or (inadequate_capacity and self.__backup_ctrl == HeatPumpBackupControlType.SUBSTITUTE) \
                 or hp_not_cost_effective
                 )
 
@@ -2252,12 +2251,11 @@ class HeatPump:
             energy_delivered_HP = thermal_capacity_op_cond * time_running_current_service
 
         # Calculate energy delivered by backup heater
-        if self.__backup_ctrl == BackupCtrlType.NONE \
+        if self.__backup_ctrl == HeatPumpBackupControlType.NONE \
         or not self.__backup_heater_delay_time_elapsed() and not use_backup_heater_only \
         or not service_on:
             energy_delivered_backup = 0.0
-        elif self.__backup_ctrl == BackupCtrlType.TOPUP \
-        or self.__backup_ctrl == BackupCtrlType.SUBSTITUTE:
+        elif self.__backup_ctrl in (HeatPumpBackupControlType.TOP_UP, HeatPumpBackupControlType.SUBSTITUTE):
             energy_max_backup = self.__backup_energy_output_max(
                         temp_output,
                         temp_return_feed,
@@ -2273,7 +2271,7 @@ class HeatPump:
                 0.0,
                 )
         else:
-            raise ValueError('Invalid BackupCtrlType') # PRAGMA: nocover
+            raise ValueError('Invalid HeatPumpBackupControlType') # PRAGMA: nocover
 
         # Calculate energy input to backup heater
         # TODO Account for backup heater efficiency, or call another heating
@@ -2471,15 +2469,14 @@ class HeatPump:
             # return the boiler running time so that it can be added to the total running time
             hybrid_service_bool = True
             
-            if self.__backup_ctrl == BackupCtrlType.TOPUP:
+            if self.__backup_ctrl == HeatPumpBackupControlType.TOP_UP:
                 # For top up mode, the time passed to the functions
                 # should be set to None, as the time available is independant.
                 time_elapsed_hp = None
-            elif self.__backup_ctrl == BackupCtrlType.SUBSTITUTE \
-                or self.__backup_ctrl == BackupCtrlType.NONE: \
+            elif self.__backup_ctrl in (HeatPumpBackupControlType.SUBSTITUTE, HeatPumpBackupControlType.NONE):
                 time_elapsed_hp = self.__total_time_running_current_timestep
             else:
-                raise ValueError('Invalid BackupCtrlType') # PRAGMA: nocover
+                raise ValueError('Invalid HeatPumpBackupControlType') # PRAGMA: nocover
 
             if isinstance(hybrid_boiler_service, BoilerServiceWaterRegular):
                 service_results['energy_output_delivered_boiler'], time_running_boiler = \
@@ -2502,7 +2499,7 @@ class HeatPump:
                         time_elapsed_hp=time_elapsed_hp,
                         update_heat_source_state=update_heat_source_state,
                         )
-            if self.__backup_ctrl == BackupCtrlType.SUBSTITUTE and update_heat_source_state:
+            if self.__backup_ctrl == HeatPumpBackupControlType.SUBSTITUTE and update_heat_source_state:
                     self.__total_time_running_current_timestep += time_running_boiler
         else:
             service_results['energy_output_delivered_boiler'] = 0.0
