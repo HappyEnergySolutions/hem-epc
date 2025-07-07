@@ -51,6 +51,8 @@ from hem_core.input_output.enums import (
 # Custom types
 FloatBetween0and1 = Annotated[float, annotated_types.Interval(ge=0, le=1)]
 
+UValue = Annotated[float, annotated_types.Gt(0)]
+
 
 class IncompatibleSystemError(ValueError):
     """Raised when two systems are incompatible."""
@@ -302,7 +304,7 @@ class MechanicalVentilationDuctwork(StrictBaseModel):
     duct_type: DuctType
     external_diameter_mm: Annotated[Optional[float], Field(gt=0)] = None
     insulation_thermal_conductivity: Annotated[
-        float, Field(description="Thermal conductivity of the insulation (unit: W / m K)", ge=0)
+        UValue, Field(description="Thermal conductivity of the insulation (unit: W / m K)")
     ]
     insulation_thickness_mm: Annotated[float, Field(ge=0)]
     internal_diameter_mm: Annotated[Optional[float], Field(gt=0)] = None
@@ -1676,7 +1678,8 @@ class InfiltrationVentilation(StrictBaseModel):
     ]
     terrain_class: TerrainClass
     ventilation_zone_base_height: Annotated[
-        float, Field(description="Base height of the ventilation zone relative to ground (unit: m)")
+        float,
+        Field(description="Base height of the ventilation zone relative to ground (unit: m)", ge=0),
     ]
     vent_opening_ratio_init: Annotated[
         Optional[FloatBetween0and1],

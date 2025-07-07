@@ -4432,6 +4432,7 @@
         },
         "ventilation_zone_base_height": {
           "description": "Base height of the ventilation zone relative to ground (unit: m)",
+          "minimum": 0,
           "title": "Ventilation Zone Base Height",
           "type": "number"
         },
@@ -4671,7 +4672,7 @@
         },
         "insulation_thermal_conductivity": {
           "description": "Thermal conductivity of the insulation (unit: W / m K)",
-          "minimum": 0,
+          "exclusiveMinimum": 0,
           "title": "Insulation Thermal Conductivity",
           "type": "number"
         },
