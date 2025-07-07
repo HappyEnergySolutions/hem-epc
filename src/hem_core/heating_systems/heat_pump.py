@@ -24,10 +24,9 @@ from hem_core.heating_systems.boiler import BoilerServiceSpace, BoilerServiceWat
 from hem_core.schedule import expand_schedule
 from hem_core.material_properties import WATER
 
-from hem_core.enums import (
+from hem_core.input_output.enums import (
     HeatPumpSinkType,
     BackupCtrlType,
-    ServiceType,
     SourceType,
 )
 

@@ -374,13 +374,6 @@ class BackupCtrlType(StrEnum):
     SUBSTITUTE = "Substitute"
 
 
-class ServiceType(StrEnum):
-    WATER = "water"
-    WATER_COMBI = "water_combi"
-    WATER_REGULAR = "water_regular"
-    SPACE = "space"
-
-
 class SourceType(StrEnum):
     GROUND = "Ground"
     OUTSIDE_AIR = "OutsideAir"
