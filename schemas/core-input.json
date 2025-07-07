@@ -4547,11 +4547,11 @@
             }
           ],
           "default": null,
-          "description": "$.control",
+          "description": "References a key in $.control",
           "title": "Control"
         },
         "EnergySupply": {
-          "description": "$.energy_supply",
+          "description": "References a key in $.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },

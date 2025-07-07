@@ -1118,10 +1118,12 @@ class MechanicalVentilation(StrictBaseModel):
         Optional[str],
         Field(
             alias="Control",
-            description="$.control",
+            description="References a key in $.control",
         ),
     ] = None
-    energy_supply: Annotated[str, Field(alias="EnergySupply", description="$.energy_supply")]
+    energy_supply: Annotated[
+        str, Field(alias="EnergySupply", description="References a key in $.energy_supply")
+    ]
     sfp: Annotated[
         float,
         Field(
