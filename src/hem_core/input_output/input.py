@@ -1465,6 +1465,16 @@ class ControlChargeTarget(StrictBaseModel):
         float, Field(description="Timestep of the time series data (unit: hours)")
     ]
 
+    @model_validator(mode="after")
+    def validate_logic_type(self) -> Self:
+        if (
+            self.logic_type
+            in (ControlLogicType.AUTOMATIC, ControlLogicType.CELECT, ControlLogicType.HHRSH)
+            and self.temp_charge_cut is None
+        ):
+            raise ValueError(f"logic_type ({self.logic_type}) requires temp_charge_cut to be set")
+        return self
+
 
 Control = Annotated[
     Union[
