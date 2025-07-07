@@ -61,11 +61,6 @@ exclude = [
   "test", "tools"
 ]
 
-# Inject the version into source-code when building the package. This allows for:
-#     print(hem_core.VERSION)
-[tool.hatch.build.hooks.version]
-path = "src/hem_core/__init__.py"
-
 [tool.pytest.ini_options]
 pythonpath = "src"
 testpaths = [
