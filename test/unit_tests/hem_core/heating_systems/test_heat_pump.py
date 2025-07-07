@@ -984,6 +984,14 @@ class TestHeatPumpTestData(unittest.TestCase):
                         "incorrect degradation coeff above operating conditions returned",
                         )
 
+        # first load ratio in the test data cannot be greater than the load ratio at operating conditions
+        with self.assertRaises(ValueError):
+            self.hp_testdata = HeatPumpTestData(data_unsorted)
+            self.hp_testdata.lr_eff_degcoeff_either_side_of_op_cond(
+                308,
+                0.9,
+            )
+
     def test_cop_op_cond_if_not_air_source(self):
         """ Test that correct CoP at operating conditions (not air source) is returned """
         results = [
