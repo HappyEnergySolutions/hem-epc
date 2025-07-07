@@ -1,6 +1,6 @@
 import annotated_types
 from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator, field_validator
-from typing import Annotated, Literal, Optional, Self, Union, List
+from typing import Annotated, Literal, Optional, Self, Union
 
 # Import all enums from the new enums module
 from hem_core.input_output.enums import (
@@ -196,11 +196,9 @@ class ElectricBattery(StrictBaseModel):
     ]
     capacity: Annotated[float, Field(description="The maximum capacity of the battery (kWh)", ge=0)]
     charge_discharge_efficiency_round_trip: Annotated[
-        float,
+        FloatBetween0and1,
         Field(
             description="Charge/discharge round trip efficiency of battery system (between 0 & 1)",
-            ge=0,
-            le=1,
         ),
     ]
     grid_charging_possible: Annotated[
@@ -1036,7 +1034,7 @@ class EnergyDiverter(StrictBaseModel):
         str,
         Field(
             alias="Controlmax",
-            description="Reference to a control schedule of maximum temperature setpoints (this should be a reference to $.control)",
+            description="Reference to a control schedule of maximum temperature setpoints (this should be a reference to $.Control)",
         ),
     ]
     heat_source: Annotated[str, Field(alias="HeatSource")]
@@ -1066,7 +1064,7 @@ class EnergySupply(StrictBaseModel):
     tariff: Optional[str] = None
     threshold_charges: Optional[
         Annotated[
-            list[float],
+            list[FloatBetween0and1],
             Field(
                 max_length=12,
                 min_length=12,
@@ -1084,12 +1082,6 @@ class EnergySupply(StrictBaseModel):
             ),
         ]
     ] = None
-
-    @field_validator("threshold_charges", mode="after")
-    def validate_threshold_charges(cls, values: List[float]):
-        if values is not None and not all(0 <= i <= 1 for i in values):
-            raise ValueError("All elements of threshold_charges should be between 0 and 1")
-        return values
 
 
 class ExternalSensor(StrictBaseModel):

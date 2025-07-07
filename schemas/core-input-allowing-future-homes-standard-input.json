@@ -3051,7 +3051,7 @@
       "additionalProperties": false,
       "properties": {
         "Controlmax": {
-          "description": "Reference to a control schedule of maximum temperature setpoints (this should be a reference to $.control)",
+          "description": "Reference to a control schedule of maximum temperature setpoints (this should be a reference to $.Control)",
           "title": "Controlmax",
           "type": "string"
         },
@@ -3148,6 +3148,8 @@
             {
               "description": "Level of battery charge above which grid prohibited from charging battery (0 - 1)",
               "items": {
+                "maximum": 1,
+                "minimum": 0,
                 "type": "number"
               },
               "maxItems": 12,
