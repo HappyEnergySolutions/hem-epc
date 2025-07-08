@@ -452,14 +452,18 @@
       "additionalProperties": false,
       "properties": {
         "demand_W": {
+          "description": "",
+          "minimum": 0,
           "title": "Demand W",
           "type": "number"
         },
         "duration": {
+          "description": "(unit: hours)",
           "title": "Duration",
           "type": "number"
         },
         "start": {
+          "description": "(unit: hours)",
           "title": "Start",
           "type": "number"
         }
@@ -508,6 +512,7 @@
         "Standby": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -519,11 +524,13 @@
           "title": "Standby"
         },
         "EnergySupply": {
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
         "gains_fraction": {
           "description": "Proportion of appliance demand turned into heat gains (no unit)",
+          "minimum": 0,
           "title": "Gains Fraction",
           "type": "number"
         },
