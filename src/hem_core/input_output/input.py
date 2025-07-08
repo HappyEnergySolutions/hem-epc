@@ -56,6 +56,7 @@ from hem_core.input_output.enums import (
     ShowerType,
     WetEmitterType,
 )
+from hem_core.units import calculate_thermal_resistance_of_virtual_layer
 
 # Custom types
 FloatBetween0and1 = Annotated[float, annotated_types.Interval(ge=0, le=1)]
@@ -947,6 +948,14 @@ class BuildingElementGroundBase(StrictBaseModel):
     shield_fact_location: Annotated[
         Optional[WindShieldLocation], Field(description="Wind shielding factor")
     ] = None
+
+    @model_validator(mode="after")
+    def validate_u_value_and_thermal_resistance_floor_construction(self):
+        # Raise a ValueError if u_value and thermal_resistance_floor_construction are incompatible
+        calculate_thermal_resistance_of_virtual_layer(
+            self.u_value, self.thermal_resistance_floor_construction
+        )
+        return self
 
 
 class BuildingElementGroundSlabNoEdgeInsulation(BuildingElementGroundBase):

@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 from hem_core.input_output.enums import (
     EcoDesignControllerClass,
+    MassDistributionClass,
     WasteWaterHeatRecoverySystemType,
 )
 from hem_core.input_output.input import (
@@ -15,6 +16,7 @@ from hem_core.input_output.input import (
     SpaceHeatSystemWetDistribution,
     ControlChargeTarget,
     ControlSetpointTimer,
+    BuildingElementGroundBase,
     WasteWaterHeatRecoverySystem,
 )
 from hem_core.schema_utils import write_schema_files
@@ -527,5 +529,45 @@ class TestWasteWaterHeatRecoverySystem:
     ):
         with pytest.raises(ValidationError, match=expected_message):
             WasteWaterHeatRecoverySystem(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+
+class TestBuildingElementGroundBase:
+    @pytest.fixture
+    def valid_example(self) -> BuildingElementGroundBase:
+        return BuildingElementGroundBase(
+            area=20.0,
+            total_area=15.0,
+            perimeter=16.0,
+            areal_heat_capacity=19200,
+            u_value=1.4,
+            psi_wall_floor_junc=0.5,
+            mass_distribution_class=MassDistributionClass.I,
+            pitch=90,
+            thickness_walls=0.2,
+            height_upper_surface=None,
+            shield_fact_location=None,
+            thermal_resistance_floor_construction=0.2,
+            type="BuildingElementGround",
+        )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"u_value": 1, "thermal_resistance_floor_construction": 1},
+                "r_vi should be greater than zero. check u-value and thermal_resistance_floor_construction inputs for floors",
+            ),
+        ],
+    )
+    def test_validate_u_value_and_thermal_resistance_floor_construction(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: BuildingElementGroundBase,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            BuildingElementGroundBase(
                 **(valid_example.model_dump(by_alias=True) | inputs),
             )
