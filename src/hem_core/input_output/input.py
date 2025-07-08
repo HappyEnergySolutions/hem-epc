@@ -790,13 +790,16 @@ class BuildingElementTransparent(BuildingElementBase):
             description="The frame area fraction of window, ratio of the projected frame area to the overall projected area of the glazed element of the window"
         ),
     ]
-    free_area_height: Annotated[float, Field(gt=0, description="")]  # todo
-    g_value: Annotated[  # todo is this a u-value or a different one?
+    free_area_height: Annotated[float, Field(ge=0)]
+    g_value: Annotated[
         float,
-        Field(description="Total solar energy transmittance of the transparent part of the window"),
+        Field(
+            description="Total solar energy transmittance of the transparent part of the window",
+            ge=0,
+        ),
     ]
-    max_window_open_area: Annotated[float, Field(gt=0)]
-    mid_height: Annotated[float, Field(gt=0, description="")]  # todo
+    max_window_open_area: Annotated[float, Field(ge=0)]
+    mid_height: Annotated[float, Field(gt=0)]
     shading: list[WindowShading]
     thermal_resistance_construction: Annotated[
         RValue | None, Field(description="Thermal resistance (unit: m².K/W)")

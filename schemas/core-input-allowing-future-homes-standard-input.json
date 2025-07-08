@@ -2284,23 +2284,22 @@
           "type": "number"
         },
         "free_area_height": {
-          "description": "",
-          "exclusiveMinimum": 0,
+          "minimum": 0,
           "title": "Free Area Height",
           "type": "number"
         },
         "g_value": {
           "description": "Total solar energy transmittance of the transparent part of the window",
+          "minimum": 0,
           "title": "G Value",
           "type": "number"
         },
         "max_window_open_area": {
-          "exclusiveMinimum": 0,
+          "minimum": 0,
           "title": "Max Window Open Area",
           "type": "number"
         },
         "mid_height": {
-          "description": "",
           "exclusiveMinimum": 0,
           "title": "Mid Height",
           "type": "number"
