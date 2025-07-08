@@ -2805,30 +2805,6 @@
       "title": "ControlSetpointTimer",
       "type": "object"
     },
-    "CustomEnergySourceFactor": {
-      "additionalProperties": false,
-      "properties": {
-        "Emissions Factor kgCO2e/kWh": {
-          "title": "Emissions Factor Kgco2E/Kwh",
-          "type": "number"
-        },
-        "Emissions Factor kgCO2e/kWh including out-of-scope emissions": {
-          "title": "Emissions Factor Kgco2E/Kwh Including Out-Of-Scope Emissions",
-          "type": "number"
-        },
-        "Primary Energy Factor kWh/kWh delivered": {
-          "title": "Primary Energy Factor Kwh/Kwh Delivered",
-          "type": "number"
-        }
-      },
-      "required": [
-        "Emissions Factor kgCO2e/kWh",
-        "Emissions Factor kgCO2e/kWh including out-of-scope emissions",
-        "Primary Energy Factor kWh/kWh delivered"
-      ],
-      "title": "CustomEnergySourceFactor",
-      "type": "object"
-    },
     "Dishwasher": {
       "properties": {
         "loadshifting": {
@@ -3093,18 +3069,6 @@
           ],
           "default": null,
           "description": "Indicates that the supply has a diverter"
-        },
-        "factor": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/CustomEnergySourceFactor"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Defines different energy factors"
         },
         "fuel": {
           "$ref": "#/$defs/FuelType",

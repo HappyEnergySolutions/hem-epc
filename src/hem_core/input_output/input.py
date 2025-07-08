@@ -150,25 +150,6 @@ class ColdWaterSource(TimeSeriesBase):
     ]
 
 
-class CustomEnergySourceFactor(StrictBaseModel):
-    emissions_factor_kg_co2e_k_wh: Annotated[
-        float,
-        Field(alias="Emissions Factor kgCO2e/kWh"),
-    ]
-    emissions_factor_kg_co2e_k_wh_including_out_of_scope_emissions: Annotated[
-        float,
-        Field(
-            alias="Emissions Factor kgCO2e/kWh including out-of-scope emissions",
-        ),
-    ]
-    primary_energy_factor_k_wh_k_wh_delivered: Annotated[
-        float,
-        Field(
-            alias="Primary Energy Factor kWh/kWh delivered",
-        ),
-    ]
-
-
 class EdgeInsulationHorizontal(StrictBaseModel):
     type: Literal["horizontal"]
     edge_thermal_resistance: float
@@ -1047,10 +1028,6 @@ class EnergySupply(StrictBaseModel):
     ] = None
     diverter: Annotated[
         Optional[EnergyDiverter], Field(description="Indicates that the supply has a diverter")
-    ] = None
-    factor: Annotated[
-        Optional[CustomEnergySourceFactor],
-        Field(description="Defines different energy factors"),
     ] = None
     fuel: Annotated[FuelType, Field(description="Type of combustion fuel")]
     is_export_capable: Annotated[
