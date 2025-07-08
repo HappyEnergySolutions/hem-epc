@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 
 """
-This module provides object(s) to model the behaviour of electric storage heaters.
+This module provides the base class for dry core heat storage systems.
+This includes the common functionality for electrical storage and discharge
+that is shared between Electric Storage Heaters and Dry Core Heat Batteries.
 """
 
 # Third-party imports
@@ -10,6 +12,7 @@ from scipy.integrate import solve_ivp
 import numpy as np
 from copy import deepcopy
 from scipy.interpolate import interp1d
+from abc import ABC, abstractmethod
 
 # Local imports
 import hem_core.units as units
@@ -27,73 +30,42 @@ class OutputMode(Enum):
     MAX = 'max'
 
 
-class ElecStorageHeater:
-    """ Class to represent electric storage heaters """
+class HeatStorageDryCore(ABC):
+    """ Base class for dry core heat storage systems """
 
     def __init__(
         self,
         pwr_in: float,
-        rated_power_instant: float,
         storage_capacity: float,
-        air_flow_type: AirFlowType,
-        frac_convective: float,
-        fan_pwr: float,
         n_units: int,
-        zone: Zone,
-        energy_supply_conn: EnergySupplyConnection,
         simulation_time: SimulationTime,
-        control: SetpointTimeControl,
         charge_control: ChargeControl,
         ESH_min_output : float,
         ESH_max_output : float,
         ext_cond,
-        output_detailed_results=False,
     ):
-        """Construct an ElecStorageHeater object
+        """Construct a HeatStorageDryCore object
 
         Arguments:
         pwr_in               -- in kW (Charging)
-        rated_power_instant  -- in kW (Instant backup)
         storage_capacity     -- in kWh
-        air_flow_type        -- str enum specifying type of Electric Storage Heater:
-                                -- AirFlowType.FAN_ASSISTED
-                                -- AirFlowType.DAMPER_ONLY
-        frac_convective      -- convective fraction for heating (TODO: Check if necessary)
-        fan_pwr              -- Fan power [W]
-        n_units              -- number of units install in zone
-        zone                 -- zone where the unit(s) is/are installed
-        energy_supply_conn   -- reference to EnergySupplyConnection object
+        n_units              -- number of units installed
         simulation_time      -- reference to SimulationTime object
-        control              -- reference to a control object which must implement is_on() and setpnt() funcs
-        charge_control       -- reference to a ChargeControl object which must implement different logic types
-                                for charging the Electric Storage Heaters. 
+        charge_control       -- reference to a ChargeControl object
         ESH_min_output       -- Data from test showing the output from the storage heater when not actively 
                                 outputting heat, i.e. case losses only (with units kW)
         ESH_max_output       -- Data from test showing the output from the storage heater when it is actively 
                                 outputting heat, e.g. damper open / fan running (with units kW)
         extcond              -- reference to ExternalConditions object
-        output_detailed_results -- flag to create detailed emitter output results
         """
 
         self.__pwr_in: float = pwr_in
-        self.__pwr_instant: float = rated_power_instant
         self.__storage_capacity: float = storage_capacity
-        self.__air_flow_type: AirFlowType = air_flow_type
-        self.__frac_convective: float = frac_convective
         self.__n_units: int = n_units
-        self.__zone: Zone = zone
-        self.__energy_supply_conn: EnergySupplyConnection = energy_supply_conn
         self.__simulation_time: SimulationTime = simulation_time
-        self.__control: SetpointTimeControl = control
         self.__charge_control: ChargeControl = charge_control
-        self.__fan_pwr = fan_pwr
 
         self.__external_conditions = ext_cond
-        self.__output_detailed_results = output_detailed_results
-        self.temp_air: float = self.__zone.temp_internal_air()  # °C Room temperature
-        # Power for driving fan
-        # TODO: Modify fan energy calculation to SFP
-        # self.__sfp: float = 0.0
 
         # Initialising other variables
         # Parameters
@@ -108,9 +80,6 @@ class ElecStorageHeater:
         self.__demand_met   = 0.0
         self.__demand_unmet = 0.0
         self.__prev_timestep = -1
-        
-        # Zone initial set point
-        self.__zone_setpnt_init = self.__zone.setpnt_init()
         
         # Convert ESH_max_output to NumPy arrays without sorting
         self.__soc_max_array = np.array([pair[0] for pair in self.__ESH_max_output])
@@ -180,21 +149,6 @@ class ElecStorageHeater:
         )
         
         self.__heat_retention_ratio = self.__heat_retention_output()
-        
-        # Create instance variable for emitter detailed output 
-        if self.__output_detailed_results:
-            self.__esh_detailed_results = {}
-        else:
-            self.__esh_detailed_results  = None
-
-    def temp_setpnt(self):
-        return self.__control.setpnt()
-
-    def in_required_period(self):
-        return self.__control.in_required_period()
-
-    def frac_convective(self):
-        return self.__frac_convective
 
     def __convert_to_kwh(self, power: float, time: float) -> float:
         """
@@ -387,7 +341,7 @@ class ElecStorageHeater:
 
         returns -- target charge
         """
-        temp_air = self.__zone.temp_internal_air()
+        temp_air = self._get_temp_for_charge_control()
         
         if self.__charge_control.logic_type() == ControlLogicType.MANUAL:
             # Implements the "Manual" control logic for ESH
@@ -417,13 +371,13 @@ class ElecStorageHeater:
                         
         elif self.__charge_control.logic_type() == ControlLogicType.HHRSH:
             # Implements the "HHRSH" control logic for ESH
-            # A ‘high heat retention storage heater’ is one with heat retention not less 
+            # A 'high heat retention storage heater' is one with heat retention not less 
             # than 45% measured according to BS EN 60531. It incorporates a timer, electronic 
             # room thermostat and fan to control the heat output. It is also able to estimate 
-            # the next day’s heating demand based on external temperature, room temperature 
+            # the next day's heating demand based on external temperature, room temperature 
             # settings and heat demand periods. 
 
-            energy_to_store = self.__charge_control.energy_to_store(self.__demand_met + self.__demand_unmet, self.__zone_setpnt_init)
+            energy_to_store = self.__charge_control.energy_to_store(self.__demand_met + self.__demand_unmet, self._get_zone_setpoint_for_hhrsh())
 
             # None means not enough past data to do the calculation (Initial 24h of the calculation)
             # We go for a full load of the hhrsh
@@ -453,6 +407,175 @@ class ElecStorageHeater:
             raise ValueError("Invalid logic type for charge control assigned to ElectricStorageHeater.")
     
         return target_charge
+
+    @abstractmethod
+    def _get_temp_for_charge_control(self) -> float:
+        """Get temperature for charge control calculations.
+        
+        Subclasses should override this to provide appropriate temperature
+        (e.g., zone air temperature for ESH, or None for heat batteries).
+        """
+        pass
+
+    @abstractmethod
+    def _get_zone_setpoint_for_hhrsh(self) -> float:
+        """Get zone setpoint for HHRSH calculations.
+        
+        Subclasses should override this to provide appropriate setpoint.
+        """
+        pass
+
+    @abstractmethod
+    def demand_energy(self, energy_demand: float) -> float:
+        """
+        Process energy demand. Must be implemented by subclasses.
+        """
+        pass
+
+    # Accessors for subclasses to use protected attributes
+    def _get_state_of_charge(self) -> float:
+        return self.__state_of_charge
+    
+    def _set_state_of_charge(self, soc: float):
+        self.__state_of_charge = np.clip(soc, 0.0, 1.0)
+    
+    def _get_storage_capacity(self) -> float:
+        return self.__storage_capacity
+    
+    def _get_pwr_in(self) -> float:
+        return self.__pwr_in
+    
+    def _get_n_units(self) -> int:
+        return self.__n_units
+    
+    def _get_simulation_time(self) -> SimulationTime:
+        return self.__simulation_time
+    
+    def _get_demand_met(self) -> float:
+        return self.__demand_met
+    
+    def _set_demand_met(self, value: float):
+        self.__demand_met = value
+    
+    def _get_demand_unmet(self) -> float:
+        return self.__demand_unmet
+    
+    def _set_demand_unmet(self, value: float):
+        self.__demand_unmet = value
+    
+    def _energy_output(self, mode: OutputMode):
+        """Protected method for subclasses to access __energy_output"""
+        return self.__energy_output(mode)
+    
+    def _energy_output_max(self):
+        """Protected method for subclasses to access __energy_output_max"""
+        return self.__energy_output_max()
+    
+    def _convert_to_kwh(self, power: float, time: float) -> float:
+        """Protected version of convert_to_kwh for subclasses"""
+        return self.__convert_to_kwh(power, time)
+
+class ElecStorageHeater(HeatStorageDryCore):
+    """ Class to represent electric storage heaters """
+
+    def __init__(
+        self,
+        pwr_in: float,
+        rated_power_instant: float,
+        storage_capacity: float,
+        air_flow_type: AirFlowType,
+        frac_convective: float,
+        fan_pwr: float,
+        n_units: int,
+        zone: Zone,
+        energy_supply_conn: EnergySupplyConnection,
+        simulation_time: SimulationTime,
+        control: SetpointTimeControl,
+        charge_control: ChargeControl,
+        ESH_min_output : float,
+        ESH_max_output : float,
+        ext_cond,
+        output_detailed_results=False,
+    ):
+        """Construct an ElecStorageHeater object
+
+        Arguments:
+        pwr_in               -- in kW (Charging)
+        rated_power_instant  -- in kW (Instant backup)
+        storage_capacity     -- in kWh
+        air_flow_type        -- str enum specifying type of Electric Storage Heater:
+                                -- AirFlowType.FAN_ASSISTED
+                                -- AirFlowType.DAMPER_ONLY
+        frac_convective      -- convective fraction for heating (TODO: Check if necessary)
+        fan_pwr              -- Fan power [W]
+        n_units              -- number of units install in zone
+        zone                 -- zone where the unit(s) is/are installed
+        energy_supply_conn   -- reference to EnergySupplyConnection object
+        simulation_time      -- reference to SimulationTime object
+        control              -- reference to a control object which must implement is_on() and setpnt() funcs
+        charge_control       -- reference to a ChargeControl object which must implement different logic types
+                                for charging the Electric Storage Heaters. 
+        ESH_min_output       -- Data from test showing the output from the storage heater when not actively 
+                                outputting heat, i.e. case losses only (with units kW)
+        ESH_max_output       -- Data from test showing the output from the storage heater when it is actively 
+                                outputting heat, e.g. damper open / fan running (with units kW)
+        extcond              -- reference to ExternalConditions object
+        output_detailed_results -- flag to create detailed emitter output results
+        """
+        # Initialize base class
+        super().__init__(
+            pwr_in=pwr_in,
+            storage_capacity=storage_capacity,
+            n_units=n_units,
+            simulation_time=simulation_time,
+            charge_control=charge_control,
+            ESH_min_output=ESH_min_output,
+            ESH_max_output=ESH_max_output,
+            ext_cond=ext_cond
+        )
+
+        self.__pwr_instant: float = rated_power_instant
+        self.__air_flow_type: AirFlowType = air_flow_type
+        self.__frac_convective: float = frac_convective
+        self.__zone: Zone = zone
+        self.__energy_supply_conn: EnergySupplyConnection = energy_supply_conn
+        self.__control: SetpointTimeControl = control
+        self.__fan_pwr = fan_pwr
+
+        self.__output_detailed_results = output_detailed_results
+        self.temp_air: float = self.__zone.temp_internal_air()  # °C Room temperature
+        # Power for driving fan
+        # TODO: Modify fan energy calculation to SFP
+        # self.__sfp: float = 0.0
+
+        # Initialising other variables
+        self.__energy_in: float = 0.0
+        
+        # Zone initial set point
+        self.__zone_setpnt_init = self.__zone.setpnt_init()
+        
+        # Create instance variable for emitter detailed output 
+        if self.__output_detailed_results:
+            self.__esh_detailed_results = {}
+        else:
+            self.__esh_detailed_results  = None
+
+    def temp_setpnt(self):
+        return self.__control.setpnt()
+
+    def in_required_period(self):
+        return self.__control.in_required_period()
+
+    def frac_convective(self):
+        return self.__frac_convective
+
+    def _get_temp_for_charge_control(self) -> float:
+        """Get temperature for charge control calculations."""
+        return self.__zone.temp_internal_air()
+
+    def _get_zone_setpoint_for_hhrsh(self) -> float:
+        """Get zone setpoint for HHRSH calculations."""
+        return self.__zone_setpnt_init
       
     def demand_energy(self, energy_demand: float) -> float:
         """
@@ -462,8 +585,8 @@ class ElecStorageHeater:
         :param energy_demand: Energy demand in kWh.
         :return: Total net energy delivered (including instant heating and fan energy).
         """
-        timestep = self.__simulation_time.timestep()
-        energy_demand = energy_demand / self.__n_units
+        timestep = self._get_simulation_time().timestep()
+        energy_demand = energy_demand / self._get_n_units()
         self.__energy_instant: float = 0.0
     
         # Initialize time_used_max and energy_charged_max to default values
@@ -471,28 +594,28 @@ class ElecStorageHeater:
         energy_charged_max: float = 0.0
     
         # Calculate minimum energy that can be delivered
-        q_released_min, __, self.__energy_charged, final_soc = self.__energy_output(OutputMode.MIN)
+        q_released_min, __, self.__energy_charged, final_soc = self._energy_output(OutputMode.MIN)
     
         if q_released_min > energy_demand:
             # Deliver at least the minimum energy
             self.__energy_delivered = q_released_min
-            self.__demand_met = q_released_min
-            self.__demand_unmet = 0
+            self._set_demand_met(q_released_min)
+            self._set_demand_unmet(0)
         else:
             # Calculate maximum energy that can be delivered
-            q_released_max, time_used_max, self.__energy_charged, final_soc = self.__energy_output(OutputMode.MAX)
+            q_released_max, time_used_max, self.__energy_charged, final_soc = self._energy_output_max()
             
             if q_released_max < energy_demand:
                 # Deliver as much as possible up to the maximum energy
                 self.__energy_delivered = q_released_max
-                self.__demand_met = q_released_max
-                self.__demand_unmet = energy_demand - q_released_max
+                self._set_demand_met(q_released_max)
+                self._set_demand_unmet(energy_demand - q_released_max)
 
                 # For now, we assume demand not met from storage is topped-up by
                 # the direct top-up heater (if applicable). If still some unmet, 
                 # this is reported as unmet demand.
                 if self.__pwr_instant:
-                    self.__energy_instant = min(self.__demand_unmet, self.__pwr_instant * timestep)  # kWh
+                    self.__energy_instant = min(self._get_demand_unmet(), self.__pwr_instant * timestep)  # kWh
                     time_instant = self.__energy_instant / self.__pwr_instant
                     time_used_max += time_instant
                     time_used_max = min(time_used_max, timestep)
@@ -502,42 +625,41 @@ class ElecStorageHeater:
                 self.__energy_delivered = energy_demand
                 if q_released_max > 0:
                     time_used_max *= energy_demand / q_released_max
-                self.__demand_met = energy_demand
-                self.__demand_unmet = 0
+                self._set_demand_met(energy_demand)
+                self._set_demand_unmet(0)
     
         # Ensure energy_delivered does not exceed q_released_max
         self.__energy_delivered = min(self.__energy_delivered, q_released_max if 'q_released_max' in locals() else q_released_min)
 
-        new_state_of_charge = self.__state_of_charge + (self.__energy_charged - self.__energy_delivered) / self.__storage_capacity
+        new_state_of_charge = self._get_state_of_charge() + (self.__energy_charged - self.__energy_delivered) / self._get_storage_capacity()
         new_state_of_charge = np.clip(new_state_of_charge, 0.0, 1.0)
-        self.__state_of_charge = new_state_of_charge
+        self._set_state_of_charge(new_state_of_charge)
     
         # Calculate fan energy
         self.__energy_for_fan: float = 0.0
         power_for_fan: float = 0.0
         if self.__air_flow_type == AirFlowType.FAN_ASSISTED and 'q_released_max' in locals():
             power_for_fan = self.__fan_pwr
-            self.__energy_for_fan = self.__convert_to_kwh(power=power_for_fan, time=time_used_max)
+            self.__energy_for_fan = self._convert_to_kwh(power=power_for_fan, time=time_used_max)
     
         # Log the energy charged, fan energy, and total energy delivered
         self.__energy_supply_conn.demand_energy(
-            self.__n_units * (self.__energy_charged + self.__energy_instant + self.__energy_for_fan)
+            self._get_n_units() * (self.__energy_charged + self.__energy_instant + self.__energy_for_fan)
         )
 
         #If detailed results flag is set populate dict with values 
         if self.__output_detailed_results:
 
-            dr_list = [self.__simulation_time.index(), self.__n_units, energy_demand, 
+            dr_list = [self._get_simulation_time().index(), self._get_n_units(), energy_demand, 
                        self.__energy_delivered, self.__energy_instant,
                        self.__energy_charged, self.__energy_for_fan,
-                       self.__state_of_charge, final_soc, time_used_max ]
+                       self._get_state_of_charge(), final_soc, time_used_max ]
         
-            self.__esh_detailed_results[self.__simulation_time.index()] = dr_list
+            self.__esh_detailed_results[self._get_simulation_time().index()] = dr_list
 
         # Return total net energy delivered (discharged + instant heat + fan energy)
-        return self.__n_units * (self.__energy_delivered + self.__energy_instant)
+        return self._get_n_units() * (self.__energy_delivered + self.__energy_instant)
 
     def output_esh_results(self):
         ''' Return the data dictionary containing detailed emitter results'''
-        return self.__esh_detailed_results 
-
+        return self.__esh_detailed_results
