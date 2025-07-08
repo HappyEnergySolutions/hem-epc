@@ -6420,24 +6420,31 @@
           "type": "string"
         },
         "Control": {
+          "description": "References a key in $.Control",
           "title": "Control",
           "type": "string"
         },
         "EnergySupply": {
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
         "cooling_capacity": {
           "description": "Maximum cooling capacity of the system (unit: kW)",
+          "minimum": 0,
           "title": "Cooling Capacity",
           "type": "number"
         },
         "efficiency": {
+          "description": "SEER (Seasonal energy efficiency ratio)",
+          "minimum": 0,
           "title": "Efficiency",
           "type": "number"
         },
         "frac_convective": {
           "description": "Convective fraction for cooling",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Frac Convective",
           "type": "number"
         },

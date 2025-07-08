@@ -54,10 +54,6 @@ FloatBetween0and1 = Annotated[float, annotated_types.Interval(ge=0, le=1)]
 UValue = Annotated[float, annotated_types.Gt(0)]
 
 
-# Custom types
-FloatBetween0and1 = Annotated[float, annotated_types.Interval(ge=0, le=1)]
-
-
 class IncompatibleSystemError(ValueError):
     """Raised when two systems are incompatible."""
 
@@ -65,6 +61,14 @@ class IncompatibleSystemError(ValueError):
 
 
 # Common type definitions for reuse
+EnergySupplyReference = Annotated[
+    str,
+    Field(
+        alias="EnergySupply",
+        description="References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+    ),
+]
+
 PitchAngle = Annotated[
     float,
     Field(
@@ -1397,13 +1401,15 @@ class ShadingSegment(StrictBaseModel):
 
 class SpaceCoolSystemAirConditioning(StrictBaseModel):
     type: Literal["AirConditioning"]  # Changed from SpaceCoolSystemType to Literal
-    control: Annotated[str, Field(alias="Control")]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
+    control: Annotated[str, Field(alias="Control", description="References a key in $.Control")]
+    energy_supply: EnergySupplyReference
     cooling_capacity: Annotated[
-        float, Field(description="Maximum cooling capacity of the system (unit: kW)")
+        float, Field(description="Maximum cooling capacity of the system (unit: kW)", ge=0)
     ]
-    efficiency: float
-    frac_convective: Annotated[float, Field(description="Convective fraction for cooling")]
+    efficiency: Annotated[float, Field(ge=0, description="SEER (Seasonal energy efficiency ratio)")]
+    frac_convective: Annotated[
+        FloatBetween0and1, Field(description="Convective fraction for cooling", ge=0)
+    ]
 
 
 SpaceCoolSystem = Annotated[
