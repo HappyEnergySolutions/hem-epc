@@ -20,6 +20,8 @@ from hem_core.space_heat_demand.zone import Zone
 from hem_core.energy_supply.energy_supply import EnergySupplyConnection
 from hem_core.simulation_time import SimulationTime
 from hem_core.controls.time_control import ChargeControl, SetpointTimeControl
+from hem_core.heating_systems import ServiceType
+from hem_core.material_properties import WATER
 from hem_core.input_output.enums import (
     AirFlowType,
     ControlLogicType,
@@ -663,3 +665,408 @@ class ElecStorageHeater(HeatStorageDryCore):
     def output_esh_results(self):
         ''' Return the data dictionary containing detailed emitter results'''
         return self.__esh_detailed_results
+
+
+
+# Base class for dry core heat battery services
+class HeatBatteryDryCoreService:
+    """Base class for services provided by dry core heat battery."""
+    
+    def __init__(self, heat_battery, service_name, control=None):
+        """Construct a HeatBatteryDryCoreService object
+        
+        Arguments:
+        heat_battery -- reference to the HeatBatteryDryCore object providing the service
+        service_name -- name of the service demanding energy from the heat battery
+        control -- reference to a control object which must implement is_on() func
+        """
+        self._heat_battery = heat_battery
+        self._service_name = service_name
+        self._control = control
+
+    def is_on(self):
+        if self._control is not None:
+            return self._control.is_on()
+        else:
+            return True
+
+
+# Updated service classes inheriting from base
+class HeatBatteryDryCoreServiceWaterRegular(HeatBatteryDryCoreService):
+    """Wrapper for DHW service from dry core heat battery."""
+    
+    def __init__(self, heat_battery, heat_battery_data, service_name, 
+                 cold_feed, simulation_time, controlmin, controlmax):
+        super().__init__(heat_battery, service_name, controlmin)
+        self._cold_feed = cold_feed
+        self._simulation_time = simulation_time
+        self._controlmin = controlmin
+        self._controlmax = controlmax
+    
+    def get_cold_water_source(self):
+        return self._cold_feed
+    
+    def get_temp_hot_water(self):
+        volume = 20 # Nominal volumen to calculate water temperature from battery
+        inlet_temp = self._cold_feed.temperature()
+        return self._heat_battery._HeatBatteryDryCore__get_temp_hot_water(
+                            inlet_temp,
+                            volume)
+    
+    def demand_hot_water(self, usage_events):
+        """Process hot water demand through dry core heat battery."""
+        energy_demand = 0.0
+        temp_hot_water = 0.0
+        
+        if usage_events is not None:
+            filtered_events = filter(lambda e: 'warm_volume' in e, usage_events)
+            for event in filtered_events:
+                warm_temp = event['temperature']
+                warm_volume = event['warm_volume']
+                
+                if warm_temp > temp_hot_water:
+                    temp_hot_water = warm_temp
+                
+                energy_content = WATER.volumetric_energy_content_kWh_per_litre(
+                    warm_temp,
+                    self._cold_feed.temperature()
+                )
+                energy_demand += warm_volume * energy_content
+        
+        service_on = self.is_on()
+        if not service_on:
+            energy_demand = 0.0
+        
+        return self._heat_battery._HeatBatteryDryCore__demand_energy(
+            self._service_name,
+            ServiceType.DOMESTIC_HOT_WATER_REGULAR,
+            energy_demand,
+            self._cold_feed.temperature(),
+            temp_hot_water,
+            service_on,
+            update_heat_source_state=True
+        )
+
+
+class HeatBatteryDryCoreServiceSpace(HeatBatteryDryCoreService):
+    """Wrapper for space heating service from dry core heat battery."""
+    
+    def __init__(self, heat_battery, service_name, control):
+        super().__init__(heat_battery, service_name, control)
+    
+    def temp_setpnt(self):
+        return self._control.setpnt()
+    
+    def in_required_period(self):
+        return self._control.in_required_period()
+    
+    def demand_energy(self, energy_demand, temp_flow, temp_return, 
+                     time_start=0.0, update_heat_source_state=True):
+        """Process space heating demand through dry core heat battery."""
+        service_on = self.is_on()
+        if not service_on:
+            energy_demand = 0.0
+
+        return self._heat_battery._HeatBatteryDryCore__demand_energy(
+            self._service_name,
+            ServiceType.SPACE,
+            energy_demand,
+            temp_return,
+            temp_flow,
+            service_on,
+            update_heat_source_state=update_heat_source_state,
+        )
+    
+    def energy_output_max(self, temp_output, temp_return_feed, time_start=0.0):
+        """Calculate maximum energy output for space heating."""
+        if not self.is_on():
+            return 0.0
+        
+        return self._heat_battery._HeatBatteryDryCore__energy_output_max(
+            temp_output, 
+            time_start
+        )
+
+
+class HeatBatteryDryCore(HeatStorageDryCore):
+    """Class to represent dry core heat batteries.
+    
+    These batteries use electrical storage similar to ESH but provide
+    heating through water services (space heating via (e.g.) radiators and DHW).
+    """
+
+    def __init__(
+        self,
+        heat_battery_dict,
+        charge_control,
+        energy_supply,
+        energy_supply_conn,
+        simulation_time,
+        ext_cond,
+        n_units=1,
+        output_detailed_results=False,
+    ):
+        """Construct a HeatBatteryDryCore object
+
+        Arguments:
+        heat_battery_dict     -- dict with heat battery properties
+        charge_control        -- reference to ChargeControl object
+        energy_supply         -- reference to EnergySupply object
+        energy_supply_conn    -- reference to EnergySupplyConnection object
+        simulation_time       -- reference to SimulationTime object
+        ext_cond             -- reference to ExternalConditions object
+        n_units              -- number of units installed
+        output_detailed_results -- flag for detailed output
+        """
+        # Extract parameters from dict
+        pwr_in = heat_battery_dict["rated_charge_power"]
+        storage_capacity = heat_battery_dict["heat_storage_capacity"]
+        ESH_min_output = heat_battery_dict["dry_core_min_output"]
+        ESH_max_output = heat_battery_dict["dry_core_max_output"]
+        
+        # Initialize base class
+        super().__init__(
+            pwr_in=pwr_in,
+            storage_capacity=storage_capacity,
+            n_units=n_units,
+            simulation_time=simulation_time,
+            charge_control=charge_control,
+            ESH_min_output=ESH_min_output,
+            ESH_max_output=ESH_max_output,
+            ext_cond=ext_cond
+        )
+        
+        # Dry core specific attributes
+        self.__energy_supply = energy_supply
+        self.__energy_supply_conn = energy_supply_conn
+        self.__energy_supply_connections = {}
+        
+        # Heat transfer parameters
+        self.__flow_rate_l_per_min = heat_battery_dict.get("flow_rate_l_per_min", 10)
+        self.__max_flow_temp = heat_battery_dict.get("max_flow_temperature", 80)
+        self.__power_circ_pump = heat_battery_dict.get("electricity_circ_pump", 0.06)
+        self.__power_standby = heat_battery_dict.get("electricity_standby", 0.024)
+        
+        # Temperature setpoint for water services
+        self.__setpoint_temp_water = heat_battery_dict.get("setpoint_temp_water", 65)
+        
+        # Service tracking
+        self.__service_results = []
+        self.__total_time_running_current_timestep = 0.0
+        self.__flag_first_call = True
+        
+        # Zone temperature initialization (for HHRSH control)
+        self.__zone_temp_init = 21.0  # Default, will be updated if needed
+        
+        # Detailed results
+        self.__output_detailed_results = output_detailed_results
+        if output_detailed_results:
+            self.__detailed_results = []
+        else:
+            self.__detailed_results = None
+
+    def _get_temp_for_charge_control(self) -> float:
+        """Get temperature for charge control calculations."""
+        # For heat batteries, return None as they don't have direct zone temperature sensing
+        return None
+
+    def _get_zone_setpoint_for_hhrsh(self) -> float:
+        """Get zone setpoint for HHRSH calculations."""
+        return self.__zone_temp_init
+
+    def __create_service_connection(self, service_name):
+        """Create an EnergySupplyConnection for the service."""
+        if service_name in self.__energy_supply_connections.keys():
+            raise ValueError(f"Service name already used: {service_name}")
+        
+        self.__energy_supply_connections[service_name] = \
+            self.__energy_supply.connection(service_name)
+
+    def create_service_hot_water_regular(
+            self,
+            heat_battery_data,
+            service_name,
+            cold_feed,
+            controlmin,
+            controlmax,
+    ):
+        """Return a HeatBatteryServiceWaterRegular object for DHW."""
+        self.__create_service_connection(service_name)
+        
+        return HeatBatteryDryCoreServiceWaterRegular(
+            self,
+            heat_battery_data,
+            service_name,
+            cold_feed,
+            self._get_simulation_time(),
+            controlmin,
+            controlmax,
+        )
+
+    def create_service_space_heating(
+            self,
+            service_name,
+            control,
+    ):
+        """Return a HeatBatteryServiceSpace object for space heating."""
+        self.__create_service_connection(service_name)
+        
+        return HeatBatteryDryCoreServiceSpace(
+            self,
+            service_name,
+            control,
+        )
+
+    def demand_energy(self, energy_demand: float) -> float:
+        """This should not be called directly for heat battery services."""
+        raise NotImplementedError("Use service-specific demand methods instead")
+
+    def __demand_energy(
+            self,
+            service_name,
+            service_type,
+            energy_output_required,
+            temp_return_feed,
+            temp_output,
+            service_on,
+            time_start=0.0,
+            update_heat_source_state=True
+    ):
+        """Process energy demand from a specific service."""
+        # Debug logging
+        print(f"DryCore demand_energy called:")
+        print(f"  - service_name: {service_name}")
+        print(f"  - service_type: {service_type}")
+        print(f"  - service_on: {service_on}")
+        print(f"  - energy_output_required: {energy_output_required}")
+        print(f"  - temp_return_feed: {temp_return_feed}")
+        print(f"  - temp_output: {temp_output}")
+        # Check if this is being called through a service
+        if hasattr(self, '_debug_service_call'):
+            print(f"Service call debug: {self._debug_service_call}")
+        
+        if not service_on or energy_output_required <= 0:
+            if update_heat_source_state:
+                self.__service_results.append({
+                    'service_name': service_name,
+                    'service_type': service_type,
+                    'service_on': service_on,
+                    'energy_output_required': energy_output_required,
+                    'energy_delivered': 0.0,
+                })
+            return 0.0
+        
+        # Calculate how much energy can be delivered based on SOC
+        timestep = self._get_simulation_time().timestep()
+        time_available = timestep - self.__total_time_running_current_timestep
+
+        # For dry core, we need to consider the temperature requirements
+        # If we can't meet the temperature, we can't deliver the energy
+        current_max_temp = self.__calculate_max_deliverable_temp()
+        
+        if temp_output is not None and current_max_temp < temp_output:
+            # Can't meet temperature requirement
+            energy_delivered = 0.0
+        else:
+            # Calculate based on available energy in storage
+            q_released_max, time_used, energy_charged, final_soc = self._energy_output_max()
+            
+            if q_released_max >= energy_output_required:
+                energy_delivered = energy_output_required
+                actual_time_used = time_used * (energy_output_required / q_released_max)
+            else:
+                energy_delivered = q_released_max
+                actual_time_used = time_used
+            
+            # Update state of charge
+            energy_net = energy_charged - energy_delivered
+            new_soc = self._get_state_of_charge() + energy_net / self._get_storage_capacity()
+            self._set_state_of_charge(new_soc)
+            
+            # Update demand tracking
+            self._set_demand_met(energy_delivered)
+            self._set_demand_unmet(max(0, energy_output_required - energy_delivered))
+            
+            # Track time running
+            self.__total_time_running_current_timestep += actual_time_used
+        
+        if update_heat_source_state:
+            self.__service_results.append({
+                'service_name': service_name,
+                'service_type': service_type,
+                'service_on': service_on,
+                'energy_output_required': energy_output_required,
+                'energy_delivered': energy_delivered * self._get_n_units(),
+            })
+        
+        return energy_delivered * self._get_n_units()
+
+    def __calculate_max_deliverable_temp(self):
+        """Calculate maximum temperature that can be delivered based on SOC."""
+        # Linear interpolation between min temp (at SOC=0) and max temp (at SOC=1)
+        min_temp = 30  # Minimum useful temperature
+        max_temp = self.__max_flow_temp
+        return min_temp + self._get_state_of_charge() * (max_temp - min_temp)
+
+    def __energy_output_max(self, temp_output, time_start=0.0):
+        """Calculate maximum energy output at given temperature."""
+        # First check if we can meet the temperature requirement
+        current_max_temp = self.__calculate_max_deliverable_temp()
+        if temp_output > current_max_temp:
+            return 0.0
+        
+        # Otherwise return the maximum energy based on SOC
+        max_energy, _, _, _ = self._energy_output_max()
+        return max_energy * self._get_n_units()
+
+    def __get_temp_hot_water(self, inlet_temp: float, volume: float) -> float:
+        """Calculate hot water temperature achievable."""
+        return min(self.__calculate_max_deliverable_temp(), self.__setpoint_temp_water)
+
+    def timestep_end(self):
+        """Calculations to be done at the end of each timestep."""
+        timestep = self._get_simulation_time().timestep()
+        time_remaining = timestep - self.__total_time_running_current_timestep
+        
+        # Calculate auxiliary energy
+        energy_aux = self.__total_time_running_current_timestep * self.__power_circ_pump
+        energy_aux += self.__power_standby * time_remaining
+        self.__energy_supply_conn.demand_energy(energy_aux)
+        
+        # Charge battery if control is on
+        #if self._get_simulation_time().current_hour() >= 0:  # Check if charging is enabled
+        #    target_charge = self._calculate_target_charge(self._get_simulation_time().current_hour())
+        #    if target_charge > self._get_state_of_charge():
+        #        # Simple charging model - charge at full rate
+        #        charge_energy = min(
+        #            self._get_pwr_in() * time_remaining,
+        #            (target_charge - self._get_state_of_charge()) * self._get_storage_capacity()
+        #        )
+        #        self.__energy_supply_conn.demand_energy(charge_energy * self._get_n_units())
+        #        new_soc = self._get_state_of_charge() + charge_energy / self._get_storage_capacity()
+        #        self._set_state_of_charge(new_soc)
+        #
+        # Save detailed results if required
+        if self.__detailed_results is not None:
+            self.__detailed_results.append({
+                'timestep': self._get_simulation_time().index(),
+                'services': self.__service_results,
+                'soc': self._get_state_of_charge(),
+                'energy_aux': energy_aux,
+            })
+        
+        # Reset for next timestep
+        self.__total_time_running_current_timestep = 0.0
+        self.__service_results = []
+        self.__flag_first_call = True
+
+    def output_detailed_results(self, hot_water_energy_output):
+        """Output detailed results of heat battery calculation."""
+        # Similar structure to PCM heat battery but adapted for dry core
+        results_per_timestep = {}
+        results_annual = {}
+        
+        # Process results...
+        # This is a simplified version - you'd want to match the PCM structure
+        
+        return results_per_timestep, results_annual
