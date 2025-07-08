@@ -306,30 +306,59 @@ class OtherWaterUse(StrictBaseModel):
     flowrate: Annotated[float, Field(description="Tap/outlet flow rate (unit: litre/minute)")]
 
 
-class ScheduleRepeaterEntryForBoolean(RootModel[Optional[bool]]):
-    root: Optional[bool]
+class ScheduleRepeaterEntryForBoolean(RootModel[bool | None]):
+    root: bool | None
 
 
-class ScheduleRepeaterEntryForDouble(RootModel[Optional[float]]):
-    root: Optional[float]
+class ScheduleRepeaterEntryForDouble(RootModel[float | None]):
+    root: float | None
 
 
-class ScheduleRepeaterValueForBoolean(RootModel[Union[str, ScheduleRepeaterEntryForBoolean]]):
-    root: Union[str, ScheduleRepeaterEntryForBoolean]
+class ScheduleRepeaterValueForBoolean(RootModel[str | ScheduleRepeaterEntryForBoolean]):
+    root: str | ScheduleRepeaterEntryForBoolean
 
 
-class ScheduleRepeaterValueForDouble(RootModel[Union[str, ScheduleRepeaterEntryForDouble]]):
-    root: Union[str, ScheduleRepeaterEntryForDouble]
+class ScheduleRepeaterValueForDouble(RootModel[str | ScheduleRepeaterEntryForDouble]):
+    root: str | ScheduleRepeaterEntryForDouble
 
 
 class ScheduleRepeaterForBoolean(StrictBaseModel):
-    repeat: Annotated[int, Field(ge=0)]
-    value: ScheduleRepeaterValueForBoolean
+    """
+    Defines a repeating pattern for boolean schedule values.
+
+    Examples:
+        # Repeat 'true' 24 times (once per hour)
+        {"repeat": 24, "value": true}
+
+        # Reference another schedule, repeat 7 times (once per day)
+        {"repeat": 7, "value": "weekday_schedule"}
+    """
+
+    repeat: Annotated[int, Field(ge=0, description="Number of times to repeat the value")]
+    value: Annotated[
+        ScheduleRepeaterValueForBoolean, Field(description="Value to repeat or schedule reference")
+    ]
 
 
 class ScheduleRepeaterForDouble(StrictBaseModel):
-    repeat: Annotated[int, Field(ge=0)]
-    value: ScheduleRepeaterValueForDouble
+    """
+    Defines a repeating pattern for double (float) schedule values.
+
+    Examples:
+        # Repeat temperature setpoint 21.5°C 24 times (once per hour)
+        {"repeat": 24, "value": 21.5}
+
+        # Reference another schedule, repeat 7 times (once per day)
+        {"repeat": 7, "value": "weekday_temp_schedule"}
+
+        # Repeat power level 2.5 kW for 8 hours
+        {"repeat": 8, "value": 2.5}
+    """
+
+    repeat: Annotated[int, Field(ge=0, description="Number of times to repeat the value")]
+    value: Annotated[
+        ScheduleRepeaterValueForDouble, Field(description="Value to repeat or schedule reference")
+    ]
 
 
 class ShowerMixer(StrictBaseModel):
@@ -1163,24 +1192,49 @@ OnSiteGeneration = Annotated[
 ]
 
 
-class ScheduleEntryForBoolean(RootModel[Optional[Union[bool, ScheduleRepeaterForBoolean, str]]]):
-    root: Optional[Union[bool, ScheduleRepeaterForBoolean, str]]
+class ScheduleEntryForBoolean(RootModel[bool | ScheduleRepeaterForBoolean | str | None]):
+    """
+    A schedule entry that can be a direct value, repeating pattern, or reference.
+
+    Examples:
+        # Direct boolean value
+        true
+
+        # Repeating pattern (heating on for 8 hours, off for 16 hours)
+        {"repeat": 24, "value": true}
+
+        # Reference to another schedule
+        "weekday_heating_schedule"
+
+        # Complex repeating pattern with reference
+        {"repeat": 7, "value": "daily_pattern"}
+    """
+
+    root: bool | ScheduleRepeaterForBoolean | str | None
 
 
-class ScheduleEntryForDouble(RootModel[Optional[Union[float, ScheduleRepeaterForDouble, str]]]):
-    root: Optional[Union[float, ScheduleRepeaterForDouble, str]]
+class ScheduleEntryForDouble(RootModel[float | ScheduleRepeaterForDouble | str | None]):
+    """
+    A schedule entry that can be a direct value, repeating pattern, or reference.
 
+    Examples:
+        # Direct float value (temperature setpoint)
+        21.5
 
-class ScheduleReferenceEntryForBoolean(
-    RootModel[Union[list[ScheduleEntryForBoolean], ScheduleEntryForBoolean]]
-):
-    root: Union[list[ScheduleEntryForBoolean], ScheduleEntryForBoolean]
+        # Repeating pattern (21.5°C for 8 hours, 18°C for 16 hours)
+        {"repeat": 24, "value": 21.5}
 
+        # Reference to another schedule
+        "weekday_temp_schedule"
 
-class ScheduleReferenceEntryForDouble(
-    RootModel[Union[list[ScheduleEntryForDouble], ScheduleEntryForDouble]]
-):
-    root: Union[list[ScheduleEntryForDouble], ScheduleEntryForDouble]
+        # Complex repeating pattern with reference
+        {"repeat": 7, "value": "daily_temp_pattern"}
+
+        # Power level schedule
+        2.5  # 2.5 kW constant power
+    """
+
+    root: float | ScheduleRepeaterForDouble | str | None
 
 
 # Updated ScheduleForBoolean to support user-defined entries
@@ -1612,12 +1666,6 @@ class InfiltrationVentilation(StrictBaseModel):
     vent_opening_ratio_init: Optional[float] = None
 
 
-class InternalGainsDetails(StrictBaseModel):
-    schedule: ScheduleForDouble
-    start_day: Annotated[int, Field(ge=0, le=365)]
-    time_series_step: float
-
-
 class StorageTank(StrictBaseModel):
     type: Literal["StorageTank"]
     cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
@@ -1679,35 +1727,47 @@ HotWaterSourceDetails = Annotated[
 ]
 
 
+class InternalGainsDetails(StrictBaseModel):
+    schedule: ScheduleForDouble
+    start_day: Annotated[
+        int, Field(ge=0, le=365, description="Day of year when time series starts (0-365)")
+    ]
+    time_series_step: Annotated[
+        float,
+        Field(gt=0, le=24, description="Time step in hours (must be positive and <= 24 hours)"),
+    ]
+
+
 class InternalGains(RootModel[dict[str, InternalGainsDetails]]):
     """
     A dictionary of internal gains entries where:
     - Keys are user-defined names (e.g., "ColdWaterLosses", "EvaporativeLosses", "metabolic gains", etc.)
     - Values conform to the InternalGainsDetails schema
     - No specific entries are required - all entries are optional and user-defined
+    - Note: Despite the name, this container includes both gains and losses
     """
 
     root: dict[str, InternalGainsDetails]
 
     # Optional convenience properties for backward compatibility with common field names
     @property
-    def cold_water_losses(self) -> Optional[InternalGainsDetails]:
+    def cold_water_losses(self) -> InternalGainsDetails | None:
         return self.root.get("ColdWaterLosses")
 
     @property
-    def evaporative_losses(self) -> Optional[InternalGainsDetails]:
+    def evaporative_losses(self) -> InternalGainsDetails | None:
         return self.root.get("EvaporativeLosses")
 
     @property
-    def metabolic_gains(self) -> Optional[InternalGainsDetails]:
+    def metabolic_gains(self) -> InternalGainsDetails | None:
         return self.root.get("metabolic gains")
 
     @property
-    def other(self) -> Optional[InternalGainsDetails]:
+    def other(self) -> InternalGainsDetails | None:
         return self.root.get("other")
 
     @property
-    def total_internal_gains_1(self) -> Optional[InternalGainsDetails]:
+    def total_internal_gains_1(self) -> InternalGainsDetails | None:
         return self.root.get("total internal gains") or self.root.get("total_internal_gains")
 
 
