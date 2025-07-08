@@ -1244,27 +1244,51 @@ class SolarThermalSystem(StrictBaseModel):
         str,
         Field(
             alias="Controlmax",
-            description="Reference to a control schedule of maximum temperature setpoints",
+            description="Reference to a control schedule of maximum temperature setpoints (references a key in $.Control)",
         ),
     ]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    area_module: float
-    collector_mass_flow_rate: float
-    first_order_hlc: float
-    heater_position: float
-    incidence_angle_modifier: float
-    modules: Annotated[int, Field(ge=1)]
+    energy_supply: Annotated[
+        str, Field(alias="EnergySupply", description="References a key in $.EnergySupply")
+    ]
+    area_module: Annotated[float, Field(description="Collector module reference area", ge=0)]
+    collector_mass_flow_rate: Annotated[float, Field(description="Mass flow rate solar loop", ge=0)]
+    first_order_hlc: Annotated[float, Field(description="First order heat loss coefficient", ge=0)]
+    heater_position: Annotated[float, Field(ge=0)]
+    incidence_angle_modifier: Annotated[
+        float, Field(description="Hemispherical incidence angle modifier", ge=0)
+    ]
+    modules: Annotated[int, Field(ge=1, description="Number of collector modules installed")]
     orientation360: Orientation360
-    peak_collector_efficiency: float
-    power_pump: float
-    power_pump_control: float
-    second_order_hlc: float
-    sol_loc: SolarCollectorLoopLocation
-    solar_loop_piping_hlc: float
+    peak_collector_efficiency: Annotated[float, Field(ge=0)]
+    power_pump: Annotated[float, Field(description="Power of collector pump", ge=0)]
+    power_pump_control: Annotated[
+        float, Field(description="Power of collector pump controller", ge=0)
+    ]
+    second_order_hlc: Annotated[
+        float, Field(description="Second order heat loss coefficient", ge=0)
+    ]
+    sol_loc: Annotated[
+        SolarCollectorLoopLocation,
+        Field(description="Location of the main part of the collector loop piping"),
+    ]
+    solar_loop_piping_hlc: Annotated[
+        float, Field(description="Heat loss coefficient of the collector loop piping", ge=0)
+    ]
     thermostat_position: Annotated[
-        Optional[float], Field(description="Required for StorageTank but not for SmartHotWaterTank")
+        Optional[float],
+        Field(description="Required for StorageTank but not for SmartHotWaterTank", ge=0),
     ] = None
-    tilt: float
+    tilt: Annotated[
+        float,
+        Field(
+            description="Is the tilt angle (inclination) of the PV panel from horizontal,\
+                            measured upwards facing, 0 to 90, in degrees.\
+                            0=horizontal surface, 90=vertical surface.\
+                            Needed to calculate solar irradiation at the panel surface.",
+            ge=0,
+            le=90,
+        ),
+    ]
 
 
 class HeatSourceWetServiceWaterRegular(StrictBaseModel):
