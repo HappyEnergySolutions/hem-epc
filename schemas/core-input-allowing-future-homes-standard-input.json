@@ -906,6 +906,7 @@
         "thermal_resistance_construction": {
           "anyOf": [
             {
+              "exclusiveMinimum": 0,
               "type": "number"
             },
             {
@@ -964,7 +965,8 @@
           "type": "string"
         },
         "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass"
+          "$ref": "#/$defs/MassDistributionClass",
+          "description": "Mass distribution class of the building element, if relevant"
         }
       },
       "required": [
@@ -1032,6 +1034,7 @@
         "thermal_resistance_construction": {
           "anyOf": [
             {
+              "exclusiveMinimum": 0,
               "type": "number"
             },
             {
@@ -1091,11 +1094,13 @@
         },
         "thermal_resistance_unconditioned_space": {
           "description": "Effective thermal resistance of unheated space (unit: m\u00b2.K/W)",
+          "exclusiveMinimum": 0,
           "title": "Thermal Resistance Unconditioned Space",
           "type": "number"
         },
         "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass"
+          "$ref": "#/$defs/MassDistributionClass",
+          "description": "Mass distribution class of the building element, if relevant"
         }
       },
       "required": [
@@ -1118,41 +1123,49 @@
         },
         "area": {
           "description": "Area of this building element within the zone (unit: m\u00b2)",
+          "exclusiveMinimum": 0,
           "title": "Area",
           "type": "number"
         },
         "total_area": {
           "description": "Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m\u00b2)",
+          "exclusiveMinimum": 0,
           "title": "Total Area",
           "type": "number"
         },
         "perimeter": {
           "description": "Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)",
+          "exclusiveMinimum": 0,
           "title": "Perimeter",
           "type": "number"
         },
         "areal_heat_capacity": {
           "description": "Areal heat capacity of the ground floor element (unit: J/m2.K)",
+          "exclusiveMinimum": 0,
           "title": "Areal Heat Capacity",
           "type": "number"
         },
         "thermal_resistance_floor_construction": {
           "description": "Total thermal resistance of all layers in the floor construction (unit: m\u00b2.K/W)",
+          "exclusiveMinimum": 0,
           "title": "Thermal Resistance Floor Construction",
           "type": "number"
         },
         "u_value": {
           "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
+          "exclusiveMinimum": 0,
           "title": "U Value",
           "type": "number"
         },
         "psi_wall_floor_junc": {
           "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
+          "exclusiveMinimum": 0,
           "title": "Psi Wall Floor Junc",
           "type": "number"
         },
         "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass"
+          "$ref": "#/$defs/MassDistributionClass",
+          "description": "Mass distribution class of the building element, if relevant"
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
@@ -1163,12 +1176,14 @@
         },
         "thickness_walls": {
           "description": "Thickness of the walls (unit: m)",
+          "exclusiveMinimum": 0,
           "title": "Thickness Walls",
           "type": "number"
         },
         "height_upper_surface": {
           "anyOf": [
             {
+              "exclusiveMinimum": 0,
               "type": "number"
             },
             {
@@ -1176,6 +1191,7 @@
             }
           ],
           "default": null,
+          "description": "Height of the floor upper surface (unit: m) - average value is used if h varies",
           "title": "Height Upper Surface"
         },
         "shield_fact_location": {
@@ -1197,17 +1213,20 @@
         },
         "depth_basement_floor": {
           "description": "Depth of basement floor below ground level (unit: m)",
+          "minimum": 0,
           "title": "Depth Basement Floor",
           "type": "number"
         },
         "thermal_resist_walls_base": {
           "description": "Thermal resistance of walls of the basement (unit: m\u00b2.K/W)",
+          "exclusiveMinimum": 0,
           "title": "Thermal Resist Walls Base",
           "type": "number"
         },
         "height_basement_walls": {
           "anyOf": [
             {
+              "exclusiveMinimum": 0,
               "type": "number"
             },
             {
@@ -1221,6 +1240,7 @@
         "thermal_transm_envi_base": {
           "anyOf": [
             {
+              "exclusiveMinimum": 0,
               "type": "number"
             },
             {
@@ -1234,6 +1254,7 @@
         "thermal_transm_walls": {
           "anyOf": [
             {
+              "exclusiveMinimum": 0,
               "type": "number"
             },
             {
@@ -1304,41 +1325,49 @@
         },
         "area": {
           "description": "Area of this building element within the zone (unit: m\u00b2)",
+          "exclusiveMinimum": 0,
           "title": "Area",
           "type": "number"
         },
         "total_area": {
           "description": "Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m\u00b2)",
+          "exclusiveMinimum": 0,
           "title": "Total Area",
           "type": "number"
         },
         "perimeter": {
           "description": "Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)",
+          "exclusiveMinimum": 0,
           "title": "Perimeter",
           "type": "number"
         },
         "areal_heat_capacity": {
           "description": "Areal heat capacity of the ground floor element (unit: J/m2.K)",
+          "exclusiveMinimum": 0,
           "title": "Areal Heat Capacity",
           "type": "number"
         },
         "thermal_resistance_floor_construction": {
           "description": "Total thermal resistance of all layers in the floor construction (unit: m\u00b2.K/W)",
+          "exclusiveMinimum": 0,
           "title": "Thermal Resistance Floor Construction",
           "type": "number"
         },
         "u_value": {
           "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
+          "exclusiveMinimum": 0,
           "title": "U Value",
           "type": "number"
         },
         "psi_wall_floor_junc": {
           "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
+          "exclusiveMinimum": 0,
           "title": "Psi Wall Floor Junc",
           "type": "number"
         },
         "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass"
+          "$ref": "#/$defs/MassDistributionClass",
+          "description": "Mass distribution class of the building element, if relevant"
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
@@ -1349,12 +1378,14 @@
         },
         "thickness_walls": {
           "description": "Thickness of the walls (unit: m)",
+          "exclusiveMinimum": 0,
           "title": "Thickness Walls",
           "type": "number"
         },
         "height_upper_surface": {
           "anyOf": [
             {
+              "exclusiveMinimum": 0,
               "type": "number"
             },
             {
@@ -1362,6 +1393,7 @@
             }
           ],
           "default": null,
+          "description": "Height of the floor upper surface (unit: m) - average value is used if h varies",
           "title": "Height Upper Surface"
         },
         "shield_fact_location": {
@@ -1439,41 +1471,49 @@
         },
         "area": {
           "description": "Area of this building element within the zone (unit: m\u00b2)",
+          "exclusiveMinimum": 0,
           "title": "Area",
           "type": "number"
         },
         "total_area": {
           "description": "Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m\u00b2)",
+          "exclusiveMinimum": 0,
           "title": "Total Area",
           "type": "number"
         },
         "perimeter": {
           "description": "Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)",
+          "exclusiveMinimum": 0,
           "title": "Perimeter",
           "type": "number"
         },
         "areal_heat_capacity": {
           "description": "Areal heat capacity of the ground floor element (unit: J/m2.K)",
+          "exclusiveMinimum": 0,
           "title": "Areal Heat Capacity",
           "type": "number"
         },
         "thermal_resistance_floor_construction": {
           "description": "Total thermal resistance of all layers in the floor construction (unit: m\u00b2.K/W)",
+          "exclusiveMinimum": 0,
           "title": "Thermal Resistance Floor Construction",
           "type": "number"
         },
         "u_value": {
           "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
+          "exclusiveMinimum": 0,
           "title": "U Value",
           "type": "number"
         },
         "psi_wall_floor_junc": {
           "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
+          "exclusiveMinimum": 0,
           "title": "Psi Wall Floor Junc",
           "type": "number"
         },
         "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass"
+          "$ref": "#/$defs/MassDistributionClass",
+          "description": "Mass distribution class of the building element, if relevant"
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
@@ -1484,12 +1524,14 @@
         },
         "thickness_walls": {
           "description": "Thickness of the walls (unit: m)",
+          "exclusiveMinimum": 0,
           "title": "Thickness Walls",
           "type": "number"
         },
         "height_upper_surface": {
           "anyOf": [
             {
+              "exclusiveMinimum": 0,
               "type": "number"
             },
             {
@@ -1497,6 +1539,7 @@
             }
           ],
           "default": null,
+          "description": "Height of the floor upper surface (unit: m) - average value is used if h varies",
           "title": "Height Upper Surface"
         },
         "shield_fact_location": {
@@ -1574,41 +1617,49 @@
         },
         "area": {
           "description": "Area of this building element within the zone (unit: m\u00b2)",
+          "exclusiveMinimum": 0,
           "title": "Area",
           "type": "number"
         },
         "total_area": {
           "description": "Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m\u00b2)",
+          "exclusiveMinimum": 0,
           "title": "Total Area",
           "type": "number"
         },
         "perimeter": {
           "description": "Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)",
+          "exclusiveMinimum": 0,
           "title": "Perimeter",
           "type": "number"
         },
         "areal_heat_capacity": {
           "description": "Areal heat capacity of the ground floor element (unit: J/m2.K)",
+          "exclusiveMinimum": 0,
           "title": "Areal Heat Capacity",
           "type": "number"
         },
         "thermal_resistance_floor_construction": {
           "description": "Total thermal resistance of all layers in the floor construction (unit: m\u00b2.K/W)",
+          "exclusiveMinimum": 0,
           "title": "Thermal Resistance Floor Construction",
           "type": "number"
         },
         "u_value": {
           "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
+          "exclusiveMinimum": 0,
           "title": "U Value",
           "type": "number"
         },
         "psi_wall_floor_junc": {
           "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
+          "exclusiveMinimum": 0,
           "title": "Psi Wall Floor Junc",
           "type": "number"
         },
         "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass"
+          "$ref": "#/$defs/MassDistributionClass",
+          "description": "Mass distribution class of the building element, if relevant"
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
@@ -1619,12 +1670,14 @@
         },
         "thickness_walls": {
           "description": "Thickness of the walls (unit: m)",
+          "exclusiveMinimum": 0,
           "title": "Thickness Walls",
           "type": "number"
         },
         "height_upper_surface": {
           "anyOf": [
             {
+              "exclusiveMinimum": 0,
               "type": "number"
             },
             {
@@ -1632,6 +1685,7 @@
             }
           ],
           "default": null,
+          "description": "Height of the floor upper surface (unit: m) - average value is used if h varies",
           "title": "Height Upper Surface"
         },
         "shield_fact_location": {
@@ -1654,6 +1708,7 @@
         "area_per_perimeter_vent": {
           "anyOf": [
             {
+              "exclusiveMinimum": 0,
               "type": "number"
             },
             {
@@ -1667,6 +1722,7 @@
         "thermal_resist_insul": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -1680,6 +1736,7 @@
         "thermal_transm_walls": {
           "anyOf": [
             {
+              "exclusiveMinimum": 0,
               "type": "number"
             },
             {
@@ -1748,41 +1805,49 @@
         },
         "area": {
           "description": "Area of this building element within the zone (unit: m\u00b2)",
+          "exclusiveMinimum": 0,
           "title": "Area",
           "type": "number"
         },
         "total_area": {
           "description": "Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m\u00b2)",
+          "exclusiveMinimum": 0,
           "title": "Total Area",
           "type": "number"
         },
         "perimeter": {
           "description": "Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)",
+          "exclusiveMinimum": 0,
           "title": "Perimeter",
           "type": "number"
         },
         "areal_heat_capacity": {
           "description": "Areal heat capacity of the ground floor element (unit: J/m2.K)",
+          "exclusiveMinimum": 0,
           "title": "Areal Heat Capacity",
           "type": "number"
         },
         "thermal_resistance_floor_construction": {
           "description": "Total thermal resistance of all layers in the floor construction (unit: m\u00b2.K/W)",
+          "exclusiveMinimum": 0,
           "title": "Thermal Resistance Floor Construction",
           "type": "number"
         },
         "u_value": {
           "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
+          "exclusiveMinimum": 0,
           "title": "U Value",
           "type": "number"
         },
         "psi_wall_floor_junc": {
           "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
+          "exclusiveMinimum": 0,
           "title": "Psi Wall Floor Junc",
           "type": "number"
         },
         "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass"
+          "$ref": "#/$defs/MassDistributionClass",
+          "description": "Mass distribution class of the building element, if relevant"
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
@@ -1793,12 +1858,14 @@
         },
         "thickness_walls": {
           "description": "Thickness of the walls (unit: m)",
+          "exclusiveMinimum": 0,
           "title": "Thickness Walls",
           "type": "number"
         },
         "height_upper_surface": {
           "anyOf": [
             {
+              "exclusiveMinimum": 0,
               "type": "number"
             },
             {
@@ -1806,6 +1873,7 @@
             }
           ],
           "default": null,
+          "description": "Height of the floor upper surface (unit: m) - average value is used if h varies",
           "title": "Height Upper Surface"
         },
         "shield_fact_location": {
@@ -1827,26 +1895,31 @@
         },
         "depth_basement_floor": {
           "description": "Depth of basement floor below ground level (unit: m)",
+          "minimum": 0,
           "title": "Depth Basement Floor",
           "type": "number"
         },
         "height_basement_walls": {
           "description": "Height of the basement walls above ground level (unit: m)",
+          "minimum": 0,
           "title": "Height Basement Walls",
           "type": "number"
         },
         "thermal_resist_walls_base": {
           "description": "Thermal resistance of walls of the basement (unit: m\u00b2.K/W)",
+          "exclusiveMinimum": 0,
           "title": "Thermal Resist Walls Base",
           "type": "number"
         },
         "thermal_transm_envi_base": {
           "description": "Thermal transmittance of floor above basement (unit: W/m\u00b2.K)",
+          "exclusiveMinimum": 0,
           "title": "Thermal Transm Envi Base",
           "type": "number"
         },
         "thermal_transm_walls": {
           "description": "Thermal transmittance of walls above ground (unit: W/m\u00b2.K)",
+          "exclusiveMinimum": 0,
           "title": "Thermal Transm Walls",
           "type": "number"
         },
@@ -1960,6 +2033,7 @@
         "thermal_resistance_construction": {
           "anyOf": [
             {
+              "exclusiveMinimum": 0,
               "type": "number"
             },
             {
@@ -2037,11 +2111,14 @@
         },
         "solar_absorption_coeff": {
           "description": "Solar absorption coefficient at the external surface (dimensionless)",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Solar Absorption Coeff",
           "type": "number"
         },
         "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass"
+          "$ref": "#/$defs/MassDistributionClass",
+          "description": "Mass distribution class of the building element, if relevant"
         },
         "is_external_door": {
           "anyOf": [
@@ -2124,6 +2201,7 @@
         "thermal_resistance_construction": {
           "anyOf": [
             {
+              "exclusiveMinimum": 0,
               "type": "number"
             },
             {
@@ -2191,6 +2269,7 @@
             }
           ],
           "default": null,
+          "description": "References a key in $.Control",
           "title": "Control Windowopenable"
         },
         "base_height": {
@@ -2205,6 +2284,8 @@
           "type": "number"
         },
         "free_area_height": {
+          "description": "",
+          "exclusiveMinimum": 0,
           "title": "Free Area Height",
           "type": "number"
         },
@@ -2214,10 +2295,13 @@
           "type": "number"
         },
         "max_window_open_area": {
+          "exclusiveMinimum": 0,
           "title": "Max Window Open Area",
           "type": "number"
         },
         "mid_height": {
+          "description": "",
+          "exclusiveMinimum": 0,
           "title": "Mid Height",
           "type": "number"
         },
