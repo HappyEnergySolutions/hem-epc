@@ -792,13 +792,19 @@ class WaterHeatingEvents(StrictBaseModel):
 
 
 class WaterPipework(StrictBaseModel):
-    external_diameter_mm: float
-    insulation_thermal_conductivity: float
-    insulation_thickness_mm: float
-    internal_diameter_mm: float
-    length: float
-    location: WaterPipeworkLocation
-    pipe_contents: PipeworkContents
+    external_diameter_mm: Annotated[float, Field(gt=0)]
+    insulation_thermal_conductivity: Annotated[
+        float, Field(description="Thermal conductivity of the insulation (unit: W / m K)", gt=0)
+    ]
+    insulation_thickness_mm: Annotated[float, Field(ge=0)]
+    internal_diameter_mm: Annotated[float, Field(gt=0)]
+    length: Annotated[float, Field(ge=0)]
+    location: Annotated[
+        WaterPipeworkLocation, Field(description="Location of the pipework (internal or external)")
+    ]
+    pipe_contents: Annotated[
+        PipeworkContents, Field(description="Contents of the pipework (water or glycol25)")
+    ]
     surface_reflectivity: bool
 
 
@@ -1380,20 +1386,22 @@ class ImmersionHeater(StrictBaseModel):
         str,
         Field(
             alias="Controlmax",
-            description="Reference to a control schedule of maximum temperature setpoints",
+            description="Reference to a control schedule of maximum temperature setpoints (references a key in $.Control)",
         ),
     ]
     controlmin: Annotated[
         str,
         Field(
             alias="Controlmin",
-            description="Reference to a control schedule of minimum temperature setpoints",
+            description="Reference to a control schedule of minimum temperature setpoints (references a key in $.Control)",
         ),
     ]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    heater_position: float
-    power: float
-    thermostat_position: Optional[float] = None
+    energy_supply: Annotated[
+        str, Field(alias="EnergySupply", description="References a key in $.EnergySupply")
+    ]
+    heater_position: Annotated[float, Field(ge=0)]
+    power: Annotated[float, Field(description="(unit: kW)", ge=0)]
+    thermostat_position: Annotated[Optional[float], Field(ge=0)] = None
 
 
 class SolarThermalSystem(StrictBaseModel):

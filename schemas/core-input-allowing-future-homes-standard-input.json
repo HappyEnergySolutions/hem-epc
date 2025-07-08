@@ -5177,30 +5177,35 @@
           "type": "string"
         },
         "Controlmax": {
-          "description": "Reference to a control schedule of maximum temperature setpoints",
+          "description": "Reference to a control schedule of maximum temperature setpoints (references a key in $.Control)",
           "title": "Controlmax",
           "type": "string"
         },
         "Controlmin": {
-          "description": "Reference to a control schedule of minimum temperature setpoints",
+          "description": "Reference to a control schedule of minimum temperature setpoints (references a key in $.Control)",
           "title": "Controlmin",
           "type": "string"
         },
         "EnergySupply": {
+          "description": "References a key in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
         "heater_position": {
+          "minimum": 0,
           "title": "Heater Position",
           "type": "number"
         },
         "power": {
+          "description": "(unit: kW)",
+          "minimum": 0,
           "title": "Power",
           "type": "number"
         },
         "thermostat_position": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -5232,30 +5237,35 @@
           "type": "string"
         },
         "Controlmax": {
-          "description": "Reference to a control schedule of maximum temperature setpoints",
+          "description": "Reference to a control schedule of maximum temperature setpoints (references a key in $.Control)",
           "title": "Controlmax",
           "type": "string"
         },
         "Controlmin": {
-          "description": "Reference to a control schedule of minimum temperature setpoints",
+          "description": "Reference to a control schedule of minimum temperature setpoints (references a key in $.Control)",
           "title": "Controlmin",
           "type": "string"
         },
         "EnergySupply": {
+          "description": "References a key in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
         "heater_position": {
+          "minimum": 0,
           "title": "Heater Position",
           "type": "number"
         },
         "power": {
+          "description": "(unit: kW)",
+          "minimum": 0,
           "title": "Power",
           "type": "number"
         },
         "thermostat_position": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -7717,30 +7727,38 @@
       "additionalProperties": false,
       "properties": {
         "external_diameter_mm": {
+          "exclusiveMinimum": 0,
           "title": "External Diameter Mm",
           "type": "number"
         },
         "insulation_thermal_conductivity": {
+          "description": "Thermal conductivity of the insulation (unit: W / m K)",
+          "exclusiveMinimum": 0,
           "title": "Insulation Thermal Conductivity",
           "type": "number"
         },
         "insulation_thickness_mm": {
+          "minimum": 0,
           "title": "Insulation Thickness Mm",
           "type": "number"
         },
         "internal_diameter_mm": {
+          "exclusiveMinimum": 0,
           "title": "Internal Diameter Mm",
           "type": "number"
         },
         "length": {
+          "minimum": 0,
           "title": "Length",
           "type": "number"
         },
         "location": {
-          "$ref": "#/$defs/WaterPipeworkLocation"
+          "$ref": "#/$defs/WaterPipeworkLocation",
+          "description": "Location of the pipework (internal or external)"
         },
         "pipe_contents": {
-          "$ref": "#/$defs/PipeworkContents"
+          "$ref": "#/$defs/PipeworkContents",
+          "description": "Contents of the pipework (water or glycol25)"
         },
         "surface_reflectivity": {
           "title": "Surface Reflectivity",
