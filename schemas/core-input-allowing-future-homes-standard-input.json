@@ -7221,11 +7221,16 @@
     "WasteWaterHeatRecoverySystem": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "$ref": "#/$defs/WasteWaterHeatRecoverySystemType"
+        },
         "ColdWaterSource": {
+          "description": "References key in $.ColdWaterSource",
           "title": "Coldwatersource",
           "type": "string"
         },
         "efficiencies": {
+          "description": "",
           "items": {
             "type": "number"
           },
@@ -7233,25 +7238,26 @@
           "type": "array"
         },
         "flow_rates": {
+          "description": "",
           "items": {
             "type": "number"
           },
           "title": "Flow Rates",
           "type": "array"
         },
-        "type": {
-          "$ref": "#/$defs/WasteWaterHeatRecoverySystemType"
-        },
         "utilisation_factor": {
+          "description": "",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Utilisation Factor",
           "type": "number"
         }
       },
       "required": [
+        "type",
         "ColdWaterSource",
         "efficiencies",
         "flow_rates",
-        "type",
         "utilisation_factor"
       ],
       "title": "WasteWaterHeatRecoverySystem",

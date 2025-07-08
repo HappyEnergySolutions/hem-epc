@@ -8,12 +8,14 @@ from pydantic import ValidationError
 
 from hem_core.input_output.enums import (
     EcoDesignControllerClass,
+    WasteWaterHeatRecoverySystemType,
 )
 from hem_core.input_output.input import (
     Input,
     SpaceHeatSystemWetDistribution,
     ControlChargeTarget,
     ControlSetpointTimer,
+    WasteWaterHeatRecoverySystem,
 )
 from hem_core.schema_utils import write_schema_files
 
@@ -495,3 +497,35 @@ class TestControlSetpointTimerValidation:
 
         with pytest.raises(ValueError, match="setpoint_max must be greater than setpoint_min"):
             ControlSetpointTimer.model_validate(data)
+
+
+class TestWasteWaterHeatRecoverySystem:
+    @pytest.fixture
+    def valid_example(self) -> WasteWaterHeatRecoverySystem:
+        return WasteWaterHeatRecoverySystem(
+            type=WasteWaterHeatRecoverySystemType.INSTANTANEOUS_SYSTEM_A,
+            ColdWaterSource="header tank",
+            efficiencies=[],
+            flow_rates=[],
+            utilisation_factor=1,
+        )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"efficiencies": [1, 2, 3], "flow_rates": [1, 2, 3, 4]},
+                "flow_rates and efficiencies must have the same length",
+            ),
+        ],
+    )
+    def test_validate_flow_rates_and_efficiencies_length(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: WasteWaterHeatRecoverySystem,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            WasteWaterHeatRecoverySystem(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )

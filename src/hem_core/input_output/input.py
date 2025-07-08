@@ -58,6 +58,10 @@ UValue = Annotated[float, annotated_types.Gt(0)]
 FloatBetween0and1 = Annotated[float, annotated_types.Interval(ge=0, le=1)]
 
 
+# Custom types
+FloatBetween0and1 = Annotated[float, annotated_types.Interval(ge=0, le=1)]
+
+
 class IncompatibleSystemError(ValueError):
     """Raised when two systems are incompatible."""
 
@@ -1501,11 +1505,19 @@ SpaceHeatSystem = Annotated[
 
 
 class WasteWaterHeatRecoverySystem(StrictBaseModel):
-    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
-    efficiencies: list[float]
-    flow_rates: list[float]
     type: WasteWaterHeatRecoverySystemType
-    utilisation_factor: float
+    cold_water_source: Annotated[
+        str, Field(alias="ColdWaterSource", description="References key in $.ColdWaterSource")
+    ]
+    efficiencies: Annotated[list[float], Field(description="")]  # todo
+    flow_rates: Annotated[list[float], Field(description="")]  # todo
+    utilisation_factor: Annotated[FloatBetween0and1, Field(description="")]  # todo
+
+    @model_validator(mode="after")
+    def validate_flow_rates_and_efficiencies_length(self) -> Self:
+        if len(self.flow_rates) != len(self.efficiencies):
+            raise ValueError("flow_rates and efficiencies must have the same length")
+        return self
 
 
 class ApplianceGains(TimeSeriesBase):
