@@ -5650,7 +5650,7 @@
           "type": "string"
         },
         "EnergySupply": {
-          "description": "References a key in $.EnergySupply",
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },

@@ -1226,9 +1226,7 @@ class MechanicalVentilation(StrictBaseModel):
 
 class PhotovoltaicSystem(StrictBaseModel):
     type: Literal["PhotovoltaicSystem"]
-    energy_supply: Annotated[
-        str, Field(alias="EnergySupply", description="References a key in $.EnergySupply")
-    ]
+    energy_supply: EnergySupplyReference
     base_height: Annotated[
         float,
         Field(
