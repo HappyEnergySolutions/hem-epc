@@ -1281,10 +1281,12 @@ class SolarThermalSystem(StrictBaseModel):
     tilt: Annotated[
         float,
         Field(
-            description="Is the tilt angle (inclination) of the PV panel from horizontal,\
-                            measured upwards facing, 0 to 90, in degrees.\
-                            0=horizontal surface, 90=vertical surface.\
-                            Needed to calculate solar irradiation at the panel surface.",
+            description=(
+                "Tilt angle (inclination) of the PV panel from horizontal, "
+                "measured upwards facing, 0 to 90, in degrees. "
+                "0=horizontal surface, 90=vertical surface. "
+                "Needed to calculate solar irradiation at the panel surface."
+            ),
             ge=0,
             le=90,
         ),
