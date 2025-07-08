@@ -3776,49 +3776,63 @@
           "type": "string"
         },
         "Controlmax": {
-          "description": "Reference to a control schedule of maximum temperature setpoints",
+          "description": "Reference to a control schedule of maximum temperature setpoints (references a key in $.Control)",
           "title": "Controlmax",
           "type": "string"
         },
         "Controlmin": {
-          "description": "Reference to a control schedule of minimum temperature setpoints",
+          "description": "Reference to a control schedule of minimum temperature setpoints (references a key in $.Control)",
           "title": "Controlmin",
           "type": "string"
         },
         "EnergySupply": {
+          "description": "References a key in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
         "daily_losses_declared": {
+          "description": "Standing heat loss (unit: kWh/day)",
+          "minimum": 0,
           "title": "Daily Losses Declared",
           "type": "number"
         },
         "heat_exchanger_surface_area_declared": {
+          "description": "Surface area of heat exchanger stored in the database (unit: m2)",
+          "minimum": 0,
           "title": "Heat Exchanger Surface Area Declared",
           "type": "number"
         },
         "heater_position": {
+          "minimum": 0,
           "title": "Heater Position",
           "type": "number"
         },
         "in_use_factor_mismatch": {
+          "description": "In use factor to be applied to heat pump efficiency",
+          "minimum": 0,
           "title": "In Use Factor Mismatch",
           "type": "number"
         },
         "power_max": {
+          "description": "(unit: kW)",
+          "minimum": 0,
           "title": "Power Max",
           "type": "number"
         },
         "tank_volume_declared": {
+          "description": "Tank volume stored in the database (unit: litres)",
+          "exclusiveMinimum": 0,
           "title": "Tank Volume Declared",
           "type": "number"
         },
         "test_data": {
-          "$ref": "#/$defs/HeatPumpHotWaterTestData"
+          "$ref": "#/$defs/HeatPumpHotWaterTestData",
+          "description": "Dictionary with keys denoting tapping profile letter (M or L)"
         },
         "thermostat_position": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -3830,6 +3844,8 @@
           "title": "Thermostat Position"
         },
         "vol_hw_daily_average": {
+          "description": "Annual average hot water use for the dwelling (unit: litres/day)",
+          "exclusiveMinimum": 0,
           "title": "Vol Hw Daily Average",
           "type": "number"
         }

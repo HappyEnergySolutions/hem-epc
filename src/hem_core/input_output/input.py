@@ -1487,28 +1487,46 @@ class HeatPumpHotWaterOnly(StrictBaseModel):
         str,
         Field(
             alias="Controlmax",
-            description="Reference to a control schedule of maximum temperature setpoints",
+            description="Reference to a control schedule of maximum temperature setpoints (references a key in $.Control)",
         ),
     ]
     controlmin: Annotated[
         str,
         Field(
             alias="Controlmin",
-            description="Reference to a control schedule of minimum temperature setpoints",
+            description="Reference to a control schedule of minimum temperature setpoints (references a key in $.Control)",
         ),
     ]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    daily_losses_declared: float
-    heat_exchanger_surface_area_declared: float
-    heater_position: float
-    in_use_factor_mismatch: float
-    power_max: float
-    tank_volume_declared: float
-    test_data: HeatPumpHotWaterTestData
+    energy_supply: Annotated[
+        str, Field(alias="EnergySupply", description="References a key in $.EnergySupply")
+    ]
+    daily_losses_declared: Annotated[
+        float, Field(description="Standing heat loss (unit: kWh/day)", ge=0)
+    ]
+    heat_exchanger_surface_area_declared: Annotated[
+        float,
+        Field(description="Surface area of heat exchanger stored in the database (unit: m2)", ge=0),
+    ]
+    heater_position: Annotated[float, Field(ge=0)]
+    in_use_factor_mismatch: Annotated[
+        float, Field(description="In use factor to be applied to heat pump efficiency", ge=0)
+    ]
+    power_max: Annotated[float, Field(description="(unit: kW)", ge=0)]
+    tank_volume_declared: Annotated[
+        float, Field(description="Tank volume stored in the database (unit: litres)", gt=0)
+    ]
+    test_data: Annotated[
+        HeatPumpHotWaterTestData,
+        Field(description="Dictionary with keys denoting tapping profile letter (M or L)"),
+    ]
     thermostat_position: Annotated[
-        Optional[float], Field(description="Required for StorageTank but not for SmartHotWaterTank")
+        Optional[float],
+        Field(description="Required for StorageTank but not for SmartHotWaterTank", ge=0),
     ] = None
-    vol_hw_daily_average: float
+    vol_hw_daily_average: Annotated[
+        float,
+        Field(description="Annual average hot water use for the dwelling (unit: litres/day)", gt=0),
+    ]
 
 
 HotWaterHeatSource = Annotated[
