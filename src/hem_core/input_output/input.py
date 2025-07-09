@@ -1408,7 +1408,7 @@ class SpaceCoolSystemAirConditioning(StrictBaseModel):
     ]
     efficiency: Annotated[float, Field(ge=0, description="SEER (Seasonal energy efficiency ratio)")]
     frac_convective: Annotated[
-        FloatBetween0and1, Field(description="Convective fraction for cooling", ge=0)
+        FloatBetween0and1, Field(description="Convective fraction for cooling")
     ]
 
 
