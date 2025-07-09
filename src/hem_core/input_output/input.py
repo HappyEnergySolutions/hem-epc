@@ -66,6 +66,10 @@ RValue = Annotated[float, annotated_types.Gt(0)]
 UValue = Annotated[float, annotated_types.Gt(0)]
 
 
+# Custom types
+FloatBetween0and1 = Annotated[float, annotated_types.Interval(ge=0, le=1)]
+
+
 class IncompatibleSystemError(ValueError):
     """Raised when two systems are incompatible."""
 
@@ -1739,29 +1743,43 @@ class SpaceHeatSystemInstantElectricHeater(StrictBaseModel):
 
 class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
     type: Literal["ElecStorageHeater"]
-    control_charger: Annotated[str, Field(alias="ControlCharger")]
-    esh_max_output: Annotated[
-        list[Annotated[list[float], Field(max_length=2, min_length=2)]],
-        Field(alias="ESH_max_output"),
+    control_charger: Annotated[
+        str, Field(alias="ControlCharger", description="References a key in $.Control")
     ]
+    esh_max_output: (
+        Annotated[  # todo elec_storage_heater.py:124 could this be turned into a model_validator?
+            list[Annotated[list[float], Field(max_length=2, min_length=2)]],
+            Field(alias="ESH_max_output"),
+        ]
+    )
     esh_min_output: Annotated[
         list[Annotated[list[float], Field(max_length=2, min_length=2)]],
         Field(alias="ESH_min_output"),
     ]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
+    energy_supply: EnergySupplyReference
     air_flow_type: AirFlowType
-    control: Annotated[str, Field(alias="Control")]
-    fan_pwr: Annotated[float, Field(description="Fan power (unit: W)")]
-    frac_convective: Annotated[float, Field(description="Convective fraction for heating")]
-    n_units: Annotated[int, Field(ge=0)]
-    pwr_in: float
-    rated_power_instant: Annotated[float, Field(description="(instant backup) (unit: kW)")]
-    storage_capacity: float
-    zone: Annotated[
-        str, Field(alias="Zone", description="The zone where the unit(s) is/are installed")
+    control: Annotated[str, Field(alias="Control", description="References a key in $.Control")]
+    fan_pwr: Annotated[float, Field(description="Fan power (unit: W)", ge=0)]
+    frac_convective: Annotated[
+        FloatBetween0and1, Field(description="Convective fraction for heating")
     ]
-    temp_setback: Optional[float] = None
-    advanced_start: Optional[float] = None
+    n_units: Annotated[int, Field(gt=0, description="Number of units installed in zone")]
+    pwr_in: Annotated[float, Field(description="(charging) (unit: kW)", ge=0)]
+    rated_power_instant: Annotated[float, Field(description="(instant backup) (unit: kW)", ge=0)]
+    storage_capacity: Annotated[float, Field(description="(unit: kWh)", gt=0)]
+    zone: Annotated[
+        str,
+        Field(
+            alias="Zone",
+            description="The zone where the unit(s) is/are installed. References a key in $.Zone.",
+        ),
+    ]
+    temp_setback: Annotated[Optional[float], Field(description="")] = (
+        None  # todo is this used anywhere?
+    )
+    advanced_start: Annotated[Optional[float], Field(description="")] = (
+        None  # todo is this used anywhere?
+    )
 
 
 class SpaceHeatSystemWetDistribution(StrictBaseModel):
