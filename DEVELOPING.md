@@ -72,6 +72,87 @@ The results in the expected_results folder were generated using:
 Make sure that the number of tests that ran is greater than zero. If any of the tests failed, the
 output from running the pytest module should indicate the issue(s) that need to be resolved.
 
+
+## Running tests in parallel
+
+The [pytest-xdist plugin](https://pytest-xdist.readthedocs.io/en/stable/distribution.html)
+helps with running tests in parallel.
+
+Pytest is configured to automatically run with as many workers as you have physical CPU cores.
+
+You can also configure the number of workers at runtime with: `pytest -n4` (for 4 workers).
+
+Or more permanently you can set the `PYTEST_XDIST_AUTO_NUM_WORKERS` environment variable in your shell.
+
+There are diminishing returns with more than 4-ish workers, as each worker does take a small amount of time to set up.
+
+If you are running a single test, `xdist` will unfortunately still spawn multiple workers, so you can prevent that 
+with `pytest -n0 <test-file>`
+
+### Debugging tests
+
+The `--pdb` option for pytest is very useful to drop you into the python debugger on a test-failure.
+
+`xdist` is smart enough to know that if you use `--pdb` it should not spawn multiple workers.
+
+## Coverage
+Code-coverage is checked for the **unit tests**, in both a pre-commit hook and on the Azure DevOps CI pipeline.
+
+The standard code coverage threshold is set to 100% for new code, and for existing code which already has full coverage.
+
+Several files also have lower coverage thresholds set ().
+This enforces that coverage does not _decrease_ in these files, until they are brought up to 100% coverage.
+
+We allow for pragmatically excluding certain lines from code with `# pragma: no cover` comments
+(e.g. error-conditions which should not be reachable under normal operation).
+
+### Tools
+Several tools are used for collecting and reporting on code coverage:
+- [coverage](https://coverage.readthedocs.io)
+  - This the main python code-coverage package.
+- [pytest-cov](https://pytest-cov.readthedocs.io)
+  - This makes it simple to measure coverage across multiple `pytest-xdist` workers
+- [coverage-threshold](https://github.com/DeanWay/coverage-threshold)
+  - This enables setting per-file line coverage targets, allowing us to prevent coverage
+    decreasing without having to first meet 100% coverage on all files.
+  - These thresholds are defined in `pyproject.toml` in the `[tool.coverage-threshold]` section.
+
+### Manually reporting coverage
+
+`coverage` can output several report formats.
+
+First run the unit tests with the `--cov` flag to generate the coverage data:
+```shell
+pytest test/unit_tests/ --cov
+```
+
+By default, this will output a text report with the percentage coverage for each file. This can be made a bit more useful with:
+- `--cov-report=term-missing` to show the line numbers which do not have coverage
+- `--cov-report=term-missing:skip-covered` to skip reporting files which have 100% coverage
+
+`coverage` can also be used to produce other report formats, the most useful of which is the HTML report:
+```shell
+coverage html
+```
+The report can then be viewed at: `htmlcov/index.html`
+
+### Coverage for E2E tests
+
+> ⏳ Slow<br>
+> Running the E2E tests with coverage collection _significantly_ increases their run-time by over 4x.<br>
+> For this reason, we do not run E2E coverage reporting for every PR.
+
+Running a coverage report for the end-to-end tests is much the same as for the unit tests above:
+```shell
+pytest test/e2e/ --cov
+coverage html
+```
+
+### CI pipeline
+
+`.azure-pipelines/ci.yaml` produces a HTML coverage report for the **unit tests** and uses the `pytest-azurepipelines`
+plugin to upload the report on the Azure Pipeline run results.
+
 # Running using Cython
 [Cython](https://cython.org/) can be used to compile Python code to C, to improve the runtime of HEM.
 To do this you need to run slightly different commands.
@@ -107,7 +188,7 @@ python build_directory\hem.py test\demo_files\core\demo.json --epw-file C:\path\
 
 # Linting
 
-We use an AzureDevOps pipeline to enforce linting and formatting checks.
+We use an AzureDevOps pipeline to enforce linting and formatting checks: `.azure-pipelines/ci.yaml`
 
 ## Ruff
 
@@ -147,7 +228,6 @@ after that.
 > The Eclipse EGit plugin (and others?) do not provide a `git` executable in the shell,
 > so you will need to [install git](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git)
 > on your system.
-
 
 ---
 

@@ -9,10 +9,6 @@ import unittest
 from unittest.mock import MagicMock
 import pytest
 
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
-test_setup()
-
 # Local imports
 from hem_core.simulation_time import SimulationTime
 from hem_core.controls.time_control import SetpointTimeControl, OnOffTimeControl

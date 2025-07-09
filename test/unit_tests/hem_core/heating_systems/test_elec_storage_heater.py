@@ -5,12 +5,13 @@ This module contains unit tests for the ElecStorageHeater module
 """
 
 # Standard library imports
-import unittest
-import pytest
 import re
-
-# Set path to include modules to be tested (must be before local imports)
+import unittest
 from unittest.mock import Mock
+
+import pytest
+
+# Local imports
 from hem_core.simulation_time import SimulationTime
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater

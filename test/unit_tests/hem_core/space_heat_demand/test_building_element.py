@@ -7,12 +7,7 @@ This module contains unit tests for the building_element module
 # Standard library imports
 import math
 import unittest
-
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
 from unittest.mock import MagicMock
-
-test_setup()
 
 # Local imports
 from hem_core.external_conditions import ExternalConditions

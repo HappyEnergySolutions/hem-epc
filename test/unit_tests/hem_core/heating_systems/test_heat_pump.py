@@ -8,11 +8,7 @@ This module contains unit tests for the heat_pump module
 import copy
 import unittest
 from unittest.mock import patch,MagicMock, ANY
-
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
 import io
-test_setup()
 
 # Local imports
 from hem_core.heating_systems.heat_pump import \

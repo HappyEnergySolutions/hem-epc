@@ -7,10 +7,6 @@ This module contains unit tests for the misc module
 # Standard library imports
 import unittest
 
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
-test_setup()
-
 # Local imports
 from hem_core.water_heat_demand.misc import frac_hot_water
 from hem_core.water_heat_demand.misc import water_demand_to_kWh

@@ -982,9 +982,9 @@ def define_cli_argument_parser():
     return parser
 
 
-def main():
+def main(args: list[str] | None = None):
     parser = define_cli_argument_parser()
-    cli_args = parser.parse_args()
+    cli_args = parser.parse_args(args)
 
     inp_filenames = cli_args.input_file
     epw_filename = cli_args.epw_file

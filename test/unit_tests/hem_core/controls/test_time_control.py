@@ -6,12 +6,7 @@ This module contains unit tests for the Time Control module
 
 # Standard library imports
 import unittest
-
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
 from unittest.mock import MagicMock
-
-test_setup()
 
 # Local imports
 from hem_core.energy_supply.energy_supply import EnergySupply

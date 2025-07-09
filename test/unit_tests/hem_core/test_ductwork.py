@@ -8,10 +8,6 @@ This module contains unit tests for the Ductwork module
 from math import pi
 import unittest
 
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
-test_setup()
-
 # Local imports
 from hem_core.simulation_time import SimulationTime
 from hem_core.ductwork import Ductwork, EXTERNAL_REFLECTIVE_HTC, EXTERNAL_NONREFLECTIVE_HTC

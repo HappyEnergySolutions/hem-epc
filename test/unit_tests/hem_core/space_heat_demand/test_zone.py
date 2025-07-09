@@ -5,13 +5,9 @@ This module contains unit tests for the building_element module
 """
 
 # Standard library imports
-import unittest
 import numpy as np
-
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
+import unittest
 from unittest.mock import MagicMock, patch
-test_setup()
 
 # Local imports
 from hem_core.external_conditions import ExternalConditions

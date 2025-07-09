@@ -8,10 +8,6 @@ This module contains unit tests for the heat_battery module
 import unittest
 from unittest.mock import patch,MagicMock
 
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
-test_setup()
-
 # Local imports
 from hem_core.schedule import expand_schedule
 from hem_core.simulation_time import SimulationTime
@@ -1167,6 +1163,3 @@ class TestHeatBattery(unittest.TestCase):
             self.assertEqual(results_annual[key].keys(), expected_results_annual[key].keys())
             for value in expected_results_annual[key]:
                 self.assertEqual(results_annual[key][value], expected_results_annual[key][value])
-
-if __name__ == '__main__':
-    unittest.main()
