@@ -7015,7 +7015,7 @@
       "additionalProperties": false,
       "properties": {
         "area_cm2": {
-          "description": "Equivalent area of a vent (unit: m2)",
+          "description": "Equivalent area of a vent (unit: cm2)",
           "exclusiveMinimum": 0,
           "title": "Area Cm2",
           "type": "number"

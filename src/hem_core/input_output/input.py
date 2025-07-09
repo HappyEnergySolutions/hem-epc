@@ -427,7 +427,7 @@ ThermalBridging = Annotated[
 
 
 class Vent(StrictBaseModel):
-    area_cm2: Annotated[float, Field(description="Equivalent area of a vent (unit: m2)", gt=0)]
+    area_cm2: Annotated[float, Field(description="Equivalent area of a vent (unit: cm2)", gt=0)]
     mid_height_air_flow_path: Annotated[
         float,
         Field(
