@@ -167,7 +167,7 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
             data['time_series_step'],
             data['time_on_daily'],
         )
-    elif ctrl_type == enums.TimeControlType.COMBINATION:        
+    elif ctrl_type == enums.TimeControlType.COMBINATION:
         def collect_controls(control_dict, current_key, visited=None):
             """
             Recursively collects all unique controls from the combination control dictionary.
@@ -181,13 +181,13 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
             """
             if visited is None:
                 visited = set()
-                
+
             controls = set()
             control_instances = {}
 
             if current_key in visited:
                 raise ValueError(f"Circular reference detected involving '{current_key}' in CombinationTimeControl")
-            
+
             visited.add(current_key)
 
             if current_key in control_dict:
@@ -223,7 +223,7 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
     return ctrl
 
 def init_resistance_or_u_value(name: str, data: dict) -> float:
-    """ 
+    """
     Return thermal resistance of construction (thermal_resistance_construction) based on alternative inputs
     User will either provide thermal_resistance_construction directly or provide u_value which needs to be converted
     """
@@ -1054,7 +1054,7 @@ class Project:
                     else:
                         raise ValueError('Ventilation object does not exist')
 
-                if SourceType.from_string(data['source_type']) == SourceType.HEAT_NETWORK:
+                if SourceType(data['source_type']) == SourceType.HEAT_NETWORK:
                     energy_supply_heat_source = self.__energy_supplies[data['EnergySupply_heat_network']]
                     # TODO Check that EnergySupply object representing heat source
                     #      has an appropriate fuel type
