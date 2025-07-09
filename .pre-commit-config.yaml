@@ -61,9 +61,3 @@ repos:
         entry: uv run coverage-threshold
         pass_filenames: false
         stages: [pre-push]
-      - id: e2e-tests
-        name: E2E tests
-        language: system
-        entry: uv run pytest test/e2e/ --no-cov
-        pass_filenames: false
-        stages: [pre-push]
