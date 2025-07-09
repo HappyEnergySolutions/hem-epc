@@ -825,14 +825,18 @@ class WetEmitterRadiator(StrictBaseModel):
     c: Annotated[
         float,
         Field(
-            description="Constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)"
+            description="Constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)",
+            gt=0,
         ),
     ]
-    frac_convective: Annotated[float, Field(description="Convective fraction for heating")]  # todo
+    frac_convective: Annotated[
+        FloatBetween0and1, Field(description="Convective fraction for heating")
+    ]
     n: Annotated[
         float,
         Field(
-            description="Exponent from characteristic equation of emitters (e.g. derived from BS EN 442 tests)"
+            description="Exponent from characteristic equation of emitters (e.g. derived from BS EN 442 tests)",
+            gt=0,
         ),
     ]
 
@@ -847,7 +851,9 @@ class WetEmitterUFH(StrictBaseModel):
             gt=0,
         ),
     ]
-    frac_convective: Annotated[float, Field(description="Convective fraction for heating")]  # todo
+    frac_convective: Annotated[
+        FloatBetween0and1, Field(description="Convective fraction for heating")
+    ]
     system_performance_factor: Annotated[
         float,
         Field(
@@ -862,7 +868,9 @@ class WetEmitterFanCoil(StrictBaseModel):
     fancoil_test_data: Annotated[
         FancoilTestData, Field(description="Manufacturer's data for fancoil unit")
     ]
-    frac_convective: Annotated[float, Field(description="Convective fraction for heating")]  # todo
+    frac_convective: Annotated[
+        FloatBetween0and1, Field(description="Convective fraction for heating")
+    ]
     n_units: Annotated[
         Optional[int],
         Field(

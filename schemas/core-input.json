@@ -6769,6 +6769,8 @@
         },
         "frac_convective": {
           "description": "Convective fraction for heating",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Frac Convective",
           "type": "number"
         },
@@ -6805,16 +6807,20 @@
         },
         "c": {
           "description": "Constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)",
+          "exclusiveMinimum": 0,
           "title": "C",
           "type": "number"
         },
         "frac_convective": {
           "description": "Convective fraction for heating",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Frac Convective",
           "type": "number"
         },
         "n": {
           "description": "Exponent from characteristic equation of emitters (e.g. derived from BS EN 442 tests)",
+          "exclusiveMinimum": 0,
           "title": "N",
           "type": "number"
         }
@@ -6849,6 +6855,8 @@
         },
         "frac_convective": {
           "description": "Convective fraction for heating",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Frac Convective",
           "type": "number"
         },
