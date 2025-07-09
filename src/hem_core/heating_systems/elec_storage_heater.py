@@ -317,7 +317,6 @@ class HeatStorageDryCore(ABC):
         time_used = sol.t_events[0][0] if sol.t_events[0].size > 0 else sol.t[-1]  # Use event time if it was triggered
 
         # Return the total energy delivered, time used, and total energy charged
-        print(total_energy_delivered, time_used, total_energy_charged, final_soc)
         return total_energy_delivered, time_used, total_energy_charged, final_soc
 
     def energy_output_min(self):
@@ -380,7 +379,7 @@ class HeatStorageDryCore(ABC):
             # the next day's heating demand based on external temperature, room temperature 
             # settings and heat demand periods. 
 
-            energy_to_store = self.__charge_control.energy_to_store(self.__demand_met + self.__demand_unmet, self._get_zone_setpoint_for_hhrsh())
+            energy_to_store = self.__charge_control.energy_to_store(self.__demand_met + self.__demand_unmet, self._get_zone_setpoint())
 
             # None means not enough past data to do the calculation (Initial 24h of the calculation)
             # We go for a full load of the hhrsh
@@ -405,9 +404,43 @@ class HeatStorageDryCore(ABC):
             # target_charge (from input file, or zero when control is off) applied here 
             # is treated as an upper limit for target charge
             target_charge: float = min(self.__charge_control.target_charge(None), target_charge_hhrsh)
+                        
+        elif self.__charge_control.logic_type() == ControlLogicType.HEAT_BATTERY:
+            # Implements the "HEAT_BATTERY" control logic
+            # A 'high heat retention storage battery' is one with heat retention not less 
+            # than 45% measured according to BS EN 60531. It incorporates a timer 
+            # and fan to control the heat output. It is also able to estimate 
+            # the next day's heating demand based on external temperature, room temperature 
+            # settings and heat demand periods. 
+
+            energy_to_store = self.__charge_control.energy_to_store(self.__demand_met + self.__demand_unmet, self._get_zone_setpoint())
+
+            # None means not enough past data to do the calculation (Initial 24h of the calculation)
+            # We go for a full load of the heat battery
+            if energy_to_store is None:
+                energy_to_store = self.__pwr_in * units.hours_per_day
+            
+            if energy_to_store > 0:
+                if self.__heat_retention_ratio is None:
+                    raise ValueError("Heat retention ratio is required for Dry Core Heat Batteries.")
+                    
+                energy_stored = self.__state_of_charge * self.__storage_capacity #kWh
+                
+                if self.__heat_retention_ratio <= 0:
+                    energy_to_add = self.__storage_capacity - energy_stored #kWh
+                else:
+                    energy_to_add = (1.0 / self.__heat_retention_ratio) * ( energy_to_store - energy_stored ) #kWh
+                    
+                target_charge_hb = self.__state_of_charge + energy_to_add / self.__storage_capacity
+                target_charge_hb = np.clip(target_charge_hb,0,1.0)
+            else:
+                target_charge_hb = 0
+            # target_charge (from input file, or zero when control is off) applied here 
+            # is treated as an upper limit for target charge
+            target_charge: float = min(self.__charge_control.target_charge(None), target_charge_hb)
 
         else:
-            raise ValueError("Invalid logic type for charge control assigned to ElectricStorageHeater.")
+            raise ValueError("Invalid logic type for charge control assigned to HeatStorageDryCore.")
     
         return target_charge
 
@@ -421,7 +454,7 @@ class HeatStorageDryCore(ABC):
         pass
 
     @abstractmethod
-    def _get_zone_setpoint_for_hhrsh(self) -> float:
+    def _get_zone_setpoint(self) -> float:
         """Get zone setpoint for HHRSH calculations.
         
         Subclasses should override this to provide appropriate setpoint.
@@ -584,7 +617,7 @@ class ElecStorageHeater(HeatStorageDryCore):
         """Get temperature for charge control calculations."""
         return self.__zone.temp_internal_air()
 
-    def _get_zone_setpoint_for_hhrsh(self) -> float:
+    def _get_zone_setpoint(self) -> float:
         """Get zone setpoint for HHRSH calculations."""
         return self.__zone_setpnt_init
       
@@ -728,10 +761,10 @@ class HeatBatteryDryCoreServiceWaterRegular(HeatBatteryDryCoreService):
         temp_hot_water = 0.0
         
         if usage_events is not None:
-            filtered_events = filter(lambda e: 'warm_volume' in e, usage_events)
-            for event in filtered_events:
-                warm_temp = event['temperature']
-                warm_volume = event['warm_volume']
+            filtered_events = {k: v for k, v in usage_events.items() if isinstance(v, dict)}
+            for key, event in filtered_events.items():
+                warm_temp = event['warm_temp']
+                warm_vol = event['warm_vol']
                 
                 if warm_temp > temp_hot_water:
                     temp_hot_water = warm_temp
@@ -740,8 +773,7 @@ class HeatBatteryDryCoreServiceWaterRegular(HeatBatteryDryCoreService):
                     warm_temp,
                     self._cold_feed.temperature()
                 )
-                energy_demand += warm_volume * energy_content
-        
+                energy_demand += warm_vol * energy_content
         service_on = self.is_on()
         if not service_on:
             energy_demand = 0.0
@@ -828,10 +860,12 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         output_detailed_results -- flag for detailed output
         """
         # Extract parameters from dict
-        pwr_in = heat_battery_dict["rated_charge_power"]
+        pwr_in = heat_battery_dict["pwr_in"]
         storage_capacity = heat_battery_dict["heat_storage_capacity"]
         ESH_min_output = heat_battery_dict["dry_core_min_output"]
         ESH_max_output = heat_battery_dict["dry_core_max_output"]
+        self.__fan_pwr = heat_battery_dict["fan_pwr"]
+        self.__pwr_instant = heat_battery_dict["rated_power_instant"]
         
         # Initialize base class
         super().__init__(
@@ -858,7 +892,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         
         # Temperature setpoint for water services
         self.__setpoint_temp_water = heat_battery_dict.get("setpoint_temp_water", 65)
-        
+
         # Service tracking
         self.__service_results = []
         self.__total_time_running_current_timestep = 0.0
@@ -879,8 +913,8 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         # For heat batteries, return None as they don't have direct zone temperature sensing
         return None
 
-    def _get_zone_setpoint_for_hhrsh(self) -> float:
-        """Get zone setpoint for HHRSH calculations."""
+    def _get_zone_setpoint(self) -> float:
+        """Get zone setpoint for HEAT_BATTERY calculations."""
         return self.__zone_temp_init
 
     def __create_service_connection(self, service_name):
@@ -926,6 +960,16 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             control,
         )
 
+    def __time_available(self, time_start, timestep):
+        """ Calculate time available for the current service """
+        # Assumes that time spent on other services is evenly spread throughout
+        # the timestep so the adjustment for start time below is a proportional
+        # reduction of the overall time available, not simply a subtraction
+        time_available \
+            = (timestep - self.__total_time_running_current_timestep) \
+            * (1.0 - time_start / timestep)
+        return time_available
+
     def demand_energy(self, energy_demand: float) -> float:
         """This should not be called directly for heat battery services."""
         raise NotImplementedError("Use service-specific demand methods instead")
@@ -941,76 +985,128 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             time_start=0.0,
             update_heat_source_state=True
     ):
-        """Process energy demand from a specific service."""
-        # Debug logging
-        #print(f"DryCore demand_energy called:")
-        #print(f"  - service_name: {service_name}")
-        #print(f"  - service_type: {service_type}")
-        #print(f"  - service_on: {service_on}")
-        #print(f"  - energy_output_required: {energy_output_required}")
-        #print(f"  - temp_return_feed: {temp_return_feed}")
-        #print(f"  - temp_output: {temp_output}")
-        # Check if this is being called through a service
-        #if hasattr(self, '_debug_service_call'):
-        #    print(f"Service call debug: {self._debug_service_call}")
         
+        # Calculate how much energy can be delivered based on SOC
+        timestep = self._get_simulation_time().timestep()
+        time_available = self.__time_available(time_start, timestep)
+        energy_charged = 0
+        energy_output_required = energy_output_required / self._get_n_units()
+        self.__energy_instant: float = 0.0
+        self.__energy_for_fan: float = 0.0
+
+        time_running_current_service = 0
+        
+        """Process energy demand from a specific service."""
         if not service_on or energy_output_required <= 0:
             if update_heat_source_state:
                 self.__service_results.append({
                     'service_name': service_name,
                     'service_type': service_type,
                     'service_on': service_on,
-                    'energy_output_required': energy_output_required,
+                    'energy_output_required': energy_output_required * self._get_n_units(),
                     'energy_delivered': 0.0,
+                    'temp_output': temp_output,
+                    'temp_inlet': temp_return_feed,
+                    'time_running': 0,
+                    'energy_left_in_pipe': 0,
+                    'temperature_left_in_pipe': 0,
+                    'energy_delivered_HB': 0.0,
+                    'energy_delivered_backup': 0.0,
+                    'energy_delivered_total': 0.0,
+                    'energy_delivered_low_temp': 0.0,
+                    'energy_charged_during_service': 0.0,
+                    'dry_core_soc': self._get_state_of_charge(),
+                    'current_hb_power': "",
                 })
             return 0.0
         
-        # Calculate how much energy can be delivered based on SOC
-        timestep = self._get_simulation_time().timestep()
-        time_available = timestep - self.__total_time_running_current_timestep
-
         # For dry core, we need to consider the temperature requirements
         # If we can't meet the temperature, we can't deliver the energy
         current_max_temp = self.__calculate_max_deliverable_temp(temp_return_feed)
         
         if temp_output is not None and current_max_temp < temp_output:
             # Can't meet temperature requirement
-            energy_delivered = 0.0
+            energy_delivered_HB = 0.0
+            energy_lost = 0.0
         else:
+            # To estimate energy losses during this service
+            q_released_min, time_losses, __, __ = self._energy_output(OutputMode.MIN)
+            
             # Calculate based on available energy in storage
-            q_released_max, time_used, energy_charged, final_soc = self._energy_output_max()
+            q_released_max, time_used, energy_charged, __ = self._energy_output_max()
             
             if q_released_max >= energy_output_required:
-                energy_delivered = energy_output_required
-                actual_time_used = time_used * (energy_output_required / q_released_max)
+                energy_delivered_HB = energy_output_required
+                time_running_current_service = time_used * (energy_output_required / q_released_max)
             else:
-                energy_delivered = q_released_max
-                actual_time_used = time_used
+                # For now, we assume demand not met from storage is topped-up by
+                # the direct top-up heater (if applicable). If still some unmet, 
+                # this is reported as unmet demand.
+                time_running_current_service = time_used
+                
+                if self.__pwr_instant:
+                    self.__energy_instant = min(self._get_demand_unmet(), self.__pwr_instant * timestep)  # kWh
+                    time_instant = self.__energy_instant / self.__pwr_instant
+                    time_running_current_service += time_instant
+                    time_running_current_service = min(time_running_current_service, timestep)
+                
+                energy_delivered_HB = q_released_max + self.__energy_instant
             
+            # Calculate energy lost during service as a fraction of the timestep min losses for the time running the current service
+            energy_lost = q_released_min 
+            if time_losses > 0:
+                energy_lost *= time_running_current_service / time_losses
+
             # Update state of charge
-            energy_net = energy_charged - energy_delivered
+            energy_net = energy_charged - energy_delivered_HB - energy_lost
             new_soc = self._get_state_of_charge() + energy_net / self._get_storage_capacity()
             self._set_state_of_charge(new_soc)
             
             # Update demand tracking
-            self._set_demand_met(energy_delivered)
-            self._set_demand_unmet(max(0, energy_output_required - energy_delivered))
+            self._set_demand_met(energy_delivered_HB + self.__energy_instant)
+            self._set_demand_unmet(max(0, energy_output_required - energy_delivered_HB - self.__energy_instant))
+
+            # Calculate fan energy
+            power_for_fan = self.__fan_pwr
+            self.__energy_for_fan = self._convert_to_kwh(power=power_for_fan, time=time_running_current_service)
+
+            # Log the energy charged, fan energy, and total energy delivered
+            self.__energy_supply_conn.demand_energy(
+                self._get_n_units() * (energy_charged + self.__energy_instant + self.__energy_for_fan)
+            )
             
             # Track time running
-            self.__total_time_running_current_timestep += actual_time_used
+            self.__total_time_running_current_timestep += time_running_current_service
         
         if update_heat_source_state:
+            current_hb_power = ""
+            if time_running_current_service > 0:
+                current_hb_power = energy_delivered_HB * units.seconds_per_hour / time_running_current_service
+            
             self.__service_results.append({
                 'service_name': service_name,
                 'service_type': service_type,
                 'service_on': service_on,
-                'energy_output_required': energy_output_required,
-                'energy_delivered': energy_delivered * self._get_n_units(),
+                'energy_output_required': energy_output_required * self._get_n_units(),
+                'temp_output': temp_output,
+                'temp_inlet': temp_return_feed,
+                'time_running': time_running_current_service,
+                'energy_left_in_pipe': 0,
+                'temperature_left_in_pipe': 0,
+                'energy_delivered_HB': energy_delivered_HB * self._get_n_units(),
+                'energy_delivered_backup': self.__energy_instant * self._get_n_units(),
+                'energy_delivered_total': (energy_delivered_HB + self.__energy_instant) * self._get_n_units(),
+                'energy_delivered_low_temp': 0.0,
+                'energy_charged_during_service': energy_charged * self._get_n_units(),
+                'energy_for_fans': self.__energy_for_fan * self._get_n_units(),
+                'dry_core_soc': self._get_state_of_charge(),
+                'current_hb_power': current_hb_power,
+                'energy_lost': energy_lost,
             })
         
-        return energy_delivered * self._get_n_units()
+        return energy_delivered_HB * self._get_n_units()
 
-    def __calculate_max_deliverable_temp(self, inlet_temp: float) -> float:
+    def __calculate_max_deliverable_temp(self, inlet_temp: float, volume: float = None) -> float:
         """Calculate maximum temperature that can be delivered based on SOC and inlet conditions.
         
         This method calculates the maximum outlet temperature achievable based on:
@@ -1027,10 +1123,12 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         """
         # Get maximum power output at current SOC using the accessor method
         max_power_kw = self._get_power_max_func()(self._get_state_of_charge())
-        print(self._get_state_of_charge())
-        # Convert flow rate to mass flow rate (kg/s)
-        flow_rate_kg_per_s = (self.__flow_rate_l_per_min / units.seconds_per_minute) * WATER.density()
         
+        # Convert flow rate to mass flow rate (kg/s)
+        if volume == None:
+            flow_rate_kg_per_s = (self.__flow_rate_l_per_min / units.seconds_per_minute) * WATER.density()
+        else:
+            flow_rate_kg_per_s = (volume / self._HeatStorageDryCore__simulation_time.timestep()) * WATER.density()
         # Calculate maximum temperature rise using heat transfer equation
         # Q = ṁ × c_p × ΔT
         # Rearranged: ΔT = Q / (ṁ × c_p)
@@ -1057,22 +1155,28 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         Returns:
             Maximum energy output (kWh)
         """
+        timestep = self._get_simulation_time().timestep()
         # First, get the base class calculation which includes charging logic
         q_released_max, time_used, energy_charged, final_soc = self._energy_output_max()
-        
+
+        if self.__pwr_instant:
+            self.__energy_instant = self.__pwr_instant * timestep
+        else:
+            self.__energy_instant = 0.0
+
         # Then check if we can meet the temperature requirement
-        temp_return = 30  # Assume reasonable return temperature
+        temp_return = temp_output  # Assume return temperature as per PCM Heat Batteries
         max_deliverable_temp = self.__calculate_max_deliverable_temp(temp_return)
         
         # Can only provide energy if we can achieve the required output temperature
         if max_deliverable_temp >= temp_output:
-            return q_released_max * self._get_n_units()
+            return q_released_max * self._get_n_units() + self.__energy_instant
         else:
             return 0.0
     
     def __get_temp_hot_water(self, inlet_temp: float, volume: float) -> float:
         """Calculate hot water temperature achievable."""
-        return min(self.__calculate_max_deliverable_temp(15), self.__setpoint_temp_water)
+        return min(self.__calculate_max_deliverable_temp(inlet_temp, volume), self.__setpoint_temp_water)
 
     def timestep_end(self):
         """Calculations to be done at the end of each timestep."""
@@ -1091,21 +1195,25 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             # Use the base class method to calculate charging
             # This will respect the charge control logic
             initial_soc = self._get_state_of_charge()
-            _, _, energy_charged, final_soc = self._energy_output(OutputMode.MIN)
-            
+            final_losses, time_losses, __, final_soc = self._energy_output(OutputMode.MIN)
+            if time_losses > 0:
+                final_losses *= time_remaining / time_losses
             # If SOC increased, we charged
             if final_soc > initial_soc:
                 charge_energy = (final_soc - initial_soc) * self._get_storage_capacity()
                 self.__energy_supply_conn.demand_energy(charge_energy * self._get_n_units())
                 self._set_state_of_charge(final_soc)
-        
+        else:
+            final_losses = 0.0
+            
         # Save detailed results if required
         if self.__detailed_results is not None:
             self.__detailed_results.append({
                 'timestep': self._get_simulation_time().index(),
                 'services': self.__service_results,
                 'soc': self._get_state_of_charge(),
-                'energy_aux': energy_aux,
+                'energy_aux': energy_aux * self._get_n_units(),
+                'non_service_energy_lost': final_losses * self._get_n_units(),
             })
         
         # Reset for next timestep
@@ -1115,11 +1223,117 @@ class HeatBatteryDryCore(HeatStorageDryCore):
 
     def output_detailed_results(self, hot_water_energy_output):
         """Output detailed results of heat battery calculation."""
-        # Similar structure to PCM heat battery but adapted for dry core
-        results_per_timestep = {}
-        results_annual = {}
+        output_parameters = [
+            ('service_name', None, False),
+            ('service_type', None, False),
+            ('service_on', None, False),
+            ('energy_output_required', 'kWh', True),
+            ('temp_output', 'degC', False),
+            ('temp_inlet', 'degC', False),
+            ('time_running', 'secs', True),
+            ('energy_left_in_pipe', 'kWh', True),
+            ('temperature_left_in_pipe', 'degC', False),
+            ('energy_delivered_HB', 'kWh', True),
+            ('energy_delivered_backup', 'kWh', True),
+            ('energy_delivered_total', 'kWh', True),
+            ('energy_delivered_low_temp', 'kWh', True),
+            ('energy_charged_during_service', 'kWh', True),
+            ('energy_for_fans', 'kWh', True),
+            ('dry_core_soc','ratio', False),
+            ('current_hb_power','kW', False),
+            ('energy_lost','kWh', True),
+            ]
+        aux_parameters = [
+            ('energy_aux', 'kWh', True),
+            ('soc','ratio', False),
+            ('non_service_energy_lost', 'kWh', True),
+            ]
+
+        results_per_timestep = {'auxiliary': {}}
+        # Report auxiliary parameters (not specific to a service)
+        for parameter, param_unit, _ in aux_parameters:
+            results_per_timestep['auxiliary'][(parameter, param_unit)] = []
+            for timestep_data in self.__detailed_results:
+                # For dry core, auxiliary data is stored directly in the timestep dict
+                if parameter in timestep_data:
+                    result = timestep_data[parameter]
+                else:
+                    # Calculate energy_aux if not directly stored
+                    result = timestep_data.get('energy_aux', 0.0)
+                results_per_timestep['auxiliary'][(parameter, param_unit)].append(result)
+
+        # For each service, report required output parameters
+        service_names = list(self.__energy_supply_connections.keys())
+        for service_idx, service_name in enumerate(service_names):
+            results_per_timestep[service_name] = {}
+            # Look up each required parameter
+            for parameter, param_unit, _ in output_parameters:
+                results_per_timestep[service_name][(parameter, param_unit)] = []
+                # Look up value of required parameter in each timestep
+                for timestep_data in self.__detailed_results:
+                    services_list = timestep_data['services']
+                    # Find the service data for this service
+                    service_data = None
+                    for service in services_list:
+                        if service['service_name'] == service_name:
+                            service_data = service
+                            break
+                    
+                    if service_data is not None and parameter in service_data:
+                        result = service_data[parameter]
+                    else:
+                        # Default value if parameter not found
+                        result = 0.0 if param_unit else ""
+                    results_per_timestep[service_name][(parameter, param_unit)].append(result)
+            
+            # For water heating service, record hot water energy delivered from tank
+            # Check the first timestep to determine service type
+            first_timestep_services = self.__detailed_results[0]['services']
+            service_type = None
+            for service in first_timestep_services:
+                if service['service_name'] == service_name:
+                    service_type = service['service_type']
+                    break
+            
+            if service_type == ServiceType.DOMESTIC_HOT_WATER_REGULAR:
+                # For DHW, need to include storage and primary circuit losses.
+                # Can do this by replacing H4 numerator with total energy
+                # draw-off from hot water cylinder.
+                results_per_timestep[service_name][('energy_delivered_H4', 'kWh')] \
+                    = hot_water_energy_output
+            else:
+                # For space heating or other services
+                results_per_timestep[service_name][('energy_delivered_H4', 'kWh')] \
+                    = results_per_timestep[service_name][('energy_delivered_total', 'kWh')]
+
+        results_annual = {
+            'Overall': {
+                (parameter, param_units): 0.0
+                for parameter, param_units, incl_in_annual in output_parameters
+                if incl_in_annual
+                },
+            'auxiliary': {},
+            }
+        results_annual['Overall'][('energy_delivered_H4', 'kWh')] = 0.0
         
-        # Process results...
-        # This is a simplified version - you'd want to match the PCM structure
+        # Report auxiliary parameters (not specific to a service)
+        for parameter, param_unit, incl_in_annual in aux_parameters:
+            if incl_in_annual:
+                results_annual['auxiliary'][(parameter, param_unit)] \
+                    = sum(results_per_timestep['auxiliary'][(parameter, param_unit)])
         
+        # For each service, report required output parameters
+        for service_name in service_names:
+            results_annual[service_name] = {}
+            for parameter, param_unit, incl_in_annual in output_parameters:
+                if incl_in_annual:
+                    parameter_annual_total \
+                        = sum(results_per_timestep[service_name][(parameter, param_unit)])
+                    results_annual[service_name][(parameter, param_unit)] = parameter_annual_total
+                    results_annual['Overall'][(parameter, param_unit)] += parameter_annual_total
+            results_annual[service_name][('energy_delivered_H4', 'kWh')] \
+                = sum(results_per_timestep[service_name][('energy_delivered_H4', 'kWh')])
+            results_annual['Overall'][('energy_delivered_H4', 'kWh')] \
+                += results_annual[service_name][('energy_delivered_H4', 'kWh')]
+
         return results_per_timestep, results_annual

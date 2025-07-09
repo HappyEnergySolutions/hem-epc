@@ -92,18 +92,18 @@ class ChargeControl:
         self.__external_sensor = external_sensor
 
         # Check definition is complete for chosen control logic
-        if logic_type == ControlLogicType.MANUAL:
+        if self.__logic_type == ControlLogicType.MANUAL:
             pass
-        elif logic_type == ControlLogicType.AUTOMATIC:
+        elif self.__logic_type == ControlLogicType.AUTOMATIC:
             if self.__temp_charge_cut is None:
                 raise ValueError("automatic ChargeControl definition is missing input parameters.")
 
-        elif logic_type == ControlLogicType.CELECT:
+        elif self.__logic_type == ControlLogicType.CELECT:
             if self.__temp_charge_cut is None:
                 raise ValueError("celect ChargeControl definition is missing input parameters.")
 
-        elif logic_type == ControlLogicType.HHRSH:
-            if self.__temp_charge_cut is None:
+        elif self.__logic_type in (ControlLogicType.HHRSH, ControlLogicType.HEAT_BATTERY):
+            if self.__logic_type == ControlLogicType.HHRSH and self.__temp_charge_cut is None:
                 raise ValueError("hhrsh ChargeControl definition is missing input parameters.")
 
             self.__steps_day = int(units.hours_per_day / self.__simulation_time.timestep())
@@ -112,10 +112,6 @@ class ChargeControl:
             self.__future_ext_temp     = deque([0.0] * self.__steps_day, maxlen=self.__steps_day)
             for i in range(self.__steps_day):
                 self.__future_ext_temp.append(self.__external_conditions.air_temp(i))
-            self.__energy_to_store = 0.0
-
-            # TODO: Consider adding solar data for HHRSH logic in addition to heating degree hours.
-        elif self.__logic_type == ControlLogicType.HEAT_BATTERY:
             self.__energy_to_store = 0.0
 
         else:
@@ -142,7 +138,7 @@ class ChargeControl:
             # If unit is off send 0.0 for target charge
             target_charge_nominal = 0.0
         
-        if self.__logic_type in (ControlLogicType.MANUAL, ControlLogicType.HEAT_BATTERY):
+        if self.__logic_type == ControlLogicType.MANUAL:
             target_charge = target_charge_nominal
         else:
             """ automatic, celect and hhrsh control include temperature charge cut logic """
@@ -182,7 +178,7 @@ class ChargeControl:
             else:
                 target_charge = target_charge_nominal
         
-        elif self.__logic_type == ControlLogicType.HHRSH:
+        elif self.__logic_type in (ControlLogicType.HHRSH, ControlLogicType.HEAT_BATTERY):
             # A ‘high heat retention storage heater’ is one with heat retention not less 
             # than 45% measured according to BS EN 60531. It incorporates a timer, electronic 
             # room thermostat and fan to control the heat output. It is also able to estimate 

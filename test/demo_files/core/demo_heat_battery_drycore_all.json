@@ -108,20 +108,20 @@
 			}
 		},
 		"hb_charge_control": {
-            "type": "ChargeControl",
-            "start_day": 0,
-            "time_series_step": 1,
-            "logic_type": "hhrsh",
-            "charge_level": 1.0,
-            "temp_charge_cut": 30.5,
-            "temp_charge_cut_delta": {
-                "main": [
-                    {"value": -1.2, "repeat": 24}
-                ]
-            },
-            "schedule": {
-                "main": [{"value": true, "repeat": 7}, {"value": true, "repeat": 5}, {"value": false, "repeat": 8}, {"value": true, "repeat": 4}]
-            }
+		"type": "ChargeControl",
+		"start_day": 0,
+		"time_series_step": 1,
+		"logic_type": "hhrsh",
+		"charge_level": 1.0,
+		"temp_charge_cut": 30.5,
+		"temp_charge_cut_delta": {
+		"main": [
+			{"value": -1.2, "repeat": 24}
+		]
+		},
+		"schedule": {
+		"main": [{"value": true, "repeat": 7}, {"value": true, "repeat": 5}, {"value": false, "repeat": 8}, {"value": true, "repeat": 4}]
+		}
 		},
 		"zone 1 radiators__space heat timer__converted_from_OnOffTimeControl": {
 			"type": "SetpointTimeControl",
@@ -215,66 +215,68 @@
 		}
 	},
 	"HeatSourceWet": {
-        "dry_core_hb": {
-            "type": "HeatBattery",
-            "battery_type": "dry_core",
-            "EnergySupply": "mains elec",
-            "electricity_circ_pump": 0.06,
-            "electricity_standby": 0.024,
-            "rated_charge_power": 15.0,
-            "heat_storage_capacity": 20.0,
-            "number_of_units": 1,
-            "ControlCharge": "hb_charge_control",
-            "dry_core_min_output": [
-                [0, 0],
-                [0.001, 0.0000005],
-                [0.002, 0.000002],
-                [0.003, 0.0000045],
-                [0.005, 0.0000125],
-                [0.0075, 0.000028125],
-                [0.01, 0.00005],
-                [0.015, 0.0001125],
-                [0.02, 0.0002],
-                [0.03, 0.00045],
-                [0.05, 0.00125],
-                [0.1, 0.005],
-                [0.2, 0.02],
-                [0.3, 0.045],
-                [0.4, 0.08],
-                [0.5, 0.125],
-                [0.6, 0.18],
-                [0.7, 0.245],
-                [0.8, 0.32],
-                [0.9, 0.405],
-                [1, 0.5]
-            ],
-            "dry_core_max_output": [
-                [0, 0],
-                [0.001, 1.40420839159243],
-                [0.002, 1.66989461022824],
-                [0.003, 1.84804217294461],
-                [0.005, 2.09978130694835],
-                [0.0075, 2.32379000772445],
-                [0.01, 2.49707487017269],
-                [0.015, 2.76346761095814],
-                [0.02, 2.96953920230386],
-                [0.03, 3.286335345031],
-                [0.05, 3.73399786373087],
-                [0.1, 4.44049682695371],
-                [0.2, 5.28067042076036],
-                [0.3, 5.84402247855178],
-                [0.4, 6.27981083635263],
-                [0.5, 6.64009151820193],
-                [0.6, 6.94975311172961],
-                [0.7, 7.2228080610163],
-                [0.8, 7.46799572746174],
-                [0.9, 7.69116611513221],
-                [1, 7.89644407771495]
-            ],
-            "flow_rate_l_per_min": 10,
-            "max_flow_temperature": 80,
-            "setpoint_temp_water": 65
-        }
+		"dry_core_hb": {
+			"type": "HeatBattery",
+			"battery_type": "dry_core",
+			"EnergySupply": "mains elec",
+			"electricity_circ_pump": 0.06,
+			"electricity_standby": 0.024,
+			"pwr_in": 15.0,
+			"rated_power_instant": 2.5,
+			"heat_storage_capacity": 20.0,
+			"number_of_units": 1,
+			"ControlCharge": "hb_charge_control",
+			"dry_core_min_output": [
+				[0, 0],
+				[0.001, 0.0000005],
+				[0.002, 0.000002],
+				[0.003, 0.0000045],
+				[0.005, 0.0000125],
+				[0.0075, 0.000028125],
+				[0.01, 0.00005],
+				[0.015, 0.0001125],
+				[0.02, 0.0002],
+				[0.03, 0.00045],
+				[0.05, 0.00125],
+				[0.1, 0.005],
+				[0.2, 0.02],
+				[0.3, 0.045],
+				[0.4, 0.08],
+				[0.5, 0.125],
+				[0.6, 0.18],
+				[0.7, 0.245],
+				[0.8, 0.32],
+				[0.9, 0.405],
+				[1, 0.5]
+			],
+			"dry_core_max_output": [
+				[0, 0],
+				[0.001, 1.40420839159243],
+				[0.002, 1.66989461022824],
+				[0.003, 1.84804217294461],
+				[0.005, 2.09978130694835],
+				[0.0075, 2.32379000772445],
+				[0.01, 2.49707487017269],
+				[0.015, 2.76346761095814],
+				[0.02, 2.96953920230386],
+				[0.03, 3.286335345031],
+				[0.05, 3.73399786373087],
+				[0.1, 4.44049682695371],
+				[0.2, 5.28067042076036],
+				[0.3, 5.84402247855178],
+				[0.4, 6.27981083635263],
+				[0.5, 6.64009151820193],
+				[0.6, 6.94975311172961],
+				[0.7, 7.2228080610163],
+				[0.8, 7.46799572746174],
+				[0.9, 7.69116611513221],
+				[1, 7.89644407771495]
+			],
+			"fan_pwr": 11.0,
+			"flow_rate_l_per_min": 10,
+			"max_flow_temperature": 80,
+			"setpoint_temp_water": 65
+		}
 	},
 	"SpaceHeatSystem": {
 		"zone 1 radiators": {
