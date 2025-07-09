@@ -4148,9 +4148,11 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Optional buffer tank configuration for the heat pump system"
         },
         "EnergySupply": {
+          "description": "References a key (e.g., 'mains elec') in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -4164,6 +4166,7 @@
             }
           ],
           "default": null,
+          "description": "References a key in $.EnergySupply for heat network energy supply",
           "title": "Energysupply Heat Network"
         },
         "MechanicalVentilation": {
@@ -4176,10 +4179,12 @@
             }
           ],
           "default": null,
+          "description": "References a key in $.MechanicalVentilation",
           "title": "Mechanicalventilation"
         },
         "backup_ctrl_type": {
-          "$ref": "#/$defs/HeatPumpBackupControlType"
+          "$ref": "#/$defs/HeatPumpBackupControlType",
+          "description": "Type of backup control for the heat pump system"
         },
         "boiler": {
           "anyOf": [
@@ -4190,11 +4195,14 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Optional boiler configuration used as backup for the heat pump"
         },
         "eahp_mixed_max_temp": {
           "anyOf": [
             {
+              "description": "Temperature measurement in degrees Celsius (unit: \u02daC)",
+              "minimum": -273.15,
               "type": "number"
             },
             {
@@ -4202,11 +4210,14 @@
             }
           ],
           "default": null,
+          "description": "Maximum temperature for exhaust air heat pump mixed operation (unit: \u02daC)",
           "title": "Eahp Mixed Max Temp"
         },
         "eahp_mixed_min_temp": {
           "anyOf": [
             {
+              "description": "Temperature measurement in degrees Celsius (unit: \u02daC)",
+              "minimum": -273.15,
               "type": "number"
             },
             {
@@ -4214,11 +4225,14 @@
             }
           ],
           "default": null,
+          "description": "Minimum temperature for exhaust air heat pump mixed operation (unit: \u02daC)",
           "title": "Eahp Mixed Min Temp"
         },
         "min_modulation_rate_20": {
           "anyOf": [
             {
+              "maximum": 1,
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -4226,11 +4240,14 @@
             }
           ],
           "default": null,
+          "description": "Minimum modulation rate at 20\u00b0C flow temperature (dimensionless, 0-1)",
           "title": "Min Modulation Rate 20"
         },
         "min_modulation_rate_35": {
           "anyOf": [
             {
+              "maximum": 1,
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -4238,11 +4255,14 @@
             }
           ],
           "default": null,
+          "description": "Minimum modulation rate at 35\u00b0C flow temperature (dimensionless, 0-1)",
           "title": "Min Modulation Rate 35"
         },
         "min_modulation_rate_55": {
           "anyOf": [
             {
+              "maximum": 1,
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -4250,23 +4270,29 @@
             }
           ],
           "default": null,
+          "description": "Minimum modulation rate at 55\u00b0C flow temperature (dimensionless, 0-1)",
           "title": "Min Modulation Rate 55"
         },
         "min_temp_diff_flow_return_for_hp_to_operate": {
+          "description": "Minimum temperature difference between flow and return for heat pump operation (unit: K)",
           "title": "Min Temp Diff Flow Return For Hp To Operate",
           "type": "number"
         },
         "modulating_control": {
+          "description": "Whether the heat pump uses modulating control",
           "title": "Modulating Control",
           "type": "boolean"
         },
         "power_crankcase_heater": {
+          "description": "Power consumption of crankcase heater (unit: kW)",
+          "minimum": 0,
           "title": "Power Crankcase Heater",
           "type": "number"
         },
         "power_heating_circ_pump": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -4274,11 +4300,13 @@
             }
           ],
           "default": null,
+          "description": "Power consumption of heating circuit pump (unit: kW)",
           "title": "Power Heating Circ Pump"
         },
         "power_heating_warm_air_fan": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -4286,11 +4314,13 @@
             }
           ],
           "default": null,
+          "description": "Power consumption of warm air fan (unit: kW)",
           "title": "Power Heating Warm Air Fan"
         },
         "power_max_backup": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -4298,29 +4328,40 @@
             }
           ],
           "default": null,
+          "description": "Maximum backup power (unit: kW)",
           "title": "Power Max Backup"
         },
         "power_off": {
+          "description": "Power consumption when heat pump is off (unit: kW)",
+          "minimum": 0,
           "title": "Power Off",
           "type": "number"
         },
         "power_source_circ_pump": {
+          "description": "Power consumption of source circuit pump (unit: kW)",
+          "minimum": 0,
           "title": "Power Source Circ Pump",
           "type": "number"
         },
         "power_standby": {
+          "description": "Power consumption in standby mode (unit: kW)",
+          "minimum": 0,
           "title": "Power Standby",
           "type": "number"
         },
         "sink_type": {
-          "$ref": "#/$defs/HeatPumpSinkType"
+          "$ref": "#/$defs/HeatPumpSinkType",
+          "description": "Type of heat sink for the heat pump"
         },
         "source_type": {
-          "$ref": "#/$defs/HeatPumpSourceType"
+          "$ref": "#/$defs/HeatPumpSourceType",
+          "description": "Type of heat source for the heat pump"
         },
         "temp_distribution_heat_network": {
           "anyOf": [
             {
+              "description": "Temperature measurement in degrees Celsius (unit: \u02daC)",
+              "minimum": -273.15,
               "type": "number"
             },
             {
@@ -4328,15 +4369,20 @@
             }
           ],
           "default": null,
+          "description": "Distribution temperature for heat network (unit: \u02daC)",
           "title": "Temp Distribution Heat Network"
         },
         "temp_lower_operating_limit": {
+          "description": "Lower temperature limit for heat pump operation (unit: \u02daC)",
+          "minimum": -273.15,
           "title": "Temp Lower Operating Limit",
           "type": "number"
         },
         "temp_return_feed_max": {
           "anyOf": [
             {
+              "description": "Temperature measurement in degrees Celsius (unit: \u02daC)",
+              "minimum": -273.15,
               "type": "number"
             },
             {
@@ -4344,9 +4390,11 @@
             }
           ],
           "default": null,
+          "description": "Maximum return feed temperature (unit: \u02daC)",
           "title": "Temp Return Feed Max"
         },
         "test_data_EN14825": {
+          "description": "EN14825 test data for the heat pump",
           "items": {
             "$ref": "#/$defs/HeatPumpTestDatum"
           },
@@ -4354,12 +4402,15 @@
           "type": "array"
         },
         "time_constant_onoff_operation": {
+          "description": "Time constant for on/off operation (unit: hours)",
+          "minimum": 0,
           "title": "Time Constant Onoff Operation",
           "type": "number"
         },
         "time_delay_backup": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -4367,9 +4418,11 @@
             }
           ],
           "default": null,
+          "description": "Time delay before backup operation (unit: hours)",
           "title": "Time Delay Backup"
         },
         "var_flow_temp_ctrl_during_test": {
+          "description": "Whether variable flow temperature control was used during testing",
           "title": "Var Flow Temp Ctrl During Test",
           "type": "boolean"
         }
