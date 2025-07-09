@@ -6986,20 +6986,25 @@
           "type": "string"
         },
         "EnergySupply": {
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
         "Control": {
+          "description": "References a key in $.Control",
           "title": "Control",
           "type": "string"
         },
         "frac_convective": {
           "description": "Convective fraction for heating",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Frac Convective",
           "type": "number"
         },
         "rated_power": {
           "description": "(unit: kW)",
+          "minimum": 0,
           "title": "Rated Power",
           "type": "number"
         },

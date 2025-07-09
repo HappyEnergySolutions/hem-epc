@@ -1938,10 +1938,12 @@ SpaceCoolSystem = Annotated[
 
 class SpaceHeatSystemInstantElectricHeater(StrictBaseModel):
     type: Literal["InstantElecHeater"]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    control: Annotated[str, Field(alias="Control")]
-    frac_convective: Annotated[float, Field(description="Convective fraction for heating")]
-    rated_power: Annotated[float, Field(description="(unit: kW)")]
+    energy_supply: EnergySupplyReference
+    control: Annotated[str, Field(alias="Control", description="References a key in $.Control")]
+    frac_convective: Annotated[
+        FloatBetween0and1, Field(description="Convective fraction for heating")
+    ]
+    rated_power: Annotated[float, Field(description="(unit: kW)", ge=0)]
 
 
 class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
