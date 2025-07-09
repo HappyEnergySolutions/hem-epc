@@ -353,6 +353,7 @@
         },
         "gains_fraction": {
           "description": "Proportion of appliance demand turned into heat gains (no unit)",
+          "maximum": 1,
           "minimum": 0,
           "title": "Gains Fraction",
           "type": "number"

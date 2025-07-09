@@ -58,6 +58,10 @@ UValue = Annotated[float, annotated_types.Gt(0)]
 FloatBetween0and1 = Annotated[float, annotated_types.Interval(ge=0, le=1)]
 
 
+# Custom types
+FloatBetween0and1 = Annotated[float, annotated_types.Interval(ge=0, le=1)]
+
+
 class IncompatibleSystemError(ValueError):
     """Raised when two systems are incompatible."""
 
@@ -1569,8 +1573,8 @@ class ApplianceGains(TimeSeriesBase):
     ] = None
     energy_supply: EnergySupplyReference
     gains_fraction: Annotated[
-        float,
-        Field(description="Proportion of appliance demand turned into heat gains (no unit)", ge=0),
+        FloatBetween0and1,
+        Field(description="Proportion of appliance demand turned into heat gains (no unit)"),
     ]
     loadshifting: Optional[ApplianceLoadShifting] = None
     priority: Optional[int] = None
