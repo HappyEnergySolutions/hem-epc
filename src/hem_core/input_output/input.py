@@ -587,7 +587,7 @@ class WindowShadingObstacle(StrictBaseModel):
     type: Literal[ShadingObjectType.OBSTACLE]
     height: Annotated[float, Field(ge=0)]
     distance: Annotated[float, Field(ge=0)]
-    transparency: Annotated[float, Field(ge=0)]
+    transparency: Annotated[FloatBetween0And1, Field(ge=0)]
 
 
 WindowShading = Union[WindowShadingObject, WindowShadingObstacle]
@@ -1257,7 +1257,11 @@ class PhotovoltaicSystem(StrictBaseModel):
     peak_power: Annotated[
         float,
         Field(
-            description="Peak power; represents the electrical power of a photovoltaic system with a given area for a solar irradiance of 1 kW/m² on this surface (at 25 degrees) (unit: kW)",
+            description=(
+                "Peak power; represents the electrical power of a photovoltaic system "
+                "with a given area for a solar irradiance of 1 kW/m² on this surface (at 25 degrees) "
+                "(unit: kW)"
+            ),
             ge=0,
         ),
     ]

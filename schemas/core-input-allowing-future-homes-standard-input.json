@@ -7641,6 +7641,7 @@
           "type": "number"
         },
         "transparency": {
+          "maximum": 1,
           "minimum": 0,
           "title": "Transparency",
           "type": "number"
