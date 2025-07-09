@@ -272,9 +272,16 @@ class DHWDemand:
         #          and shared pipework between serving tap points
         #          none_overlapping_events calculated above is a lower bound(ish)
         #          approximation for this
-        if usage_events:
+        
+        # Add pipework flushes after every event
+        if usage_events:     
+            usage_events_with_flushes = []
             for event in usage_events:
-                event['pipework_volume'] = vol_hot_water_left_in_pipework
+                usage_events_with_flushes.append(event)
+                usage_events_with_flushes.append({
+                    'pipework_volume': vol_hot_water_left_in_pipework})
+        else:
+            usage_events_with_flushes = None
 
         if hw_demand_vol > 0.0:
             hw_demand_vol_target['temp_hot_water'] = {'warm_temp': temp_hot_water, 'warm_vol': hw_demand_vol}
@@ -294,7 +301,7 @@ class DHWDemand:
             hw_duration, \
             all_events, \
             hw_energy_demand, \
-            usage_events, \
+            usage_events_with_flushes, \
             vol_hot_water_equiv_elec_shower
 
     def calc_pipework_losses(
