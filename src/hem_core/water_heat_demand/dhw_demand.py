@@ -279,9 +279,16 @@ class DHWDemand:
             for event in usage_events:
                 usage_events_with_flushes.append(event)
                 usage_events_with_flushes.append({
-                    'pipework_volume': vol_hot_water_left_in_pipework})
+                    'type': 'PipeFlush',
+                    'pipework_volume': vol_hot_water_left_in_pipework,
+                    'warm_volume': vol_hot_water_left_in_pipework
+                })
         else:
             usage_events_with_flushes = None
+            
+        if usage_events:
+            for event in usage_events:
+                event['pipework_volume'] = vol_hot_water_left_in_pipework
 
         if hw_demand_vol > 0.0:
             hw_demand_vol_target['temp_hot_water'] = {'warm_temp': temp_hot_water, 'warm_vol': hw_demand_vol}

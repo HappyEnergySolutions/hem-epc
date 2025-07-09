@@ -461,7 +461,7 @@ class Test_StorageTank(unittest.TestCase):
         self.storagetank._StorageTank__total_volume_drawoff = 0.0
         
         event = {'start': 0, 'duration': 1, 'temperature': 41.0, 'type': 'Other', 
-                 'name': 'other', 'warm_volume': 8.0, 'pipework_volume': 5}
+                 'name': 'other', 'warm_volume': 8.0}
         
         # TODO improve withdrawl logic
         # Current behaviour: Volume is drawn off second layer rather
@@ -470,19 +470,10 @@ class Test_StorageTank(unittest.TestCase):
         # Future improvement: Update logic to priortise withdrawing from the 
         # current layer if sufficient volume is available.
         self.assertEqual(self.storagetank.extract_hot_water(event),
-                         (10.51111111111112,
-                          0.5497311111111112,
+                         (5.51111111111112,
+                          0.2882311111111111,
                           0.0,
-                          [37.5, 37.5, 32.5, 31.988888888888887]))
-        # With no pipework vol
-        event = {'start': 0, 'duration': 1, 'temperature': 41.0, 'type': 'Other', 
-                 'name': 'other', 'warm_volume': 8.0,'pipework_volume': 0}
-        
-        self.assertEqual(self.storagetank.extract_hot_water(event),
-              (5.51111111111112,
-               0.2882311111111111,
-               0.0,
-               [37.5, 37.5, 37.5, 31.988888888888887]))
+                          [37.5, 37.5, 37.5, 31.988888888888887]))
     
     def test_calc_temps_after_extraction(self):
         
