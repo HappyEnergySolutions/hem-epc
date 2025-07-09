@@ -822,9 +822,10 @@ class WaterPipeworkSimple(StrictBaseModel):
 
 class WetEmitterRadiator(StrictBaseModel):
     type: Annotated[Literal[WetEmitterType.RADIATOR], Field(alias="wet_emitter_type")]
-    c: Annotated[
+    constant: Annotated[
         float,
         Field(
+            alias="c",
             description="Constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)",
             gt=0,
         ),
@@ -832,9 +833,10 @@ class WetEmitterRadiator(StrictBaseModel):
     frac_convective: Annotated[
         FloatBetween0and1, Field(description="Convective fraction for heating")
     ]
-    n: Annotated[
+    exponent: Annotated[
         float,
         Field(
+            alias="n",
             description="Exponent from characteristic equation of emitters (e.g. derived from BS EN 442 tests)",
             gt=0,
         ),
