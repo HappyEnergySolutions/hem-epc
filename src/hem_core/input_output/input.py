@@ -227,23 +227,53 @@ class HeatPumpHotWaterTestData(StrictBaseModel):
 class BoilerBase(StrictBaseModel):
     """Base class containing common boiler properties"""
 
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    energy_supply_aux: Annotated[str, Field(alias="EnergySupply_aux")]
-    boiler_location: HeatSourceLocation
-    efficiency_full_load: float
-    efficiency_part_load: float
-    electricity_circ_pump: float
-    electricity_full_load: float
-    electricity_part_load: float
-    electricity_standby: float
-    modulation_load: Annotated[float, Field(le=1)]
-    rated_power: float
+    energy_supply: EnergySupplyReference
+    energy_supply_aux: Annotated[
+        str,
+        Field(
+            alias="EnergySupply_aux",
+            description="References a key in $.EnergySupply for auxiliary electrical power",
+        ),
+    ]
+    boiler_location: Annotated[
+        HeatSourceLocation,
+        Field(description="Location of the boiler (internal or external to the building)"),
+    ]
+    efficiency_full_load: Annotated[
+        FloatBetween0and1, Field(description="Boiler efficiency at full load (dimensionless, 0-1)")
+    ]
+    efficiency_part_load: Annotated[
+        FloatBetween0and1, Field(description="Boiler efficiency at part load (dimensionless, 0-1)")
+    ]
+    electricity_circ_pump: Annotated[
+        float,
+        Field(description="Electrical power consumption of circulation pump (unit: kW)", ge=0),
+    ]
+    electricity_full_load: Annotated[
+        float, Field(description="Electrical power consumption at full load (unit: kW)", ge=0)
+    ]
+    electricity_part_load: Annotated[
+        float, Field(description="Electrical power consumption at part load (unit: kW)", ge=0)
+    ]
+    electricity_standby: Annotated[
+        float, Field(description="Electrical power consumption in standby mode (unit: kW)", ge=0)
+    ]
+    modulation_load: Annotated[
+        FloatBetween0and1,
+        Field(
+            alias="modulation_load",
+            description="Modulation load ratio (dimensionless, 0-1)",
+        ),
+    ]
+    rated_power: Annotated[
+        float, Field(description="Rated power output of the boiler (unit: kW)", gt=0)
+    ]
 
 
 class HeatSourceWetBoiler(BoilerBase):
     """Standalone boiler heat source"""
 
-    type: Literal["Boiler"]
+    type: Literal[HeatSourceWetType.BOILER]
 
 
 class HeatSourceWetHeatBattery(StrictBaseModel):
