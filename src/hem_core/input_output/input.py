@@ -76,6 +76,14 @@ class IncompatibleSystemError(ValueError):
 
 
 # Common type definitions for reuse
+OptionalEnergySupplyReference = Annotated[
+    Optional[str],
+    Field(
+        alias="EnergySupply",
+        description="References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+    ),
+]
+
 PitchAngle = Annotated[
     float,
     Field(
@@ -289,12 +297,14 @@ class ExternalSensorCorrelation(StrictBaseModel):
 
 
 class FanSpeedData(StrictBaseModel):
-    power_output: list[float]
-    temperature_diff: float
+    power_output: list[float]  # todo test to check if every value is >= 0?
+    temperature_diff: Annotated[float, Field(ge=0)]
 
 
 class FancoilTestData(StrictBaseModel):
-    fan_power_w: Annotated[list[float], Field(alias="fan_power_W")]
+    fan_power_w: Annotated[
+        list[float], Field(alias="fan_power_W")
+    ]  # todo emitters.py:543 could this be a model_validator + test to check if every value is >= 0?
     fan_speed_data: list[FanSpeedData]
 
 
@@ -812,24 +822,53 @@ class WaterPipeworkSimple(StrictBaseModel):
 
 class WetEmitterRadiator(StrictBaseModel):
     type: Annotated[Literal[WetEmitterType.RADIATOR], Field(alias="wet_emitter_type")]
-    c: float
-    frac_convective: float
-    n: float
+    c: Annotated[
+        float,
+        Field(
+            description="Constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)"
+        ),
+    ]
+    frac_convective: Annotated[float, Field(description="Convective fraction for heating")]  # todo
+    n: Annotated[
+        float,
+        Field(
+            description="Exponent from characteristic equation of emitters (e.g. derived from BS EN 442 tests)"
+        ),
+    ]
 
 
 class WetEmitterUFH(StrictBaseModel):
     type: Annotated[Literal[WetEmitterType.UFH], Field(alias="wet_emitter_type")]
-    emitter_floor_area: float
-    equivalent_specific_thermal_mass: float
-    frac_convective: float
-    system_performance_factor: float
+    emitter_floor_area: Annotated[float, Field(ge=0)]
+    equivalent_specific_thermal_mass: Annotated[
+        float,
+        Field(
+            description="Equivalent thermal mass per m² of floor area for under-floor heating systems (unit: kJ/m²K)",
+            gt=0,
+        ),
+    ]
+    frac_convective: Annotated[float, Field(description="Convective fraction for heating")]  # todo
+    system_performance_factor: Annotated[
+        float,
+        Field(
+            description="Heat output per m² of floor area for under-floor heating systems (unit: W/m²K)",
+            gt=0,
+        ),
+    ]
 
 
 class WetEmitterFanCoil(StrictBaseModel):
     type: Annotated[Literal[WetEmitterType.FANCOIL], Field(alias="wet_emitter_type")]
-    fancoil_test_data: FancoilTestData
-    frac_convective: float
-    n_units: Annotated[Optional[int], Field(default=1, gt=0)] = 1
+    fancoil_test_data: Annotated[
+        FancoilTestData, Field(description="Manufacturer's data for fancoil unit")
+    ]
+    frac_convective: Annotated[float, Field(description="Convective fraction for heating")]  # todo
+    n_units: Annotated[
+        Optional[int],
+        Field(
+            default=1, gt=0, description="Number of units of this specification of fancoil in Zone"
+        ),
+    ] = 1
 
 
 WetEmitter = Annotated[
@@ -1302,9 +1341,11 @@ class ControlCombinationTime(StrictBaseModel):
 
 class EcoDesignController(StrictBaseModel):
     ecodesign_control_class: EcoDesignControllerClass
-    max_outdoor_temp: Optional[float] = None
-    min_flow_temp: Optional[float] = None
-    min_outdoor_temp: Optional[float] = None
+    max_outdoor_temp: Annotated[Optional[float], Field(description="")] = (
+        None  # todo are descriptions necessary for those 3?
+    )
+    min_flow_temp: Annotated[Optional[float], Field(description="")] = None
+    min_outdoor_temp: Annotated[Optional[float], Field(description="")] = None
 
 
 class EnergyDiverter(StrictBaseModel):
@@ -1927,20 +1968,34 @@ class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
 class SpaceHeatSystemWetDistribution(StrictBaseModel):
     type: Literal["WetDistribution"]
     heat_source: Annotated[SpaceHeatSystemHeatSource, Field(alias="HeatSource")]
-    bypass_fraction_recirculated: Annotated[Optional[float], Field(ge=0, le=1)] = None
-    design_flow_rate: Optional[float] = None
-    design_flow_temp: int
+    bypass_fraction_recirculated: Annotated[
+        Optional[float], Field(ge=0, le=1, description="Fraction of return back into flow water")
+    ] = None
+    design_flow_rate: Annotated[
+        Optional[float],
+        Field(description="Constant flow rate if the heat source can't modulate flow rate", ge=0),
+    ] = None
+    design_flow_temp: Annotated[int, Field(description="(unit: Celsius", ge=0)]
     emitters: Annotated[list[WetEmitter], Field(min_length=1)]
     ecodesign_controller: EcoDesignController
-    max_flow_rate: Optional[float] = None
-    min_flow_rate: Optional[float] = None
-    temp_diff_emit_dsgn: float
-    thermal_mass: Optional[float] = None
+    max_flow_rate: Annotated[
+        Optional[float], Field(description="Maximum flow rate allowed", ge=0)
+    ] = None
+    min_flow_rate: Annotated[
+        Optional[float], Field(description="Minimum flow rate allowed", ge=0)
+    ] = None
+    temp_diff_emit_dsgn: Annotated[
+        float,
+        Field(
+            description="Design temperature difference across the emitters (unit: deg C or K)", ge=0
+        ),
+    ]
+    thermal_mass: Annotated[Optional[float], Field(description="(unit: kWh / K)", ge=0)] = None
 
-    variable_flow: bool
-    control: Annotated[str, Field(alias="Control")]
-    energy_supply: Annotated[Optional[str], Field(alias="EnergySupply")] = None
-    zone: Annotated[str, Field(alias="Zone")]
+    variable_flow: Annotated[bool, Field(description="Heat source can modulate flow rate")]
+    control: Annotated[str, Field(alias="Control", description="References a key in $.Control")]
+    energy_supply: OptionalEnergySupplyReference = None
+    zone: Annotated[str, Field(alias="Zone", description="References a key in $.Zone")]
 
     @model_validator(mode="after")
     def validate_flow_rate(self) -> Self:
