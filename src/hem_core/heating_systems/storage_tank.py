@@ -183,9 +183,7 @@ class StorageTank:
 
             for event in filtered_events:
                 # Check if 'pipework_volume' key exists in the event dictionary
-                if 'pipework_volume' not in event:
-                    # If 'pipework_volume' is not found, add it with a default value of 0.0
-                    event['pipework_volume'] = 0.0
+                
                 # Decision no to include yet the overlapping of events for pipework losses
                 # even if applying pipework losses to all events might be overstimating
                 # the following overlapping processing could be understimating for multiple
