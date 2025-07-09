@@ -256,7 +256,7 @@ class HeatStorageDryCore(ABC):
         else:
             charge_rate = 0
             soc_max = 1.0
-            
+
         # Define the ODE for SOC, total energy charged, and total energy delivered
         def soc_ode(t, y):
             soc, energy_charged, energy_delivered = y  # y[0] is SOC, y[1] is total energy charged, y[2] is total energy delivered
@@ -317,6 +317,7 @@ class HeatStorageDryCore(ABC):
         time_used = sol.t_events[0][0] if sol.t_events[0].size > 0 else sol.t[-1]  # Use event time if it was triggered
 
         # Return the total energy delivered, time used, and total energy charged
+        print(total_energy_delivered, time_used, total_energy_charged, final_soc)
         return total_energy_delivered, time_used, total_energy_charged, final_soc
 
     def energy_output_min(self):
@@ -464,6 +465,14 @@ class HeatStorageDryCore(ABC):
     
     def _set_demand_unmet(self, value: float):
         self.__demand_unmet = value
+
+    def _get_power_max_func(self):
+        """Protected accessor for maximum power interpolation function"""
+        return self.__power_max_func
+    
+    def _get_power_min_func(self):
+        """Protected accessor for minimum power interpolation function"""
+        return self.__power_min_func
     
     def _energy_output(self, mode: OutputMode):
         """Protected method for subclasses to access __energy_output"""
@@ -934,16 +943,16 @@ class HeatBatteryDryCore(HeatStorageDryCore):
     ):
         """Process energy demand from a specific service."""
         # Debug logging
-        print(f"DryCore demand_energy called:")
-        print(f"  - service_name: {service_name}")
-        print(f"  - service_type: {service_type}")
-        print(f"  - service_on: {service_on}")
-        print(f"  - energy_output_required: {energy_output_required}")
-        print(f"  - temp_return_feed: {temp_return_feed}")
-        print(f"  - temp_output: {temp_output}")
+        #print(f"DryCore demand_energy called:")
+        #print(f"  - service_name: {service_name}")
+        #print(f"  - service_type: {service_type}")
+        #print(f"  - service_on: {service_on}")
+        #print(f"  - energy_output_required: {energy_output_required}")
+        #print(f"  - temp_return_feed: {temp_return_feed}")
+        #print(f"  - temp_output: {temp_output}")
         # Check if this is being called through a service
-        if hasattr(self, '_debug_service_call'):
-            print(f"Service call debug: {self._debug_service_call}")
+        #if hasattr(self, '_debug_service_call'):
+        #    print(f"Service call debug: {self._debug_service_call}")
         
         if not service_on or energy_output_required <= 0:
             if update_heat_source_state:
@@ -962,7 +971,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
 
         # For dry core, we need to consider the temperature requirements
         # If we can't meet the temperature, we can't deliver the energy
-        current_max_temp = self.__calculate_max_deliverable_temp()
+        current_max_temp = self.__calculate_max_deliverable_temp(temp_return_feed)
         
         if temp_output is not None and current_max_temp < temp_output:
             # Can't meet temperature requirement
@@ -1001,27 +1010,69 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         
         return energy_delivered * self._get_n_units()
 
-    def __calculate_max_deliverable_temp(self):
-        """Calculate maximum temperature that can be delivered based on SOC."""
-        # Linear interpolation between min temp (at SOC=0) and max temp (at SOC=1)
-        min_temp = 30  # Minimum useful temperature
-        max_temp = self.__max_flow_temp
-        return min_temp + self._get_state_of_charge() * (max_temp - min_temp)
-
-    def __energy_output_max(self, temp_output, time_start=0.0):
-        """Calculate maximum energy output at given temperature."""
-        # First check if we can meet the temperature requirement
-        current_max_temp = self.__calculate_max_deliverable_temp()
-        if temp_output > current_max_temp:
-            return 0.0
+    def __calculate_max_deliverable_temp(self, inlet_temp: float) -> float:
+        """Calculate maximum temperature that can be delivered based on SOC and inlet conditions.
         
-        # Otherwise return the maximum energy based on SOC
-        max_energy, _, _, _ = self._energy_output_max()
-        return max_energy * self._get_n_units()
+        This method calculates the maximum outlet temperature achievable based on:
+        - Current state of charge (SOC)
+        - Inlet water temperature
+        - Flow rate through the system
+        - Maximum power output at current SOC
+        
+        Args:
+            inlet_temp: Inlet water temperature (°C)
+            
+        Returns:
+            Maximum outlet temperature achievable (°C)
+        """
+        # Get maximum power output at current SOC using the accessor method
+        max_power_kw = self._get_power_max_func()(self._get_state_of_charge())
+        print(self._get_state_of_charge())
+        # Convert flow rate to mass flow rate (kg/s)
+        flow_rate_kg_per_s = (self.__flow_rate_l_per_min / units.seconds_per_minute) * WATER.density()
+        
+        # Calculate maximum temperature rise using heat transfer equation
+        # Q = ṁ × c_p × ΔT
+        # Rearranged: ΔT = Q / (ṁ × c_p)
+        # Note: specific_heat_capacity_kWh() gives kWh/(kg·K), multiply by 3600 to get kJ/(kg·K)
+        if flow_rate_kg_per_s > 0:
+            specific_heat_kj_per_kg_k = WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh
+            max_temp_rise = max_power_kw / (flow_rate_kg_per_s * specific_heat_kj_per_kg_k / units.W_per_kW)  # kW = kJ/s
+            max_outlet_temp = inlet_temp + max_temp_rise
+        else:
+            # No flow means no heat transfer possible
+            max_outlet_temp = inlet_temp
+        
+        # Cap at maximum design temperature to prevent unrealistic values
+        # and ensure system safety limits are respected
+        return min(max_outlet_temp, self.__max_flow_temp)
 
+    def __energy_output_max(self, temp_output: float, time_start=0.0) -> float:
+        """Calculate maximum energy output for current SOC and temperature requirements.
+        
+        Args:
+            temp_output: Required output temperature (°C)
+            time_start: Start time within timestep (unused currently)
+            
+        Returns:
+            Maximum energy output (kWh)
+        """
+        # First, get the base class calculation which includes charging logic
+        q_released_max, time_used, energy_charged, final_soc = self._energy_output_max()
+        
+        # Then check if we can meet the temperature requirement
+        temp_return = 30  # Assume reasonable return temperature
+        max_deliverable_temp = self.__calculate_max_deliverable_temp(temp_return)
+        
+        # Can only provide energy if we can achieve the required output temperature
+        if max_deliverable_temp >= temp_output:
+            return q_released_max * self._get_n_units()
+        else:
+            return 0.0
+    
     def __get_temp_hot_water(self, inlet_temp: float, volume: float) -> float:
         """Calculate hot water temperature achievable."""
-        return min(self.__calculate_max_deliverable_temp(), self.__setpoint_temp_water)
+        return min(self.__calculate_max_deliverable_temp(15), self.__setpoint_temp_water)
 
     def timestep_end(self):
         """Calculations to be done at the end of each timestep."""
@@ -1033,19 +1084,21 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         energy_aux += self.__power_standby * time_remaining
         self.__energy_supply_conn.demand_energy(energy_aux)
         
-        # Charge battery if control is on
-        #if self._get_simulation_time().current_hour() >= 0:  # Check if charging is enabled
-        #    target_charge = self._calculate_target_charge(self._get_simulation_time().current_hour())
-        #    if target_charge > self._get_state_of_charge():
-        #        # Simple charging model - charge at full rate
-        #        charge_energy = min(
-        #            self._get_pwr_in() * time_remaining,
-        #            (target_charge - self._get_state_of_charge()) * self._get_storage_capacity()
-        #        )
-        #        self.__energy_supply_conn.demand_energy(charge_energy * self._get_n_units())
-        #        new_soc = self._get_state_of_charge() + charge_energy / self._get_storage_capacity()
-        #        self._set_state_of_charge(new_soc)
-        #
+        # Handle charging at end of timestep if needed
+        # The base class _energy_output handles simultaneous charging during discharge,
+        # but we may need additional charging at the end of timestep
+        if time_remaining > 0:
+            # Use the base class method to calculate charging
+            # This will respect the charge control logic
+            initial_soc = self._get_state_of_charge()
+            _, _, energy_charged, final_soc = self._energy_output(OutputMode.MIN)
+            
+            # If SOC increased, we charged
+            if final_soc > initial_soc:
+                charge_energy = (final_soc - initial_soc) * self._get_storage_capacity()
+                self.__energy_supply_conn.demand_energy(charge_energy * self._get_n_units())
+                self._set_state_of_charge(final_soc)
+        
         # Save detailed results if required
         if self.__detailed_results is not None:
             self.__detailed_results.append({
