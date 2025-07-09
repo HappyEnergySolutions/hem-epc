@@ -780,16 +780,19 @@
       "additionalProperties": false,
       "properties": {
         "ColdWaterSource": {
+          "description": "References a key (e.g., 'header tank', 'mains water') in $.ColdWaterSource",
           "title": "Coldwatersource",
           "type": "string"
         },
         "flowrate": {
           "description": "Tap/outlet flow rate (unit: litre/minute)",
+          "minimum": 0,
           "title": "Flowrate",
           "type": "number"
         },
         "size": {
           "description": "Volume held by bath (unit: litre)",
+          "exclusiveMinimum": 0,
           "title": "Size",
           "type": "number"
         }
@@ -5732,11 +5735,13 @@
       "additionalProperties": false,
       "properties": {
         "ColdWaterSource": {
+          "description": "References a key (e.g., 'header tank', 'mains water') in $.ColdWaterSource",
           "title": "Coldwatersource",
           "type": "string"
         },
         "flowrate": {
           "description": "Tap/outlet flow rate (unit: litre/minute)",
+          "minimum": 0,
           "title": "Flowrate",
           "type": "number"
         }
@@ -6232,14 +6237,18 @@
           "type": "string"
         },
         "ColdWaterSource": {
+          "description": "References a key (e.g., 'header tank', 'mains water') in $.ColdWaterSource",
           "title": "Coldwatersource",
           "type": "string"
         },
         "EnergySupply": {
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
         "rated_power": {
+          "description": "Shower's rated electrical power (unit: kW)",
+          "minimum": 0,
           "title": "Rated Power",
           "type": "number"
         }
@@ -6262,6 +6271,7 @@
           "type": "string"
         },
         "ColdWaterSource": {
+          "description": "References a key (e.g., 'header tank', 'mains water') in $.ColdWaterSource",
           "title": "Coldwatersource",
           "type": "string"
         },
@@ -6280,6 +6290,7 @@
         },
         "flowrate": {
           "description": "Shower flow rate (unit: litre/minute)",
+          "minimum": 0,
           "title": "Flowrate",
           "type": "number"
         }
@@ -7587,10 +7598,12 @@
       "additionalProperties": false,
       "properties": {
         "internal_diameter_mm": {
+          "exclusiveMinimum": 0,
           "title": "Internal Diameter Mm",
           "type": "number"
         },
         "length": {
+          "exclusiveMinimum": 0,
           "title": "Length",
           "type": "number"
         },

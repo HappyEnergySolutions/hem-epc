@@ -70,6 +70,14 @@ class IncompatibleSystemError(ValueError):
 
 
 # Common type definitions for reuse
+ColdWaterSourceReference = Annotated[
+    str,
+    Field(
+        alias="ColdWaterSource",
+        description="References a key (e.g., 'header tank', 'mains water') in $.ColdWaterSource",
+    ),
+]
+
 EnergySupplyReference = Annotated[
     str,
     Field(
@@ -485,8 +493,8 @@ class MechanicalVentilationDuctwork(StrictBaseModel):
 
 
 class OtherWaterUse(StrictBaseModel):
-    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
-    flowrate: Annotated[float, Field(description="Tap/outlet flow rate (unit: litre/minute)")]
+    cold_water_source: ColdWaterSourceReference
+    flowrate: Annotated[float, Field(description="Tap/outlet flow rate (unit: litre/minute)", ge=0)]
 
 
 class ScheduleRepeaterEntryForBoolean(RootModel[bool | None]):
@@ -546,7 +554,7 @@ class ScheduleRepeaterForDouble(StrictBaseModel):
 
 class ShowerMixer(StrictBaseModel):
     type: Literal[ShowerType.MIXER_SHOWER]
-    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
+    cold_water_source: ColdWaterSourceReference
     waste_water_heat_recovery_system: Annotated[
         Optional[str],
         Field(
@@ -554,14 +562,16 @@ class ShowerMixer(StrictBaseModel):
             description="Reference to a key in Input.WWHRS",
         ),
     ] = None
-    flowrate: Annotated[float, Field(description="Shower flow rate (unit: litre/minute)")]
+    flowrate: Annotated[float, Field(description="Shower flow rate (unit: litre/minute)", ge=0)]
 
 
 class ShowerInstantElectric(StrictBaseModel):
     type: Literal[ShowerType.INSTANT_ELECTRIC_SHOWER]
-    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    rated_power: float
+    cold_water_source: ColdWaterSourceReference
+    energy_supply: EnergySupplyReference
+    rated_power: Annotated[
+        float, Field(description="Shower's rated electrical power (unit: kW)", ge=0)
+    ]
 
 
 Shower = Annotated[
@@ -688,8 +698,8 @@ class WaterPipework(StrictBaseModel):
 
 class WaterPipeworkSimple(StrictBaseModel):
     # Only the three core fields for the simple pipework class
-    internal_diameter_mm: float
-    length: float
+    internal_diameter_mm: Annotated[float, Field(gt=0)]
+    length: Annotated[float, Field(gt=0)]
     location: WaterPipeworkLocation
 
 
@@ -758,9 +768,9 @@ ApplianceEntry = Union[Appliance, ApplianceReference]
 
 
 class Bath(StrictBaseModel):
-    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
-    flowrate: Annotated[float, Field(description="Tap/outlet flow rate (unit: litre/minute)")]
-    size: Annotated[float, Field(description="Volume held by bath (unit: litre)")]
+    cold_water_source: ColdWaterSourceReference
+    flowrate: Annotated[float, Field(description="Tap/outlet flow rate (unit: litre/minute)", ge=0)]
+    size: Annotated[float, Field(description="Volume held by bath (unit: litre)", gt=0)]
 
 
 class BuildingElementBase(StrictBaseModel):
