@@ -6489,6 +6489,7 @@
         "temp_flow_limit_upper": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -6496,6 +6497,7 @@
             }
           ],
           "default": null,
+          "description": "Upper operating limit for temperature (unit: deg C)",
           "title": "Temp Flow Limit Upper"
         }
       },
@@ -6580,10 +6582,14 @@
           "$ref": "#/$defs/SpaceHeatSystemHeatSource"
         },
         "Control": {
+          "description": "References a key in $.Control",
           "title": "Control",
           "type": "string"
         },
         "frac_convective": {
+          "description": "Convective fraction for heating",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Frac Convective",
           "type": "number"
         },
