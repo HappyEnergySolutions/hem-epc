@@ -1241,7 +1241,7 @@ class PhotovoltaicSystem(StrictBaseModel):
     inverter_peak_power_ac: Annotated[
         float,
         Field(
-            description="Peak power; represents the peak electrical AC power input to the inverter (unit: kW)",
+            description="Peak power; represents the peak electrical AC power output from the inverter (unit: kW)",
             ge=0,
         ),
     ]

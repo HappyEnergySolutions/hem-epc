@@ -4794,7 +4794,7 @@
           "type": "boolean"
         },
         "inverter_peak_power_ac": {
-          "description": "Peak power; represents the peak electrical AC power input to the inverter (unit: kW)",
+          "description": "Peak power; represents the peak electrical AC power output from the inverter (unit: kW)",
           "minimum": 0,
           "title": "Inverter Peak Power Ac",
           "type": "number"
