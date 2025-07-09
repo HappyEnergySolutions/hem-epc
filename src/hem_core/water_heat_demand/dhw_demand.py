@@ -278,10 +278,11 @@ class DHWDemand:
             usage_events_with_flushes = []
             for event in usage_events:
                 usage_events_with_flushes.append(event)
-                usage_events_with_flushes.append({
-                    'type': 'PipeFlush',
-                    'warm_volume': vol_hot_water_left_in_pipework
-                })
+                if 'warm_volume' in event:
+                    usage_events_with_flushes.append({
+                        'type': 'PipeFlush',
+                        'warm_volume': vol_hot_water_left_in_pipework
+                    })
         else:
             usage_events_with_flushes = None
             

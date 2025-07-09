@@ -92,9 +92,7 @@ class TestDHWDemand(unittest.TestCase):
                                      (0.0, {}, 29.783791734078537, 0.0, 0.0, 0.0,
                                          [
                                              {'start': 4.1, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'IES'},
-                                             {'type': 'PipeFlush', 'warm_volume': 7.556577529434648},
-                                             {'start': 4.5, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'IES'},
-                                             {'type': 'PipeFlush', 'warm_volume': 7.556577529434648}
+                                             {'start': 4.5, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'IES'}
                                          ],
                                          29.783791734078537),
                                      (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
@@ -103,7 +101,6 @@ class TestDHWDemand(unittest.TestCase):
                                          88.195822360114, 12.5, 1.0, 4.532666666666667,
                                          [
                                              {'start': 6, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'IES'},
-                                             {'type': 'PipeFlush', 'warm_volume': 7.556577529434648},
                                              {'start': 6, 'volume': 100.0, 'temperature': 41.0, 'type': 'Bath', 'name': 'medium', 'warm_volume': 100, 'duration': 12.5},
                                              {'type': 'PipeFlush', 'warm_volume': 7.556577529434648}
                                          ], 14.610916699736642),
