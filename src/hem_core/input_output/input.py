@@ -790,7 +790,13 @@ class BuildingElementTransparent(BuildingElementBase):
             description="The frame area fraction of window, ratio of the projected frame area to the overall projected area of the glazed element of the window"
         ),
     ]
-    free_area_height: Annotated[float, Field(ge=0)]
+    free_area_height: Annotated[
+        float,
+        Field(
+            ge=0,
+            description="Height of the openable area, corrected for obstruction due to the window frame of the openable section",
+        ),
+    ]
     g_value: Annotated[
         float,
         Field(
@@ -798,8 +804,17 @@ class BuildingElementTransparent(BuildingElementBase):
             ge=0,
         ),
     ]
-    max_window_open_area: Annotated[float, Field(ge=0)]
-    mid_height: Annotated[float, Field(gt=0)]
+    max_window_open_area: Annotated[
+        float,
+        Field(
+            ge=0,
+            description="Openable area of the window ignoring the obstructing affect of the frame of the openable part",
+        ),
+    ]
+    mid_height: Annotated[
+        float,
+        Field(gt=0, description="Height of the mid-point of the window, relative to its base"),
+    ]
     shading: list[WindowShading]
     thermal_resistance_construction: Annotated[
         RValue | None, Field(description="Thermal resistance (unit: m².K/W)")
@@ -831,6 +846,12 @@ class BuildingElementTransparent(BuildingElementBase):
             # Windows have much lower thermal mass than walls
             self.areal_heat_capacity = 1000.0  # J/m².K for typical glazing
 
+        return self
+
+    @model_validator(mode="after")
+    def validate_max_window_open_area(self):
+        if self.area is not None and self.max_window_open_area > self.area:
+            raise ValueError("max_window_open_area must be less than or equal to the area")
         return self
 
 

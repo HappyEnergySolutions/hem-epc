@@ -2284,6 +2284,7 @@
           "type": "number"
         },
         "free_area_height": {
+          "description": "Height of the openable area, corrected for obstruction due to the window frame of the openable section",
           "minimum": 0,
           "title": "Free Area Height",
           "type": "number"
@@ -2295,11 +2296,13 @@
           "type": "number"
         },
         "max_window_open_area": {
+          "description": "Openable area of the window ignoring the obstructing affect of the frame of the openable part",
           "minimum": 0,
           "title": "Max Window Open Area",
           "type": "number"
         },
         "mid_height": {
+          "description": "Height of the mid-point of the window, relative to its base",
           "exclusiveMinimum": 0,
           "title": "Mid Height",
           "type": "number"

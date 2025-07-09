@@ -10,6 +10,7 @@ from hem_core.input_output.enums import (
     EcoDesignControllerClass,
     MassDistributionClass,
     WasteWaterHeatRecoverySystemType,
+    BuildingElementType,
 )
 from hem_core.input_output.input import (
     Input,
@@ -17,6 +18,7 @@ from hem_core.input_output.input import (
     ControlChargeTarget,
     ControlSetpointTimer,
     BuildingElementGroundBase,
+    BuildingElementTransparent,
     WasteWaterHeatRecoverySystem,
 )
 from hem_core.schema_utils import write_schema_files
@@ -569,5 +571,49 @@ class TestBuildingElementGroundBase:
     ):
         with pytest.raises(ValidationError, match=expected_message):
             BuildingElementGroundBase(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+
+class TestBuildingElementTransparent:
+    @pytest.fixture
+    def valid_example(self) -> BuildingElementTransparent:
+        return BuildingElementTransparent(
+            mass_distribution_class=MassDistributionClass.I,
+            areal_heat_capacity=None,
+            u_value=None,
+            pitch=45,
+            area=None,
+            max_window_open_area=3,
+            height=10,
+            width=5,
+            window_part_list=[],
+            mid_height=40,
+            shading=[],
+            g_value=10,
+            free_area_height=1.6,
+            frame_area_fraction=0.25,
+            base_height=10,
+            type=BuildingElementType.TRANSPARENT,
+            thermal_resistance_construction=0.74,
+        )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"max_window_open_area": 9999, "width": 5, "height": 10},
+                "max_window_open_area must be less than or equal to the area",
+            ),
+        ],
+    )
+    def test_validate_max_window_open_area(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: BuildingElementTransparent,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            BuildingElementTransparent(
                 **(valid_example.model_dump(by_alias=True) | inputs),
             )
