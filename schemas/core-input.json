@@ -6180,6 +6180,7 @@
         "efficiencies": {
           "description": "The efficiency of heat recovery by the WWHRS heat exchanger at a given flow rate",
           "items": {
+            "minimum": 0,
             "type": "number"
           },
           "title": "Efficiencies",
@@ -6188,6 +6189,7 @@
         "flow_rates": {
           "description": "The flow rate in litres per minutes at which the efficiency figure was measured",
           "items": {
+            "minimum": 0,
             "type": "number"
           },
           "title": "Flow Rates",

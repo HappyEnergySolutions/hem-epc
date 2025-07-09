@@ -1,5 +1,13 @@
 import annotated_types
-from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    RootModel,
+    model_validator,
+    field_validator,
+    NonNegativeFloat,
+)
 from typing import Annotated, Literal, Optional, Self, Union
 
 # Import all enums from the new enums module
@@ -1510,13 +1518,13 @@ class WasteWaterHeatRecoverySystem(StrictBaseModel):
         str, Field(alias="ColdWaterSource", description="References key in $.ColdWaterSource")
     ]
     efficiencies: Annotated[
-        list[float],
+        list[NonNegativeFloat],
         Field(
             description="The efficiency of heat recovery by the WWHRS heat exchanger at a given flow rate",
         ),
     ]
     flow_rates: Annotated[
-        list[float],
+        list[NonNegativeFloat],
         Field(
             description="The flow rate in litres per minutes at which the efficiency figure was measured",
         ),
