@@ -6178,7 +6178,7 @@
           "type": "string"
         },
         "efficiencies": {
-          "description": "",
+          "description": "The efficiency of heat recovery by the WWHRS heat exchanger at a given flow rate",
           "items": {
             "type": "number"
           },
@@ -6186,7 +6186,7 @@
           "type": "array"
         },
         "flow_rates": {
-          "description": "",
+          "description": "The flow rate in litres per minutes at which the efficiency figure was measured",
           "items": {
             "type": "number"
           },
@@ -6194,7 +6194,7 @@
           "type": "array"
         },
         "utilisation_factor": {
-          "description": "",
+          "description": "A correction factor taking account of energy losses not included in the efficiency test (e.g. start/end losses)",
           "maximum": 1,
           "minimum": 0,
           "title": "Utilisation Factor",

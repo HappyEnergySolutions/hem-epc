@@ -1509,9 +1509,24 @@ class WasteWaterHeatRecoverySystem(StrictBaseModel):
     cold_water_source: Annotated[
         str, Field(alias="ColdWaterSource", description="References key in $.ColdWaterSource")
     ]
-    efficiencies: Annotated[list[float], Field(description="")]  # todo
-    flow_rates: Annotated[list[float], Field(description="")]  # todo
-    utilisation_factor: Annotated[FloatBetween0and1, Field(description="")]  # todo
+    efficiencies: Annotated[
+        list[float],
+        Field(
+            description="The efficiency of heat recovery by the WWHRS heat exchanger at a given flow rate",
+        ),
+    ]
+    flow_rates: Annotated[
+        list[float],
+        Field(
+            description="The flow rate in litres per minutes at which the efficiency figure was measured",
+        ),
+    ]
+    utilisation_factor: Annotated[
+        FloatBetween0and1,
+        Field(
+            description="A correction factor taking account of energy losses not included in the efficiency test (e.g. start/end losses)",
+        ),
+    ]
 
     @model_validator(mode="after")
     def validate_flow_rates_and_efficiencies_length(self) -> Self:
