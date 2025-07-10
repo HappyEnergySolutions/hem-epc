@@ -4034,83 +4034,117 @@
           "type": "string"
         },
         "A": {
+          "description": "Heat battery parameter A (dimensionless)",
           "title": "A",
           "type": "number"
         },
         "B": {
+          "description": "Heat battery parameter B (dimensionless)",
           "title": "B",
           "type": "number"
         },
         "ControlCharge": {
+          "description": "References a key in $.Control for charge control configuration",
           "title": "Controlcharge",
           "type": "string"
         },
         "EnergySupply": {
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
         "capillary_diameter_m": {
+          "description": "Diameter of capillary tubes (unit: m)",
+          "exclusiveMinimum": 0,
           "title": "Capillary Diameter M",
           "type": "number"
         },
         "electricity_circ_pump": {
+          "description": "Electrical power consumption of circulation pump (unit: kW)",
+          "minimum": 0,
           "title": "Electricity Circ Pump",
           "type": "number"
         },
         "electricity_standby": {
+          "description": "Electrical power consumption in standby mode (unit: kW)",
+          "minimum": 0,
           "title": "Electricity Standby",
           "type": "number"
         },
         "flow_rate_l_per_min": {
+          "description": "Flow rate through the heat battery (unit: litre/minute)",
+          "exclusiveMinimum": 0,
           "title": "Flow Rate L Per Min",
           "type": "number"
         },
         "heat_exchanger_surface_area_m2": {
+          "description": "Surface area of heat exchanger (unit: m\u00b2)",
+          "exclusiveMinimum": 0,
           "title": "Heat Exchanger Surface Area M2",
           "type": "number"
         },
         "heat_storage_zone_material_kJ_per_K_above_Phase_transition": {
+          "description": "Heat capacity of storage material above phase transition (unit: kJ/K)",
+          "exclusiveMinimum": 0,
           "title": "Heat Storage Zone Material Kj Per K Above Phase Transition",
           "type": "number"
         },
         "heat_storage_zone_material_kJ_per_K_below_Phase_transition": {
+          "description": "Heat capacity of storage material below phase transition (unit: kJ/K)",
+          "exclusiveMinimum": 0,
           "title": "Heat Storage Zone Material Kj Per K Below Phase Transition",
           "type": "number"
         },
         "heat_storage_zone_material_kJ_per_K_during_Phase_transition": {
+          "description": "Heat capacity of storage material during phase transition (unit: kJ/K)",
+          "exclusiveMinimum": 0,
           "title": "Heat Storage Zone Material Kj Per K During Phase Transition",
           "type": "number"
         },
         "max_rated_losses": {
+          "description": "Maximum rated heat losses (unit: kW)",
+          "minimum": 0,
           "title": "Max Rated Losses",
           "type": "number"
         },
         "max_temperature": {
+          "description": "Maximum operating temperature (unit: \u02daC)",
+          "minimum": -273.15,
           "title": "Max Temperature",
           "type": "number"
         },
         "number_of_units": {
+          "description": "Number of heat battery units",
           "minimum": 0,
           "title": "Number Of Units",
           "type": "integer"
         },
         "phase_transition_temperature_upper": {
+          "description": "Upper temperature limit for phase transition (unit: \u02daC)",
+          "minimum": -273.15,
           "title": "Phase Transition Temperature Upper",
           "type": "number"
         },
         "phase_transition_temperature_lower": {
+          "description": "Lower temperature limit for phase transition (unit: \u02daC)",
+          "minimum": -273.15,
           "title": "Phase Transition Temperature Lower",
           "type": "number"
         },
         "rated_charge_power": {
+          "description": "Rated charging power (unit: kW)",
+          "exclusiveMinimum": 0,
           "title": "Rated Charge Power",
           "type": "number"
         },
         "simultaneous_charging_and_discharging": {
+          "description": "Whether the heat battery can charge and discharge simultaneously",
           "title": "Simultaneous Charging And Discharging",
           "type": "boolean"
         },
         "velocity_in_HEX_tube_at_1_l_per_min_m_per_s": {
+          "description": "Velocity in heat exchanger tube at 1 litre/minute flow rate (unit: m/s)",
+          "exclusiveMinimum": 0,
           "title": "Velocity In Hex Tube At 1 L Per Min M Per S",
           "type": "number"
         }

@@ -293,34 +293,83 @@ class HeatSourceWetBoiler(BoilerBase):
 
 
 class HeatSourceWetHeatBattery(StrictBaseModel):
-    type: Literal["HeatBattery"]
-    a: Annotated[float, Field(alias="A")]
-    b: Annotated[float, Field(alias="B")]
-    control_charge: Annotated[str, Field(alias="ControlCharge")]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    capillary_diameter_m: float
-    electricity_circ_pump: float
-    electricity_standby: float
-    flow_rate_l_per_min: float
-    heat_exchanger_surface_area_m2: float
+    type: Literal[HeatSourceWetType.HEAT_BATTERY]
+    a: Annotated[float, Field(alias="A", description="Heat battery parameter A (dimensionless)")]
+    b: Annotated[float, Field(alias="B", description="Heat battery parameter B (dimensionless)")]
+    control_charge: Annotated[
+        str,
+        Field(
+            alias="ControlCharge",
+            description="References a key in $.Control for charge control configuration",
+        ),
+    ]
+    energy_supply: EnergySupplyReference
+    capillary_diameter_m: Annotated[
+        float, Field(description="Diameter of capillary tubes (unit: m)", gt=0)
+    ]
+    electricity_circ_pump: Annotated[
+        float,
+        Field(description="Electrical power consumption of circulation pump (unit: kW)", ge=0),
+    ]
+    electricity_standby: Annotated[
+        float, Field(description="Electrical power consumption in standby mode (unit: kW)", ge=0)
+    ]
+    flow_rate_l_per_min: Annotated[
+        float, Field(description="Flow rate through the heat battery (unit: litre/minute)", gt=0)
+    ]
+    heat_exchanger_surface_area_m2: Annotated[
+        float, Field(description="Surface area of heat exchanger (unit: m²)", gt=0)
+    ]
     heat_storage_zone_material_k_j_per_k_above_phase_transition: Annotated[
-        float, Field(alias="heat_storage_zone_material_kJ_per_K_above_Phase_transition")
+        float,
+        Field(
+            alias="heat_storage_zone_material_kJ_per_K_above_Phase_transition",
+            description="Heat capacity of storage material above phase transition (unit: kJ/K)",
+            gt=0,
+        ),
     ]
     heat_storage_zone_material_k_j_per_k_below_phase_transition: Annotated[
-        float, Field(alias="heat_storage_zone_material_kJ_per_K_below_Phase_transition")
+        float,
+        Field(
+            alias="heat_storage_zone_material_kJ_per_K_below_Phase_transition",
+            description="Heat capacity of storage material below phase transition (unit: kJ/K)",
+            gt=0,
+        ),
     ]
     heat_storage_zone_material_k_j_per_k_during_phase_transition: Annotated[
-        float, Field(alias="heat_storage_zone_material_kJ_per_K_during_Phase_transition")
+        float,
+        Field(
+            alias="heat_storage_zone_material_kJ_per_K_during_Phase_transition",
+            description="Heat capacity of storage material during phase transition (unit: kJ/K)",
+            gt=0,
+        ),
     ]
-    max_rated_losses: float
-    max_temperature: float
-    number_of_units: Annotated[int, Field(ge=0)]
-    phase_transition_temperature_upper: float
-    phase_transition_temperature_lower: float
-    rated_charge_power: float
-    simultaneous_charging_and_discharging: bool
+    max_rated_losses: Annotated[
+        float, Field(description="Maximum rated heat losses (unit: kW)", ge=0)
+    ]
+    max_temperature: Annotated[
+        DegreesCelsius, Field(description="Maximum operating temperature (unit: ˚C)")
+    ]
+    number_of_units: Annotated[
+        int, Field(alias="number_of_units", description="Number of heat battery units", ge=0)
+    ]
+    phase_transition_temperature_upper: Annotated[
+        DegreesCelsius, Field(description="Upper temperature limit for phase transition (unit: ˚C)")
+    ]
+    phase_transition_temperature_lower: Annotated[
+        DegreesCelsius, Field(description="Lower temperature limit for phase transition (unit: ˚C)")
+    ]
+    rated_charge_power: Annotated[float, Field(description="Rated charging power (unit: kW)", gt=0)]
+    simultaneous_charging_and_discharging: Annotated[
+        bool, Field(description="Whether the heat battery can charge and discharge simultaneously")
+    ]
     velocity_in_hex_tube_at_1_l_per_min_m_per_s: Annotated[
-        float, Field(alias="velocity_in_HEX_tube_at_1_l_per_min_m_per_s")
+        float,
+        Field(
+            alias="velocity_in_HEX_tube_at_1_l_per_min_m_per_s",
+            description="Velocity in heat exchanger tube at 1 litre/minute flow rate (unit: m/s)",
+            gt=0,
+        ),
     ]
 
 
@@ -1894,12 +1943,7 @@ class HeatSourceWetHeatPump(StrictBaseModel):
 
 
 HeatSourceWet = Annotated[
-    Union[
-        HeatSourceWetHeatPump,
-        HeatSourceWetBoiler,
-        HeatSourceWetHeatBattery,
-        HeatSourceWetHIU,
-    ],
+    HeatSourceWetHeatPump | HeatSourceWetBoiler | HeatSourceWetHeatBattery | HeatSourceWetHIU,
     Field(discriminator="type"),
 ]
 
