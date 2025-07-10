@@ -1,0 +1,53 @@
+Energy Demand Summary
+,,Total
+Space heat demand,kWh/m2,0.19062647360445903
+Space cool demand,kWh/m2,-0.019372586315473967
+
+Energy Supply Summary
+,kWh,timestep,month,day,hour of day
+Peak half-hour consumption (electricity),4.528778289812865,0,JAN,1,1.0
+
+,Total,_unmet_demand,_energy_from_environment,mains elec
+Consumption,kWh,1.9095836023552692e-14,20.61046774475428,21.01778040964789
+Generation,kWh,0,0,0
+Generation to consumption (immediate excl. diverter),kWh,0,0,0
+Generation to storage,kWh,0,0,0
+Generation to diverter,kWh,0,0,0
+Generation to grid (export),kWh,0,0,0
+Storage to consumption,kWh,0,0,0
+Grid to storage,kWh,0,0,0
+Grid to consumption (import),kWh,1.9095836023552692e-14,20.61046774475428,21.017780409647884
+Net import,kWh,1.9095836023552692e-14,20.61046774475428,21.017780409647884
+Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
+
+Delivered Energy Summary
+Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
+total,0.2601765509650136,0.12881542340471425,0.13136112756029933
+hp1_space_heating: zone 1 radiators,0.11102066069180667,0.08083630705629112,0.030184353635515537
+hp2_space_heating: zone 2 radiators,0.06860501114946368,0.047979116348423126,0.020625894801040556
+IES,0.016875,0,0.016875
+mechvent1,0.0018333333333333337,0,0.0018333333333333337
+HeatPump_auxiliary: hp1,0.0009426283908822632,0,0.0009426283908822632
+HeatPump_auxiliary: hp2,0.0010594753478304748,0,0.0010594753478304748
+hw cylinder,0.01625658333333333,0,0.01625658333333333
+zone 1 ieh,3.8444614352987233e-16,0,3.8444614352987233e-16
+zone 2 ieh,0.037398819331792225,0,0.037398819331792225
+z1_aircon1,0.0018518948403519584,0,0.0018518948403519584
+z1_aircon2,0.0014534883720930232,0,0.0014534883720930232
+z2_aircon1,0.0018050995610027446,0,0.0018050995610027446
+z2_aircon2,0.0010745566131234797,0,0.0010745566131234797
+
+Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
+hw cylinder,1.0,2.0808426666666664,N/A
+
+Space heating system,Overall CoP
+zone 1 radiators,3.4639656387451985
+zone 1 ieh,1.0
+zone 2 ieh,1.0
+zone 2 radiators,3.1567805698042406
+
+Space cooling system,Overall CoP
+z1_aircon1,4.299999999999999
+z1_aircon2,4.3
+z2_aircon1,4.3
+z2_aircon2,4.3

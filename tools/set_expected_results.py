@@ -23,10 +23,6 @@ HEM_RUN_ARGUMENTS = [
     "--tariff-file",
     str(PATH_DEMO_FILES / "tariff_data_demo_files_24timesteps.csv"),
 ]
-IGNORE_RESULTS_FILES = [
-    "*results_static.csv",
-    "*results_summary.csv",
-]
 
 verbose = False
 
@@ -94,7 +90,6 @@ def _copy_results_files(demo: Demo):
         dst=demo.expected_results_dir,
         ignore=shutil.ignore_patterns(
             demo.path.name,  # Skip the demo JSON file itself
-            *IGNORE_RESULTS_FILES,
         ),
     )
 
