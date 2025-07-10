@@ -138,9 +138,24 @@ class AirTerminalDevice(StrictBaseModel):
 
 
 class ApplianceGainsEvent(StrictBaseModel):
-    demand_w: Annotated[float, Field(alias="demand_W", description="(unit: W)", ge=0)]
-    duration: Annotated[float, Field(description="(unit: hours)", ge=0)]
-    start: Annotated[float, Field(description="(unit: hours)", ge=0)]
+    demand_w: Annotated[
+        float,
+        Field(
+            alias="demand_W",
+            description="Electrical power consumption during the appliance event (unit: W)",
+            ge=0,
+        ),
+    ]
+    duration: Annotated[
+        float, Field(description="Duration of the appliance event (unit: hours)", ge=0)
+    ]
+    start: Annotated[
+        float,
+        Field(
+            description="Hours from start of simulation to when the appliance event begins (unit: hours)",
+            ge=0,
+        ),
+    ]
 
 
 class ApplianceLoadShifting(StrictBaseModel):
@@ -560,17 +575,48 @@ class VentilationLeaks(StrictBaseModel):
 
 
 class WaterHeatingEvent(StrictBaseModel):
-    duration: Optional[float] = None
-    start: float
-    temperature: float
-    volume: Optional[float] = None
+    duration: Annotated[
+        float | None, Field(description="Duration of the water heating event (unit: minutes)", ge=0)
+    ] = None
+    start: Annotated[
+        float,
+        Field(
+            description="Hours from start of simulation to when the water heating event begins (unit: hours)",
+            ge=0,
+        ),
+    ]
+    temperature: Annotated[
+        DegreesCelsius,
+        Field(description="Target temperature for the water heating event (unit: ˚C)"),
+    ]
+    volume: Annotated[
+        float | None, Field(description="Volume of water for the event (unit: litre)", ge=0)
+    ] = None
 
 
 class WaterHeatingEvents(StrictBaseModel):
     # Restrict top-level keys to only these predefined categories
-    shower: Annotated[Optional[dict[str, list[WaterHeatingEvent]]], Field(alias="Shower")] = None
-    bath: Annotated[Optional[dict[str, list[WaterHeatingEvent]]], Field(alias="Bath")] = None
-    other: Annotated[Optional[dict[str, list[WaterHeatingEvent]]], Field(alias="Other")] = None
+    shower: Annotated[
+        dict[str, list[WaterHeatingEvent]] | None,
+        Field(
+            alias="Shower",
+            description="Dictionary of shower water heating events, where keys are shower names and values are lists of events",
+        ),
+    ] = None
+    bath: Annotated[
+        dict[str, list[WaterHeatingEvent]] | None,
+        Field(
+            alias="Bath",
+            description="Dictionary of bath water heating events, where keys are bath names and values are lists of events",
+        ),
+    ] = None
+    other: Annotated[
+        dict[str, list[WaterHeatingEvent]] | None,
+        Field(
+            alias="Other",
+            description="Dictionary of other water heating events (e.g., taps, sinks), where keys are event names and values are lists of events",
+        ),
+    ] = None
 
 
 class WaterPipework(StrictBaseModel):
@@ -1585,11 +1631,11 @@ class WasteWaterHeatRecoverySystem(StrictBaseModel):
 
 class ApplianceGains(TimeSeriesBase):
     events: Annotated[
-        Optional[list[ApplianceGainsEvent]],
+        list[ApplianceGainsEvent] | None,
         Field(alias="Events", description="List of appliance usage events"),
     ] = None
     standby: Annotated[
-        Optional[float],
+        float | None,
         Field(
             alias="Standby",
             description="Appliance power consumption when not in use (unit: W)",
@@ -1599,11 +1645,22 @@ class ApplianceGains(TimeSeriesBase):
     energy_supply: EnergySupplyReference
     gains_fraction: Annotated[
         FloatBetween0and1,
-        Field(description="Proportion of appliance demand turned into heat gains (no unit)"),
+        Field(
+            description="Proportion of appliance demand turned into heat gains (dimensionless, 0-1)"
+        ),
     ]
-    loadshifting: Optional[ApplianceLoadShifting] = None
-    priority: Optional[int] = None
-    schedule: Optional[ScheduleForDouble] = None
+    loadshifting: Annotated[
+        ApplianceLoadShifting | None,
+        Field(description="Load shifting configuration for smart appliance control"),
+    ] = None
+    priority: Annotated[
+        int | None,
+        Field(description="Priority level for load shifting (lower numbers = higher priority)"),
+    ] = None
+    schedule: Annotated[
+        ScheduleForDouble | None,
+        Field(description="Power consumption schedule (one entry per hour)"),
+    ] = None
 
 
 class BoilerCostScheduleHybrid(StrictBaseModel):
