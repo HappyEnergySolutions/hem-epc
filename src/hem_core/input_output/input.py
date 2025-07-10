@@ -1772,38 +1772,125 @@ class HeatPumpBoiler(BoilerBase):
 
 
 class HeatSourceWetHeatPump(StrictBaseModel):
-    type: Literal["HeatPump"]
-    buffer_tank: Annotated[Optional[HeatPumpBufferTank], Field(alias="BufferTank")] = None
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    energy_supply_heat_network: Annotated[
-        Optional[str], Field(alias="EnergySupply_heat_network")
+    type: Literal[HeatSourceWetType.HEAT_PUMP]
+    buffer_tank: Annotated[
+        HeatPumpBufferTank | None,
+        Field(
+            alias="BufferTank",
+            description="Optional buffer tank configuration for the heat pump system",
+        ),
     ] = None
-    mechanical_ventilation: Annotated[Optional[str], Field(alias="MechanicalVentilation")] = None
-    backup_ctrl_type: HeatPumpBackupControlType
-    boiler: Optional[HeatPumpBoiler] = None
-    eahp_mixed_max_temp: Optional[float] = None
-    eahp_mixed_min_temp: Optional[float] = None
-    min_modulation_rate_20: Optional[float] = None
-    min_modulation_rate_35: Optional[float] = None
-    min_modulation_rate_55: Optional[float] = None
-    min_temp_diff_flow_return_for_hp_to_operate: float
-    modulating_control: bool
-    power_crankcase_heater: float
-    power_heating_circ_pump: Optional[float] = None
-    power_heating_warm_air_fan: Optional[float] = None
-    power_max_backup: Optional[float] = None
-    power_off: float
-    power_source_circ_pump: float
-    power_standby: float
-    sink_type: HeatPumpSinkType
-    source_type: HeatPumpSourceType
-    temp_distribution_heat_network: Optional[float] = None
-    temp_lower_operating_limit: float
-    temp_return_feed_max: Optional[float] = None
-    test_data_en14825: Annotated[list[HeatPumpTestDatum], Field(alias="test_data_EN14825")]
-    time_constant_onoff_operation: float
-    time_delay_backup: Optional[float] = None
-    var_flow_temp_ctrl_during_test: bool
+    energy_supply: Annotated[
+        str,
+        Field(
+            alias="EnergySupply",
+            description="References a key (e.g., 'mains elec') in $.EnergySupply",
+        ),
+    ]
+    energy_supply_heat_network: Annotated[
+        str | None,
+        Field(
+            alias="EnergySupply_heat_network",
+            description="References a key in $.EnergySupply for heat network energy supply",
+        ),
+    ] = None
+    mechanical_ventilation: Annotated[
+        str | None,
+        Field(
+            alias="MechanicalVentilation", description="References a key in $.MechanicalVentilation"
+        ),
+    ] = None
+    backup_ctrl_type: Annotated[
+        HeatPumpBackupControlType,
+        Field(description="Type of backup control for the heat pump system"),
+    ]
+    boiler: Annotated[
+        HeatPumpBoiler | None,
+        Field(description="Optional boiler configuration used as backup for the heat pump"),
+    ] = None
+    eahp_mixed_max_temp: Annotated[
+        DegreesCelsius | None,
+        Field(
+            description="Maximum temperature for exhaust air heat pump mixed operation (unit: ˚C)"
+        ),
+    ] = None
+    eahp_mixed_min_temp: Annotated[
+        DegreesCelsius | None,
+        Field(
+            description="Minimum temperature for exhaust air heat pump mixed operation (unit: ˚C)"
+        ),
+    ] = None
+    min_modulation_rate_20: Annotated[
+        FloatBetween0and1 | None,
+        Field(description="Minimum modulation rate at 20°C flow temperature (dimensionless, 0-1)"),
+    ] = None
+    min_modulation_rate_35: Annotated[
+        FloatBetween0and1 | None,
+        Field(description="Minimum modulation rate at 35°C flow temperature (dimensionless, 0-1)"),
+    ] = None
+    min_modulation_rate_55: Annotated[
+        FloatBetween0and1 | None,
+        Field(description="Minimum modulation rate at 55°C flow temperature (dimensionless, 0-1)"),
+    ] = None
+    min_temp_diff_flow_return_for_hp_to_operate: Annotated[
+        float,
+        Field(
+            description="Minimum temperature difference between flow and return for heat pump operation (unit: K)"
+        ),
+    ]
+    modulating_control: Annotated[
+        bool, Field(description="Whether the heat pump uses modulating control")
+    ]
+    power_crankcase_heater: Annotated[
+        float, Field(description="Power consumption of crankcase heater (unit: kW)", ge=0)
+    ]
+    power_heating_circ_pump: Annotated[
+        float | None,
+        Field(description="Power consumption of heating circuit pump (unit: kW)", ge=0),
+    ] = None
+    power_heating_warm_air_fan: Annotated[
+        float | None, Field(description="Power consumption of warm air fan (unit: kW)", ge=0)
+    ] = None
+    power_max_backup: Annotated[
+        float | None, Field(description="Maximum backup power (unit: kW)", ge=0)
+    ] = None
+    power_off: Annotated[
+        float, Field(description="Power consumption when heat pump is off (unit: kW)", ge=0)
+    ]
+    power_source_circ_pump: Annotated[
+        float, Field(description="Power consumption of source circuit pump (unit: kW)", ge=0)
+    ]
+    power_standby: Annotated[
+        float, Field(description="Power consumption in standby mode (unit: kW)", ge=0)
+    ]
+    sink_type: Annotated[HeatPumpSinkType, Field(description="Type of heat sink for the heat pump")]
+    source_type: Annotated[
+        HeatPumpSourceType, Field(description="Type of heat source for the heat pump")
+    ]
+    temp_distribution_heat_network: Annotated[
+        DegreesCelsius | None,
+        Field(description="Distribution temperature for heat network (unit: ˚C)"),
+    ] = None
+    temp_lower_operating_limit: Annotated[
+        DegreesCelsius,
+        Field(description="Lower temperature limit for heat pump operation (unit: ˚C)"),
+    ]
+    temp_return_feed_max: Annotated[
+        DegreesCelsius | None, Field(description="Maximum return feed temperature (unit: ˚C)")
+    ] = None
+    test_data_en14825: Annotated[
+        list[HeatPumpTestDatum],
+        Field(alias="test_data_EN14825", description="EN14825 test data for the heat pump"),
+    ]
+    time_constant_onoff_operation: Annotated[
+        float, Field(description="Time constant for on/off operation (unit: hours)", ge=0)
+    ]
+    time_delay_backup: Annotated[
+        float | None, Field(description="Time delay before backup operation (unit: hours)", ge=0)
+    ] = None
+    var_flow_temp_ctrl_during_test: Annotated[
+        bool, Field(description="Whether variable flow temperature control was used during testing")
+    ]
 
 
 HeatSourceWet = Annotated[
