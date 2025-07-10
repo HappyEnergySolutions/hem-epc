@@ -587,7 +587,7 @@ class WindowShadingObstacle(StrictBaseModel):
     type: Literal[ShadingObjectType.OBSTACLE]
     height: Annotated[float, Field(ge=0)]
     distance: Annotated[float, Field(ge=0)]
-    transparency: Annotated[FloatBetween0and1, Field(ge=0)]
+    transparency: FloatBetween0and1
 
 
 WindowShading = Union[WindowShadingObject, WindowShadingObstacle]
