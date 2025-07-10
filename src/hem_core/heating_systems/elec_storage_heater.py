@@ -42,8 +42,8 @@ class HeatStorageDryCore(ABC):
         n_units: int,
         simulation_time: SimulationTime,
         charge_control: ChargeControl,
-        ESH_min_output : float,
-        ESH_max_output : float,
+        dry_core_min_output : float,
+        dry_core_max_output : float,
         ext_cond,
     ):
         """Construct a HeatStorageDryCore object
@@ -54,9 +54,9 @@ class HeatStorageDryCore(ABC):
         n_units              -- number of units installed
         simulation_time      -- reference to SimulationTime object
         charge_control       -- reference to a ChargeControl object
-        ESH_min_output       -- Data from test showing the output from the storage heater when not actively 
+        dry_core_min_output       -- Data from test showing the output from the storage heater when not actively 
                                 outputting heat, i.e. case losses only (with units kW)
-        ESH_max_output       -- Data from test showing the output from the storage heater when it is actively 
+        dry_core_max_output       -- Data from test showing the output from the storage heater when it is actively 
                                 outputting heat, e.g. damper open / fan running (with units kW)
         extcond              -- reference to ExternalConditions object
         """
@@ -74,8 +74,8 @@ class HeatStorageDryCore(ABC):
         self.__state_of_charge = 0
         # This represents the temperature difference between the core and the room on the first column
         # and the fraction of air flow relating to the nominal as defined above on the second column
-        self.__ESH_min_output = ESH_min_output
-        self.__ESH_max_output = ESH_max_output
+        self.__dry_core_min_output = dry_core_min_output
+        self.__dry_core_max_output = dry_core_max_output
         self.__energy_in: float = 0.0
         
         # Relevant for HHRSH
@@ -83,30 +83,30 @@ class HeatStorageDryCore(ABC):
         self.__demand_unmet = 0.0
         self.__prev_timestep = -1
         
-        # Convert ESH_max_output to NumPy arrays without sorting
-        self.__soc_max_array = np.array([pair[0] for pair in self.__ESH_max_output])
-        self.__power_max_array = np.array([pair[1] for pair in self.__ESH_max_output])
+        # Convert dry_core_max_output to NumPy arrays without sorting
+        self.__soc_max_array = np.array([pair[0] for pair in self.__dry_core_max_output])
+        self.__power_max_array = np.array([pair[1] for pair in self.__dry_core_max_output])
 
-        # Convert ESH_min_output to NumPy arrays without sorting
-        self.__soc_min_array = np.array([pair[0] for pair in self.__ESH_min_output])
-        self.__power_min_array = np.array([pair[1] for pair in self.__ESH_min_output])
+        # Convert dry_core_min_output to NumPy arrays without sorting
+        self.__soc_min_array = np.array([pair[0] for pair in self.__dry_core_min_output])
+        self.__power_min_array = np.array([pair[1] for pair in self.__dry_core_min_output])
 
         # Validate that both SOC arrays are in strictly increasing order
         if not np.all(self.__soc_max_array[:-1] <= self.__soc_max_array[1:]):
-            raise ValueError("ESH_max_output SOC values must be in increasing order (from 0.0 to 1.0).")
+            raise ValueError("dry_core_max_output SOC values must be in increasing order (from 0.0 to 1.0).")
         if not np.all(self.__soc_min_array[:-1] <= self.__soc_min_array[1:]):
-            raise ValueError("ESH_min_output SOC values must be in increasing order (from 0.0 to 1.0).")
+            raise ValueError("dry_core_min_output SOC values must be in increasing order (from 0.0 to 1.0).")
         
         # Validate that both SOC arrays start at 0.0 and end at 1.0
         if not np.isclose(self.__soc_max_array[0], 0.0):
-            raise ValueError("The first SOC value in ESH_max_output must be 0.0 (fully discharged).")
+            raise ValueError("The first SOC value in dry_core_max_output must be 0.0 (fully discharged).")
         if not np.isclose(self.__soc_max_array[-1], 1.0):
-            raise ValueError("The last SOC value in ESH_max_output must be 1.0 (fully charged).")
+            raise ValueError("The last SOC value in dry_core_max_output must be 1.0 (fully charged).")
         
         if not np.isclose(self.__soc_min_array[0], 0.0):
-            raise ValueError("The first SOC value in ESH_min_output must be 0.0 (fully discharged).")
+            raise ValueError("The first SOC value in dry_core_min_output must be 0.0 (fully discharged).")
         if not np.isclose(self.__soc_min_array[-1], 1.0):
-            raise ValueError("The last SOC value in ESH_min_output must be 1.0 (fully charged).")
+            raise ValueError("The last SOC value in dry_core_min_output must be 1.0 (fully charged).")
 
         # Validate that for any SOC, power_max >= power_min
         # Sample a fine grid of SOCs and ensure power_max >= power_min
@@ -129,7 +129,7 @@ class HeatStorageDryCore(ABC):
         )(fine_soc)
 
         if not np.all(power_max_fine >= power_min_fine):
-            raise ValueError("At all SOC levels, ESH_max_output must be >= ESH_min_output.")
+            raise ValueError("At all SOC levels, dry_core_max_output must be >= dry_core_min_output.")
 
         # Create interpolation functions for Power(SOC)
         self.__power_max_func = interp1d(
@@ -321,7 +321,7 @@ class HeatStorageDryCore(ABC):
 
     def energy_output_min(self):
         """
-        Calculates the minimum energy that must be delivered based on ESH_min_output.
+        Calculates the minimum energy that must be delivered based on dry_core_min_output.
 
         :return: Tuple containing (minimum energy deliverable in kWh, time used in hours).
         """
@@ -329,7 +329,7 @@ class HeatStorageDryCore(ABC):
 
     def __energy_output_max(self):
         """
-        Calculates the maximum energy that can be delivered based on ESH_max_output.
+        Calculates the maximum energy that can be delivered based on dry_core_max_output.
 
         :return: Tuple containing (maximum energy deliverable in kWh, time used in hours).
         """
@@ -536,8 +536,8 @@ class ElecStorageHeater(HeatStorageDryCore):
         simulation_time: SimulationTime,
         control: SetpointTimeControl,
         charge_control: ChargeControl,
-        ESH_min_output : float,
-        ESH_max_output : float,
+        dry_core_min_output : float,
+        dry_core_max_output : float,
         ext_cond,
         output_detailed_results=False,
     ):
@@ -559,9 +559,9 @@ class ElecStorageHeater(HeatStorageDryCore):
         control              -- reference to a control object which must implement is_on() and setpnt() funcs
         charge_control       -- reference to a ChargeControl object which must implement different logic types
                                 for charging the Electric Storage Heaters. 
-        ESH_min_output       -- Data from test showing the output from the storage heater when not actively 
+        dry_core_min_output       -- Data from test showing the output from the storage heater when not actively 
                                 outputting heat, i.e. case losses only (with units kW)
-        ESH_max_output       -- Data from test showing the output from the storage heater when it is actively 
+        dry_core_max_output       -- Data from test showing the output from the storage heater when it is actively 
                                 outputting heat, e.g. damper open / fan running (with units kW)
         extcond              -- reference to ExternalConditions object
         output_detailed_results -- flag to create detailed emitter output results
@@ -573,10 +573,23 @@ class ElecStorageHeater(HeatStorageDryCore):
             n_units=n_units,
             simulation_time=simulation_time,
             charge_control=charge_control,
-            ESH_min_output=ESH_min_output,
-            ESH_max_output=ESH_max_output,
+            dry_core_min_output=dry_core_min_output,
+            dry_core_max_output=dry_core_max_output,
             ext_cond=ext_cond
         )
+
+        valid_logic_types = {
+            ControlLogicType.MANUAL,
+            ControlLogicType.AUTOMATIC, 
+            ControlLogicType.CELECT,
+            ControlLogicType.HHRSH
+        }
+        
+        if charge_control.logic_type() not in valid_logic_types:
+            raise ValueError(
+                f"Control logic type '{charge_control.logic_type()}' is not valid for ElecStorageHeater. "
+                f"Valid types are: {', '.join(t.value for t in valid_logic_types)}"
+            )
 
         self.__pwr_instant: float = rated_power_instant
         self.__air_flow_type: AirFlowType = air_flow_type
@@ -862,8 +875,8 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         # Extract parameters from dict
         pwr_in = heat_battery_dict["pwr_in"]
         storage_capacity = heat_battery_dict["heat_storage_capacity"]
-        ESH_min_output = heat_battery_dict["dry_core_min_output"]
-        ESH_max_output = heat_battery_dict["dry_core_max_output"]
+        dry_core_min_output = heat_battery_dict["dry_core_min_output"]
+        dry_core_max_output = heat_battery_dict["dry_core_max_output"]
         self.__fan_pwr = heat_battery_dict["fan_pwr"]
         self.__pwr_instant = heat_battery_dict["rated_power_instant"]
         
@@ -874,8 +887,8 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             n_units=n_units,
             simulation_time=simulation_time,
             charge_control=charge_control,
-            ESH_min_output=ESH_min_output,
-            ESH_max_output=ESH_max_output,
+            dry_core_min_output=dry_core_min_output,
+            dry_core_max_output=dry_core_max_output,
             ext_cond=ext_cond
         )
         

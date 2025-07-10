@@ -216,8 +216,11 @@ class HeatSourceWetBoiler(BoilerBase):
     type: Literal["Boiler"]
 
 
-class HeatSourceWetHeatBattery(StrictBaseModel):
+class HeatSourceWetHeatBatteryPCM(StrictBaseModel):
+    """PCM (Phase Change Material) Heat Battery"""
+
     type: Literal["HeatBattery"]
+    battery_type: Literal["pcm"]
     a: Annotated[float, Field(alias="A")]
     b: Annotated[float, Field(alias="B")]
     control_charge: Annotated[str, Field(alias="ControlCharge")]
@@ -246,6 +249,42 @@ class HeatSourceWetHeatBattery(StrictBaseModel):
     velocity_in_hex_tube_at_1_l_per_min_m_per_s: Annotated[
         float, Field(alias="velocity_in_HEX_tube_at_1_l_per_min_m_per_s")
     ]
+
+
+class HeatSourceWetHeatBatteryDryCore(StrictBaseModel):
+    """Dry Core Heat Battery"""
+
+    type: Literal["HeatBattery"]
+    battery_type: Literal["dry_core"]
+    control_charge: Annotated[str, Field(alias="ControlCharge")]
+    energy_supply: Annotated[str, Field(alias="EnergySupply")]
+    electricity_circ_pump: float
+    electricity_standby: float
+    pwr_in: Annotated[float, Field(description="Charging power (kW)")]
+    rated_power_instant: Annotated[
+        float, Field(description="Rated instantaneous power output (kW)")
+    ]
+    heat_storage_capacity: Annotated[float, Field(description="Heat storage capacity (kWh)")]
+    number_of_units: Annotated[int, Field(ge=1)]
+    dry_core_min_output: Annotated[
+        list[Annotated[list[float], Field(max_length=2, min_length=2)]],
+        Field(description="Lookup table for minimum output based on charge level"),
+    ]
+    dry_core_max_output: Annotated[
+        list[Annotated[list[float], Field(max_length=2, min_length=2)]],
+        Field(description="Lookup table for maximum output based on charge level"),
+    ]
+    fan_pwr: Annotated[float, Field(description="Fan power (W)")]
+    flow_rate_l_per_min: Annotated[float, Field(description="Flow rate (litres per minute)")]
+    max_flow_temperature: Annotated[float, Field(description="Maximum flow temperature (°C)")]
+    setpoint_temp_water: Annotated[float, Field(description="Water setpoint temperature (°C)")]
+
+
+# Discriminated union for HeatSourceWetHeatBattery
+HeatSourceWetHeatBattery = Annotated[
+    Union[HeatSourceWetHeatBatteryPCM, HeatSourceWetHeatBatteryDryCore],
+    Field(discriminator="battery_type"),
+]
 
 
 class HeatSourceWetHIU(StrictBaseModel):
@@ -1265,13 +1304,13 @@ class SpaceHeatSystemInstantElectricHeater(StrictBaseModel):
 class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
     type: Literal["ElecStorageHeater"]
     control_charger: Annotated[str, Field(alias="ControlCharger")]
-    esh_max_output: Annotated[
+    dry_core_max_output: Annotated[
         list[Annotated[list[float], Field(max_length=2, min_length=2)]],
-        Field(alias="ESH_max_output"),
+        Field(alias="dry_core_max_output"),
     ]
-    esh_min_output: Annotated[
+    dry_core_min_output: Annotated[
         list[Annotated[list[float], Field(max_length=2, min_length=2)]],
-        Field(alias="ESH_min_output"),
+        Field(alias="dry_core_min_output"),
     ]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     air_flow_type: AirFlowType

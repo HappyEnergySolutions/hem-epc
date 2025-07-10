@@ -101,7 +101,23 @@
               "mapping": {
                 "Boiler": "#/$defs/HeatSourceWetBoiler",
                 "HIU": "#/$defs/HeatSourceWetHIU",
-                "HeatBattery": "#/$defs/HeatSourceWetHeatBattery",
+                "HeatBattery": {
+                  "discriminator": {
+                    "mapping": {
+                      "dry_core": "#/$defs/HeatSourceWetHeatBatteryDryCore",
+                      "pcm": "#/$defs/HeatSourceWetHeatBatteryPCM"
+                    },
+                    "propertyName": "battery_type"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/$defs/HeatSourceWetHeatBatteryPCM"
+                    },
+                    {
+                      "$ref": "#/$defs/HeatSourceWetHeatBatteryDryCore"
+                    }
+                  ]
+                },
                 "HeatPump": "#/$defs/HeatSourceWetHeatPump"
               },
               "propertyName": "type"
@@ -114,7 +130,21 @@
                 "$ref": "#/$defs/HeatSourceWetBoiler"
               },
               {
-                "$ref": "#/$defs/HeatSourceWetHeatBattery"
+                "discriminator": {
+                  "mapping": {
+                    "dry_core": "#/$defs/HeatSourceWetHeatBatteryDryCore",
+                    "pcm": "#/$defs/HeatSourceWetHeatBatteryPCM"
+                  },
+                  "propertyName": "battery_type"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/HeatSourceWetHeatBatteryPCM"
+                  },
+                  {
+                    "$ref": "#/$defs/HeatSourceWetHeatBatteryDryCore"
+                  }
+                ]
               },
               {
                 "$ref": "#/$defs/HeatSourceWetHIU"
@@ -3413,12 +3443,136 @@
       "title": "HeatSourceWetHIU",
       "type": "object"
     },
-    "HeatSourceWetHeatBattery": {
+    "HeatSourceWetHeatBatteryDryCore": {
       "additionalProperties": false,
+      "description": "Dry Core Heat Battery",
       "properties": {
         "type": {
           "const": "HeatBattery",
           "title": "Type",
+          "type": "string"
+        },
+        "battery_type": {
+          "const": "dry_core",
+          "title": "Battery Type",
+          "type": "string"
+        },
+        "ControlCharge": {
+          "title": "Controlcharge",
+          "type": "string"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "electricity_circ_pump": {
+          "title": "Electricity Circ Pump",
+          "type": "number"
+        },
+        "electricity_standby": {
+          "title": "Electricity Standby",
+          "type": "number"
+        },
+        "pwr_in": {
+          "description": "Charging power (kW)",
+          "title": "Pwr In",
+          "type": "number"
+        },
+        "rated_power_instant": {
+          "description": "Rated instantaneous power output (kW)",
+          "title": "Rated Power Instant",
+          "type": "number"
+        },
+        "heat_storage_capacity": {
+          "description": "Heat storage capacity (kWh)",
+          "title": "Heat Storage Capacity",
+          "type": "number"
+        },
+        "number_of_units": {
+          "minimum": 1,
+          "title": "Number Of Units",
+          "type": "integer"
+        },
+        "dry_core_min_output": {
+          "description": "Lookup table for minimum output based on charge level",
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "title": "Dry Core Min Output",
+          "type": "array"
+        },
+        "dry_core_max_output": {
+          "description": "Lookup table for maximum output based on charge level",
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "title": "Dry Core Max Output",
+          "type": "array"
+        },
+        "fan_pwr": {
+          "description": "Fan power (W)",
+          "title": "Fan Pwr",
+          "type": "number"
+        },
+        "flow_rate_l_per_min": {
+          "description": "Flow rate (litres per minute)",
+          "title": "Flow Rate L Per Min",
+          "type": "number"
+        },
+        "max_flow_temperature": {
+          "description": "Maximum flow temperature (\u00b0C)",
+          "title": "Max Flow Temperature",
+          "type": "number"
+        },
+        "setpoint_temp_water": {
+          "description": "Water setpoint temperature (\u00b0C)",
+          "title": "Setpoint Temp Water",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "battery_type",
+        "ControlCharge",
+        "EnergySupply",
+        "electricity_circ_pump",
+        "electricity_standby",
+        "pwr_in",
+        "rated_power_instant",
+        "heat_storage_capacity",
+        "number_of_units",
+        "dry_core_min_output",
+        "dry_core_max_output",
+        "fan_pwr",
+        "flow_rate_l_per_min",
+        "max_flow_temperature",
+        "setpoint_temp_water"
+      ],
+      "title": "HeatSourceWetHeatBatteryDryCore",
+      "type": "object"
+    },
+    "HeatSourceWetHeatBatteryPCM": {
+      "additionalProperties": false,
+      "description": "PCM (Phase Change Material) Heat Battery",
+      "properties": {
+        "type": {
+          "const": "HeatBattery",
+          "title": "Type",
+          "type": "string"
+        },
+        "battery_type": {
+          "const": "pcm",
+          "title": "Battery Type",
           "type": "string"
         },
         "A": {
@@ -3505,6 +3659,7 @@
       },
       "required": [
         "type",
+        "battery_type",
         "A",
         "B",
         "ControlCharge",
@@ -3526,7 +3681,7 @@
         "simultaneous_charging_and_discharging",
         "velocity_in_HEX_tube_at_1_l_per_min_m_per_s"
       ],
-      "title": "HeatSourceWetHeatBattery",
+      "title": "HeatSourceWetHeatBatteryPCM",
       "type": "object"
     },
     "HeatSourceWetHeatPump": {
@@ -5395,7 +5550,7 @@
           "title": "Controlcharger",
           "type": "string"
         },
-        "ESH_max_output": {
+        "dry_core_max_output": {
           "items": {
             "items": {
               "type": "number"
@@ -5404,10 +5559,10 @@
             "minItems": 2,
             "type": "array"
           },
-          "title": "Esh Max Output",
+          "title": "Dry Core Max Output",
           "type": "array"
         },
-        "ESH_min_output": {
+        "dry_core_min_output": {
           "items": {
             "items": {
               "type": "number"
@@ -5416,7 +5571,7 @@
             "minItems": 2,
             "type": "array"
           },
-          "title": "Esh Min Output",
+          "title": "Dry Core Min Output",
           "type": "array"
         },
         "EnergySupply": {
@@ -5491,8 +5646,8 @@
       "required": [
         "type",
         "ControlCharger",
-        "ESH_max_output",
-        "ESH_min_output",
+        "dry_core_max_output",
+        "dry_core_min_output",
         "EnergySupply",
         "air_flow_type",
         "Control",

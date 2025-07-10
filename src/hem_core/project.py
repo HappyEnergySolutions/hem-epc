@@ -1571,8 +1571,8 @@ class Project:
                     simulation_time=self.__simtime,
                     control=ctrl,
                     charge_control=charge_control,
-                    ESH_min_output=data['ESH_min_output'],
-                    ESH_max_output=data['ESH_max_output'],
+                    dry_core_min_output=data['dry_core_min_output'],
+                    dry_core_max_output=data['dry_core_max_output'],
                     ext_cond=self.__external_conditions,
                     output_detailed_results=self.__detailed_output_heating_cooling,
                 )

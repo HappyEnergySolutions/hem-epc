@@ -122,8 +122,8 @@ class TestElecStorageHeater(unittest.TestCase):
 
         self.control = SetpointTimeControl([21.0, 21.0, None, 21.0] + [None] * 20, self.simtime, 0, 1.0)
 
-        self.ESH_min_output = [[0.0, 0.0], [0.5, 0.02], [1.0, 0.05]]
-        self.ESH_max_output = [[0.0, 0.0], [0.5, 1.5], [1.0, 3.0]]
+        self.dry_core_min_output = [[0.0, 0.0], [0.5, 0.02], [1.0, 0.05]]
+        self.dry_core_max_output = [[0.0, 0.0], [0.5, 1.5], [1.0, 3.0]]
 
         # Initialize ElecStorageHeater with ChargeControl
         self.heater = ElecStorageHeater(
@@ -139,8 +139,8 @@ class TestElecStorageHeater(unittest.TestCase):
             simulation_time=self.simtime,
             control=self.control,
             charge_control=self.charge_control,  # Use real ChargeControl object here
-            ESH_min_output=self.ESH_min_output,
-            ESH_max_output=self.ESH_max_output,
+            dry_core_min_output=self.dry_core_min_output,
+            dry_core_max_output=self.dry_core_max_output,
             ext_cond=None
         )
 
@@ -160,10 +160,10 @@ class TestElecStorageHeater(unittest.TestCase):
         self.assertEqual(self.heater._ElecStorageHeater__air_flow_type, AirFlowType.FAN_ASSISTED)
     
     def test_initialisation_invalid_soc_arrays(self):
-        def assertRaisesValueErrorWithSoc(ESH_min_output, ESH_max_output, msg=None):
+        def assertRaisesValueErrorWithSoc(dry_core_min_output, dry_core_max_output, msg=None):
             with self.assertRaises(ValueError, msg=msg):
                 ElecStorageHeater(1, 1, 10.0, AirFlowType.FAN_ASSISTED, 1, 10, 1, self.mock_zone, self.energysupplyconn, self.simtime,\
-                    self.control, self.charge_control, ESH_min_output, ESH_max_output, None)
+                    self.control, self.charge_control, dry_core_min_output, dry_core_max_output, None)
         
         assertRaisesValueErrorWithSoc(
             [[0.0, 0.0], [0.5, 0.02], [0.3, 0.02], [1.0, 0.05]],
@@ -208,10 +208,10 @@ class TestElecStorageHeater(unittest.TestCase):
     def test_initialisation_detailed_results(self):
         """ Test that the results are initialised depending on the flag """
         heaterWithDetailedResults = ElecStorageHeater(1, 1, 10.0, AirFlowType.FAN_ASSISTED, 1, 10, 1, self.mock_zone, self.energysupplyconn, self.simtime,\
-            self.control, self.charge_control, self.ESH_min_output, self.ESH_max_output, None, True)
+            self.control, self.charge_control, self.dry_core_min_output, self.dry_core_max_output, None, True)
         
         heaterWithoutDetailedResults = ElecStorageHeater(1, 1, 10.0, AirFlowType.FAN_ASSISTED, 1, 10, 1, self.mock_zone, self.energysupplyconn, self.simtime,\
-            self.control, self.charge_control, self.ESH_min_output, self.ESH_max_output, None, False)
+            self.control, self.charge_control, self.dry_core_min_output, self.dry_core_max_output, None, False)
         
         self.assertEqual(heaterWithDetailedResults.output_esh_results(), {})
         self.assertEqual(heaterWithoutDetailedResults.output_esh_results(), None)
@@ -318,8 +318,8 @@ class TestElecStorageHeater(unittest.TestCase):
             simulation_time=self.simtime,
             control=self.control,
             charge_control=self.charge_control,
-            ESH_min_output=self.ESH_min_output,
-            ESH_max_output=self.ESH_max_output,
+            dry_core_min_output=self.dry_core_min_output,
+            dry_core_max_output=self.dry_core_max_output,
             ext_cond=None
         )
         
@@ -351,8 +351,8 @@ class TestElecStorageHeater(unittest.TestCase):
             simulation_time=self.simtime,
             control=self.control,
             charge_control=self.charge_control,
-            ESH_min_output=self.ESH_min_output,
-            ESH_max_output=self.ESH_max_output,
+            dry_core_min_output=self.dry_core_min_output,
+            dry_core_max_output=self.dry_core_max_output,
             ext_cond=None
         )
         
@@ -384,8 +384,8 @@ class TestElecStorageHeater(unittest.TestCase):
             simulation_time=self.simtime,
             control=self.control,
             charge_control=self.charge_control,
-            ESH_min_output=self.ESH_min_output,
-            ESH_max_output=self.ESH_max_output,
+            dry_core_min_output=self.dry_core_min_output,
+            dry_core_max_output=self.dry_core_max_output,
             ext_cond=None
         )
         
@@ -416,8 +416,8 @@ class TestElecStorageHeater(unittest.TestCase):
             simulation_time=self.simtime,
             control=self.control,
             charge_control=self.charge_control,
-            ESH_min_output=self.ESH_min_output,
-            ESH_max_output=self.ESH_max_output,
+            dry_core_min_output=self.dry_core_min_output,
+            dry_core_max_output=self.dry_core_max_output,
             ext_cond=None
         )
         
@@ -438,27 +438,29 @@ class TestElecStorageHeater(unittest.TestCase):
         self.charge_control = ChargeControl(ControlLogicType.HEAT_BATTERY, self.schedule, self.simtime, 0, 1, [1.0, 0.8],
             22, None, None, None, self.external_conditions, self.external_sensor)
         
-        self.heater = ElecStorageHeater(
-            pwr_in=3.5,  # kW
-            rated_power_instant=2.5,  # kW
-            storage_capacity=10,  # kWh
-            air_flow_type=AirFlowType.FAN_ASSISTED,
-            frac_convective=0.7,
-            fan_pwr=11,  # W
-            n_units=1,
-            zone=self.mock_zone,
-            energy_supply_conn=self.energysupplyconn,
-            simulation_time=self.simtime,
-            control=self.control,
-            charge_control=self.charge_control,
-            ESH_min_output=self.ESH_min_output,
-            ESH_max_output=self.ESH_max_output,
-            ext_cond=None
-        )
-    
-        with self.assertRaises(ValueError):
-            self.heater._HeatStorageDryCore__target_electric_charge(time=self.simtime.current_hour())
-    
+        with self.assertRaises(ValueError) as cm:
+            self.heater = ElecStorageHeater(
+                pwr_in=3.5,  # kW
+                rated_power_instant=2.5,  # kW
+                storage_capacity=10,  # kWh
+                air_flow_type=AirFlowType.FAN_ASSISTED,
+                frac_convective=0.7,
+                fan_pwr=11,  # W
+                n_units=1,
+                zone=self.mock_zone,
+                energy_supply_conn=self.energysupplyconn,
+                simulation_time=self.simtime,
+                control=self.control,
+                charge_control=self.charge_control,
+                dry_core_min_output=self.dry_core_min_output,
+                dry_core_max_output=self.dry_core_max_output,
+                ext_cond=None
+            )
+        
+        # Optionally, verify the error message
+        self.assertIn("heat_battery", str(cm.exception).lower())
+        self.assertIn("not valid for ElecStorageHeater", str(cm.exception))
+
     def test_electric_charge_hhrsh_no_heat_retention_ratio(self):
         """ Test electric charge calculation for HHRSH control logic throws wihout heat_retention_ratio"""
         self.charge_control = ChargeControl(ControlLogicType.HHRSH, self.schedule, self.simtime, 0, 1, [1.0, 0.8],
@@ -477,8 +479,8 @@ class TestElecStorageHeater(unittest.TestCase):
             simulation_time=self.simtime,
             control=self.control,
             charge_control=self.charge_control,
-            ESH_min_output=self.ESH_min_output,
-            ESH_max_output=self.ESH_max_output,
+            dry_core_min_output=self.dry_core_min_output,
+            dry_core_max_output=self.dry_core_max_output,
             ext_cond=None
         )
         
@@ -528,7 +530,7 @@ class TestElecStorageHeater(unittest.TestCase):
     
     def test_demand_energy_detailed_results(self):
         heater = ElecStorageHeater(1, 1, 10.0, AirFlowType.FAN_ASSISTED, 1, 10, 1, self.mock_zone, self.energysupplyconn, self.simtime,\
-            self.control, self.charge_control, self.ESH_min_output, self.ESH_max_output, None, True)
+            self.control, self.charge_control, self.dry_core_min_output, self.dry_core_max_output, None, True)
         
         expected_results = {
             0: [0, 1, 5.0, 0.1360608282280595, 1, 0.9999999999999999, 0.01, 0.08639391717719404, 0.08639391717719405, 1],
@@ -670,7 +672,7 @@ class TestElecStorageHeater(unittest.TestCase):
                 simulation_time=self.simtime,
                 control=self.heater._ElecStorageHeater__control,
                 charge_control=self.heater._ElecStorageHeater__charge_control,
-                ESH_min_output=self.ESH_min_output,
-                ESH_max_output=self.ESH_max_output,
+                dry_core_min_output=self.dry_core_min_output,
+                dry_core_max_output=self.dry_core_max_output,
                 ext_cond=None
             )
