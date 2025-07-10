@@ -7228,37 +7228,45 @@
     "WasteWaterHeatRecoverySystem": {
       "additionalProperties": false,
       "properties": {
+        "type": {
+          "$ref": "#/$defs/WasteWaterHeatRecoverySystemType"
+        },
         "ColdWaterSource": {
+          "description": "References key in $.ColdWaterSource",
           "title": "Coldwatersource",
           "type": "string"
         },
         "efficiencies": {
+          "description": "The efficiency of heat recovery by the WWHRS heat exchanger at a given flow rate",
           "items": {
+            "minimum": 0,
             "type": "number"
           },
           "title": "Efficiencies",
           "type": "array"
         },
         "flow_rates": {
+          "description": "The flow rate in litres per minutes at which the efficiency figure was measured",
           "items": {
+            "minimum": 0,
             "type": "number"
           },
           "title": "Flow Rates",
           "type": "array"
         },
-        "type": {
-          "$ref": "#/$defs/WasteWaterHeatRecoverySystemType"
-        },
         "utilisation_factor": {
+          "description": "A correction factor taking account of energy losses not included in the efficiency test (e.g. start/end losses)",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Utilisation Factor",
           "type": "number"
         }
       },
       "required": [
+        "type",
         "ColdWaterSource",
         "efficiencies",
         "flow_rates",
-        "type",
         "utilisation_factor"
       ],
       "title": "WasteWaterHeatRecoverySystem",
