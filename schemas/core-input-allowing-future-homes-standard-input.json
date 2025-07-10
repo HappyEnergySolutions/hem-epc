@@ -4191,7 +4191,7 @@
           "type": "number"
         },
         "ControlCharge": {
-          "description": "References a key in $.Control for charge control configuration",
+          "description": "References a key in $.Control",
           "title": "Controlcharge",
           "type": "string"
         },
@@ -8076,6 +8076,7 @@
             }
           ],
           "default": null,
+          "description": "References a key in $.Control",
           "title": "Control Closing Irrad"
         },
         "Control_open": {
@@ -8088,6 +8089,7 @@
             }
           ],
           "default": null,
+          "description": "References a key in $.Control",
           "title": "Control Open"
         },
         "Control_opening_irrad": {
@@ -8100,6 +8102,7 @@
             }
           ],
           "default": null,
+          "description": "References a key in $.Control",
           "title": "Control Opening Irrad"
         },
         "controls": {
