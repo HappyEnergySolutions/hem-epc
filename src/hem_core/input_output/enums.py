@@ -287,6 +287,20 @@ class WindowTreatmentControl(StrEnum):
     MANUAL = "manual"
     MANUAL_MOTORISED = "manual_motorised"
 
+    @property
+    def is_manual(self) -> bool:
+        return self.value in (
+            WindowTreatmentControl.MANUAL,
+            WindowTreatmentControl.MANUAL_MOTORISED,
+        )
+
+    @property
+    def is_automatic(self) -> bool:
+        return self.value in (
+            WindowTreatmentControl.AUTO_MOTORISED,
+            WindowTreatmentControl.COMBINED_LIGHT_BLIND_HVAC,
+        )
+
 
 class WindowTreatmentType(StrEnum):
     BLINDS = "blinds"
@@ -313,6 +327,18 @@ class WetEmitterType(StrEnum):
     RADIATOR = "radiator"
     UFH = "ufh"
     FANCOIL = "fancoil"
+
+
+class HeatFlowDirection(StrEnum):
+    # Set up heat flow directions as enums
+    HORIZONTAL = "HORIZONTAL"
+    UPWARDS = "UPWARDS"
+    DOWNWARDS = "DOWNWARDS"
+
+
+class EdgeInsulationDirection(StrEnum):
+    HORIZONTAL = "horizontal"
+    VERTICAL = "vertical"
 
 
 # FHS-specific enums

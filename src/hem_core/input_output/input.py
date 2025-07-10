@@ -52,6 +52,7 @@ from hem_core.input_output.enums import (
     WindowTreatmentType,
     WasteWaterHeatRecoverySystemType,
     ZoneTemperatureControlBasis,
+    EdgeInsulationDirection,
     ShowerType,
     WetEmitterType,
 )
@@ -207,13 +208,13 @@ class CustomEnergySourceFactor(StrictBaseModel):
 
 
 class EdgeInsulationHorizontal(StrictBaseModel):
-    type: Literal["horizontal"]
+    type: Literal[EdgeInsulationDirection.HORIZONTAL]
     edge_thermal_resistance: float
     width: float
 
 
 class EdgeInsulationVertical(StrictBaseModel):
-    type: Literal["vertical"]
+    type: Literal[EdgeInsulationDirection.VERTICAL]
     edge_thermal_resistance: float
     depth: float
 

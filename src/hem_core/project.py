@@ -648,7 +648,7 @@ class Project:
                     data['solar_absorption_coeff'],
                     data['thermal_resistance_construction'],
                     data['areal_heat_capacity'],
-                    data['mass_distribution_class'],
+                    enums.MassDistributionClass(data['mass_distribution_class']),
                     init_orientation(data['orientation360']),
                     data['base_height'],
                     data['height'],
@@ -720,7 +720,7 @@ class Project:
                     thermal_transm_envi_base = None
                     thermal_transm_walls = data['thermal_transm_walls']
                     area_per_perimeter_vent = data['area_per_perimeter_vent']
-                    shield_fact_location = data['shield_fact_location']
+                    shield_fact_location = enums.WindShieldLocation(data['shield_fact_location'])
                     thickness_walls = data['thickness_walls']
                     thermal_resist_insul = data['thermal_resist_insul']
                     depth_basement_floor = None
@@ -763,8 +763,8 @@ class Project:
                     data['u_value'],
                     data['thermal_resistance_floor_construction'],
                     data['areal_heat_capacity'],
-                    data['mass_distribution_class'],
-                    data['floor_type'],
+                    enums.MassDistributionClass(data['mass_distribution_class']),
+                    enums.FloorType(data['floor_type']),
                     edge_insulation,
                     height_upper_surface,
                     thermal_transm_envi_base,
@@ -787,7 +787,7 @@ class Project:
                     data['pitch'],
                     data['thermal_resistance_construction'],
                     data['areal_heat_capacity'],
-                    data['mass_distribution_class'],
+                    enums.MassDistributionClass(data['mass_distribution_class']),
                     self.__external_conditions,
                     )
             elif building_element_type == 'BuildingElementAdjacentUnconditionedSpace_Simple':
@@ -797,7 +797,7 @@ class Project:
                     data['thermal_resistance_construction'],
                     data['thermal_resistance_unconditioned_space'],
                     data['areal_heat_capacity'],
-                    data['mass_distribution_class'],
+                    enums.MassDistributionClass(data['mass_distribution_class']),
                     self.__external_conditions,
                     )
             else:

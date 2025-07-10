@@ -21,6 +21,10 @@ from hem_core.space_heat_demand.thermal_bridge import ThermalBridgeLinear, Therm
 from hem_core.input_output.enums import ZoneTemperatureControlBasis
 
 
+from hem_core.input_output.enums import (
+    WindShieldLocation,
+)
+
 class TestZone(unittest.TestCase):
     """ Unit tests for Zone class """
 
@@ -229,7 +233,7 @@ class TestZone(unittest.TestCase):
                                           u_f_s=None,
                                           u_w=0.5,
                                           area_per_perimeter_vent=0.01,
-                                          shield_fact_location='Sheltered',
+                                          shield_fact_location=WindShieldLocation.SHELTERED,
                                           d_we=0.3,
                                           r_f_ins=7,
                                           z_b=None,
