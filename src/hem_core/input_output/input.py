@@ -1,4 +1,5 @@
 import annotated_types
+import numpy as np
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -8,7 +9,7 @@ from pydantic import (
     field_validator,
     NonNegativeFloat,
 )
-from typing import Annotated, Literal, Optional, Self, Union
+from typing import Annotated, Literal, Optional, Self, Union, List
 
 # Import all enums from the new enums module
 from hem_core.input_output.enums import (
@@ -1742,15 +1743,25 @@ class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
     control_charger: Annotated[
         str, Field(alias="ControlCharger", description="References a key in $.Control")
     ]
-    esh_max_output: (
-        Annotated[  # todo elec_storage_heater.py:124 could this be turned into a model_validator?
-            list[Annotated[list[float], Field(max_length=2, min_length=2)]],
-            Field(alias="ESH_max_output"),
-        ]
-    )
+    esh_max_output: Annotated[
+        list[Annotated[list[NonNegativeFloat], Field(max_length=2, min_length=2)]],
+        Field(
+            alias="ESH_max_output",
+            description=(
+                "Data from test showing the output from the storage heater when it is actively "
+                "outputting heat, e.g. damper open / fan running (unit: kW)"
+            ),
+        ),
+    ]
     esh_min_output: Annotated[
-        list[Annotated[list[float], Field(max_length=2, min_length=2)]],
-        Field(alias="ESH_min_output"),
+        list[Annotated[list[NonNegativeFloat], Field(max_length=2, min_length=2)]],
+        Field(
+            alias="ESH_min_output",
+            description=(
+                "Data from test showing the output from the storage heater when not actively "
+                "outputting heat, i.e. case losses only (unit: kW)"
+            ),
+        ),
     ]
     energy_supply: EnergySupplyReference
     air_flow_type: AirFlowType
@@ -1770,12 +1781,35 @@ class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
             description="The zone where the unit(s) is/are installed. References a key in $.Zone.",
         ),
     ]
-    temp_setback: Annotated[Optional[float], Field(description="")] = (
-        None  # todo is this used anywhere?
-    )
-    advanced_start: Annotated[Optional[float], Field(description="")] = (
-        None  # todo is this used anywhere?
-    )
+
+    @field_validator("esh_max_output", "esh_min_output", mode="after")
+    @classmethod
+    def validate_esh_output(cls, value: List[List[NonNegativeFloat]], ctx):
+        """Validate that the esh_min_output and esh_max_output SOC values:
+        - are in increasing order
+        - start at 0.0
+        - end at 0.0"""
+        if not value:
+            return value
+
+        # Convert esh_***_output to NumPy arrays without sorting
+        soc_array = np.array([pair[0] for pair in value])
+
+        # Validate that both SOC arrays are in strictly increasing order
+        if not np.all(soc_array[:-1] <= soc_array[1:]):
+            raise ValueError(
+                f"{ctx.field_name} SOC values must be in increasing order (from 0.0 to 1.0)."
+            )
+
+        # Validate that both SOC arrays start at 0.0 and end at 1.0
+        if not np.isclose(soc_array[0], 0.0):
+            raise ValueError(
+                f"The first SOC value in {ctx.field_name} must be 0.0 (fully discharged)."
+            )
+        if not np.isclose(soc_array[-1], 1.0):
+            raise ValueError(f"The last SOC value in {ctx.field_name} must be 1.0 (fully charged).")
+
+        return value
 
 
 class SpaceHeatSystemWetDistribution(StrictBaseModel):

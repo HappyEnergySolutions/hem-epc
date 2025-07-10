@@ -162,36 +162,6 @@ class TestElecStorageHeater(unittest.TestCase):
                     self.control, self.charge_control, ESH_min_output, ESH_max_output, None)
         
         assertRaisesValueErrorWithSoc(
-            [[0.0, 0.0], [0.5, 0.02], [0.3, 0.02], [1.0, 0.05]],
-            [[0.0, 0.0], [0.5, 1.5], [0.7, 0.02], [1.0, 3.0]],
-            "shouldn't allow esh_min_output values in non-increasing order")
-        
-        assertRaisesValueErrorWithSoc(
-            [[0.0, 0.0], [0.5, 0.02], [0.7, 0.02], [1.0, 0.05]],
-            [[0.0, 0.0], [0.5, 1.5], [0.3, 0.02], [1.0, 3.0]],
-            "shouldn't allow esh_max_output values in non-increasing order")
-        
-        assertRaisesValueErrorWithSoc(
-            [[0.0, 0.0], [0.5, 0.02], [0.7, 0.02], [0.9, 0.05]],
-            [[0.0, 0.0], [0.5, 1.5], [0.7, 0.02], [1.0, 3.0]],
-            "shouldn't allow esh_min_output values not ending in 1.0")
-        
-        assertRaisesValueErrorWithSoc(
-            [[0.0, 0.0], [0.5, 0.02], [0.7, 0.02], [1.0, 0.05]],
-            [[0.0, 0.0], [0.5, 1.5], [0.7, 0.02], [0.9, 3.0]],
-            "shouldn't allow esh_max_output values not ending in 1.0")
-        
-        assertRaisesValueErrorWithSoc(
-            [[0.2, 0.0], [0.5, 0.02], [0.7, 0.02], [1.0, 0.05]],
-            [[0.0, 0.0], [0.5, 1.5], [0.7, 0.02], [1.0, 3.0]],
-            "shouldn't allow esh_min_output values not starting at 1.0")
-        
-        assertRaisesValueErrorWithSoc(
-            [[0.0, 0.0], [0.5, 0.02], [0.7, 0.02], [1.0, 0.05]],
-            [[0.2, 0.0], [0.5, 1.5], [0.7, 0.02], [1.0, 3.0]],
-            "shouldn't allow esh_max_output values not starting at 1.0")
-        
-        assertRaisesValueErrorWithSoc(
             [[0.0, 0.0], [1.0, 1.0]],
             [[0.0, 0.0], [1.0, 0.5]],
             "shouldn't allow any power_max values below power_min")

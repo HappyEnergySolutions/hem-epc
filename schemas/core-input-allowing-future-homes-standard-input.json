@@ -6756,8 +6756,10 @@
           "type": "string"
         },
         "ESH_max_output": {
+          "description": "Data from test showing the output from the storage heater when it is actively outputting heat, e.g. damper open / fan running (unit: kW)",
           "items": {
             "items": {
+              "minimum": 0,
               "type": "number"
             },
             "maxItems": 2,
@@ -6768,8 +6770,10 @@
           "type": "array"
         },
         "ESH_min_output": {
+          "description": "Data from test showing the output from the storage heater when not actively outputting heat, i.e. case losses only (unit: kW)",
           "items": {
             "items": {
+              "minimum": 0,
               "type": "number"
             },
             "maxItems": 2,
@@ -6833,32 +6837,6 @@
           "description": "The zone where the unit(s) is/are installed. References a key in $.Zone.",
           "title": "Zone",
           "type": "string"
-        },
-        "temp_setback": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "",
-          "title": "Temp Setback"
-        },
-        "advanced_start": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "",
-          "title": "Advanced Start"
         }
       },
       "required": [

@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from hem_core.input_output.enums import (
     EcoDesignControllerClass,
     MassDistributionClass,
+    AirFlowType,
     WasteWaterHeatRecoverySystemType,
     BuildingElementType,
 )
@@ -19,6 +20,7 @@ from hem_core.input_output.input import (
     ControlSetpointTimer,
     BuildingElementGroundBase,
     BuildingElementTransparent,
+    SpaceHeatSystemElectricStorageHeater,
     WasteWaterHeatRecoverySystem,
 )
 from hem_core.schema_utils import write_schema_files
@@ -615,5 +617,66 @@ class TestBuildingElementTransparent:
     ):
         with pytest.raises(ValidationError, match=expected_message):
             BuildingElementTransparent(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+
+class TestSpaceHeatSystemElectricStorageHeater:
+    @pytest.fixture
+    def valid_example(self) -> SpaceHeatSystemElectricStorageHeater:
+        return SpaceHeatSystemElectricStorageHeater(
+            type="ElecStorageHeater",
+            ControlCharger="control_charger_test",
+            ESH_max_output=[[0.0, 0.0], [0.5, 1.5], [1.0, 3.0]],
+            ESH_min_output=[[0.0, 0.0], [0.5, 0.02], [1.0, 0.05]],
+            EnergySupply="energy_supply_test",
+            air_flow_type=AirFlowType.FAN_ASSISTED,
+            Control="control_test",
+            storage_capacity=20,
+            Zone="zone_test",
+            rated_power_instant=2.5,
+            pwr_in=3.7,
+            n_units=1,
+            frac_convective=0.2,
+            fan_pwr=11.0,
+        )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"ESH_max_output": [[0.2, 0.0], [0.5, 1.5], [0.7, 0.02], [1.0, 3.0]]},
+                r"The first SOC value in esh_max_output must be 0.0 \(fully discharged\).",
+            ),
+            (
+                {"ESH_max_output": [[0.0, 0.0], [0.5, 1.5], [0.7, 0.02], [0.9, 3.0]]},
+                r"The last SOC value in esh_max_output must be 1.0 \(fully charged\).",
+            ),
+            (
+                {"ESH_max_output": [[0.0, 0.0], [0.5, 1.5], [0.3, 0.02], [1.0, 3.0]]},
+                r"esh_max_output SOC values must be in increasing order \(from 0.0 to 1.0\).",
+            ),
+            (
+                {"ESH_min_output": [[0.2, 0.0], [0.5, 0.02], [0.7, 0.02], [1.0, 0.05]]},
+                r"The first SOC value in esh_min_output must be 0.0 \(fully discharged\).",
+            ),
+            (
+                {"ESH_min_output": [[0.0, 0.0], [0.5, 0.02], [0.7, 0.02], [0.9, 0.05]]},
+                r"The last SOC value in esh_min_output must be 1.0 \(fully charged\).",
+            ),
+            (
+                {"ESH_min_output": [[0.0, 0.0], [0.5, 0.02], [0.3, 0.02], [1.0, 0.05]]},
+                r"esh_min_output SOC values must be in increasing order \(from 0.0 to 1.0\).",
+            ),
+        ],
+    )
+    def test_validate_esh_output(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: SpaceHeatSystemElectricStorageHeater,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            SpaceHeatSystemElectricStorageHeater(
                 **(valid_example.model_dump(by_alias=True) | inputs),
             )
