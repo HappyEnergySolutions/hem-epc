@@ -2655,7 +2655,7 @@
         "threshold_charges": {
           "anyOf": [
             {
-              "description": "Level of battery charge above which grid prohibited from charging battery (0 - 1)",
+              "description": "Level of battery charge above which grid prohibited from charging battery (monthly values) (0 - 1)",
               "items": {
                 "maximum": 1,
                 "minimum": 0,
@@ -2675,7 +2675,7 @@
         "threshold_prices": {
           "anyOf": [
             {
-              "description": "Grid price below which battery is permitted to charge from grid (p/kWh)",
+              "description": "Grid price below which battery is permitted to charge from grid (monthly values) (p/kWh)",
               "items": {
                 "type": "number"
               },

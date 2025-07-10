@@ -1045,7 +1045,7 @@ class EnergySupply(StrictBaseModel):
             Field(
                 max_length=12,
                 min_length=12,
-                description="Level of battery charge above which grid prohibited from charging battery (0 - 1)",
+                description="Level of battery charge above which grid prohibited from charging battery (monthly values) (0 - 1)",
             ),
         ]
     ] = None
@@ -1055,7 +1055,7 @@ class EnergySupply(StrictBaseModel):
             Field(
                 max_length=12,
                 min_length=12,
-                description="Grid price below which battery is permitted to charge from grid (p/kWh)",
+                description="Grid price below which battery is permitted to charge from grid (monthly values) (p/kWh)",
             ),
         ]
     ] = None
