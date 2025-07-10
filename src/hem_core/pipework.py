@@ -131,6 +131,8 @@ class Pipework(Pipework_Simple):
                 # TODO Exit just the current case instead of whole program entirely?
                 # TODO Add code to log error
 
+        self.__external_diameter = external_diameter
+        
         """ Set the heat transfer coefficient at the outer surface, in W / m^2 K """
         if reflective:
             external_htc = EXTERNAL_REFLECTIVE_HTC
@@ -158,16 +160,21 @@ class Pipework(Pipework_Simple):
     def c_n_equivalence(self):
         """" Return the c value equivalent and thermal mass for the pipework as if working like a emitter
         """
+        """ Approach superseded with CIBSE Guide C
         # Calculate c value equivalent
         # Assuming initially pipework is embedded as per Standard EN15316-3:2017
         # We first calculate the linear thermal transmittance of the pipe
         
-        
         c = 1 / 1000 * (self.__linear_thermal_transmittance) * self._Pipework_Simple__length
+        n = 1
+        """
+        # Calculate c and n values equivalent as per CIBSE Guide C for uninsulated pipes
+        c = self._Pipework_Simple__length * 0.02716 * (self.__external_diameter ** 0.8254)
+        
+        n = -0.001793 * log(self.__external_diameter) + 1.245135
+
         thermal_mass = self._Pipework_Simple__volume_litres * WATER.specific_heat_capacity() / units.J_per_kWh
         # TODO: Add thermal mass of pipe itself
-        
-        n = 1
 
         return c, n, thermal_mass
 
