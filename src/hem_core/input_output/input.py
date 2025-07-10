@@ -138,17 +138,55 @@ class AirTerminalDevice(StrictBaseModel):
 
 
 class ApplianceGainsEvent(StrictBaseModel):
-    demand_w: Annotated[float, Field(alias="demand_W")]
-    duration: float
-    start: float
+    demand_w: Annotated[float, Field(alias="demand_W", description="(unit: W)", ge=0)]
+    duration: Annotated[float, Field(description="(unit: hours)", ge=0)]
+    start: Annotated[float, Field(description="(unit: hours)", ge=0)]
 
 
 class ApplianceLoadShifting(StrictBaseModel):
-    control: Annotated[Optional[str], Field(alias="Control")] = None
-    demand_limit_weighted: float
-    max_shift_hrs: float
+    control: Annotated[
+        Optional[str], Field(alias="Control", description="References a key in $.Control")
+    ] = None
+    demand_limit_weighted: Annotated[
+        float,
+        Field(
+            ge=0,
+            description=(
+                "Value above which the sum demand multiplied by the "
+                "weight should not exceed. If a 7hr tariff were used for "
+                "the weight timeseries, then this would be a cost. If this value "
+                "is 0, then all events will be shifted to the optimal time "
+                "within the window, otherwise they will be shifted to the earliest "
+                "time at which the weighted demand goes below the limit. "
+                "(if there is no time in the window when the weighted demand is below"
+                "the limit, then the optimum is chosen.)"
+            ),
+        ),
+    ]
+    max_shift_hrs: Annotated[
+        float,
+        Field(
+            description="Maximum time that an event may be shifted away from when it was originally intended to occur. This may be up to 24 hours. (unit: hours)",
+            ge=0,
+            le=24,
+        ),
+    ]
     priority: Optional[int] = None
-    weight_timeseries: list[float]
+    weight_timeseries: Annotated[
+        list[float],
+        Field(
+            description=(
+                "This may be, for example, the hourly cost per "
+                "kWh of a 7hr tariff, but could be any time series. "
+                "The sum of the other demand and the demand of the "
+                "appliance in question at any given time is multiplied "
+                "by the value of this timeseries to obtain a figure "
+                "that is used to determine whether to shift an event, "
+                "and when would be the most appropriate time to shift "
+                "the event to."
+            )
+        ),
+    ]
 
 
 class ColdWaterSource(TimeSeriesBase):
@@ -1552,11 +1590,16 @@ class ApplianceGains(TimeSeriesBase):
     ] = None
     standby: Annotated[
         Optional[float],
-        Field(alias="Standby", description="Appliance power consumption when not in use (unit: W)"),
+        Field(
+            alias="Standby",
+            description="Appliance power consumption when not in use (unit: W)",
+            ge=0,
+        ),
     ] = None
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
+    energy_supply: EnergySupplyReference
     gains_fraction: Annotated[
-        float, Field(description="Proportion of appliance demand turned into heat gains (no unit)")
+        FloatBetween0and1,
+        Field(description="Proportion of appliance demand turned into heat gains (no unit)"),
     ]
     loadshifting: Optional[ApplianceLoadShifting] = None
     priority: Optional[int] = None
