@@ -155,7 +155,7 @@ class Pipework(Pipework_Simple):
         """ Calculate the linear thermal transmittance (non embedded), in W / m K """
         self.__linear_thermal_transmittance = 1 / self.__total_resistance
 
-    def c_equivalence(self):
+    def c_n_equivalence(self):
         """" Return the c value equivalent and thermal mass for the pipework as if working like a emitter
         """
         # Calculate c value equivalent
@@ -166,8 +166,10 @@ class Pipework(Pipework_Simple):
         c = 1 / 1000 * (self.__linear_thermal_transmittance) * self._Pipework_Simple__length
         thermal_mass = self._Pipework_Simple__volume_litres * WATER.specific_heat_capacity() / units.J_per_kWh
         # TODO: Add thermal mass of pipe itself
+        
+        n = 1
 
-        return c, thermal_mass
+        return c, n, thermal_mass
 
     def heat_loss(self, inside_temp, outside_temp):
         """" Return the heat loss from the pipe for the current timestep

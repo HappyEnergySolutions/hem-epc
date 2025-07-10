@@ -264,12 +264,12 @@ class Emitters:
                 if self.__flag_fancoil:
                     self.__pipework_list.append(pipework_emitter)
                 else:
-                    pw_c, pw_thermal_mass = pipework_emitter.c_equivalence()
+                    pw_c, pw_n, pw_thermal_mass = pipework_emitter.c_n_equivalence()
                     # Create a new radiator entry
                     new_radiator = {
                         "wet_emitter_type": "radiator",
                         "c": pw_c,
-                        "n": 1.0,
+                        "n": pw_n,
                         "frac_convective": 0.7
                     }
                     self.__thermal_mass += pw_thermal_mass
