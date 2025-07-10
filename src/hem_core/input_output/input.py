@@ -54,6 +54,10 @@ FloatBetween0and1 = Annotated[float, annotated_types.Interval(ge=0, le=1)]
 UValue = Annotated[float, annotated_types.Gt(0)]
 
 
+# Custom types
+FloatBetween0and1 = Annotated[float, annotated_types.Interval(ge=0, le=1)]
+
+
 class IncompatibleSystemError(ValueError):
     """Raised when two systems are incompatible."""
 
@@ -451,7 +455,10 @@ class SmartApplianceControl(StrictBaseModel):
 
 class SpaceHeatSystemHeatSource(StrictBaseModel):
     name: str
-    temp_flow_limit_upper: Optional[float] = None
+    temp_flow_limit_upper: Annotated[
+        Optional[float],
+        Field(description="Upper operating limit for temperature (unit: deg C)", ge=0),
+    ] = None
 
 
 class ThermalBridgingLinear(StrictBaseModel):
@@ -1476,8 +1483,10 @@ class SpaceHeatSystemWetDistribution(StrictBaseModel):
 class SpaceHeatSystemWarmAir(StrictBaseModel):
     type: Literal["WarmAir"]
     heat_source: Annotated[SpaceHeatSystemHeatSource, Field(alias="HeatSource")]
-    control: Annotated[str, Field(alias="Control")]
-    frac_convective: float
+    control: Annotated[str, Field(alias="Control", description="References a key in $.Control")]
+    frac_convective: Annotated[
+        FloatBetween0and1, Field(description="Convective fraction for heating")
+    ]
 
 
 SpaceHeatSystem = Annotated[
