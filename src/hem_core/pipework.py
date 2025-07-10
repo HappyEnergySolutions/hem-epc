@@ -158,7 +158,7 @@ class Pipework(Pipework_Simple):
         self.__linear_thermal_transmittance = 1 / self.__total_resistance
 
     def c_n_equivalence(self):
-        """" Return the c value equivalent and thermal mass for the pipework as if working like a emitter
+        """" Return the c and n value equivalent and thermal mass for the pipework as if working like a emitter
         """
         """ Approach superseded with CIBSE Guide C
         # Calculate c value equivalent

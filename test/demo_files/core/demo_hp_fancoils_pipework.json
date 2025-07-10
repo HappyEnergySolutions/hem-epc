@@ -345,18 +345,7 @@
 					}
 				}
 			],
-			"pipework": [
-				{
-					"location": "internal",
-					"internal_diameter_mm": 14,
-					"external_diameter_mm": 16,
-					"length": 10.0,
-					"insulation_thermal_conductivity": 0.040,
-					"insulation_thickness_mm": 20,
-					"surface_reflectivity": false,
-					"pipe_contents": "water"
-				}
-			],
+			"pipework": [],
 			"EnergySupply": "mains elec",
 			"temp_diff_emit_dsgn": 10.0,
 			"variable_flow": true,
@@ -386,18 +375,7 @@
 					"frac_convective": 0.4
 				}
 			],
-			"pipework": [
-				{
-					"location": "internal",
-					"internal_diameter_mm": 14,
-					"external_diameter_mm": 16,
-					"length": 10.0,
-					"insulation_thermal_conductivity": 0.040,
-					"insulation_thickness_mm": 20,
-					"surface_reflectivity": false,
-					"pipe_contents": "water"
-				}
-			],
+			"pipework": [],
 			"temp_diff_emit_dsgn": 10.0,
 			"variable_flow": true,
 			"min_flow_rate": 3,
