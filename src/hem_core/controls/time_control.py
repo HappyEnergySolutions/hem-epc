@@ -53,12 +53,12 @@ class ChargeControl:
                  start_day, 
                  time_series_step, 
                  charge_level,
-                 temp_charge_cut,
-                 temp_charge_cut_delta,
-                 min_target_charge_factor,
-                 full_charge_temp_diff,
-                 extcond,
-                 external_sensor,
+                 temp_charge_cut=None,  # Make optional with default None
+                 temp_charge_cut_delta=None,  # Make optional with default None
+                 min_target_charge_factor=None,
+                 full_charge_temp_diff=None,
+                 extcond=None,
+                 external_sensor=None,
                  ):
         """ Construct a ChargeControl object
 
@@ -70,12 +70,16 @@ class ChargeControl:
         time_series_step -- timestep of the time series data, in hours__get_heat_cool_systems_for_zone
         charge_level     -- Proportion of the charge targeted for each day
         temp_charge_cut  -- Room temperature at which, if sensed during a charging hour, the control stops charging
+                            (Required for AUTOMATIC, CELECT, and HHRSH logic types only)
         temp_charge_cut_delta -- array with values for a temperature adjustment which is applied 
                                  to the nominal internal air temperature above which the control stops 
                                  charging the device with heat.
-        extcond               -- reference to ExternalConditions object
+                                 (Optional for AUTOMATIC, CELECT, and HHRSH logic types)
+        min_target_charge_factor -- Minimum target charge factor (for HHRSH and HEAT_BATTERY logic)
+        full_charge_temp_diff -- Full charge temperature difference (for HHRSH and HEAT_BATTERY logic)
+        extcond               -- reference to ExternalConditions object (for HHRSH and HEAT_BATTERY logic)
         external_sensor       -- external weather sensor that acts as a limiting device to prevent storage
-                                 heaters from overcharging.
+                                 heaters from overcharging (for AUTOMATIC and CELECT logic)
         """
         self.__logic_type      = logic_type
         self.__schedule        = schedule
@@ -93,6 +97,7 @@ class ChargeControl:
 
         # Check definition is complete for chosen control logic
         if self.__logic_type == ControlLogicType.MANUAL:
+            # Manual control doesn't require any additional parameters
             pass
         elif self.__logic_type == ControlLogicType.AUTOMATIC:
             if self.__temp_charge_cut is None:
@@ -102,10 +107,13 @@ class ChargeControl:
             if self.__temp_charge_cut is None:
                 raise ValueError("celect ChargeControl definition is missing input parameters.")
 
-        elif self.__logic_type in (ControlLogicType.HHRSH, ControlLogicType.HEAT_BATTERY):
-            if self.__logic_type == ControlLogicType.HHRSH and self.__temp_charge_cut is None:
-                raise ValueError("hhrsh ChargeControl definition is missing input parameters.")
-
+        elif self.__logic_type == ControlLogicType.HHRSH:
+            # HHRSH requires temp_charge_cut
+            if self.__temp_charge_cut is None:
+                raise ValueError("hhrsh ChargeControl definition is missing temp_charge_cut parameter.")
+            if self.__external_conditions is None:
+                raise ValueError("hhrsh ChargeControl definition is missing external conditions.")
+            # Initialize HHRSH-specific attributes
             self.__steps_day = int(units.hours_per_day / self.__simulation_time.timestep())
             self.__demand   = deque([None] * self.__steps_day, maxlen=self.__steps_day)
             self.__past_ext_temp     = deque([None] * self.__steps_day, maxlen=self.__steps_day)
@@ -113,7 +121,18 @@ class ChargeControl:
             for i in range(self.__steps_day):
                 self.__future_ext_temp.append(self.__external_conditions.air_temp(i))
             self.__energy_to_store = 0.0
-
+        elif self.__logic_type == ControlLogicType.HEAT_BATTERY:
+            # Heat battery doesn't require temp_charge_cut but needs other parameters
+            if self.__external_conditions is None:
+                raise ValueError("heat_battery ChargeControl definition is missing external conditions.")
+            # Initialize heat battery-specific attributes
+            self.__steps_day = int(units.hours_per_day / self.__simulation_time.timestep())
+            self.__demand   = deque([None] * self.__steps_day, maxlen=self.__steps_day)
+            self.__past_ext_temp     = deque([None] * self.__steps_day, maxlen=self.__steps_day)
+            self.__future_ext_temp     = deque([0.0] * self.__steps_day, maxlen=self.__steps_day)
+            for i in range(self.__steps_day):
+                self.__future_ext_temp.append(self.__external_conditions.air_temp(i))
+            self.__energy_to_store = 0.0
         else:
             raise ValueError("Invalid logic type for charge control.")  # PRAGMA: nocover
 
@@ -220,6 +239,10 @@ class ChargeControl:
 
         returns -- temp_charge_cut (corrected)
         """
+        # Return None if temp_charge_cut is not set (e.g., for heat batteries)
+        if self.__temp_charge_cut is None:
+            return None
+            
         if self.__temp_charge_cut_delta is not None:
             temp_charge_cut_delta = self.__temp_charge_cut_delta[self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)]
         else:

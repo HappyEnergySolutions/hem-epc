@@ -108,20 +108,14 @@
 			}
 		},
 		"hb_charge_control": {
-		"type": "ChargeControl",
-		"start_day": 0,
-		"time_series_step": 1,
-		"logic_type": "hhrsh",
-		"charge_level": 1.0,
-		"temp_charge_cut": 30.5,
-		"temp_charge_cut_delta": {
-		"main": [
-			{"value": -1.2, "repeat": 24}
-		]
-		},
-		"schedule": {
-		"main": [{"value": true, "repeat": 7}, {"value": true, "repeat": 5}, {"value": false, "repeat": 8}, {"value": true, "repeat": 4}]
-		}
+			"type": "ChargeControl",
+			"start_day": 0,
+			"time_series_step": 1,
+			"logic_type": "heat_battery",
+			"charge_level": 1.0,
+			"schedule": {
+			"main": [{"value": true, "repeat": 7}, {"value": true, "repeat": 5}, {"value": false, "repeat": 8}, {"value": true, "repeat": 4}]
+			}
 		},
 		"zone 1 radiators__space heat timer__converted_from_OnOffTimeControl": {
 			"type": "SetpointTimeControl",
