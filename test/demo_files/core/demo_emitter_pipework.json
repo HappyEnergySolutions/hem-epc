@@ -339,8 +339,8 @@
 					"internal_diameter_mm": 14,
 					"external_diameter_mm": 16,
 					"length": 10.0,
-					"insulation_thermal_conductivity": 0.040,
-					"insulation_thickness_mm": 20,
+					"insulation_thermal_conductivity": 1.0,
+					"insulation_thickness_mm": 0,
 					"surface_reflectivity": false,
 					"pipe_contents": "water"
 				}
@@ -386,7 +386,7 @@
 					"internal_diameter_mm": 24,
 					"external_diameter_mm": 26,
 					"length": 0.0,
-					"insulation_thermal_conductivity": 0.040,
+					"insulation_thermal_conductivity": 1.0,
 					"insulation_thickness_mm": 0,
 					"surface_reflectivity": false,
 					"pipe_contents": "water"
