@@ -1,3 +1,4 @@
+import annotated_types
 from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator, field_validator
 from typing import Annotated, Literal, Optional, Self, Union
 
@@ -46,6 +47,11 @@ from hem_core.input_output.enums import (
     ShowerType,
     WetEmitterType,
 )
+
+# Custom types
+FloatBetween0and1 = Annotated[float, annotated_types.Interval(ge=0, le=1)]
+
+UValue = Annotated[float, annotated_types.Gt(0)]
 
 
 class IncompatibleSystemError(ValueError):
@@ -290,14 +296,19 @@ class HotWaterSourceHeatBattery(StrictBaseModel):
 
 
 class MechanicalVentilationDuctwork(StrictBaseModel):
-    cross_section_shape: DuctShape
-    duct_perimeter_mm: Optional[float] = None
+    cross_section_shape: Annotated[
+        DuctShape,
+        Field(description="Whether the cross-section of duct is circular or rectangular (square)"),
+    ]
+    duct_perimeter_mm: Annotated[Optional[float], Field(gt=0)] = None
     duct_type: DuctType
-    external_diameter_mm: Optional[float] = None
-    insulation_thermal_conductivity: float
-    insulation_thickness_mm: float
-    internal_diameter_mm: Optional[float] = None
-    length: float
+    external_diameter_mm: Annotated[Optional[float], Field(gt=0)] = None
+    insulation_thermal_conductivity: Annotated[
+        UValue, Field(description="Thermal conductivity of the insulation (unit: W / m K)")
+    ]
+    insulation_thickness_mm: Annotated[float, Field(ge=0)]
+    internal_diameter_mm: Annotated[Optional[float], Field(gt=0)] = None
+    length: Annotated[float, Field(gt=0)]
     reflective: bool
 
 
@@ -445,23 +456,34 @@ ThermalBridging = Annotated[
 
 
 class Vent(StrictBaseModel):
-    area_cm2: float
-    mid_height_air_flow_path: float
+    area_cm2: Annotated[float, Field(description="Equivalent area of a vent (unit: cm2)", gt=0)]
+    mid_height_air_flow_path: Annotated[
+        float,
+        Field(
+            description="Mid height of air flow path relative to ventilation zone (unit: m)", gt=0
+        ),
+    ]
     orientation360: Orientation360
     pitch: PitchAngle
     pressure_difference_ref: Annotated[
         float,
-        Field(description="Reference pressure difference for an air terminal device (unit: Pa)"),
+        Field(
+            description="Reference pressure difference for an air terminal device (unit: Pa)", ge=0
+        ),
     ]
 
 
 class VentilationLeaks(StrictBaseModel):
     env_area: Annotated[
-        float, Field(description="Reference area of the envelope airtightness index")
+        float, Field(description="Reference area of the envelope airtightness index", ge=0)
     ]
-    test_pressure: Annotated[float, Field(description="Reference pressure difference (unit: Pa)")]
-    test_result: Annotated[float, Field(description="Flow rate through")]
-    ventilation_zone_height: float
+    test_pressure: Annotated[
+        float, Field(description="Reference pressure difference (unit: Pa)", ge=0)
+    ]
+    test_result: Annotated[float, Field(description="Flow rate through", ge=0)]
+    ventilation_zone_height: Annotated[
+        float, Field(description="Height of ventilation zone (unit: m)", ge=0)
+    ]
 
 
 class WaterHeatingEvent(StrictBaseModel):
@@ -1127,22 +1149,41 @@ class HotWaterSourceSmartHotWaterTank(StrictBaseModel):
 
 
 class MechanicalVentilation(StrictBaseModel):
-    control: Annotated[Optional[str], Field(alias="Control")] = None
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
+    control: Annotated[
+        Optional[str],
+        Field(
+            alias="Control",
+            description="References a key in $.Control",
+        ),
+    ] = None
+    energy_supply: Annotated[
+        str, Field(alias="EnergySupply", description="References a key in $.EnergySupply")
+    ]
     sfp: Annotated[
         float,
         Field(
             alias="SFP",
             description="Specific fan power, inclusive of any in use factors (unit: W/l/s)",
+            ge=0,
         ),
     ]
-    design_outdoor_air_flow_rate: Annotated[float, Field(description="(unit: m³/hour)")]
-    ductwork: Optional[list[MechanicalVentilationDuctwork]] = None
-    mvhr_eff: Annotated[Optional[float], Field(description="MVHR efficiency")] = None
-    mvhr_location: Optional[MVHRLocation] = None
-    sup_air_flw_ctrl: SupplyAirFlowRateControlType
-    sup_air_temp_ctrl: SupplyAirTemperatureControlType
-    vent_type: MechVentType
+    design_outdoor_air_flow_rate: Annotated[float, Field(description="(unit: m³/hour)", ge=0)]
+    ductwork: Annotated[
+        Optional[list[MechanicalVentilationDuctwork]],
+        Field(description="List of ductworks installed in this ventilation system"),
+    ] = None
+    mvhr_eff: Annotated[Optional[float], Field(description="MVHR efficiency", ge=0)] = None
+    mvhr_location: Annotated[
+        Optional[MVHRLocation],
+        Field(description="Location of the MVHR unit (inside or outside the thermal envelope)"),
+    ] = None
+    sup_air_flw_ctrl: Annotated[
+        SupplyAirFlowRateControlType, Field(description="Supply air flow rate control")
+    ]
+    sup_air_temp_ctrl: Annotated[
+        SupplyAirTemperatureControlType, Field(description="Supply air temperature control")
+    ]
+    vent_type: Annotated[MechVentType, Field(description="Ventilation system type")]
 
     @model_validator(mode="after")
     def validate_supply_air_temp_ctrl(self) -> Self:
@@ -1646,24 +1687,60 @@ HeatSourceWet = Annotated[
 
 
 class InfiltrationVentilation(StrictBaseModel):
-    control_vent_adjust_max: Annotated[Optional[str], Field(alias="Control_VentAdjustMax")] = None
-    control_vent_adjust_min: Annotated[Optional[str], Field(alias="Control_VentAdjustMin")] = None
-    control_window_adjust: Annotated[Optional[str], Field(alias="Control_WindowAdjust")] = None
-    leaks: Annotated[VentilationLeaks, Field(alias="Leaks")]
-    mechanical_ventilation: Annotated[
-        Optional[dict[str, MechanicalVentilation]], Field(alias="MechanicalVentilation")
+    control_vent_adjust_max: Annotated[
+        Optional[str],
+        Field(alias="Control_VentAdjustMax", description="References a key in $.Control"),
     ] = None
-    vents: Annotated[dict[str, Vent], Field(alias="Vents")]
-    ach_max_static_calcs: Optional[float] = None
-    ach_min_static_calcs: Optional[float] = None
-    altitude: float
+    control_vent_adjust_min: Annotated[
+        Optional[str],
+        Field(alias="Control_VentAdjustMin", description="References a key in $.Control"),
+    ] = None
+    control_window_adjust: Annotated[
+        Optional[str],
+        Field(alias="Control_WindowAdjust", description="References a key in $.Control"),
+    ] = None
+    leaks: Annotated[
+        VentilationLeaks, Field(alias="Leaks", description="List of the required inputs for Leaks")
+    ]
+    mechanical_ventilation: Annotated[
+        Optional[dict[str, MechanicalVentilation]],
+        Field(
+            alias="MechanicalVentilation",
+            description="Provides details about available mechanical ventilation systems",
+        ),
+    ] = None
+    vents: Annotated[
+        dict[str, Vent],
+        Field(
+            alias="Vents",
+            description="Provides details about available non-mechanical ventilation systems",
+        ),
+    ]
+    ach_max_static_calcs: Annotated[
+        Optional[float], Field(description="Maximum ACH (Air Changes per Hour) limit", ge=0)
+    ] = None
+    ach_min_static_calcs: Annotated[
+        Optional[float], Field(description="Minimum ACH (Air Changes per Hour) limit", ge=0)
+    ] = None
+    altitude: Annotated[float, Field(description="Altitude of dwelling above sea level (unit: m)")]
     cross_vent_possible: bool
-    shield_class: VentilationShieldClass
+    shield_class: Annotated[
+        VentilationShieldClass,
+        Field(
+            description="Indicates the exposure to wind of an air flow path on a facade (can can be open, normal and shielded)"
+        ),
+    ]
     terrain_class: TerrainClass
     ventilation_zone_base_height: Annotated[
-        float, Field(description="Base height of the ventilation zone relative to ground (m)")
+        float,
+        Field(description="Base height of the ventilation zone relative to ground (unit: m)", ge=0),
     ]
-    vent_opening_ratio_init: Optional[float] = None
+    vent_opening_ratio_init: Annotated[
+        Optional[FloatBetween0and1],
+        Field(
+            description="Initial vent position, 0 = vents closed and 1 = vents fully open",
+        ),
+    ] = None
 
 
 class StorageTank(StrictBaseModel):
