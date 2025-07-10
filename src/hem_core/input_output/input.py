@@ -1234,7 +1234,7 @@ class PhotovoltaicSystem(StrictBaseModel):
             ge=0,
         ),
     ]
-    height: Annotated[float, Field(description="Height of the PV array (unit: m)", gt=0)]
+    height: Annotated[float, Field(description="Height of the PV array (unit: m)", ge=0)]
     inverter_is_inside: Annotated[
         bool, Field(description="Whether the inverter is considered inside the building")
     ]

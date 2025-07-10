@@ -5662,7 +5662,7 @@
         },
         "height": {
           "description": "Height of the PV array (unit: m)",
-          "exclusiveMinimum": 0,
+          "minimum": 0,
           "title": "Height",
           "type": "number"
         },
