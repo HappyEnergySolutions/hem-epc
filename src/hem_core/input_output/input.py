@@ -138,9 +138,9 @@ class AirTerminalDevice(StrictBaseModel):
 
 
 class ApplianceGainsEvent(StrictBaseModel):
-    demand_w: Annotated[float, Field(alias="demand_W", description="", ge=0)]  # todo
-    duration: Annotated[float, Field(description="(unit: hours)")]
-    start: Annotated[float, Field(description="(unit: hours)")]
+    demand_w: Annotated[float, Field(alias="demand_W", description="(unit: W)", ge=0)]
+    duration: Annotated[float, Field(description="(unit: hours)", ge=0)]
+    start: Annotated[float, Field(description="(unit: hours)", ge=0)]
 
 
 class ApplianceLoadShifting(StrictBaseModel):
