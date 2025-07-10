@@ -133,6 +133,7 @@ class TestEmitters(unittest.TestCase):
                                    "frac_convective": 0.4
                                   }
                                  ],
+                                 [],
                                  10.0,
                                  True, 
                                  None, 
@@ -192,6 +193,7 @@ class TestEmitters(unittest.TestCase):
                                         "fancoil_test_data": self.fancoil_test_data
                                         }
                                        ],
+                                       [],
                                         10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
                                         self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
     
@@ -204,7 +206,7 @@ class TestEmitters(unittest.TestCase):
         max_flow_rate = 18
         design_flow_rate = 3
         with self.assertRaises(SystemExit):
-            self.fancoil = Emitters(None, [], 10.0, variable_flow, design_flow_rate, min_flow_rate, max_flow_rate, 0.0, self.heat_source, self.zone,
+            self.fancoil = Emitters(None, [], [], 10.0, variable_flow, design_flow_rate, min_flow_rate, max_flow_rate, 0.0, self.heat_source, self.zone,
                                     self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
         
         # Max flow rate is needed if variable_flow is true
@@ -213,7 +215,7 @@ class TestEmitters(unittest.TestCase):
         max_flow_rate = None
         design_flow_rate = 3
         with self.assertRaises(SystemExit):
-            self.fancoil = Emitters(None, [], 10.0, variable_flow, design_flow_rate, min_flow_rate, max_flow_rate, 0.0, self.heat_source, self.zone,
+            self.fancoil = Emitters(None, [], [], 10.0, variable_flow, design_flow_rate, min_flow_rate, max_flow_rate, 0.0, self.heat_source, self.zone,
                                     self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
         
         # Max flow rate can be None if variable_flow is false
@@ -221,7 +223,7 @@ class TestEmitters(unittest.TestCase):
         min_flow_rate = 3
         max_flow_rate = None
         design_flow_rate = 3
-        self.fancoil = Emitters(None, [], 10.0, variable_flow, design_flow_rate, min_flow_rate, max_flow_rate, 0.0, self.heat_source, self.zone,
+        self.fancoil = Emitters(None, [], [], 10.0, variable_flow, design_flow_rate, min_flow_rate, max_flow_rate, 0.0, self.heat_source, self.zone,
                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
         
         # Design flow rate is needed if variable_flow is false
@@ -230,7 +232,7 @@ class TestEmitters(unittest.TestCase):
         max_flow_rate = None
         design_flow_rate = None
         with self.assertRaises(SystemExit):
-            self.fancoil = Emitters(None, [], 10.0, variable_flow, design_flow_rate, min_flow_rate, max_flow_rate, 0.0, self.heat_source, self.zone,
+            self.fancoil = Emitters(None, [], [], 10.0, variable_flow, design_flow_rate, min_flow_rate, max_flow_rate, 0.0, self.heat_source, self.zone,
                                     self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
             
         # Design flow rate is needed if variable_flow is true
@@ -238,7 +240,7 @@ class TestEmitters(unittest.TestCase):
         min_flow_rate = 3
         max_flow_rate = 6
         design_flow_rate = None
-        self.fancoil = Emitters(None, [], 10.0, variable_flow, design_flow_rate, min_flow_rate, max_flow_rate, 0.0, self.heat_source, self.zone,
+        self.fancoil = Emitters(None, [], [], 10.0, variable_flow, design_flow_rate, min_flow_rate, max_flow_rate, 0.0, self.heat_source, self.zone,
                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
     
     def test_init_bypass_fraction_recirculated(self):
@@ -246,20 +248,20 @@ class TestEmitters(unittest.TestCase):
         
         # Value of is converted to 0
         bypass_fraction_recirculated = None
-        self.fancoil = Emitters(None, [], 10.0, True, 3, 3, 6, bypass_fraction_recirculated, self.heat_source, self.zone,
+        self.fancoil = Emitters(None, [], [], 10.0, True, 3, 3, 6, bypass_fraction_recirculated, self.heat_source, self.zone,
                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
         self.assertEqual(self.fancoil._Emitters__bypass_fraction_recirculated, 0)
         
         # Throws on values too high
         bypass_fraction_recirculated = 2
         with self.assertRaises(SystemExit):
-            self.fancoil = Emitters(None, [], 10.0, True, 3, 3, 6, bypass_fraction_recirculated, self.heat_source, self.zone,
+            self.fancoil = Emitters(None, [], [], 10.0, True, 3, 3, 6, bypass_fraction_recirculated, self.heat_source, self.zone,
                                     self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
         
         # Throws on values too low
         bypass_fraction_recirculated = -1
         with self.assertRaises(SystemExit):
-            self.fancoil = Emitters(None, [], 10.0, True, 3, 3, 6, bypass_fraction_recirculated, self.heat_source, self.zone,
+            self.fancoil = Emitters(None, [], [], 10.0, True, 3, 3, 6, bypass_fraction_recirculated, self.heat_source, self.zone,
                                     self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
     
     def test_init_output_detailed_results(self):
@@ -267,13 +269,13 @@ class TestEmitters(unittest.TestCase):
         
         # Return none from output_emitter_results if false
         emitters_detailed_results = False
-        self.fancoil = Emitters(None, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+        self.fancoil = Emitters(None, [], [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn, emitters_detailed_results)
         self.assertEqual(self.fancoil.output_emitter_results(), None)
         
         # Return a dict from output_emitter_results if false
         emitters_detailed_results = True
-        self.fancoil = Emitters(None, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+        self.fancoil = Emitters(None, [], [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn, emitters_detailed_results)
         self.assertEqual(self.fancoil.output_emitter_results(), {})
     
@@ -304,7 +306,7 @@ class TestEmitters(unittest.TestCase):
             }
         ]
         # Test that the thermal mass can be None for a UFH type
-        emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+        emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                            self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
         self.assertEqual(emitter._Emitters__thermal_mass, 0)
         
@@ -318,7 +320,7 @@ class TestEmitters(unittest.TestCase):
             }
         ]
         # Test that fan coil can be created with given data
-        emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+        emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                            self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
         
         emitters = [
@@ -331,7 +333,7 @@ class TestEmitters(unittest.TestCase):
         ]
         # Test that the constructor throws if the fancoil_test_data is missing
         with self.assertRaises(SystemExit):
-            emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+            emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                                self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
             
         emitters = [
@@ -344,7 +346,7 @@ class TestEmitters(unittest.TestCase):
         ]
         # Test that the constructor throws if frac_convective is missing
         with self.assertRaises(SystemExit):
-            emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+            emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                                self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
             
         emitters = [
@@ -360,7 +362,7 @@ class TestEmitters(unittest.TestCase):
         ]
         # Test that the constructor throws if emitter_floor_area is above the zone floor area
         with self.assertRaises(SystemExit):
-            emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+            emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                                self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
             
         emitters = [
@@ -381,7 +383,7 @@ class TestEmitters(unittest.TestCase):
         ]
         # Test that the constructor throws if there is more than one fancoil
         with self.assertRaises(SystemExit):
-            emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+            emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                                self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
             
         emitters = [
@@ -405,7 +407,7 @@ class TestEmitters(unittest.TestCase):
             }
         ]
         # Test that the constructor doesn't throw if there is more than one UFH
-        emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+        emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                            self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
     
     def test_temp_setpnt(self):
@@ -446,7 +448,7 @@ class TestEmitters(unittest.TestCase):
                 "equivalent_specific_thermal_mass": 1
             }
         ]
-        emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+        emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                            self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
         
         self.assertAlmostEqual(emitter.frac_convective(), 0.5333333333333333)
@@ -479,7 +481,7 @@ class TestEmitters(unittest.TestCase):
             "max_outdoor_temp": 15,
             "min_flow_temp": 30
         }
-        emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+        emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                            self.ext_cond, self.ecodesign_controller, 60.0, self.simtime,self.energysupplyconn)
         
         self.assertAlmostEqual(emitter.power_output_emitter_weight()[0], 0.25)
@@ -513,7 +515,7 @@ class TestEmitters(unittest.TestCase):
             "max_outdoor_temp": 15,
             "min_flow_temp": 30
         }
-        emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+        emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                            self.ext_cond, self.ecodesign_controller, 10.0, self.simtime,self.energysupplyconn)
         
         self.assertEqual(emitter.power_output_emitter_weight(), [0.5, 0.5])
@@ -535,7 +537,7 @@ class TestEmitters(unittest.TestCase):
             "max_outdoor_temp": -1,
             "min_flow_temp": 30
         }
-        emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+        emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                            self.ext_cond, ecodesign_controller, 10.0, self.simtime,self.energysupplyconn)
         
         self.assertAlmostEqual(emitter.temp_flow_return()[0], 30)
@@ -555,7 +557,7 @@ class TestEmitters(unittest.TestCase):
         ecodesign_controller = {
             "ecodesign_control_class": 1
         }
-        emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+        emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                            self.ext_cond, ecodesign_controller, 80.0, self.simtime,self.energysupplyconn)
         
         self.assertAlmostEqual(emitter.temp_flow_return()[1], 60)
@@ -624,7 +626,7 @@ class TestEmitters(unittest.TestCase):
         self.emitters = Emitters(0.14, [
                                         {"wet_emitter_type": "radiator", "c": 0.08, "n": 1.2, "frac_convective": 0.4}
                                        ],
-                                       10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
+                                       [], 10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
                                        self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
     
         flow_temp,return_temp = self.emitters.temp_flow_return()
@@ -641,7 +643,7 @@ class TestEmitters(unittest.TestCase):
         self.emitters = Emitters(0.14, [
                                         {"wet_emitter_type": "radiator", "c": 0.08, "n": 1.2, "frac_convective": 0.4}
                                        ],
-                                       10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone, 
+                                       [], 10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone, 
                                        self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
     
         flow_temp,return_temp = self.emitters.temp_flow_return()
@@ -664,7 +666,7 @@ class TestEmitters(unittest.TestCase):
                                         "frac_convective": 0.43
                                         }
                                        ],
-                                       10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone, 
+                                       [], 10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone, 
                                        self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
     
         flow_temp,return_temp = self.emitters.temp_flow_return()
@@ -683,7 +685,7 @@ class TestEmitters(unittest.TestCase):
             self.emitters = Emitters(0.14, [
                                             {"wet_emitter_type": "radiator", "c": 0.08, "n": 1.2, "frac_convective": 0.4}
                                            ],
-                                           10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
+                                           [], 10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
                                            self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
     
     
@@ -698,7 +700,7 @@ class TestEmitters(unittest.TestCase):
         self.emitters = Emitters(0.14, [
                                         {"wet_emitter_type": "radiator", "c": 0.08, "n": 1.2, "frac_convective": 0.4}
                                        ],
-                                        10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
+                                        [], 10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
                                         self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
         temp_emitter = 15.0
         temp_rm = 10.0        
@@ -721,7 +723,7 @@ class TestEmitters(unittest.TestCase):
                                         "frac_convective": 0.43
                                         }
                                        ],
-                                        10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
+                                        [], 10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
                                         self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
         temp_emitter = 15.0
         temp_rm = 10.0        
@@ -988,7 +990,7 @@ class TestEmitters(unittest.TestCase):
                                    "frac_convective": 0.4
                                   }
                                  ],
-                                 10.0, True, None, 3, 18, 0.0, self.heat_source, mockzone,
+                                 [], 10.0, True, None, 3, 18, 0.0, self.heat_source, mockzone,
                                  self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
         self.assertAlmostEqual(self.emitters.energy_output_min(), 0.2780866841016483)
 
@@ -1036,7 +1038,7 @@ class TestEmitters(unittest.TestCase):
     def test_demand_energy_flow_return_no_progress(self):
         """ Test that demand_energy_flow_return throws if no progress is made calculating temperature """
         with self.assertRaises(SystemExit):
-            self.fancoil = Emitters(None, [], 10.0, True, 10, 10, 20, 0.0, self.heat_source, self.zone,
+            self.fancoil = Emitters(None, [], [], 10.0, True, 10, 10, 20, 0.0, self.heat_source, self.zone,
                                     self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn, True)
             self.fancoil.demand_energy_flow_return(-1, 50, 40, True, False, None)
         
@@ -1050,7 +1052,7 @@ class TestEmitters(unittest.TestCase):
            "fancoil_test_data": self.fancoil_test_data
         }]
         
-        self.fancoil = Emitters(10, emitters, 10.0, True, 15, 10, 20, 0.0, self.heat_source, self.zone,
+        self.fancoil = Emitters(10, emitters, [], 10.0, True, 15, 10, 20, 0.0, self.heat_source, self.zone,
                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn, True)
         
         self.fancoil._Emitters__output_detailed_results = True
@@ -1078,7 +1080,7 @@ class TestEmitters(unittest.TestCase):
         heat_source.energy_output_max.return_value = (2.5, emitters_data_for_buffer_tank)
         heat_source.demand_energy.return_value = 2
         
-        self.fancoil = Emitters(10, emitters, 10.0, True, 15, 10, 20, 0.0, heat_source, self.zone,
+        self.fancoil = Emitters(10, emitters, [], 10.0, True, 15, 10, 20, 0.0, heat_source, self.zone,
                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn, True, True)
         
         self.fancoil.demand_energy_flow_return(10, 50, 40, True, False, None)
@@ -1098,7 +1100,7 @@ class TestEmitters(unittest.TestCase):
         
         with patch.object(Emitters, 'temp_emitter_req', return_value=temp_emitter_req):
             with patch.object(Emitters, 'temp_emitter', side_effect=[(20, None), (25, 2)]):
-                self.fancoil = Emitters(10, emitters, 10.0, True, 15, 10, 20, 0.0, self.heat_source, self.zone,
+                self.fancoil = Emitters(10, emitters, [], 10.0, True, 15, 10, 20, 0.0, self.heat_source, self.zone,
                                         self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn, True, True)
                 self.fancoil.demand_energy_flow_return(10, 10, 20, True, False, None)
                 

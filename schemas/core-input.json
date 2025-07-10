@@ -5387,6 +5387,21 @@
           "title": "Emitters",
           "type": "array"
         },
+        "pipework": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/WaterPipework"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pipework"
+        },
         "ecodesign_controller": {
           "$ref": "#/$defs/EcoDesignController"
         },

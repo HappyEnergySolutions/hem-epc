@@ -1172,6 +1172,7 @@ class SpaceHeatSystemWetDistribution(StrictBaseModel):
     design_flow_rate: Optional[float] = None
     design_flow_temp: int
     emitters: Annotated[list[WetEmitter], Field(min_length=1)]
+    pipework: Optional[list[WaterPipework]] = None
     ecodesign_controller: EcoDesignController
     max_flow_rate: Optional[float] = None
     min_flow_rate: Optional[float] = None
