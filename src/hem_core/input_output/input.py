@@ -66,10 +66,6 @@ RValue = Annotated[float, annotated_types.Gt(0)]
 UValue = Annotated[float, annotated_types.Gt(0)]
 
 
-# Custom types
-FloatBetween0and1 = Annotated[float, annotated_types.Interval(ge=0, le=1)]
-
-
 class IncompatibleSystemError(ValueError):
     """Raised when two systems are incompatible."""
 
