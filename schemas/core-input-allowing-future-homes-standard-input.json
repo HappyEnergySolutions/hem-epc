@@ -965,8 +965,7 @@
           "type": "string"
         },
         "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass",
-          "description": "Mass distribution class of the building element, if relevant"
+          "$ref": "#/$defs/MassDistributionClass"
         }
       },
       "required": [
@@ -1099,8 +1098,7 @@
           "type": "number"
         },
         "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass",
-          "description": "Mass distribution class of the building element, if relevant"
+          "$ref": "#/$defs/MassDistributionClass"
         }
       },
       "required": [
@@ -1164,8 +1162,7 @@
           "type": "number"
         },
         "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass",
-          "description": "Mass distribution class of the building element, if relevant"
+          "$ref": "#/$defs/MassDistributionClass"
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
@@ -1366,8 +1363,7 @@
           "type": "number"
         },
         "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass",
-          "description": "Mass distribution class of the building element, if relevant"
+          "$ref": "#/$defs/MassDistributionClass"
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
@@ -1512,8 +1508,7 @@
           "type": "number"
         },
         "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass",
-          "description": "Mass distribution class of the building element, if relevant"
+          "$ref": "#/$defs/MassDistributionClass"
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
@@ -1658,8 +1653,7 @@
           "type": "number"
         },
         "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass",
-          "description": "Mass distribution class of the building element, if relevant"
+          "$ref": "#/$defs/MassDistributionClass"
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
@@ -1846,8 +1840,7 @@
           "type": "number"
         },
         "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass",
-          "description": "Mass distribution class of the building element, if relevant"
+          "$ref": "#/$defs/MassDistributionClass"
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
@@ -2117,8 +2110,7 @@
           "type": "number"
         },
         "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass",
-          "description": "Mass distribution class of the building element, if relevant"
+          "$ref": "#/$defs/MassDistributionClass"
         },
         "is_external_door": {
           "anyOf": [
@@ -2352,8 +2344,7 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "description": "Mass distribution class of the building element, if relevant"
+          "default": null
         },
         "security_risk": {
           "anyOf": [

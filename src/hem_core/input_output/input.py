@@ -821,10 +821,7 @@ class BuildingElementTransparent(BuildingElementBase):
     ] = None
     treatment: list[WindowTreatment] | None = None
     window_part_list: list[WindowPart]
-    mass_distribution_class: Annotated[
-        MassDistributionClass | None,
-        Field(description="Mass distribution class of the building element, if relevant"),
-    ] = None
+    mass_distribution_class: MassDistributionClass | None = None
 
     @model_validator(mode="after")
     def validate_area_height_width(self):
@@ -872,10 +869,7 @@ class BuildingElementOpaque(BuildingElementBase):
     thermal_resistance_construction: Annotated[
         RValue | None, Field(description="Thermal resistance (unit: m².K/W)")
     ] = None
-    mass_distribution_class: Annotated[
-        MassDistributionClass,
-        Field(description="Mass distribution class of the building element, if relevant"),
-    ]
+    mass_distribution_class: MassDistributionClass
 
 
 class BuildingElementAdjacentConditionedSpace(BuildingElementBase):
@@ -883,10 +877,7 @@ class BuildingElementAdjacentConditionedSpace(BuildingElementBase):
     thermal_resistance_construction: Annotated[
         RValue | None, Field(description="Thermal resistance (unit: m².K/W)")
     ] = None
-    mass_distribution_class: Annotated[
-        MassDistributionClass,
-        Field(description="Mass distribution class of the building element, if relevant"),
-    ]
+    mass_distribution_class: MassDistributionClass
 
 
 class BuildingElementAdjacentUnconditionedSpaceSimple(BuildingElementBase):
@@ -897,10 +888,7 @@ class BuildingElementAdjacentUnconditionedSpaceSimple(BuildingElementBase):
     thermal_resistance_unconditioned_space: Annotated[
         RValue, Field(description="Effective thermal resistance of unheated space (unit: m².K/W)")
     ]
-    mass_distribution_class: Annotated[
-        MassDistributionClass,
-        Field(description="Mass distribution class of the building element, if relevant"),
-    ]
+    mass_distribution_class: MassDistributionClass
 
 
 class BuildingElementGroundBase(StrictBaseModel):
@@ -954,10 +942,7 @@ class BuildingElementGroundBase(StrictBaseModel):
     ]
 
     # Surface properties (used by all types)
-    mass_distribution_class: Annotated[
-        MassDistributionClass,
-        Field(description="Mass distribution class of the building element, if relevant"),
-    ]
+    mass_distribution_class: MassDistributionClass
     pitch: PitchAngle
     thickness_walls: Annotated[float, Field(description="Thickness of the walls (unit: m)", gt=0)]
 
