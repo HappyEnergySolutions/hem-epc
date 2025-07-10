@@ -1037,10 +1037,13 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         # If we can't meet the temperature, we can't deliver the energy
         current_max_temp = self.__calculate_max_deliverable_temp(temp_return_feed)
         
-        if temp_output is not None and current_max_temp < temp_output:
-            # Can't meet temperature requirement
+        if temp_output is not None and current_max_temp < temp_output and service_type == ServiceType.DOMESTIC_HOT_WATER_REGULAR:
+            # Can't meet temperature requirement for DHW
             energy_delivered_HB = 0.0
             energy_lost = 0.0
+            # Update demand tracking
+            self._set_demand_met(0.0)
+            self._set_demand_unmet(energy_output_required)
         else:
             # To estimate energy losses during this service
             q_released_min, time_losses, __, __ = self._energy_output(OutputMode.MIN)
@@ -1063,7 +1066,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
                     time_running_current_service += time_instant
                     time_running_current_service = min(time_running_current_service, timestep)
                 
-                energy_delivered_HB = q_released_max + self.__energy_instant
+                energy_delivered_HB = q_released_max
             
             # Calculate energy lost during service as a fraction of the timestep min losses for the time running the current service
             energy_lost = q_released_min 
@@ -1083,15 +1086,14 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             power_for_fan = self.__fan_pwr
             self.__energy_for_fan = self._convert_to_kwh(power=power_for_fan, time=time_running_current_service)
 
-            # Log the energy charged, fan energy, and total energy delivered
-            self.__energy_supply_conn.demand_energy(
-                self._get_n_units() * (energy_charged + self.__energy_instant + self.__energy_for_fan)
-            )
-            
             # Track time running
             self.__total_time_running_current_timestep += time_running_current_service
         
         if update_heat_source_state:
+            # Log the energy charged, fan energy, and total energy delivered
+            self.__energy_supply_conn.demand_energy(
+                self._get_n_units() * (energy_charged + self.__energy_instant + self.__energy_for_fan)
+            )
             current_hb_power = ""
             if time_running_current_service > 0:
                 current_hb_power = energy_delivered_HB * units.seconds_per_hour / time_running_current_service
@@ -1183,7 +1185,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         
         # Can only provide energy if we can achieve the required output temperature
         if max_deliverable_temp >= temp_output:
-            return q_released_max * self._get_n_units() + self.__energy_instant
+            return (q_released_max + self.__energy_instant) * self._get_n_units()
         else:
             return 0.0
     
@@ -1200,7 +1202,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         energy_aux = self.__total_time_running_current_timestep * self.__power_circ_pump
         energy_aux += self.__power_standby * time_remaining
         self.__energy_supply_conn.demand_energy(energy_aux)
-        
+        charge_energy = 0.0
         # Handle charging at end of timestep if needed
         # The base class _energy_output handles simultaneous charging during discharge,
         # but we may need additional charging at the end of timestep
@@ -1227,6 +1229,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
                 'soc': self._get_state_of_charge(),
                 'energy_aux': energy_aux * self._get_n_units(),
                 'non_service_energy_lost': final_losses * self._get_n_units(),
+                'non_service_charge': charge_energy *  self._get_n_units(),
             })
         
         # Reset for next timestep
@@ -1260,6 +1263,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             ('energy_aux', 'kWh', True),
             ('soc','ratio', False),
             ('non_service_energy_lost', 'kWh', True),
+            ('non_service_charge', 'kWh', True),
             ]
 
         results_per_timestep = {'auxiliary': {}}
