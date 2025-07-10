@@ -86,11 +86,34 @@ Orientation360 = Annotated[
     ),
 ]
 
+HoursDuration24 = Annotated[
+    float,
+    Field(ge=0, le=24, description="Duration in hours (must be within 24-hour period)"),
+]
+
+DegreesCelsius = Annotated[
+    float,
+    Field(
+        description="Temperature measurement in degrees Celsius (unit: ˚C)",
+        ge=-273.15,  # Absolute zero
+    ),
+]
+
 
 class StrictBaseModel(BaseModel):
     """Base model class that forbids extra fields by default."""
 
     model_config = ConfigDict(extra="forbid")
+
+
+class TimeSeriesBase(StrictBaseModel):
+    """Base class containing common fields for all time series data"""
+
+    start_day: Annotated[
+        int,
+        Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365),
+    ]
+    time_series_step: HoursDuration24
 
 
 class AirTerminalDevice(StrictBaseModel):
@@ -112,17 +135,10 @@ class ApplianceLoadShifting(StrictBaseModel):
     weight_timeseries: list[float]
 
 
-class ColdWaterSource(StrictBaseModel):
-    start_day: Annotated[
-        int,
-        Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365),
-    ]
+class ColdWaterSource(TimeSeriesBase):
     temperatures: Annotated[
         list[float],
         Field(description="List of cold water temperatures, one entry per hour (unit: ˚C)"),
-    ]
-    time_series_step: Annotated[
-        float, Field(description="Timestep of the time series data (unit: hours)")
     ]
 
 
@@ -1320,6 +1336,46 @@ class ScheduleForDouble(RootModel[dict[str, list[ScheduleEntryForDouble]]]):
         return self.root["main"]
 
 
+class ScheduleRepeaterEntryForDegreesCelsius(RootModel[DegreesCelsius | None]):
+    root: DegreesCelsius | None
+
+
+class ScheduleRepeaterValueForDegreesCelsius(
+    RootModel[str | ScheduleRepeaterEntryForDegreesCelsius]
+):
+    root: str | ScheduleRepeaterEntryForDegreesCelsius
+
+
+class ScheduleRepeaterForDegreesCelsius(StrictBaseModel):
+    repeat: Annotated[int, Field(ge=0)]
+    value: ScheduleRepeaterValueForDegreesCelsius
+
+
+class ScheduleEntryForDegreesCelsius(
+    RootModel[DegreesCelsius | ScheduleRepeaterForDegreesCelsius | str | None]
+):
+    root: DegreesCelsius | ScheduleRepeaterForDegreesCelsius | str | None
+
+
+class ScheduleForDegreesCelsius(RootModel[dict[str, list[ScheduleEntryForDegreesCelsius]]]):
+    """
+    A dictionary of temperature schedule entries where:
+    - Keys are user-defined names (e.g., "main", "week", "weekend")
+    - Values are lists of ScheduleEntryForDegreesCelsius
+    - The "main" entry is required
+    """
+
+    @model_validator(mode="after")
+    def validate_main_exists(self) -> Self:
+        if "main" not in self.root:
+            raise ValueError("Schedule must contain a 'main' entry")
+        return self
+
+    @property
+    def main(self) -> list[ScheduleEntryForDegreesCelsius]:
+        return self.root["main"]
+
+
 class ShadingObject(StrictBaseModel):
     distance: float
     height: float
@@ -1443,7 +1499,7 @@ class WasteWaterHeatRecoverySystem(StrictBaseModel):
     utilisation_factor: float
 
 
-class ApplianceGains(StrictBaseModel):
+class ApplianceGains(TimeSeriesBase):
     events: Annotated[
         Optional[list[ApplianceGainsEvent]],
         Field(alias="Events", description="List of appliance usage events"),
@@ -1459,13 +1515,6 @@ class ApplianceGains(StrictBaseModel):
     loadshifting: Optional[ApplianceLoadShifting] = None
     priority: Optional[int] = None
     schedule: Optional[ScheduleForDouble] = None
-    start_day: Annotated[
-        int,
-        Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365),
-    ]
-    time_series_step: Annotated[
-        float, Field(description="Timestep of the time series data (unit: hours)")
-    ]
 
 
 class BoilerCostScheduleHybrid(StrictBaseModel):
@@ -1479,86 +1528,76 @@ class ChargeLevel(RootModel[Union[float, list[float], ScheduleForDouble]]):
     root: Union[float, list[float], ScheduleForDouble]
 
 
-class ControlOnOffTimer(StrictBaseModel):
+class ControlOnOffTimer(TimeSeriesBase):
     type: Literal[TimeControlType.ON_OFF_TIME]
-    allow_null: Optional[bool] = None
+    allow_null: bool | None = None
     schedule: Annotated[
         ScheduleForBoolean,
         Field(description="List of boolean values where true means on, one entry per hour"),
     ]
-    start_day: Annotated[
-        int,
-        Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365),
-    ]
-    time_series_step: Annotated[
-        float, Field(description="Timestep of the time series data (unit: hours)")
-    ]
 
 
-class ControlOnOffCostMinimising(StrictBaseModel):
+class ControlOnOffCostMinimising(TimeSeriesBase):
     type: Literal[TimeControlType.ON_OFF_COST_MINIMISING]
     schedule: Annotated[
         ScheduleForDouble, Field(description="List of cost values (one entry per time_series_step)")
     ]
-    start_day: Annotated[
-        int,
-        Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365),
-    ]
-    time_on_daily: Annotated[float, Field(description="Number of 'on' hours to be set per day")]
-    time_series_step: Annotated[
-        float, Field(description="Timestep of the time series data (unit: hours)")
-    ]
+    time_on_daily: HoursDuration24
 
 
-class ControlSetpointTimer(StrictBaseModel):
+class ControlSetpointTimer(TimeSeriesBase):
     type: Literal[TimeControlType.SETPOINT_TIME]
     advanced_start: Annotated[
-        Optional[float],
+        float | None,
         Field(
-            description="How long before heating period the system should switch on (unit: hours)"
+            description="How long before heating period the system should switch on (unit: hours)",
+            ge=0,
         ),
     ] = None
     default_to_max: Annotated[
-        Optional[bool],
+        bool | None,
         Field(
             description="If both min and max limits are set but setpoint is not, whether to default to min (false) or max (true)"
         ),
     ] = None
     schedule: Annotated[
-        ScheduleForDouble,
-        Field(description="list of float values (one entry per hour)"),
+        ScheduleForDegreesCelsius,
+        Field(description="Temperature setpoint schedule (one entry per hour)"),
     ]
-    setpoint_max: Annotated[Optional[float], Field(description="Maximum setpoint allowed")] = None
-    setpoint_min: Annotated[Optional[float], Field(description="Minimum setpoint allowed")] = None
-    start_day: Annotated[
-        int,
-        Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365),
-    ]
-    time_series_step: Annotated[
-        float, Field(description="Timestep of the time series data (unit: hours)")
-    ]
+    setpoint_max: Annotated[
+        DegreesCelsius | None, Field(description="Maximum setpoint allowed")
+    ] = None
+    setpoint_min: Annotated[
+        DegreesCelsius | None, Field(description="Minimum setpoint allowed")
+    ] = None
+
+    @model_validator(mode="after")
+    def validate_setpoint_bounds(self) -> Self:
+        """Validate that setpoint_max is greater than setpoint_min when both are provided"""
+        if self.setpoint_max is not None and self.setpoint_min is not None:
+            if self.setpoint_max <= self.setpoint_min:
+                raise ValueError("setpoint_max must be greater than setpoint_min")
+        return self
 
 
-class ControlChargeTarget(StrictBaseModel):
+class ControlChargeTarget(TimeSeriesBase):
     type: Literal[TimeControlType.CHARGE]
     charge_level: Annotated[
-        Optional[ChargeLevel], Field(description="Proportion of the charge targeted for each day")
+        ChargeLevel | None, Field(description="Proportion of the charge targeted for each day")
     ] = None
-    external_sensor: Optional[ExternalSensor] = None
-    logic_type: Optional[ControlLogicType] = None
+    external_sensor: ExternalSensor | None = None
+    logic_type: ControlLogicType | None = None
     schedule: Annotated[
         ScheduleForBoolean,
         Field(description="List of boolean values where true means 'on' (one entry per hour)"),
     ]
-    start_day: Annotated[
-        int,
-        Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365),
-    ]
-    temp_charge_cut: Optional[float] = None
-    temp_charge_cut_delta: Optional[ScheduleForDouble] = None
-    time_series_step: Annotated[
-        float, Field(description="Timestep of the time series data (unit: hours)")
-    ]
+    temp_charge_cut: Annotated[
+        DegreesCelsius | None, Field(description="Temperature at which charging should stop")
+    ] = None
+    temp_charge_cut_delta: Annotated[
+        ScheduleForDegreesCelsius | None,
+        Field(description="Temperature delta schedule for charge cut-off adjustment (unit: ˚C)"),
+    ] = None
 
     @model_validator(mode="after")
     def validate_logic_type(self) -> Self:
@@ -1579,7 +1618,10 @@ Control = Annotated[
         ControlChargeTarget,
         ControlCombinationTime,
     ],
-    Field(discriminator="type"),
+    Field(
+        discriminator="type",
+        description="Control schedule configuration for heating and energy systems.",
+    ),
 ]
 
 
@@ -1804,15 +1846,8 @@ HotWaterSourceDetails = Annotated[
 ]
 
 
-class InternalGainsDetails(StrictBaseModel):
+class InternalGainsDetails(TimeSeriesBase):
     schedule: ScheduleForDouble
-    start_day: Annotated[
-        int, Field(ge=0, le=365, description="Day of year when time series starts (0-365)")
-    ]
-    time_series_step: Annotated[
-        float,
-        Field(gt=0, le=24, description="Time step in hours (must be positive and <= 24 hours)"),
-    ]
 
 
 class InternalGains(RootModel[dict[str, InternalGainsDetails]]):
