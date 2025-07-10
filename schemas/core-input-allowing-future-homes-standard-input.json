@@ -3989,18 +3989,25 @@
           "type": "string"
         },
         "EnergySupply": {
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
         "HIU_daily_loss": {
+          "description": "Daily heat losses from the HIU (unit: kWh/day)",
+          "minimum": 0,
           "title": "Hiu Daily Loss",
           "type": "number"
         },
         "building_level_distribution_losses": {
+          "description": "Heat losses from building-level distribution pipework (unit: W)",
+          "minimum": 0,
           "title": "Building Level Distribution Losses",
           "type": "number"
         },
         "power_max": {
+          "description": "Maximum power output of the HIU (unit: kW)",
+          "exclusiveMinimum": 0,
           "title": "Power Max",
           "type": "number"
         }
