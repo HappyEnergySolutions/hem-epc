@@ -1250,8 +1250,12 @@ class SolarThermalSystem(StrictBaseModel):
     energy_supply: Annotated[
         str, Field(alias="EnergySupply", description="References a key in $.EnergySupply")
     ]
-    area_module: Annotated[float, Field(description="Collector module reference area", ge=0)]
-    collector_mass_flow_rate: Annotated[float, Field(description="Mass flow rate solar loop", ge=0)]
+    area_module: Annotated[
+        float, Field(description="Collector module reference area (unit: m2)", ge=0)
+    ]
+    collector_mass_flow_rate: Annotated[
+        float, Field(description="Mass flow rate solar loop (unit: kg/s)", ge=0)
+    ]
     first_order_hlc: Annotated[float, Field(description="First order heat loss coefficient", ge=0)]
     heater_position: Annotated[float, Field(ge=0)]
     incidence_angle_modifier: Annotated[
@@ -1260,9 +1264,9 @@ class SolarThermalSystem(StrictBaseModel):
     modules: Annotated[int, Field(ge=1, description="Number of collector modules installed")]
     orientation360: Orientation360
     peak_collector_efficiency: Annotated[float, Field(ge=0)]
-    power_pump: Annotated[float, Field(description="Power of collector pump", ge=0)]
+    power_pump: Annotated[float, Field(description="Power of collector pump (unit: W)", ge=0)]
     power_pump_control: Annotated[
-        float, Field(description="Power of collector pump controller", ge=0)
+        float, Field(description="Power of collector pump controller (unit: W)", ge=0)
     ]
     second_order_hlc: Annotated[
         float, Field(description="Second order heat loss coefficient", ge=0)
@@ -1272,7 +1276,8 @@ class SolarThermalSystem(StrictBaseModel):
         Field(description="Location of the main part of the collector loop piping"),
     ]
     solar_loop_piping_hlc: Annotated[
-        float, Field(description="Heat loss coefficient of the collector loop piping", ge=0)
+        float,
+        Field(description="Heat loss coefficient of the collector loop piping (unit: W/K)", ge=0),
     ]
     thermostat_position: Annotated[
         Optional[float],

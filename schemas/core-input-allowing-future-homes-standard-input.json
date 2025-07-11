@@ -6452,13 +6452,13 @@
           "type": "string"
         },
         "area_module": {
-          "description": "Collector module reference area",
+          "description": "Collector module reference area (unit: m2)",
           "minimum": 0,
           "title": "Area Module",
           "type": "number"
         },
         "collector_mass_flow_rate": {
-          "description": "Mass flow rate solar loop",
+          "description": "Mass flow rate solar loop (unit: kg/s)",
           "minimum": 0,
           "title": "Collector Mass Flow Rate",
           "type": "number"
@@ -6499,13 +6499,13 @@
           "type": "number"
         },
         "power_pump": {
-          "description": "Power of collector pump",
+          "description": "Power of collector pump (unit: W)",
           "minimum": 0,
           "title": "Power Pump",
           "type": "number"
         },
         "power_pump_control": {
-          "description": "Power of collector pump controller",
+          "description": "Power of collector pump controller (unit: W)",
           "minimum": 0,
           "title": "Power Pump Control",
           "type": "number"
@@ -6521,7 +6521,7 @@
           "description": "Location of the main part of the collector loop piping"
         },
         "solar_loop_piping_hlc": {
-          "description": "Heat loss coefficient of the collector loop piping",
+          "description": "Heat loss coefficient of the collector loop piping (unit: W/K)",
           "minimum": 0,
           "title": "Solar Loop Piping Hlc",
           "type": "number"
