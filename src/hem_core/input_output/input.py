@@ -79,24 +79,28 @@ class IncompatibleSystemError(ValueError):
 PitchAngle = Annotated[
     float,
     Field(
+        description="Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)",
         ge=0,
         le=180,
-        description="Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)",
     ),
 ]
 
 PitchAnglePV = Annotated[
     float,
     Field(
-        description="The tilt angle (inclination) of the PV panel from horizontal, measured upwards facing, 0 to 90 (unit: ˚)"
+        description="The tilt angle (inclination) of the PV panel from horizontal, measured upwards facing, 0 to 90 (unit: ˚)",
+        ge=0,
+        le=90,
     ),
 ]
 
+
+RotationalAngleDegrees = Annotated[float, annotated_types.Interval(ge=0, le=360)]
+"""(unit: °)"""
+
 Orientation360 = Annotated[
-    float,
+    RotationalAngleDegrees,
     Field(
-        ge=0,
-        le=360,
         description="The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: ˚)",
     ),
 ]
@@ -1833,7 +1837,8 @@ class ShadingObject(StrictBaseModel):
 
 class ShadingSegment(StrictBaseModel):
     end360: Annotated[
-        float, Field(description="The end angle of the shading segment (clockwise).", ge=0, le=360)
+        RotationalAngleDegrees,
+        Field(description="The end angle of the shading segment (clockwise). (unit: °)"),
     ]
     shading: Annotated[
         Optional[list[ShadingObject]],
@@ -1842,7 +1847,8 @@ class ShadingSegment(StrictBaseModel):
         ),
     ] = None
     start360: Annotated[
-        float, Field(description="Starting angle of the shading segment (clockwise).", ge=0, le=360)
+        RotationalAngleDegrees,
+        Field(description="Starting angle of the shading segment (clockwise). (unit: °)"),
     ]
 
 
@@ -2193,16 +2199,6 @@ GroundReflectance = Annotated[
 ]
 
 
-WindDirection = Annotated[
-    float,
-    Field(
-        description="Wind direction where North=0, East=90, South=180, West=270. Wind direction is reported by the direction from which it originates, e.g. a southerly (180 degree) wind blows from the south to the north. (Unit: ˚)",
-        ge=0,
-        le=360,
-    ),
-]
-
-
 class ExternalConditionsInput(StrictBaseModel):
     air_temperatures: Annotated[
         Optional[list[float]],
@@ -2257,7 +2253,7 @@ class ExternalConditionsInput(StrictBaseModel):
         ),
     ] = None
     wind_directions: Annotated[
-        Optional[list[WindDirection]],
+        Optional[list[float]],
         Field(
             description="List of wind directions in degrees where North=0, East=90, South=180, West=270. Values range: 0 to 360. Wind direction is reported by the direction from which it originates, e.g. a southerly (180 degree) wind blows from the south to the north. (unit: ˚)"
         ),
