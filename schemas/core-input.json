@@ -5865,13 +5865,13 @@
           "type": "integer"
         },
         "pwr_in": {
-          "description": "(charging) (unit: kW)",
+          "description": "The rated power of the heating element which charges the storage medium with heat (unit: kW)",
           "minimum": 0,
           "title": "Pwr In",
           "type": "number"
         },
         "rated_power_instant": {
-          "description": "(instant backup) (unit: kW)",
+          "description": "The rated power output of the instantaneous backup heater (unit: kW)",
           "minimum": 0,
           "title": "Rated Power Instant",
           "type": "number"

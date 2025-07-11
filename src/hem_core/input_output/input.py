@@ -1771,8 +1771,19 @@ class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
         FloatBetween0and1, Field(description="Convective fraction for heating")
     ]
     n_units: Annotated[int, Field(gt=0, description="Number of units installed in zone")]
-    pwr_in: Annotated[float, Field(description="(charging) (unit: kW)", ge=0)]
-    rated_power_instant: Annotated[float, Field(description="(instant backup) (unit: kW)", ge=0)]
+    pwr_in: Annotated[
+        float,
+        Field(
+            description="The rated power of the heating element which charges the storage medium with heat (unit: kW)",
+            ge=0,
+        ),
+    ]
+    rated_power_instant: Annotated[
+        float,
+        Field(
+            description="The rated power output of the instantaneous backup heater (unit: kW)", ge=0
+        ),
+    ]
     storage_capacity: Annotated[float, Field(description="(unit: kWh)", gt=0)]
     zone: Annotated[
         str,
