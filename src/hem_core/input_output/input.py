@@ -84,14 +84,6 @@ ControlReference = Annotated[
     ),
 ]
 
-OptionalControlReference = Annotated[
-    str | None,
-    Field(
-        alias="Control",
-        description="References a key in $.Control",
-    ),
-]
-
 PitchAngle = Annotated[
     float,
     Field(
@@ -206,7 +198,7 @@ class ApplianceGainsEvent(StrictBaseModel):
 
 
 class ApplianceLoadShifting(StrictBaseModel):
-    control: OptionalControlReference = None
+    control: Annotated[ControlReference | None, Field(alias="Control")] = None
     demand_limit_weighted: Annotated[
         float,
         Field(
@@ -426,9 +418,7 @@ class HeatSourceWetHeatBattery(StrictBaseModel):
     type: Literal[HeatSourceWetType.HEAT_BATTERY]
     a: Annotated[float, Field(alias="A", description="Heat battery parameter A (dimensionless)")]
     b: Annotated[float, Field(alias="B", description="Heat battery parameter B (dimensionless)")]
-    control_charge: Annotated[
-        str, Field(alias="ControlCharge", description="References a key in $.Control")
-    ]
+    control_charge: Annotated[ControlReference, Field(alias="ControlCharge")]
     energy_supply: EnergySupplyReference
     capillary_diameter_m: Annotated[
         float, Field(description="Diameter of capillary tubes (unit: m)", gt=0)
@@ -1015,15 +1005,11 @@ class BuildingElementBase(StrictBaseModel):
 
 class WindowTreatment(StrictBaseModel):
     control_closing_irrad: Annotated[
-        str | None,
-        Field(alias="Control_closing_irrad", description="References a key in $.Control"),
+        ControlReference | None, Field(alias="Control_closing_irrad")
     ] = None
-    control_open: Annotated[
-        str | None, Field(alias="Control_open", description="References a key in $.Control")
-    ] = None
+    control_open: Annotated[ControlReference | None, Field(alias="Control_open")] = None
     control_opening_irrad: Annotated[
-        str | None,
-        Field(alias="Control_opening_irrad", description="References a key in $.Control"),
+        ControlReference | None, Field(alias="Control_opening_irrad")
     ] = None
     controls: WindowTreatmentControl
     delta_r: float
@@ -1041,8 +1027,7 @@ class WindowTreatment(StrictBaseModel):
 class BuildingElementTransparent(BuildingElementBase):
     type: Literal[BuildingElementType.TRANSPARENT]
     control_window_openable: Annotated[
-        str | None,
-        Field(alias="Control_WindowOpenable", description="References a key in $.Control"),
+        ControlReference | None, Field(alias="Control_WindowOpenable")
     ] = None
     base_height: Annotated[
         float,
@@ -1415,13 +1400,7 @@ class EcoDesignController(StrictBaseModel):
 
 
 class EnergyDiverter(StrictBaseModel):
-    controlmax: Annotated[
-        str,
-        Field(
-            alias="Controlmax",
-            description="Reference to a control schedule of maximum temperature setpoints (this should be a reference to $.Control)",
-        ),
-    ]
+    controlmax: Annotated[ControlReference, Field(alias="Controlmax")]
     heat_source: Annotated[str, Field(alias="HeatSource")]
 
 
@@ -1484,20 +1463,8 @@ class HeatPumpTestDatum(StrictBaseModel):
 
 class ImmersionHeater(StrictBaseModel):
     type: Literal["ImmersionHeater"]
-    controlmax: Annotated[
-        str,
-        Field(
-            alias="Controlmax",
-            description="Reference to a control schedule of maximum temperature setpoints (references a key in $.Control)",
-        ),
-    ]
-    controlmin: Annotated[
-        str,
-        Field(
-            alias="Controlmin",
-            description="Reference to a control schedule of minimum temperature setpoints (references a key in $.Control)",
-        ),
-    ]
+    controlmax: Annotated[ControlReference, Field(alias="Controlmax")]
+    controlmin: Annotated[ControlReference, Field(alias="Controlmin")]
     energy_supply: EnergySupplyReference
     heater_position: FloatBetween0and1
     power: Annotated[float, Field(description="(unit: kW)", ge=0)]
@@ -1506,13 +1473,7 @@ class ImmersionHeater(StrictBaseModel):
 
 class SolarThermalSystem(StrictBaseModel):
     type: Literal["SolarThermalSystem"]
-    controlmax: Annotated[
-        str,
-        Field(
-            alias="Controlmax",
-            description="Reference to a control schedule of maximum temperature setpoints (references a key in $.Control)",
-        ),
-    ]
+    controlmax: Annotated[ControlReference, Field(alias="Controlmax")]
     energy_supply: Annotated[
         str, Field(alias="EnergySupply", description="References a key in $.EnergySupply")
     ]
@@ -1566,20 +1527,8 @@ class SolarThermalSystem(StrictBaseModel):
 
 class HeatSourceWetServiceWaterRegular(StrictBaseModel):
     type: Literal["HeatSourceWet"]
-    controlmax: Annotated[
-        str,
-        Field(
-            alias="Controlmax",
-            description="Reference to a control schedule of maximum temperature setpoints",
-        ),
-    ]
-    controlmin: Annotated[
-        str,
-        Field(
-            alias="Controlmin",
-            description="Reference to a control schedule of minimum temperature setpoints",
-        ),
-    ]
+    controlmax: Annotated[ControlReference, Field(alias="Controlmax")]
+    controlmin: Annotated[ControlReference, Field(alias="Controlmin")]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     heater_position: float
     name: str
@@ -1591,20 +1540,8 @@ class HeatSourceWetServiceWaterRegular(StrictBaseModel):
 
 class HeatPumpHotWaterOnly(StrictBaseModel):
     type: Literal["HeatPump_HWOnly"]
-    controlmax: Annotated[
-        str,
-        Field(
-            alias="Controlmax",
-            description="Reference to a control schedule of maximum temperature setpoints (references a key in $.Control)",
-        ),
-    ]
-    controlmin: Annotated[
-        str,
-        Field(
-            alias="Controlmin",
-            description="Reference to a control schedule of minimum temperature setpoints (references a key in $.Control)",
-        ),
-    ]
+    controlmax: Annotated[ControlReference, Field(alias="Controlmax")]
+    controlmin: Annotated[ControlReference, Field(alias="Controlmin")]
     energy_supply: EnergySupplyReference
     daily_losses_declared: Annotated[
         float, Field(description="Standing heat loss (unit: kWh/day)", ge=0)
@@ -1712,7 +1649,7 @@ class HotWaterSourceSmartHotWaterTank(StrictBaseModel):
 
 
 class MechanicalVentilation(StrictBaseModel):
-    control: OptionalControlReference = None
+    control: Annotated[ControlReference | None, Field(alias="Control")] = None
     energy_supply: Annotated[
         str, Field(alias="EnergySupply", description="References a key in $.EnergySupply")
     ]
@@ -1960,9 +1897,7 @@ class SpaceHeatSystemInstantElectricHeater(StrictBaseModel):
 
 class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
     type: Literal["ElecStorageHeater"]
-    control_charger: Annotated[
-        str, Field(alias="ControlCharger", description="References a key in $.Control")
-    ]
+    control_charger: Annotated[ControlReference, Field(alias="ControlCharger")]
     esh_max_output: Annotated[
         list[Annotated[list[NonNegativeFloat], Field(max_length=2, min_length=2)]],
         Field(
@@ -2470,16 +2405,13 @@ HeatSourceWet = Annotated[
 
 class InfiltrationVentilation(StrictBaseModel):
     control_vent_adjust_max: Annotated[
-        Optional[str],
-        Field(alias="Control_VentAdjustMax", description="References a key in $.Control"),
+        ControlReference | None, Field(alias="Control_VentAdjustMax")
     ] = None
     control_vent_adjust_min: Annotated[
-        Optional[str],
-        Field(alias="Control_VentAdjustMin", description="References a key in $.Control"),
+        ControlReference | None, Field(alias="Control_VentAdjustMin")
     ] = None
     control_window_adjust: Annotated[
-        Optional[str],
-        Field(alias="Control_WindowAdjust", description="References a key in $.Control"),
+        ControlReference | None, Field(alias="Control_WindowAdjust")
     ] = None
     leaks: Annotated[
         VentilationLeaks, Field(alias="Leaks", description="List of the required inputs for Leaks")
