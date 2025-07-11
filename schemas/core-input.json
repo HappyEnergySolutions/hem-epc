@@ -2992,46 +2992,67 @@
       "description": "Boiler used as backup for heat pump systems",
       "properties": {
         "EnergySupply": {
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
         "EnergySupply_aux": {
+          "description": "References a key in $.EnergySupply for auxiliary electrical power",
           "title": "Energysupply Aux",
           "type": "string"
         },
         "boiler_location": {
-          "$ref": "#/$defs/HeatSourceLocation"
+          "$ref": "#/$defs/HeatSourceLocation",
+          "description": "Location of the boiler (internal or external to the building)"
         },
         "efficiency_full_load": {
+          "description": "Boiler efficiency at full load (dimensionless, 0-1)",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Efficiency Full Load",
           "type": "number"
         },
         "efficiency_part_load": {
+          "description": "Boiler efficiency at part load (dimensionless, 0-1)",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Efficiency Part Load",
           "type": "number"
         },
         "electricity_circ_pump": {
+          "description": "Electrical power consumption of circulation pump (unit: kW)",
+          "minimum": 0,
           "title": "Electricity Circ Pump",
           "type": "number"
         },
         "electricity_full_load": {
+          "description": "Electrical power consumption at full load (unit: kW)",
+          "minimum": 0,
           "title": "Electricity Full Load",
           "type": "number"
         },
         "electricity_part_load": {
+          "description": "Electrical power consumption at part load (unit: kW)",
+          "minimum": 0,
           "title": "Electricity Part Load",
           "type": "number"
         },
         "electricity_standby": {
+          "description": "Electrical power consumption in standby mode (unit: kW)",
+          "minimum": 0,
           "title": "Electricity Standby",
           "type": "number"
         },
         "modulation_load": {
+          "description": "Modulation load ratio (dimensionless, 0-1)",
           "maximum": 1,
+          "minimum": 0,
           "title": "Modulation Load",
           "type": "number"
         },
         "rated_power": {
+          "description": "Rated power output of the boiler (unit: kW)",
+          "exclusiveMinimum": 0,
           "title": "Rated Power",
           "type": "number"
         },
@@ -3342,46 +3363,67 @@
       "description": "Standalone boiler heat source",
       "properties": {
         "EnergySupply": {
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
         "EnergySupply_aux": {
+          "description": "References a key in $.EnergySupply for auxiliary electrical power",
           "title": "Energysupply Aux",
           "type": "string"
         },
         "boiler_location": {
-          "$ref": "#/$defs/HeatSourceLocation"
+          "$ref": "#/$defs/HeatSourceLocation",
+          "description": "Location of the boiler (internal or external to the building)"
         },
         "efficiency_full_load": {
+          "description": "Boiler efficiency at full load (dimensionless, 0-1)",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Efficiency Full Load",
           "type": "number"
         },
         "efficiency_part_load": {
+          "description": "Boiler efficiency at part load (dimensionless, 0-1)",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Efficiency Part Load",
           "type": "number"
         },
         "electricity_circ_pump": {
+          "description": "Electrical power consumption of circulation pump (unit: kW)",
+          "minimum": 0,
           "title": "Electricity Circ Pump",
           "type": "number"
         },
         "electricity_full_load": {
+          "description": "Electrical power consumption at full load (unit: kW)",
+          "minimum": 0,
           "title": "Electricity Full Load",
           "type": "number"
         },
         "electricity_part_load": {
+          "description": "Electrical power consumption at part load (unit: kW)",
+          "minimum": 0,
           "title": "Electricity Part Load",
           "type": "number"
         },
         "electricity_standby": {
+          "description": "Electrical power consumption in standby mode (unit: kW)",
+          "minimum": 0,
           "title": "Electricity Standby",
           "type": "number"
         },
         "modulation_load": {
+          "description": "Modulation load ratio (dimensionless, 0-1)",
           "maximum": 1,
+          "minimum": 0,
           "title": "Modulation Load",
           "type": "number"
         },
         "rated_power": {
+          "description": "Rated power output of the boiler (unit: kW)",
+          "exclusiveMinimum": 0,
           "title": "Rated Power",
           "type": "number"
         },
