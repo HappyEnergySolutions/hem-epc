@@ -46,11 +46,6 @@
 		},
 		"heat network": {
 			"fuel": "custom",
-			"factor":{
-				"Emissions Factor kgCO2e/kWh": 0.041,
-				"Emissions Factor kgCO2e/kWh including out-of-scope emissions": 0.041,
-				"Primary Energy Factor kWh/kWh delivered": 0.850
-			},
 			"is_export_capable": true
 		}
 	},

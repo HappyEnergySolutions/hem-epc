@@ -197,16 +197,6 @@ class ColdWaterSource(TimeSeriesBase):
     ]
 
 
-class CustomEnergySourceFactor(StrictBaseModel):
-    emissions_factor_kg_co2e_k_wh: Annotated[float, Field(alias="Emissions Factor kgCO2e/kWh")]
-    emissions_factor_kg_co2e_k_wh_including_out_of_scope_emissions: Annotated[
-        float, Field(alias="Emissions Factor kgCO2e/kWh including out-of-scope emissions")
-    ]
-    primary_energy_factor_k_wh_k_wh_delivered: Annotated[
-        float, Field(alias="Primary Energy Factor kWh/kWh delivered")
-    ]
-
-
 class EdgeInsulationHorizontal(StrictBaseModel):
     type: Literal[EdgeInsulationDirection.HORIZONTAL]
     edge_thermal_resistance: float
@@ -226,14 +216,34 @@ EdgeInsulation = Annotated[
 
 
 class ElectricBattery(StrictBaseModel):
-    battery_age: float
-    battery_location: BatteryLocation
-    capacity: float
-    charge_discharge_efficiency_round_trip: float
-    grid_charging_possible: bool
-    maximum_charge_rate_one_way_trip: float
-    maximum_discharge_rate_one_way_trip: float
-    minimum_charge_rate_one_way_trip: float
+    battery_age: Annotated[
+        float, Field(description="The starting age of the battery (in years)", ge=0)
+    ]
+    battery_location: Annotated[
+        BatteryLocation, Field(description="The location of the battery (inside/outside)")
+    ]
+    capacity: Annotated[float, Field(description="The maximum capacity of the battery (kWh)", ge=0)]
+    charge_discharge_efficiency_round_trip: Annotated[
+        FloatBetween0and1,
+        Field(
+            description="Charge/discharge round trip efficiency of battery system (between 0 & 1)",
+        ),
+    ]
+    grid_charging_possible: Annotated[
+        bool, Field(description="Is charging from the grid possible?")
+    ]
+    maximum_charge_rate_one_way_trip: Annotated[
+        float,
+        Field(description="The maximum charge rate one way trip the battery allows (kW)", ge=0),
+    ]
+    maximum_discharge_rate_one_way_trip: Annotated[
+        float,
+        Field(description="The maximum discharge rate one way trip the battery allows (kW)", ge=0),
+    ]
+    minimum_charge_rate_one_way_trip: Annotated[
+        float,
+        Field(description="The minimum charge rate one way trip the battery allows (kW)", ge=0),
+    ]
 
 
 class ExternalSensorCorrelation(StrictBaseModel):
@@ -1097,23 +1107,54 @@ class EcoDesignController(StrictBaseModel):
 
 
 class EnergyDiverter(StrictBaseModel):
-    controlmax: Annotated[str, Field(alias="Controlmax")]
+    controlmax: Annotated[
+        str,
+        Field(
+            alias="Controlmax",
+            description="Reference to a control schedule of maximum temperature setpoints (this should be a reference to $.Control)",
+        ),
+    ]
     heat_source: Annotated[str, Field(alias="HeatSource")]
 
 
 class EnergySupply(StrictBaseModel):
-    electric_battery: Annotated[Optional[ElectricBattery], Field(alias="ElectricBattery")] = None
-    diverter: Optional[EnergyDiverter] = None
-    factor: Optional[CustomEnergySourceFactor] = None
-    fuel: FuelType
+    electric_battery: Annotated[
+        Optional[ElectricBattery],
+        Field(alias="ElectricBattery", description="Indicates that an electric battery is present"),
+    ] = None
+    diverter: Annotated[
+        Optional[EnergyDiverter], Field(description="Indicates that the supply has a diverter")
+    ] = None
+    fuel: Annotated[FuelType, Field(description="Type of combustion fuel")]
     is_export_capable: Annotated[
         bool,
         Field(description="Denotes that this energy supply can export its surplus supply"),
     ]
-    priority: Optional[list[EnergySupplyPriorityEntry]] = None
+    priority: Annotated[
+        Optional[list[EnergySupplyPriorityEntry]],
+        Field(description="Priority order of energy surplus"),
+    ] = None
     tariff: Optional[str] = None
-    threshold_charges: Optional[Annotated[list[float], Field(max_length=12, min_length=12)]] = None
-    threshold_prices: Optional[Annotated[list[float], Field(max_length=12, min_length=12)]] = None
+    threshold_charges: Optional[
+        Annotated[
+            list[FloatBetween0and1],
+            Field(
+                max_length=12,
+                min_length=12,
+                description="Level of battery charge above which grid prohibited from charging battery (monthly values) (0 - 1)",
+            ),
+        ]
+    ] = None
+    threshold_prices: Optional[
+        Annotated[
+            list[float],
+            Field(
+                max_length=12,
+                min_length=12,
+                description="Grid price below which battery is permitted to charge from grid (monthly values) (p/kWh)",
+            ),
+        ]
+    ] = None
 
 
 class ExternalSensor(StrictBaseModel):
