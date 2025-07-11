@@ -352,7 +352,7 @@
           "type": "string"
         },
         "gains_fraction": {
-          "description": "Proportion of appliance demand turned into heat gains (no unit)",
+          "description": "Proportion of appliance demand turned into heat gains (dimensionless, 0-1)",
           "maximum": 1,
           "minimum": 0,
           "title": "Gains Fraction",
@@ -367,7 +367,8 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Load shifting configuration for smart appliance control"
         },
         "priority": {
           "anyOf": [
@@ -379,6 +380,7 @@
             }
           ],
           "default": null,
+          "description": "Priority level for load shifting (lower numbers = higher priority)",
           "title": "Priority"
         },
         "schedule": {
@@ -390,7 +392,8 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Power consumption schedule (one entry per hour)"
         }
       },
       "required": [
@@ -406,19 +409,19 @@
       "additionalProperties": false,
       "properties": {
         "demand_W": {
-          "description": "(unit: W)",
+          "description": "Electrical power consumption during the appliance event (unit: W)",
           "minimum": 0,
           "title": "Demand W",
           "type": "number"
         },
         "duration": {
-          "description": "(unit: hours)",
+          "description": "Duration of the appliance event (unit: hours)",
           "minimum": 0,
           "title": "Duration",
           "type": "number"
         },
         "start": {
-          "description": "(unit: hours)",
+          "description": "Hours from start of simulation to when the appliance event begins (unit: hours)",
           "minimum": 0,
           "title": "Start",
           "type": "number"
@@ -6377,6 +6380,7 @@
         "duration": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -6384,19 +6388,25 @@
             }
           ],
           "default": null,
+          "description": "Duration of the water heating event (unit: minutes)",
           "title": "Duration"
         },
         "start": {
+          "description": "Hours from start of simulation to when the water heating event begins (unit: hours)",
+          "minimum": 0,
           "title": "Start",
           "type": "number"
         },
         "temperature": {
+          "description": "Target temperature for the water heating event (unit: \u02daC)",
+          "minimum": -273.15,
           "title": "Temperature",
           "type": "number"
         },
         "volume": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -6404,6 +6414,7 @@
             }
           ],
           "default": null,
+          "description": "Volume of water for the event (unit: litre)",
           "title": "Volume"
         }
       },
@@ -6433,6 +6444,7 @@
             }
           ],
           "default": null,
+          "description": "Dictionary of shower water heating events, where keys are shower names and values are lists of events",
           "title": "Shower"
         },
         "Bath": {
@@ -6451,6 +6463,7 @@
             }
           ],
           "default": null,
+          "description": "Dictionary of bath water heating events, where keys are bath names and values are lists of events",
           "title": "Bath"
         },
         "Other": {
@@ -6469,6 +6482,7 @@
             }
           ],
           "default": null,
+          "description": "Dictionary of other water heating events (e.g., taps, sinks), where keys are event names and values are lists of events",
           "title": "Other"
         }
       },
