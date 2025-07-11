@@ -6532,35 +6532,46 @@
           "type": "string"
         },
         "Controlmax": {
-          "description": "Reference to a control schedule of maximum temperature setpoints",
+          "description": "Reference to a control schedule of maximum temperature setpoints (references a key in $.Control)",
           "title": "Controlmax",
           "type": "string"
         },
         "EnergySupply": {
+          "description": "References a key in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
         "area_module": {
+          "description": "Collector module reference area (unit: m2)",
+          "minimum": 0,
           "title": "Area Module",
           "type": "number"
         },
         "collector_mass_flow_rate": {
+          "description": "Mass flow rate solar loop (unit: kg/s)",
+          "minimum": 0,
           "title": "Collector Mass Flow Rate",
           "type": "number"
         },
         "first_order_hlc": {
+          "description": "First order heat loss coefficient",
+          "minimum": 0,
           "title": "First Order Hlc",
           "type": "number"
         },
         "heater_position": {
+          "minimum": 0,
           "title": "Heater Position",
           "type": "number"
         },
         "incidence_angle_modifier": {
+          "description": "Hemispherical incidence angle modifier",
+          "minimum": 0,
           "title": "Incidence Angle Modifier",
           "type": "number"
         },
         "modules": {
+          "description": "Number of collector modules installed",
           "minimum": 1,
           "title": "Modules",
           "type": "integer"
@@ -6573,31 +6584,42 @@
           "type": "number"
         },
         "peak_collector_efficiency": {
+          "minimum": 0,
           "title": "Peak Collector Efficiency",
           "type": "number"
         },
         "power_pump": {
+          "description": "Power of collector pump (unit: W)",
+          "minimum": 0,
           "title": "Power Pump",
           "type": "number"
         },
         "power_pump_control": {
+          "description": "Power of collector pump controller (unit: W)",
+          "minimum": 0,
           "title": "Power Pump Control",
           "type": "number"
         },
         "second_order_hlc": {
+          "description": "Second order heat loss coefficient",
+          "minimum": 0,
           "title": "Second Order Hlc",
           "type": "number"
         },
         "sol_loc": {
-          "$ref": "#/$defs/SolarCollectorLoopLocation"
+          "$ref": "#/$defs/SolarCollectorLoopLocation",
+          "description": "Location of the main part of the collector loop piping"
         },
         "solar_loop_piping_hlc": {
+          "description": "Heat loss coefficient of the collector loop piping (unit: W/K)",
+          "minimum": 0,
           "title": "Solar Loop Piping Hlc",
           "type": "number"
         },
         "thermostat_position": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -6609,6 +6631,9 @@
           "title": "Thermostat Position"
         },
         "tilt": {
+          "description": "Tilt angle (inclination) of the PV panel from horizontal, measured upwards facing, 0 to 90, in degrees. 0=horizontal surface, 90=vertical surface. Needed to calculate solar irradiation at the panel surface.",
+          "maximum": 90,
+          "minimum": 0,
           "title": "Tilt",
           "type": "number"
         }
