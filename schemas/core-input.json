@@ -2509,7 +2509,7 @@
             }
           ],
           "default": null,
-          "description": "",
+          "description": "Maximum outdoor temperature (unit: Celsius)",
           "title": "Max Outdoor Temp"
         },
         "min_flow_temp": {
@@ -2522,7 +2522,7 @@
             }
           ],
           "default": null,
-          "description": "",
+          "description": "Minimum flow temperature (unit: Celsius)",
           "title": "Min Flow Temp"
         },
         "min_outdoor_temp": {
@@ -2535,7 +2535,7 @@
             }
           ],
           "default": null,
-          "description": "",
+          "description": "Minimum outdoor temperature (unit: Celsius)",
           "title": "Min Outdoor Temp"
         }
       },
@@ -3009,6 +3009,7 @@
       "properties": {
         "power_output": {
           "items": {
+            "minimum": 0,
             "type": "number"
           },
           "title": "Power Output",
@@ -3032,6 +3033,7 @@
       "properties": {
         "fan_power_W": {
           "items": {
+            "minimum": 0,
             "type": "number"
           },
           "title": "Fan Power W",

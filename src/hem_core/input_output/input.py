@@ -297,15 +297,34 @@ class ExternalSensorCorrelation(StrictBaseModel):
 
 
 class FanSpeedData(StrictBaseModel):
-    power_output: list[float]  # todo test to check if every value is >= 0?
+    power_output: list[NonNegativeFloat]
     temperature_diff: Annotated[float, Field(ge=0)]
 
 
 class FancoilTestData(StrictBaseModel):
-    fan_power_w: Annotated[
-        list[float], Field(alias="fan_power_W")
-    ]  # todo emitters.py:543 could this be a model_validator + test to check if every value is >= 0?
+    fan_power_w: Annotated[list[NonNegativeFloat], Field(alias="fan_power_W")]
     fan_speed_data: list[FanSpeedData]
+
+    @model_validator(mode="after")
+    def validate_lists_length(self):
+        # Create a list to hold rows of the new array
+        rows = []
+
+        # Add fan speed data rows
+        for entry in self.fan_speed_data:
+            row = [speed for speed in entry.power_output]
+            rows.append(row)
+
+        # Check all the fan speed lists are of the same length
+        lists_length = all(len(i) == len(rows[0]) for i in rows)
+        if not lists_length:
+            raise ValueError("Fan speed lists of fancoil manufacturer data differ in length")
+
+        # Check if the length of fan power matches the number of power outputs
+        if len(self.fan_power_w) != len(rows[0]):
+            raise ValueError("Fan power data length does not match the length of fan speed data")
+
+        return self
 
 
 class HeatPumpBufferTank(StrictBaseModel):
@@ -1351,11 +1370,15 @@ class ControlCombinationTime(StrictBaseModel):
 
 class EcoDesignController(StrictBaseModel):
     ecodesign_control_class: EcoDesignControllerClass
-    max_outdoor_temp: Annotated[Optional[float], Field(description="")] = (
-        None  # todo are descriptions necessary for those 3?
-    )
-    min_flow_temp: Annotated[Optional[float], Field(description="")] = None
-    min_outdoor_temp: Annotated[Optional[float], Field(description="")] = None
+    max_outdoor_temp: Annotated[
+        Optional[float], Field(description="Maximum outdoor temperature (unit: Celsius)")
+    ] = None
+    min_flow_temp: Annotated[
+        Optional[float], Field(description="Minimum flow temperature (unit: Celsius)")
+    ] = None
+    min_outdoor_temp: Annotated[
+        Optional[float], Field(description="Minimum outdoor temperature (unit: Celsius)")
+    ] = None
 
 
 class EnergyDiverter(StrictBaseModel):
