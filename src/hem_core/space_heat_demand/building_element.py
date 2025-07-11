@@ -16,7 +16,6 @@ from math import cos, sin, pi, radians, exp, log, floor
 from enum import Enum, auto
 
 # Local imports
-from hem_core.units import average_monthly_to_annual
 import hem_core.units as units
 
 from hem_core.input_output.enums import (
@@ -367,7 +366,7 @@ class HeatTransferOtherSideGround(HeatTransferOtherSide):
     def __init__(self,r_vi,d_we,thermal_conductivity,r_si,thermal_resistance_floor_construction,floor_type: FloorType,periodic_penetration_depth,total_area,perimeter,u_value,psi_wall_floor_junc,h_upper,z_b,h_w,u_w,u_f_s,area_per_perimeter_vent,r_f_ins,shield_fact_location: WindShieldLocation| None,edge_insulation,r_w_b):
         super().__init__()
 
-        self.__temp_int_annual = average_monthly_to_annual(self.__TEMP_INT_MONTHLY)
+        self.__temp_int_annual = units.average_monthly_to_annual(self.__TEMP_INT_MONTHLY)
 
         def total_equiv_thickness():
             equi_thick_ground \
@@ -1207,10 +1206,7 @@ class BuildingElementGround(BuildingElement,HeatTransferInternalCommon,HeatTrans
 
         # Calculate thermal resistance of virtual layer using BS EN ISO 13370:2017 Equation (F1)
         r_si = 0.17 # ISO 6946 - internal surface resistance
-        r_vi = (1.0 / u_value) - r_si - thermal_resistance_floor_construction - r_gr # in m2.K/W
-        #BS EN ISO 13370:2017 Table 2 validty interval r_vi > 0
-        if r_vi <= 0:
-            raise ValueError("r_vi should be greater than zero. check u-value and thermal_resistance_floor_construction inputs for floors")
+        r_vi = units.calculate_thermal_resistance_of_virtual_layer(u_value, thermal_resistance_floor_construction)
 
         # Initialise the base BuildingElement class
         super().__init__(ext_cond, self._area, pitch)
