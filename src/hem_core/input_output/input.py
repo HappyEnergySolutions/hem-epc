@@ -385,11 +385,23 @@ class HeatSourceWetHeatBattery(StrictBaseModel):
 
 
 class HeatSourceWetHIU(StrictBaseModel):
-    type: Literal["HIU"]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    hiu_daily_loss: Annotated[float, Field(alias="HIU_daily_loss")]
-    building_level_distribution_losses: float
-    power_max: float
+    type: Literal[HeatSourceWetType.HIU]
+    energy_supply: EnergySupplyReference
+    hiu_daily_loss: Annotated[
+        float,
+        Field(
+            alias="HIU_daily_loss",
+            description="Daily heat losses from the HIU (unit: kWh/day)",
+            ge=0,
+        ),
+    ]
+    building_level_distribution_losses: Annotated[
+        float,
+        Field(description="Heat losses from building-level distribution pipework (unit: W)", ge=0),
+    ]
+    power_max: Annotated[
+        float, Field(description="Maximum power output of the HIU (unit: kW)", gt=0)
+    ]
 
 
 class HotWaterSourceCombiBoiler(StrictBaseModel):
