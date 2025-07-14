@@ -2676,7 +2676,7 @@
       "additionalProperties": false,
       "properties": {
         "Controlmax": {
-          "description": "References a key in $.Control",
+          "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
           "title": "Controlmax",
           "type": "string"
         },
@@ -3214,12 +3214,12 @@
           "type": "string"
         },
         "Controlmax": {
-          "description": "References a key in $.Control",
+          "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
           "title": "Controlmax",
           "type": "string"
         },
         "Controlmin": {
-          "description": "References a key in $.Control",
+          "description": "Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
           "title": "Controlmin",
           "type": "string"
         },
@@ -4077,12 +4077,12 @@
           "type": "string"
         },
         "Controlmax": {
-          "description": "References a key in $.Control",
+          "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
           "title": "Controlmax",
           "type": "string"
         },
         "Controlmin": {
-          "description": "References a key in $.Control",
+          "description": "Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
           "title": "Controlmin",
           "type": "string"
         },
@@ -4597,12 +4597,12 @@
           "type": "string"
         },
         "Controlmax": {
-          "description": "References a key in $.Control",
+          "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
           "title": "Controlmax",
           "type": "string"
         },
         "Controlmin": {
-          "description": "References a key in $.Control",
+          "description": "Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
           "title": "Controlmin",
           "type": "string"
         },
@@ -5698,7 +5698,7 @@
           "type": "string"
         },
         "Controlmax": {
-          "description": "References a key in $.Control",
+          "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
           "title": "Controlmax",
           "type": "string"
         },

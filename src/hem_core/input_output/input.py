@@ -1400,7 +1400,13 @@ class EcoDesignController(StrictBaseModel):
 
 
 class EnergyDiverter(StrictBaseModel):
-    controlmax: Annotated[ControlReference, Field(alias="Controlmax")]
+    controlmax: Annotated[
+        ControlReference,
+        Field(
+            alias="Controlmax",
+            description="Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
+        ),
+    ]
     heat_source: Annotated[str, Field(alias="HeatSource")]
 
 
@@ -1463,8 +1469,20 @@ class HeatPumpTestDatum(StrictBaseModel):
 
 class ImmersionHeater(StrictBaseModel):
     type: Literal["ImmersionHeater"]
-    controlmax: Annotated[ControlReference, Field(alias="Controlmax")]
-    controlmin: Annotated[ControlReference, Field(alias="Controlmin")]
+    controlmax: Annotated[
+        ControlReference,
+        Field(
+            alias="Controlmax",
+            description="Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
+        ),
+    ]
+    controlmin: Annotated[
+        ControlReference,
+        Field(
+            alias="Controlmin",
+            description="Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
+        ),
+    ]
     energy_supply: EnergySupplyReference
     heater_position: FloatBetween0and1
     power: Annotated[float, Field(description="(unit: kW)", ge=0)]
@@ -1473,7 +1491,13 @@ class ImmersionHeater(StrictBaseModel):
 
 class SolarThermalSystem(StrictBaseModel):
     type: Literal["SolarThermalSystem"]
-    controlmax: Annotated[ControlReference, Field(alias="Controlmax")]
+    controlmax: Annotated[
+        ControlReference,
+        Field(
+            alias="Controlmax",
+            description="Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
+        ),
+    ]
     energy_supply: Annotated[
         str, Field(alias="EnergySupply", description="References a key in $.EnergySupply")
     ]
@@ -1527,8 +1551,20 @@ class SolarThermalSystem(StrictBaseModel):
 
 class HeatSourceWetServiceWaterRegular(StrictBaseModel):
     type: Literal["HeatSourceWet"]
-    controlmax: Annotated[ControlReference, Field(alias="Controlmax")]
-    controlmin: Annotated[ControlReference, Field(alias="Controlmin")]
+    controlmax: Annotated[
+        ControlReference,
+        Field(
+            alias="Controlmax",
+            description="Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
+        ),
+    ]
+    controlmin: Annotated[
+        ControlReference,
+        Field(
+            alias="Controlmin",
+            description="Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
+        ),
+    ]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
     heater_position: float
     name: str
@@ -1540,8 +1576,20 @@ class HeatSourceWetServiceWaterRegular(StrictBaseModel):
 
 class HeatPumpHotWaterOnly(StrictBaseModel):
     type: Literal["HeatPump_HWOnly"]
-    controlmax: Annotated[ControlReference, Field(alias="Controlmax")]
-    controlmin: Annotated[ControlReference, Field(alias="Controlmin")]
+    controlmax: Annotated[
+        ControlReference,
+        Field(
+            alias="Controlmax",
+            description="Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
+        ),
+    ]
+    controlmin: Annotated[
+        ControlReference,
+        Field(
+            alias="Controlmin",
+            description="Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
+        ),
+    ]
     energy_supply: EnergySupplyReference
     daily_losses_declared: Annotated[
         float, Field(description="Standing heat loss (unit: kWh/day)", ge=0)
