@@ -1497,9 +1497,7 @@ class HeatPumpHotWaterOnly(StrictBaseModel):
             description="Reference to a control schedule of minimum temperature setpoints (references a key in $.Control)",
         ),
     ]
-    energy_supply: Annotated[
-        str, Field(alias="EnergySupply", description="References a key in $.EnergySupply")
-    ]
+    energy_supply: EnergySupplyReference
     daily_losses_declared: Annotated[
         float, Field(description="Standing heat loss (unit: kWh/day)", ge=0)
     ]
@@ -1507,7 +1505,7 @@ class HeatPumpHotWaterOnly(StrictBaseModel):
         float,
         Field(description="Surface area of heat exchanger stored in the database (unit: m2)", ge=0),
     ]
-    heater_position: Annotated[float, Field(ge=0)]
+    heater_position: FloatBetween0and1
     in_use_factor_mismatch: Annotated[
         float, Field(description="In use factor to be applied to heat pump efficiency", ge=0)
     ]
@@ -1520,8 +1518,8 @@ class HeatPumpHotWaterOnly(StrictBaseModel):
         Field(description="Dictionary with keys denoting tapping profile letter (M or L)"),
     ]
     thermostat_position: Annotated[
-        Optional[float],
-        Field(description="Required for StorageTank but not for SmartHotWaterTank", ge=0),
+        Optional[FloatBetween0and1],
+        Field(description="Required for StorageTank but not for SmartHotWaterTank"),
     ] = None
     vol_hw_daily_average: Annotated[
         float,
