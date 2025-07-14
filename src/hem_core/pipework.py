@@ -168,7 +168,11 @@ class Pipework(Pipework_Simple):
         c = 1 / 1000 * (self.__linear_thermal_transmittance) * self._Pipework_Simple__length
         n = 1
         """
-        # Calculate c and n values equivalent as per CIBSE Guide C for uninsulated pipes
+        # Calculate c and n values needed to give the same heat loss predicted by CIBSE Guide C 
+        # using equations 3.101, 3.107 and 3.108. The following equations give a good fit through 
+        # the data over the realistic working range of temperatures and pipework thicknesses used 
+        # in dwellings derived from the more detailed CIBSE equations, 
+        # outputting in the c and n format needed here.
         c = self._Pipework_Simple__length * 0.02716 * (self.__external_diameter ** 0.8254)
         
         n = -0.001793 * log(self.__external_diameter) + 1.245135

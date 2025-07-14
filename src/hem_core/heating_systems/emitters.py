@@ -266,7 +266,7 @@ class Emitters:
                 else:
                     # Currently only uninsulated pipework are considered for distribution losses when combined with radiators
                     if pipework['insulation_thickness_mm'] > 0:
-                        print("Pipework distribution losses ignored for radiator - Only uninsulated pipework currently considered.")
+                        print("Heat loss from insulated pipework to heat emitters is currently ignored - only uninsulated pipework is currently considered.")
                     else:
                         pw_c, pw_n, pw_thermal_mass = pipework_emitter.c_n_equivalence()
                         # Create a new radiator entry
