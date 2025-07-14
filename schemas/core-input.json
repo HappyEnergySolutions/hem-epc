@@ -6200,6 +6200,7 @@
         "EnergySupply": {
           "anyOf": [
             {
+              "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
               "type": "string"
             },
             {
@@ -6207,7 +6208,6 @@
             }
           ],
           "default": null,
-          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply"
         },
         "Zone": {

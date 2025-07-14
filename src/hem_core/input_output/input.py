@@ -76,14 +76,6 @@ class IncompatibleSystemError(ValueError):
 
 
 # Common type definitions for reuse
-OptionalEnergySupplyReference = Annotated[
-    Optional[str],
-    Field(
-        alias="EnergySupply",
-        description="References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
-    ),
-]
-
 PitchAngle = Annotated[
     float,
     Field(
@@ -2039,7 +2031,7 @@ class SpaceHeatSystemWetDistribution(StrictBaseModel):
 
     variable_flow: Annotated[bool, Field(description="Heat source can modulate flow rate")]
     control: Annotated[str, Field(alias="Control", description="References a key in $.Control")]
-    energy_supply: OptionalEnergySupplyReference = None
+    energy_supply: Annotated[EnergySupplyReference | None, Field(alias="EnergySupply")] = None
     zone: Annotated[str, Field(alias="Zone", description="References a key in $.Zone")]
 
     @model_validator(mode="after")
