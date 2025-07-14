@@ -7100,11 +7100,11 @@
             }
           ],
           "default": null,
-          "description": "Constant flow rate if the heat source can't modulate flow rate",
+          "description": "Constant flow rate if the heat source can't modulate flow rate (unit: l/s)",
           "title": "Design Flow Rate"
         },
         "design_flow_temp": {
-          "description": "(unit: Celsius",
+          "description": "(unit: Celsius)",
           "minimum": 0,
           "title": "Design Flow Temp",
           "type": "integer"

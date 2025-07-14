@@ -2002,13 +2002,16 @@ class SpaceHeatSystemWetDistribution(StrictBaseModel):
     type: Literal["WetDistribution"]
     heat_source: Annotated[SpaceHeatSystemHeatSource, Field(alias="HeatSource")]
     bypass_fraction_recirculated: Annotated[
-        Optional[float], Field(ge=0, le=1, description="Fraction of return back into flow water")
+        Optional[FloatBetween0and1], Field(description="Fraction of return back into flow water")
     ] = None
     design_flow_rate: Annotated[
         Optional[float],
-        Field(description="Constant flow rate if the heat source can't modulate flow rate", ge=0),
+        Field(
+            description="Constant flow rate if the heat source can't modulate flow rate (unit: l/s)",
+            ge=0,
+        ),
     ] = None
-    design_flow_temp: Annotated[int, Field(description="(unit: Celsius", ge=0)]
+    design_flow_temp: Annotated[int, Field(description="(unit: Celsius)", ge=0)]
     emitters: Annotated[list[WetEmitter], Field(min_length=1)]
     ecodesign_controller: EcoDesignController
     max_flow_rate: Annotated[
