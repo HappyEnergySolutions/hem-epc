@@ -381,7 +381,6 @@ class ZoneFHS(Zone):
         Field(
             alias="ThermalBridging",
             description="Overall heat transfer coefficient of the thermal bridge (in W/K), or dictionary of linear thermal transmittance details of the thermal bridges in the zone.",
-            ge=0,
         ),
     ]
 

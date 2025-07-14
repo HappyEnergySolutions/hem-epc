@@ -5921,7 +5921,7 @@
           "type": "string"
         },
         "ESH_max_output": {
-          "description": "Data from test showing the output from the storage heater when it is actively outputting heat, e.g. damper open / fan running (unit: kW)",
+          "description": "Maximum output of the electric storage heater. (Unit: kW) Data from test showing the output from the storage heater when it is actively outputting heat, e.g. damper open / fan running.",
           "items": {
             "items": {
               "minimum": 0,
@@ -5935,7 +5935,7 @@
           "type": "array"
         },
         "ESH_min_output": {
-          "description": "Data from test showing the output from the storage heater when not actively outputting heat, i.e. case losses only (unit: kW)",
+          "description": "minimum output of the electric storage heater. (Unit: kW) Data from test showing the output from the storage heater when not actively outputting heat, i.e. case losses only (unit: kW)",
           "items": {
             "items": {
               "minimum": 0,
@@ -6002,31 +6002,6 @@
           "description": "The zone where the unit(s) is/are installed. References a key in $.Zone.",
           "title": "Zone",
           "type": "string"
-        },
-        "temp_setback": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Setback temperature of the electric storage heater. (Unit: \u02daC)",
-          "title": "Temp Setback"
-        },
-        "advanced_start": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Advanced Start"
         }
       },
       "required": [
@@ -6484,13 +6459,12 @@
         },
         "length": {
           "description": "Length of the thermal bridge over which the linear thermal transmittance applies. (Unit: m)",
-          "minimum": 0,
+          "exclusiveMinimum": 0,
           "title": "Length",
           "type": "number"
         },
         "linear_thermal_transmittance": {
           "description": "Linear thermal transmittance of the thermal bridge. (Unit: W/m.K)",
-          "minimum": 0,
           "title": "Linear Thermal Transmittance",
           "type": "number"
         }
@@ -6513,7 +6487,6 @@
         },
         "heat_transfer_coeff": {
           "description": "Heat transfer coefficient of the thermal bridge. (Unit: W/K)",
-          "minimum": 0,
           "title": "Heat Transfer Coeff",
           "type": "number"
         }
@@ -7293,31 +7266,11 @@
         "SpaceCoolSystem": {
           "anyOf": [
             {
-              "discriminator": {
-                "mapping": {
-                  "AirConditioning": "#/$defs/SpaceCoolSystemAirConditioning"
-                },
-                "propertyName": "type"
-              },
-              "oneOf": [
-                {
-                  "$ref": "#/$defs/SpaceCoolSystemAirConditioning"
-                }
-              ]
+              "type": "string"
             },
             {
               "items": {
-                "discriminator": {
-                  "mapping": {
-                    "AirConditioning": "#/$defs/SpaceCoolSystemAirConditioning"
-                  },
-                  "propertyName": "type"
-                },
-                "oneOf": [
-                  {
-                    "$ref": "#/$defs/SpaceCoolSystemAirConditioning"
-                  }
-                ]
+                "type": "string"
               },
               "type": "array",
               "uniqueItems": true
@@ -7333,55 +7286,11 @@
         "SpaceHeatSystem": {
           "anyOf": [
             {
-              "discriminator": {
-                "mapping": {
-                  "ElecStorageHeater": "#/$defs/SpaceHeatSystemElectricStorageHeater",
-                  "InstantElecHeater": "#/$defs/SpaceHeatSystemInstantElectricHeater",
-                  "WarmAir": "#/$defs/SpaceHeatSystemWarmAir",
-                  "WetDistribution": "#/$defs/SpaceHeatSystemWetDistribution"
-                },
-                "propertyName": "type"
-              },
-              "oneOf": [
-                {
-                  "$ref": "#/$defs/SpaceHeatSystemInstantElectricHeater"
-                },
-                {
-                  "$ref": "#/$defs/SpaceHeatSystemElectricStorageHeater"
-                },
-                {
-                  "$ref": "#/$defs/SpaceHeatSystemWetDistribution"
-                },
-                {
-                  "$ref": "#/$defs/SpaceHeatSystemWarmAir"
-                }
-              ]
+              "type": "string"
             },
             {
               "items": {
-                "discriminator": {
-                  "mapping": {
-                    "ElecStorageHeater": "#/$defs/SpaceHeatSystemElectricStorageHeater",
-                    "InstantElecHeater": "#/$defs/SpaceHeatSystemInstantElectricHeater",
-                    "WarmAir": "#/$defs/SpaceHeatSystemWarmAir",
-                    "WetDistribution": "#/$defs/SpaceHeatSystemWetDistribution"
-                  },
-                  "propertyName": "type"
-                },
-                "oneOf": [
-                  {
-                    "$ref": "#/$defs/SpaceHeatSystemInstantElectricHeater"
-                  },
-                  {
-                    "$ref": "#/$defs/SpaceHeatSystemElectricStorageHeater"
-                  },
-                  {
-                    "$ref": "#/$defs/SpaceHeatSystemWetDistribution"
-                  },
-                  {
-                    "$ref": "#/$defs/SpaceHeatSystemWarmAir"
-                  }
-                ]
+                "type": "string"
               },
               "type": "array",
               "uniqueItems": true

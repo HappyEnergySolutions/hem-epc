@@ -747,13 +747,13 @@ class ThermalBridgingLinear(StrictBaseModel):
         float,
         Field(
             description="Length of the thermal bridge over which the linear thermal transmittance applies. (Unit: m)",
-            ge=0,
+            gt=0,
         ),
     ]
     linear_thermal_transmittance: Annotated[
         float,
         Field(
-            description="Linear thermal transmittance of the thermal bridge. (Unit: W/m.K)", ge=0
+            description="Linear thermal transmittance of the thermal bridge. (Unit: W/m.K)",
         ),
     ]
 
@@ -762,7 +762,7 @@ class ThermalBridgingPoint(StrictBaseModel):
     type: Literal[ThermalBridgingType.POINT]
     heat_transfer_coeff: Annotated[
         float,
-        Field(description="Heat transfer coefficient of the thermal bridge. (Unit: W/K)", ge=0),
+        Field(description="Heat transfer coefficient of the thermal bridge. (Unit: W/K)"),
     ]
 
 
@@ -1971,7 +1971,13 @@ class SpaceCoolSystemAirConditioning(StrictBaseModel):
     cooling_capacity: Annotated[
         float, Field(description="Maximum cooling capacity of the system (unit: kW)", ge=0)
     ]
-    efficiency: Annotated[float, Field(ge=0, description="Efficiency of the air conditioning system. SEER (Seasonal energy efficiency ratio)")]
+    efficiency: Annotated[
+        float,
+        Field(
+            ge=0,
+            description="Efficiency of the air conditioning system. SEER (Seasonal energy efficiency ratio)",
+        ),
+    ]
     frac_convective: Annotated[
         FloatBetween0and1, Field(description="Convective fraction for cooling")
     ]
@@ -2003,8 +2009,9 @@ class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
         Field(
             alias="ESH_max_output",
             description=(
+                "Maximum output of the electric storage heater. (Unit: kW) "
                 "Data from test showing the output from the storage heater when it is actively "
-                "outputting heat, e.g. damper open / fan running (unit: kW)"
+                "outputting heat, e.g. damper open / fan running."
             ),
         ),
     ]
@@ -2013,6 +2020,7 @@ class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
         Field(
             alias="ESH_min_output",
             description=(
+                "minimum output of the electric storage heater. (Unit: kW) "
                 "Data from test showing the output from the storage heater when not actively "
                 "outputting heat, i.e. case losses only (unit: kW)"
             ),
@@ -2644,11 +2652,11 @@ class Zone(StrictBaseModel):
         ),
     ]
     space_cool_system: Annotated[
-        Optional[SpaceCoolSystem | set[SpaceCoolSystem]],
+        Optional[str | set[str]],
         Field(alias="SpaceCoolSystem", description="Cooling system details of the zone."),
     ] = None
     space_heat_system: Annotated[
-        Optional[SpaceHeatSystem | set[SpaceHeatSystem]],
+        Optional[str | set[str]],
         Field(alias="SpaceHeatSystem", description="Heating system details of the zone."),
     ] = None
     thermal_bridging: Annotated[
