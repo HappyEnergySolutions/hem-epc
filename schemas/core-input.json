@@ -5851,12 +5851,15 @@
           "type": "string"
         },
         "ControlCharger": {
+          "description": "References a key in $.Control",
           "title": "Controlcharger",
           "type": "string"
         },
         "ESH_max_output": {
+          "description": "Data from test showing the output from the storage heater when it is actively outputting heat, e.g. damper open / fan running (unit: kW)",
           "items": {
             "items": {
+              "minimum": 0,
               "type": "number"
             },
             "maxItems": 2,
@@ -5867,8 +5870,10 @@
           "type": "array"
         },
         "ESH_min_output": {
+          "description": "Data from test showing the output from the storage heater when not actively outputting heat, i.e. case losses only (unit: kW)",
           "items": {
             "items": {
+              "minimum": 0,
               "type": "number"
             },
             "maxItems": 2,
@@ -5879,6 +5884,7 @@
           "type": "array"
         },
         "EnergySupply": {
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -5886,65 +5892,51 @@
           "$ref": "#/$defs/AirFlowType"
         },
         "Control": {
+          "description": "References a key in $.Control",
           "title": "Control",
           "type": "string"
         },
         "fan_pwr": {
           "description": "Fan power (unit: W)",
+          "minimum": 0,
           "title": "Fan Pwr",
           "type": "number"
         },
         "frac_convective": {
           "description": "Convective fraction for heating",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Frac Convective",
           "type": "number"
         },
         "n_units": {
-          "minimum": 0,
+          "description": "Number of units installed in zone",
+          "exclusiveMinimum": 0,
           "title": "N Units",
           "type": "integer"
         },
         "pwr_in": {
+          "description": "The rated power of the heating element which charges the storage medium with heat (unit: kW)",
+          "minimum": 0,
           "title": "Pwr In",
           "type": "number"
         },
         "rated_power_instant": {
-          "description": "(instant backup) (unit: kW)",
+          "description": "The rated power output of the instantaneous backup heater (unit: kW)",
+          "minimum": 0,
           "title": "Rated Power Instant",
           "type": "number"
         },
         "storage_capacity": {
+          "description": "(unit: kWh)",
+          "exclusiveMinimum": 0,
           "title": "Storage Capacity",
           "type": "number"
         },
         "Zone": {
-          "description": "The zone where the unit(s) is/are installed",
+          "description": "The zone where the unit(s) is/are installed. References a key in $.Zone.",
           "title": "Zone",
           "type": "string"
-        },
-        "temp_setback": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Temp Setback"
-        },
-        "advanced_start": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Advanced Start"
         }
       },
       "required": [
