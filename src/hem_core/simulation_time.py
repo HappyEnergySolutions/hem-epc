@@ -28,9 +28,8 @@ class SimulationTime:
         """ Construct a SimulationTime object
 
         Arguments:
-        starttime -- The start time of the simulation, in hours from an arbitrary zero point
-        endtime   -- The end time of the simulation, in hours from the same
-                     arbitrary zero point as starttime
+        starttime -- The start time of the simulation, in hours from the start of the year
+        endtime   -- The end time of the simulation, in hours from the start of the year
         step      -- The time increment for each step of the calculation, in hours
 
         Other variables:
@@ -121,7 +120,7 @@ class SimulationTime:
         
         # TODO: (Potential) Decide from which hour of the day the system should be targeting next day charge level
         # Currently 9pm
-        if self.current_hour() >= 21:
+        if self.hour_of_day() >= 21:
             return math.floor(self.current_day() + 1 - start_day)
         else:
             return math.floor(self.current_day() - start_day)

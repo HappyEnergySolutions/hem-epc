@@ -8,7 +8,6 @@ Energy calculation (storage modelled with multiple volumes) - Method A from BS E
 """
 
 # Standard library imports
-import sys
 from copy import deepcopy
 
 # Third-party imports
@@ -16,10 +15,11 @@ import numpy as np
 
 # Local imports
 import hem_core.units as units
+from hem_core.input_output.enums import SolarCollectorLoopLocation
 from hem_core.material_properties import WATER
-from hem_core.pipework import Location, Pipework
+from hem_core.pipework import Pipework
 from hem_core.water_heat_demand.misc import frac_hot_water
-
+from hem_core.input_output.enums import WaterPipeworkLocation
 
 class StorageTank:
     """ An object to represent a hot water storage tank/cylinder
@@ -52,6 +52,7 @@ class StorageTank:
     # Time of finalisation of the previous hot water event
     __time_end_previous_event = 0.0
 
+    # TODO - type hint all args
     def __init__(
             self,
             volume,
@@ -128,7 +129,7 @@ class StorageTank:
         if primary_pipework_lst:
             for pipework_data in primary_pipework_lst:
                 new_pipework = Pipework(
-                    Location.from_string(pipework_data["location"]),
+                    WaterPipeworkLocation(pipework_data["location"]),
                     pipework_data["internal_diameter"],
                     pipework_data["external_diameter"],
                     pipework_data["length"],
@@ -790,13 +791,13 @@ class StorageTank:
 
     def temp_surrounding_primary_pipework(self, pipework_data):
         location = pipework_data.get_location()
-        if location == Location.EXTERNAL:
+        if location == WaterPipeworkLocation.EXTERNAL:
             return self.__external_conditions.air_temp()
-        elif location == Location.INTERNAL:
+        elif location == WaterPipeworkLocation.INTERNAL:
             return self.__project.temp_internal_air_prev_timestep()
         else: 
             #if the location is neither external nor internal, raise an AssertionError
-            assert False, f"Unexpected location value: {location}"
+            raise ValueError(f"Unexpected location: {location}")
 
     def get_cold_water_source(self):
         return self._cold_feed
@@ -1084,7 +1085,7 @@ class StorageTank:
                     = pipework_data.heat_loss(temp_flow, self.temp_surrounding_primary_pipework(pipework_data))
                 # Check if pipework location is internal
                 location = pipework_data.get_location()
-                if location == Location.INTERNAL:
+                if location == WaterPipeworkLocation.INTERNAL:
                     primary_gains_W += primary_pipework_losses_W
                 primary_pipework_losses_kWh \
                     += primary_pipework_losses_W * self._simulation_time.timestep() / units.W_per_kW
@@ -1093,7 +1094,7 @@ class StorageTank:
         if input_energy_adj == 0.0 and self.__input_energy_adj_prev_timestep > 0.0:
             for pipework_data in self.__primary_pipework_lst:
                 location = pipework_data.get_location()
-                if location == Location.INTERNAL:
+                if location == WaterPipeworkLocation.INTERNAL:
                     primary_gains_W \
                         += pipework_data.cool_down_loss(temp_flow, self.temp_surrounding_primary_pipework(pipework_data)) \
                             * units.W_per_kW / self._simulation_time.timestep()
@@ -1119,6 +1120,7 @@ class StorageTank:
         """Return the data dictionary containing detailed storage tank results"""
         return self._detailed_results
 
+# TODO: type hinting for the following classes
 class SmartHotWaterTank(StorageTank):
     """
     An object to represent a smart hot water storage tank/cylinder
@@ -1677,6 +1679,7 @@ class SmartHotWaterTank(StorageTank):
                 ]
             )
 
+# TODO - resolver ImmersionHeater and PVDiverter circular dependency - extract capacity tracking to it's own class?
 class ImmersionHeater:
     """ An object to represent an immersion heater """
 
@@ -1706,7 +1709,7 @@ class ImmersionHeater:
 
     def connect_diverter(self, diverter):
         if self.__diverter is not None:
-            sys.exit('Diverter already connected.')
+            raise ValueError('Diverter already connected.')
         self.__diverter = diverter
 
     def demand_energy(self, energy_demand):
@@ -1726,7 +1729,7 @@ class ImmersionHeater:
         # If there is a diverter to this immersion heater, then any heating
         # capacity already in use is not available to the diverter.
         if self.__diverter is not None:
-            self.__diverter.capacity_already_in_use(energy_supplied)
+            self.__diverter.increment_capacity_used(energy_supplied)
 
         self.__energy_supply_conn.demand_energy(energy_supplied)
         return energy_supplied
@@ -1749,7 +1752,7 @@ class ImmersionHeater:
 class PVDiverter:
     """ An object to represent a PV diverter """
 
-    def __init__(self, storage_tank, immersion_heater, controlmax):
+    def __init__(self, storage_tank: StorageTank | SmartHotWaterTank, immersion_heater: ImmersionHeater, controlmax):
         """ Construct a PVDiverter object
         
         Arguments:
@@ -1759,19 +1762,22 @@ class PVDiverter:
                                 the maximum timestep temperature for the diverter
 
         Other variables:
-        capacity_already_in_use -- variable to track heater output that would
-                                   happen anyway, to avoid double-counting
+        capacity_used -- variable to track heater output that would happen anyway, to avoid double-counting
         """
         self.__storage_tank = storage_tank
         self.__immersion_heater = immersion_heater
         self.__controlmax = controlmax
-        self.__capacity_already_in_use = 0.0
+        self.__capacity_used = 0.0
 
         self.__immersion_heater.connect_diverter(self)
+    
+    @property
+    def capacity_used(self) -> float:
+        return self.__capacity_used
 
-    def capacity_already_in_use(self, energy_supplied):
+    def increment_capacity_used(self, energy_supplied: float) -> None:
         """ Record heater output that would happen anyway, to avoid double-counting """
-        self.__capacity_already_in_use += energy_supplied
+        self.__capacity_used += energy_supplied
 
     def divert_surplus(self, supply_surplus):
         """ Divert as much surplus as possible to the heater
@@ -1782,7 +1788,7 @@ class PVDiverter:
         # Check how much spare capacity the immersion heater has
         imm_heater_max_capacity_spare \
             = self.__immersion_heater.energy_output_max(ignore_standard_ctrl=True) \
-            - self.__capacity_already_in_use
+            - self.__capacity_used
 
         # Calculate the maximum energy that could be diverted
         # Note: supply_surplus argument is negative by convention, so negate it here
@@ -1799,7 +1805,7 @@ class PVDiverter:
 
     def timestep_end(self):
         """ Reset variable at end of timestep """
-        self.__capacity_already_in_use = 0.0
+        self.__capacity_used = 0.0
 
 
 """ The following code contains objects that represent solar thermal systems.
@@ -1809,8 +1815,9 @@ Method 3 in BS EN 15316-4-3:2017.
 class SolarThermalSystem:
     """ An object to represent a solar thermal system """
 
+    # TODO - type hint all args
     def __init__(self, 
-                 sol_loc,
+                 sol_loc : SolarCollectorLoopLocation,
                  area_module,
                  modules,
                  peak_collector_efficiency,
@@ -1834,7 +1841,10 @@ class SolarThermalSystem:
         """ Construct a SolarThermalSystem object
 
         Arguments:
-        sol_loc         -- Location of the main part of the collector loop piping
+        sol_loc         -- str enum specifying location of the main part of the collector loop piping
+                            -- SolarCollectorLoopLocation.OUT
+                            -- SolarCollectorLoopLocation.HS
+                            -- SolarCollectorLoopLocation.NHS
         area_module     -- Collector module reference area 
         modules         -- Number of collector modules installed
         peak_collector_efficiency 
@@ -1908,17 +1918,17 @@ class SolarThermalSystem:
         air_temp_heated_room = self.__project.temp_internal_air_prev_timestep()
 
         # Eq 49        
-        if self.__sol_loc == 'HS':
+        if self.__sol_loc == SolarCollectorLoopLocation.HS:
             self.__air_temp_coll_loop = air_temp_heated_room
-        elif self.__sol_loc == 'NHS':
+        elif self.__sol_loc == SolarCollectorLoopLocation.NHS:
             self.__air_temp_coll_loop \
                 = (air_temp_heated_room
                 + self.__external_conditions.air_temp()
                 ) / 2
-        elif self.__sol_loc == 'OUT':
+        elif self.__sol_loc == SolarCollectorLoopLocation.OUT:
             self.__air_temp_coll_loop = self.__external_conditions.air_temp()
-        else:
-            sys.exit('SolarThermalSystem: Collector loop location not valid.')
+        else: # pragma: no cover
+            raise ValueError('SolarThermalSystem: Collector loop location not valid.')
             
         #First estimation of average collector water temperature. Eq 51
         #initialise temperature

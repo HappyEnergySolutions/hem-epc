@@ -1,18 +1,14 @@
 import json
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
+from hem_core.input_output.input_allowing_future_homes_standard_input import InputFHS
+from hem_core.schema_utils import write_schema_files
+
 # Add the src directory to Python path so we can import modules
-PATH_ROOT = Path(__file__).parent.parent.parent.parent
+PATH_ROOT = Path(__file__).parent.parent.parent.parent.parent
 PATH_SCHEMAS = PATH_ROOT / "schemas"
-PATH_SRC = PATH_ROOT / "src"
-
-sys.path.insert(0, str(PATH_SRC))
-
-from hem_core.input_output.input_allowing_future_homes_standard_input import InputFHS  # noqa: E402  # Needs sys.path altered first
-from hem_core.schema_utils import write_schema_files  # noqa: E402
 
 
 class TestInputAllowingFutureHomesStandardInput(unittest.TestCase):
@@ -22,7 +18,7 @@ class TestInputAllowingFutureHomesStandardInput(unittest.TestCase):
         """Test that all demo files in preproc folder validate against the FHS schema."""
 
         # Define the directory containing demo files
-        demo_files_dir = Path(__file__).parent.parent.parent / "demo_files" / "preproc"
+        demo_files_dir = PATH_ROOT / "test" / "demo_files" / "preproc"
 
         # Check if the demo files directory exists
         if not demo_files_dir.exists():

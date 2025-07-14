@@ -5,24 +5,24 @@ This module contains unit tests for the ElecStorageHeater module
 """
 
 # Standard library imports
+import re
 import unittest
-
-# Set path to include modules to be tested (must be before local imports)
 from unittest.mock import Mock
+
+import pytest
+
+# Local imports
 from hem_core.simulation_time import SimulationTime
-from hem_core.energy_supply.energy_supply import EnergySupplyConnection, EnergySupply
-from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater, AirFlowType, OutputMode
+from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater
 from hem_core.controls.time_control import SetpointTimeControl, ChargeControl
 from hem_core.external_conditions import ExternalConditions
+from hem_core.input_output.enums import (
+    AirFlowType,
+    FuelType,
+    ControlLogicType,
+)
 
-class TestAirFlowType(unittest.TestCase):
-    def test_from_string(self):
-        self.assertEqual(AirFlowType.from_string("fan-assisted"), AirFlowType.FAN_ASSISTED)
-        self.assertEqual(AirFlowType.from_string("damper-only"), AirFlowType.DAMPER_ONLY)
-        
-    def test_from_string_invalid(self):
-        with self.assertRaises(SystemExit):
-            AirFlowType.from_string("invalid")
 
 class TestElecStorageHeater(unittest.TestCase):
     """ Unit tests for ElecStorageHeater class """
@@ -111,14 +111,14 @@ class TestElecStorageHeater(unittest.TestCase):
         }
 
         # Create the ChargeControl object
-        self.charge_control = ChargeControl("Automatic", self.schedule, self.simtime, 0, 1, [1.0, 0.8], 
+        self.charge_control = ChargeControl(ControlLogicType.AUTOMATIC, self.schedule, self.simtime, 0, 1, [1.0, 0.8],
                                             22, None, None, None, self.external_conditions, self.external_sensor)
         
         self.mock_zone = Mock()
         self.mock_zone.temp_internal_air.return_value = 20.0
         self.mock_zone.setpnt_init.return_value = 21.0
 
-        energysupply = EnergySupply("electricity", self.simtime)
+        energysupply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         self.energysupplyconn = energysupply.connection("storage_heater")
 
         self.control = SetpointTimeControl([21.0, 21.0, None, 21.0] + [None] * 20, self.simtime, 0, 1.0)
@@ -131,7 +131,7 @@ class TestElecStorageHeater(unittest.TestCase):
             pwr_in=3.5,  # kW
             rated_power_instant=2.5,  # kW
             storage_capacity=10.0,  # kWh
-            air_flow_type="fan-assisted",
+            air_flow_type=AirFlowType.FAN_ASSISTED,
             frac_convective=0.7,
             fan_pwr=11,  # W
             n_units=1,
@@ -158,34 +158,34 @@ class TestElecStorageHeater(unittest.TestCase):
     def test_initialisation_invalid_soc_arrays(self):
         def assertRaisesValueErrorWithSoc(ESH_min_output, ESH_max_output, msg=None):
             with self.assertRaises(ValueError, msg=msg):
-                ElecStorageHeater(1, 1, 10.0, "fan-assisted", 1, 10, 1, self.mock_zone, self.energysupplyconn, self.simtime,\
+                ElecStorageHeater(1, 1, 10.0, AirFlowType.FAN_ASSISTED, 1, 10, 1, self.mock_zone, self.energysupplyconn, self.simtime,\
                     self.control, self.charge_control, ESH_min_output, ESH_max_output, None)
-        
+
         assertRaisesValueErrorWithSoc(
             [[0.0, 0.0], [0.5, 0.02], [0.3, 0.02], [1.0, 0.05]],
             [[0.0, 0.0], [0.5, 1.5], [0.7, 0.02], [1.0, 3.0]],
             "shouldn't allow esh_min_output values in non-increasing order")
-        
+
         assertRaisesValueErrorWithSoc(
             [[0.0, 0.0], [0.5, 0.02], [0.7, 0.02], [1.0, 0.05]],
             [[0.0, 0.0], [0.5, 1.5], [0.3, 0.02], [1.0, 3.0]],
             "shouldn't allow esh_max_output values in non-increasing order")
-        
+
         assertRaisesValueErrorWithSoc(
             [[0.0, 0.0], [0.5, 0.02], [0.7, 0.02], [0.9, 0.05]],
             [[0.0, 0.0], [0.5, 1.5], [0.7, 0.02], [1.0, 3.0]],
             "shouldn't allow esh_min_output values not ending in 1.0")
-        
+
         assertRaisesValueErrorWithSoc(
             [[0.0, 0.0], [0.5, 0.02], [0.7, 0.02], [1.0, 0.05]],
             [[0.0, 0.0], [0.5, 1.5], [0.7, 0.02], [0.9, 3.0]],
             "shouldn't allow esh_max_output values not ending in 1.0")
-        
+
         assertRaisesValueErrorWithSoc(
             [[0.2, 0.0], [0.5, 0.02], [0.7, 0.02], [1.0, 0.05]],
             [[0.0, 0.0], [0.5, 1.5], [0.7, 0.02], [1.0, 3.0]],
             "shouldn't allow esh_min_output values not starting at 1.0")
-        
+
         assertRaisesValueErrorWithSoc(
             [[0.0, 0.0], [0.5, 0.02], [0.7, 0.02], [1.0, 0.05]],
             [[0.2, 0.0], [0.5, 1.5], [0.7, 0.02], [1.0, 3.0]],
@@ -203,10 +203,10 @@ class TestElecStorageHeater(unittest.TestCase):
     
     def test_initialisation_detailed_results(self):
         """ Test that the results are initialised depending on the flag """
-        heaterWithDetailedResults = ElecStorageHeater(1, 1, 10.0, "fan-assisted", 1, 10, 1, self.mock_zone, self.energysupplyconn, self.simtime,\
+        heaterWithDetailedResults = ElecStorageHeater(1, 1, 10.0, AirFlowType.FAN_ASSISTED, 1, 10, 1, self.mock_zone, self.energysupplyconn, self.simtime,\
             self.control, self.charge_control, self.ESH_min_output, self.ESH_max_output, None, True)
         
-        heaterWithoutDetailedResults = ElecStorageHeater(1, 1, 10.0, "fan-assisted", 1, 10, 1, self.mock_zone, self.energysupplyconn, self.simtime,\
+        heaterWithoutDetailedResults = ElecStorageHeater(1, 1, 10.0, AirFlowType.FAN_ASSISTED, 1, 10, 1, self.mock_zone, self.energysupplyconn, self.simtime,\
             self.control, self.charge_control, self.ESH_min_output, self.ESH_max_output, None, False)
         
         self.assertEqual(heaterWithDetailedResults.output_esh_results(), {})
@@ -297,14 +297,14 @@ class TestElecStorageHeater(unittest.TestCase):
     
     def test_electric_charge_manual(self):
         """ Test electric charge calculation for manual control logic """
-        self.charge_control = ChargeControl("Manual", self.schedule, self.simtime, 0, 1, [1.0, 0.8],
+        self.charge_control = ChargeControl(ControlLogicType.MANUAL, self.schedule, self.simtime, 0, 1, [1.0, 0.8],
             22, None, None, None, self.external_conditions, self.external_sensor)
         
         self.heater = ElecStorageHeater(
             pwr_in=3.5,  # kW
             rated_power_instant=2.5,  # kW
             storage_capacity=10.0,  # kWh
-            air_flow_type="fan-assisted",
+            air_flow_type=AirFlowType.FAN_ASSISTED,
             frac_convective=0.7,
             fan_pwr=11,  # W
             n_units=1,
@@ -330,14 +330,14 @@ class TestElecStorageHeater(unittest.TestCase):
             
     def test_electric_charge_celect(self):
         """ Test electric charge calculation for Celect control logic """
-        self.charge_control = ChargeControl("Celect", self.schedule, self.simtime, 0, 1, [1.0, 0.8],
+        self.charge_control = ChargeControl(ControlLogicType.CELECT, self.schedule, self.simtime, 0, 1, [1.0, 0.8],
             22, None, None, None, self.external_conditions, self.external_sensor)
         
         self.heater = ElecStorageHeater(
             pwr_in=3.5,  # kW
             rated_power_instant=2.5,  # kW
             storage_capacity=10.0,  # kWh
-            air_flow_type="fan-assisted",
+            air_flow_type=AirFlowType.FAN_ASSISTED,
             frac_convective=0.7,
             fan_pwr=11,  # W
             n_units=1,
@@ -363,14 +363,14 @@ class TestElecStorageHeater(unittest.TestCase):
             
     def test_electric_charge_hhrsh(self):
         """ Test electric charge calculation for HHRSH control logic """
-        self.charge_control = ChargeControl("HHRSH", self.schedule, self.simtime, 0, 1, [1.0, 0.8],
+        self.charge_control = ChargeControl(ControlLogicType.HHRSH, self.schedule, self.simtime, 0, 1, [1.0, 0.8],
             22, None, None, None, self.external_conditions, self.external_sensor)
         
         self.heater = ElecStorageHeater(
             pwr_in=3.5,  # kW
             rated_power_instant=2.5,  # kW
             storage_capacity=10.0,  # kWh
-            air_flow_type="fan-assisted",
+            air_flow_type=AirFlowType.FAN_ASSISTED,
             frac_convective=0.7,
             fan_pwr=11,  # W
             n_units=1,
@@ -395,14 +395,14 @@ class TestElecStorageHeater(unittest.TestCase):
     
     def test_electric_charge_hhrsh_negative_heat_retention_ratio(self):
         """ Test electric charge calculation for HHRSH control logic for negative heat_retention_ratio"""
-        self.charge_control = ChargeControl("HHRSH", self.schedule, self.simtime, 0, 1, [1.0, 0.8],
+        self.charge_control = ChargeControl(ControlLogicType.HHRSH, self.schedule, self.simtime, 0, 1, [1.0, 0.8],
             22, None, None, None, self.external_conditions, self.external_sensor)
         
         self.heater = ElecStorageHeater(
             pwr_in=3.5,  # kW
             rated_power_instant=2.5,  # kW
             storage_capacity=10,  # kWh
-            air_flow_type="fan-assisted",
+            air_flow_type=AirFlowType.FAN_ASSISTED,
             frac_convective=0.7,
             fan_pwr=11,  # W
             n_units=1,
@@ -430,14 +430,14 @@ class TestElecStorageHeater(unittest.TestCase):
             
     def test_electric_charge_invalid_logic_type(self):
         """ Test electric charge calculation raises on an invalid logic type """
-        self.charge_control = ChargeControl("heat_battery", self.schedule, self.simtime, 0, 1, [1.0, 0.8],
+        self.charge_control = ChargeControl(ControlLogicType.HEAT_BATTERY, self.schedule, self.simtime, 0, 1, [1.0, 0.8],
             22, None, None, None, self.external_conditions, self.external_sensor)
         
         self.heater = ElecStorageHeater(
             pwr_in=3.5,  # kW
             rated_power_instant=2.5,  # kW
             storage_capacity=10,  # kWh
-            air_flow_type="fan-assisted",
+            air_flow_type=AirFlowType.FAN_ASSISTED,
             frac_convective=0.7,
             fan_pwr=11,  # W
             n_units=1,
@@ -451,19 +451,19 @@ class TestElecStorageHeater(unittest.TestCase):
             ext_cond=None
         )
     
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.heater._ElecStorageHeater__target_electric_charge(time=self.simtime.current_hour())
     
     def test_electric_charge_hhrsh_no_heat_retention_ratio(self):
         """ Test electric charge calculation for HHRSH control logic throws wihout heat_retention_ratio"""
-        self.charge_control = ChargeControl("HHRSH", self.schedule, self.simtime, 0, 1, [1.0, 0.8],
+        self.charge_control = ChargeControl(ControlLogicType.HHRSH, self.schedule, self.simtime, 0, 1, [1.0, 0.8],
             22, None, None, None, self.external_conditions, self.external_sensor)
         
         self.heater = ElecStorageHeater(
             pwr_in=3.5,  # kW
             rated_power_instant=2.5,  # kW
             storage_capacity=10.0,  # kWh
-            air_flow_type="fan-assisted",
+            air_flow_type=AirFlowType.FAN_ASSISTED,
             frac_convective=0.7,
             fan_pwr=11,  # W
             n_units=1,
@@ -479,7 +479,7 @@ class TestElecStorageHeater(unittest.TestCase):
         
         self.heater._ElecStorageHeater__heat_retention_ratio = None
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.heater._ElecStorageHeater__target_electric_charge(time=self.simtime.current_hour())
             
     def test_demand_energy(self):
@@ -522,7 +522,7 @@ class TestElecStorageHeater(unittest.TestCase):
                 )
     
     def test_demand_energy_detailed_results(self):
-        heater = ElecStorageHeater(1, 1, 10.0, "fan-assisted", 1, 10, 1, self.mock_zone, self.energysupplyconn, self.simtime,\
+        heater = ElecStorageHeater(1, 1, 10.0, AirFlowType.FAN_ASSISTED, 1, 10, 1, self.mock_zone, self.energysupplyconn, self.simtime,\
             self.control, self.charge_control, self.ESH_min_output, self.ESH_max_output, None, True)
         
         expected_results = {
@@ -647,12 +647,16 @@ class TestElecStorageHeater(unittest.TestCase):
                 
     def test_invalid_air_flow_type(self):
         """Test invalid air flow type."""
-        with self.assertRaises(SystemExit):
+        invalid_air_flow_type = 'invalid-type'
+        
+        expected_message = f"'{invalid_air_flow_type}' is not a valid AirFlowType"
+        
+        with pytest.raises(ValueError, match=re.escape(expected_message)):
             ElecStorageHeater(
                 pwr_in=3.5,
                 rated_power_instant=2.5,
                 storage_capacity=10.0,
-                air_flow_type='invalid-type',
+                air_flow_type=AirFlowType(invalid_air_flow_type),
                 frac_convective=0.7,
                 fan_pwr=0.1,
                 n_units=1,

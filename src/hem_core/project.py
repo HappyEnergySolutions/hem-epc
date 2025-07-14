@@ -7,15 +7,16 @@ initialises the relevant objects in the core model.
 
 # Standard library imports
 import sys
-from math import ceil, floor
+from math import ceil
 from collections import OrderedDict
 
 # Local imports
 import hem_core.units as units
+from hem_core.input_output import enums
 from hem_core.simulation_time import SimulationTime, create_simulation_time
-from hem_core.external_conditions import ExternalConditions, create_external_conditions, init_orientation
+from hem_core.external_conditions import create_external_conditions, init_orientation
 from hem_core.schedule import expand_schedule, expand_events
-from hem_core.ductwork import Ductwork, DuctType
+from hem_core.ductwork import DuctType
 from hem_core.controls.time_control import \
     OnOffTimeControl, SetpointTimeControl, ChargeControl, \
     OnOffCostMinimisingTimeControl, CombinationTimeControl, SmartApplianceControl
@@ -36,13 +37,10 @@ from hem_core.space_heat_demand.zone import Zone, calc_vent_heat_transfer_coeff
 from hem_core.space_heat_demand.building_element import \
     BuildingElementOpaque, BuildingElementTransparent, BuildingElementGround, \
     BuildingElementAdjacentConditionedSpace, BuildingElementAdjacentUnconditionedSpace_Simple, \
-    BuildingElement, HeatFlowDirection, H_CE, H_RE, \
+    BuildingElement, H_CE, H_RE, \
     R_SI_HORIZONTAL, R_SI_UPWARDS, R_SI_DOWNWARDS,\
     PITCH_LIMIT_HORIZ_CEILING, PITCH_LIMIT_HORIZ_FLOOR
-from hem_core.space_heat_demand.ventilation import \
-    InfiltrationVentilation, Window, Leaks, \
-    MechanicalVentilation, AirTerminalDevices, Vent, CombustionAppliances,\
-    air_change_rate_to_flow_rate, create_infiltration_ventilation
+from hem_core.space_heat_demand.ventilation import create_infiltration_ventilation
 from hem_core.space_heat_demand.thermal_bridge import \
     ThermalBridgeLinear, ThermalBridgePoint
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
@@ -51,9 +49,8 @@ from hem_core.space_heat_demand.internal_gains import InternalGains, ApplianceGa
 import hem_core.water_heat_demand.misc as misc
 import hem_core.heating_systems.wwhrs as wwhrs
 from hem_core.heating_systems.point_of_use import PointOfUse
-from hem_core.units import Kelvin2Celcius, seconds_per_hour
+from hem_core.units import Kelvin2Celcius
 from hem_core.material_properties import WATER
-
 
 # Constants
 # Set heating setpoint to absolute zero to ensure no heating demand
@@ -74,7 +71,7 @@ def progress_bar(t_idx, total_steps):
 def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_control: dict):
     """ Parse dictionary of control data and return appropriate control object """
     ctrl_type = data['type']
-    if ctrl_type == 'OnOffTimeControl':
+    if ctrl_type == enums.TimeControlType.ON_OFF_TIME:
         nullable = data['allow_null'] if 'allow_null' in data.keys() else False
         sched = expand_schedule(bool, data['schedule'], "main", nullable)
         ctrl = OnOffTimeControl(
@@ -83,7 +80,7 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
             start_day=data['start_day'],
             time_series_step=data['time_series_step']
         )
-    elif ctrl_type == 'SetpointTimeControl':
+    elif ctrl_type == enums.TimeControlType.SETPOINT_TIME:
         sched = expand_schedule(float, data['schedule'], "main", True)
 
         setpoint_min = None
@@ -109,7 +106,7 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
             default_to_max=default_to_max,
             duration_advanced_start=advanced_start,
         )
-    elif ctrl_type == 'ChargeControl':
+    elif ctrl_type == enums.TimeControlType.CHARGE:
         sched = expand_schedule(bool, data['schedule'], "main", False)
         if 'temp_charge_cut_delta' in data:
             temp_charge_cut_delta = expand_schedule(float, data['temp_charge_cut_delta'], "main", False)
@@ -117,9 +114,9 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
             temp_charge_cut_delta = None
 
         if 'logic_type' in data:
-            logic_type = data['logic_type']
+            logic_type = enums.ControlLogicType(data['logic_type'])
         else:
-            logic_type = "Manual"
+            logic_type = enums.ControlLogicType.MANUAL
 
         # Simulating manual charge control
         # Set charge_level to 1.0 (max) for each day of simulation (plus 1)
@@ -161,7 +158,7 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
             extcond=extcond,
             external_sensor=data.get("external_sensor"),
         )
-    elif ctrl_type == 'OnOffCostMinimisingTimeControl':
+    elif ctrl_type == enums.TimeControlType.ON_OFF_COST_MINIMISING:
         sched = expand_schedule(float, data['schedule'], "main", False)
         ctrl = OnOffCostMinimisingTimeControl(
             sched,
@@ -170,7 +167,7 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
             data['time_series_step'],
             data['time_on_daily'],
         )
-    elif ctrl_type == 'CombinationTimeControl':        
+    elif ctrl_type == enums.TimeControlType.COMBINATION:
         def collect_controls(control_dict, current_key, visited=None):
             """
             Recursively collects all unique controls from the combination control dictionary.
@@ -184,11 +181,13 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
             """
             if visited is None:
                 visited = set()
+
             controls = set()
             control_instances = {}
+
             if current_key in visited:
-                print(f"Error: Circular reference detected involving '{current_key}' in CombinationTimeControl. Exiting program.")
-                sys.exit(1)
+                raise ValueError(f"Circular reference detected involving '{current_key}' in CombinationTimeControl")
+
             visited.add(current_key)
 
             if current_key in control_dict:
@@ -220,13 +219,12 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
             simulation_time     = simtime,
         )
     else:
-        sys.exit(name + ': control type (' + ctrl_type + ') not recognised.')
-        # TODO Exit just the current case instead of whole program entirely?
+        raise ValueError(f"Control type: '{ctrl_type}' not recognised for control: '{name}'")
     return ctrl
 
-def init_resistance_or_uvalue(name, data):
-    """ Return thermal resistance of construction (thermal_resistance_construction) based on alternative inputs
-
+def init_resistance_or_u_value(name: str, data: dict) -> float:
+    """
+    Return thermal resistance of construction (thermal_resistance_construction) based on alternative inputs
     User will either provide thermal_resistance_construction directly or provide u_value which needs to be converted
     """
     # If thermal_resistance_construction has been provided directly, then use it, and print warning if
@@ -243,9 +241,7 @@ def init_resistance_or_uvalue(name, data):
         if 'u_value' in data.keys():
             return BuildingElement.convert_uvalue_to_resistance(data['u_value'], data['pitch'])
         else:
-            sys.exit( 'Error: For BuildingElement input object "' \
-                    + name + '" neither thermal_resistance_construction nor u_value have been provided.' \
-                    )
+            raise ValueError(f"BuildingElement '{name}' must specify either 'thermal_resistance_construction' or 'u_value'")
 
 
 def calc_HTC_HLP(proj_dict: dict):
@@ -257,7 +253,7 @@ def calc_HTC_HLP(proj_dict: dict):
     external_conditions = create_external_conditions(proj_dict["ExternalConditions"], simtime)
 
     energy_supplies = {}
-    energy_supply_unmet_demand = EnergySupply('unmet_demand', simtime)
+    energy_supply_unmet_demand = EnergySupply(enums.FuelType.UNMET_DEMAND, simtime)
     energy_supplies['_unmet_demand'] = energy_supply_unmet_demand
     diverters = {}
     for name, data in proj_dict['EnergySupply'].items():
@@ -268,7 +264,7 @@ def calc_HTC_HLP(proj_dict: dict):
         if 'threshold_prices' not in data:
             data['threshold_prices'] = None
         energy_supplies[name] = EnergySupply(
-            data['fuel'],
+            enums.FuelType(data['fuel']),
             simtime,
         )
         # TODO Consider replacing fuel type string with fuel type object
@@ -297,7 +293,7 @@ def calc_HTC_HLP(proj_dict: dict):
 
         building_element_type = data['type']
         # Calculate thermal_resistance_construction from u_value if only the latter has been provided
-        data['thermal_resistance_construction'] = init_resistance_or_uvalue(name, data)
+        data['thermal_resistance_construction'] = init_resistance_or_u_value(name, data)
 
         if data['pitch'] >= PITCH_LIMIT_HORIZ_CEILING \
                 and data['pitch'] <= PITCH_LIMIT_HORIZ_FLOOR:
@@ -307,7 +303,7 @@ def calc_HTC_HLP(proj_dict: dict):
         elif data['pitch'] > PITCH_LIMIT_HORIZ_FLOOR:
             data['r_si'] = R_SI_DOWNWARDS
         else:
-            sys.exit('Pitch class not recognised')
+            raise ValueError(f"Pitch class not recognised for building element: '{name}'")
 
         data['r_se'] = 1.0 / (H_CE + H_RE)
 
@@ -331,27 +327,24 @@ def calc_HTC_HLP(proj_dict: dict):
             U_value = 1.0 / (data['thermal_resistance_construction'] + data['r_se'] + data['r_si'])
             fabric_heat_loss = data['area'] * U_value
         else:
-            sys.exit( name + ': building element type ('
-                    + building_element_type + ') not recognised.' )
+            raise ValueError(f"Building element type: '{building_element_type}' not recognised for building element: '{name}'")
 
         return fabric_heat_loss
 
-    def calc_heat_transfer_coeff(data: dict):
+    def calc_heat_transfer_coeff(data: dict | float):
         # If data is for individual thermal bridges, initialise the relevant
         # objects and return a list of them. Otherwise, just use the overall
         # figure given.
-        thermal_bridging = 0.0
         if isinstance(data, dict):
+            thermal_bridging = 0.0
             for tb_name, tb_data in data.items():
                 tb_type = tb_data['type']
-                if tb_type == 'ThermalBridgeLinear':
+                if tb_type == enums.ThermalBridgingType.LINEAR:
                     heat_trans_coeff =  tb_data['linear_thermal_transmittance'] * tb_data['length']
-                elif tb_type == 'ThermalBridgePoint':
+                elif tb_type == enums.ThermalBridgingType.POINT:
                     heat_trans_coeff = tb_data['heat_transfer_coeff']
                 else:
-                    sys.exit( tb_name + ': thermal bridge type ('
-                            + tb_type + ') not recognised.' )
-                    # TODO Exit just the current case instead of whole program entirely?
+                    raise ValueError(f"Thermal bridge type: '{tb_type}' not recognised for thermal bridge: '{tb_name}'")
                 thermal_bridging += heat_trans_coeff
         else:
             thermal_bridging = data
@@ -438,12 +431,12 @@ class Project:
 
     def __init__(
             self,
-            proj_dict,
-            print_heat_balance,
-            detailed_output_heating_cooling,
-            use_fast_solver,
-            tariff_data_filename,
-            display_progress = False,
+            proj_dict: dict,
+            print_heat_balance: bool,
+            detailed_output_heating_cooling: bool,
+            use_fast_solver: bool,
+            tariff_data_filename: str,
+            display_progress: bool = False,
             ):
         """ Construct a Project object and the various components of the simulation
 
@@ -490,9 +483,9 @@ class Project:
                 = ColdWaterSource(data['temperatures'], self.__simtime, data['start_day'], data['time_series_step'])
 
         self.__energy_supplies = {}
-        energy_supply_unmet_demand = EnergySupply('unmet_demand', self.__simtime)
+        energy_supply_unmet_demand = EnergySupply(enums.FuelType.UNMET_DEMAND, self.__simtime)
         self.__energy_supplies['_unmet_demand'] = energy_supply_unmet_demand
-        energy_supply_from_environment = EnergySupply('energy_from_environment', self.__simtime)
+        energy_supply_from_environment = EnergySupply(enums.FuelType.ENERGY_FROM_ENVIRONMENT, self.__simtime)
         self.__energy_supplies['_energy_from_environment'] = energy_supply_from_environment
         diverters = {}
         for name, data in proj_dict['EnergySupply'].items():
@@ -504,21 +497,21 @@ class Project:
                 data['threshold_prices'] = None
             if 'ElectricBattery' in data:
                 electric_battery = ElectricBattery(
-                    data['ElectricBattery']['capacity'],
-                    data['ElectricBattery']['charge_discharge_efficiency_round_trip'],
-                    data['ElectricBattery']['battery_age'],
-                    data['ElectricBattery']['minimum_charge_rate_one_way_trip'],
-                    data['ElectricBattery']['maximum_charge_rate_one_way_trip'],
-                    data['ElectricBattery']['maximum_discharge_rate_one_way_trip'],
-                    data['ElectricBattery']['battery_location'],
-                    data['ElectricBattery']['grid_charging_possible'],
-                    self.__simtime,
-                    self.__external_conditions
+                    capacity=data['ElectricBattery']['capacity'],
+                    charge_discharge_efficiency=data['ElectricBattery']['charge_discharge_efficiency_round_trip'],
+                    battery_age=data['ElectricBattery']['battery_age'],
+                    minimum_charge_rate=data['ElectricBattery']['minimum_charge_rate_one_way_trip'],
+                    maximum_charge_rate=data['ElectricBattery']['maximum_charge_rate_one_way_trip'],
+                    maximum_discharge_rate=data['ElectricBattery']['maximum_discharge_rate_one_way_trip'],
+                    battery_location=enums.BatteryLocation(data['ElectricBattery']['battery_location']),
+                    grid_charging_possible=data['ElectricBattery']['grid_charging_possible'],
+                    simulation_time=self.__simtime,
+                    external_conditions=self.__external_conditions
                 )
             else:
                 electric_battery = None
             self.__energy_supplies[name] = EnergySupply(
-                data['fuel'],
+                enums.FuelType(data['fuel']),
                 self.__simtime,
                 tariff_data_filename,
                 data['tariff'],
@@ -573,8 +566,7 @@ class Project:
                             data['utilisation_factor']
                             )
                     else:
-                        sys.exit(name + ': WWHRS (' + wwhrs_source_type + ') not recognised.')
-                        # TODO Exit just the current case instead of whole program entirely?
+                        raise ValueError(f"WWHRS type: '{wwhrs_source_type}' not recognised for WWHRS: '{name}'")
             return the_wwhrs
             
         if 'WWHRS' in proj_dict:
@@ -640,7 +632,7 @@ class Project:
             building_element_type = data['type']
 
             # Calculate thermal_resistance_construction from u_value if only the latter has been provided
-            data['thermal_resistance_construction'] = init_resistance_or_uvalue(name, data)
+            data['thermal_resistance_construction'] = init_resistance_or_u_value(name, data)
 
             if building_element_type == 'BuildingElementOpaque':
 
@@ -656,7 +648,7 @@ class Project:
                     data['solar_absorption_coeff'],
                     data['thermal_resistance_construction'],
                     data['areal_heat_capacity'],
-                    data['mass_distribution_class'],
+                    enums.MassDistributionClass(data['mass_distribution_class']),
                     init_orientation(data['orientation360']),
                     data['base_height'],
                     data['height'],
@@ -696,7 +688,7 @@ class Project:
                     self.__simtime
                     )
             elif building_element_type == 'BuildingElementGround':
-                if data['floor_type'] == 'Slab_no_edge_insulation':
+                if data['floor_type'] == enums.FloorType.SLAB_NO_EDGE_INSULATION:
                     edge_insulation = None
                     height_upper_surface = None
                     thermal_transm_envi_base = None
@@ -709,7 +701,7 @@ class Project:
                     thermal_resist_walls_base = None
                     height_basement_walls = None
 
-                elif data['floor_type'] == 'Slab_edge_insulation':
+                elif data['floor_type'] == enums.FloorType.SLAB_EDGE_INSULATION:
                     edge_insulation = data['edge_insulation']
                     height_upper_surface = None
                     thermal_transm_envi_base = None
@@ -722,20 +714,20 @@ class Project:
                     thermal_resist_walls_base = None
                     height_basement_walls = None
 
-                elif data['floor_type'] == 'Suspended_floor':
+                elif data['floor_type'] == enums.FloorType.SUSPENDED_FLOOR:
                     edge_insulation = None
                     height_upper_surface = data['height_upper_surface']
                     thermal_transm_envi_base = None
                     thermal_transm_walls = data['thermal_transm_walls']
                     area_per_perimeter_vent = data['area_per_perimeter_vent']
-                    shield_fact_location = data['shield_fact_location']
+                    shield_fact_location = enums.WindShieldLocation(data['shield_fact_location'])
                     thickness_walls = data['thickness_walls']
                     thermal_resist_insul = data['thermal_resist_insul']
                     depth_basement_floor = None
                     thermal_resist_walls_base = None
                     height_basement_walls = None
 
-                elif data['floor_type'] == 'Heated_basement':
+                elif data['floor_type'] == enums.FloorType.HEATED_BASEMENT:
                     edge_insulation = None
                     height_upper_surface = None
                     thermal_transm_envi_base = None
@@ -748,7 +740,7 @@ class Project:
                     thermal_resist_walls_base = data['thermal_resist_walls_base']
                     height_basement_walls = None
 
-                elif data['floor_type'] == 'Unheated_basement':
+                elif data['floor_type'] == enums.FloorType.UNHEATED_BASEMENT:
                     edge_insulation = None
                     height_upper_surface = None
                     thermal_transm_envi_base = data['thermal_transm_envi_base']
@@ -762,7 +754,7 @@ class Project:
                     height_basement_walls = data['height_basement_walls']
 
                 else:
-                    sys.exit("Type of Floor ("+str(data['floor_type'])+") is not valid")
+                    raise ValueError(f"Floor type: {data['floor_type']} is not valid")
 
                 building_element = BuildingElementGround(
                     data['total_area'],
@@ -771,8 +763,8 @@ class Project:
                     data['u_value'],
                     data['thermal_resistance_floor_construction'],
                     data['areal_heat_capacity'],
-                    data['mass_distribution_class'],
-                    data['floor_type'],
+                    enums.MassDistributionClass(data['mass_distribution_class']),
+                    enums.FloorType(data['floor_type']),
                     edge_insulation,
                     height_upper_surface,
                     thermal_transm_envi_base,
@@ -795,7 +787,7 @@ class Project:
                     data['pitch'],
                     data['thermal_resistance_construction'],
                     data['areal_heat_capacity'],
-                    data['mass_distribution_class'],
+                    enums.MassDistributionClass(data['mass_distribution_class']),
                     self.__external_conditions,
                     )
             elif building_element_type == 'BuildingElementAdjacentUnconditionedSpace_Simple':
@@ -805,13 +797,11 @@ class Project:
                     data['thermal_resistance_construction'],
                     data['thermal_resistance_unconditioned_space'],
                     data['areal_heat_capacity'],
-                    data['mass_distribution_class'],
+                    enums.MassDistributionClass(data['mass_distribution_class']),
                     self.__external_conditions,
                     )
             else:
-                sys.exit( name + ': building element type ('
-                        + building_element_type + ') not recognised.' )
-                # TODO Exit just the current case instead of whole program entirely?
+                raise ValueError(f"Building element type: '{building_element_type}' not recognised for building element: '{name}'")
             return building_element
 
         if proj_dict['InfiltrationVentilation'].get('Control_WindowAdjust') is not None:
@@ -856,17 +846,15 @@ class Project:
                 thermal_bridging = []
                 for tb_name, tb_data in data.items():
                     tb_type = tb_data['type']
-                    if tb_type == 'ThermalBridgeLinear':
+                    if tb_type == enums.ThermalBridgingType.LINEAR:
                         tb = ThermalBridgeLinear(
                                 tb_data['linear_thermal_transmittance'],
                                 tb_data['length']
                                 )
-                    elif tb_type == 'ThermalBridgePoint':
+                    elif tb_type == enums.ThermalBridgingType.POINT:
                         tb = ThermalBridgePoint(tb_data['heat_transfer_coeff'])
                     else:
-                        sys.exit( tb_name + ': thermal bridge type ('
-                                + tb_type + ') not recognised.' )
-                        # TODO Exit just the current case instead of whole program entirely?
+                        raise ValueError(f"Thermal bridge type: '{tb_type}' not recognised for thermal bridge: '{tb_name}'")
                     thermal_bridging.append(tb)
             else:
                 thermal_bridging = data
@@ -891,13 +879,11 @@ class Project:
                 if not isinstance(data['SpaceHeatSystem'], list):
                     data['SpaceHeatSystem'] = [data['SpaceHeatSystem']]
                 if len(data['SpaceHeatSystem']) != len(set(data['SpaceHeatSystem'])):
-                    sys.exit('Invalid input: duplicate entry in SpaceHeatSystem list for Zone "'
-                            + str(name) + '"')
+                    raise ValueError(f"Invalid input: duplicate entry in SpaceHeatSystem list for zone '{name}'")
                 for zone_h_name in self.__heat_system_name_for_zone.values():
                     h_overassigned = set(data['SpaceHeatSystem']).intersection(zone_h_name)
                     if h_overassigned:
-                        sys.exit('Invalid input: SpaceHeatSystem (' + str(h_overassigned)
-                                + ') has been assigned to more than one Zone')
+                        raise ValueError(f"Invalid input: SpaceHeatSystem ({h_overassigned}) has been assigned to more than one zone")
                 self.__heat_system_name_for_zone[name] = data['SpaceHeatSystem']
             else:
                 self.__heat_system_name_for_zone[name] = [None]
@@ -909,13 +895,11 @@ class Project:
                 if not isinstance(data['SpaceCoolSystem'], list):
                     data['SpaceCoolSystem'] = [data['SpaceCoolSystem']]
                 if len(data['SpaceCoolSystem']) != len(set(data['SpaceCoolSystem'])):
-                    sys.exit('Invalid input: duplicate entry in SpaceCoolSystem list for Zone "'
-                            + str(name) + '"')
+                    raise ValueError(f"Invalid input: duplicate entry in SpaceCoolSystem list for zone '{name}'")
                 for zone_c_name in self.__cool_system_name_for_zone.values():
                     c_overassigned = set(data['SpaceCoolSystem']).intersection(zone_c_name)
                     if c_overassigned:
-                        sys.exit('Invalid input: SpaceCoolSystem (' + str(c_overassigned)
-                                + ') has been assigned to more than one Zone')
+                        raise ValueError(f"Invalid input: SpaceCoolSystem ({c_overassigned}) has been assigned to more than one zone")
                 self.__cool_system_name_for_zone[name] = data['SpaceCoolSystem']
             else:
                 self.__cool_system_name_for_zone[name] = [None]
@@ -998,8 +982,8 @@ class Project:
                         smartappctrldata["battery24hr"],
                         self.__energy_supplies,
                         smartappctrldata['Appliances'])
-                except:
-                    sys.exit("invalid appliance load shifting inputs")
+                except (ValueError, KeyError, TypeError) as err:
+                    raise ValueError(f"Invalid appliance load shifting inputs for '{smartappname}': {str(err)}") from err
         # Add internal gains from applicances to the internal gains dictionary and
         # create an energy supply connection for appliances
             #work out order in which to process loadshifting appliances
@@ -1045,15 +1029,21 @@ class Project:
         # systems to the following list, which will be iterated over later.
         self.__timestep_end_calcs = []
 
-        def dict_to_heat_source_wet(name, data):
+        def dict_to_heat_source_wet(name: str, data: dict) -> HeatPump | Boiler | HeatNetwork | HeatBattery:
             heat_source_type = data['type']
-            if heat_source_type == 'HeatPump':
+
+            if heat_source_type == enums.HeatSourceWetType.HEAT_PUMP:
+                throughput_exhaust_air = None
+                proj_obj = None
                 if SourceType.is_exhaust_air(data['source_type']):
-                    # Check that ventilation system exists and  is compatible with exhaust air HP
+                    # Check that ventilation system exists and is compatible with exhaust air HP
                     if self.__mech_vents is not None:
                         for mech_vent in self.__mech_vents:
-                            if mech_vent.vent_type == 'Intermittent MEV' or mech_vent.vent_type == 'Decentralised continuous MEV':
-                                sys.exit('Exhaust air heat pump does not work with Intermittent MEV or Decentralised continuous MEV.')
+                            if mech_vent.vent_type in (
+                                enums.MechVentType.INTERMITTENT_MEV,
+                                enums.MechVentType.DECENTRALISED_CONTINUOUS_MEV,
+                            ):
+                                raise ValueError('Exhaust air heat pump does not work with Intermittent MEV or Decentralised continuous MEV.')
                             else:
                                 throughput_exhaust_air = \
                                     mech_vent.design_outdoor_air_flow_rate_m3_h
@@ -1062,29 +1052,25 @@ class Project:
                                 # Only pass in proj_obj into HeatPump class for exhaust air hps
                                 proj_obj = self
                     else:
-                        sys.exit('Ventilation object does not exist')
-                else:
-                    throughput_exhaust_air = None
-                    proj_obj = None
+                        raise ValueError('Ventilation object does not exist')
 
-                if SourceType.from_string(data['source_type']) == SourceType.HEAT_NETWORK:
+                if SourceType(data['source_type']) == SourceType.HEAT_NETWORK:
                     energy_supply_heat_source = self.__energy_supplies[data['EnergySupply_heat_network']]
                     # TODO Check that EnergySupply object representing heat source
                     #      has an appropriate fuel type
                 else:
                     energy_supply_heat_source = self.__energy_supplies['_energy_from_environment']
 
-
                 if 'boiler' in data:
                     energy_supply_boiler = self.__energy_supplies[data['boiler']['EnergySupply']]
                     energy_supply_aux_boiler = self.__energy_supplies[data['boiler']['EnergySupply_aux']]
                     energy_supply_conn_aux_boiler = energy_supply_aux_boiler.connection('Boiler_auxiliary: ' + name)
                     boiler = Boiler(
-                        data['boiler'],
-                        energy_supply_boiler,
-                        energy_supply_conn_aux_boiler,
-                        self.__simtime,
-                        self.__external_conditions,
+                        boiler_dict=data['boiler'],
+                        energy_supply=energy_supply_boiler,
+                        energy_supply_conn_aux=energy_supply_conn_aux_boiler,
+                        simulation_time=self.__simtime,
+                        ext_cond=self.__external_conditions,
                         )
 
                     if 'cost_schedule_hybrid'in data['boiler']:
@@ -1096,50 +1082,53 @@ class Project:
                 else:
                     cost_schedule_hybrid_hp = None
                     boiler = None
+
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 energy_supply_conn_name_auxiliary = 'HeatPump_auxiliary: ' + name
                 heat_source = HeatPump(
-                    data,
-                    energy_supply,
-                    energy_supply_conn_name_auxiliary,
-                    self.__simtime,
-                    self.__external_conditions,
-                    len(proj_dict['Zone'].items()),
-                    throughput_exhaust_air,
-                    energy_supply_heat_source,
-                    self.__detailed_output_heating_cooling,
-                    boiler,
-                    cost_schedule_hybrid_hp,
-                    proj_obj,
+                    hp_dict=data,
+                    energy_supply=energy_supply,
+                    energy_supply_conn_name_auxiliary=energy_supply_conn_name_auxiliary,
+                    simulation_time=self.__simtime,
+                    external_conditions=self.__external_conditions,
+                    number_of_zones=len(proj_dict['Zone'].items()),
+                    throughput_exhaust_air=throughput_exhaust_air,
+                    energy_supply_heat_source=energy_supply_heat_source,
+                    output_detailed_results=self.__detailed_output_heating_cooling,
+                    boiler=boiler,
+                    cost_schedule_hybrid_hp=cost_schedule_hybrid_hp,
+                    project=proj_obj,
                     )
                 self.__timestep_end_calcs.append(heat_source)
                 if 'BufferTank' in data :
                     self.__heat_sources_wet_with_buffer_tank.append(name)
+
             elif heat_source_type == 'Boiler':
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 energy_supply_aux = self.__energy_supplies[data['EnergySupply_aux']]
                 energy_supply_conn_aux = energy_supply_aux.connection('Boiler_auxiliary: ' + name)
                 heat_source = Boiler(
-                    data,
-                    energy_supply,
-                    energy_supply_conn_aux,
-                    self.__simtime,
-                    self.__external_conditions,
+                    boiler_dict=data,
+                    energy_supply=energy_supply,
+                    energy_supply_conn_aux=energy_supply_conn_aux,
+                    simulation_time=self.__simtime,
+                    ext_cond=self.__external_conditions,
                     )
                 self.__timestep_end_calcs.append(heat_source)
+
             elif heat_source_type == 'HIU':
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 energy_supply_conn_name_auxiliary = 'HeatNetwork_auxiliary: ' + name
                 energy_supply_conn_name_building_level_distribution_losses \
                     = 'HeatNetwork_building_level_distribution_losses: ' + name
                 heat_source = HeatNetwork(
-                    data['power_max'],
-                    data['HIU_daily_loss'],
-                    data['building_level_distribution_losses'],
-                    energy_supply,
-                    energy_supply_conn_name_auxiliary,
-                    energy_supply_conn_name_building_level_distribution_losses,
-                    self.__simtime,
+                    power_max=data['power_max'],
+                    daily_loss=data['HIU_daily_loss'],
+                    building_level_distribution_losses=data['building_level_distribution_losses'],
+                    energy_supply=energy_supply,
+                    energy_supply_conn_name_auxiliary=energy_supply_conn_name_auxiliary,
+                    energy_supply_conn_name_building_level_distribution_losses=energy_supply_conn_name_building_level_distribution_losses,
+                    simulation_time=self.__simtime,
                     )
                 self.__timestep_end_calcs.append(heat_source)
                 # Create list of internal gains for each hour of the year, in W / m2
@@ -1149,37 +1138,36 @@ class Project:
                 total_internal_gains_HIU = internal_gains_HIU * units.days_per_year * units.hours_per_day
                 # Append internal gains object to self.__internal_gains dictionary
                 if name in self.__internal_gains.keys():
-                    sys.exit('Name of HIU duplicates name of an existing InternalGains object')
+                    raise ValueError('Name of HIU duplicates name of an existing InternalGains object')
                 self.__internal_gains[name] = InternalGains(
                     total_internal_gains_HIU,
                     self.__simtime,
                     0, # Start day of internal gains time series
                     1.0, # Timestep of internal gains time series
                     )
+
             elif heat_source_type == 'HeatBattery':
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
                 energy_supply_conn = energy_supply.connection(name)
                 charge_control: ChargeControl = self.__controls[data['ControlCharge']]
                 heat_source = HeatBattery(
-                    data,
-                    charge_control,
-                    energy_supply,
-                    energy_supply_conn,
-                    self.__simtime,
-                    self.__external_conditions,
-                    8,
-                    20,
-                    120,
-                    10,
-                    53,
+                    heat_battery_dict=data,
+                    charge_control=charge_control,
+                    energy_supply=energy_supply,
+                    energy_supply_conn=energy_supply_conn,
+                    simulation_time=self.__simtime,
+                    ext_cond=self.__external_conditions,
+                    n_zones=8,
+                    hb_time_step=20,
+                    minimum_time_required_to_run=120,
+                    initial_inlet_temp=10,
+                    estimated_outlet_temp=53,
                     output_detailed_results=self.__detailed_output_heating_cooling,
                     )
                 self.__timestep_end_calcs.append(heat_source)
             else:
-                sys.exit(name + ': heat source type (' \
-                       + heat_source_type + ') not recognised.')
-                # TODO Exit just the current case instead of whole program entirely?
+                raise ValueError(f"Heat source type: '{heat_source_type}' not recognised for heat source: '{name}'")
             return heat_source
 
         # If one or more wet distribution heat sources have been provided, add them to the project
@@ -1188,8 +1176,8 @@ class Project:
         self.__heat_source_wet_names_requiring_overvent = []
         # If no wet distribution heat sources have been provided, then skip.
         if 'HeatSourceWet' in proj_dict:
-            for name, data in proj_dict['HeatSourceWet'].items():
-                self.__heat_sources_wet[name] = dict_to_heat_source_wet(name, data)
+            for key, value in proj_dict['HeatSourceWet'].items():
+                self.__heat_sources_wet[key] = dict_to_heat_source_wet(name=key, data=value)
 
         def dict_to_heat_source(
                 name,
@@ -1215,11 +1203,11 @@ class Project:
                 energy_supply_conn = energy_supply.connection(name)
 
                 heat_source = ImmersionHeater(
-                    data['power'],
-                    energy_supply_conn,
-                    self.__simtime,
-                    ctrlmin,
-                    ctrlmax
+                    rated_power=data['power'],
+                    energy_supply_conn=energy_supply_conn,
+                    simulation_time=self.__simtime,
+                    controlmin=ctrlmin,
+                    controlmax=ctrlmax
                     )
             elif heat_source_type == 'SolarThermalSystem':
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
@@ -1231,26 +1219,26 @@ class Project:
                 energy_supply_from_environment_conn = energy_supply_from_environment.connection(name)
                 contents = WATER
                 heat_source = SolarThermalSystem(
-                    data['sol_loc'],
-                    data['area_module'],
-                    data['modules'],
-                    data['peak_collector_efficiency'],
-                    data['incidence_angle_modifier'],
-                    data['first_order_hlc'],
-                    data['second_order_hlc'],
-                    data['collector_mass_flow_rate'],
-                    data['power_pump'],
-                    data['power_pump_control'],
-                    energy_supply_conn,
-                    data['tilt'],
-                    init_orientation(data['orientation360']),
-                    data['solar_loop_piping_hlc'],
-                    self.__external_conditions,
-                    self.__simtime,
-                    self,
-                    ctrlmax,
-                    contents,
-                    energy_supply_from_environment_conn
+                    sol_loc=enums.SolarCollectorLoopLocation(data['sol_loc']),
+                    area_module=data['area_module'],
+                    modules=data['modules'],
+                    peak_collector_efficiency=data['peak_collector_efficiency'],
+                    incidence_angle_modifier=data['incidence_angle_modifier'],
+                    first_order_hlc=data['first_order_hlc'],
+                    second_order_hlc=data['second_order_hlc'],
+                    collector_mass_flow_rate=data['collector_mass_flow_rate'],
+                    power_pump=data['power_pump'],
+                    power_pump_control=data['power_pump_control'],
+                    energy_supply_conn=energy_supply_conn,
+                    tilt=data['tilt'],
+                    orientation=init_orientation(data['orientation360']),
+                    solar_loop_piping_hlc=data['solar_loop_piping_hlc'],
+                    ext_cond=self.__external_conditions,
+                    simulation_time=self.__simtime,
+                    project=self,
+                    controlmax=ctrlmax,
+                    contents=contents,
+                    energy_supply_from_environment_conn=energy_supply_from_environment_conn
                     )
                 
             elif heat_source_type == 'HeatSourceWet':
@@ -1288,8 +1276,7 @@ class Project:
                         ctrlmax
                         )
                 else:
-                    sys.exit(name + ': HeatSource type not recognised')
-                    # TODO Exit just the current case instead of whole program entirely?
+                    raise ValueError(f"Heat source type: '{heat_source_type}' not recognised for heat source: '{name}'")
             elif heat_source_type == 'HeatPump_HWOnly':
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
@@ -1313,8 +1300,7 @@ class Project:
                     ctrlmax
                     )
             else:
-                sys.exit(name + ': heat source type (' + heat_source_type + ') not recognised.')
-                # TODO Exit just the current case instead of whole program entirely?
+                raise ValueError(f"Heat source type: '{heat_source_type}' not recognised for heat source: '{name}'")
             return heat_source, energy_supply_conn_name
 
         # List of diverter objects (for end-of-timestep calculations
@@ -1335,7 +1321,7 @@ class Project:
             
                 # Check if a valid cold water source was found
                 if cold_water_source is None:
-                    sys.exit("Invalid cold water source for Storage Tank.")
+                    raise ValueError("Invalid cold water source for Storage Tank.")
 
                 if 'primary_pipework' in data:
                     primary_pipework_lst = data['primary_pipework']
@@ -1425,7 +1411,7 @@ class Project:
                         energy_supply_unmet_demand.connection(name),
                     )                
                 else:
-                    sys.exit('Unknown hot water source type: ' +str(hw_source_type))
+                    raise ValueError(f"Unknown hot water source type: {hw_source_type}")
 
                 energy_supply_conn_names.append(name)
 
@@ -1496,8 +1482,7 @@ class Project:
                     controlmax=None
                     )
             else:
-                sys.exit(name + ': hot water source type (' + hw_source_type + ') not recognised.')
-                # TODO Exit just the current case instead of whole program entirely?
+                raise ValueError(f"Hot water source type: '{hw_source_type}' not recognised for hot water source: '{name}'")
             return hw_source, energy_supply_conn_names
 
         # Connection for pre-heated and hot water sources
@@ -1558,22 +1543,22 @@ class Project:
                 energy_supply_conn = energy_supply.connection(name)
 
                 space_heater = ElecStorageHeater(
-                    data['pwr_in'],
-                    data['rated_power_instant'],
-                    data['storage_capacity'],
-                    data['air_flow_type'],
-                    data['frac_convective'],
-                    data['fan_pwr'],
-                    data['n_units'],
-                    self.__zones[data['Zone']],
-                    energy_supply_conn,
-                    self.__simtime,
-                    ctrl,
-                    charge_control,
-                    data['ESH_min_output'],
-                    data['ESH_max_output'],
-                    self.__external_conditions,
-                    self.__detailed_output_heating_cooling,
+                    pwr_in=data['pwr_in'],
+                    rated_power_instant=data['rated_power_instant'],
+                    storage_capacity=data['storage_capacity'],
+                    air_flow_type=enums.AirFlowType(data['air_flow_type']),
+                    frac_convective=data['frac_convective'],
+                    fan_pwr=data['fan_pwr'],
+                    n_units=data['n_units'],
+                    zone=self.__zones[data['Zone']],
+                    energy_supply_conn=energy_supply_conn,
+                    simulation_time=self.__simtime,
+                    control=ctrl,
+                    charge_control=charge_control,
+                    ESH_min_output=data['ESH_min_output'],
+                    ESH_max_output=data['ESH_max_output'],
+                    ext_cond=self.__external_conditions,
+                    output_detailed_results=self.__detailed_output_heating_cooling,
                 )
             elif space_heater_type == 'WetDistribution':
                 energy_supply_conn_name = data['HeatSource']['name'] + '_space_heating: ' + name
@@ -1614,7 +1599,7 @@ class Project:
                         ctrl,
                         )
                 else:
-                    sys.exit(name + ': HeatSource type not recognised')
+                    raise ValueError(f"HeatSource type not recognised for {name}")
                     # TODO Exit just the current case instead of whole program entirely?
                 
                 energy_supply_FC = data.get('EnergySupply')
@@ -1661,12 +1646,10 @@ class Project:
                         # Record heating system as potentially requiring overventilation
                         self.__heat_system_names_requiring_overvent.append(name)
                 else:
-                    sys.exit(name + ': HeatSource type not recognised')
+                    raise ValueError(f"HeatSource type not recognised for {name}")
                     # TODO Exit just the current case instead of whole program entirely?
             else:
-                sys.exit(name + ': space heating system type (' \
-                       + space_heater_type + ') not recognised.')
-                # TODO Exit just the current case instead of whole program entirely?
+                raise ValueError(f"Space heating system type: '{space_heater_type}' not recognised for {name}")
 
             return space_heater, energy_supply_conn_name
 
@@ -1710,7 +1693,7 @@ class Project:
                    ctrl,
                    )
             else:
-                sys.exit(name + ': CoolSystem type not recognised')
+                raise ValueError(f"CoolSystem type not recognised for {name}")
 
             return cooling_system, energy_supply_conn_name
 
@@ -1745,26 +1728,24 @@ class Project:
                 energy_supply_conn = energy_supply.connection(name)
 
                 pv_system = PhotovoltaicSystem(
-                    data['peak_power'],
-                    data['ventilation_strategy'],
-                    data['pitch'],
-                    init_orientation(data['orientation360']),
-                    data['base_height'], 
-                    data['height'],
-                    data['width'],
-                    self.__external_conditions,
-                    energy_supply_conn,
-                    self.__simtime,
-                    data["shading"],
-                    data['inverter_peak_power_dc'],
-                    data['inverter_peak_power_ac'],
-                    data['inverter_is_inside'],
-                    data['inverter_type'],
+                    peak_power=data['peak_power'],
+                    ventilation_strategy=data['ventilation_strategy'],
+                    pitch=data['pitch'],
+                    orientation=init_orientation(data['orientation360']),
+                    base_height=data['base_height'], 
+                    height=data['height'],
+                    width=data['width'],
+                    ext_cond=self.__external_conditions,
+                    energy_supply_conn=energy_supply_conn,
+                    simulation_time=self.__simtime,
+                    shading=data["shading"],
+                    inverter_peak_power_dc=data['inverter_peak_power_dc'],
+                    inverter_peak_power_ac=data['inverter_peak_power_ac'],
+                    inverter_is_inside=data['inverter_is_inside'],
+                    inverter_type=enums.InverterType(data['inverter_type']),
                     )
             else:
-                sys.exit(name + ': on site generation type ('
-                         + on_site_generation_type + ') not recognised.')
-                # TODO Exit just the current case instead of whole program entirely?
+                raise ValueError(f"On site generation type: '{on_site_generation_type}' not recognised for {name}")
             return pv_system
 
         self.__on_site_generation = {}
@@ -2318,7 +2299,7 @@ class Project:
         for z_name, zone in self.__zones.items():
             # Check for name clash between heating and cooling systems
             if set(h_name_list_sorted_zone[z_name]).intersection(c_name_list_sorted_zone[z_name]):
-                sys.exit('All heating and cooling systems must have unique names')
+                raise ValueError('All heating and cooling systems must have unique names')
             # Initialise system outputs to minimum output for each heating and cooling system
             hc_output_convective, hc_output_radiative, hc_output_min \
                 = self.__heat_cool_system_output_min(

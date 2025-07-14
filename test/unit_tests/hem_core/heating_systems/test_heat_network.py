@@ -6,21 +6,21 @@ This module contains unit tests for the heat network module
 
 # Standard library imports
 import unittest
-from unittest.mock import patch,MagicMock
-
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
-test_setup()
+from unittest.mock import MagicMock
+import pytest
 
 # Local imports
 from hem_core.simulation_time import SimulationTime
-from hem_core.external_conditions import ExternalConditions
 from hem_core.controls.time_control import SetpointTimeControl, OnOffTimeControl
 from hem_core.heating_systems.heat_network import HeatNetwork, HeatNetworkServiceWaterDirect, \
 HeatNetworkServiceWaterStorage, HeatNetworkServiceSpace, HeatNetworkService
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.energy_supply.energy_supply import EnergySupply
-from hem_core.material_properties import WATER, MaterialProperties
+from hem_core.material_properties import WATER
+
+from hem_core.input_output.enums import (
+    FuelType
+)
 
 class TestHeatNetworkService(unittest.TestCase):
     
@@ -53,7 +53,7 @@ class TestHeatNetworkService(unittest.TestCase):
                                         self.heat_network,
                                         self.service_name
                                         )
-        self.assertTrue(self.heat_network_service_no_control.is_on())
+        self.assertTrue(self.heat_network_service_no_control.is_on())        
         
 
 class TestHeatNetworkServiceWaterDirect(unittest.TestCase):
@@ -65,7 +65,7 @@ class TestHeatNetworkServiceWaterDirect(unittest.TestCase):
                              "EnergySupply": "custom"
                              }
         self.simtime = SimulationTime(0, 2, 1)
-        self.energysupply = EnergySupply("custom", self.simtime)
+        self.energysupply = EnergySupply(FuelType.CUSTOM, self.simtime)
         self.energy_output_required = [2.0, 10.0]
         self.temp_return_feed = [51.05, 60.00]
         energy_supply_conn_name_auxiliary = 'heat_network_auxiliary'
@@ -134,7 +134,7 @@ class TestHeatNetworkServiceWaterStorage(unittest.TestCase):
     def setUp(self):
         """ Create HeatNetworkServiceWaterStorage object to be tested """
         self.simtime = SimulationTime(0, 2, 1)
-        self.energysupply = EnergySupply("custom", self.simtime)
+        self.energysupply = EnergySupply(FuelType.CUSTOM, self.simtime)
         self.energy_output_required = [2.0, 10.0]
         self.temp_return_feed = [51.05, 60.00]
         energy_supply_conn_name_auxiliary = 'heat_network_auxiliary'
@@ -234,7 +234,7 @@ class TestHeatNetworkServiceSpace(unittest.TestCase):
     def setUp(self):
         """ Create HeatNetworkServiceSpace object to be tested """
         self.simtime = SimulationTime(0, 3, 1)
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         energy_supply_conn_name_auxiliary = 'Boiler_auxiliary'
         energy_supply_conn_name_building_level_distribution_losses \
                     = 'HeatNetwork_building_level_distribution_losses'
@@ -317,7 +317,7 @@ class TestHeatNetwork(unittest.TestCase):
     def setUp(self):
         """ Create HeatNetwork object to be tested """
         self.simtime = SimulationTime(0, 2, 1)
-        self.energysupply = EnergySupply("custom", self.simtime)
+        self.energysupply = EnergySupply(FuelType.CUSTOM, self.simtime)
         energy_supply_conn_name_auxiliary = 'heat_network_auxiliary'
         energy_supply_conn_name_building_level_distribution_losses \
                     = 'HeatNetwork_building_level_distribution_losses'
@@ -384,8 +384,11 @@ class TestHeatNetwork(unittest.TestCase):
                     )
                 
     def test_create_service_connection(self):
-        ''' Test energy supply connections are created with correct service name''' 
-        self.service_name = 'new_service'
+        ''' Test energy supply connections are created with correct service name'''
+
+        service_connection_name = 'new_service'
+        self.service_name = service_connection_name
+
         # Ensure the service name does not exist in __energy_supply_connections
         self.assertNotIn(self.service_name,
                           self.heat_network._HeatNetwork__energy_supply_connections)
@@ -395,7 +398,7 @@ class TestHeatNetwork(unittest.TestCase):
         self.assertIn(self.service_name, 
                       self.heat_network._HeatNetwork__energy_supply_connections)
         
-        with self.assertRaises(SystemExit):
+        with pytest.raises(ValueError):
             self.heat_network._HeatNetwork__create_service_connection(self.service_name)
     
     

@@ -9,36 +9,20 @@ import io
 import sys
 import unittest
 import numpy as np
-from unittest.mock import Mock, MagicMock, patch
-
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
 from unittest import mock
-test_setup()
+from unittest.mock import Mock, MagicMock, patch
 
 # Local imports
 from hem_core.simulation_time import SimulationTime
 from hem_core.energy_supply.energy_supply import EnergySupply
-from hem_core.heating_systems.emitters import Emitters, WetEmitterType,\
-    Ecodesign_control_class
+from hem_core.heating_systems.emitters import Emitters
 from hem_core.external_conditions import ExternalConditions
 
-class TestWetEmitterType(unittest.TestCase):
-    def test_from_string_invalid(self):
-        """ Test that from_string throws when given an invalid value """
-        with self.assertRaises(SystemExit):
-            WetEmitterType.from_string("invalid")
-
-class TestEcodesign_control_class(unittest.TestCase):
-    def test_from_num(self):
-        self.assertEqual(Ecodesign_control_class.from_num(1), Ecodesign_control_class.class_I)
-        self.assertEqual(Ecodesign_control_class.from_num(2), Ecodesign_control_class.class_II)
-        self.assertEqual(Ecodesign_control_class.from_num(3), Ecodesign_control_class.class_III)
-        self.assertEqual(Ecodesign_control_class.from_num(4), Ecodesign_control_class.class_IV)
-        self.assertEqual(Ecodesign_control_class.from_num(5), Ecodesign_control_class.class_V)
-        self.assertEqual(Ecodesign_control_class.from_num(6), Ecodesign_control_class.class_VI)
-        self.assertEqual(Ecodesign_control_class.from_num(7), Ecodesign_control_class.class_VII)
-        self.assertEqual(Ecodesign_control_class.from_num(8), Ecodesign_control_class.class_VIII)
+from hem_core.input_output.enums import (
+    WetEmitterType,
+    EcoDesignControllerClass,
+    FuelType,
+)
 
 class TestEmitters(unittest.TestCase):
     """ Unit tests for InstantElecHeater class """
@@ -121,7 +105,7 @@ class TestEmitters(unittest.TestCase):
             )
         
         self.ecodesign_controller = {
-                "ecodesign_control_class": 2,
+                "ecodesign_control_class": EcoDesignControllerClass.CLASS_II,
                 "min_outdoor_temp": -4,
                 "max_outdoor_temp": 20,
                 "min_flow_temp": 30}
@@ -129,7 +113,7 @@ class TestEmitters(unittest.TestCase):
         self.emitters = Emitters(0.14,
                                  [
                                   {
-                                   "wet_emitter_type": "radiator",
+                                   "wet_emitter_type": WetEmitterType.RADIATOR,
                                    "c": 0.08,
                                    "n": 1.2,
                                    "frac_convective": 0.4
@@ -146,7 +130,7 @@ class TestEmitters(unittest.TestCase):
                                  self.zone,
                                  self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
         
-        self.energysupply     = EnergySupply("electricity", self.simtime)
+        self.energysupply     = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         self.energysupplyconn = self.energysupply.connection("main")
         
         self.fancoil_test_data = {
@@ -189,7 +173,7 @@ class TestEmitters(unittest.TestCase):
         
         self.fancoil = Emitters(None, [
                                         {
-                                        "wet_emitter_type": "fancoil",
+                                        "wet_emitter_type": WetEmitterType.FANCOIL,
                                         "n_units": 1,
                                         "frac_convective": 0.4,
                                         "fancoil_test_data": self.fancoil_test_data
@@ -285,20 +269,20 @@ class TestEmitters(unittest.TestCase):
         """ Test the handling of the emitters parameter in the constructor """
         emitters = [
             {
-                "wet_emitter_type": "radiator",
+                "wet_emitter_type": WetEmitterType.RADIATOR,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4
             }
         ]
         # Test that the constructor throws if thermal mass is None for a radiator type
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                     self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
             
         emitters = [
             {
-                "wet_emitter_type": "ufh",
+                "wet_emitter_type": WetEmitterType.UFH,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4,
@@ -314,7 +298,7 @@ class TestEmitters(unittest.TestCase):
         
         emitters = [
             {
-                "wet_emitter_type": "fancoil",
+                "wet_emitter_type": WetEmitterType.FANCOIL,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4,
@@ -327,33 +311,33 @@ class TestEmitters(unittest.TestCase):
         
         emitters = [
             {
-                "wet_emitter_type": "fancoil",
+                "wet_emitter_type": WetEmitterType.FANCOIL,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4
             }
         ]
         # Test that the constructor throws if the fancoil_test_data is missing
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                                self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
             
         emitters = [
             {
-                "wet_emitter_type": "fancoil",
+                "wet_emitter_type": WetEmitterType.FANCOIL,
                 "c": 0.08,
                 "n": 1.2,
                 "fancoil_test_data": self.fancoil_test_data
             }
         ]
         # Test that the constructor throws if frac_convective is missing
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                                self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
             
         emitters = [
             {
-                "wet_emitter_type": "ufh",
+                "wet_emitter_type": WetEmitterType.UFH,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4,
@@ -363,20 +347,20 @@ class TestEmitters(unittest.TestCase):
             }
         ]
         # Test that the constructor throws if emitter_floor_area is above the zone floor area
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                                self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
             
         emitters = [
             {
-                "wet_emitter_type": "fancoil",
+                "wet_emitter_type": WetEmitterType.FANCOIL,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4,
                 "fancoil_test_data": self.fancoil_test_data
             },
             {
-                "wet_emitter_type": "fancoil",
+                "wet_emitter_type": WetEmitterType.FANCOIL,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4,
@@ -384,13 +368,13 @@ class TestEmitters(unittest.TestCase):
             }
         ]
         # Test that the constructor throws if there is more than one fancoil
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                                self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
             
         emitters = [
             {
-                "wet_emitter_type": "ufh",
+                "wet_emitter_type": WetEmitterType.UFH,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4,
@@ -399,7 +383,7 @@ class TestEmitters(unittest.TestCase):
                 "equivalent_specific_thermal_mass": 0
             },
             {
-                "wet_emitter_type": "ufh",
+                "wet_emitter_type": WetEmitterType.UFH,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4,
@@ -432,7 +416,7 @@ class TestEmitters(unittest.TestCase):
         """ Test that frac_convective returns the correct values for non-fancoil systems """    
         emitters = [
             {
-                "wet_emitter_type": "ufh",
+                "wet_emitter_type": WetEmitterType.UFH,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4,
@@ -441,7 +425,7 @@ class TestEmitters(unittest.TestCase):
                 "equivalent_specific_thermal_mass": 1
             },
             {
-                "wet_emitter_type": "ufh",
+                "wet_emitter_type": WetEmitterType.UFH,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.6,
@@ -459,7 +443,7 @@ class TestEmitters(unittest.TestCase):
         """ Test that power_output_emitter_weight returns the correct values when above temp """    
         emitters = [
             {
-                "wet_emitter_type": "ufh",
+                "wet_emitter_type": WetEmitterType.UFH,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4,
@@ -468,7 +452,7 @@ class TestEmitters(unittest.TestCase):
                 "equivalent_specific_thermal_mass": 1
             },
             {
-                "wet_emitter_type": "ufh",
+                "wet_emitter_type": WetEmitterType.UFH,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.6,
@@ -478,7 +462,7 @@ class TestEmitters(unittest.TestCase):
             }
         ]
         self.ecodesign_controller = {
-            "ecodesign_control_class": 1,
+            "ecodesign_control_class": EcoDesignControllerClass.CLASS_I,
             "min_outdoor_temp": 10,
             "max_outdoor_temp": 15,
             "min_flow_temp": 30
@@ -493,7 +477,7 @@ class TestEmitters(unittest.TestCase):
         """ Test that power_output_emitter_weight returns the correct values when below temp """    
         emitters = [
             {
-                "wet_emitter_type": "ufh",
+                "wet_emitter_type": WetEmitterType.UFH,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4,
@@ -502,7 +486,7 @@ class TestEmitters(unittest.TestCase):
                 "equivalent_specific_thermal_mass": 1
             },
             {
-                "wet_emitter_type": "ufh",
+                "wet_emitter_type": WetEmitterType.UFH,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.6,
@@ -512,7 +496,7 @@ class TestEmitters(unittest.TestCase):
             }
         ]
         self.ecodesign_controller = {
-            "ecodesign_control_class": 1,
+            "ecodesign_control_class": EcoDesignControllerClass.CLASS_I,
             "min_outdoor_temp": 10,
             "max_outdoor_temp": 15,
             "min_flow_temp": 30
@@ -526,7 +510,7 @@ class TestEmitters(unittest.TestCase):
         """ Test that temp_flow_return returns the correct values when the max temp is below air temp """
         emitters = [
             {
-                "wet_emitter_type": "fancoil",
+                "wet_emitter_type": WetEmitterType.FANCOIL,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4,
@@ -534,7 +518,7 @@ class TestEmitters(unittest.TestCase):
             }
         ]
         ecodesign_controller = {
-            "ecodesign_control_class": 2,
+            "ecodesign_control_class": EcoDesignControllerClass.CLASS_II,
             "min_outdoor_temp": -2,
             "max_outdoor_temp": -1,
             "min_flow_temp": 30
@@ -549,7 +533,7 @@ class TestEmitters(unittest.TestCase):
         """ Test that temp_flow_return returns returns a return_temp of 60 if the flow_temp is >= 70"""
         emitters = [
             {
-                "wet_emitter_type": "fancoil",
+                "wet_emitter_type": WetEmitterType.FANCOIL,
                 "c": 0.08,
                 "n": 1.2,
                 "frac_convective": 0.4,
@@ -557,7 +541,7 @@ class TestEmitters(unittest.TestCase):
             }
         ]
         ecodesign_controller = {
-            "ecodesign_control_class": 1
+            "ecodesign_control_class": EcoDesignControllerClass.CLASS_I
         }
         emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                            self.ext_cond, ecodesign_controller, 80.0, self.simtime,self.energysupplyconn)
@@ -620,13 +604,13 @@ class TestEmitters(unittest.TestCase):
     
         #Test with different outdoor temp
         self.ecodesign_controller = {
-                "ecodesign_control_class": 2,
+                "ecodesign_control_class": EcoDesignControllerClass.CLASS_II,
                 "min_outdoor_temp": 10,
                 "max_outdoor_temp": 15,
                 "min_flow_temp": 30}
     
         self.emitters = Emitters(0.14, [
-                                        {"wet_emitter_type": "radiator", "c": 0.08, "n": 1.2, "frac_convective": 0.4}
+                                        {"wet_emitter_type": WetEmitterType.RADIATOR, "c": 0.08, "n": 1.2, "frac_convective": 0.4}
                                        ],
                                        [], 10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
                                        self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
@@ -637,13 +621,13 @@ class TestEmitters(unittest.TestCase):
     
         #Test with different control class
         self.ecodesign_controller = {
-                "ecodesign_control_class": 4,
+                "ecodesign_control_class": EcoDesignControllerClass.CLASS_IV,
                 "min_outdoor_temp": -4,
                 "max_outdoor_temp": 20,
                 "min_flow_temp": 30}
     
         self.emitters = Emitters(0.14, [
-                                        {"wet_emitter_type": "radiator", "c": 0.08, "n": 1.2, "frac_convective": 0.4}
+                                        {"wet_emitter_type": WetEmitterType.RADIATOR, "c": 0.08, "n": 1.2, "frac_convective": 0.4}
                                        ],
                                        [], 10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone, 
                                        self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
@@ -654,14 +638,14 @@ class TestEmitters(unittest.TestCase):
     
         #Test with different control class and ufh
         self.ecodesign_controller = {
-                "ecodesign_control_class": 4,
+                "ecodesign_control_class": EcoDesignControllerClass.CLASS_IV,
                 "min_outdoor_temp": -4,
                 "max_outdoor_temp": 20,
                 "min_flow_temp": 30}
     
         self.emitters = Emitters(0.14, [
                                         {
-                                        "wet_emitter_type": "ufh",
+                                        "wet_emitter_type": WetEmitterType.UFH,
                                         "equivalent_specific_thermal_mass": 80,
                                         "system_performance_factor": 5,
                                         "emitter_floor_area": 80.0, 
@@ -682,10 +666,10 @@ class TestEmitters(unittest.TestCase):
                 "min_outdoor_temp": -4,
                 "max_outdoor_temp": 20,
                 "min_flow_temp": 30}
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
 
             self.emitters = Emitters(0.14, [
-                                            {"wet_emitter_type": "radiator", "c": 0.08, "n": 1.2, "frac_convective": 0.4}
+                                            {"wet_emitter_type": WetEmitterType.RADIATOR, "c": 0.08, "n": 1.2, "frac_convective": 0.4}
                                            ],
                                            [], 10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
                                            self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
@@ -694,13 +678,13 @@ class TestEmitters(unittest.TestCase):
     def test_power_output_emitter(self):
         '''Test emitter output at given emitter and room temp'''
         self.ecodesign_controller = {
-                "ecodesign_control_class": 2,
+                "ecodesign_control_class": EcoDesignControllerClass.CLASS_II,
                 "min_outdoor_temp": -4,
                 "max_outdoor_temp": 20,
                 "min_flow_temp": 30}
     
         self.emitters = Emitters(0.14, [
-                                        {"wet_emitter_type": "radiator", "c": 0.08, "n": 1.2, "frac_convective": 0.4}
+                                        {"wet_emitter_type": WetEmitterType.RADIATOR, "c": 0.08, "n": 1.2, "frac_convective": 0.4}
                                        ],
                                         [], 10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
                                         self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
@@ -711,14 +695,14 @@ class TestEmitters(unittest.TestCase):
     def test_power_output_emitter_ufh(self):
         '''Test ufh emitter output at given emitter and room temp'''
         self.ecodesign_controller = {
-                "ecodesign_control_class": 2,
+                "ecodesign_control_class": EcoDesignControllerClass.CLASS_II,
                 "min_outdoor_temp": -4,
                 "max_outdoor_temp": 20,
                 "min_flow_temp": 30}
     
         self.emitters = Emitters(0.14, [
                                         {
-                                        "wet_emitter_type": "ufh",
+                                        "wet_emitter_type": WetEmitterType.UFH,
                                         "equivalent_specific_thermal_mass": 80,
                                         "system_performance_factor": 5,
                                         "emitter_floor_area": 80.0,
@@ -740,7 +724,7 @@ class TestEmitters(unittest.TestCase):
         
     def test_temp_emitter_req_exception(self):
         """ Test that temp_emitter_req throws if there is an error in fsolve """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(RuntimeError):
             with mock.patch('hem_core.heating_systems.emitters.fsolve', side_effect=RuntimeError("Mocked fsolve failure")):
                 self.emitters.temp_emitter_req(0.22, 2)
     
@@ -779,7 +763,7 @@ class TestEmitters(unittest.TestCase):
     
     def test_temp_emitter_exception(self):
         """ Test that temp_emitter throws on errors in solve_ivp """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(RuntimeError):
             with mock.patch('hem_core.heating_systems.emitters.solve_ivp', side_effect=RuntimeError("Mocked solve_ivp failure")):
                 self.emitters.temp_emitter(0, 2, 70, 10, 0.2, 25)
     
@@ -822,7 +806,7 @@ class TestEmitters(unittest.TestCase):
             'fan_power_W': [15, 19, 25, 33, 43, 56]
         }
         
-        with self.assertRaises(SystemExit):    
+        with self.assertRaises(ValueError):
             self.emitters.format_fancoil_manufacturer_data(test_data_invalid)
             
         # Test the function does a system exit if the fan_power_W list differ in length
@@ -834,7 +818,7 @@ class TestEmitters(unittest.TestCase):
             'fan_power_W': [15, 19, 25, 33, 43, 56]
         }
         
-        with self.assertRaises(SystemExit):    
+        with self.assertRaises(ValueError):
             self.emitters.format_fancoil_manufacturer_data(test_data_invalid)
             
     def test_fancoil_output_zero_power(self):
@@ -986,7 +970,7 @@ class TestEmitters(unittest.TestCase):
         self.emitters = Emitters(0.14,
                                  [
                                   {
-                                   "wet_emitter_type": "radiator",
+                                   "wet_emitter_type": WetEmitterType.RADIATOR,
                                    "c": 0.08,
                                    "n": 1.2,
                                    "frac_convective": 0.4
@@ -998,7 +982,7 @@ class TestEmitters(unittest.TestCase):
 
     def test_calc_emitter_cooldown_exception(self):
         """ Test that cal_emitter_cooldown throws on an exception in root """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(RuntimeError):
             with mock.patch('hem_core.heating_systems.emitters.root', side_effect=RuntimeError("Mocked root failure")):
                 self.emitters._Emitters__calc_emitter_cooldown(10, 20, 20, 1)
 
@@ -1039,7 +1023,7 @@ class TestEmitters(unittest.TestCase):
         
     def test_demand_energy_flow_return_no_progress(self):
         """ Test that demand_energy_flow_return throws if no progress is made calculating temperature """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(RuntimeError):
             self.fancoil = Emitters(None, [], [], 10.0, True, 10, 10, 20, 0.0, self.heat_source, self.zone,
                                     self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn, True)
             self.fancoil.demand_energy_flow_return(-1, 50, 40, True, False, None)
@@ -1047,7 +1031,7 @@ class TestEmitters(unittest.TestCase):
     def test_demand_energy_flow_return_no_demand(self):
         """ Test that the demand_energy_flow_return results are correct for zero demand """
         emitters = [{
-           "wet_emitter_type": "fancoil",
+           "wet_emitter_type": WetEmitterType.FANCOIL,
            "c": 0.08,
            "n": 1.2,
            "frac_convective": 0.4,
@@ -1069,7 +1053,7 @@ class TestEmitters(unittest.TestCase):
     def test_demand_energy_flow_return_with_buffer_tank(self):    
         """ Test that the demand_energy_flow_return calls demand_energy with emitters_data_for_buffer_tank """
         emitters = [{
-           "wet_emitter_type": "fancoil",
+           "wet_emitter_type": WetEmitterType.FANCOIL,
            "c": 0.08,
            "n": 1.2,
            "frac_convective": 0.4,
@@ -1092,7 +1076,7 @@ class TestEmitters(unittest.TestCase):
     def test_demand_energy_flow(self):
         """ Test that the temp_emitter_req value is used if target emitter temperature is reached on warm-up """
         emitters = [{
-           "wet_emitter_type": "radiator",
+           "wet_emitter_type": WetEmitterType.RADIATOR,
            "c": 0.08,
            "n": 1.2,
            "frac_convective": 0.4
@@ -1121,7 +1105,7 @@ class TestEmitters(unittest.TestCase):
     
     def test_update_return_temp_exception(self):
         """ Test that update_return_temp throws if there is an error in fsolve """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(RuntimeError):
             with mock.patch('hem_core.heating_systems.emitters.fsolve', side_effect=RuntimeError("Mocked fsolve failure")):
                 self.emitters.update_return_temp(10, 10, 10, 10, 10, 10, False, False)
 

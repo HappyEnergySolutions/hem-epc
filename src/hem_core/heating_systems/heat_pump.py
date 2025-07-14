@@ -9,6 +9,7 @@ BS EN 15316-4-2:2017 and is described in the SAP calculation method CALCM-01.
 
 # Standard library imports
 import sys
+import typing
 from copy import deepcopy
 from enum import Enum, auto
 import math
@@ -19,9 +20,15 @@ from numpy.polynomial.polynomial import polyfit
 
 # Local imports
 from hem_core.units import Celcius2Kelvin, Kelvin2Celcius, hours_per_day, W_per_kW, kJ_per_kWh, seconds_per_minute
+from hem_core.heating_systems import ServiceType
 from hem_core.heating_systems.boiler import BoilerServiceSpace, BoilerServiceWaterRegular
 from hem_core.schedule import expand_schedule
 from hem_core.material_properties import WATER
+
+from hem_core.input_output.enums import (
+    HeatPumpSinkType,
+    HeatPumpBackupControlType,
+)
 
 # Constants
 N_EXER = 3.0
@@ -30,42 +37,20 @@ N_EXER = 3.0
 # Data types
 
 class SourceType(Enum):
-    GROUND = auto()
-    OUTSIDE_AIR = auto()
-    EXHAUST_AIR_MEV = auto()
-    EXHAUST_AIR_MVHR = auto()
-    EXHAUST_AIR_MIXED = auto()
-    WATER_GROUND = auto()
-    WATER_SURFACE = auto()
-    HEAT_NETWORK = auto()
+    GROUND = "Ground"
+    OUTSIDE_AIR = "OutsideAir"
+    EXHAUST_AIR_MEV = "ExhaustAirMEV"
+    EXHAUST_AIR_MVHR = "ExhaustAirMVHR"
+    EXHAUST_AIR_MIXED = "ExhaustAirMixed"
+    WATER_GROUND = "WaterGround"
+    WATER_SURFACE = "WaterSurface"
+    HEAT_NETWORK = "HeatNetwork"
 
     @classmethod
-    def from_string(cls, strval):
-        if strval == 'Ground':
-            return cls.GROUND
-        elif strval == 'OutsideAir':
-            return cls.OUTSIDE_AIR
-        elif strval == 'ExhaustAirMEV':
-            return cls.EXHAUST_AIR_MEV
-        elif strval == 'ExhaustAirMVHR':
-            return cls.EXHAUST_AIR_MVHR
-        elif strval == 'ExhaustAirMixed':
-            return cls.EXHAUST_AIR_MIXED
-        elif strval == 'WaterGround':
-            return cls.WATER_GROUND
-        elif strval == 'WaterSurface':
-            return cls.WATER_SURFACE
-        elif strval == 'HeatNetwork':
-            return cls.HEAT_NETWORK
-        else:
-            sys.exit('SourceType (' + str(strval) + ') not valid.')
-            # TODO Exit just the current case instead of whole program entirely?
-
-    @classmethod
-    def is_exhaust_air(cls, source_type):
+    def is_exhaust_air(cls, source_type: typing.Self | str) -> bool:
         # If string has been provided, convert to SourceType before running check
         if isinstance(source_type, str):
-            source_type = cls.from_string(source_type)
+            source_type = cls(source_type)
 
         if source_type in (cls.EXHAUST_AIR_MEV, cls.EXHAUST_AIR_MVHR, cls.EXHAUST_AIR_MIXED):
             return True
@@ -75,80 +60,46 @@ class SourceType(Enum):
             cls.WATER_GROUND,
             cls.WATER_SURFACE,
             cls.HEAT_NETWORK,
-            ):
+        ):
             return False
         else:
-            sys.exit('SourceType (' + str(source_type) + ') not defined as exhaust air or not.')
+            raise ValueError(f"SourceType ({source_type}) not defined as exhaust air or not.")
 
     @classmethod
-    def source_fluid_is_air(cls, source_type):
+    def source_fluid_is_air(cls, source_type: typing.Self | str) -> bool:
         # If string has been provided, convert to SourceType before running check
         if isinstance(source_type, str):
-            source_type = cls.from_string(source_type)
+            source_type = cls(source_type)
 
-        if source_type \
-        in (cls.OUTSIDE_AIR, cls.EXHAUST_AIR_MEV, cls.EXHAUST_AIR_MVHR, cls.EXHAUST_AIR_MIXED):
+        if source_type in (
+            cls.OUTSIDE_AIR,
+            cls.EXHAUST_AIR_MEV,
+            cls.EXHAUST_AIR_MVHR,
+            cls.EXHAUST_AIR_MIXED,
+        ):
             return True
         elif source_type in (cls.GROUND, cls.WATER_GROUND, cls.WATER_SURFACE, cls.HEAT_NETWORK):
             return False
         else:
-            sys.exit( 'SourceType (' + str(source_type) \
-                    + ') not defined as having air as source fluid or not.')
+            raise ValueError(f"SourceType ({source_type}) not defined as having air as source fluid or not.")
 
     @classmethod
-    def source_fluid_is_water(cls, source_type):
+    def source_fluid_is_water(cls, source_type: typing.Self | str) -> bool:
         # If string has been provided, convert to SourceType before running check
         if isinstance(source_type, str):
-            source_type = cls.from_string(source_type)
+            source_type = cls(source_type)
 
         if source_type in (cls.GROUND, cls.WATER_GROUND, cls.WATER_SURFACE, cls.HEAT_NETWORK):
             return True
-        elif source_type \
-        in (cls.OUTSIDE_AIR, cls.EXHAUST_AIR_MEV, cls.EXHAUST_AIR_MVHR, cls.EXHAUST_AIR_MIXED):
+        elif source_type in (
+            cls.OUTSIDE_AIR,
+            cls.EXHAUST_AIR_MEV,
+            cls.EXHAUST_AIR_MVHR,
+            cls.EXHAUST_AIR_MIXED,
+        ):
             return False
         else:
-            sys.exit( 'SourceType (' + str(source_type) \
-                    + ') not defined as having water as source fluid or not.')
-
-
-class SinkType(Enum):
-    AIR = auto()
-    WATER = auto()
-    GLYCOL25 = auto()
-
-    @classmethod
-    def from_string(cls, strval):
-        if strval == 'Air':
-            return cls.AIR
-        elif strval == 'Water':
-            return cls.WATER
-        elif strval == 'Glycol25':
-            return cls.GLYCOL25
-        else:
-            sys.exit('SinkType (' + str(strval) + ') not valid.')
-            # TODO Exit just the current case instead of whole program entirely?
-
-class BackupCtrlType(Enum):
-    NONE = auto()
-    TOPUP = auto()
-    SUBSTITUTE = auto()
-
-    @classmethod
-    def from_string(cls, strval):
-        if strval == 'None':
-            return cls.NONE
-        elif strval == 'TopUp':
-            return cls.TOPUP
-        elif strval == 'Substitute':
-            return cls.SUBSTITUTE
-        else:
-            sys.exit('BackupType (' + str(strval) + ') not valid.')
-            # TODO Exit just the current case instead of whole program entirely?
-
-class ServiceType(Enum):
-    WATER = auto()
-    SPACE = auto()
-
+            raise ValueError(f"SourceType ({source_type}) not defined as having water as source fluid or not.")
 
 # Free functions
 
@@ -162,7 +113,7 @@ def carnot_cop(temp_source, temp_outlet, temp_diff_limit_low=None):
 def interpolate_exhaust_air_heat_pump_test_data(
         throughput_exhaust_air,
         hp_dict_test_data,
-        source_type,
+        source_type: SourceType,
         ):
     """ Interpolate between test data records for different air flow rates
     
@@ -398,7 +349,7 @@ class BufferTank:
             # We are currently assuming that, by design, buffer tanks always work with fix pumps on the 
             # tank-emitter side with higher flow than the flow in the hp-tank side. 
             if hp_flow >= self.__pump_fixed_flow_rate / seconds_per_minute:
-                sys.exit("HP-buffer tank flow > than buffer tank-emitter flow. Calculation aborted")
+                raise ValueError("HP-buffer tank flow > than buffer tank-emitter flow. Calculation aborted")
 
             flow_temp_increase_due_to_buffer = max(0,theoretical_hp_flow_temp - buffer_flow_temp)
             # TODO Consider circumstances where the flow rate on the hp-buffer loop exceed the flow rate in the 
@@ -536,7 +487,7 @@ class HeatPumpTestData:
         #      records if data is available? Could/should we relax the
         #      restriction below?
         if len(self.__dsgn_flow_temps) < 1:
-            sys.exit('No test data provided for heat pump performance')
+            raise ValueError('No test data provided for heat pump performance')
         elif len(self.__dsgn_flow_temps) > 4:
             print( 'Warning: Test data for a maximum of 4 design flow temperatures is expected. '
                  + str(len(self.__dsgn_flow_temps)) + ' have been provided.'
@@ -544,9 +495,9 @@ class HeatPumpTestData:
         for dsgn_flow_temp, data in self.__testdata.items():
             if dupl[dsgn_flow_temp]:
                 if (len(data) - dupl[dsgn_flow_temp]) != 4:
-                    sys.exit('Expected 4 distinct records for each design flow temperature')
+                    raise ValueError('Expected 4 distinct records for each design flow temperature')
             elif len(data) != 5:
-                sys.exit('Expected 5 records for each design flow temperature')
+                raise ValueError('Expected 5 records for each design flow temperature')
 
         # Check if test letters ABCDF are present as expected
         test_letter_array = []
@@ -558,7 +509,7 @@ class HeatPumpTestData:
                     for test_letter_check in self.__test_letters_all:
                         if test_letter_check not in test_letter_array:
                             error_output = 'Expected test letter ' + test_letter_check + ' in ' + str(temperature) + ' degree temp data'
-                            sys.exit(error_output)
+                            raise ValueError(error_output)
                     test_letter_array = []
 
         # Sort the list of design flow temps
@@ -800,7 +751,8 @@ class HeatPumpTestData:
                 # otherwise when exergy_lr_op_cond == test_record['theoretical_load_ratio']
                 # for the first record, idx == 0 which is not allowed
                 if test_record['theoretical_load_ratio'] > exergy_lr_op_cond:
-                    assert idx > 0
+                    if idx <= 0:
+                        raise ValueError("idx cannot be equal to 0")
                     found = True
                     # Current value of idx will be used later, so break out of loop
                     break
@@ -1050,7 +1002,7 @@ class HeatPumpServiceWater(HeatPumpService):
     """
 
     __TIME_CONSTANT_WATER = 1560
-    __SERVICE_TYPE = ServiceType.WATER
+    __SERVICE_TYPE = ServiceType.WATER_REGULAR
 
     def __init__(
             self,
@@ -1142,9 +1094,9 @@ class HeatPumpServiceSpace(HeatPumpService):
     """
 
     __TIME_CONSTANT_SPACE = {
-        SinkType.WATER: 1370,
-        SinkType.AIR: 120,
-        SinkType.GLYCOL25: 1370,
+        HeatPumpSinkType.WATER: 1370,
+        HeatPumpSinkType.AIR: 120,
+        HeatPumpSinkType.GLYCOL25: 1370,
         }
     __SERVICE_TYPE = ServiceType.SPACE
 
@@ -1293,7 +1245,7 @@ class HeatPumpServiceSpace(HeatPumpService):
         elif SourceType.source_fluid_is_water(self._HeatPumpService__hp._HeatPump__source_type):
             temp_diff_evaporator = 10.0
         else:
-            sys.exit('SourceType not recognised')
+            raise ValueError('SourceType not recognised')
 
         # TODO The temp_spread_emitter input below (self.__temp_diff_emit_dsgn)
         #      is for no weather comp. Add weather comp case as well
@@ -1434,7 +1386,7 @@ class HeatPump:
                 - "Air"
                 - "Water"
                 - "Glycol25" (mix of 25% glycol and 75% water)
-            - BackupCtrlType -- string specifying control arrangement for backup
+            - HeatPumpBackupControlType -- string specifying control arrangement for backup
                                 heater, one of:
                 - "None" -- backup heater disabled or not present
                 - "TopUp" -- when heat pump has insufficient capacity, backup
@@ -1509,10 +1461,10 @@ class HeatPump:
         self.__time_running_continuous = 0.0
 
         # Assign hp_dict elements to member variables of this class
-        self.__source_type = SourceType.from_string(hp_dict['source_type'])
-        self.__sink_type = SinkType.from_string(hp_dict['sink_type'])
-        self.__backup_ctrl = BackupCtrlType.from_string(hp_dict['backup_ctrl_type'])
-        if self.__backup_ctrl != BackupCtrlType.NONE:
+        self.__source_type = SourceType(hp_dict['source_type'])
+        self.__sink_type = HeatPumpSinkType(hp_dict['sink_type'])
+        self.__backup_ctrl = HeatPumpBackupControlType(hp_dict['backup_ctrl_type'])
+        if self.__backup_ctrl != HeatPumpBackupControlType.NONE:
             self.__time_delay_backup = float(hp_dict['time_delay_backup'])
             if boiler is None:
                 self.__power_max_backup = hp_dict['power_max_backup']
@@ -1522,7 +1474,7 @@ class HeatPump:
             self.__power_max_backup = 0
         self.__modulating_ctrl = bool(hp_dict['modulating_control'])
         self.__time_constant_onoff_operation = float(hp_dict['time_constant_onoff_operation'])
-        if self.__sink_type != SinkType.AIR:
+        if self.__sink_type != HeatPumpSinkType.AIR:
             self.__temp_return_feed_max = Celcius2Kelvin(float(hp_dict['temp_return_feed_max']))
         self.__temp_lower_op_limit = Celcius2Kelvin(float(hp_dict['temp_lower_operating_limit']))
         self.__temp_diff_flow_return_min \
@@ -1548,7 +1500,7 @@ class HeatPump:
         # initialisation, which is implemented here
         if self.__source_type == SourceType.HEAT_NETWORK:
             if energy_supply_heat_source is None:
-                sys.exit('If HP uses heat network as source, then heat network must be specified')
+                raise ValueError('If HP uses heat network as source, then heat network must be specified')
             self.__temp_distribution_heat_network = hp_dict['temp_distribution_heat_network']
         self.__energy_supply_heat_source = energy_supply_heat_source
 
@@ -1572,7 +1524,7 @@ class HeatPump:
         #      range of test data. Decision to be made on whether to allow this
         #      and if so how to handle it in the calculation
         if self.__overvent_ratio > 1.0:
-            sys.exit("Exhaust air heat pump: Flow rate for associated ventilation "
+            raise ValueError("Exhaust air heat pump: Flow rate for associated ventilation "
                      "system is lower than flow rate in any of the test data provided.")
 
         # Check there is no remaining test data specific to an air flow rate
@@ -1581,7 +1533,7 @@ class HeatPump:
         # first place.
         for test_data_record in hp_dict['test_data_EN14825']:
             if 'air_flow_rate' in test_data_record:
-                sys.exit('Unexpected test data specific to an air flow rate')
+                raise ValueError('Unexpected test data specific to an air flow rate')
 
         # Parse and initialise heat pump test data
         self.__test_data = HeatPumpTestData(hp_dict['test_data_EN14825'])
@@ -1593,18 +1545,18 @@ class HeatPump:
             ext_air_ratio_list = [test_data['ext_air_ratio'] for test_data in hp_dict['test_data_EN14825']]
             same_ext_air_ratio = len(set(ext_air_ratio_list))
             if same_ext_air_ratio > 1:
-                sys.exit('Error: More than one unique external air ratio entered.')
+                raise ValueError('Error: More than one unique external air ratio entered.')
             self.__ext_air_ratio = sum(ext_air_ratio_list) / len(ext_air_ratio_list)
 
         if self.__modulating_ctrl:
-            if self.__sink_type == SinkType.AIR:
+            if self.__sink_type == HeatPumpSinkType.AIR:
                 self.__temp_min_modulation_rate_low = Celcius2Kelvin(20.0)
                 self.__min_modulation_rate_low = float(hp_dict['min_modulation_rate_20'])
-            elif self.__sink_type in (SinkType.WATER, SinkType.GLYCOL25):
+            elif self.__sink_type in (HeatPumpSinkType.WATER, HeatPumpSinkType.GLYCOL25):
                 self.__temp_min_modulation_rate_low = Celcius2Kelvin(35.0)
                 self.__min_modulation_rate_low = float(hp_dict['min_modulation_rate_35'])
             else:
-                sys.exit('Sink type not recognised') #PRAGMA: nocover
+                raise ValueError('Sink type not recognised') #PRAGMA: nocover
 
             if 55.0 in self.__test_data._HeatPumpTestData__dsgn_flow_temps:
                 self.__temp_min_modulation_rate_high = Celcius2Kelvin(55.0)
@@ -1644,8 +1596,7 @@ class HeatPump:
         """ Return a HeatPumpService object """
         # Check that service_name is not already registered
         if service_name in self.__energy_supply_connections.keys():
-            sys.exit("Error: Service name already used: "+service_name)
-            # TODO Exit just the current case instead of whole program entirely?
+            raise ValueError("Error: Service name already used: "+service_name)
 
         # Set up EnergySupplyConnection for this service
         self.__energy_supply_connections[service_name] = \
@@ -1664,7 +1615,7 @@ class HeatPump:
             ):
 
         if self.__boiler == None:
-            sys.exit('Error: Missing Boiler object for hybrid heat pump. '
+            raise ValueError('Error: Missing Boiler object for hybrid heat pump. '
                      'Non-hybrid heat pumps cannot be used as an '
                      'instantaneous hot water system')
 
@@ -1765,8 +1716,8 @@ class HeatPump:
         frac_convective -- convective fraction for heating
         volume_heated -- volume of zones heated (required for exhaust air HPs only), in m3
         """
-        if self.__sink_type != SinkType.AIR:
-            sys.exit('Warm air space heating service requires heat pump with sink type Air')
+        if self.__sink_type != HeatPumpSinkType.AIR:
+            raise ValueError('Warm air space heating service requires heat pump with sink type Air')
 
         if self.__boiler is not None:
             # TODO More evidence is required before warm air space heating systems can work with hybrid heat pumps
@@ -1838,7 +1789,7 @@ class HeatPump:
         else:
             # If we reach here, then earlier input validation has failed, or a
             # SourceType option is missing above.
-            sys.exit('SourceType not valid.') # PRAGMA: nocover
+            raise ValueError('SourceType not valid.') # PRAGMA: nocover
 
         return Celcius2Kelvin(temp_source)
 
@@ -1869,15 +1820,14 @@ class HeatPump:
             hybrid_boiler_service=None,
             ):
 
-        if self.__backup_ctrl == BackupCtrlType.TOPUP:
+        if self.__backup_ctrl == HeatPumpBackupControlType.TOP_UP:
             # For top up mode, the time passed to the functions
             # should be set to None, as the time available is independant.
             time_elapsed_hp = None
-        elif self.__backup_ctrl == BackupCtrlType.SUBSTITUTE \
-            or self.__backup_ctrl == BackupCtrlType.NONE: \
+        elif self.__backup_ctrl in (HeatPumpBackupControlType.SUBSTITUTE, HeatPumpBackupControlType.NONE):
             time_elapsed_hp = self.__total_time_running_current_timestep
         else:
-            sys.exit('Invalid BackupCtrlType')
+            raise ValueError('Invalid HeatPumpBackupControlType')
 
         if hybrid_boiler_service is not None:
             if isinstance(hybrid_boiler_service, BoilerServiceWaterRegular):
@@ -1976,10 +1926,10 @@ class HeatPump:
             else:
                 power_max_HP = self.__thermal_capacity_op_cond(temp_output, temp_source)
 
-            if self.__backup_ctrl == BackupCtrlType.NONE \
+            if self.__backup_ctrl == HeatPumpBackupControlType.NONE \
             or not self.__backup_heater_delay_time_elapsed() and not outside_operating_limits:
                 energy_max = power_max_HP * time_available
-            elif self.__backup_ctrl == BackupCtrlType.TOPUP:
+            elif self.__backup_ctrl == HeatPumpBackupControlType.TOP_UP:
                 energy_max_backup = self.__backup_energy_output_max(
                     temp_output,
                     temp_return_feed,
@@ -1988,7 +1938,7 @@ class HeatPump:
                     hybrid_boiler_service,
                     )
                 energy_max = (power_max_HP * time_available) + energy_max_backup
-            elif self.__backup_ctrl == BackupCtrlType.SUBSTITUTE:
+            elif self.__backup_ctrl == HeatPumpBackupControlType.SUBSTITUTE:
                 energy_max_backup = self.__backup_energy_output_max(
                     temp_output,
                     temp_return_feed,
@@ -2058,12 +2008,12 @@ class HeatPump:
                 exer_eff_op_cond * carnot_cop_op_cond * temp_spread_correction_factor,
                 )
 
-            if self.__sink_type == SinkType.AIR and service_type != ServiceType.WATER:
+            if self.__sink_type == HeatPumpSinkType.AIR and service_type != ServiceType.WATER_REGULAR:
                 limit_upper = 0.25
             else:
                 limit_upper = 1.0
 
-            if self.__sink_type == SinkType.AIR and service_type != ServiceType.WATER:
+            if self.__sink_type == HeatPumpSinkType.AIR and service_type != ServiceType.WATER_REGULAR:
                 limit_lower = 0.0
             else:
                 limit_lower = 0.9
@@ -2120,12 +2070,12 @@ class HeatPump:
         temp_source = self.__get_temp_source()
         below_min_ext_temp = temp_source <= self.__temp_lower_op_limit
 
-        if self.__sink_type == SinkType.WATER or self.__sink_type == SinkType.GLYCOL25:
+        if self.__sink_type == HeatPumpSinkType.WATER or self.__sink_type == HeatPumpSinkType.GLYCOL25:
             above_temp_return_feed_max = temp_return_feed > self.__temp_return_feed_max
-        elif self.__sink_type == SinkType.AIR:
+        elif self.__sink_type == HeatPumpSinkType.AIR:
             above_temp_return_feed_max = False
         else:
-            sys.exit('Return feed temp check not defined for sink type')
+            raise ValueError('Return feed temp check not defined for sink type')
 
         return below_min_ext_temp or above_temp_return_feed_max
 
@@ -2155,10 +2105,10 @@ class HeatPump:
                 hybrid_boiler_service,
                 )
 
-        if (   self.__backup_ctrl == BackupCtrlType.TOPUP 
+        if (   self.__backup_ctrl == HeatPumpBackupControlType.TOP_UP 
            and self.__backup_heater_delay_time_elapsed()
            ) \
-        or (   self.__backup_ctrl == BackupCtrlType.SUBSTITUTE
+        or (   self.__backup_ctrl == HeatPumpBackupControlType.SUBSTITUTE
            and self.__backup_heater_delay_time_elapsed()
            and energy_max_backup > thermal_capacity_op_cond * time_available
            ):
@@ -2215,9 +2165,9 @@ class HeatPump:
                 boiler_eff,
                 )
 
-        return  self.__backup_ctrl != BackupCtrlType.NONE \
+        return  self.__backup_ctrl != HeatPumpBackupControlType.NONE \
             and (  outside_operating_limits \
-                or (inadequate_capacity and self.__backup_ctrl == BackupCtrlType.SUBSTITUTE) \
+                or (inadequate_capacity and self.__backup_ctrl == HeatPumpBackupControlType.SUBSTITUTE) \
                 or hp_not_cost_effective
                 )
 
@@ -2368,12 +2318,11 @@ class HeatPump:
             energy_delivered_HP = thermal_capacity_op_cond * time_running_current_service
 
         # Calculate energy delivered by backup heater
-        if self.__backup_ctrl == BackupCtrlType.NONE \
+        if self.__backup_ctrl == HeatPumpBackupControlType.NONE \
         or not self.__backup_heater_delay_time_elapsed() and not use_backup_heater_only \
         or not service_on:
             energy_delivered_backup = 0.0
-        elif self.__backup_ctrl == BackupCtrlType.TOPUP \
-        or self.__backup_ctrl == BackupCtrlType.SUBSTITUTE:
+        elif self.__backup_ctrl in (HeatPumpBackupControlType.TOP_UP, HeatPumpBackupControlType.SUBSTITUTE):
             energy_max_backup = self.__backup_energy_output_max(
                         temp_output,
                         temp_return_feed,
@@ -2389,7 +2338,7 @@ class HeatPump:
                 0.0,
                 )
         else:
-            sys.exit('Invalid BackupCtrlType') # PRAGMA: nocover
+            raise ValueError('Invalid HeatPumpBackupControlType') # PRAGMA: nocover
 
         # Calculate energy input to backup heater
         # TODO Account for backup heater efficiency, or call another heating
@@ -2406,7 +2355,7 @@ class HeatPump:
         # Energy used by pumps
         energy_source_circ_pump \
             = time_running_current_service * self.__power_source_circ_pump
-        if service_type == ServiceType.SPACE and self.__sink_type == SinkType.AIR:
+        if service_type == ServiceType.SPACE and self.__sink_type == HeatPumpSinkType.AIR:
             # If warm air distribution add electricity for warm air fan
             energy_heating_warm_air_fan \
                 = time_running_current_service * self.__power_heating_warm_air_fan
@@ -2516,7 +2465,7 @@ class HeatPump:
                     / time_constant_for_service
 
                 # TODO Why does the divisor below differ for DHW from warm air HPs?
-                if service_type == ServiceType.WATER and self.__sink_type == SinkType.AIR:
+                if service_type == ServiceType.WATER_REGULAR and self.__sink_type == HeatPumpSinkType.AIR:
                     energy_input_HP_divisor \
                         = 1.0 \
                         - deg_coeff_op_cond \
@@ -2587,15 +2536,14 @@ class HeatPump:
             # return the boiler running time so that it can be added to the total running time
             hybrid_service_bool = True
             
-            if self.__backup_ctrl == BackupCtrlType.TOPUP:
+            if self.__backup_ctrl == HeatPumpBackupControlType.TOP_UP:
                 # For top up mode, the time passed to the functions
                 # should be set to None, as the time available is independant.
                 time_elapsed_hp = None
-            elif self.__backup_ctrl == BackupCtrlType.SUBSTITUTE \
-                or self.__backup_ctrl == BackupCtrlType.NONE: \
+            elif self.__backup_ctrl in (HeatPumpBackupControlType.SUBSTITUTE, HeatPumpBackupControlType.NONE):
                 time_elapsed_hp = self.__total_time_running_current_timestep
             else:
-                sys.exit('Invalid BackupCtrlType') # PRAGMA: nocover
+                raise ValueError('Invalid HeatPumpBackupControlType') # PRAGMA: nocover
 
             if isinstance(hybrid_boiler_service, BoilerServiceWaterRegular):
                 service_results['energy_output_delivered_boiler'], time_running_boiler = \
@@ -2618,7 +2566,7 @@ class HeatPump:
                         time_elapsed_hp=time_elapsed_hp,
                         update_heat_source_state=update_heat_source_state,
                         )
-            if self.__backup_ctrl == BackupCtrlType.SUBSTITUTE and update_heat_source_state:
+            if self.__backup_ctrl == HeatPumpBackupControlType.SUBSTITUTE and update_heat_source_state:
                     self.__total_time_running_current_timestep += time_running_boiler
         else:
             service_results['energy_output_delivered_boiler'] = 0.0
@@ -2777,7 +2725,7 @@ class HeatPump:
             if service_on \
             and time_running_current_service > 0.0 and not math.isclose(time_running_current_service, 0.0, abs_tol=1e-10) \
             and not (time_running_subsequent_services > 0.0 and not math.isclose(time_running_subsequent_services, 0.0, abs_tol=1e-10)) \
-            and not (self.__sink_type == SinkType.AIR and service_type == ServiceType.WATER):
+            and not (self.__sink_type == HeatPumpSinkType.AIR and service_type == ServiceType.WATER_REGULAR):
                 energy_ancillary_when_off \
                     = (1.0 - deg_coeff_op_cond) \
                     * (compressor_power_min_load / load_ratio_continuous_min) \
@@ -2808,10 +2756,10 @@ class HeatPump:
         for service_data in self.__service_results:
             if service_data['service_type'] == ServiceType.SPACE:
                 heating_profile_on = service_data['service_on']
-            elif service_data['service_type'] == ServiceType.WATER:
+            elif service_data['service_type'] == ServiceType.WATER_REGULAR:
                 water_profile_on = service_data['service_on']
             else:
-                sys.exit('ServiceType not recognised')
+                raise ValueError('ServiceType not recognised')
 
         # Energy used in standby and crankcase heater mode
         # TODO Crankcase heater mode appears to be relevant only when HP is
@@ -2833,7 +2781,7 @@ class HeatPump:
         elif not heating_profile_on and not water_profile_on:
             energy_off_mode = timestep * self.__power_off_mode
         else:
-            sys.exit() # Should never get here. #PRAGMA: nocover
+            raise RuntimeError() # Should never get here. #PRAGMA: nocover
 
         energy_aux = energy_standby + energy_crankcase_heater_mode + energy_off_mode
         self.__energy_supply_connection_aux.demand_energy(energy_aux)
@@ -2932,7 +2880,7 @@ class HeatPump:
                     result = service_results[service_idx][parameter]
                     results_per_timestep[service_name][(parameter, param_unit)].append(result)
             # For water heating service, record hot water energy delivered from tank
-            if self.__detailed_results[0][service_idx]['service_type'] == ServiceType.WATER :
+            if self.__detailed_results[0][service_idx]['service_type'] == ServiceType.WATER_REGULAR :
                 # For DHW, need to include storage and primary circuit losses.
                 # Can do this by replacing H4 numerator with total energy
                 # draw-off from hot water cylinder.
@@ -3154,7 +3102,7 @@ class HeatPump_HWOnly:
                         / (vol_daily_limit_upper - vol_daily_limit_lower) \
                         * (vol_daily_average - vol_daily_limit_lower)
             else:
-                sys.exit('Unrecognised combination of tapping profiles in test data')
+                raise ValueError('Unrecognised combination of tapping profiles in test data')
             return eff
 
         self.__initial_efficiency = init_efficiency()

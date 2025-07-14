@@ -6,11 +6,7 @@ This module contains unit tests for the Instant Electric Heater module
 
 # Standard library imports
 import unittest
-
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
 from unittest.mock import MagicMock
-test_setup()
 
 # Local imports
 from hem_core.simulation_time import SimulationTime
@@ -18,6 +14,10 @@ from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.space_heat_demand.internal_gains import InternalGains,\
          ApplianceGains,EventApplianceGains
 from hem_core.controls.time_control import SmartApplianceControl
+
+from hem_core.input_output.enums import (
+    FuelType
+)
 
 
 class TestInternalGains(unittest.TestCase):
@@ -46,7 +46,7 @@ class TestApplianceGains(unittest.TestCase):
     def setUp(self):
         """ Create ApplianceGains object to be tested """
         self.simtime                = SimulationTime(0, 4, 1)
-        self.energysupply           = EnergySupply("electricity", self.simtime)
+        self.energysupply           = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         energysupplyconn            = self.energysupply.connection("lighting")
         self.total_energy_supply    = [32.0, 46.0, 30.0, 20.0]
         self.appliancegains         = ApplianceGains(self.total_energy_supply, energysupplyconn, 0.5, self.simtime, 0, 1)
@@ -71,7 +71,7 @@ class TestEventApplianceGains(unittest.TestCase):
         """ Create EventApplianceGains object to be tested """
         
         self.simtime                = SimulationTime(0, 24, 0.5)
-        self.energy_supply          = EnergySupply("electricity", self.simtime)
+        self.energy_supply          = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         self.energy_supply_conn     = self.energy_supply.connection('new_connection')
         self.appliance_data         = {
                                        'type': 'Clothes_drying', 
@@ -236,7 +236,7 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
     """ Unit tests for EventApplianceGains.total_internal_gain """
     def setUp(self):
         self.simtime = SimulationTime(0, 12, 1)
-        self.energysupply = EnergySupply("electricity", self.simtime)
+        self.energysupply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         self.energysupplyconn = self.energysupply.connection("lighting")
         self.total_energy_supply = [100] * 12
         self.appliancegains = ApplianceGains(self.total_energy_supply, self.energysupplyconn, 0.5, self.simtime, 0, 1)

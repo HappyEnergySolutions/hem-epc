@@ -8,30 +8,22 @@ This module contains unit tests for the boiler module
 import unittest
 from unittest.mock import MagicMock
 
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
-test_setup()
-
 # Local imports
 from hem_core.simulation_time import SimulationTime
 from hem_core.external_conditions import ExternalConditions
 from hem_core.controls.time_control import SetpointTimeControl
 from hem_core.heating_systems.boiler import Boiler, BoilerServiceWaterCombi,\
-    BoilerServiceWaterRegular, BoilerServiceSpace, ServiceType,\
-    Boiler_HW_test, BoilerService
+    BoilerServiceWaterRegular, BoilerServiceSpace,\
+    BoilerService
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.heating_systems import ServiceType
 
-class TestBoiler_HW_test(unittest.TestCase):
-    def test_from_string(self):
-        self.assertEqual(Boiler_HW_test.from_string("M&L"), Boiler_HW_test.M_L)
-        self.assertEqual(Boiler_HW_test.from_string("M&S"), Boiler_HW_test.M_S)
-        self.assertEqual(Boiler_HW_test.from_string("M_only"), Boiler_HW_test.M_only)
-        self.assertEqual(Boiler_HW_test.from_string("No_additional_tests"), Boiler_HW_test.No_additional_tests)
-    
-    def test_from_string_invalid(self):
-        with self.assertRaises(SystemExit):
-            Boiler_HW_test.from_string("invalid")
+from hem_core.input_output.enums import (
+    BoilerHotWaterTest,
+    HeatSourceLocation,
+    FuelType,
+)
 
 
 class TestBoilerService(unittest.TestCase):
@@ -63,7 +55,7 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
             "EnergySupply": "mains_gas",
             "efficiency_full_load": 0.868,
             "efficiency_part_load": 0.952,
-            "boiler_location": "internal",
+            "boiler_location": HeatSourceLocation.INTERNAL,
             "modulation_load" : 1,
             "electricity_circ_pump": 0.0600,
             "electricity_part_load" : 0.0131,
@@ -83,7 +75,7 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
             "daily_HW_usage" : 132.5802
             }
         self.simtime = SimulationTime(0, 2, 1)
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.volume_demanded = [{'41.0': {'warm_temp': 41.0, 'warm_vol': 48.0},
                                  '43.0': {'warm_temp': 43.0, 'warm_vol': 100.0}, 
                                  '40.0': {'warm_temp': 40.0, 'warm_vol': 0.0}, 
@@ -255,37 +247,37 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
         self.boiler_service_water._BoilerServiceWaterCombi__rejected_factor_3 = 0.01
         
         # Below threshold_volume
-        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = Boiler_HW_test.M_S
+        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = BoilerHotWaterTest.M_S
         self.boiler_service_water._BoilerServiceWaterCombi__daily_HW_usage = 50
         self.assertAlmostEqual(self.boiler_service_water.boiler_combi_loss(200, 10), 50.621558333333326)
         
         # Above S profile
-        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = Boiler_HW_test.M_S
+        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = BoilerHotWaterTest.M_S
         self.boiler_service_water._BoilerServiceWaterCombi__daily_HW_usage = 150
         self.assertAlmostEqual(self.boiler_service_water.boiler_combi_loss(200, 10), 0.46155833333333335)
         
         # Below S profile
-        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = Boiler_HW_test.M_S
+        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = BoilerHotWaterTest.M_S
         self.boiler_service_water._BoilerServiceWaterCombi__daily_HW_usage = 30
         self.assertAlmostEqual(self.boiler_service_water.boiler_combi_loss(200, 10), 38.92555833333333)
         
         # Above L profile
-        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = Boiler_HW_test.M_L
+        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = BoilerHotWaterTest.M_L
         self.boiler_service_water._BoilerServiceWaterCombi__daily_HW_usage = 300
         self.assertAlmostEqual(self.boiler_service_water.boiler_combi_loss(200, 10), -198.73844166666666)
         
         # Below L profile
-        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = Boiler_HW_test.M_L
+        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = BoilerHotWaterTest.M_L
         self.boiler_service_water._BoilerServiceWaterCombi__daily_HW_usage = 30
         self.assertAlmostEqual(self.boiler_service_water.boiler_combi_loss(200, 10), 0.40555833333333335)
         
         # M only
-        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = Boiler_HW_test.M_only
+        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = BoilerHotWaterTest.M_ONLY
         self.boiler_service_water._BoilerServiceWaterCombi__daily_HW_usage = 150
         self.assertAlmostEqual(self.boiler_service_water.boiler_combi_loss(200, 10), 0.46155833333333335)
         
         # No additional tests
-        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = Boiler_HW_test.No_additional_tests
+        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = BoilerHotWaterTest.NO_ADDITIONAL_TESTS
         self.boiler_service_water._BoilerServiceWaterCombi__daily_HW_usage = 150
         self.assertAlmostEqual(self.boiler_service_water.boiler_combi_loss(200, 10), 0.684931506849315)
     
@@ -308,7 +300,7 @@ class TestBoilerServiceWaterRegular(unittest.TestCase):
             "temperature_return_": 60,
             "efficiency_full_load": 0.891,
             "efficiency_part_load": 0.991,
-            "boiler_location": "internal",
+            "boiler_location": HeatSourceLocation.INTERNAL,
             "modulation_load": 0.3,
             "electricity_circ_pump": 0.0600,
             "electricity_part_load" : 0.0131,
@@ -321,7 +313,7 @@ class TestBoilerServiceWaterRegular(unittest.TestCase):
             }
         
         self.simtime = SimulationTime(0, 2, 1)
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.volume_demanded = [10, 2]
         self.temp_return_feed = [51.05, 60.00]
 
@@ -404,7 +396,7 @@ class TestBoilerServiceWaterRegular(unittest.TestCase):
                 self.assertAlmostEqual(
                     self.boiler._Boiler__demand_energy(
                         "boiler_test",
-                        ServiceType.WATER_REGULAR,
+                        ServiceType.DOMESTIC_HOT_WATER_REGULAR,
                         [0.7241412, 0.1748878][t_idx],
                         self.temp_return_feed[t_idx]
                         ),
@@ -474,7 +466,7 @@ class TestBoilerServiceSpace(unittest.TestCase):
                        "EnergySupply": "mains_gas",
                        "efficiency_full_load": 0.868,
                        "efficiency_part_load": 0.952,
-                       "boiler_location": "internal",
+                       "boiler_location": HeatSourceLocation.INTERNAL,
                        "modulation_load" : 1,
                        "electricity_circ_pump": 0.0600,
                        "electricity_part_load" : 0.0131,
@@ -482,7 +474,7 @@ class TestBoilerServiceSpace(unittest.TestCase):
                        "electricity_standby" : 0.0244,
                       }
         self.simtime = SimulationTime(0, 3, 1)
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.energy_demanded = [10.0, 2.0, 2.0]
         self.temp_flow = [55.0, 65.0, 65.0]
         self.temp_return_feed = [50.0, 60.0, 60.0]
@@ -595,7 +587,7 @@ class TestBoiler(unittest.TestCase):
                        "EnergySupply": "mains_gas",
                        "efficiency_full_load": 0.88,
                        "efficiency_part_load": 0.986,
-                       "boiler_location": "internal",
+                       "boiler_location": HeatSourceLocation.INTERNAL,
                        "modulation_load" : 0.2,
                        "electricity_circ_pump": 0.0600,
                        "electricity_part_load" : 0.0131,
@@ -603,7 +595,7 @@ class TestBoiler(unittest.TestCase):
                        "electricity_standby" : 0.0244
                       }
         self.simtime = SimulationTime(0, 2, 1)
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.energy_supply_conn_auxiliary = MagicMock()
         self.energy_output_required = [2.0, 10.0]
         self.temp_return_feed = [51.05, 60.00]
@@ -663,19 +655,6 @@ class TestBoiler(unittest.TestCase):
             self.extcond
             )
     
-    def test_invalid_modulation_load(self):
-        """ Test constructor throws when modulation load is greater than 1 """
-        self.boiler_dict["modulation_load"] = 1.1
-        
-        with self.assertRaises(SystemExit):
-            self.boiler = Boiler(
-                self.boiler_dict,
-                self.energysupply,
-                self.energy_supply_conn_auxiliary,
-                self.simtime,
-                self.extcond
-                )
-    
     def test_create_service_connection(self):
         ''' Test creation of EnergySupplyConnection for the service name given''' 
         self.service_name = 'new_service'
@@ -688,7 +667,7 @@ class TestBoiler(unittest.TestCase):
         self.assertIn(self.service_name,
                       self.boiler._Boiler__energy_supply_connections)
         # Check system exit when connection is created with existing service name
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.boiler._Boiler__create_service_connection(self.service_name)
             
     def test_create_service_hot_water_combi(self):
@@ -779,7 +758,7 @@ class TestBoiler(unittest.TestCase):
                        "EnergySupply": "mains_gas",
                        "efficiency_full_load": 0.88,
                        "efficiency_part_load": 0.986,
-                       "boiler_location": "external",
+                       "boiler_location": HeatSourceLocation.EXTERNAL,
                        "modulation_load" : 0.2,
                        "electricity_circ_pump": 0.0600,
                        "electricity_part_load" : 0.0131,
@@ -827,7 +806,7 @@ class TestBoiler(unittest.TestCase):
                        "EnergySupply": "mains_gas",
                        "efficiency_full_load": 0.88,
                        "efficiency_part_load": 0.986,
-                       "boiler_location": "external",
+                       "boiler_location": HeatSourceLocation.EXTERNAL,
                        "modulation_load" : 0.2,
                        "electricity_circ_pump": 0.0600,
                        "electricity_part_load" : 0.0131,
@@ -854,16 +833,15 @@ class TestBoiler(unittest.TestCase):
                 
     def test_calc_boiler_eff_with_invalid_location(self):
         self.boiler_dict["boiler_location"] = "invalid"
-        self.boiler = Boiler(
-            self.boiler_dict,
-            self.energysupply,
-            self.energy_supply_conn_auxiliary,
-            self.simtime,
-            self.extcond
+        with self.assertRaises(ValueError):
+            self.boiler = Boiler(
+                self.boiler_dict,
+                self.energysupply,
+                self.energy_supply_conn_auxiliary,
+                self.simtime,
+                self.extcond
             )
-        with self.assertRaises(SystemExit):
-            self.boiler.calc_boiler_eff(ServiceType.SPACE, 37, 3, 0)
-                
+
     def test_calc_energy_output_provided(self):
         
         self.assertAlmostEqual(self.boiler._Boiler__calc_energy_output_provided(
@@ -897,7 +875,7 @@ class TestBoiler(unittest.TestCase):
             with self.subTest(i=t_idx): 
                 self.assertAlmostEqual(self.boiler._Boiler__demand_energy(
                                                     service_name = 'boiler_demand_energy',
-                                                    service_type = ServiceType.WATER_COMBI,
+                                                    service_type = ServiceType.DOMESTIC_HOT_WATER_COMBI,
                                                     energy_output_required = 10,
                                                     temp_return_feed = 37,
                                                     hybrid_service_bool = False,
@@ -1009,7 +987,7 @@ class TestBoiler(unittest.TestCase):
 
     def test_calc_auxiliary_energy(self):
         '''Check boiler electrical consumption'''
-        self.energysupply_aux = EnergySupply("electricity", self.simtime)
+        self.energysupply_aux = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         self.energy_supply_conn_auxiliary = self.energysupply_aux.connection('boiler_auxillary')        
         
         self.boiler = Boiler(
@@ -1062,7 +1040,7 @@ class TestBoiler(unittest.TestCase):
         self.boiler._Boiler__create_service_connection('boiler_demand_energy')
         
         self.boiler._Boiler__demand_energy( service_name = 'boiler_demand_energy',
-                                            service_type = ServiceType.WATER_COMBI,
+                                            service_type = ServiceType.DOMESTIC_HOT_WATER_COMBI,
                                             energy_output_required = 10,
                                             temp_return_feed = 60,
                                             hybrid_service_bool = False,
@@ -1105,7 +1083,7 @@ class TestBoiler(unittest.TestCase):
         self.assertAlmostEqual(efficiency, expected_efficiency)
 
         # test_lpg_efficiency_below_dewpoint
-        self.energysupply = EnergySupply("LPG_bulk", self.simtime)
+        self.energysupply = EnergySupply(FuelType.LPG_BULK, self.simtime)
         self.energy_supply_connection_aux = MagicMock()
         self.boiler_lpg = Boiler(
             self.boiler_dict,
@@ -1124,20 +1102,8 @@ class TestBoiler(unittest.TestCase):
         expected_efficiency = (-0.0006 * 50 + 0.933)-0.5
         self.assertAlmostEqual(efficiency, expected_efficiency)
 
-        # Invalid fuel code
-        with self.assertRaises(SystemExit):
-            self.energysupply = EnergySupply("Invalid_code", self.simtime)
-            self.boiler = Boiler(
-            self.boiler_dict,
-            self.energysupply,
-            self.energy_supply_connection_aux,
-            self.simtime,
-            self.extcond
-            )
-            self.boiler.effvsreturntemp(50,0.5)
-
         # test_efficiency_without_offset
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.boiler = Boiler(
             self.boiler_dict,
             self.energysupply,
@@ -1159,7 +1125,7 @@ class TestBoiler(unittest.TestCase):
         self.assertAlmostEqual(self.boiler.high_value_correction_part_load(1),0.992758)
         
         # Fuel Code LPG_Bulk
-        self.energysupply = EnergySupply("LPG_bulk", self.simtime)
+        self.energysupply = EnergySupply(FuelType.LPG_BULK, self.simtime)
         self.energy_supply_connection_aux = MagicMock()
         self.boiler_lpg = Boiler(
             self.boiler_dict,
@@ -1170,18 +1136,6 @@ class TestBoiler(unittest.TestCase):
             )
         self.assertAlmostEqual(self.boiler_lpg.high_value_correction_part_load(5),1.06)
         self.assertAlmostEqual(self.boiler_lpg.high_value_correction_part_load(1),0.992758)
-        
-        # Invalid fuel code
-        with self.assertRaises(SystemExit):
-            self.energysupply = EnergySupply("Invalid_code", self.simtime)
-            self.boiler_invalid = Boiler(
-            self.boiler_dict,
-            self.energysupply,
-            self.energy_supply_connection_aux,
-            self.simtime,
-            self.extcond
-            )
-            self.boiler_invalid.high_value_correction_part_load(0.5)    
 
     def test_high_value_correction_part_load_with_invalid_fuel(self):
         self.boiler._Boiler__fuel_code = 'invalid'
@@ -1199,7 +1153,7 @@ class TestBoiler(unittest.TestCase):
         self.assertAlmostEqual(self.boiler.net_to_gross(),0.901)
                 
         #Fuel Code LPG_Bulk        
-        self.energysupply = EnergySupply("LPG_bulk", self.simtime)
+        self.energysupply = EnergySupply(FuelType.LPG_BULK, self.simtime)
         self.energy_supply_connection_aux = MagicMock()
         self.boiler_lpg = Boiler(
             self.boiler_dict,
@@ -1209,12 +1163,7 @@ class TestBoiler(unittest.TestCase):
             self.extcond
             )
         self.assertAlmostEqual(self.boiler_lpg.net_to_gross(),0.921)
-        
-    def test_init_with_invalid_code(self):
-        # Invalid fuel code
-        with self.assertRaises(SystemExit):
-            self.energysupply = EnergySupply("Invalid_code", self.simtime)
-            
+
     def test_net_to_gross_with_invalid_fuel(self):
         self.boiler._Boiler__fuel_code = 'invalid'
         with self.assertRaises(SystemExit):

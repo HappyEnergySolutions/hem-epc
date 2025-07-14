@@ -11,6 +11,12 @@ from hem_core.pipework import Pipework
 import hem_core.units as units
 import warnings
 
+# Import enums from the shared enums module
+from hem_core.input_output.enums import (
+    WetEmitterType,
+    EcoDesignControllerClass,
+)
+
 # Standard library inputs
 import sys
 from enum import Enum,auto
@@ -35,23 +41,6 @@ def convert_flow_to_return_temp(flow_temp_celsius):
     """
     return (6.0 / 7.0) * flow_temp_celsius
 
-class WetEmitterType(Enum):
-    RADIATOR = auto()
-    UFH = auto()
-    FANCOIL = auto()
-
-    @classmethod
-    def from_string(cls, emitter_type_str):
-        emitter_type_map = {
-            "radiator": cls.RADIATOR,
-            "ufh": cls.UFH,
-            "fancoil": cls.FANCOIL
-        }
-        try:
-            return emitter_type_map[emitter_type_str.lower()]
-        except KeyError:
-            sys.exit(f"Unknown emitter type: {emitter_type_str}")
-    
 class Emitters:
 
     def __init__(
@@ -127,27 +116,18 @@ class Emitters:
         self.__temp_diff_emit_dsgn = temp_diff_emit_dsgn
         self.__variable_flow = variable_flow
         if self.__variable_flow:
-            if min_flow_rate is None or max_flow_rate is None:
-                sys.exit("Both min_flow_rate and max_flow_rate are required if variable_flow is True.")
-            else:
-                self.__min_flow_rate = min_flow_rate/units.seconds_per_minute   # l/min in input file, here converted to l/s
-                self.__max_flow_rate = max_flow_rate/units.seconds_per_minute   # l/min in input file, here converted to l/s
+            self.__min_flow_rate = min_flow_rate/units.seconds_per_minute   # l/min in input file, here converted to l/s
+            self.__max_flow_rate = max_flow_rate/units.seconds_per_minute   # l/min in input file, here converted to l/s
         else:
-            if design_flow_rate is None:
-                sys.exit("design_flow_rate is required if variable_flow is False.")
-            else:
-                self.__design_flow_rate = design_flow_rate/units.seconds_per_minute  # l/min in input file, here converted to l/s
-                # For buffer tank calculations
-                self.__min_flow_rate = self.__design_flow_rate
-                self.__max_flow_rate = self.__design_flow_rate
+            self.__design_flow_rate = design_flow_rate/units.seconds_per_minute  # l/min in input file, here converted to l/s
+            # For buffer tank calculations
+            self.__min_flow_rate = self.__design_flow_rate
+            self.__max_flow_rate = self.__design_flow_rate
         
         if bypass_fraction_recirculated is None:
             self.__bypass_fraction_recirculated = 0.0
         else:
-            if  0 <= bypass_fraction_recirculated <= 1:
-                self.__bypass_fraction_recirculated = bypass_fraction_recirculated
-            else:
-                sys.exit("bypass_fraction_recirculated must be a value between 0 and 1.")
+            self.__bypass_fraction_recirculated = bypass_fraction_recirculated
         
         self.__heat_source = heat_source
         self.__zone = zone
@@ -158,11 +138,13 @@ class Emitters:
         self.__energy_supply_fan_coil_conn = energy_supply_fan_coil_conn
 
         self.__design_flow_temp = design_flow_temp
-        self.__ecodesign_control_class = Ecodesign_control_class.from_num(ecodesign_controller['ecodesign_control_class'])
-        if self.__ecodesign_control_class == Ecodesign_control_class.class_II \
-            or self.__ecodesign_control_class == Ecodesign_control_class.class_III \
-            or self.__ecodesign_control_class == Ecodesign_control_class.class_VI \
-            or self.__ecodesign_control_class == Ecodesign_control_class.class_VII:
+        self.__ecodesign_control_class = EcoDesignControllerClass(ecodesign_controller['ecodesign_control_class'])
+        if self.__ecodesign_control_class in (
+                EcoDesignControllerClass.CLASS_II,
+                EcoDesignControllerClass.CLASS_III,
+                EcoDesignControllerClass.CLASS_VI,
+                EcoDesignControllerClass.CLASS_VII
+        ):
             self.__min_outdoor_temp = ecodesign_controller['min_outdoor_temp']
             self.__max_outdoor_temp = ecodesign_controller['max_outdoor_temp']
             self.__min_flow_temp = ecodesign_controller['min_flow_temp']
@@ -185,14 +167,14 @@ class Emitters:
         number_of_elements = 0
 
         for emitter in self.__emitters:
-            emitter['wet_emitter_type'] = WetEmitterType.from_string(emitter['wet_emitter_type'])
+            emitter['wet_emitter_type'] = WetEmitterType(emitter['wet_emitter_type'])
         
         # 1. Process Radiators First
         for emitter in self.__emitters:
             if emitter['wet_emitter_type'] == WetEmitterType.RADIATOR:
                 number_of_elements += 1  # Increment the number of emitters
                 if self.__thermal_mass is None:
-                    sys.exit("Thermal Mass is required for Radiator type emitters.")
+                    raise ValueError("Thermal Mass is required for Radiator type emitters.")
                     # Thermal_mass is a required input for radiators -
                     # not underfloor. This is because the thermal mass of UFH is 
                     # included in the UFH-only 'equivalent_specific_thermal_mass' input.
@@ -225,7 +207,7 @@ class Emitters:
                 self.__flag_fancoil = True
                 
                 if "fancoil_test_data" not in emitter:
-                    sys.exit('Fancoil emitter type requires manufacturer data.')
+                    raise ValueError('Fancoil emitter type requires manufacturer data.')
                 
                 if "n_units" not in emitter:
                     emitter['n_units'] = 1
@@ -240,7 +222,7 @@ class Emitters:
         
             # Ensure frac_convective is provided
             if "frac_convective" not in emitter:
-                sys.exit("frac_convective expected for emitters.")
+                raise ValueError("frac_convective expected for emitters.")
             # TODO Calculate convective fraction for UFH from floor surface temperature Tf,
             # and the room air temperature, according the formula below.
             # Ta = self.__zone.temp_internal_air()  # room_air_temp
@@ -285,7 +267,7 @@ class Emitters:
         
         # Ensure total UFH area does not exceed zone area
         if total_emitter_floor_area > floor_area:
-            sys.exit("Total UFH area (" + str(total_emitter_floor_area) + ") is bigger than Zone area (" + str(floor_area) + ")")
+            raise ValueError(f"Total UFH area ({total_emitter_floor_area}) is bigger than Zone area ({floor_area})")
         
         # Considering the big differences in the calculation for c, n type emitters (like Radiators and UFH)
         # and fancoils that use a implicit (manufacturer data driven) approach, the initial implementation
@@ -293,7 +275,7 @@ class Emitters:
         # currently enforced through using flag_fancoil.
         # Ensure only one fancoil is defined and it is the sole emitter type
         if self.__flag_fancoil and number_of_elements > 1:
-            sys.exit("Only one fancoil specification can be defined, and it must be the sole emitter type for the zone.")
+            raise ValueError("Only one fancoil specification can be defined, and it must be the sole emitter type for the zone.")
 
     def add_temperature_diff_zero(self, emitter):
         """ 
@@ -369,15 +351,17 @@ class Emitters:
 
         if round(sum(power_total_weight),6) != 1.0:
             # If this error is triggered, then there is probably an error in the code above
-            sys.exit("ERROR: Sum of emitter weightings should equal 1.0, not " + str(sum(power_total_weight))) # PRAGMA: nocover
+            raise RuntimeError("ERROR: Sum of emitter weightings should equal 1.0, not " + str(sum(power_total_weight))) # PRAGMA: nocover
         return power_total_weight
 
     def temp_flow_return(self):
         """ Calculate flow and return temperature based on ecodesign control class """
-        if self.__ecodesign_control_class == Ecodesign_control_class.class_II \
-            or self.__ecodesign_control_class == Ecodesign_control_class.class_III \
-            or self.__ecodesign_control_class == Ecodesign_control_class.class_VI \
-            or self.__ecodesign_control_class == Ecodesign_control_class.class_VII :
+        if self.__ecodesign_control_class in (
+                EcoDesignControllerClass.CLASS_II,
+                EcoDesignControllerClass.CLASS_III,
+                EcoDesignControllerClass.CLASS_VI,
+                EcoDesignControllerClass.CLASS_VII
+        ):
             # A heater flow temperature control that varies the flow temperature of 
             # water leaving the heat dependant upon prevailing outside temperature 
             # and selected weather compensation curve.
@@ -410,14 +394,16 @@ class Emitters:
                       / (self.__min_outdoor_temp - self.__max_outdoor_temp) \
                       )
 
-        elif self.__ecodesign_control_class == Ecodesign_control_class.class_I \
-            or self.__ecodesign_control_class == Ecodesign_control_class.class_IV \
-            or self.__ecodesign_control_class == Ecodesign_control_class.class_V \
-            or self.__ecodesign_control_class == Ecodesign_control_class.class_VIII :
+        elif self.__ecodesign_control_class in (
+                EcoDesignControllerClass.CLASS_I,
+                EcoDesignControllerClass.CLASS_IV,
+                EcoDesignControllerClass.CLASS_V,
+                EcoDesignControllerClass.CLASS_VIII
+        ):
             flow_temp = self.__design_flow_temp
 
         else:
-            sys.exit('Ecodesign control class ('+ str(self.__ecodesign_control_class) + ') not valid') # PRAGMA: nocover
+            raise ValueError(f'Ecodesign control class ({self.__ecodesign_control_class}) not valid') # PRAGMA: nocover
 
         # Needed for initialisation (initial guess) of flow and return temperatures
         return_temp = convert_flow_to_return_temp(flow_temp)
@@ -468,7 +454,7 @@ class Emitters:
                     temp_rm + 10,
                     )[0]
         except Exception as e:
-            sys.exit([str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno])
+            raise RuntimeError([str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno])
         return temp_emitter_req
 
     def __func_temp_emitter_change_rate(self, power_input):
@@ -550,7 +536,7 @@ class Emitters:
                     events=events,
                     )
         except Exception as e:
-            sys.exit([str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno])
+            raise RuntimeError([str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno])
 
         # Get time at which emitters reach max. temp
         time_temp_diff_max_reached = None
@@ -585,14 +571,14 @@ class Emitters:
         # Check all the fan speed lists are of the same length
         lists_length = all(len(i) == len(rows[0]) for i in rows)
         if not lists_length:
-            sys.exit("Fan speed lists of fancoil manufacturer data differ in length")
+            raise ValueError("Fan speed lists of fancoil manufacturer data differ in length")
         
         # Prepare fan_power data
         fan_power_row = ["Fan power (W)"] + [power for power in fan_power_W]
         
         # Check if the length of fan power matches the number of power outputs
         if len(fan_power_W) != len(rows[0]) - 1:  # Subtract 1 because of the "temperature_diff" column
-            sys.exit("Fan power data length does not match the length of fan speed data.")
+            raise ValueError("Fan power data length does not match the length of fan speed data.")
         
         # Convert to NumPy array
         temperature_data = np.array(rows)
@@ -866,22 +852,19 @@ class Emitters:
             # output matching the energy demand accumulated so far during the
             # timestep
             # TODO Is there a more efficient way to do this than iterating?
-            try:
-                with warnings.catch_warnings():
-                    warnings.filterwarnings('error', category=RuntimeWarning)
-                    # The starting guess below is the end of the timestep rather
-                    # than the start because at the start of the timestep the
-                    # function being solved will effectively be 0 minus 0, which
-                    # is not the result we are seeking (unless no other exists)
-                    result = root(
-                        self.__energy_surplus_during_cooldown,
-                        timestep, # Starting guess: end of timestep
-                        (timestep, energy_demand, temp_rm_prev),
-                        tol=1e-8, # Required to avoid oversensitivty causing failure to solve
-                        )
-                    time_cooldown = result.x[0]
-            except Exception as e:
-                sys.exit([str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno])
+            with warnings.catch_warnings():
+                warnings.filterwarnings('error', category=RuntimeWarning)
+                # The starting guess below is the end of the timestep rather
+                # than the start because at the start of the timestep the
+                # function being solved will effectively be 0 minus 0, which
+                # is not the result we are seeking (unless no other exists)
+                result = root(
+                    self.__energy_surplus_during_cooldown,
+                    timestep, # Starting guess: end of timestep
+                    (timestep, energy_demand, temp_rm_prev),
+                    tol=1e-8, # Required to avoid oversensitivty causing failure to solve
+                    )
+                time_cooldown = result.x[0]
 
             # Limit cooldown time to be within timestep
             time_heating_start = max(0.0, min(time_cooldown, timestep))
@@ -1254,12 +1237,9 @@ class Emitters:
         
         # Use fsolve to find the return temperature that makes energy_difference zero
         initial_guess = temp_return_target
-        try:
-            with warnings.catch_warnings():
-                warnings.filterwarnings('error', category=RuntimeWarning)
-                temp_return_target = fsolve(energy_difference, initial_guess, xtol=1e-2, maxfev=100)[0]  # Adjusted tolerance
-        except Exception as e:
-            sys.exit([str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno])
+        with warnings.catch_warnings():
+            warnings.filterwarnings('error', category=RuntimeWarning)
+            temp_return_target = fsolve(energy_difference, initial_guess, xtol=1e-2, maxfev=100)[0]  # Adjusted tolerance
         
         if temp_return_target > temp_flow_target:  # This happens when energy_released_from_emitters < 0
             temp_return_target = temp_flow_target
@@ -1352,43 +1332,3 @@ class Emitters:
             energy_released_from_emitters \
                 = self.__thermal_mass * (self.__temp_emitter_prev - temp_emitter)
         return energy_released_from_emitters
-
-
-class Ecodesign_control_class(Enum):
-    # on/off room thermostat
-    class_I = auto()
-    # weather compensator with modulating heaters
-    class_II = auto()
-    # weather compensator with on/off heaters
-    class_III = auto()
-    # TPI room thermostat with on/off heaters
-    class_IV = auto()
-    # modulating room thermostat with modulating heaters
-    class_V = auto()
-    # weather compensator with room sensor for modulating heaters
-    class_VI = auto()
-    # weather compensator with room sensor for on/off heaters
-    class_VII = auto()
-    # multi room temperature control with modulating heaters
-    class_VIII = auto()
-    
-    @classmethod
-    def from_num(cls, numval):
-        if numval == 1:
-            return cls.class_I
-        elif numval == 2:
-            return cls.class_II
-        elif numval == 3:
-            return cls.class_III
-        elif numval == 4:
-            return cls.class_IV
-        elif numval == 5:
-            return cls.class_V
-        elif numval == 6:
-            return cls.class_VI
-        elif numval == 7:
-            return cls.class_VII
-        elif numval == 8:
-            return cls.class_VIII
-        else:
-            sys.exit('ecodesign control class ('+ str(numval) + ') not valid')

@@ -7,15 +7,15 @@ This module contains unit tests for the Instant Electric Heater module
 # Standard library imports
 import unittest
 
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
-test_setup()
-
 # Local imports
 from hem_core.simulation_time import SimulationTime
 from hem_core.energy_supply.energy_supply import EnergySupplyConnection, EnergySupply
 from hem_core.heating_systems.point_of_use import PointOfUse
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
+
+from hem_core.input_output.enums import (
+    FuelType
+)
 
 
 class TestPointOfUse(unittest.TestCase):
@@ -25,7 +25,7 @@ class TestPointOfUse(unittest.TestCase):
         """ Create PointOfUse object to be tested """
         self.efficiency         = 1
         self.simtime            = SimulationTime(0, 2, 1)
-        self.energysupply       = EnergySupply("electricity", self.simtime)
+        self.energysupply       = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         self.energysupplyconn   = self.energysupply.connection("shower")
         self.coldwatertemps     = [15, 20, 25]
         self.coldfeed           = ColdWaterSource(self.coldwatertemps, self.simtime, 0, 1)

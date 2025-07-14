@@ -23,6 +23,14 @@ class BoilerHotWaterTest(StrEnum):
     NO_ADDITIONAL_TESTS = "No_additional_tests"
 
 
+class BuildingElementType(StrEnum):
+    OPAQUE = "BuildingElementOpaque"
+    TRANSPARENT = "BuildingElementTransparent"
+    GROUND = "BuildingElementGround"
+    ADJACENT_CONDITIONED = "BuildingElementAdjacentConditionedSpace"
+    ADJACENT_UNCONDITIONED_SPACE_SIMPLE = "BuildingElementAdjacentUnconditionedSpace_Simple"
+
+
 class ControlCombinationOperation(StrEnum):
     AND_ = "AND"
     OR_ = "OR"
@@ -64,7 +72,6 @@ class DuctType(StrEnum):
 
 
 class EcoDesignControllerClass(IntEnum):
-    # TODO Duplicates src/core/heating_systems/emitters.py, reconcile these.
     CLASS_I = 1
     "On/off room thermostat"
     CLASS_II = 2
@@ -130,6 +137,37 @@ class HeatSourceLocation(StrEnum):
     EXTERNAL = "external"
 
 
+class HeatSourceWetType(StrEnum):
+    """Enum for wet heat source types used in the heating system.
+
+    These values are used as discriminators in the HeatSourceWet union type to identify
+    different types of wet heat sources that can be configured in the system.
+    """
+
+    HEAT_PUMP = "HeatPump"
+    BOILER = "Boiler"
+    HEAT_BATTERY = "HeatBattery"
+    HIU = "HIU"
+
+
+class HotWaterSourceType(StrEnum):
+    """Enum for hot water source types used in the hot water system.
+
+    These values are used as discriminators in the HotWaterSourceDetails union type to identify
+    different types of hot water sources that can be configured in the system.
+
+    Note: Some values (HIU, HEAT_BATTERY) overlap with HeatSourceWetType but serve different
+    purposes - these are for hot water sources rather than general wet heat sources.
+    """
+
+    STORAGE_TANK = "StorageTank"
+    COMBI_BOILER = "CombiBoiler"
+    HIU = "HIU"
+    POINT_OF_USE = "PointOfUse"
+    SMART_HOT_WATER_TANK = "SmartHotWaterTank"
+    HEAT_BATTERY = "HeatBattery"
+
+
 class InverterType(StrEnum):
     OPTIMISED_INVERTER = "optimised_inverter"
     STRING_INVERTER = "string_inverter"
@@ -193,6 +231,7 @@ class AirFlowType(StrEnum):
 
 class SupplyAirFlowRateControlType(StrEnum):
     ODA = "ODA"
+    LOAD = "LOAD"
 
 
 class SupplyAirTemperatureControlType(StrEnum):
@@ -216,11 +255,25 @@ class TestLetter(StrEnum):
     F = "F"
 
 
+class TimeControlType(StrEnum):
+    ON_OFF_TIME = "OnOffTimeControl"
+    SETPOINT_TIME = "SetpointTimeControl"
+    CHARGE = "ChargeControl"
+    ON_OFF_COST_MINIMISING = "OnOffCostMinimisingTimeControl"
+    COMBINATION = "CombinationTimeControl"
+
+
+class ThermalBridgingType(StrEnum):
+    LINEAR = "ThermalBridgeLinear"
+    POINT = "ThermalBridgePoint"
+
+
 class MechVentType(StrEnum):
     INTERMITTENT_MEV = "Intermittent MEV"
     CENTRALISED_CONTINUOUS_MEV = "Centralised continuous MEV"
     DECENTRALISED_CONTINUOUS_MEV = "Decentralised continuous MEV"
     MVHR = "MVHR"
+    POSITIVE_INPUT_VENTILATION = "Positive input ventilation"
 
 
 class VentilationShieldClass(StrEnum):
@@ -229,7 +282,7 @@ class VentilationShieldClass(StrEnum):
     SHIELDED = "Shielded"
 
 
-class WaterPipeContentsType(StrEnum):
+class PipeworkContents(StrEnum):
     WATER = "water"
     GLYCOL25 = "glycol25"
 
@@ -258,6 +311,20 @@ class WindowTreatmentControl(StrEnum):
     MANUAL = "manual"
     MANUAL_MOTORISED = "manual_motorised"
 
+    @property
+    def is_manual(self) -> bool:
+        return self.value in (
+            WindowTreatmentControl.MANUAL,
+            WindowTreatmentControl.MANUAL_MOTORISED,
+        )
+
+    @property
+    def is_automatic(self) -> bool:
+        return self.value in (
+            WindowTreatmentControl.AUTO_MOTORISED,
+            WindowTreatmentControl.COMBINED_LIGHT_BLIND_HVAC,
+        )
+
 
 class WindowTreatmentType(StrEnum):
     BLINDS = "blinds"
@@ -273,6 +340,29 @@ class WasteWaterHeatRecoverySystemType(StrEnum):
 class ZoneTemperatureControlBasis(StrEnum):
     AIR = "air"
     OPERATIVE = "operative"
+
+
+class ShowerType(StrEnum):
+    MIXER_SHOWER = "MixerShower"
+    INSTANT_ELECTRIC_SHOWER = "InstantElecShower"
+
+
+class WetEmitterType(StrEnum):
+    RADIATOR = "radiator"
+    UFH = "ufh"
+    FANCOIL = "fancoil"
+
+
+class HeatFlowDirection(StrEnum):
+    # Set up heat flow directions as enums
+    HORIZONTAL = "HORIZONTAL"
+    UPWARDS = "UPWARDS"
+    DOWNWARDS = "DOWNWARDS"
+
+
+class EdgeInsulationDirection(StrEnum):
+    HORIZONTAL = "horizontal"
+    VERTICAL = "vertical"
 
 
 # FHS-specific enums

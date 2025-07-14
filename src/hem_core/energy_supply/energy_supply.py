@@ -13,36 +13,10 @@ from enum import Enum,auto
 # Local library inputs
 from hem_core.energy_supply.tariff_data import TariffData
 
-class Fuel_code(Enum):
-    MAINS_GAS = auto()
-    ELECTRICITY = auto()
-    UNMET_DEMAND = auto()
-    CUSTOM = auto()
-    LPG_BULK = auto()
-    LPG_BOTTLED = auto()
-    LPG_CONDITION_11F = auto()
-    ENERGY_FROM_ENVIRONMENT = auto()
+from hem_core.input_output.enums import (
+    FuelType
+)
 
-    @classmethod
-    def from_string(cls, strval):
-        if strval == 'mains_gas':
-            return cls.MAINS_GAS
-        elif strval == 'electricity':
-            return cls.ELECTRICITY
-        elif strval == 'unmet_demand':
-            return cls.UNMET_DEMAND
-        elif strval == 'custom':
-            return cls.CUSTOM
-        elif strval == 'LPG_bulk':
-            return cls.LPG_BULK
-        elif strval == 'LPG_bottled':
-            return cls.LPG_BOTTLED
-        elif strval == 'LPG_condition_11F':
-            return cls.LPG_CONDITION_11F
-        elif strval == 'energy_from_environment':
-            return cls.ENERGY_FROM_ENVIRONMENT
-        else:
-            sys.exit('fuel code ('+ str(strval) + ') not valid')
 
 class EnergySupplyConnection:
     """ An object to represent the connection of a system that consumes energy to the energy supply
@@ -76,7 +50,7 @@ class EnergySupplyConnection:
         """ Forwards the amount of energy produced (in kWh) to the relevant EnergySupply object """
         self.__energy_supply._EnergySupply__supply_energy(self.__end_user_name, amount_produced)
 
-    def fuel_type(self):
+    def fuel_type(self) -> FuelType:
         return self.__energy_supply.fuel_type()
 
 class EnergySupply:
@@ -85,12 +59,11 @@ class EnergySupply:
     #      account for generators? Or do we just handle it in this object and
     #      have an empty list of generators when not electricity?
 
-    def __init__(self, fuel_type, simulation_time, tariff_path = None, tariff = None, threshold_charges = None, threshold_prices = None, elec_battery = None, priority = None, is_export_capable = True):
+    def __init__(self, fuel_type: FuelType, simulation_time, tariff_path = None, tariff = None, threshold_charges = None, threshold_prices = None, elec_battery = None, priority = None, is_export_capable = True):
         """ Construct an EnergySupply object
 
         Arguments:
-        fuel_type          -- string denoting type of fuel
-                              TODO Consider replacing with fuel_type object
+        fuel_type          -- FuelType object
         simulation_time    -- reference to SimulationTime object
         tariff             -- energy tariff
         threshold_charges  -- level of battery charge above which grid prohibited from charging battery (0 - 1)
@@ -103,7 +76,7 @@ class EnergySupply:
         demand_by_end_user -- dictionary of lists to hold demand from each end user on this
                               energy supply at each timestep
         """
-        self.__fuel_type          = Fuel_code.from_string(fuel_type)
+        self.__fuel_type          = fuel_type
         self.__simulation_time    = simulation_time
         self.__tariff             = tariff
         self.__threshold_charges  = threshold_charges  
@@ -133,7 +106,7 @@ class EnergySupply:
                 if tariff_path is not None:
                     self.__tariff_data = TariffData(tariff_path)
                 else:
-                    sys.exit("Tariff data file not provided in command line arguments using --tariff-file option")
+                    raise ValueError("Tariff data file not provided in command line arguments using --tariff-file option")
                                     
 
     def __init_demand_list(self):
@@ -146,7 +119,7 @@ class EnergySupply:
         """ Return an EnergySupplyConnection object and initialise list for the end user demand """
         # Check that end_user_name is not already registered/connected
         if end_user_name in self.__demand_by_end_user.keys():
-            sys.exit("Error: End user name already used: "+end_user_name)
+            raise ValueError("Error: End user name already used: "+end_user_name)
             # TODO Exit just the current case instead of whole program entirely?
 
         self.__demand_by_end_user[end_user_name] = self.__init_demand_list()
@@ -156,7 +129,7 @@ class EnergySupply:
     def __energy_out(self, end_user_name, amount_demanded):
         # Check that end_user_name is already connected/registered
         if end_user_name not in self.__demand_by_end_user.keys():
-            sys.exit("Error: End user name ("+end_user_name+
+            raise RuntimeError("Error: End user name ("+end_user_name+
                      ") not already registered by calling connection function.")
             # TODO Exit just the current case instead of whole program entirely?
 
@@ -167,7 +140,7 @@ class EnergySupply:
 
     def connect_diverter(self, diverter):
         if self.__diverter is not None:
-            sys.exit('Diverter already connected.')
+            raise RuntimeError('Diverter already connected.')
         self.__diverter = diverter
 
     def __demand_energy(self, end_user_name, amount_demanded):
@@ -177,7 +150,7 @@ class EnergySupply:
         """
         # Check that end_user_name is already connected/registered
         if end_user_name not in self.__demand_by_end_user.keys():
-            sys.exit("Error: End user name ("+end_user_name+
+            raise RuntimeError("Error: End user name ("+end_user_name+
                      ") not already registered by calling connection function.")
             # TODO Exit just the current case instead of whole program entirely?
 
@@ -432,7 +405,7 @@ class EnergySupply:
         # elif function=='wind':
         #     beta_factor=1.0
         else:
-            sys.exit('Invalid value for beta_factor_function')
+            raise ValueError('Invalid value for beta_factor_function')
 
         """
         predicted beta should not be greater than 1/demand_ratio, otherwise
@@ -444,7 +417,7 @@ class EnergySupply:
 
         return beta_factor
 
-    def fuel_type(self):
+    def fuel_type(self) -> FuelType:
         return self.__fuel_type
     
     def has_battery(self):

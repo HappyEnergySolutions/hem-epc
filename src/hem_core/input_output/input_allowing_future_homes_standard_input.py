@@ -14,7 +14,7 @@ from hem_core.input_output.input import (
     BuildingElementTransparent,
     BuildingElementGround,
     BuildingElementAdjacentConditionedSpace,
-    BuildingElementAdjacentUnconditionedSpace_Simple,
+    BuildingElementAdjacentUnconditionedSpaceSimple,
     SpaceCoolSystem,
     SpaceHeatSystemInstantElectricHeater,
     SpaceHeatSystemElectricStorageHeater,
@@ -106,7 +106,7 @@ BuildingElementFHS = Annotated[
         BuildingElementTransparentFHS,
         BuildingElementGround,
         BuildingElementAdjacentConditionedSpace,
-        BuildingElementAdjacentUnconditionedSpace_Simple,
+        BuildingElementAdjacentUnconditionedSpaceSimple,
     ],
     Field(discriminator="type"),
 ]
