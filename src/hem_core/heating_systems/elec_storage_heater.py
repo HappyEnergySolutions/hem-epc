@@ -1023,6 +1023,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
                     'time_running': 0,
                     'energy_left_in_pipe': 0,
                     'temperature_left_in_pipe': 0,
+                    'demand_unmet': self._get_demand_unmet(),
                     'energy_delivered_HB': 0.0,
                     'energy_delivered_backup': 0.0,
                     'energy_delivered_total': 0.0,
@@ -1059,14 +1060,15 @@ class HeatBatteryDryCore(HeatStorageDryCore):
                 # the direct top-up heater (if applicable). If still some unmet, 
                 # this is reported as unmet demand.
                 time_running_current_service = time_used
+
+                energy_delivered_HB = q_released_max
                 
                 if self.__pwr_instant:
-                    self.__energy_instant = min(self._get_demand_unmet(), self.__pwr_instant * timestep)  # kWh
+                    self.__energy_instant = min(energy_output_required - energy_delivered_HB, self.__pwr_instant * timestep)  # kWh
                     time_instant = self.__energy_instant / self.__pwr_instant
                     time_running_current_service += time_instant
                     time_running_current_service = min(time_running_current_service, timestep)
                 
-                energy_delivered_HB = q_released_max
             
             # Calculate energy lost during service as a fraction of the timestep min losses for the time running the current service
             energy_lost = q_released_min 
@@ -1108,6 +1110,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
                 'time_running': time_running_current_service,
                 'energy_left_in_pipe': 0,
                 'temperature_left_in_pipe': 0,
+                'demand_unmet': self._get_demand_unmet(),
                 'energy_delivered_HB': energy_delivered_HB * self._get_n_units(),
                 'energy_delivered_backup': self.__energy_instant * self._get_n_units(),
                 'energy_delivered_total': (energy_delivered_HB + self.__energy_instant) * self._get_n_units(),
@@ -1249,6 +1252,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             ('time_running', 'secs', True),
             ('energy_left_in_pipe', 'kWh', True),
             ('temperature_left_in_pipe', 'degC', False),
+            ('unmet_demand', 'kWh', True),
             ('energy_delivered_HB', 'kWh', True),
             ('energy_delivered_backup', 'kWh', True),
             ('energy_delivered_total', 'kWh', True),
