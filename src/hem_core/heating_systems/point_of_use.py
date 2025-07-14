@@ -46,7 +46,7 @@ class PointOfUse:
         else:
             volume_demanded = 0.0
 
-        water_energy_demand = misc.water_demand_to_kWh(volume_demanded, demand_temp, self.__cold_feed.temperature())
+        water_energy_demand = misc.water_demand_to_kWh(volume_demanded, demand_temp, self.__cold_feed.draw_off_water()[0])
         
         energy_used = self.demand_energy(water_energy_demand)
 

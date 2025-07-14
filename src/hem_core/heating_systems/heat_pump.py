@@ -1063,7 +1063,7 @@ class HeatPumpServiceWater(HeatPumpService):
         if not service_on or temp_return is None:
             energy_demand = 0.0
 
-        temp_cold_water = Celcius2Kelvin(self.__cold_feed.temperature())
+        temp_cold_water = Celcius2Kelvin(self.__cold_feed.draw_off_water()[0])
         if temp_return is None and energy_demand != 0.0:
             raise ValueError("temp_return is None and energy_demand is not 0.0") # PRAGMA: nocover
         temp_return_K = Celcius2Kelvin(temp_return, True)

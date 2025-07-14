@@ -91,7 +91,7 @@ class HeatNetworkServiceWaterDirect(HeatNetworkService):
         
         energy_content_kWh_per_litre = WATER.volumetric_energy_content_kWh_per_litre(
             self.__temp_hot_water,
-            self.__cold_feed.temperature()
+            self.__cold_feed.draw_off_water()[0]
             )
         energy_demand = volume_demanded * energy_content_kWh_per_litre 
 

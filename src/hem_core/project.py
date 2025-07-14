@@ -2851,7 +2851,7 @@ class Project:
 
             # Convert from litres to kWh
             cold_water_source = self.__hot_water_sources['hw cylinder'].get_cold_water_source()
-            cold_water_temperature = cold_water_source.temperature()
+            cold_water_temperature = cold_water_source.draw_off_water()[0]
             hw_energy_demand_incl_pipework_loss = misc.water_demand_to_kWh(
                 hw_demand_vol,
                 temp_hot_water,

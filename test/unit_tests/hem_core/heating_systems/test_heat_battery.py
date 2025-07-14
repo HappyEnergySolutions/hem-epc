@@ -118,7 +118,7 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
     def test_get_temp_hot_water(self):
         """ Test that get_temp_hot_water returns the correct value based on the cold_feed temperature """
         self.mock_heat_battery._HeatBattery__get_temp_hot_water.return_value = 50
-        self.mock_cold_feed.temperature.return_value = 25
+        self.mock_cold_feed.draw_off_water.return_value = (25, None)
         
         self.assertEqual(self.heat_battery_service.get_temp_hot_water(), 50)
         
@@ -133,7 +133,7 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
             {'temperature': 40, 'warm_volume': 80}
         ]
         
-        self.mock_cold_feed.temperature.return_value = 10
+        self.mock_cold_feed.draw_off_water.return_value = (10, None)
         self.mock_heat_battery._HeatBattery__demand_energy.return_value = 100
         
         result = self.heat_battery_service.demand_hot_water(usage_events)

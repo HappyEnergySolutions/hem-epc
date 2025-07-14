@@ -101,7 +101,7 @@ class HeatBatteryServiceWaterRegular(HeatBatteryService):
 
     def get_temp_hot_water(self):
         volume = 20 # Nominal volumen to calculate water temperature from battery
-        inlet_temp = self.__cold_feed.temperature()
+        inlet_temp = self.__cold_feed.draw_off_water()[0]
 
         return self._heat_battery._HeatBattery__get_temp_hot_water(
                             inlet_temp,
@@ -127,7 +127,7 @@ class HeatBatteryServiceWaterRegular(HeatBatteryService):
                     
                 energy_content_kWh_per_litre = WATER.volumetric_energy_content_kWh_per_litre(
                     warm_temp,
-                    self.__cold_feed.temperature()
+                    self.__cold_feed.draw_off_water()[0]
                     )
                 energy_demand += warm_volume * energy_content_kWh_per_litre
 
@@ -139,7 +139,7 @@ class HeatBatteryServiceWaterRegular(HeatBatteryService):
             self.__service_name,
             ServiceType.DOMESTIC_HOT_WATER_REGULAR,
             energy_demand,
-            self.__cold_feed.temperature(),
+            self.__cold_feed.draw_off_water()[0],
             self.__temp_hot_water,
             service_on,
             update_heat_source_state = True

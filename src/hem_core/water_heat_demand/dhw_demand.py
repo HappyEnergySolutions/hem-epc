@@ -155,7 +155,7 @@ class DHWDemand:
                             # If shower is used in the current timestep, get details of use
                             # and calculate HW demand from shower
                             the_cold_water_temp = shower.get_cold_water_source()
-                            cold_water_temperature = the_cold_water_temp.temperature()
+                            cold_water_temperature, _ = the_cold_water_temp.draw_off_water()
 
                             shower_temp = event['temperature']
                             label_temp = str(shower_temp)  # Convert to string for dictionary key
@@ -191,7 +191,7 @@ class DHWDemand:
                             # If other is used in the current timestep, get details of use
                             # and calculate HW demand from other
                             the_cold_water_temp = other.get_cold_water_source()
-                            cold_water_temperature = the_cold_water_temp.temperature()
+                            cold_water_temperature, _ = the_cold_water_temp.draw_off_water()
 
                             other_temp = event['temperature']
                             label_temp = str(other_temp)  # Convert to string for dictionary key
@@ -220,7 +220,7 @@ class DHWDemand:
                             # If bath is used in the current timestep, get details of use
                             # and calculate HW demand from bath
                             the_cold_water_temp = bath.get_cold_water_source()
-                            cold_water_temperature = the_cold_water_temp.temperature()
+                            cold_water_temperature, _ = the_cold_water_temp.draw_off_water()
 
                             # Assume flow rate for bath event is the same as other hot water events
                             peak_flowrate = bath.get_flowrate()

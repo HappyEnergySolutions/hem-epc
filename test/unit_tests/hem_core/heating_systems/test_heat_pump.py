@@ -1133,7 +1133,7 @@ class TestHeatPumpServiceWater(unittest.TestCase):
     def test_demand_energy(self):
         """ Test that demand_energy returns the correct values from the heat pump service """
         self.heat_pump._HeatPump__demand_energy.return_value = 5
-        self.cold_feed.temperature.return_value = 10
+        self.cold_feed.draw_off_water.return_value = (10, None)
         
         self.assertEqual(self.heatPumpServiceWater.demand_energy(5, 50, 40), 5)
         
@@ -1143,7 +1143,7 @@ class TestHeatPumpServiceWater(unittest.TestCase):
     def test_demand_energy_no_temp_return(self):
         """ Test that demand_energy returns the correct values from the heat pump service with no temp_return """
         self.heat_pump._HeatPump__demand_energy.return_value = 2
-        self.cold_feed.temperature.return_value = 10
+        self.cold_feed.draw_off_water.return_value = (10, None)
         
         self.assertEqual(self.heatPumpServiceWater.demand_energy(5, 50, None), 2)
         
@@ -1152,7 +1152,7 @@ class TestHeatPumpServiceWater(unittest.TestCase):
         
     def test_demand_energy_no_temp_flow(self):
         """ Test that demand_energy throws when temp_flow is None """
-        self.cold_feed.temperature.return_value = 10
+        self.cold_feed.draw_off_water.return_value = (10, None)
         
         with self.assertRaises(ValueError):
             self.heatPumpServiceWater.demand_energy(5, None, 30)

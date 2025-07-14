@@ -40,7 +40,7 @@ class OtherHotWater:
         total_demand_duration -- cumulative running time of this event during the current
                                  timestep, in minutes
         """
-        temp_cold = self.__cold_water_source.temperature()
+        temp_cold, _ = self.__cold_water_source.draw_off_water()
 
         # TODO Account for behavioural variation factor fbeh
         vol_warm_water = self.__flowrate * total_demand_duration

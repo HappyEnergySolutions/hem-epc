@@ -83,7 +83,7 @@ class TestWWHRS_InstantaneousSystemC(unittest.TestCase):
                 if t_idx == 2:
                     self.wwhrsc.set_temperature_for_return(16)
                 self.assertEqual(
-                    self.wwhrsc.temperature(),
+                    self.wwhrsc.draw_off_water()[0],
                     [17.1, 17.1, 16][t_idx]
                     )
 
@@ -126,6 +126,6 @@ class TestWWHRS_InstantaneousSystemA(unittest.TestCase):
                 if t_idx == 2:
                     self.wwhrsa.set_temperature_for_return(16)
                 self.assertEqual(
-                    self.wwhrsa.temperature(),
+                    self.wwhrsa.draw_off_water()[0],
                     [17.1, 17.1, 16][t_idx]
                     )

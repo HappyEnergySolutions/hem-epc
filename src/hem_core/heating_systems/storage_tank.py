@@ -319,7 +319,7 @@ class StorageTank:
         # Initialize the unmet and met energies
         energy_unmet = 0.0
         energy_withdrawn = 0.0
-        pipework_temp = self._cold_feed.temperature() # This value set to initialise, but is never used - overwritten later.
+        pipework_temp = self._cold_feed.draw_off_water()[0] # This value set to initialise, but is never used - overwritten later.
         pipework_considered = False
 
         # Loop through storage layers (starting from the top)
@@ -356,7 +356,7 @@ class StorageTank:
                     # If the layer temperature is lower than the required temperature,
                     # then the remaining demand is unmet, so stop looping through layers.
                     break
-                fraction = frac_hot_water(warm_temp, layer_temp, self._cold_feed.temperature())
+                fraction = frac_hot_water(warm_temp, layer_temp, self._cold_feed.draw_off_water()[0])
 
             # Volume of hot water required at this layer
             if layer_vol <= remaining_demanded_warm_volume * fraction:
@@ -383,7 +383,7 @@ class StorageTank:
                 # Calculation with event water parameters
                 #self._rho * self._Cp * warm_vol_removed * (warm_temp - self._cold_feed.temperature())
                 # Calculation with layer water parameters
-                self._rho * self._Cp * required_vol * (layer_temp - self._cold_feed.temperature())
+                self._rho * self._Cp * required_vol * (layer_temp - self._cold_feed.draw_off_water()[0])
             )
 
 
@@ -394,7 +394,7 @@ class StorageTank:
 
             # Record the unmet energy for the current event
             energy_unmet += (
-                self._rho * self._Cp * remaining_demanded_warm_volume * (warm_temp - self._cold_feed.temperature())
+                self._rho * self._Cp * remaining_demanded_warm_volume * (warm_temp - self._cold_feed.draw_off_water()[0])
             )
     
         # Calculate the remaining total volume
@@ -461,7 +461,7 @@ class StorageTank:
                 # The pre-heated tank is limited in the amount of water that can be provided at
                 # a given temperature, eventually resourting to its own cold feed. So cold feed
                 # temperature for the tank depends on the volume required.
-                temp_cold_feed = self._cold_feed.temperature(needed_volume)
+                temp_cold_feed, _ = self._cold_feed.draw_off_water(needed_volume)
                 volume_weighted_temperature += needed_volume * temp_cold_feed
                 if temp_cold_feed > temp_layer_min:
                     flag_rearrange_layers = True
@@ -962,8 +962,8 @@ class StorageTank:
         energy_withdrawn = 0.0
         self.__temp_average_drawoff_volweighted = 0.0
         self.__total_volume_drawoff = 0.0
-        self.__temp_average_drawoff = self._cold_feed.temperature()
-        self.__temp_final_drawoff = self._cold_feed.temperature()       
+        self.__temp_average_drawoff, _ = self._cold_feed.draw_off_water()
+        self.__temp_final_drawoff, _ = self._cold_feed.draw_off_water()       
         temp_ini_n = deepcopy(self._temp_n)
         temp_s3_n = deepcopy(self._temp_n)
     
@@ -999,14 +999,14 @@ class StorageTank:
                 # Calculation with event water parameters
                 #self._rho * self._Cp * warm_vol_removed * (warm_temp - self._cold_feed.temperature())
                 # Calculation with layer water parameters
-                self._rho * self._Cp * required_vol * (layer_temp - self._cold_feed.temperature())
+                self._rho * self._Cp * required_vol * (layer_temp - self._cold_feed.draw_off_water()[0])
             )
             
             if remaining_demanded_volume <= 0:
                 break
 
         if remaining_demanded_volume > 0:
-            self.__temp_average_drawoff_volweighted += remaining_demanded_volume * self._cold_feed.temperature(remaining_demanded_volume)
+            self.__temp_average_drawoff_volweighted += remaining_demanded_volume * self._cold_feed.draw_off_water(remaining_demanded_volume)[0]
             self.__total_volume_drawoff += remaining_demanded_volume
             
         if self.__total_volume_drawoff != 0.0:
@@ -1023,8 +1023,8 @@ class StorageTank:
     
         self._temp_n = deepcopy(new_temp_distribution)
 
-        # Return the remaining storage volumes, volume used, new temperature distribution, and the met/unmet targets
-        return self.__temp_average_drawoff
+        # Return the average temperature and volume drawn
+        return self.__temp_average_drawoff, self.__total_volume_drawoff
 
     def additional_energy_input(self, heat_source, energy_input, controlmax_diverter):
         if energy_input == 0.0:
@@ -1104,17 +1104,16 @@ class StorageTank:
         
         return primary_pipework_losses_kWh, primary_gains_W
 
-    def temperature(self, volume_needed = 0.0):
-        """ Return the pre-heated water temperature for the current timestep """
+    def draw_off_water(self, volume_needed=None):
+        """ Return the pre-heated water temperature for the current timestep and the volume drawn """
         # This is only relevant when the storage tank is working as a pre-heated source.
         # If the volume required is 0.0 or not provided, the calculation assumes the requirement is
         # for the actual cold feed temperature of the pre-heated tank (eventually the real cold-feed)
         # Otherwise, it calculates the average water the tank can provided for the required volume.
-        if volume_needed == 0.0:
-            return self._cold_feed.temperature()
+        if volume_needed is None:
+            return self._cold_feed.draw_off_water()
         else:
-            average_temperature_draw_off = self.draw_off_hot_water(volume_needed)
-            return average_temperature_draw_off
+            return self.draw_off_hot_water(volume_needed)
 
     def output_results(self):
         """Return the data dictionary containing detailed storage tank results"""
@@ -1247,7 +1246,7 @@ class SmartHotWaterTank(StorageTank):
         T_u = self.__temp_usable
 
         # Cold inlet temperature
-        T_c = self._cold_feed.temperature()
+        T_c, _ = self._cold_feed.draw_off_water()
 
         # Max set point temperature
         T_sp = self.__temp_setpnt_max.setpnt()
@@ -1658,7 +1657,7 @@ class SmartHotWaterTank(StorageTank):
                     str(self._V_total),
                     str(self._Cp),
                     str(self._rho),
-                    str(self._cold_feed.temperature()),
+                    str(self._cold_feed.draw_off_water()),
                     demand,
                     str(volume_extracted),
                     *temp_ini_n,

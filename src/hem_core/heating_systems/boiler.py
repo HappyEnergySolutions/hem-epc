@@ -127,7 +127,7 @@ class BoilerServiceWaterCombi(BoilerService):
         
         energy_content_kWh_per_litre = WATER.volumetric_energy_content_kWh_per_litre(
             self.__temp_hot_water,
-            self.__cold_feed.temperature()
+            self.__cold_feed.draw_off_water()[0]
             )
         
         if 'temp_hot_water' in volume_demanded_target:

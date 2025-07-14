@@ -44,7 +44,7 @@ class Bath:
         temp_target           -- temperature of warm water delivered at tap, in Celcius
         """
         vol_warm_water = min(vol_warm_water, self.__bathsize)
-        temp_cold = self.__cold_water_source.temperature()
+        temp_cold, _ = self.__cold_water_source.draw_off_water()
         vol_hot_water  = vol_warm_water * frac_hot_water(temp_target, temp_hot_water, temp_cold)
 
         return vol_hot_water, vol_warm_water # litres
