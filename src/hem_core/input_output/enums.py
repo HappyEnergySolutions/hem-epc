@@ -138,10 +138,34 @@ class HeatSourceLocation(StrEnum):
 
 
 class HeatSourceWetType(StrEnum):
+    """Enum for wet heat source types used in the heating system.
+
+    These values are used as discriminators in the HeatSourceWet union type to identify
+    different types of wet heat sources that can be configured in the system.
+    """
+
     HEAT_PUMP = "HeatPump"
     BOILER = "Boiler"
     HEAT_BATTERY = "HeatBattery"
     HIU = "HIU"
+
+
+class HotWaterSourceType(StrEnum):
+    """Enum for hot water source types used in the hot water system.
+
+    These values are used as discriminators in the HotWaterSourceDetails union type to identify
+    different types of hot water sources that can be configured in the system.
+
+    Note: Some values (HIU, HEAT_BATTERY) overlap with HeatSourceWetType but serve different
+    purposes - these are for hot water sources rather than general wet heat sources.
+    """
+
+    STORAGE_TANK = "StorageTank"
+    COMBI_BOILER = "CombiBoiler"
+    HIU = "HIU"
+    POINT_OF_USE = "PointOfUse"
+    SMART_HOT_WATER_TANK = "SmartHotWaterTank"
+    HEAT_BATTERY = "HeatBattery"
 
 
 class InverterType(StrEnum):
