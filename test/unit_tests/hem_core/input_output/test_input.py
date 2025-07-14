@@ -334,7 +334,6 @@ class TestInput:
         "test_letter": "A",
         "capacity": 8.4,
         "cop": 4.6,
-        "degradation_coeff": 0.90,
         "design_flow_temp": 35,
         "temp_outlet": 34,
         "temp_source": 0,

@@ -255,7 +255,6 @@ class TestHeatPumpFreeFunctions(unittest.TestCase):
                 "test_letter": "A",
                 "capacity": 5.0,
                 "cop": 2.0,
-                "degradation_coeff": 0.9,
                 "design_flow_temp": 55,
                 "temp_outlet": 55,
                 "temp_source": 20,
@@ -267,7 +266,6 @@ class TestHeatPumpFreeFunctions(unittest.TestCase):
                 "test_letter": "A",
                 "capacity": 6.0,
                 "cop": 2.5,
-                "degradation_coeff": 0.95,
                 "design_flow_temp": 55,
                 "temp_outlet": 55,
                 "temp_source": 20,
@@ -279,7 +277,6 @@ class TestHeatPumpFreeFunctions(unittest.TestCase):
                 "test_letter": "B",
                 "capacity": 5.5,
                 "cop": 2.4,
-                "degradation_coeff": 0.92,
                 "design_flow_temp": 35,
                 "temp_outlet": 34,
                 "temp_source": 20,
@@ -291,7 +288,6 @@ class TestHeatPumpFreeFunctions(unittest.TestCase):
                 "test_letter": "B",
                 "capacity": 6.0,
                 "cop": 3.0,
-                "degradation_coeff": 0.98,
                 "design_flow_temp": 35,
                 "temp_outlet": 34,
                 "temp_source": 20,
@@ -304,7 +300,6 @@ class TestHeatPumpFreeFunctions(unittest.TestCase):
                 "test_letter": "A",
                 "capacity": 5.4,
                 "cop": 2.2,
-                "degradation_coeff": 0.92,
                 "design_flow_temp": 55,
                 "temp_outlet": 55,
                 "temp_source": 20,
@@ -315,7 +310,6 @@ class TestHeatPumpFreeFunctions(unittest.TestCase):
                 "test_letter": "B",
                 "capacity": 5.7,
                 "cop": 2.64,
-                "degradation_coeff": 0.9440000000000001,
                 "design_flow_temp": 35,
                 "temp_outlet": 34,
                 "temp_source": 20,
@@ -357,7 +351,6 @@ data_unsorted = [
         "test_letter": "A",
         "capacity": 8.4,
         "cop": 4.6,
-        "degradation_coeff": 0.90,
         "design_flow_temp": 35,
         "temp_outlet": 34,
         "temp_source": 0,
@@ -367,7 +360,6 @@ data_unsorted = [
         "test_letter": "B",
         "capacity": 8.3,
         "cop": 4.9,
-        "degradation_coeff": 0.90,
         "design_flow_temp": 35,
         "temp_outlet": 30,
         "temp_source": 0,
@@ -377,7 +369,6 @@ data_unsorted = [
         "test_letter": "C",
         "capacity": 8.3,
         "cop": 5.1,
-        "degradation_coeff": 0.90,
         "design_flow_temp": 35,
         "temp_outlet": 27,
         "temp_source": 0,
@@ -387,7 +378,6 @@ data_unsorted = [
         "test_letter": "D",
         "capacity": 8.2,
         "cop": 5.4,
-        "degradation_coeff": 0.95,
         "design_flow_temp": 35,
         "temp_outlet": 24,
         "temp_source": 0,
@@ -397,7 +387,6 @@ data_unsorted = [
         "test_letter": "F",
         "capacity": 8.4,
         "cop": 4.6,
-        "degradation_coeff": 0.90,
         "design_flow_temp": 35,
         "temp_outlet": 34,
         "temp_source": 0,
@@ -407,7 +396,6 @@ data_unsorted = [
         "test_letter": "A",
         "capacity": 8.8,
         "cop": 3.2,
-        "degradation_coeff": 0.90,
         "design_flow_temp": 55,
         "temp_outlet": 52,
         "temp_source": 0,
@@ -417,7 +405,6 @@ data_unsorted = [
         "test_letter": "B",
         "capacity": 8.6,
         "cop": 3.6,
-        "degradation_coeff": 0.90,
         "design_flow_temp": 55,
         "temp_outlet": 42,
         "temp_source": 0,
@@ -427,7 +414,6 @@ data_unsorted = [
         "test_letter": "C",
         "capacity": 8.5,
         "cop": 3.9,
-        "degradation_coeff": 0.98,
         "design_flow_temp": 55,
         "temp_outlet": 36,
         "temp_source": 0,
@@ -437,7 +423,6 @@ data_unsorted = [
         "test_letter": "D",
         "capacity": 8.5,
         "cop": 4.3,
-        "degradation_coeff": 0.98,
         "design_flow_temp": 55,
         "temp_outlet": 30,
         "temp_source": 0,
@@ -447,7 +432,6 @@ data_unsorted = [
         "test_letter": "F",
         "capacity": 8.8,
         "cop": 3.2,
-        "degradation_coeff": 0.90,
         "design_flow_temp": 55,
         "temp_outlet": 52,
         "temp_source": 0,
@@ -457,7 +441,6 @@ data_unsorted = [
         "test_letter": "F2",
         "capacity": 8.8,
         "cop": 3.2,
-        "degradation_coeff": 0.90,
         "design_flow_temp": 55,
         "temp_outlet": 52,
         "temp_source": 0,
@@ -471,7 +454,6 @@ data_sorted = {
             "capacity": 8.4,
             "carnot_cop": 9.033823529411764,
             "cop": 4.6,
-            "degradation_coeff": 0.90,
             "design_flow_temp": 35,
             "exergetic_eff": 0.5091974605241738,
             "temp_outlet": 34,
@@ -484,7 +466,6 @@ data_sorted = {
             "capacity": 8.4,
             "carnot_cop": 9.033823529438331,
             "cop": 4.6,
-            "degradation_coeff": 0.90,
             "design_flow_temp": 35,
             "exergetic_eff": 0.5091974605226763,
             "temp_outlet": 34,
@@ -497,7 +478,6 @@ data_sorted = {
             "capacity": 8.3,
             "carnot_cop": 10.104999999999999,
             "cop": 4.9,
-            "degradation_coeff": 0.90,
             "design_flow_temp": 35,
             "exergetic_eff": 0.48490846115784275,
             "temp_outlet": 30,
@@ -510,7 +490,6 @@ data_sorted = {
             "capacity": 8.3,
             "carnot_cop": 11.116666666666665,
             "cop": 5.1,
-            "degradation_coeff": 0.90,
             "design_flow_temp": 35,
             "exergetic_eff": 0.4587706146926537,
             "temp_outlet": 27,
@@ -523,7 +502,6 @@ data_sorted = {
             "capacity": 8.2,
             "carnot_cop": 12.38125,
             "cop": 5.4,
-            "degradation_coeff": 0.95,
             "design_flow_temp": 35,
             "exergetic_eff": 0.43614336193841496,
             "temp_outlet": 24,
@@ -538,7 +516,6 @@ data_sorted = {
             "capacity": 8.8,
             "carnot_cop": 6.252884615384615,
             "cop": 3.2,
-            "degradation_coeff": 0.90,
             "design_flow_temp": 55,
             "exergetic_eff": 0.5117638013224666,
             "temp_outlet": 52,
@@ -551,7 +528,6 @@ data_sorted = {
             "capacity": 8.8,
             "carnot_cop": 6.252884615396638,
             "cop": 3.2,
-            "degradation_coeff": 0.90,
             "design_flow_temp": 55,
             "exergetic_eff": 0.5117638013214826,
             "temp_outlet": 52,
@@ -564,7 +540,6 @@ data_sorted = {
             "capacity": 8.8,
             "carnot_cop": 6.252884615408662,
             "cop": 3.2,
-            "degradation_coeff": 0.90,
             "design_flow_temp": 55,
             "exergetic_eff": 0.5117638013204985,
             "temp_outlet": 52,
@@ -577,7 +552,6 @@ data_sorted = {
             "capacity": 8.6,
             "carnot_cop": 7.503571428571428,
             "cop": 3.6,
-            "degradation_coeff": 0.90,
             "design_flow_temp": 55,
             "exergetic_eff": 0.4797715373631604,
             "temp_outlet": 42,
@@ -590,7 +564,6 @@ data_sorted = {
             "capacity": 8.5,
             "carnot_cop": 8.587499999999999,
             "cop": 3.9,
-            "degradation_coeff": 0.98,
             "design_flow_temp": 55,
             "exergetic_eff": 0.4541484716157206,
             "temp_outlet": 36,
@@ -603,7 +576,6 @@ data_sorted = {
             "capacity": 8.5,
             "carnot_cop": 10.104999999999999,
             "cop": 4.3,
-            "degradation_coeff": 0.98,
             "design_flow_temp": 55,
             "exergetic_eff": 0.4255319148936171,
             "temp_outlet": 30,
@@ -649,15 +621,15 @@ class TestHeatPumpTestData(unittest.TestCase):
     def test_init_expected_five_letters(self):
         """ Test that init throws if there aren't 5 records for each design flow temperature """
         data = [
-            {"test_letter": "A","capacity": 8.4,"cop": 4.6,"degradation_coeff": 0.90,"design_flow_temp": 35,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
-            {"test_letter": "B","capacity": 8.3,"cop": 4.9,"degradation_coeff": 0.90,"design_flow_temp": 35,"temp_outlet": 30,"temp_source": 0,"temp_test": 2},
-            {"test_letter": "C","capacity": 8.3,"cop": 5.1,"degradation_coeff": 0.90,"design_flow_temp": 35,"temp_outlet": 27,"temp_source": 0,"temp_test": 7},
-            {"test_letter": "D","capacity": 8.2,"cop": 5.4,"degradation_coeff": 0.95,"design_flow_temp": 35,"temp_outlet": 24,"temp_source": 0,"temp_test": 12},
-            {"test_letter": "F","capacity": 8.4,"cop": 4.6,"degradation_coeff": 0.90,"design_flow_temp": 35,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
-            {"test_letter": "A","capacity": 8.8,"cop": 3.2,"degradation_coeff": 0.90,"design_flow_temp": 55,"temp_outlet": 52,"temp_source": 0,"temp_test": -7},
-            {"test_letter": "B","capacity": 8.6,"cop": 3.6,"degradation_coeff": 0.90,"design_flow_temp": 55,"temp_outlet": 42,"temp_source": 0,"temp_test": 2},
-            {"test_letter": "C","capacity": 8.5,"cop": 3.9,"degradation_coeff": 0.98,"design_flow_temp": 55,"temp_outlet": 36,"temp_source": 0,"temp_test": 7},
-            {"test_letter": "D","capacity": 8.5,"cop": 4.3,"degradation_coeff": 0.98,"design_flow_temp": 55,"temp_outlet": 30,"temp_source": 0,"temp_test": 12},
+            {"test_letter": "A","capacity": 8.4,"cop": 4.6,"design_flow_temp": 35,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
+            {"test_letter": "B","capacity": 8.3,"cop": 4.9,"design_flow_temp": 35,"temp_outlet": 30,"temp_source": 0,"temp_test": 2},
+            {"test_letter": "C","capacity": 8.3,"cop": 5.1,"design_flow_temp": 35,"temp_outlet": 27,"temp_source": 0,"temp_test": 7},
+            {"test_letter": "D","capacity": 8.2,"cop": 5.4,"design_flow_temp": 35,"temp_outlet": 24,"temp_source": 0,"temp_test": 12},
+            {"test_letter": "F","capacity": 8.4,"cop": 4.6,"design_flow_temp": 35,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
+            {"test_letter": "A","capacity": 8.8,"cop": 3.2,"design_flow_temp": 55,"temp_outlet": 52,"temp_source": 0,"temp_test": -7},
+            {"test_letter": "B","capacity": 8.6,"cop": 3.6,"design_flow_temp": 55,"temp_outlet": 42,"temp_source": 0,"temp_test": 2},
+            {"test_letter": "C","capacity": 8.5,"cop": 3.9,"design_flow_temp": 55,"temp_outlet": 36,"temp_source": 0,"temp_test": 7},
+            {"test_letter": "D","capacity": 8.5,"cop": 4.3,"design_flow_temp": 55,"temp_outlet": 30,"temp_source": 0,"temp_test": 12},
         ]
         
         with self.assertRaises(ValueError):
@@ -666,31 +638,31 @@ class TestHeatPumpTestData(unittest.TestCase):
     def test_init_maximum_design_flow(self):
         """ Test that init prints a warning with more than 4 design flow temperatures """
         data = [
-            {"test_letter": "A","capacity": 8.4,"cop": 4.6,"degradation_coeff": 0.90,"design_flow_temp": 35,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
-            {"test_letter": "B","capacity": 8.3,"cop": 4.9,"degradation_coeff": 0.90,"design_flow_temp": 35,"temp_outlet": 30,"temp_source": 0,"temp_test": 2},
-            {"test_letter": "C","capacity": 8.3,"cop": 5.1,"degradation_coeff": 0.90,"design_flow_temp": 35,"temp_outlet": 27,"temp_source": 0,"temp_test": 7},
-            {"test_letter": "D","capacity": 8.2,"cop": 5.4,"degradation_coeff": 0.95,"design_flow_temp": 35,"temp_outlet": 24,"temp_source": 0,"temp_test": 12},
-            {"test_letter": "F","capacity": 8.4,"cop": 4.6,"degradation_coeff": 0.90,"design_flow_temp": 35,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
-            {"test_letter": "A","capacity": 8.4,"cop": 4.6,"degradation_coeff": 0.90,"design_flow_temp": 45,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
-            {"test_letter": "B","capacity": 8.3,"cop": 4.9,"degradation_coeff": 0.90,"design_flow_temp": 45,"temp_outlet": 30,"temp_source": 0,"temp_test": 2},
-            {"test_letter": "C","capacity": 8.3,"cop": 5.1,"degradation_coeff": 0.90,"design_flow_temp": 45,"temp_outlet": 27,"temp_source": 0,"temp_test": 7},
-            {"test_letter": "D","capacity": 8.2,"cop": 5.4,"degradation_coeff": 0.95,"design_flow_temp": 45,"temp_outlet": 24,"temp_source": 0,"temp_test": 12},
-            {"test_letter": "F","capacity": 8.4,"cop": 4.6,"degradation_coeff": 0.90,"design_flow_temp": 45,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
-            {"test_letter": "A","capacity": 8.4,"cop": 4.6,"degradation_coeff": 0.90,"design_flow_temp": 55,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
-            {"test_letter": "B","capacity": 8.3,"cop": 4.9,"degradation_coeff": 0.90,"design_flow_temp": 55,"temp_outlet": 30,"temp_source": 0,"temp_test": 2},
-            {"test_letter": "C","capacity": 8.3,"cop": 5.1,"degradation_coeff": 0.90,"design_flow_temp": 55,"temp_outlet": 27,"temp_source": 0,"temp_test": 7},
-            {"test_letter": "D","capacity": 8.2,"cop": 5.4,"degradation_coeff": 0.95,"design_flow_temp": 55,"temp_outlet": 24,"temp_source": 0,"temp_test": 12},
-            {"test_letter": "F","capacity": 8.4,"cop": 4.6,"degradation_coeff": 0.90,"design_flow_temp": 55,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
-            {"test_letter": "A","capacity": 8.4,"cop": 4.6,"degradation_coeff": 0.90,"design_flow_temp": 20,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
-            {"test_letter": "B","capacity": 8.3,"cop": 4.9,"degradation_coeff": 0.90,"design_flow_temp": 20,"temp_outlet": 30,"temp_source": 0,"temp_test": 2},
-            {"test_letter": "C","capacity": 8.3,"cop": 5.1,"degradation_coeff": 0.90,"design_flow_temp": 20,"temp_outlet": 27,"temp_source": 0,"temp_test": 7},
-            {"test_letter": "D","capacity": 8.2,"cop": 5.4,"degradation_coeff": 0.95,"design_flow_temp": 20,"temp_outlet": 24,"temp_source": 0,"temp_test": 12},
-            {"test_letter": "F","capacity": 8.4,"cop": 4.6,"degradation_coeff": 0.90,"design_flow_temp": 20,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
-            {"test_letter": "A","capacity": 8.4,"cop": 4.6,"degradation_coeff": 0.90,"design_flow_temp": 65,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
-            {"test_letter": "B","capacity": 8.3,"cop": 4.9,"degradation_coeff": 0.90,"design_flow_temp": 65,"temp_outlet": 30,"temp_source": 0,"temp_test": 2},
-            {"test_letter": "C","capacity": 8.3,"cop": 5.1,"degradation_coeff": 0.90,"design_flow_temp": 65,"temp_outlet": 27,"temp_source": 0,"temp_test": 7},
-            {"test_letter": "D","capacity": 8.2,"cop": 5.4,"degradation_coeff": 0.95,"design_flow_temp": 65,"temp_outlet": 24,"temp_source": 0,"temp_test": 12},
-            {"test_letter": "F","capacity": 8.4,"cop": 4.6,"degradation_coeff": 0.90,"design_flow_temp": 65,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
+            {"test_letter": "A","capacity": 8.4,"cop": 4.6,"design_flow_temp": 35,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
+            {"test_letter": "B","capacity": 8.3,"cop": 4.9,"design_flow_temp": 35,"temp_outlet": 30,"temp_source": 0,"temp_test": 2},
+            {"test_letter": "C","capacity": 8.3,"cop": 5.1,"design_flow_temp": 35,"temp_outlet": 27,"temp_source": 0,"temp_test": 7},
+            {"test_letter": "D","capacity": 8.2,"cop": 5.4,"design_flow_temp": 35,"temp_outlet": 24,"temp_source": 0,"temp_test": 12},
+            {"test_letter": "F","capacity": 8.4,"cop": 4.6,"design_flow_temp": 35,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
+            {"test_letter": "A","capacity": 8.4,"cop": 4.6,"design_flow_temp": 45,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
+            {"test_letter": "B","capacity": 8.3,"cop": 4.9,"design_flow_temp": 45,"temp_outlet": 30,"temp_source": 0,"temp_test": 2},
+            {"test_letter": "C","capacity": 8.3,"cop": 5.1,"design_flow_temp": 45,"temp_outlet": 27,"temp_source": 0,"temp_test": 7},
+            {"test_letter": "D","capacity": 8.2,"cop": 5.4,"design_flow_temp": 45,"temp_outlet": 24,"temp_source": 0,"temp_test": 12},
+            {"test_letter": "F","capacity": 8.4,"cop": 4.6,"design_flow_temp": 45,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
+            {"test_letter": "A","capacity": 8.4,"cop": 4.6,"design_flow_temp": 55,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
+            {"test_letter": "B","capacity": 8.3,"cop": 4.9,"design_flow_temp": 55,"temp_outlet": 30,"temp_source": 0,"temp_test": 2},
+            {"test_letter": "C","capacity": 8.3,"cop": 5.1,"design_flow_temp": 55,"temp_outlet": 27,"temp_source": 0,"temp_test": 7},
+            {"test_letter": "D","capacity": 8.2,"cop": 5.4,"design_flow_temp": 55,"temp_outlet": 24,"temp_source": 0,"temp_test": 12},
+            {"test_letter": "F","capacity": 8.4,"cop": 4.6,"design_flow_temp": 55,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
+            {"test_letter": "A","capacity": 8.4,"cop": 4.6,"design_flow_temp": 20,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
+            {"test_letter": "B","capacity": 8.3,"cop": 4.9,"design_flow_temp": 20,"temp_outlet": 30,"temp_source": 0,"temp_test": 2},
+            {"test_letter": "C","capacity": 8.3,"cop": 5.1,"design_flow_temp": 20,"temp_outlet": 27,"temp_source": 0,"temp_test": 7},
+            {"test_letter": "D","capacity": 8.2,"cop": 5.4,"design_flow_temp": 20,"temp_outlet": 24,"temp_source": 0,"temp_test": 12},
+            {"test_letter": "F","capacity": 8.4,"cop": 4.6,"design_flow_temp": 20,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
+            {"test_letter": "A","capacity": 8.4,"cop": 4.6,"design_flow_temp": 65,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
+            {"test_letter": "B","capacity": 8.3,"cop": 4.9,"design_flow_temp": 65,"temp_outlet": 30,"temp_source": 0,"temp_test": 2},
+            {"test_letter": "C","capacity": 8.3,"cop": 5.1,"design_flow_temp": 65,"temp_outlet": 27,"temp_source": 0,"temp_test": 7},
+            {"test_letter": "D","capacity": 8.2,"cop": 5.4,"design_flow_temp": 65,"temp_outlet": 24,"temp_source": 0,"temp_test": 12},
+            {"test_letter": "F","capacity": 8.4,"cop": 4.6,"design_flow_temp": 65,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
         ]
         
         with patch('builtins.print') as mock_print:
@@ -700,16 +672,16 @@ class TestHeatPumpTestData(unittest.TestCase):
     def test_init_expected_letter(self):
         """ Test that init throws when test letter F missing """
         data = [
-            {"test_letter": "A","capacity": 8.4,"cop": 4.6,"degradation_coeff": 0.90,"design_flow_temp": 35,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
-            {"test_letter": "B","capacity": 8.3,"cop": 4.9,"degradation_coeff": 0.90,"design_flow_temp": 35,"temp_outlet": 30,"temp_source": 0,"temp_test": 2},
-            {"test_letter": "C","capacity": 8.3,"cop": 5.1,"degradation_coeff": 0.90,"design_flow_temp": 35,"temp_outlet": 27,"temp_source": 0,"temp_test": 7},
-            {"test_letter": "D","capacity": 8.2,"cop": 5.4,"degradation_coeff": 0.95,"design_flow_temp": 35,"temp_outlet": 24,"temp_source": 0,"temp_test": 12},
-            {"test_letter": "F","capacity": 8.4,"cop": 4.6,"degradation_coeff": 0.90,"design_flow_temp": 35,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
-            {"test_letter": "A","capacity": 8.8,"cop": 3.2,"degradation_coeff": 0.90,"design_flow_temp": 55,"temp_outlet": 52,"temp_source": 0,"temp_test": -7},
-            {"test_letter": "B","capacity": 8.6,"cop": 3.6,"degradation_coeff": 0.90,"design_flow_temp": 55,"temp_outlet": 42,"temp_source": 0,"temp_test": 2},
-            {"test_letter": "C","capacity": 8.5,"cop": 3.9,"degradation_coeff": 0.98,"design_flow_temp": 55,"temp_outlet": 36,"temp_source": 0,"temp_test": 7},
-            {"test_letter": "D","capacity": 8.5,"cop": 4.3,"degradation_coeff": 0.98,"design_flow_temp": 55,"temp_outlet": 30,"temp_source": 0,"temp_test": 12},
-            {"test_letter": "E","capacity": 8.5,"cop": 4.3,"degradation_coeff": 0.98,"design_flow_temp": 55,"temp_outlet": 30,"temp_source": 0,"temp_test": 12}
+            {"test_letter": "A","capacity": 8.4,"cop": 4.6,"design_flow_temp": 35,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
+            {"test_letter": "B","capacity": 8.3,"cop": 4.9,"design_flow_temp": 35,"temp_outlet": 30,"temp_source": 0,"temp_test": 2},
+            {"test_letter": "C","capacity": 8.3,"cop": 5.1,"design_flow_temp": 35,"temp_outlet": 27,"temp_source": 0,"temp_test": 7},
+            {"test_letter": "D","capacity": 8.2,"cop": 5.4,"design_flow_temp": 35,"temp_outlet": 24,"temp_source": 0,"temp_test": 12},
+            {"test_letter": "F","capacity": 8.4,"cop": 4.6,"design_flow_temp": 35,"temp_outlet": 34,"temp_source": 0,"temp_test": -7},
+            {"test_letter": "A","capacity": 8.8,"cop": 3.2,"design_flow_temp": 55,"temp_outlet": 52,"temp_source": 0,"temp_test": -7},
+            {"test_letter": "B","capacity": 8.6,"cop": 3.6,"design_flow_temp": 55,"temp_outlet": 42,"temp_source": 0,"temp_test": 2},
+            {"test_letter": "C","capacity": 8.5,"cop": 3.9,"design_flow_temp": 55,"temp_outlet": 36,"temp_source": 0,"temp_test": 7},
+            {"test_letter": "D","capacity": 8.5,"cop": 4.3,"design_flow_temp": 55,"temp_outlet": 30,"temp_source": 0,"temp_test": 12},
+            {"test_letter": "E","capacity": 8.5,"cop": 4.3,"design_flow_temp": 55,"temp_outlet": 30,"temp_source": 0,"temp_test": 12}
         ]
         
         with self.assertRaises(ValueError):
@@ -718,11 +690,11 @@ class TestHeatPumpTestData(unittest.TestCase):
     def test_init_four_distinct_records(self):
         """ Test that init throws if there aren't four distinct records for each design flow temperature """
         data = [
-            {"test_letter": "A","capacity": 8.4,"cop": 4.6,"degradation_coeff": 0.90,"design_flow_temp": 35,"temp_outlet": 34,"temp_source": 0,"temp_test": 1},
-            {"test_letter": "B","capacity": 8.3,"cop": 4.9,"degradation_coeff": 0.90,"design_flow_temp": 35,"temp_outlet": 30,"temp_source": 0,"temp_test": 1},
-            {"test_letter": "C","capacity": 8.3,"cop": 5.1,"degradation_coeff": 0.90,"design_flow_temp": 35,"temp_outlet": 27,"temp_source": 0,"temp_test": 1},
-            {"test_letter": "D","capacity": 8.2,"cop": 5.4,"degradation_coeff": 0.95,"design_flow_temp": 35,"temp_outlet": 24,"temp_source": 0,"temp_test": 1},
-            {"test_letter": "F","capacity": 8.4,"cop": 4.6,"degradation_coeff": 0.90,"design_flow_temp": 35,"temp_outlet": 34,"temp_source": 0,"temp_test": 1}
+            {"test_letter": "A","capacity": 8.4,"cop": 4.6,"design_flow_temp": 35,"temp_outlet": 34,"temp_source": 0,"temp_test": 1},
+            {"test_letter": "B","capacity": 8.3,"cop": 4.9,"design_flow_temp": 35,"temp_outlet": 30,"temp_source": 0,"temp_test": 1},
+            {"test_letter": "C","capacity": 8.3,"cop": 5.1,"design_flow_temp": 35,"temp_outlet": 27,"temp_source": 0,"temp_test": 1},
+            {"test_letter": "D","capacity": 8.2,"cop": 5.4,"design_flow_temp": 35,"temp_outlet": 24,"temp_source": 0,"temp_test": 1},
+            {"test_letter": "F","capacity": 8.4,"cop": 4.6,"design_flow_temp": 35,"temp_outlet": 34,"temp_source": 0,"temp_test": 1}
         ]
         
         with self.assertRaises(ValueError):
@@ -742,18 +714,6 @@ class TestHeatPumpTestData(unittest.TestCase):
                         results_expected[flow_temp][i],
                         msg="list of regression coefficients populated incorrectly"
                         )
-
-    def test_average_degradation_coeff(self):
-        """ Test that correct average degradation coeff is returned for the flow temp """
-        results = [0.9125, 0.919375, 0.92625, 0.933125, 0.94]
-
-        for i, flow_temp in enumerate([35, 40, 45, 50, 55]):
-            with self.subTest(i=i):
-                self.assertAlmostEqual(
-                    self.hp_testdata.average_degradation_coeff(Celcius2Kelvin(flow_temp)),
-                    results[i],
-                    msg="incorrect average degradation coefficient returned"
-                    )
 
     def test_average_capacity(self):
         """ Test that correct average capacity is returned for the flow temp """
@@ -915,7 +875,7 @@ class TestHeatPumpTestData(unittest.TestCase):
                     msg="incorrect load ratio at operating conditions returned"
                     )
 
-    def test_lr_eff_degcoeff_either_side_of_op_cond(self):
+    def test_lr_eff_either_side_of_op_cond(self):
         """ Test that correct test results either side of operating conditions are returned """
         results_lr_below = [
             1.1634388356892613, 1.1225791267684564, 1.0817194178476517, 1.0408597089268468, 1.0000000000060418,
@@ -937,9 +897,6 @@ class TestHeatPumpTestData(unittest.TestCase):
             0.43614336193841496, 0.44064463935774134, 0.4451459167770678, 0.4496471941963942, 0.4541484716157206,
             0.43614336193841496, 0.43349050017721547, 0.430837638416016, 0.4281847766548166, 0.4255319148936171
             ]
-        results_deg_below = [0.9] * 10 + [0.9, 0.92, 0.94, 0.96, 0.98]
-        results_deg_above = \
-            [0.9, 0.9, 0.9, 0.9, 0.9, 0.95, 0.9575, 0.965, 0.9724999999999999, 0.98, 0.95, 0.9575, 0.965, 0.9724999999999999, 0.98]
 
         i = -1
         for exergy_lr_op_cond in [1.2, 1.4, 1.6]:
@@ -947,8 +904,8 @@ class TestHeatPumpTestData(unittest.TestCase):
                 i += 1
                 flow_temp = Celcius2Kelvin(flow_temp)
                 with self.subTest(i=i):
-                    lr_below, lr_above, eff_below, eff_above, deg_below, deg_above = \
-                        self.hp_testdata.lr_eff_degcoeff_either_side_of_op_cond(
+                    lr_below, lr_above, eff_below, eff_above = \
+                        self.hp_testdata.lr_eff_either_side_of_op_cond(
                             flow_temp,
                             exergy_lr_op_cond,
                             )
@@ -972,21 +929,11 @@ class TestHeatPumpTestData(unittest.TestCase):
                         results_eff_above[i],
                         "incorrect efficiency above operating conditions returned",
                         )
-                    self.assertEqual(
-                        deg_below,
-                        results_deg_below[i],
-                        "incorrect degradation coeff below operating conditions returned",
-                        )
-                    self.assertEqual(
-                        deg_above,
-                        results_deg_above[i],
-                        "incorrect degradation coeff above operating conditions returned",
-                        )
 
         # first load ratio in the test data cannot be greater than the load ratio at operating conditions
         with self.assertRaises(ValueError):
             self.hp_testdata = HeatPumpTestData(data_unsorted)
-            self.hp_testdata.lr_eff_degcoeff_either_side_of_op_cond(
+            self.hp_testdata.lr_eff_either_side_of_op_cond(
                 308,
                 0.9,
             )
@@ -1417,7 +1364,6 @@ class TestHeatPump(unittest.TestCase):
                                    'test_data_EN14825': [{'test_letter': 'A', 
                                                   'capacity': 8.4, 
                                                   'cop': 4.6,
-                                                  'degradation_coeff': 0.9, 
                                                   'design_flow_temp': 35,
                                                   'temp_outlet': 34,
                                                   'temp_source': 0, 
@@ -1425,7 +1371,6 @@ class TestHeatPump(unittest.TestCase):
                                                   {'test_letter': 'B',
                                                     'capacity': 8.3, 
                                                     'cop': 4.9, 
-                                                    'degradation_coeff': 0.9, 
                                                     'design_flow_temp': 35, 
                                                     'temp_outlet': 30, 
                                                     'temp_source': 0, 
@@ -1433,7 +1378,6 @@ class TestHeatPump(unittest.TestCase):
                                                   {'test_letter': 'C',
                                                    'capacity': 8.3,
                                                    'cop': 5.1,
-                                                   'degradation_coeff': 0.9, 
                                                    'design_flow_temp': 35, 
                                                    'temp_outlet': 27, 
                                                    'temp_source': 0, 
@@ -1441,7 +1385,6 @@ class TestHeatPump(unittest.TestCase):
                                                   {'test_letter': 'D', 
                                                    'capacity': 8.2, 
                                                    'cop': 5.4, 
-                                                   'degradation_coeff': 0.95, 
                                                    'design_flow_temp': 35, 
                                                    'temp_outlet': 24, 
                                                    'temp_source': 0, 
@@ -1449,7 +1392,6 @@ class TestHeatPump(unittest.TestCase):
                                                    {'test_letter': 'F', 
                                                     'capacity': 8.4, 
                                                     'cop': 4.6, 
-                                                    'degradation_coeff': 0.9, 
                                                     'design_flow_temp': 35, 
                                                     'temp_outlet': 34, 
                                                     'temp_source': 0, 
@@ -1457,7 +1399,6 @@ class TestHeatPump(unittest.TestCase):
                                                    {"test_letter": "A",
                                                     "capacity": 8.8,
                                                     "cop": 3.2,
-                                                    "degradation_coeff": 0.90,
                                                     "design_flow_temp": 55,
                                                     "temp_outlet": 52,
                                                     "temp_source": 0,
@@ -1467,7 +1408,6 @@ class TestHeatPump(unittest.TestCase):
                                                     "test_letter": "B",
                                                     "capacity": 8.6,
                                                     "cop": 3.6,
-                                                    "degradation_coeff": 0.90,
                                                     "design_flow_temp": 55,
                                                     "temp_outlet": 42,
                                                     "temp_source": 0,
@@ -1477,7 +1417,6 @@ class TestHeatPump(unittest.TestCase):
                                                     "test_letter": "C",
                                                     "capacity": 8.5,
                                                     "cop": 3.9,
-                                                    "degradation_coeff": 0.98,
                                                     "design_flow_temp": 55,
                                                     "temp_outlet": 36,
                                                     "temp_source": 0,
@@ -1487,7 +1426,6 @@ class TestHeatPump(unittest.TestCase):
                                                     "test_letter": "D",
                                                     "capacity": 8.5,
                                                     "cop": 4.3,
-                                                    "degradation_coeff": 0.98,
                                                     "design_flow_temp": 55,
                                                     "temp_outlet": 30,
                                                     "temp_source": 0,
@@ -1497,7 +1435,6 @@ class TestHeatPump(unittest.TestCase):
                                                     "test_letter": "F",
                                                     "capacity": 8.8,
                                                     "cop": 3.2,
-                                                    "degradation_coeff": 0.90,
                                                     "design_flow_temp": 55,
                                                     "temp_outlet": 52,
                                                     "temp_source": 0,
@@ -1583,7 +1520,6 @@ class TestHeatPump(unittest.TestCase):
                                    'test_data_EN14825': [{'test_letter': 'A', 
                                                   'capacity': 8.4, 
                                                   'cop': 4.6,
-                                                  'degradation_coeff': 0.9, 
                                                   'design_flow_temp': 35,
                                                   'temp_outlet': 34,
                                                   'temp_source': 0, 
@@ -1591,7 +1527,6 @@ class TestHeatPump(unittest.TestCase):
                                                   {'test_letter': 'B',
                                                     'capacity': 8.3, 
                                                     'cop': 4.9, 
-                                                    'degradation_coeff': 0.9, 
                                                     'design_flow_temp': 35, 
                                                     'temp_outlet': 30, 
                                                     'temp_source': 0, 
@@ -1599,7 +1534,6 @@ class TestHeatPump(unittest.TestCase):
                                                   {'test_letter': 'C',
                                                    'capacity': 8.3,
                                                    'cop': 5.1,
-                                                   'degradation_coeff': 0.9, 
                                                    'design_flow_temp': 35, 
                                                    'temp_outlet': 27, 
                                                    'temp_source': 0, 
@@ -1607,7 +1541,6 @@ class TestHeatPump(unittest.TestCase):
                                                   {'test_letter': 'D', 
                                                    'capacity': 8.2, 
                                                    'cop': 5.4, 
-                                                   'degradation_coeff': 0.95, 
                                                    'design_flow_temp': 35, 
                                                    'temp_outlet': 24, 
                                                    'temp_source': 0, 
@@ -1615,7 +1548,6 @@ class TestHeatPump(unittest.TestCase):
                                                    {'test_letter': 'F', 
                                                     'capacity': 8.4, 
                                                     'cop': 4.6, 
-                                                    'degradation_coeff': 0.9, 
                                                     'design_flow_temp': 35, 
                                                     'temp_outlet': 34, 
                                                     'temp_source': 0, 
@@ -1649,7 +1581,6 @@ class TestHeatPump(unittest.TestCase):
                                                   'test_letter': 'A', 
                                                   'capacity': 8.4, 
                                                   'cop': 4.6,
-                                                  'degradation_coeff': 0.9, 
                                                   'design_flow_temp': 35,
                                                   'temp_outlet': 34,
                                                   'temp_source': 0, 
@@ -1659,7 +1590,6 @@ class TestHeatPump(unittest.TestCase):
                                                    'test_letter': 'B',
                                                     'capacity': 8.3, 
                                                     'cop': 4.9, 
-                                                    'degradation_coeff': 0.9, 
                                                     'design_flow_temp': 35, 
                                                     'temp_outlet': 30, 
                                                     'temp_source': 0, 
@@ -1669,7 +1599,6 @@ class TestHeatPump(unittest.TestCase):
                                                    'test_letter': 'C',
                                                    'capacity': 8.3,
                                                    'cop': 5.1,
-                                                   'degradation_coeff': 0.9, 
                                                    'design_flow_temp': 35, 
                                                    'temp_outlet': 27, 
                                                    'temp_source': 0, 
@@ -1679,7 +1608,6 @@ class TestHeatPump(unittest.TestCase):
                                                    'test_letter': 'D', 
                                                    'capacity': 8.2, 
                                                    'cop': 5.4, 
-                                                   'degradation_coeff': 0.95, 
                                                    'design_flow_temp': 35, 
                                                    'temp_outlet': 24, 
                                                    'temp_source': 0, 
@@ -1689,7 +1617,6 @@ class TestHeatPump(unittest.TestCase):
                                                     'test_letter': 'F', 
                                                     'capacity': 8.4, 
                                                     'cop': 4.6, 
-                                                    'degradation_coeff': 0.9, 
                                                     'design_flow_temp': 35, 
                                                     'temp_outlet': 34, 
                                                     'temp_source': 0, 
@@ -1721,7 +1648,6 @@ class TestHeatPump(unittest.TestCase):
                                    'test_data_EN14825': [{'test_letter': 'A', 
                                                   'capacity': 8.4, 
                                                   'cop': 4.6,
-                                                  'degradation_coeff': 0.9, 
                                                   'design_flow_temp': 35,
                                                   'temp_outlet': 34,
                                                   'temp_source': 0, 
@@ -1729,7 +1655,6 @@ class TestHeatPump(unittest.TestCase):
                                                   {'test_letter': 'B',
                                                     'capacity': 8.3, 
                                                     'cop': 4.9, 
-                                                    'degradation_coeff': 0.9, 
                                                     'design_flow_temp': 35, 
                                                     'temp_outlet': 30, 
                                                     'temp_source': 0, 
@@ -1737,7 +1662,6 @@ class TestHeatPump(unittest.TestCase):
                                                   {'test_letter': 'C',
                                                    'capacity': 8.3,
                                                    'cop': 5.1,
-                                                   'degradation_coeff': 0.9, 
                                                    'design_flow_temp': 35, 
                                                    'temp_outlet': 27, 
                                                    'temp_source': 0, 
@@ -1745,7 +1669,6 @@ class TestHeatPump(unittest.TestCase):
                                                   {'test_letter': 'D', 
                                                    'capacity': 8.2, 
                                                    'cop': 5.4, 
-                                                   'degradation_coeff': 0.95, 
                                                    'design_flow_temp': 35, 
                                                    'temp_outlet': 24, 
                                                    'temp_source': 0, 
@@ -1753,7 +1676,6 @@ class TestHeatPump(unittest.TestCase):
                                                    {'test_letter': 'F', 
                                                     'capacity': 8.4, 
                                                     'cop': 4.6, 
-                                                    'degradation_coeff': 0.9, 
                                                     'design_flow_temp': 35, 
                                                     'temp_outlet': 34, 
                                                     'temp_source': 0, 
@@ -1797,11 +1719,11 @@ class TestHeatPump(unittest.TestCase):
         """ Test that the constructor throws if the overvent ratio is above 1 """
         self.heat_dict['source_type'] = 'ExhaustAirMVHR'
         self.heat_dict['test_data_EN14825'] = [
-            {'test_letter': 'A', 'air_flow_rate': 1050, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 40, 'temp_test': 40, 'capacity': 10, 'cop': 1, 'degradation_coeff': 0.6},
-            {'test_letter': 'B', 'air_flow_rate': 1050, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 41, 'temp_test': 41, 'capacity': 11, 'cop': 1, 'degradation_coeff': 0.7},
-            {'test_letter': 'C', 'air_flow_rate': 1050, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 42, 'temp_test': 42, 'capacity': 12, 'cop': 1, 'degradation_coeff': 0.8},
-            {'test_letter': 'D', 'air_flow_rate': 1050, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 43, 'temp_test': 43, 'capacity': 13, 'cop': 1, 'degradation_coeff': 0.9},
-            {'test_letter': 'F', 'air_flow_rate': 1050, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 44, 'temp_test': 44, 'capacity': 14, 'cop': 1, 'degradation_coeff': 1.0}
+            {'test_letter': 'A', 'air_flow_rate': 1050, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 40, 'temp_test': 40, 'capacity': 10, 'cop': 1},
+            {'test_letter': 'B', 'air_flow_rate': 1050, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 41, 'temp_test': 41, 'capacity': 11, 'cop': 1},
+            {'test_letter': 'C', 'air_flow_rate': 1050, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 42, 'temp_test': 42, 'capacity': 12, 'cop': 1},
+            {'test_letter': 'D', 'air_flow_rate': 1050, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 43, 'temp_test': 43, 'capacity': 13, 'cop': 1},
+            {'test_letter': 'F', 'air_flow_rate': 1050, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 44, 'temp_test': 44, 'capacity': 14, 'cop': 1}
         ]
         self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         
@@ -1831,11 +1753,11 @@ class TestHeatPump(unittest.TestCase):
         self.heat_dict['eahp_mixed_min_temp'] = 20
         self.heat_dict['eahp_mixed_max_temp'] = 30
         self.heat_dict['test_data_EN14825'] = [
-            {'test_letter': 'A', 'eahp_mixed_ext_air_ratio': 0.5, 'air_flow_rate': 50, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 40, 'temp_test': 40, 'capacity': 10, 'cop': 1, 'degradation_coeff': 0.6},
-            {'test_letter': 'B', 'eahp_mixed_ext_air_ratio': 0.5, 'air_flow_rate': 50, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 41, 'temp_test': 41, 'capacity': 11, 'cop': 1, 'degradation_coeff': 0.7},
-            {'test_letter': 'C', 'eahp_mixed_ext_air_ratio': 0.5, 'air_flow_rate': 50, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 42, 'temp_test': 42, 'capacity': 12, 'cop': 1, 'degradation_coeff': 0.8},
-            {'test_letter': 'D', 'eahp_mixed_ext_air_ratio': 0.5, 'air_flow_rate': 50, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 43, 'temp_test': 43, 'capacity': 13, 'cop': 1, 'degradation_coeff': 0.9},
-            {'test_letter': 'F', 'eahp_mixed_ext_air_ratio': 0.6, 'air_flow_rate': 50, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 44, 'temp_test': 44, 'capacity': 14, 'cop': 1, 'degradation_coeff': 1.0}
+            {'test_letter': 'A', 'eahp_mixed_ext_air_ratio': 0.5, 'air_flow_rate': 50, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 40, 'temp_test': 40, 'capacity': 10, 'cop': 1},
+            {'test_letter': 'B', 'eahp_mixed_ext_air_ratio': 0.5, 'air_flow_rate': 50, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 41, 'temp_test': 41, 'capacity': 11, 'cop': 1},
+            {'test_letter': 'C', 'eahp_mixed_ext_air_ratio': 0.5, 'air_flow_rate': 50, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 42, 'temp_test': 42, 'capacity': 12, 'cop': 1},
+            {'test_letter': 'D', 'eahp_mixed_ext_air_ratio': 0.5, 'air_flow_rate': 50, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 43, 'temp_test': 43, 'capacity': 13, 'cop': 1},
+            {'test_letter': 'F', 'eahp_mixed_ext_air_ratio': 0.6, 'air_flow_rate': 50, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 44, 'temp_test': 44, 'capacity': 14, 'cop': 1}
         ]
         self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         
@@ -2154,11 +2076,11 @@ class TestHeatPump(unittest.TestCase):
         self.heat_dict['eahp_mixed_min_temp'] = 20
         self.heat_dict['eahp_mixed_max_temp'] = 30
         self.heat_dict['test_data_EN14825'] = [
-            {'test_letter': 'A', 'eahp_mixed_ext_air_ratio': 0.5, 'air_flow_rate': 50, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 40, 'temp_test': 40, 'capacity': 10, 'cop': 1, 'degradation_coeff': 0.6},
-            {'test_letter': 'B', 'eahp_mixed_ext_air_ratio': 0.5, 'air_flow_rate': 50, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 41, 'temp_test': 41, 'capacity': 11, 'cop': 1, 'degradation_coeff': 0.7},
-            {'test_letter': 'C', 'eahp_mixed_ext_air_ratio': 0.5, 'air_flow_rate': 50, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 42, 'temp_test': 42, 'capacity': 12, 'cop': 1, 'degradation_coeff': 0.8},
-            {'test_letter': 'D', 'eahp_mixed_ext_air_ratio': 0.5, 'air_flow_rate': 50, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 43, 'temp_test': 43, 'capacity': 13, 'cop': 1, 'degradation_coeff': 0.9},
-            {'test_letter': 'F', 'eahp_mixed_ext_air_ratio': 0.5, 'air_flow_rate': 50, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 44, 'temp_test': 44, 'capacity': 14, 'cop': 1, 'degradation_coeff': 1.0}
+            {'test_letter': 'A', 'eahp_mixed_ext_air_ratio': 0.5, 'air_flow_rate': 50, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 40, 'temp_test': 40, 'capacity': 10, 'cop': 1},
+            {'test_letter': 'B', 'eahp_mixed_ext_air_ratio': 0.5, 'air_flow_rate': 50, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 41, 'temp_test': 41, 'capacity': 11, 'cop': 1},
+            {'test_letter': 'C', 'eahp_mixed_ext_air_ratio': 0.5, 'air_flow_rate': 50, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 42, 'temp_test': 42, 'capacity': 12, 'cop': 1},
+            {'test_letter': 'D', 'eahp_mixed_ext_air_ratio': 0.5, 'air_flow_rate': 50, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 43, 'temp_test': 43, 'capacity': 13, 'cop': 1},
+            {'test_letter': 'F', 'eahp_mixed_ext_air_ratio': 0.5, 'air_flow_rate': 50, 'design_flow_temp': 45, 'temp_outlet': 35, 'temp_source': 44, 'temp_test': 44, 'capacity': 14, 'cop': 1}
         ]
         self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         
@@ -2563,23 +2485,22 @@ class TestHeatPump(unittest.TestCase):
                     service_name='boiler_service_space')
                 self.assertAlmostEqual(energy, [24.0, 24.0][t_idx])
     
-    def test_cop_deg_coeff_op_cond(self):
-        '''Check CoP and degradation coefficient at operating conditions'''
+    def test_cop_op_cond(self):
+        '''Check CoP at operating conditions'''
         # Check with type service type SPACE
         temp_spread_correction = MagicMock(return_value= 1.0)
         service_type = 'ServiceType.SPACE',
         temp_output = 320
         temp_source = 275
     
-        cop_op_cond, deg_coeff_op_cond = self.heat_pump._HeatPump__cop_deg_coeff_op_cond(service_type,
+        cop_op_cond = self.heat_pump._HeatPump__cop_op_cond(service_type,
                                                               temp_output, # Kelvin
                                                               temp_source, # Kelvin
                                                               temp_spread_correction)
         self.assertAlmostEqual(cop_op_cond, 3.5280895101045804)
-        self.assertAlmostEqual(deg_coeff_op_cond, 0.9)
     
         # Check with sink type 'AIR'
-        self.energy_supply_conn_name_auxiliary = 'auxillary_cop_deg_eff'
+        self.energy_supply_conn_name_auxiliary = 'auxillary_cop_eff'
         self.heat_pump_sink_air = HeatPump(self.heat_dict_sinktype_air,
                                  self.energysupply,
                                  self.energy_supply_conn_name_auxiliary,
@@ -2588,15 +2509,14 @@ class TestHeatPump(unittest.TestCase):
                                  self.number_of_zones
                                 )
         service_type = 'ServiceType.SPACE'
-        cop_op_cond, deg_coeff_op_cond = self.heat_pump_sink_air._HeatPump__cop_deg_coeff_op_cond(service_type,
+        cop_op_cond= self.heat_pump_sink_air._HeatPump__cop_op_cond(service_type,
                                                               temp_output, # Kelvin
                                                               temp_source, # Kelvin
                                                               temp_spread_correction)
         self.assertAlmostEqual(cop_op_cond, 3.6209597192830136)
-        self.assertAlmostEqual(deg_coeff_op_cond, 0.25)
     
-    def test_cop_deg_coeff_op_cond_lr_equal(self):
-        """ Test results for cop_deg_coeff_op_cond if lr_below equals lr_above """
+    def test_cop_op_cond_lr_equal(self):
+        """ Test results for cop_op_cond if lr_below equals lr_above """
         
         for data in self.heat_pump._HeatPump__test_data._HeatPumpTestData__testdata.values():
             for value in data:
@@ -2606,12 +2526,11 @@ class TestHeatPump(unittest.TestCase):
         service_type = 'ServiceType.SPACE',
         temp_output = 320
         temp_source = 275
-        cop_op_cond, deg_coeff_op_cond = self.heat_pump._HeatPump__cop_deg_coeff_op_cond(service_type,
+        cop_op_cond = self.heat_pump._HeatPump__cop_op_cond(service_type,
                                                               temp_output, # Kelvin
                                                               temp_source, # Kelvin
                                                               temp_spread_correction)
         self.assertAlmostEqual(cop_op_cond, 3.2428941860947256)
-        self.assertAlmostEqual(deg_coeff_op_cond, 0.9474000000000001)
     
     def test_energy_output_limited(self):
         ''' Check energy output limited by upper temperature'''
@@ -2717,7 +2636,6 @@ class TestHeatPump(unittest.TestCase):
                                                   'test_letter': 'A', 
                                                   'capacity': 8.4, 
                                                   'cop': 4.6,
-                                                  'degradation_coeff': 0.9, 
                                                   'design_flow_temp': 35,
                                                   'temp_outlet': 34,
                                                   'temp_source': 0, 
@@ -2727,7 +2645,6 @@ class TestHeatPump(unittest.TestCase):
                                                    'test_letter': 'B',
                                                     'capacity': 8.3, 
                                                     'cop': 4.9, 
-                                                    'degradation_coeff': 0.9, 
                                                     'design_flow_temp': 35, 
                                                     'temp_outlet': 30, 
                                                     'temp_source': 0, 
@@ -2737,7 +2654,6 @@ class TestHeatPump(unittest.TestCase):
                                                    'test_letter': 'C',
                                                    'capacity': 8.3,
                                                    'cop': 5.1,
-                                                   'degradation_coeff': 0.9, 
                                                    'design_flow_temp': 35, 
                                                    'temp_outlet': 27, 
                                                    'temp_source': 0, 
@@ -2747,7 +2663,6 @@ class TestHeatPump(unittest.TestCase):
                                                    'test_letter': 'D', 
                                                    'capacity': 8.2, 
                                                    'cop': 5.4, 
-                                                   'degradation_coeff': 0.95, 
                                                    'design_flow_temp': 35, 
                                                    'temp_outlet': 24, 
                                                    'temp_source': 0, 
@@ -2757,7 +2672,6 @@ class TestHeatPump(unittest.TestCase):
                                                     'test_letter': 'F', 
                                                     'capacity': 8.4, 
                                                     'cop': 4.6, 
-                                                    'degradation_coeff': 0.9, 
                                                     'design_flow_temp': 35, 
                                                     'temp_outlet': 34, 
                                                     'temp_source': 0, 
@@ -2815,48 +2729,41 @@ class TestHeatPump(unittest.TestCase):
     
     def test_energy_input_compressor(self):
         """ Test that energy_input_compressor returns the correct values for different parameters and sink types """
-        energy_input_HP, energy_input_HP_divisor, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
-            True, False, False, 8.4, 8.4, 2.9, 0.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
+        energy_input_HP, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
+            True, False, False, 8.4, 8.4, 2.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
         self.assertAlmostEqual(energy_input_HP, 2.896551724137931)
-        self.assertEqual(energy_input_HP_divisor, None)
         self.assertAlmostEqual(compressor_power_min_load, 1.1586206896551725)
         
-        energy_input_HP, energy_input_HP_divisor, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
-            False, False, False, 8.4, 8.4, 2.9, 0.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
+        energy_input_HP, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
+            False, False, False, 8.4, 8.4, 2.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
         self.assertAlmostEqual(energy_input_HP, 0.0)
-        self.assertEqual(energy_input_HP_divisor, None)
         self.assertAlmostEqual(compressor_power_min_load, 1.1586206896551725)
         
-        energy_input_HP, energy_input_HP_divisor, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
-            False, False, False, 8.4, None, 2.9, 0.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
+        energy_input_HP, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
+            False, False, False, 8.4, None, 2.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
         self.assertAlmostEqual(energy_input_HP, 0.0)
-        self.assertAlmostEqual(energy_input_HP_divisor, 1.0)
         self.assertAlmostEqual(compressor_power_min_load, 0.0)
         
-        energy_input_HP, energy_input_HP_divisor, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
-            True, False, True, 8.4, 0.4, 2.9, 0.9, 1.0, 1.0, 0.4, 1560, ServiceType.SPACE)
+        energy_input_HP, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
+            True, False, True, 8.4, 0.4, 2.9, 1.0, 1.0, 0.4, 1560, ServiceType.SPACE)
         self.assertAlmostEqual(energy_input_HP, 0.13793103448275862)
-        self.assertAlmostEqual(energy_input_HP_divisor, 1.0)
         self.assertAlmostEqual(compressor_power_min_load, 0.05517241379310345)
         
-        energy_input_HP, energy_input_HP_divisor, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
-            True, False, True, 8.4, 0.4, 2.9, 0.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
+        energy_input_HP, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
+            True, False, True, 8.4, 0.4, 2.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
         self.assertAlmostEqual(energy_input_HP, 0.13793103448275862)
-        self.assertAlmostEqual(energy_input_HP_divisor, 1.0)
         self.assertAlmostEqual(compressor_power_min_load, 0.05517241379310345)
         
         self.heat_pump._HeatPump__sink_type = HeatPumpSinkType.AIR
         
-        energy_input_HP, energy_input_HP_divisor, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
-            True, False, True, 8.4, 0.4, 2.9, 0.9, 1.0, 1.0, 0.4, 1560, ServiceType.SPACE)
+        energy_input_HP, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
+            True, False, True, 8.4, 0.4, 2.9, 1.0, 1.0, 0.4, 1560, ServiceType.SPACE)
         self.assertAlmostEqual(energy_input_HP, 0.13793103448275862)
-        self.assertAlmostEqual(energy_input_HP_divisor, 1.0)
         self.assertAlmostEqual(compressor_power_min_load, 0.05517241379310345)
         
-        energy_input_HP, energy_input_HP_divisor, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
-            True, False, True, 8.4, 0.4, 2.9, 0.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
-        self.assertAlmostEqual(energy_input_HP, 0.058694057226705794)
-        self.assertAlmostEqual(energy_input_HP_divisor, 2.35)
+        energy_input_HP, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
+            True, False, True, 8.4, 0.4, 2.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
+        self.assertAlmostEqual(energy_input_HP, 0.13793103448275862)
         self.assertAlmostEqual(compressor_power_min_load, 0.05517241379310345)
     
     def test_inadequate_capacity(self):  
@@ -3088,7 +2995,7 @@ class TestHeatPump(unittest.TestCase):
                   'service_on': True,'energy_output_required': 1.0, 'temp_output': 320.0,
                   'temp_source': 273.15,'cop_op_cond': 3.421525960735136,
                   'thermal_capacity_op_cond': 8.496784419801095,'time_running': 0.11769158196712368,
-                  'deg_coeff_op_cond': 0.9, 'time_constant_for_service': 1560,
+                  'time_constant_for_service': 1560,
                   'use_backup_heater_only': False,
                   'energy_delivered_HP': 1.0, 'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0,
                   'energy_delivered_total': 1.0,
@@ -3098,7 +3005,7 @@ class TestHeatPump(unittest.TestCase):
                   'service_on': True, 'energy_output_required': 1.0, 'temp_output': 320.0,
                   'temp_source': 275.65, 'cop_op_cond': 3.566917590730002,
                   'thermal_capacity_op_cond': 8.732226164023768, 'time_running': 0.11451833486859722,
-                  'deg_coeff_op_cond': 0.9, 'time_constant_for_service': 1560,
+                  'time_constant_for_service': 1560,
                   'use_backup_heater_only': False,
                   'energy_delivered_HP': 1.0, 'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0,
                   'energy_delivered_total': 1.0,
@@ -3128,7 +3035,7 @@ class TestHeatPump(unittest.TestCase):
                     [{'service_name': 'service_no_boiler', 'service_type': ServiceType.WATER_REGULAR,'service_on': True,
                       'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 273.15,
                       'cop_op_cond': 2.9706605881515196, 'thermal_capacity_op_cond': 8.417674488123662,
-                      'time_running': 0.11879765621857688, 'deg_coeff_op_cond': 0.9,
+                      'time_running': 0.11879765621857688,
                       'time_constant_for_service': 1560, 'use_backup_heater_only': False,
                       'energy_delivered_HP': 0.9999999999999999,
                       'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0, 
@@ -3138,7 +3045,7 @@ class TestHeatPump(unittest.TestCase):
                       {'service_name': 'service_no_boiler', 'service_type': ServiceType.WATER_REGULAR, 'service_on': True,
                        'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 275.65, 
                        'cop_op_cond': 3.107305509409639, 'thermal_capacity_op_cond': 8.650924134797519,
-                       'time_running': 0.11559458670751663, 'deg_coeff_op_cond': 0.9,
+                       'time_running': 0.11559458670751663,
                        'time_constant_for_service': 1560, 'use_backup_heater_only': False,
                        'energy_delivered_HP': 1.0,
                        'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0, 
@@ -3173,7 +3080,6 @@ class TestHeatPump(unittest.TestCase):
                                     'test_data_EN14825': [{'test_letter': 'A', 
                                                    'capacity': 8.4, 
                                                    'cop': 4.6,
-                                                   'degradation_coeff': 0.9, 
                                                    'design_flow_temp': 35,
                                                    'temp_outlet': 34,
                                                    'temp_source': 0, 
@@ -3181,7 +3087,6 @@ class TestHeatPump(unittest.TestCase):
                                                    {'test_letter': 'B',
                                                      'capacity': 8.3, 
                                                      'cop': 4.9, 
-                                                     'degradation_coeff': 0.9, 
                                                      'design_flow_temp': 35, 
                                                      'temp_outlet': 30, 
                                                      'temp_source': 0, 
@@ -3190,7 +3095,6 @@ class TestHeatPump(unittest.TestCase):
                                                    {'test_letter': 'C',
                                                     'capacity': 8.3,
                                                     'cop': 5.1,
-                                                    'degradation_coeff': 0.9, 
                                                     'design_flow_temp': 35, 
                                                     'temp_outlet': 27, 
                                                     'temp_source': 0, 
@@ -3198,7 +3102,6 @@ class TestHeatPump(unittest.TestCase):
                                                    {'test_letter': 'D', 
                                                     'capacity': 8.2, 
                                                     'cop': 5.4, 
-                                                    'degradation_coeff': 0.95, 
                                                     'design_flow_temp': 35, 
                                                     'temp_outlet': 24, 
                                                     'temp_source': 0, 
@@ -3206,7 +3109,6 @@ class TestHeatPump(unittest.TestCase):
                                                     {'test_letter': 'F', 
                                                      'capacity': 8.4, 
                                                      'cop': 4.6, 
-                                                     'degradation_coeff': 0.9, 
                                                      'design_flow_temp': 35, 
                                                      'temp_outlet': 34, 
                                                      'temp_source': 0, 
@@ -3243,7 +3145,7 @@ class TestHeatPump(unittest.TestCase):
                          [{'service_name': 'service_backup_modctrl', 'service_type': ServiceType.WATER_REGULAR, 'service_on': True,
                            'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 273.15, 
                            'cop_op_cond': 2.955763623095467, 'thermal_capacity_op_cond': 8.857000000000003, 
-                           'time_running': 0.11290504685559441, 'deg_coeff_op_cond': 0.9, 'time_constant_for_service': 1560,
+                           'time_running': 0.11290504685559441, 'time_constant_for_service': 1560,
                            'use_backup_heater_only': False,
                            'energy_delivered_HP': 1.0, 'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0, 
                            'energy_delivered_total': 1.0, 
@@ -3251,7 +3153,7 @@ class TestHeatPump(unittest.TestCase):
                            'energy_output_required_boiler': 0.0, 'energy_heating_warm_air_fan': 0},
                            {'service_name': 'service_backup_modctrl', 'service_type': ServiceType.WATER_REGULAR, 'service_on': True,
                             'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 275.65, 'cop_op_cond': 3.091723311370327, 
-                            'thermal_capacity_op_cond': 8.807000000000002, 'time_running': 0.1135460429204042, 'deg_coeff_op_cond': 0.9, 
+                            'thermal_capacity_op_cond': 8.807000000000002, 'time_running': 0.1135460429204042,
                             'time_constant_for_service': 1560, 'use_backup_heater_only': False, 'energy_delivered_HP': 1.0, 
                             'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0,
                             'energy_delivered_total': 1.0, 'energy_heating_circ_pump': 0.001703190643806063, 
@@ -3280,14 +3182,14 @@ class TestHeatPump(unittest.TestCase):
                                                           ),
                              [{'service_name': 'service_erengy_output_required', 'service_type': ServiceType.WATER_REGULAR, 'service_on': False,
                                'energy_output_required': 50.0, 'temp_output': 330.0, 'temp_source': 273.15, 'cop_op_cond': 2.9706605881515196,
-                               'thermal_capacity_op_cond': 8.417674488123662, 'time_running': 0.0, 'deg_coeff_op_cond': 0.9,
+                               'thermal_capacity_op_cond': 8.417674488123662, 'time_running': 0.0,
                                'time_constant_for_service': 1560, 'use_backup_heater_only': False,
                                'energy_delivered_HP': 0.0, 'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0, 
                                'energy_delivered_total': 0.0, 'energy_heating_circ_pump': 0.0, 
                                'energy_source_circ_pump': 0.0, 'energy_output_required_boiler': 0.0, 'energy_heating_warm_air_fan': 0},
                               {'service_name': 'service_erengy_output_required', 'service_type': ServiceType.WATER_REGULAR, 'service_on': False,
                                'energy_output_required': 50.0, 'temp_output': 330.0, 'temp_source': 275.65, 'cop_op_cond': 3.107305509409639,
-                               'thermal_capacity_op_cond': 8.650924134797519, 'time_running': 0.0, 'deg_coeff_op_cond': 0.9,
+                               'thermal_capacity_op_cond': 8.650924134797519, 'time_running': 0.0,
                                'time_constant_for_service': 1560, 'use_backup_heater_only': False, 'energy_delivered_HP': 0.0, 'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0, 
                                'energy_delivered_total': 0.0, 'energy_heating_circ_pump': 0.0, 
                                'energy_source_circ_pump': 0.0, 'energy_output_required_boiler': 0.0, 'energy_heating_warm_air_fan': 0}][t_idx]
@@ -3338,14 +3240,14 @@ class TestHeatPump(unittest.TestCase):
                                                         ),
                             [{'service_name': 'service_boilerspace_service_off', 'service_type': ServiceType.WATER_REGULAR, 'service_on': False,
                                'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 273.15, 'cop_op_cond': 2.9706605881515196,
-                               'thermal_capacity_op_cond': 8.417674488123662, 'time_running': 0.0, 'deg_coeff_op_cond': 0.9,
+                               'thermal_capacity_op_cond': 8.417674488123662, 'time_running': 0.0,
                                'time_constant_for_service': 1560, 'use_backup_heater_only': False,
                                'energy_delivered_HP': 0.0, 'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0, 
                                'energy_delivered_total': 0.0, 'energy_heating_circ_pump': 0.0, 
                                'energy_source_circ_pump': 0.0, 'energy_output_required_boiler': 0.0, 'energy_heating_warm_air_fan': 0},
                              {'service_name': 'service_boilerspace_service_off', 'service_type': ServiceType.WATER_REGULAR, 'service_on': False,
                                'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 275.65, 'cop_op_cond': 3.107305509409639,
-                               'thermal_capacity_op_cond': 8.650924134797519, 'time_running': 0.0, 'deg_coeff_op_cond': 0.9,
+                               'thermal_capacity_op_cond': 8.650924134797519, 'time_running': 0.0,
                                'time_constant_for_service': 1560, 'use_backup_heater_only': False,
                                'energy_delivered_HP': 0.0, 'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0, 
                                'energy_delivered_total': 0.0, 'energy_heating_circ_pump': 0.0, 
@@ -3376,7 +3278,6 @@ class TestHeatPump(unittest.TestCase):
                                     'test_data_EN14825': [{'test_letter': 'A', 
                                                    'capacity': 8.4, 
                                                    'cop': 4.6,
-                                                   'degradation_coeff': 0.9, 
                                                    'design_flow_temp': 35,
                                                    'temp_outlet': 34,
                                                    'temp_source': 0, 
@@ -3384,7 +3285,6 @@ class TestHeatPump(unittest.TestCase):
                                                    {'test_letter': 'B',
                                                      'capacity': 8.3, 
                                                      'cop': 4.9, 
-                                                     'degradation_coeff': 0.9, 
                                                      'design_flow_temp': 35, 
                                                      'temp_outlet': 30, 
                                                      'temp_source': 0, 
@@ -3392,7 +3292,6 @@ class TestHeatPump(unittest.TestCase):
                                                    {'test_letter': 'C',
                                                     'capacity': 8.3,
                                                     'cop': 5.1,
-                                                    'degradation_coeff': 0.9, 
                                                     'design_flow_temp': 35, 
                                                     'temp_outlet': 27, 
                                                     'temp_source': 0, 
@@ -3400,7 +3299,6 @@ class TestHeatPump(unittest.TestCase):
                                                    {'test_letter': 'D', 
                                                     'capacity': 8.2, 
                                                     'cop': 5.4, 
-                                                    'degradation_coeff': 0.95, 
                                                     'design_flow_temp': 35, 
                                                     'temp_outlet': 24, 
                                                     'temp_source': 0, 
@@ -3408,7 +3306,6 @@ class TestHeatPump(unittest.TestCase):
                                                     {'test_letter': 'F', 
                                                      'capacity': 8.4, 
                                                      'cop': 4.6, 
-                                                     'degradation_coeff': 0.9, 
                                                      'design_flow_temp': 35, 
                                                      'temp_outlet': 34, 
                                                      'temp_source': 0, 
@@ -3444,7 +3341,7 @@ class TestHeatPump(unittest.TestCase):
                                          [{'service_name': 'service_backup_substitute', 'service_type': ServiceType.SPACE, 'service_on': True,
                                            'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 273.15, 
                                            'cop_op_cond': 2.955763623095467, 'thermal_capacity_op_cond': 6.773123981338176, 
-                                           'time_running': 0.1476423586450323, 'deg_coeff_op_cond': 0.9, 
+                                           'time_running': 0.1476423586450323,
                                            'time_constant_for_service': 1560, 'use_backup_heater_only': False, 
                                            'energy_delivered_HP': 1.0, 'energy_input_backup': 0.0, 
                                            'energy_delivered_backup': 0.0,
@@ -3454,7 +3351,7 @@ class TestHeatPump(unittest.TestCase):
                                            {'service_name': 'service_backup_substitute', 'service_type': ServiceType.SPACE, 'service_on': True, 
                                             'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 275.65, 
                                             'cop_op_cond': 3.091723311370327, 'thermal_capacity_op_cond': 6.9608039370972525, 
-                                            'time_running': 0.1436615668300253, 'deg_coeff_op_cond': 0.9, 
+                                            'time_running': 0.1436615668300253,
                                             'time_constant_for_service': 1560, 'use_backup_heater_only': False, 
                                             'energy_delivered_HP': 1.0, 
                                             'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0, 
@@ -3518,7 +3415,6 @@ class TestHeatPump(unittest.TestCase):
             'cop_op_cond': 3.421525960735136,
             'thermal_capacity_op_cond': 8.496784419801095,
             'time_running': 0.11769158196712368,
-            'deg_coeff_op_cond': 0.9,
             'use_backup_heater_only': False,
             'energy_delivered_HP': 1.0,
             'energy_input_backup': 0.0,
@@ -3558,7 +3454,6 @@ class TestHeatPump(unittest.TestCase):
             'cop_op_cond': None,
             'thermal_capacity_op_cond': None,
             'time_running': 0.0,
-            'deg_coeff_op_cond': None,
             'use_backup_heater_only': False,
             'energy_delivered_HP': 0.0,
             'energy_input_backup': 0.0,
@@ -3600,7 +3495,6 @@ class TestHeatPump(unittest.TestCase):
             'cop_op_cond': None,
             'thermal_capacity_op_cond': None,
             'time_running': 0.0,
-            'deg_coeff_op_cond': None,
             'use_backup_heater_only': False,
             'energy_delivered_HP': 0.0,
             'energy_input_backup': 0.0,
@@ -3660,7 +3554,6 @@ class TestHeatPump(unittest.TestCase):
             'cop_op_cond': 3.421525960735136,
             'thermal_capacity_op_cond': 8.496784419801095,
             'time_running': 0.11769158196712368,
-            'deg_coeff_op_cond': 0.25,
             'use_backup_heater_only': False,
             'energy_delivered_HP': 1.0,
             'energy_input_backup': 0.0,
@@ -3708,7 +3601,6 @@ class TestHeatPump(unittest.TestCase):
             'cop_op_cond': 2.9706605881515196,
             'thermal_capacity_op_cond': 8.417674488123662,
             'time_running': 0.0,
-            'deg_coeff_op_cond': 0.25,
             'use_backup_heater_only': True,
             'energy_delivered_HP': 0.0,
             'energy_input_backup': 0.0,
@@ -3751,7 +3643,6 @@ class TestHeatPump(unittest.TestCase):
             'cop_op_cond': 2.9706605881515196,
             'thermal_capacity_op_cond': 8.417674488123662,
             'time_running': 0.0,
-            'deg_coeff_op_cond': 0.25,
             'use_backup_heater_only': False,
             'energy_delivered_HP': 0.0,
             'energy_input_backup': 0.0,
@@ -3794,7 +3685,6 @@ class TestHeatPump(unittest.TestCase):
             'cop_op_cond': 1.0,
             'thermal_capacity_op_cond': 182.87434749613078,
             'time_running': 0.19685647819337637,
-            'deg_coeff_op_cond': 0.25,
             'use_backup_heater_only': False,
             'energy_delivered_HP': 36.0,
             'energy_input_backup': 0.0,
@@ -3855,7 +3745,7 @@ class TestHeatPump(unittest.TestCase):
                                    'service_on': True, 'energy_output_required': 1.0, 'temp_output': 330.0, 
                                    'temp_source': 273.15, 'cop_op_cond': 2.9706605881515196,
                                    'thermal_capacity_op_cond': 8.417674488123662, 'time_running': 0.11879765621857688,
-                                   'deg_coeff_op_cond': 0.9, 'time_constant_for_service': 1560,
+                                   'time_constant_for_service': 1560,
                                    'use_backup_heater_only': False,
                                    'energy_delivered_HP': 0.9999999999999999, 'energy_input_backup': 0.0,
                                    'energy_delivered_backup': 0.0,
@@ -3866,7 +3756,7 @@ class TestHeatPump(unittest.TestCase):
                                   'service_on': True, 'energy_output_required': 1.0, 'temp_output': 330.0, 
                                   'temp_source': 275.65, 'cop_op_cond': 3.107305509409639,
                                   'thermal_capacity_op_cond': 8.650924134797519, 'time_running': 0.11559458670751663,
-                                  'deg_coeff_op_cond': 0.9, 'time_constant_for_service': 1560,
+                                  'time_constant_for_service': 1560,
                                   'use_backup_heater_only': False,
                                   'energy_delivered_HP': 1.0, 'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0, 
                                   'energy_delivered_total': 1.0,
@@ -4003,7 +3893,6 @@ class TestHeatPump(unittest.TestCase):
                 'cop_op_cond': 2.9706605881515196,
                 'thermal_capacity_op_cond': 8.417674488123662,
                 'time_running': 0.11879765621857688,
-                'deg_coeff_op_cond': 0.9,
                 'time_constant_for_service': 1560,
                 'use_backup_heater_only': False,
                 'energy_delivered_HP': 0.9999999999999999,
@@ -4026,7 +3915,6 @@ class TestHeatPump(unittest.TestCase):
                 'cop_op_cond': 3.091723311370327,
                 'thermal_capacity_op_cond': 6.9608039370972525,
                 'time_running': 0.1476423586450323,
-                'deg_coeff_op_cond': 0.9,
                 'time_constant_for_service': 1560,
                 'use_backup_heater_only': False,
                 'energy_delivered_HP': 1.0,
@@ -4048,7 +3936,6 @@ class TestHeatPump(unittest.TestCase):
                 'cop_op_cond': 3.091723311370327,
                 'thermal_capacity_op_cond': 6.9608039370972525,
                 'time_running': 0.1436615668300253,
-                'deg_coeff_op_cond': 0.9,
                 'time_constant_for_service': 1560,
                 'use_backup_heater_only': False,
                 'energy_delivered_HP': 1.0,
@@ -4075,7 +3962,6 @@ class TestHeatPump(unittest.TestCase):
                     'cop_op_cond': 2.9706605881515196,
                     'thermal_capacity_op_cond': 8.417674488123662,
                     'time_running': 0.11879765621857688,
-                    'deg_coeff_op_cond': 0.9,
                     'cop_op_cond': 2.9706605881515196,
                     'compressor_power_min_load': 1.133441433423604,
                     'time_constant_for_service': 1560,
@@ -4084,7 +3970,6 @@ class TestHeatPump(unittest.TestCase):
                     'load_ratio': 0.11879765621857688,
                     'load_ratio_continuous_min': 0.4,
                     'energy_input_HP': 0.33789047423833063,
-                    'energy_input_HP_divisor': 1.0,
                     'energy_delivered_HP': 0.9999999999999999,
                     'energy_input_backup': 0.0,
                     'energy_delivered_backup': 0.0,
@@ -4107,13 +3992,11 @@ class TestHeatPump(unittest.TestCase):
                     'cop_op_cond': 3.091723311370327,
                     'thermal_capacity_op_cond': 6.9608039370972525,
                     'time_running': 0.1476423586450323,
-                    'deg_coeff_op_cond': 0.9,
                     'compressor_power_min_load': 0.9005726885711587,
                     'load_ratio_continuous_min': 0.4,
                     'load_ratio': 0.29130392547505757,
                     'use_backup_heater_only': False,
                     'hp_operating_in_onoff_mode': True,
-                    'energy_input_HP_divisor': 1.0,
                     'energy_input_HP': 0.3348701158353444,
                     'energy_delivered_HP': 1.0,
                     'energy_input_backup': 0.0,
@@ -4136,13 +4019,11 @@ class TestHeatPump(unittest.TestCase):
                     'cop_op_cond': 3.091723311370327,
                     'thermal_capacity_op_cond': 6.9608039370972525,
                     'time_running': 0.1436615668300253,
-                    'deg_coeff_op_cond': 0.9,
                     'compressor_power_min_load': 0.9005726885711587,
                     'load_ratio_continuous_min': 0.4,
                     'load_ratio': 0.29130392547505757,
                     'use_backup_heater_only': False,
                     'hp_operating_in_onoff_mode': True,
-                    'energy_input_HP_divisor': 1.0,
                     'energy_input_HP': 0.3258412149938673,
                     'energy_delivered_HP': 1.0,
                     'energy_input_backup': 0.0,
@@ -4162,42 +4043,6 @@ class TestHeatPump(unittest.TestCase):
             demand_energy.assert_called_once_with(0.3385611748014702)
         self.heat_pump._HeatPump__energy_supply_connections['service2'].\
             demand_energy.assert_called_once_with(0.329432754164618)
-    
-    def test_calc_ancillary_energy(self):
-    
-        self.heat_pump._HeatPump__create_service_connection('service_anc_energy')
-        self.heat_pump._HeatPump__demand_energy(
-                                                service_name = 'service_anc_energy',
-                                                service_type = ServiceType.WATER_REGULAR,
-                                                          energy_output_required = 1.0,
-                                                          temp_output = 330.0, # Kelvin
-                                                          temp_return_feed =330.0, # Kelvin
-                                                          temp_limit_upper= 340.0, # Kelvin
-                                                          time_constant_for_service = 1560,
-                                                          service_on = True, # bool - is service allowed to run?
-                                                          temp_spread_correction=1.0,
-                                                          temp_used_for_scaling = None,
-                                                          hybrid_boiler_service = None,
-                                                          )
-        self.heat_pump._HeatPump__calc_energy_input()
-        self.assertEqual(self.heat_pump._HeatPump__service_results[0]['energy_input_HP'], 0.33789047423833063)
-        self.assertEqual(self.heat_pump._HeatPump__service_results[0]['energy_input_total'], 0.34086041564379504)
-    
-        self.heat_pump._HeatPump__calc_ancillary_energy(timestep= 1,
-                                                        time_remaining_current_timestep = 0.5)
-    
-        # Check if the energy_input_HP and energy_input_total were updated correctly
-        self.assertEqual(self.heat_pump._HeatPump__service_results[0]['energy_input_HP'], 0.39541428732143846)
-        self.assertEqual(self.heat_pump._HeatPump__service_results[0]['energy_input_total'], 0.3983842287269028)
-        
-        # Check that results don't change after calling with a time_running of 0
-        for result in self.heat_pump._HeatPump__service_results:
-            result['time_running'] = 0
-        
-        self.heat_pump._HeatPump__calc_ancillary_energy(1, 0.5)
-        
-        self.assertEqual(self.heat_pump._HeatPump__service_results[0]['energy_input_HP'], 0.39541428732143846)
-        self.assertEqual(self.heat_pump._HeatPump__service_results[0]['energy_input_total'], 0.3983842287269028)
     
     def test_calc_auxiliary_energy(self):
     
@@ -4283,7 +4128,7 @@ class TestHeatPump(unittest.TestCase):
         self.assertEqual(self.heat_pump._HeatPump__service_results,
                          [{'service_name': 'servicetimestep_demand_energy','service_type': ServiceType.WATER_REGULAR, 'service_on': True,
                           'energy_output_required': 5.0, 'temp_output': 330.0, 'temp_source': 273.15, 'cop_op_cond': 2.9706605881515196,
-                          'thermal_capacity_op_cond': 8.417674488123662, 'time_running': 0.5939882810928845, 'deg_coeff_op_cond': 0.9,
+                          'thermal_capacity_op_cond': 8.417674488123662, 'time_running': 0.5939882810928845,
                           'time_constant_for_service': 1560, 'use_backup_heater_only': False,
                           'energy_delivered_HP': 5.0, 'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0,
                           'energy_delivered_total': 5.0, 'energy_heating_circ_pump': 0.008909824216393266,

@@ -3385,10 +3385,6 @@
           "title": "Cop",
           "type": "number"
         },
-        "degradation_coeff": {
-          "title": "Degradation Coeff",
-          "type": "number"
-        },
         "design_flow_temp": {
           "title": "Design Flow Temp",
           "type": "number"
@@ -3424,7 +3420,6 @@
       "required": [
         "capacity",
         "cop",
-        "degradation_coeff",
         "design_flow_temp",
         "temp_outlet",
         "temp_source",

@@ -1372,7 +1372,6 @@ class HeatPumpTestDatum(StrictBaseModel):
     air_flow_rate: Optional[float] = None
     capacity: float
     cop: float
-    degradation_coeff: float
     design_flow_temp: float
     eahp_mixed_ext_air_ratio: Optional[float] = None
     temp_outlet: float
