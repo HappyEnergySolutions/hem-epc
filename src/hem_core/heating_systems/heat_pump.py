@@ -2660,6 +2660,11 @@ class HeatPump:
             energy_delivered_HP = service_data['energy_delivered_HP']
             energy_input_HP = service_data['energy_input_HP']
             energy_extracted_HP = energy_delivered_HP - energy_input_HP
+
+            if energy_extracted_HP < 0.0 and not math.isclose(energy_extracted_HP, 0.0, abs_tol=1e-10):
+                raise ValueError("Energy extracted from source (" + str(energy_extracted_HP)
+                                 + ") by heat pump should not be negative for service " + service_name)
+
             self.__energy_supply_heat_source_connections[service_name].demand_energy(energy_extracted_HP)
           
     def timestep_end(self):

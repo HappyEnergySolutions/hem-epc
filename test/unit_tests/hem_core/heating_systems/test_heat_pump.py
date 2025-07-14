@@ -4105,7 +4105,13 @@ class TestHeatPump(unittest.TestCase):
         self.heat_pump._HeatPump__extract_energy_from_source()
         self.heat_pump._HeatPump__energy_supply_heat_source_connections['service1'].\
             demand_energy.assert_called_once_with(100-30)
-        
+
+        # Test that exception is raised when energy_delivered_HP < energy_input_HP
+        self.heat_pump._HeatPump__service_results = [
+            {'service_name': 'service1', 'energy_delivered_HP': 30, 'energy_input_HP': 100},
+            ]
+        self.assertRaises(ValueError, self.heat_pump._HeatPump__extract_energy_from_source)
+
     def test_timestep_end(self):
         
         # Call demand_energy function to record the state of variables
