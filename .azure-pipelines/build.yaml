@@ -28,17 +28,24 @@ jobs:
         displayName: Build package
 
       # Run the unit tests against the built package to confirm it works as expected.
-      - script: |
+      - bash: |
           uv venv .venv/
           source .venv/bin/activate
           uv pip install ../dist/hem_core-$(uv version --short)-py3-none-any.whl
           uv sync --active --inexact --only-dev --no-install-project --locked --project ../
-          pytest unit_tests/
+          # Set the venv for the tests to run from
+          echo "##vso[task.setvariable variable=VIRTUAL_ENV;]$(parameter.venv)"
         displayName: Run unit tests against the built package
         # Work in the ./test/ directory, so that pytest can not pick up the source code.
         workingDirectory: test
-        # We do not need to re-run the full e2e test suite, this is just to verify that all the correct code is in the
-        # package and that it operates when installed with pip.
+
+      - template: templates/tests.yaml
+        parameters:
+          pytest_extra_args: "--no-docker-discovery"  # Prevents pytest-azurepipelines from uploading reports.
+          coverage: false
+          end_to_end: false
+          # Don't need to run the full end-to-end tests, we're just testing that the
+          # built package "works". We've already tested that the source code is "correct".
 
       - script: |
           uv publish --publish-url=$(ARTIFACT_FEED_PUBLISH_URL)

@@ -5,12 +5,13 @@ This module contains unit tests for the ElecStorageHeater module
 """
 
 # Standard library imports
-import unittest
-import pytest
 import re
-
-# Set path to include modules to be tested (must be before local imports)
+import unittest
 from unittest.mock import Mock
+
+import pytest
+
+# Local imports
 from hem_core.simulation_time import SimulationTime
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater
@@ -150,9 +151,6 @@ class TestElecStorageHeater(unittest.TestCase):
 
     def test_initialisation(self):
         """Test that the ElecStorageHeater is initialised correctly."""
-        # These attributes are now in the base class - we can't directly test them
-        # Instead, test the behavior that depends on them
-        # Test that the heater can demand energy (which uses these values)
         energy = self.heater.demand_energy(1.0)
         self.assertGreater(energy, 0)  # Should provide some energy
         
@@ -164,32 +162,32 @@ class TestElecStorageHeater(unittest.TestCase):
             with self.assertRaises(ValueError, msg=msg):
                 ElecStorageHeater(1, 1, 10.0, AirFlowType.FAN_ASSISTED, 1, 10, 1, self.mock_zone, self.energysupplyconn, self.simtime,\
                     self.control, self.charge_control, dry_core_min_output, dry_core_max_output, None)
-        
+
         assertRaisesValueErrorWithSoc(
             [[0.0, 0.0], [0.5, 0.02], [0.3, 0.02], [1.0, 0.05]],
             [[0.0, 0.0], [0.5, 1.5], [0.7, 0.02], [1.0, 3.0]],
             "shouldn't allow esh_min_output values in non-increasing order")
-        
+
         assertRaisesValueErrorWithSoc(
             [[0.0, 0.0], [0.5, 0.02], [0.7, 0.02], [1.0, 0.05]],
             [[0.0, 0.0], [0.5, 1.5], [0.3, 0.02], [1.0, 3.0]],
             "shouldn't allow esh_max_output values in non-increasing order")
-        
+
         assertRaisesValueErrorWithSoc(
             [[0.0, 0.0], [0.5, 0.02], [0.7, 0.02], [0.9, 0.05]],
             [[0.0, 0.0], [0.5, 1.5], [0.7, 0.02], [1.0, 3.0]],
             "shouldn't allow esh_min_output values not ending in 1.0")
-        
+
         assertRaisesValueErrorWithSoc(
             [[0.0, 0.0], [0.5, 0.02], [0.7, 0.02], [1.0, 0.05]],
             [[0.0, 0.0], [0.5, 1.5], [0.7, 0.02], [0.9, 3.0]],
             "shouldn't allow esh_max_output values not ending in 1.0")
-        
+
         assertRaisesValueErrorWithSoc(
             [[0.2, 0.0], [0.5, 0.02], [0.7, 0.02], [1.0, 0.05]],
             [[0.0, 0.0], [0.5, 1.5], [0.7, 0.02], [1.0, 3.0]],
             "shouldn't allow esh_min_output values not starting at 1.0")
-        
+
         assertRaisesValueErrorWithSoc(
             [[0.0, 0.0], [0.5, 0.02], [0.7, 0.02], [1.0, 0.05]],
             [[0.2, 0.0], [0.5, 1.5], [0.7, 0.02], [1.0, 3.0]],

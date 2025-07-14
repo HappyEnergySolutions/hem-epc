@@ -6,11 +6,7 @@ This module contains unit tests for the external_conditions module
 
 # Standard library imports
 import unittest
-
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
 from unittest.mock import mock_open, patch
-test_setup()
 
 # Local imports
 from hem_core.simulation_time import SimulationTime

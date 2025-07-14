@@ -7,12 +7,8 @@ This module contains unit tests for the Instant Electric Heater module
 # Standard library imports
 import unittest
 import numpy as np
-from unittest.mock import Mock, MagicMock, patch
-
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
 from unittest import mock
-test_setup()
+from unittest.mock import Mock, MagicMock, patch
 
 # Local imports
 from hem_core.simulation_time import SimulationTime

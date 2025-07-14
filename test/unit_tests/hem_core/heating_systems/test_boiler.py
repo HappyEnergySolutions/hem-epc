@@ -8,10 +8,6 @@ This module contains unit tests for the boiler module
 import unittest
 from unittest.mock import MagicMock
 
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
-test_setup()
-
 # Local imports
 from hem_core.simulation_time import SimulationTime
 from hem_core.external_conditions import ExternalConditions
@@ -845,8 +841,7 @@ class TestBoiler(unittest.TestCase):
                 self.simtime,
                 self.extcond
             )
-            self.boiler.calc_boiler_eff(ServiceType.SPACE, 37, 3, 0)
-                
+
     def test_calc_energy_output_provided(self):
         
         self.assertAlmostEqual(self.boiler._Boiler__calc_energy_output_provided(

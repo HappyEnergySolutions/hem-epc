@@ -5,13 +5,9 @@ This module contains unit tests for the building_element module
 """
 
 # Standard library imports
-import unittest
 import numpy as np
-
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
+import unittest
 from unittest.mock import MagicMock, patch
-test_setup()
 
 # Local imports
 from hem_core.external_conditions import ExternalConditions
@@ -24,6 +20,10 @@ from hem_core.space_heat_demand.ventilation import Window, InfiltrationVentilati
 from hem_core.space_heat_demand.thermal_bridge import ThermalBridgeLinear, ThermalBridgePoint
 from hem_core.input_output.enums import ZoneTemperatureControlBasis
 
+
+from hem_core.input_output.enums import (
+    WindShieldLocation,
+)
 
 class TestZone(unittest.TestCase):
     """ Unit tests for Zone class """
@@ -233,7 +233,7 @@ class TestZone(unittest.TestCase):
                                           u_f_s=None,
                                           u_w=0.5,
                                           area_per_perimeter_vent=0.01,
-                                          shield_fact_location='Sheltered',
+                                          shield_fact_location=WindShieldLocation.SHELTERED,
                                           d_we=0.3,
                                           r_f_ins=7,
                                           z_b=None,

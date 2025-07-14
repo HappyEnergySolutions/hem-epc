@@ -4,54 +4,43 @@
 trigger:
   - main  # Azure handles triggering for PRs through it's UI, so just trigger CI against main for now.
 
-strategy:
-  matrix:
-    Python312-Ubuntu2404:
-      python.version: '3.12'
-      vmImage: 'ubuntu-24.04'
-    Python312-Win11:
-      python.version: '3.12'
-      vmImage: 'windows-2022'
+jobs:
+  - job: CI
+    timeoutInMinutes: 30  # Much longer than a typical run, but shorter than ADO's default
+    strategy:
+      matrix:
+        Python312-Ubuntu2404:
+          python.version: '3.12'
+          vmImage: 'ubuntu-24.04'
+          # We only need one test coverage report, so long as all tests pass without error.
+          report_test_coverage: true
+        Python312-Win11:
+          python.version: '3.12'
+          vmImage: 'windows-2022'
+          report_test_coverage: false
+    pool:
+      vmImage: $(vmImage)
+    variables:
+      - template: templates/environment_variables.yaml
+    steps:
+      - task: UsePythonVersion@0
+        inputs:
+          versionSpec: '$(python.version)'
+        displayName: Use Python $(python.version)
 
-pool:
-  vmImage: $(vmImage)
+      - template: templates/install_dependencies.yaml
 
-variables:
-  - template: templates/uv_environment_variables.yaml
-  - name: PRE_COMMIT_HOME
-    value: $(Agent.TempDirectory)/cache/pre-commit
+      - template: templates/linting.yaml
 
-steps:
-  - task: UsePythonVersion@0
-    inputs:
-      versionSpec: '$(python.version)'
-    displayName: Use Python $(python.version)
+      - template: templates/tests.yaml
+        parameters:
+          end_to_end: true
+          # ADO strategy matrix variables are only resolved at runtime, while templates are compiled up-front to copy
+          # in the template content. So we can't pass the matrix variable report_test_coverage directly into the template
+          # parameter. Instead, we and() the two together in the template.
+          coverage: true
 
-  - template: templates/install_dependencies.yaml
-
-  # Cache the uv cache to save time between pipeline runs where dependencies haven't changed.
-  - task: Cache@2
-    displayName: Cache pre-commit hooks
-    inputs:
-      key: '"pre-commit" | "$(Agent.OS)" | .pre-commit-config.yaml'
-      restoreKeys: |
-        "pre-commit" | "$(Agent.OS)"
-      # Never restore the cache across-agents, some Unix directory paths won't be valid on Windows.
-      path: $(PRE_COMMIT_HOME)
-
-  - script: |
-      uv run pre-commit run --all-files
-    displayName: Run pre-commit checks
-
-  - script: |
-      uv run pytest test/unit_tests/
-    displayName: Run unit tests
-
-  - script: |
-      uv run pytest -v test/e2e/test_demo_files.py
-    displayName: Run e2e tests
-
-  - script: |
-      uv build
-    displayName: Build (check)
-    # Check the package will build (but don't publish it yet)
+      - script: |
+          uv build
+        displayName: Build (check)
+        # Check the package will build (but don't publish it yet)

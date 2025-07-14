@@ -1,18 +1,14 @@
 import json
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
+from hem_core.input_output.input_allowing_future_homes_standard_input import InputFHS
+from hem_core.schema_utils import write_schema_files
+
 # Add the src directory to Python path so we can import modules
 PATH_ROOT = Path(__file__).parent.parent.parent.parent.parent
 PATH_SCHEMAS = PATH_ROOT / "schemas"
-PATH_SRC = PATH_ROOT / "src"
-
-sys.path.insert(0, str(PATH_SRC))
-
-from hem_core.input_output.input_allowing_future_homes_standard_input import InputFHS  # noqa: E402  # Needs sys.path altered first
-from hem_core.schema_utils import write_schema_files  # noqa: E402
 
 
 class TestInputAllowingFutureHomesStandardInput(unittest.TestCase):

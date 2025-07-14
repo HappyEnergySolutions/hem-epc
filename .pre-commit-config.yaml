@@ -45,4 +45,19 @@ repos:
   - repo: https://github.com/RobertCraigie/pyright-python
     rev: v1.1.400
     hooks:
-    - id: pyright
+      - id: pyright
+
+  - repo: local
+    hooks:
+      - id: unit-tests
+        name: Unit tests
+        language: system
+        entry: uv run pytest test/unit_tests/ --cov --cov-report=json
+        pass_filenames: false
+        stages: [pre-push]
+      - id: coverage-threshold
+        name: Coverage threshold
+        language: system
+        entry: uv run coverage-threshold
+        pass_filenames: false
+        stages: [pre-push]
