@@ -2653,11 +2653,17 @@ class Zone(StrictBaseModel):
     ]
     space_cool_system: Annotated[
         Optional[str | set[str]],
-        Field(alias="SpaceCoolSystem", description="Cooling system details of the zone."),
+        Field(
+            alias="SpaceCoolSystem",
+            description="Cooling system details of the zone. References a key in $.SpaceCoolSystem",
+        ),
     ] = None
     space_heat_system: Annotated[
         Optional[str | set[str]],
-        Field(alias="SpaceHeatSystem", description="Heating system details of the zone."),
+        Field(
+            alias="SpaceHeatSystem",
+            description="Heating system details of the zone. References a key in $.SpaceHeatSystem",
+        ),
     ] = None
     thermal_bridging: Annotated[
         float | dict[str, ThermalBridging],

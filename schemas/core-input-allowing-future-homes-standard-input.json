@@ -8335,7 +8335,7 @@
             }
           ],
           "default": null,
-          "description": "Cooling system details of the zone.",
+          "description": "Cooling system details of the zone. References a key in $.SpaceCoolSystem",
           "title": "Spacecoolsystem"
         },
         "SpaceHeatSystem": {
@@ -8355,7 +8355,7 @@
             }
           ],
           "default": null,
-          "description": "Heating system details of the zone.",
+          "description": "Heating system details of the zone. References a key in $.SpaceHeatSystem",
           "title": "Spaceheatsystem"
         },
         "ThermalBridging": {
