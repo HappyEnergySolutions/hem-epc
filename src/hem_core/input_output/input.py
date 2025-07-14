@@ -297,8 +297,17 @@ class ExternalSensorCorrelation(StrictBaseModel):
 
 
 class FanSpeedData(StrictBaseModel):
-    power_output: list[NonNegativeFloat]
-    temperature_diff: Annotated[float, Field(ge=0)]
+    power_output: Annotated[
+        list[NonNegativeFloat],
+        Field(description="Heat output for a specific test temperature difference (unit: kW)"),
+    ]
+    temperature_diff: Annotated[
+        float,
+        Field(
+            ge=0,
+            description="Difference in temperature between the hot water supplied to the fan coil and the air in the room (unit: Kelvin)",
+        ),
+    ]
 
 
 class FancoilTestData(StrictBaseModel):

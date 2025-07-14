@@ -3008,6 +3008,7 @@
       "additionalProperties": false,
       "properties": {
         "power_output": {
+          "description": "Heat output for a specific test temperature difference (unit: kW)",
           "items": {
             "minimum": 0,
             "type": "number"
@@ -3016,6 +3017,7 @@
           "type": "array"
         },
         "temperature_diff": {
+          "description": "Difference in temperature between the hot water supplied to the fan coil and the air in the room (unit: Kelvin)",
           "minimum": 0,
           "title": "Temperature Diff",
           "type": "number"
