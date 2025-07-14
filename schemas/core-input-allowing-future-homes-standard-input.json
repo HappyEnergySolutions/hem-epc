@@ -5187,11 +5187,12 @@
           "type": "string"
         },
         "EnergySupply": {
-          "description": "References a key in $.EnergySupply",
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
         "heater_position": {
+          "maximum": 1,
           "minimum": 0,
           "title": "Heater Position",
           "type": "number"
@@ -5205,6 +5206,7 @@
         "thermostat_position": {
           "anyOf": [
             {
+              "maximum": 1,
               "minimum": 0,
               "type": "number"
             },
@@ -5247,11 +5249,12 @@
           "type": "string"
         },
         "EnergySupply": {
-          "description": "References a key in $.EnergySupply",
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
         "heater_position": {
+          "maximum": 1,
           "minimum": 0,
           "title": "Heater Position",
           "type": "number"
@@ -5265,6 +5268,7 @@
         "thermostat_position": {
           "anyOf": [
             {
+              "maximum": 1,
               "minimum": 0,
               "type": "number"
             },

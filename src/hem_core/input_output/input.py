@@ -1396,12 +1396,10 @@ class ImmersionHeater(StrictBaseModel):
             description="Reference to a control schedule of minimum temperature setpoints (references a key in $.Control)",
         ),
     ]
-    energy_supply: Annotated[
-        str, Field(alias="EnergySupply", description="References a key in $.EnergySupply")
-    ]
-    heater_position: Annotated[float, Field(ge=0)]
+    energy_supply: EnergySupplyReference
+    heater_position: FloatBetween0and1
     power: Annotated[float, Field(description="(unit: kW)", ge=0)]
-    thermostat_position: Annotated[Optional[float], Field(ge=0)] = None
+    thermostat_position: Annotated[Optional[FloatBetween0and1], Field(ge=0)] = None
 
 
 class SolarThermalSystem(StrictBaseModel):
