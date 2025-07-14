@@ -191,7 +191,7 @@ class TestEmitters(unittest.TestCase):
         min_flow_rate = None
         max_flow_rate = 18
         design_flow_rate = 3
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.fancoil = Emitters(None, [], [], 10.0, variable_flow, design_flow_rate, min_flow_rate, max_flow_rate, 0.0, self.heat_source, self.zone,
                                     self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
         
@@ -200,7 +200,7 @@ class TestEmitters(unittest.TestCase):
         min_flow_rate = 3
         max_flow_rate = None
         design_flow_rate = 3
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.fancoil = Emitters(None, [], [], 10.0, variable_flow, design_flow_rate, min_flow_rate, max_flow_rate, 0.0, self.heat_source, self.zone,
                                     self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
         
@@ -217,7 +217,7 @@ class TestEmitters(unittest.TestCase):
         min_flow_rate = 3
         max_flow_rate = None
         design_flow_rate = None
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.fancoil = Emitters(None, [], [], 10.0, variable_flow, design_flow_rate, min_flow_rate, max_flow_rate, 0.0, self.heat_source, self.zone,
                                     self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
             
@@ -240,13 +240,13 @@ class TestEmitters(unittest.TestCase):
         
         # Throws on values too high
         bypass_fraction_recirculated = 2
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.fancoil = Emitters(None, [], [], 10.0, True, 3, 3, 6, bypass_fraction_recirculated, self.heat_source, self.zone,
                                     self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
         
         # Throws on values too low
         bypass_fraction_recirculated = -1
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.fancoil = Emitters(None, [], [], 10.0, True, 3, 3, 6, bypass_fraction_recirculated, self.heat_source, self.zone,
                                     self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
     
@@ -277,7 +277,7 @@ class TestEmitters(unittest.TestCase):
         ]
         # Test that the constructor throws if thermal mass is None for a radiator type
         with self.assertRaises(ValueError):
-            Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+            Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                     self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
             
         emitters = [
@@ -1179,7 +1179,7 @@ class TestEmitters(unittest.TestCase):
         sys.stdout = sys.__stdout__
         
         # Check that the warning message was printed
-        self.assertIn("Pipework distribution losses ignored for radiator", captured_output.getvalue())
+        self.assertIn("Heat loss from insulated pipework to heat emitters is currently ignored", captured_output.getvalue())
         # Check that no radiator was added for insulated pipework
         self.assertEqual(len(emitter._Emitters__emitters), 1)  # Only the original radiator
     

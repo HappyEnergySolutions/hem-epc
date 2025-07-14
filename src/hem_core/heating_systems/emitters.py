@@ -116,9 +116,13 @@ class Emitters:
         self.__temp_diff_emit_dsgn = temp_diff_emit_dsgn
         self.__variable_flow = variable_flow
         if self.__variable_flow:
+            if min_flow_rate is None or max_flow_rate is None:
+                raise ValueError("min_flow_rate and max_flow_rate are required when variable_flow is True")
             self.__min_flow_rate = min_flow_rate/units.seconds_per_minute   # l/min in input file, here converted to l/s
             self.__max_flow_rate = max_flow_rate/units.seconds_per_minute   # l/min in input file, here converted to l/s
         else:
+            if design_flow_rate is None:
+                raise ValueError("design_flow_rate is required when variable_flow is False")
             self.__design_flow_rate = design_flow_rate/units.seconds_per_minute  # l/min in input file, here converted to l/s
             # For buffer tank calculations
             self.__min_flow_rate = self.__design_flow_rate
@@ -128,6 +132,9 @@ class Emitters:
             self.__bypass_fraction_recirculated = 0.0
         else:
             self.__bypass_fraction_recirculated = bypass_fraction_recirculated
+            
+        if self.__bypass_fraction_recirculated < 0.0 or self.__bypass_fraction_recirculated > 1.0:
+            raise ValueError("bypass_fraction_recirculated must be between 0 and 1")
         
         self.__heat_source = heat_source
         self.__zone = zone
