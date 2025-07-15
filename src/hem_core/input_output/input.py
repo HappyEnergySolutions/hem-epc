@@ -906,7 +906,7 @@ class WetEmitterFanCoil(StrictBaseModel):
         Field(
             default=1, gt=0, description="Number of units of this specification of fancoil in Zone"
         ),
-    ] = 1
+    ]
 
 
 WetEmitter = Annotated[
