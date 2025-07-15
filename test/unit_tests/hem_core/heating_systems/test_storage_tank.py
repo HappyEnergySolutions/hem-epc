@@ -88,7 +88,7 @@ def get_test_data_pairs_solthermal():
     ]
 
 
-def get_test_data_pairs():
+def get_test_data_pairs_immersion():
     return [
         ({41.0: [41.0, 48.0], 43.0: [43.0, 100], 40.0: [40.0, 8.0], 'temp_hot_water': [55.0, 110.59194954841298]},
          [{'start': 6, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'IES'},
@@ -115,7 +115,7 @@ def get_test_data_pairs():
     ]
 
 def get_usage_event():
-   return get_test_data_pairs()[0]
+   return get_test_data_pairs_immersion()[0]
 
 
 class DummyProject:
@@ -352,7 +352,7 @@ class Test_StorageTank(unittest.TestCase):
 
     def test_demand_hot_water(self):
         # Expected results for the unit test
-        test_data_pairs = get_test_data_pairs()
+        test_data_pairs = get_test_data_pairs_immersion()
         expected_temperatures_1 = [
             [55.0, 55.0, 55.0, 55.0],
             [15.448000000000006, 54.595555555555556, 54.595555555555556, 54.595555555555556],
@@ -1308,7 +1308,7 @@ class TestSmartHotWaterTank(unittest.TestCase):
 
     def test_demand_hot_water(self):
         # Expected results for the unit test
-        test_data_pairs = get_test_data_pairs()
+        test_data_pairs = get_test_data_pairs_immersion()
         expected_temperatures_1 = [
             [42.06412979639594, 50.0, 50.0, 50.0],
             [26.168457194735883, 45.942228008024884, 49.87555555555556, 49.87555555555556],
