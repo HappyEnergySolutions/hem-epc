@@ -411,7 +411,6 @@ class StorageTank:
     
         Arguments:
         remaining_vols -- List of remaining volumes for each storage layer after draw-off
-        temp_cold     -- Temperature of the cold water being added
         """
         new_temps = deepcopy(self._temp_n)
         # If the 'cold' feed water is hotter than the existing water in the tank, rearrange will be needed.
@@ -2028,10 +2027,10 @@ class SolarThermalSystem:
         return self.__energy_supplied
 
     # methods to facilitate unit testing
-    def test_energy_potential(self):
+    def energy_potential(self):
         return(self.__heat_output_collector_loop)
 
-    def test_energy_supplied(self):
+    def energy_supplied(self):
         return(self.__energy_supplied)
 
 def summarise_events(events):
