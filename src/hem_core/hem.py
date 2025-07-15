@@ -11,7 +11,6 @@ import json
 import os
 import re
 import shutil
-from math import floor
 from typing import List
 import datetime
 
@@ -58,9 +57,8 @@ def validate_json_input(project_dict, filename, display_progress=False):
     
     Returns:
         None
-    
     Raises:
-        SystemExit: If validation fails and validation is enabled
+        Exception: If validation fails, an exception is raised with a message
     """
 
     try:
@@ -68,10 +66,10 @@ def validate_json_input(project_dict, filename, display_progress=False):
         if display_progress:
             print(f"✓ JSON validation passed for {filename}")
     except Exception as e:
-        print(f"✗ JSON validation failed for {filename}:")
-        print(f"  Error: {str(e)}")
-        print("  Use --no-validate-json to disable validation and proceed anyway.")
-        raise SystemExit(1)
+        exception_text = (f"✗ JSON validation failed for "
+                          f"{filename}\n Use --no-validate-json to disable validation and "
+                          f"proceed anyway.\n {e}")
+        raise Exception(exception_text)
 
 
 def run_project_from_inpfile(
@@ -979,6 +977,12 @@ def define_cli_argument_parser():
         default=False,
         help='disable JSON schema validation (useful during development)',
         )
+    parser.add_argument(
+        '--fail-fast',
+        action='store_true',
+        default=False,
+        help=('stop running as soon as an error is encountered '),
+    )
     return parser
 
 
@@ -996,6 +1000,7 @@ def main(args: list[str] | None = None):
     use_fast_solver = not cli_args.no_fast_solver
     display_progress = cli_args.display_progress
     validate_json = not cli_args.no_validate_json
+    fail_fast = cli_args.fail_fast
 
     run(
         inp_filenames,
@@ -1008,6 +1013,7 @@ def main(args: list[str] | None = None):
         tariff_data_filename,
         display_progress,
         validate_json,
+        fail_fast
         )
 
 
@@ -1031,27 +1037,34 @@ def run(
         tariff_data_filename,
         display_progress,
         validate_json,
+        fail_fast: bool
         ):
     external_conditions_dict = load_weather_data_from_file(epw_filename, cibse_weather_filename)
     if parallel_threads == 0:
-        print('Running '+str(len(inp_filenames))+' cases in series')
+        print('Running '+str(len(inp_filenames))+' cases in series\n')
         for inpfile in inp_filenames:
-            if display_progress:
-                print(inpfile)
-            run_project_from_inpfile(
-                inpfile,
-                external_conditions_dict,
-                heat_balance,
-                detailed_output_heating_cooling,
-                use_fast_solver,
-                tariff_data_filename,
-                display_progress,
-                validate_json
-                )
+            try:
+                if display_progress:
+                    print(inpfile)
+                run_project_from_inpfile(
+                    inpfile,
+                    external_conditions_dict,
+                    heat_balance,
+                    detailed_output_heating_cooling,
+                    use_fast_solver,
+                    tariff_data_filename,
+                    display_progress,
+                    validate_json
+                    )
+            except Exception as e:
+                print(f'Error running {inpfile}: {e}\n')
+                if fail_fast:
+                    raise e
+
     else:
         import multiprocessing as mp
         print('Running '+str(len(inp_filenames))+' cases in parallel'
-              ' ('+str(parallel_threads)+' at a time)')
+              ' ('+str(parallel_threads)+' at a time)\n')
         run_project_args = [
             ( inpfile,
               external_conditions_dict,
@@ -1063,9 +1076,36 @@ def run(
               validate_json,
             )
             for inpfile in inp_filenames
-            ]
-        with mp.Pool(processes=parallel_threads) as p:
-            p.starmap(run_project_from_inpfile, run_project_args)
+        ]
+
+        pool = mp.Pool(processes=parallel_threads)
+        results = []
+
+        def handle_error(e):
+            if fail_fast:
+                print(f"Worker failed with error: {e}\n")
+                pool.terminate()  # Stop all workers immediately
+
+        try:
+            for args in run_project_args:
+                res = pool.apply_async(
+                    run_project_from_inpfile, args=args, error_callback=handle_error
+                )
+                results.append(res)
+
+            if not fail_fast:
+                for r in results:
+                    try:
+                        r.get()
+                    except Exception as e:
+                        print(f"Worker failed with error: {e}\n")
+            pool.close()
+            pool.join()
+
+        except Exception as e:
+            print(f"Error during parallel execution: {e}")
+            pool.terminate()
+            pool.join()
 
 
 if __name__ == '__main__':
