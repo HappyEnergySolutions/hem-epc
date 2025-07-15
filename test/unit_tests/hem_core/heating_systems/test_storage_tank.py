@@ -800,7 +800,7 @@ class Test_StorageTank(unittest.TestCase):
                 # Only return the mocked value for internal pipework
                 if self.get_location() == WaterPipeworkLocation.INTERNAL:
                     return cool_down_loss_result
-                return 0.0
+                return 0.0 # pragma: no cover
 
             Pipework.cool_down_loss = mock_cool_down_loss
 
