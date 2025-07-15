@@ -137,14 +137,6 @@ class Pipework(Pipework_Simple):
     def c_n_equivalence(self):
         """" Return the c and n value equivalent and thermal mass for the pipework as if working like a emitter
         """
-        """ Approach superseded with CIBSE Guide C
-        # Calculate c value equivalent
-        # Assuming initially pipework is embedded as per Standard EN15316-3:2017
-        # We first calculate the linear thermal transmittance of the pipe
-        
-        c = 1 / 1000 * (self.__linear_thermal_transmittance) * self._Pipework_Simple__length
-        n = 1
-        """
         # Calculate c and n values needed to give the same heat loss predicted by CIBSE Guide C 
         # using equations 3.101, 3.107 and 3.108. The following equations give a good fit through 
         # the data over the realistic working range of temperatures and pipework thicknesses used 
