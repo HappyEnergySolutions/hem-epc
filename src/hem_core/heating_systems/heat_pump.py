@@ -2208,13 +2208,33 @@ class HeatPump:
             thermal_capacity_op_cond = None
             cop_op_cond = None
 
+        # Calculate time available to run service
+        # Note that different values are calculated here for calculations
+        # related to capacity and calculations related to load ratio and
+        # cycling.
+        # For calculations related to capacity, we account for the time
+        # required for emitters to cool to the maximum flow temperature at the
+        # start of the timestep to account for the effect of needing to allow
+        # the emitters to cool down on the heat pump's usable capacity. If
+        # there is a requirement to allow emitters to cool down, then the heat
+        # pump capacity will be limited by this requirement.
+        # However, in reality the maximum flow temperature may be adjusted more
+        # frequently than just once per modelling timestep, so the real effect
+        # is likely to look more like an overall reduction in demand (and
+        # therefore load ratio) across the whole timestep, and so when
+        # calculating the load ratio we do not want to adjust the time
+        # available as if there were a cool-down period only at the start of
+        # the timestep, but instead consider the load ratio over the whole
+        # timestep.
+        time_available_for_capacity_calc = self.__time_available(time_start, timestep, additional_time_unavailable)
+        time_available_for_load_ratio_calc = self.__time_available(0.0, timestep, additional_time_unavailable)
+
         # Calculate running time of HP
         if thermal_capacity_op_cond is None:
             time_required = 0.0
         else:
             time_required = energy_output_limited / thermal_capacity_op_cond
-        time_available = self.__time_available(time_start, timestep, additional_time_unavailable)
-        time_running_current_service = min(time_required, time_available)
+        time_running_current_service = min(time_required, time_available_for_capacity_calc)
 
         # TODO Consider moving some of these checks earlier or to HeatPumpService
         #      classes. May be able to skip a lot of the calculation.
@@ -2233,7 +2253,7 @@ class HeatPump:
                 energy_output_required,
                 thermal_capacity_op_cond,
                 temp_output,
-                time_available,
+                time_available_for_capacity_calc,
                 time_start,
                 temp_return_feed,
                 hybrid_boiler_service,
@@ -2261,7 +2281,7 @@ class HeatPump:
             energy_max_backup = self.__backup_energy_output_max(
                         temp_output,
                         temp_return_feed,
-                        time_available,
+                        time_available_for_capacity_calc,
                         time_start,
                         hybrid_boiler_service,
                         )
@@ -2324,6 +2344,8 @@ class HeatPump:
             'cop_op_cond': cop_op_cond,
             'thermal_capacity_op_cond': thermal_capacity_op_cond,
             'time_running': time_running_current_service,
+            'time_available_for_capacity_calc': time_available_for_capacity_calc,
+            'time_available_for_load_ratio_calc': time_available_for_load_ratio_calc,
             'use_backup_heater_only': use_backup_heater_only,
             'energy_delivered_HP': energy_delivered_HP,
             'energy_input_backup': energy_input_backup,
@@ -2335,11 +2357,14 @@ class HeatPump:
             'energy_heating_warm_air_fan' : energy_heating_warm_air_fan,
             }
 
-    def __load_ratio_and_mode(self, time_running_current_service, temp_output):
-        timestep = self.__simulation_time.timestep()
-
+    def __load_ratio_and_mode(
+            self,
+            time_running_current_service,
+            time_available_for_current_service,
+            temp_output,
+            ):
         # Calculate load ratio
-        load_ratio = time_running_current_service / timestep
+        load_ratio = time_running_current_service / time_available_for_current_service
         if self.__modulating_ctrl:
             if 55.0 in self.__test_data._HeatPumpTestData__dsgn_flow_temps:
                 load_ratio_continuous_min = np.interp(
@@ -2562,26 +2587,55 @@ class HeatPump:
             energy_source_circ_pump = service_data['energy_source_circ_pump']
             energy_heating_warm_air_fan = service_data['energy_heating_warm_air_fan']
 
-            # Aggregate space heating services
-            # TODO This is only necessary because the model cannot handle an
-            #      emitter circuit that serves more than one zone. If/when this
-            #      capability is added, there will no longer be separate space
-            #      heating services for each zone and this aggregation can be
-            #      removed as it will not be necessary. At that point, the other
-            #      contents of this function could also be moved back to their
-            #      original locations
-            if service_data['service_type'] == ServiceType.SPACE:
+            if service_data['service_type'] == ServiceType.WATER_REGULAR:
+                # The definition of load ratio in equation 15 from EN 15316-4-2
+                # (along with the definition of hot water running time in
+                # equation 11) implies that water heating always runs at full-load.
+                # This is likely to be true in practice as the goal will be to
+                # heat the water as quickly as possible and then return to
+                # space heating operation
+                # This calculation follows Path B from the standard, and the
+                # definition of load ratio in equation 35 from EN 15316-4-2
+                # implies that the combined load ratio for both water and space
+                # heating should be used in the calculations. However, this
+                # does not account for any variation in heat pump output
+                # between the two services (e.g. running at full load for water
+                # heating and then in on-off mode to meet low space heating
+                # demand). It also causes problems with equation 28, which
+                # requires the time constant of the particular service under
+                # consideration.
+                load_ratio = 1.0
+                load_ratio_continuous_min = 1.0
+                hp_operating_in_onoff_mode = False
+                time_available_for_current_service = service_data['time_available_for_load_ratio_calc']
+
+            elif service_data['service_type'] == ServiceType.SPACE:
+                # Aggregate space heating services
+                # TODO This is only necessary because the model cannot handle an
+                #      emitter circuit that serves more than one zone. If/when this
+                #      capability is added, there will no longer be separate space
+                #      heating services for each zone and this aggregation can be
+                #      removed as it will not be necessary. At that point, the other
+                #      contents of this function could also be moved back to their
+                #      original locations
                 time_running_for_load_ratio = sum(
                     x['time_running']
                     for x in self.__service_results
                     if x['service_type'] == ServiceType.SPACE
                     )
-            else:
-                time_running_for_load_ratio = service_data['time_running']
-            # TODO Check that certain parameters are the same across all space heating services
+                time_available_for_current_service = max(
+                    x['time_available_for_load_ratio_calc']
+                    for x in self.__service_results
+                    if x['service_type'] == ServiceType.SPACE
+                    )
+                # TODO Check that certain parameters are the same across all space heating services
 
-            load_ratio, load_ratio_continuous_min, hp_operating_in_onoff_mode \
-                = self.__load_ratio_and_mode(time_running_for_load_ratio, temp_output)
+                load_ratio, load_ratio_continuous_min, hp_operating_in_onoff_mode \
+                    = self.__load_ratio_and_mode(
+                        time_running_for_load_ratio,
+                        time_available_for_current_service,
+                        temp_output,
+                        )
 
             energy_input_HP, compressor_power_min_load \
                 = self.__energy_input_compressor(
