@@ -1841,7 +1841,7 @@ class ShadingSegment(StrictBaseModel):
         Field(description="The end angle of the shading segment (clockwise). (unit: °)"),
     ]
     shading: Annotated[
-        Optional[list[ShadingObject]],
+        list[ShadingObject] | None,
         Field(
             description="The shading object of the segment, detailing the distance, height, and type of the shading object."
         ),
@@ -2201,31 +2201,31 @@ GroundReflectance = Annotated[
 
 class ExternalConditionsInput(StrictBaseModel):
     air_temperatures: Annotated[
-        Optional[list[float]],
+        list[float] | None,
         Field(
             description="List of external air temperatures, one entry per hour (unit: ˚C)",
         ),
     ] = None
     diffuse_horizontal_radiation: Annotated[
-        Optional[list[float]],
+        list[float] | None,
         Field(
             description="List of diffuse horizontal radiation values, one entry per hour (unit: W/m²)",
         ),
     ] = None
     direct_beam_conversion_needed: Annotated[
-        Optional[bool],
+        bool | None,
         Field(
             description="A flag to indicate whether direct beam radiation from climate data needs to be converted from horizontal to normal incidence; if normal direct beam radiation values are provided then no conversion is needed"
         ),
     ] = None
     direct_beam_radiation: Annotated[
-        Optional[list[float]],
+        list[float] | None,
         Field(
             description="List of direct beam radiation values, one entry per hour (unit: W/m²)",
         ),
     ] = None
     latitude: Annotated[
-        Optional[float],
+        float | None,
         Field(
             description="Latitude of weather station, angle from south (unit: ˚)",
             ge=-90,
@@ -2233,7 +2233,7 @@ class ExternalConditionsInput(StrictBaseModel):
         ),
     ] = None
     longitude: Annotated[
-        Optional[float],
+        float | None,
         Field(
             description="Longitude of weather station, easterly +ve westerly -ve (unit: ˚)",
             ge=-180,
@@ -2241,25 +2241,25 @@ class ExternalConditionsInput(StrictBaseModel):
         ),
     ] = None
     shading_segments: Annotated[
-        Optional[list[ShadingSegment]],
+        list[ShadingSegment] | None,
         Field(
             description="Data splitting the ground plane into segments (8-36) and giving height and distance to shading objects surrounding the building"
         ),
     ] = None
     solar_reflectivity_of_ground: Annotated[
-        Optional[list[GroundReflectance]],
+        list[GroundReflectance] | None,
         Field(
             description="List of ground reflectivity values, 0 to 1, one entry per hour",
         ),
     ] = None
     wind_directions: Annotated[
-        Optional[list[float]],
+        list[float] | None,
         Field(
             description="List of wind directions in degrees where North=0, East=90, South=180, West=270. Values range: 0 to 360. Wind direction is reported by the direction from which it originates, e.g. a southerly (180 degree) wind blows from the south to the north. (unit: ˚)"
         ),
     ] = None
     wind_speeds: Annotated[
-        Optional[list[float]],
+        list[float] | None,
         Field(
             description="List of wind speeds, one entry per hour (unit: m/s)",
         ),
