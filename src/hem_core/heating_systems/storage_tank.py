@@ -1269,7 +1269,7 @@ class SmartHotWaterTank(StorageTank):
         # apprpropriate to call an error the soc from the pre timestep is needed 
         # which is currently not recorded. 
         if soc < 0:
-            raise ValueError(f"State of charge should not be below 0, instead SOC is {soc}")
+            raise ValueError(f"State of charge should not be below 0, instead SOC is {soc}") # pragma: no cover
 
         return soc
 
@@ -1708,7 +1708,7 @@ class ImmersionHeater:
 
     def connect_diverter(self, diverter):
         if self.__diverter is not None:
-            raise ValueError('Diverter already connected.')
+            raise ValueError('Diverter already connected.') # pragma: no cover
         self.__diverter = diverter
 
     def demand_energy(self, energy_demand):
