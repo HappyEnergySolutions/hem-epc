@@ -1073,7 +1073,11 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             energy_lost = q_released_min 
             if time_losses > 0:
                 energy_lost *= time_running_current_service / time_losses
-
+            # TODO: This is currently an overstimation (conservative as the hb is reducing its soc due to the service provided which
+            # subsequently reduces the rate of losses through the delivery of the service. Currently it's assume no soc reduction due
+            # to service
+            # Also add input for battery location and push those losses to there. Addition to internal gains?
+            
             # Update state of charge
             energy_net = energy_charged - energy_delivered_HB - energy_lost
             new_soc = self._get_state_of_charge() + energy_net / self._get_storage_capacity()
@@ -1084,9 +1088,9 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             self._set_demand_unmet(max(0, energy_output_required - energy_delivered_HB - self.__energy_instant))
 
             # Calculate fan energy
-            power_for_fan = self.__fan_pwr
-            self.__energy_for_fan = self._convert_to_kwh(power=power_for_fan, time=time_running_current_service)
-
+            self.__energy_for_fan = self._convert_to_kwh(power=self.__fan_pwr, time=time_running_current_service)
+            # Add energy for fan to internal gains or core or service... TBD
+            
             # Track time running
             self.__total_time_running_current_timestep += time_running_current_service
         
@@ -1099,6 +1103,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             if time_running_current_service > 0:
                 current_hb_power = energy_delivered_HB * units.seconds_per_hour / time_running_current_service
             
+            # Just for reporting purposes
             self.__service_results.append({
                 'service_name': service_name,
                 'service_type': service_type,
@@ -1121,7 +1126,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
                 'energy_lost': energy_lost,
             })
         
-        return energy_delivered_HB * self._get_n_units()
+        return (energy_delivered_HB + self.__energy_instant) * self._get_n_units()
 
     def __calculate_max_deliverable_temp(self, inlet_temp: float, volume: float = None) -> float:
         """Calculate maximum temperature that can be delivered based on SOC and inlet conditions.
@@ -1186,7 +1191,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         max_deliverable_temp = self.__calculate_max_deliverable_temp(temp_return)
         
         # Can only provide energy if we can achieve the required output temperature
-        if max_deliverable_temp >= temp_output:
+        if max_deliverable_temp >= temp_output or service_type == ServiceType.SPACE:
             return (q_released_max + self.__energy_instant) * self._get_n_units()
         else:
             return 0.0
@@ -1223,6 +1228,8 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         else:
             final_losses = 0.0
             
+        # TODO: Add final losses to internal gains
+        
         # Save detailed results if required
         if self.__detailed_results is not None:
             self.__detailed_results.append({
