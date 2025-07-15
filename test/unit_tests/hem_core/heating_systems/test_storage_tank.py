@@ -349,6 +349,7 @@ class Test_StorageTank(unittest.TestCase):
                                                  self.extcond)
 
         self.heat_source_dict_heat_pump = {self.heat_pump: (0.1, 0.33)}
+
     def test_demand_hot_water(self):
         # Expected results for the unit test
         test_data_pairs = get_test_data_pairs()
@@ -424,6 +425,7 @@ class Test_StorageTank(unittest.TestCase):
                     msg="incorrect energy supplied returned in case where heater does not heat all layers",
                 )
                 self.assertTrue(self.storagetank.output_results(), "List have to contain some entries")
+
     def test_demand_hot_water_solthermal(self):
         test_data_pairs = get_test_data_pairs_solthermal()
         for t_idx, _, _ in self.simtime_solthermal:
@@ -637,8 +639,6 @@ class Test_StorageTank(unittest.TestCase):
                               [0.0, 0.009918395061728393, 0.02254864197530864, 0.03517888888888889]))
 
     def test_extract_hot_water(self):
-        
-
         self.storagetank._StorageTank__temp_average_drawoff_volweighted = 0.0
         self.storagetank._StorageTank__total_volume_drawoff = 0.0
         
@@ -696,7 +696,6 @@ class Test_StorageTank(unittest.TestCase):
         self.assertEqual(self.storagetank.calc_temps_after_extraction(remaining_vol), ([55.0, 55.0, 55.0, 55.0], False))
 
     def test_additional_energy_input(self):
-        
         heat_source = self.imheater
         energy_input = 5.0
         setpnt_diverter = SetpointTimeControl([60, 60, 60, 60], self.simtime, 0, 1)
@@ -720,7 +719,6 @@ class Test_StorageTank(unittest.TestCase):
         
         
     def test_primary_pipework_losses(self):
-        
         input_energy_adj = 0.0
         setpnt_max = 55.0
         nb_vol=4
@@ -873,7 +871,6 @@ class Test_ImmersionHeater(unittest.TestCase):
             self.immersionheater.demand_energy(-1)
 
     def test_energy_output_max(self):
-                
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertEqual(self.immersionheater.energy_output_max(ignore_standard_ctrl=True),
@@ -893,7 +890,6 @@ class TestPVDiverter(unittest.TestCase):
 
     def setUp(self):
         """ Create PVDiverter object to be tested """
-
         self.simtime          = SimulationTime(0, 4, 1)
         self.coldwatertemps   = [10.6, 11.0, 11.5, 12.1]
         self.coldfeed         = ColdWaterSource(self.coldwatertemps, self.simtime, 0, 1)
@@ -966,7 +962,6 @@ class TestPVDiverter(unittest.TestCase):
         self.assertEqual(self.pvdiverter.capacity_used, 0)
 
     def test_divert_surplus(self):
-        
         # _StorageTank__Q_ls_n_prev_heat_source is needed for the functions to 
         # run the test but have no bearing in the results     
         self.storagetank._StorageTank__Q_ls_n_prev_heat_source = [0.0,0.1,0.2,0.3]
@@ -1070,7 +1065,6 @@ class TestSolarThermalSystem(unittest.TestCase):
         self.storagetank = StorageTank(150.0, 1.68, 55.0, coldfeed, self.simtime, heat_source_dict, DummyProject(20), self.__external_conditions)
                  
     def test_energy_output_max(self):
-        
         self.temp_storage_tank_s3_n = [17.2, 17.2, 17.2, 17.2, 17.43, 32.95, 35.91, 35.91, 35.91, 42.25,
                                        43.46, 43.46, 43.46, 43.46, 43.46, 43.46, 43.46, 43.46, 43.46, 43.46, 
                                        43.46, 43.46, 43.46, 43.46]
@@ -1120,7 +1114,6 @@ class TestSolarThermalSystem(unittest.TestCase):
                         
         
     def test_demand_energy(self):
-        
         self.temp_storage_tank_s3_n = [17.2, 17.2, 17.2, 17.2, 17.43, 32.95, 35.91, 35.91, 35.91, 42.25,
                                        43.46, 43.46, 43.46, 43.46, 43.46, 43.46, 43.46, 43.46, 43.46, 43.46, 
                                        43.46, 43.46, 43.46, 43.46]
