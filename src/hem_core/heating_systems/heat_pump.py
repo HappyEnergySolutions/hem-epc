@@ -1414,7 +1414,7 @@ class HeatPump:
             = self.__energy_supply.connection(energy_supply_conn_name_auxiliary)
 
         self.__service_results = []
-        self.__total_time_running_current_timestep = 0.0
+        self.__total_time_running_current_timestep_full_load = 0.0
         self.__time_running_continuous = 0.0
 
         # Assign hp_dict elements to member variables of this class
@@ -1782,7 +1782,7 @@ class HeatPump:
             # should be set to None, as the time available is independant.
             time_elapsed_hp = None
         elif self.__backup_ctrl in (HeatPumpBackupControlType.SUBSTITUTE, HeatPumpBackupControlType.NONE):
-            time_elapsed_hp = self.__total_time_running_current_timestep
+            time_elapsed_hp = self.__total_time_running_current_timestep_full_load
         else:
             raise ValueError('Invalid HeatPumpBackupControlType')
 
@@ -2112,7 +2112,7 @@ class HeatPump:
         # the timestep so the adjustment for start time below is a proportional
         # reduction of the overall time available, not simply a subtraction
         time_available \
-            = (timestep - self.__total_time_running_current_timestep - additional_time_unavailable) \
+            = (timestep - self.__total_time_running_current_timestep_full_load - additional_time_unavailable) \
             * (1.0 - time_start / timestep)
         return time_available
 
@@ -2146,7 +2146,7 @@ class HeatPump:
               calculating running time without needing to update any state - the
               variable contains the time already committed to other services
               where the running time has not been added to
-              self.__total_time_running_current_timestep
+              self.__total_time_running_current_timestep_full_load
         Note: The optional variable time_start is used to account for situations
               where the service cannot start at the beginning of the timestep
               (e.g. due to emitters having to cool down before the service can
@@ -2234,7 +2234,7 @@ class HeatPump:
             time_required = 0.0
         else:
             time_required = energy_output_limited / thermal_capacity_op_cond
-        time_running_current_service = min(time_required, time_available_for_capacity_calc)
+        time_running_current_service_full_load = min(time_required, time_available_for_capacity_calc)
 
         # TODO Consider moving some of these checks earlier or to HeatPumpService
         #      classes. May be able to skip a lot of the calculation.
@@ -2267,10 +2267,10 @@ class HeatPump:
             energy_delivered_HP = 0.0
             # If using back heater only then heat pump does not run
             # therefore set time running to zero.
-            time_running_current_service = 0.0
+            time_running_current_service_full_load = 0.0
         else:
             # Backup heater not providing entire energy requirement
-            energy_delivered_HP = thermal_capacity_op_cond * time_running_current_service
+            energy_delivered_HP = thermal_capacity_op_cond * time_running_current_service_full_load
 
         # Calculate energy delivered by backup heater
         if self.__backup_ctrl == HeatPumpBackupControlType.NONE \
@@ -2309,17 +2309,17 @@ class HeatPump:
 
         # Energy used by pumps
         energy_source_circ_pump \
-            = time_running_current_service * self.__power_source_circ_pump
+            = time_running_current_service_full_load * self.__power_source_circ_pump
         if service_type == ServiceType.SPACE and self.__sink_type == HeatPumpSinkType.AIR:
             # If warm air distribution add electricity for warm air fan
             energy_heating_warm_air_fan \
-                = time_running_current_service * self.__power_heating_warm_air_fan
+                = time_running_current_service_full_load * self.__power_heating_warm_air_fan
             energy_heating_circ_pump = 0
         else:
             # if wet distribution add electricity for wet distribution. 
             energy_heating_warm_air_fan = 0
             energy_heating_circ_pump \
-                = time_running_current_service * (self.__power_heating_circ_pump + power_buffer_tank_pump)
+                = time_running_current_service_full_load * (self.__power_heating_circ_pump + power_buffer_tank_pump)
            
         # Calculate total energy delivered and input
         energy_delivered_total = energy_delivered_HP + energy_delivered_backup
@@ -2343,7 +2343,7 @@ class HeatPump:
             'temp_source': temp_source,
             'cop_op_cond': cop_op_cond,
             'thermal_capacity_op_cond': thermal_capacity_op_cond,
-            'time_running': time_running_current_service,
+            'time_running_full_load': time_running_current_service_full_load,
             'time_available_for_capacity_calc': time_available_for_capacity_calc,
             'time_available_for_load_ratio_calc': time_available_for_load_ratio_calc,
             'use_backup_heater_only': use_backup_heater_only,
@@ -2481,7 +2481,7 @@ class HeatPump:
                 # should be set to None, as the time available is independant.
                 time_elapsed_hp = None
             elif self.__backup_ctrl in (HeatPumpBackupControlType.SUBSTITUTE, HeatPumpBackupControlType.NONE):
-                time_elapsed_hp = self.__total_time_running_current_timestep
+                time_elapsed_hp = self.__total_time_running_current_timestep_full_load
             else:
                 raise ValueError('Invalid HeatPumpBackupControlType') # PRAGMA: nocover
 
@@ -2507,15 +2507,15 @@ class HeatPump:
                         update_heat_source_state=update_heat_source_state,
                         )
             if self.__backup_ctrl == HeatPumpBackupControlType.SUBSTITUTE and update_heat_source_state:
-                    self.__total_time_running_current_timestep += time_running_boiler
+                    self.__total_time_running_current_timestep_full_load += time_running_boiler
         else:
             service_results['energy_output_delivered_boiler'] = 0.0
 
         # Save results that are needed later (in the timestep_end function)
         if update_heat_source_state:
             self.__service_results.append(service_results)
-            self.__total_time_running_current_timestep \
-                += service_results['time_running']
+            self.__total_time_running_current_timestep_full_load \
+                += service_results['time_running_full_load']
 
         return service_results['energy_delivered_total'] + service_results['energy_output_delivered_boiler']
 
@@ -2552,7 +2552,7 @@ class HeatPump:
                 time_start=time_start,
                 )
 
-        throughput_factor = self.__calc_throughput_factor(service_results['time_running'])
+        throughput_factor = self.__calc_throughput_factor(service_results['time_running_full_load'])
 
         # Adjust throughput factor to match simplifying assumption that all
         # extra ventilation required due to space heating demand in the current
@@ -2562,7 +2562,7 @@ class HeatPump:
             * self.__volume_heated_all_services / volume_heated_by_service \
             + 1.0
 
-        return service_results['time_running'], throughput_factor_zone
+        return service_results['time_running_full_load'], throughput_factor_zone
 
     def __calc_throughput_factor(self, time_running):
         timestep = self.__simulation_time.timestep()
@@ -2577,7 +2577,7 @@ class HeatPump:
         return throughput_factor
 
     def throughput_factor(self):
-        return self.__calc_throughput_factor(self.__total_time_running_current_timestep)
+        return self.__calc_throughput_factor(self.__total_time_running_current_timestep_full_load)
 
     def __calc_energy_input(self):
         for service_data in self.__service_results:
@@ -2619,7 +2619,7 @@ class HeatPump:
                 #      contents of this function could also be moved back to their
                 #      original locations
                 time_running_for_load_ratio = sum(
-                    x['time_running']
+                    x['time_running_full_load']
                     for x in self.__service_results
                     if x['service_type'] == ServiceType.SPACE
                     )
@@ -2637,6 +2637,10 @@ class HeatPump:
                         temp_output,
                         )
 
+            service_data['time_running_part_load'] \
+                = service_data['time_running_full_load'] \
+                / max(load_ratio, load_ratio_continuous_min)
+
             energy_input_HP, compressor_power_min_load \
                 = self.__energy_input_compressor(
                     service_data['service_on'],
@@ -2645,7 +2649,7 @@ class HeatPump:
                     service_data['energy_delivered_HP'],
                     service_data['thermal_capacity_op_cond'],
                     service_data['cop_op_cond'],
-                    service_data['time_running'],
+                    service_data['time_running_full_load'],
                     load_ratio,
                     load_ratio_continuous_min,
                     service_data['time_constant_for_service'],
@@ -2667,7 +2671,7 @@ class HeatPump:
                 energy_input_total,
                 )
 
-    def __calc_auxiliary_energy(self, timestep, time_remaining_current_timestep):
+    def __calc_auxiliary_energy(self, timestep, time_remaining_current_timestep_part_load):
         """ Calculate auxiliary energy according to CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.7 """
 
         # Retrieve control settings for this timestep
@@ -2692,11 +2696,11 @@ class HeatPump:
         energy_standby = 0.0
         energy_crankcase_heater_mode = 0.0
         if heating_profile_on:
-            energy_standby = time_remaining_current_timestep * self.__power_standby
+            energy_standby = time_remaining_current_timestep_part_load * self.__power_standby
             energy_crankcase_heater_mode \
-                = time_remaining_current_timestep * self.__power_crankcase_heater_mode
+                = time_remaining_current_timestep_part_load * self.__power_crankcase_heater_mode
         elif not heating_profile_on and water_profile_on:
-            energy_standby = time_remaining_current_timestep * self.__power_standby
+            energy_standby = time_remaining_current_timestep_part_load * self.__power_standby
         # Energy used in off mode
         elif not heating_profile_on and not water_profile_on:
             energy_off_mode = timestep * self.__power_off_mode
@@ -2726,15 +2730,17 @@ class HeatPump:
         self.__calc_energy_input()
 
         timestep = self.__simulation_time.timestep()
-        time_remaining_current_timestep = timestep - self.__total_time_running_current_timestep
+        time_remaining_current_timestep_full_load = timestep - self.__total_time_running_current_timestep_full_load
+        time_remaining_current_timestep_part_load \
+            = timestep - sum(x['time_running_part_load'] for x in self.__service_results)
 
-        if time_remaining_current_timestep == 0.0:
-            self.__time_running_continuous += self.__total_time_running_current_timestep
+        if time_remaining_current_timestep_full_load == 0.0:
+            self.__time_running_continuous += self.__total_time_running_current_timestep_full_load
         else:
             self.__time_running_continuous = 0.0
 
         energy_standby, energy_crankcase_heater_mode, energy_off_mode \
-               = self.__calc_auxiliary_energy(timestep, time_remaining_current_timestep)
+               = self.__calc_auxiliary_energy(timestep, time_remaining_current_timestep_part_load)
         
         if self.__energy_supply_heat_source:
             self.__extract_energy_from_source()        
@@ -2749,7 +2755,7 @@ class HeatPump:
             self.__detailed_results.append(self.__service_results)
 
         # Variables below need to be reset at the end of each timestep.
-        self.__total_time_running_current_timestep = 0.0
+        self.__total_time_running_current_timestep_full_load = 0.0
         self.__service_results = []
 
     def output_detailed_results(self, hot_water_energy_output):
@@ -2766,7 +2772,8 @@ class HeatPump:
             ('temp_source', 'K', False),
             ('thermal_capacity_op_cond', 'kW', False),
             ('cop_op_cond', None, False),
-            ('time_running', 'hours', True),
+            ('time_running_full_load', 'hours', True),
+            ('time_running_part_load', 'hours', True),
             ('load_ratio', None, False),
             ('hp_operating_in_onoff_mode', None, False),
             ('energy_delivered_HP', 'kWh', True),
