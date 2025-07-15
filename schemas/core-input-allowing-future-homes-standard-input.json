@@ -3270,6 +3270,8 @@
           "anyOf": [
             {
               "items": {
+                "description": "Temperature measurement in degrees Celsius (unit: \u02daC)",
+                "minimum": -273.15,
                 "type": "number"
               },
               "type": "array"

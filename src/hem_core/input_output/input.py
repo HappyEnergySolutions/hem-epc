@@ -2201,7 +2201,7 @@ GroundReflectance = Annotated[
 
 class ExternalConditionsInput(StrictBaseModel):
     air_temperatures: Annotated[
-        list[float] | None,
+        list[DegreesCelsius] | None,
         Field(
             description="List of external air temperatures, one entry per hour (unit: ˚C)",
         ),
