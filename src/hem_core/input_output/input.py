@@ -138,6 +138,14 @@ HeatSourceWetReference = Annotated[
     ),
 ]
 
+ZoneReference = Annotated[
+    str,
+    Field(
+        alias="Zone",
+        description="References a key in $.Zone",
+    ),
+]
+
 
 class StrictBaseModel(BaseModel):
     """Base model class that forbids extra fields by default."""
@@ -1962,9 +1970,8 @@ class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
     ]
     storage_capacity: Annotated[float, Field(description="(unit: kWh)", gt=0)]
     zone: Annotated[
-        str,
+        ZoneReference,
         Field(
-            alias="Zone",
             description="The zone where the unit(s) is/are installed. References a key in $.Zone.",
         ),
     ]
@@ -2032,7 +2039,7 @@ class SpaceHeatSystemWetDistribution(StrictBaseModel):
     variable_flow: Annotated[bool, Field(description="Heat source can modulate flow rate")]
     control: Annotated[str, Field(alias="Control", description="References a key in $.Control")]
     energy_supply: Annotated[EnergySupplyReference | None, Field(alias="EnergySupply")] = None
-    zone: Annotated[str, Field(alias="Zone", description="References a key in $.Zone")]
+    zone: ZoneReference
 
     @model_validator(mode="after")
     def validate_flow_rate(self) -> Self:
