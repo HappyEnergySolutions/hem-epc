@@ -2190,11 +2190,9 @@ Control = Annotated[
 
 # Constraints for ExternalConditionsInput list variables
 GroundReflectance = Annotated[
-    float,
+    FloatBetween0and1,
     Field(
         description="The fraction of solar radiation incident on the ground that is reflected. Also called the albedo.",
-        ge=0,
-        le=1,
     ),
 ]
 
