@@ -529,19 +529,19 @@ class Emitters:
         for entry in fan_speed_data:
             row = [entry["temperature_diff"]] + [speed for speed in entry["power_output"]]
             rows.append(row)
-        
+
         # Check all the fan speed lists are of the same length
         lists_length = all(len(i) == len(rows[0]) for i in rows)
         if not lists_length:
             raise ValueError("Fan speed lists of fancoil manufacturer data differ in length")
-        
+
         # Prepare fan_power data
         fan_power_row = ["Fan power (W)"] + [power for power in fan_power_W]
-        
+
         # Check if the length of fan power matches the number of power outputs
         if len(fan_power_W) != len(rows[0]) - 1:  # Subtract 1 because of the "temperature_diff" column
             raise ValueError("Fan power data length does not match the length of fan speed data.")
-        
+
         # Convert to NumPy array
         temperature_data = np.array(rows)
         fan_power_data = np.array(fan_power_row)

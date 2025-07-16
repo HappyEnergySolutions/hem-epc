@@ -22,6 +22,7 @@ from hem_core.input_output.input import (
     BuildingElementTransparent,
     SpaceHeatSystemElectricStorageHeater,
     WasteWaterHeatRecoverySystem,
+    FancoilTestData,
 )
 from hem_core.schema_utils import write_schema_files
 
@@ -678,5 +679,55 @@ class TestSpaceHeatSystemElectricStorageHeater:
     ):
         with pytest.raises(ValidationError, match=expected_message):
             SpaceHeatSystemElectricStorageHeater(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+
+class TestFancoilTestData:
+    @pytest.fixture
+    def valid_example(self) -> FancoilTestData:
+        return FancoilTestData(
+            fan_speed_data=[
+                {"temperature_diff": 80.0, "power_output": [2.7, 3.6, 5, 5.3, 6.2, 7.4]},
+                {"temperature_diff": 70.0, "power_output": [2.3, 3.1, 4.2, 4.5, 5.3, 6.3]},
+                {"temperature_diff": 60.0, "power_output": [1.9, 2.6, 3.5, 3.8, 4.4, 5.3]},
+                {"temperature_diff": 50.0, "power_output": [1.5, 2, 2.8, 3, 3.5, 4.2]},
+                {"temperature_diff": 40.0, "power_output": [1.1, 1.5, 2.05, 2.25, 2.6, 3.15]},
+                {"temperature_diff": 30.0, "power_output": [0.7, 0.97, 1.32, 1.49, 1.7, 2.09]},
+                {"temperature_diff": 20.0, "power_output": [0.3, 0.44, 0.59, 0.73, 0.8, 1.03]},
+                {"temperature_diff": 10.0, "power_output": [0, 0, 0, 0, 0, 0]},
+            ],
+            fan_power_W=[15, 19, 25, 33, 43, 56],
+        )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {
+                    "fan_speed_data": [
+                        {"temperature_diff": 80.0, "power_output": [2, 4, 6, 8, 9, 11]},
+                        {"temperature_diff": 70.0, "power_output": [2, 4, 6, 8, 9]},
+                    ]
+                },
+                "Fan speed lists of fancoil manufacturer data differ in length",
+            ),
+            (
+                {
+                    "fan_speed_data": [
+                        {"temperature_diff": 80.0, "power_output": [2, 4, 6, 8, 9]},
+                        {"temperature_diff": 70.0, "power_output": [2, 4, 6, 8, 9]},
+                    ],
+                    "fan_power_W": [15, 19, 25, 33, 43, 56],
+                },
+                "Fan power data length does not match the length of fan speed data",
+            ),
+        ],
+    )
+    def test_validate_lists_length(
+        self, inputs: dict[str, Any], expected_message: str, valid_example: FancoilTestData
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            FancoilTestData(
                 **(valid_example.model_dump(by_alias=True) | inputs),
             )

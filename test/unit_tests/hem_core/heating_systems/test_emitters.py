@@ -753,7 +753,7 @@ class TestEmitters(unittest.TestCase):
         # Reshape fc_fan_power_data to match the shape of expected_fan_power
         np.testing.assert_array_equal(fc_fan_power_data.reshape(1, -1), expected_fan_power, 
                                       err_msg="Fan power Arrays are not equal")
-        
+
         # Test the function does a system exit if the fan_speeds list differ in length
         test_data_invalid = {
             'fan_speed_data': [
@@ -762,10 +762,10 @@ class TestEmitters(unittest.TestCase):
             ],
             'fan_power_W': [15, 19, 25, 33, 43, 56]
         }
-        
+
         with self.assertRaises(ValueError):
             self.emitters.format_fancoil_manufacturer_data(test_data_invalid)
-            
+
         # Test the function does a system exit if the fan_power_W list differ in length
         test_data_invalid = {
             'fan_speed_data': [
@@ -774,10 +774,10 @@ class TestEmitters(unittest.TestCase):
             ],
             'fan_power_W': [15, 19, 25, 33, 43, 56]
         }
-        
+
         with self.assertRaises(ValueError):
             self.emitters.format_fancoil_manufacturer_data(test_data_invalid)
-            
+
     def test_fancoil_output_zero_power(self):
         """ Test that the results of fancoil_output are correct for a 0 temperature diff """
         data = [np.array([[0, 0, 0]]), np.array(['Fan power (W)', 15, 19])]

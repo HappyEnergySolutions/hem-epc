@@ -2509,6 +2509,7 @@
             }
           ],
           "default": null,
+          "description": "Maximum outdoor temperature (unit: Celsius)",
           "title": "Max Outdoor Temp"
         },
         "min_flow_temp": {
@@ -2521,6 +2522,7 @@
             }
           ],
           "default": null,
+          "description": "Minimum flow temperature (unit: Celsius)",
           "title": "Min Flow Temp"
         },
         "min_outdoor_temp": {
@@ -2533,6 +2535,7 @@
             }
           ],
           "default": null,
+          "description": "Minimum outdoor temperature (unit: Celsius)",
           "title": "Min Outdoor Temp"
         }
       },
@@ -3005,13 +3008,17 @@
       "additionalProperties": false,
       "properties": {
         "power_output": {
+          "description": "Heat output for a specific test temperature difference (unit: kW)",
           "items": {
+            "minimum": 0,
             "type": "number"
           },
           "title": "Power Output",
           "type": "array"
         },
         "temperature_diff": {
+          "description": "Difference in temperature between the hot water supplied to the fan coil and the air in the room (unit: Kelvin)",
+          "minimum": 0,
           "title": "Temperature Diff",
           "type": "number"
         }
@@ -3028,6 +3035,7 @@
       "properties": {
         "fan_power_W": {
           "items": {
+            "minimum": 0,
             "type": "number"
           },
           "title": "Fan Power W",
@@ -6104,11 +6112,13 @@
             }
           ],
           "default": null,
+          "description": "Fraction of return back into flow water",
           "title": "Bypass Fraction Recirculated"
         },
         "design_flow_rate": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -6116,9 +6126,12 @@
             }
           ],
           "default": null,
+          "description": "Constant flow rate if the heat source can't modulate flow rate (unit: l/s)",
           "title": "Design Flow Rate"
         },
         "design_flow_temp": {
+          "description": "(unit: Celsius)",
+          "minimum": 0,
           "title": "Design Flow Temp",
           "type": "integer"
         },
@@ -6154,6 +6167,7 @@
         "max_flow_rate": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -6161,11 +6175,13 @@
             }
           ],
           "default": null,
+          "description": "Maximum flow rate allowed",
           "title": "Max Flow Rate"
         },
         "min_flow_rate": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -6173,15 +6189,19 @@
             }
           ],
           "default": null,
+          "description": "Minimum flow rate allowed",
           "title": "Min Flow Rate"
         },
         "temp_diff_emit_dsgn": {
+          "description": "Design temperature difference across the emitters (unit: deg C or K)",
+          "minimum": 0,
           "title": "Temp Diff Emit Dsgn",
           "type": "number"
         },
         "thermal_mass": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -6189,19 +6209,23 @@
             }
           ],
           "default": null,
+          "description": "(unit: kWh / K)",
           "title": "Thermal Mass"
         },
         "variable_flow": {
+          "description": "Heat source can modulate flow rate",
           "title": "Variable Flow",
           "type": "boolean"
         },
         "Control": {
+          "description": "References a key in $.Control",
           "title": "Control",
           "type": "string"
         },
         "EnergySupply": {
           "anyOf": [
             {
+              "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
               "type": "string"
             },
             {
@@ -6212,6 +6236,7 @@
           "title": "Energysupply"
         },
         "Zone": {
+          "description": "References a key in $.Zone",
           "title": "Zone",
           "type": "string"
         }
@@ -6776,9 +6801,13 @@
           "type": "string"
         },
         "fancoil_test_data": {
-          "$ref": "#/$defs/FancoilTestData"
+          "$ref": "#/$defs/FancoilTestData",
+          "description": "Manufacturer's data for fancoil unit"
         },
         "frac_convective": {
+          "description": "Convective fraction for heating",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Frac Convective",
           "type": "number"
         },
@@ -6793,6 +6822,7 @@
             }
           ],
           "default": 1,
+          "description": "Number of units of this specification of fancoil in Zone",
           "title": "N Units"
         }
       },
@@ -6813,14 +6843,21 @@
           "type": "string"
         },
         "c": {
+          "description": "Constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)",
+          "exclusiveMinimum": 0,
           "title": "C",
           "type": "number"
         },
         "frac_convective": {
+          "description": "Convective fraction for heating",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Frac Convective",
           "type": "number"
         },
         "n": {
+          "description": "Exponent from characteristic equation of emitters (e.g. derived from BS EN 442 tests)",
+          "exclusiveMinimum": 0,
           "title": "N",
           "type": "number"
         }
@@ -6843,18 +6880,26 @@
           "type": "string"
         },
         "emitter_floor_area": {
+          "minimum": 0,
           "title": "Emitter Floor Area",
           "type": "number"
         },
         "equivalent_specific_thermal_mass": {
+          "description": "Equivalent thermal mass per m\u00b2 of floor area for under-floor heating systems (unit: kJ/m\u00b2K)",
+          "exclusiveMinimum": 0,
           "title": "Equivalent Specific Thermal Mass",
           "type": "number"
         },
         "frac_convective": {
+          "description": "Convective fraction for heating",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Frac Convective",
           "type": "number"
         },
         "system_performance_factor": {
+          "description": "Heat output per m\u00b2 of floor area for under-floor heating systems (unit: W/m\u00b2K)",
+          "exclusiveMinimum": 0,
           "title": "System Performance Factor",
           "type": "number"
         }
