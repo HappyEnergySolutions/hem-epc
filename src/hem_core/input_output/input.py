@@ -931,15 +931,15 @@ class WindowPart(StrictBaseModel):
 
 class WindowShadingObject(StrictBaseModel):
     type: WindowShadingType
-    depth: float
-    distance: float
+    depth: Annotated[float, Field(ge=0)]
+    distance: Annotated[float, Field(ge=0)]
 
 
 class WindowShadingObstacle(StrictBaseModel):
     type: Literal[ShadingObjectType.OBSTACLE]
-    height: float
-    distance: float
-    transparency: float
+    height: Annotated[float, Field(ge=0)]
+    distance: Annotated[float, Field(ge=0)]
+    transparency: FloatBetween0and1
 
 
 WindowShading = Union[WindowShadingObject, WindowShadingObstacle]
@@ -1748,31 +1748,49 @@ class MechanicalVentilation(StrictBaseModel):
 
 class PhotovoltaicSystem(StrictBaseModel):
     type: Literal["PhotovoltaicSystem"]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
+    energy_supply: EnergySupplyReference
     base_height: Annotated[
         float,
         Field(
-            description="The distance between the ground and the lowest edge of the PV array (unit: m)"
+            description="The distance between the ground and the lowest edge of the PV array (unit: m)",
+            ge=0,
         ),
     ]
-    height: Annotated[float, Field(description="Height of the PV array (unit: m)")]
+    height: Annotated[float, Field(description="Height of the PV array (unit: m)", ge=0)]
     inverter_is_inside: Annotated[
         bool, Field(description="Whether the inverter is considered inside the building")
     ]
-    inverter_peak_power_ac: float
-    inverter_peak_power_dc: float
+    inverter_peak_power_ac: Annotated[
+        float,
+        Field(
+            description="Peak power; represents the peak electrical AC power output from the inverter (unit: kW)",
+            ge=0,
+        ),
+    ]
+    inverter_peak_power_dc: Annotated[
+        float,
+        Field(
+            description="Peak power; represents the peak electrical DC power input to the inverter (unit: kW)",
+            ge=0,
+        ),
+    ]
     inverter_type: InverterType
     orientation360: Orientation360
     peak_power: Annotated[
         float,
         Field(
-            description="Peak power; represents the electrical power of a photovoltaic system with a given area for a solar irradiance of 1 kW/m² on this surface (at 25 degrees) (unit: kW)"
+            description=(
+                "Peak power; represents the electrical power of a photovoltaic system "
+                "with a given area for a solar irradiance of 1 kW/m² on this surface (at 25 degrees) "
+                "(unit: kW)"
+            ),
+            ge=0,
         ),
     ]
     pitch: PitchAnglePV
     shading: list[WindowShading]
     ventilation_strategy: PhotovoltaicVentilationStrategy
-    width: Annotated[float, Field(description="Width of the PV panel (unit: m)")]
+    width: Annotated[float, Field(description="Width of the PV panel (unit: m)", gt=0)]
 
 
 OnSiteGeneration = Annotated[

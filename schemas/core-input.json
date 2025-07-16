@@ -5092,16 +5092,19 @@
           "type": "string"
         },
         "EnergySupply": {
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
         "base_height": {
           "description": "The distance between the ground and the lowest edge of the PV array (unit: m)",
+          "minimum": 0,
           "title": "Base Height",
           "type": "number"
         },
         "height": {
           "description": "Height of the PV array (unit: m)",
+          "minimum": 0,
           "title": "Height",
           "type": "number"
         },
@@ -5111,10 +5114,14 @@
           "type": "boolean"
         },
         "inverter_peak_power_ac": {
+          "description": "Peak power; represents the peak electrical AC power output from the inverter (unit: kW)",
+          "minimum": 0,
           "title": "Inverter Peak Power Ac",
           "type": "number"
         },
         "inverter_peak_power_dc": {
+          "description": "Peak power; represents the peak electrical DC power input to the inverter (unit: kW)",
+          "minimum": 0,
           "title": "Inverter Peak Power Dc",
           "type": "number"
         },
@@ -5130,6 +5137,7 @@
         },
         "peak_power": {
           "description": "Peak power; represents the electrical power of a photovoltaic system with a given area for a solar irradiance of 1 kW/m\u00b2 on this surface (at 25 degrees) (unit: kW)",
+          "minimum": 0,
           "title": "Peak Power",
           "type": "number"
         },
@@ -5159,6 +5167,7 @@
         },
         "width": {
           "description": "Width of the PV panel (unit: m)",
+          "exclusiveMinimum": 0,
           "title": "Width",
           "type": "number"
         }
@@ -6982,10 +6991,12 @@
           "$ref": "#/$defs/WindowShadingType"
         },
         "depth": {
+          "minimum": 0,
           "title": "Depth",
           "type": "number"
         },
         "distance": {
+          "minimum": 0,
           "title": "Distance",
           "type": "number"
         }
@@ -7007,14 +7018,18 @@
           "type": "string"
         },
         "height": {
+          "minimum": 0,
           "title": "Height",
           "type": "number"
         },
         "distance": {
+          "minimum": 0,
           "title": "Distance",
           "type": "number"
         },
         "transparency": {
+          "maximum": 1,
+          "minimum": 0,
           "title": "Transparency",
           "type": "number"
         }
