@@ -79,24 +79,28 @@ class IncompatibleSystemError(ValueError):
 PitchAngle = Annotated[
     float,
     Field(
+        description="Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)",
         ge=0,
         le=180,
-        description="Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)",
     ),
 ]
 
 PitchAnglePV = Annotated[
     float,
     Field(
-        description="The tilt angle (inclination) of the PV panel from horizontal, measured upwards facing, 0 to 90 (unit: ˚)"
+        description="The tilt angle (inclination) of the PV panel from horizontal, measured upwards facing, 0 to 90 (unit: ˚)",
+        ge=0,
+        le=90,
     ),
 ]
 
+
+RotationalAngleDegrees = Annotated[float, annotated_types.Interval(ge=0, le=360)]
+"""(unit: °)"""
+
 Orientation360 = Annotated[
-    float,
+    RotationalAngleDegrees,
     Field(
-        ge=0,
-        le=360,
         description="The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: ˚)",
     ),
 ]
@@ -1906,15 +1910,29 @@ class ScheduleForDegreesCelsius(RootModel[dict[str, list[ScheduleEntryForDegrees
 
 
 class ShadingObject(StrictBaseModel):
-    distance: float
-    height: float
-    type: ShadingObjectType
+    distance: Annotated[
+        float,
+        Field(description="Distance of the shading object from the building. (Unit: m)", ge=0),
+    ]
+    height: Annotated[float, Field(description="Height of the shading object. (Unit: m)", gt=0)]
+    type: Annotated[ShadingObjectType, Field(description="The type of shading object.")]
 
 
 class ShadingSegment(StrictBaseModel):
-    end360: float
-    shading: Optional[list[ShadingObject]] = None
-    start360: float
+    end360: Annotated[
+        RotationalAngleDegrees,
+        Field(description="The end angle of the shading segment (clockwise). (unit: °)"),
+    ]
+    shading: Annotated[
+        list[ShadingObject] | None,
+        Field(
+            description="The shading object of the segment, detailing the distance, height, and type of the shading object."
+        ),
+    ] = None
+    start360: Annotated[
+        RotationalAngleDegrees,
+        Field(description="Starting angle of the shading segment (clockwise). (unit: °)"),
+    ]
 
 
 class SpaceCoolSystemAirConditioning(StrictBaseModel):
@@ -2269,54 +2287,79 @@ Control = Annotated[
 ]
 
 
+# Constraints for ExternalConditionsInput list variables
+GroundReflectance = Annotated[
+    FloatBetween0and1,
+    Field(
+        description="The fraction of solar radiation incident on the ground that is reflected. Also called the albedo.",
+    ),
+]
+
+
 class ExternalConditionsInput(StrictBaseModel):
     air_temperatures: Annotated[
-        Optional[list[float]],
-        Field(description="List of external air temperatures, one entry per hour (unit: ˚C)"),
+        list[DegreesCelsius] | None,
+        Field(
+            description="List of external air temperatures, one entry per hour (unit: ˚C)",
+        ),
     ] = None
     diffuse_horizontal_radiation: Annotated[
-        Optional[list[float]],
+        list[float] | None,
         Field(
-            description="List of diffuse horizontal radiation values, one entry per hour (unit: W/m²)"
+            description="List of diffuse horizontal radiation values, one entry per hour (unit: W/m²)",
         ),
     ] = None
     direct_beam_conversion_needed: Annotated[
-        Optional[bool],
+        bool | None,
         Field(
             description="A flag to indicate whether direct beam radiation from climate data needs to be converted from horizontal to normal incidence; if normal direct beam radiation values are provided then no conversion is needed"
         ),
     ] = None
     direct_beam_radiation: Annotated[
-        Optional[list[float]],
-        Field(description="List of direct beam radiation values, one entry per hour (unit: W/m²)"),
+        list[float] | None,
+        Field(
+            description="List of direct beam radiation values, one entry per hour (unit: W/m²)",
+        ),
     ] = None
     latitude: Annotated[
-        Optional[float],
-        Field(description="Latitude of weather station, angle from south (unit: ˚)"),
+        float | None,
+        Field(
+            description="Latitude of weather station, angle from south (unit: ˚)",
+            ge=-90,
+            le=90,
+        ),
     ] = None
     longitude: Annotated[
-        Optional[float],
-        Field(description="Longitude of weather station, easterly +ve westerly -ve (unit: ˚)"),
+        float | None,
+        Field(
+            description="Longitude of weather station, easterly +ve westerly -ve (unit: ˚)",
+            ge=-180,
+            le=180,
+        ),
     ] = None
     shading_segments: Annotated[
-        Optional[list[ShadingSegment]],
+        list[ShadingSegment] | None,
         Field(
             description="Data splitting the ground plane into segments (8-36) and giving height and distance to shading objects surrounding the building"
         ),
     ] = None
     solar_reflectivity_of_ground: Annotated[
-        Optional[list[float]],
-        Field(description="List of ground reflectivity values, 0 to 1, one entry per hour"),
+        list[GroundReflectance] | None,
+        Field(
+            description="List of ground reflectivity values, 0 to 1, one entry per hour",
+        ),
     ] = None
     wind_directions: Annotated[
-        Optional[list[float]],
+        list[float] | None,
         Field(
             description="List of wind directions in degrees where North=0, East=90, South=180, West=270. Values range: 0 to 360. Wind direction is reported by the direction from which it originates, e.g. a southerly (180 degree) wind blows from the south to the north. (unit: ˚)"
         ),
     ] = None
     wind_speeds: Annotated[
-        Optional[list[float]],
-        Field(description="List of wind speeds, one entry per hour (unit: m/s)"),
+        list[float] | None,
+        Field(
+            description="List of wind speeds, one entry per hour (unit: m/s)",
+        ),
     ] = None
 
 

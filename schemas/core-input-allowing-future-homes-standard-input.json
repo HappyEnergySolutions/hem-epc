@@ -3273,6 +3273,8 @@
           "anyOf": [
             {
               "items": {
+                "description": "Temperature measurement in degrees Celsius (unit: \u02daC)",
+                "minimum": -273.15,
                 "type": "number"
               },
               "type": "array"
@@ -3333,6 +3335,8 @@
         "latitude": {
           "anyOf": [
             {
+              "maximum": 90,
+              "minimum": -90,
               "type": "number"
             },
             {
@@ -3346,6 +3350,8 @@
         "longitude": {
           "anyOf": [
             {
+              "maximum": 180,
+              "minimum": -180,
               "type": "number"
             },
             {
@@ -3376,6 +3382,9 @@
           "anyOf": [
             {
               "items": {
+                "description": "The fraction of solar radiation incident on the ground that is reflected. Also called the albedo.",
+                "maximum": 1,
+                "minimum": 0,
                 "type": "number"
               },
               "type": "array"
@@ -6002,6 +6011,8 @@
         },
         "pitch": {
           "description": "The tilt angle (inclination) of the PV panel from horizontal, measured upwards facing, 0 to 90 (unit: \u02da)",
+          "maximum": 90,
+          "minimum": 0,
           "title": "Pitch",
           "type": "number"
         },
@@ -6288,15 +6299,20 @@
       "additionalProperties": false,
       "properties": {
         "distance": {
+          "description": "Distance of the shading object from the building. (Unit: m)",
+          "minimum": 0,
           "title": "Distance",
           "type": "number"
         },
         "height": {
+          "description": "Height of the shading object. (Unit: m)",
+          "exclusiveMinimum": 0,
           "title": "Height",
           "type": "number"
         },
         "type": {
-          "$ref": "#/$defs/ShadingObjectType"
+          "$ref": "#/$defs/ShadingObjectType",
+          "description": "The type of shading object."
         }
       },
       "required": [
