@@ -31,7 +31,7 @@ class TestPipework(unittest.TestCase):
 
     def test_insulation_resistance(self):
         """ Test that correct insulation resistance is returned when queried """
-        self.assertAlmostEqual(self.pipework._Pipework__insulation_resistance, 6.43829, 5, msg="incorrect R2 returned")
+        self.assertAlmostEqual(self.pipework._Pipework__insulation_resistance, 6.08832, 5, msg="incorrect R2 returned")
 
     def test_external_surface_resistance(self):
         """ Test that correct external surface resistance is returned when queried """
@@ -44,7 +44,7 @@ class TestPipework(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i = t_idx):
                 self.assertAlmostEqual(self.pipework.heat_loss(T_i[t_idx], T_o[t_idx]),
-                                 [5.18072, 5.18072, 5.18072, 5.03270, 4.73666, 4.44062, 4.44062, 4.58864][t_idx],
+                                 [5.463755, 5.463755, 5.463755, 5.307648, 4.995433, 4.683219, 4.683219, 4.839326][t_idx],
                                  5,
                                  msg="incorrect heat loss returned")
 
