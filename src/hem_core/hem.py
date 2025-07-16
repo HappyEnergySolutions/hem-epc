@@ -16,6 +16,7 @@ import datetime
 
 # Third-party imports
 import numpy as np
+from pydantic import ValidationError
 
 # Local imports
 import hem_core.units as units
@@ -65,11 +66,11 @@ def validate_json_input(project_dict, filename, display_progress=False):
         InputPermissive.model_validate(project_dict)
         if display_progress:
             print(f"✓ JSON validation passed for {filename}")
-    except Exception as e:
+    except ValidationError as e:
         exception_text = (f"✗ JSON validation failed for "
                           f"{filename}\n Use --no-validate-json to disable validation and "
                           f"proceed anyway.\n {e}")
-        raise Exception(exception_text)
+        raise RuntimeError(exception_text) from e
 
 
 def run_project_from_inpfile(
@@ -1083,7 +1084,8 @@ def run(
 
         def handle_error(e):
             if fail_fast:
-                print(f"Worker failed with error: {e}\n")
+                print(f"Worker failed with error: {e}\n "
+                      f"--fail-fast option is set, all workers will be terminated so other input files may not be completed.")
                 pool.terminate()  # Stop all workers immediately
 
         try:
