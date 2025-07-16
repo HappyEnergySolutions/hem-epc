@@ -1,9 +1,9 @@
-from datetime import datetime, timedelta
-from glob import glob
 import multiprocessing
 import shutil
 import subprocess
 import sys
+from datetime import datetime, timedelta
+from glob import glob
 from pathlib import Path
 from typing import Annotated
 
@@ -12,10 +12,12 @@ import typer
 from rich import print
 
 PATH_ROOT = Path(__file__).parent.parent
-PATH_DEMO_FILES = PATH_ROOT / "test" / "demo_files"
+PATH_TEST = PATH_ROOT / "test"
+PATH_DEMO_FILES = PATH_TEST / "demo_files"
 PATH_CORE_DEMO_FILES = PATH_DEMO_FILES / "core"
 PATH_CORE_DEMO_FILES_RELATIVE = PATH_CORE_DEMO_FILES.relative_to(PATH_ROOT)
-PATH_EXPECTED_RESULTS = PATH_ROOT / "test" / "e2e" / "expected_results"
+PATH_TEST_END_TO_END = PATH_TEST / "e2e"
+PATH_EXPECTED_RESULTS = PATH_TEST_END_TO_END / "expected_results"
 
 HEM_RUN_ARGUMENTS = [
     "--CIBSE-weather-file",
@@ -24,10 +26,24 @@ HEM_RUN_ARGUMENTS = [
     str(PATH_DEMO_FILES / "tariff_data_demo_files_24timesteps.csv"),
 ]
 
+EXCLUDE_DETAILED_OUTPUTS = [
+    # These demo files have very large detailed results files, so they're excluded.
+    "SAP11_deck_flat_nat_vent_with_window_opening_for_cooling",
+    "SAP11_deck_smart_hot_water_tank",
+]
+
 verbose = False
 
 
 class Demo:
+    """
+    A representation of a demo file, with helper-properties for commonly accessed details
+    (like the expected results directory, file-name, etc)
+    """
+
+    detailed_output: bool = True
+    """Whether the detailed output files should be created for this demo file."""
+
     def __init__(self, path: Path):
         self.path = path
 
@@ -45,6 +61,10 @@ class Demo:
 
 
 def _run_demo(demo: Demo):
+    """
+    Run hem-core for a single demo file.
+    """
+
     if verbose:
         print(f"Running: {demo.path}")
     if demo.results_dir.exists():
@@ -52,6 +72,8 @@ def _run_demo(demo: Demo):
         shutil.rmtree(demo.results_dir)
     start = datetime.now()
     command_args = ["hem-core", str(demo.path)] + HEM_RUN_ARGUMENTS
+    if demo.detailed_output:
+        command_args += ["--detailed-output-heating-cooling", "--heat-balance"]
     process = subprocess.Popen(
         args=command_args,  # Use arguments to get string escaping.
         stdout=subprocess.PIPE,
@@ -110,7 +132,13 @@ def _run(demos: list[Demo], processes: int):
 
 
 def main(
-    all_demo_files: Annotated[bool, typer.Option("--all", help="Run for all demo files.")] = False,
+    all_demo_files: Annotated[
+        bool,
+        typer.Option(
+            "--all",
+            help="Run for all demo files.",
+        ),
+    ] = False,
     file_glob: Annotated[
         str | None,
         typer.Option(
@@ -134,11 +162,18 @@ Example: --glob=test/demo_files/core/*24hrs*.json
     processes: Annotated[
         int,
         typer.Option(
-            "--processes", "-p", help="Run multiple demo files in parallel (with this many workers)"
+            "--processes",
+            "-p",
+            help="Run multiple demo files in parallel (with this many workers)",
         ),
     ] = 1,
     set_verbose: Annotated[
-        bool, typer.Option("--verbose", "-v", help="Print out each file as it is worked on.")
+        bool,
+        typer.Option(
+            "--verbose",
+            "-v",
+            help="Print out each file as it is worked on.",
+        ),
     ] = False,
 ):
     """
@@ -159,6 +194,8 @@ Example: --glob=test/demo_files/core/*24hrs*.json
     else:
         print("[red]Either --all, --glob or --file must be used")
         raise typer.Exit(code=1)
+
+    _set_detailed_output(demos)
 
     _run(demos=demos, processes=processes)
 
@@ -194,6 +231,12 @@ def _validate_file_glob(file_glob: str) -> list[Path]:
     if not glob_valid:
         raise typer.Exit(code=1)
     return paths
+
+
+def _set_detailed_output(demos: list[Demo]):
+    for demo in demos:
+        if demo.name in EXCLUDE_DETAILED_OUTPUTS:
+            demo.detailed_output = False
 
 
 if __name__ == "__main__":

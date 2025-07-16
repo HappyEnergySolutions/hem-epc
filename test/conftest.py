@@ -6,6 +6,7 @@ import pytest
 
 PATH_ROOT = Path(__file__).parent.parent
 PATH_TEST = PATH_ROOT / "test"
+PATH_TEST_E2E = PATH_TEST / "e2e"
 PATH_DEMO_FILES = PATH_TEST / "demo_files"
 PATH_DEMO_FILES_CORE = PATH_DEMO_FILES / "core"
 PATH_DEMO_FILES_FHS_PREPROC = PATH_DEMO_FILES / "preproc"
