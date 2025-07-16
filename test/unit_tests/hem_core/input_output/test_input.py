@@ -242,7 +242,7 @@ class TestInput:
         modified_input = baseline_demo_file_dict | {
             "WWHRS": {
                 "WWHRS1": {
-                    "ColdWaterSource": "test cold water source name",
+                    "ColdWaterSource": "mains water",
                     "efficiencies": [1.0],
                     "flow_rates": [1.0],
                     "type": "WWHRS_InstantaneousSystemA",
@@ -253,7 +253,7 @@ class TestInput:
                 "Shower": {
                     "Shower1": {
                         "type": "MixerShower",
-                        "ColdWaterSource": "test cold water source name",
+                        "ColdWaterSource": "mains water",
                         "flowrate": 15,
                         "WWHRS": "WWHRS1",
                     },
@@ -270,7 +270,7 @@ class TestInput:
         modified_input = baseline_demo_file_dict | {
             "WWHRS": {
                 "WWHRS1": {
-                    "ColdWaterSource": "test cold water source name",
+                    "ColdWaterSource": "mains water",
                     "efficiencies": [1.0],
                     "flow_rates": [1.0],
                     "type": "WWHRS_InstantaneousSystemA",
@@ -281,13 +281,13 @@ class TestInput:
                 "Shower": {
                     "Shower1": {
                         "type": "MixerShower",
-                        "ColdWaterSource": "test cold water source name",
+                        "ColdWaterSource": "mains water",
                         "flowrate": 15,
                         "WWHRS": "WWHRS1",
                     },
                     "Shower2": {
                         "type": "MixerShower",
-                        "ColdWaterSource": "test cold water source name",
+                        "ColdWaterSource": "mains water",
                         "flowrate": 15,
                         "WWHRS": "WWHRS2",  # This doesn't exist!
                     },
@@ -312,6 +312,10 @@ class TestInput:
             modified_input = self._create_exhaust_air_heat_pump_config(
                 baseline_demo_file_dict, source_type, vent_type
             )
+            modified_input["Control"]["MVHR_Control"] = self._create_control_config()
+            modified_input["Control"]["Centralised_continuous_MEV_Control"] = (
+                self._create_control_config()
+            )
             # Should not raise any exception
             validated_input = Input.model_validate(modified_input)
             assert isinstance(validated_input, Input)
@@ -330,6 +334,10 @@ class TestInput:
         for source_type, vent_type in invalid_combinations:
             modified_input = self._create_exhaust_air_heat_pump_config(
                 baseline_demo_file_dict, source_type, vent_type
+            )
+            modified_input["Control"]["Intermittent_MEV_Control"] = self._create_control_config()
+            modified_input["Control"]["Decentralised_continuous_MEV_Control"] = (
+                self._create_control_config()
             )
             with pytest.raises(Exception) as excinfo:
                 Input.model_validate(modified_input)
@@ -360,6 +368,52 @@ class TestInput:
         # Should not raise any exception
         validated_input = Input.model_validate(modified_input)
         assert isinstance(validated_input, Input)
+
+    # def test_validate_multiple_cross_references(
+    #         self,
+    #         baseline_demo_file_dict: dict,
+    # ):
+    #     modified_input = baseline_demo_file_dict.copy()
+    #     modified_input["ApplianceGains"]["lighting"]["EnergySupply"] = "incorrect"
+    #     modified_input["ApplianceGains"]["lighting"]["loadshifting"] = {}
+    #     modified_input["ApplianceGains"]["lighting"]["loadshifting"]["Control"] = "incorrect"
+    #     modified_input["ApplianceGains"]["lighting"]["loadshifting"]["demand_limit_weighted"] = 14
+    #     modified_input["ApplianceGains"]["lighting"]["loadshifting"]["max_shift_hrs"] = 12
+    #     modified_input["ApplianceGains"]["lighting"]["loadshifting"]["priority"] = 2
+    #     modified_input["ApplianceGains"]["lighting"]["loadshifting"]["weight_timeseries"] = [7 * 24]
+    #     modified_input["HotWaterSource"]["hw cylinder"]["ColdWaterSource"] = "in pre-heated"
+    #     modified_input["PreHeatedWaterSource"] = {}
+    #     modified_input["PreHeatedWaterSource"]["in pre-heated"] = {}
+    #     modified_input["PreHeatedWaterSource"]["in pre-heated"]["type"] = "StorageTank"
+    #     modified_input["PreHeatedWaterSource"]["in pre-heated"]["ColdWaterSource"] = "mains water"
+    #     modified_input["PreHeatedWaterSource"]["in pre-heated"]["daily_losses"] = 1.55
+    #     modified_input["PreHeatedWaterSource"]["in pre-heated"]["init_temp"] = 48.0
+    #     modified_input["PreHeatedWaterSource"]["in pre-heated"]["volume"] = 24.0
+    #     modified_input["PreHeatedWaterSource"]["in pre-heated"]["HeatSource"] = {}
+    #     Input.model_validate(modified_input)
+
+    # @pytest.mark.parametrize(
+    #     "inputs, expected_message",
+    #     [
+    #         (
+    #                 ["ApplianceGains", "lighting", "EnergySupply"],
+    #                 "Provided energy_supply key does not exist in Input.energy_supply",
+    #         ),
+    #     ],
+    # )
+    # def test_validate_cross_references(
+    #         self,
+    #         baseline_demo_file_dict: dict,
+    #         inputs, # todo typehint
+    #         expected_message: str,
+    # ):
+    #     with pytest.raises(ValidationError, match=expected_message):
+    #         modified_input = baseline_demo_file_dict.copy()
+    #         temp = modified_input
+    #         for path in inputs[:-1]:
+    #             temp = temp[path]
+    #         temp[inputs[-1]] = "incorrect"
+    #         Input.model_validate(modified_input)
 
     def _create_heat_pump_config(self, source_type):
         """Helper method to create heat pump configuration."""
@@ -401,6 +455,14 @@ class TestInput:
             "SFP": 1.5,
             "EnergySupply": "mains elec",
             "design_outdoor_air_flow_rate": 0.5,
+        }
+
+    def _create_control_config(self):
+        return {
+            "type": "SetpointTimeControl",
+            "start_day": 0,
+            "time_series_step": 0.5,
+            "schedule": {"main": [{"repeat": 7, "value": "day"}]},
         }
 
     def _create_exhaust_air_heat_pump_config(self, base_input, source_type, vent_type):

@@ -8,8 +8,13 @@ from pydantic import (
     model_validator,
     field_validator,
     NonNegativeFloat,
+    ValidationError,
+    JsonValue,
 )
-from typing import Annotated, Literal, Self
+from typing import Annotated, Literal, Self, Union, get_origin, get_args
+
+from pydantic.fields import FieldInfo
+from pydantic_core import InitErrorDetails, PydanticCustomError
 
 # Import all enums from the new enums module
 from hem_core.input_output.enums import (
@@ -82,6 +87,7 @@ ControlReference = Annotated[
     Field(
         alias="Control",
         description="References a key in $.Control",
+        json_schema_extra={"reference_to": ["control", "smart_appliance_controls"]},
     ),
 ]
 
@@ -141,6 +147,7 @@ EnergySupplyReference = Annotated[
     Field(
         alias="EnergySupply",
         description="References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+        json_schema_extra={"reference_to": "energy_supply"},
     ),
 ]
 
@@ -149,6 +156,13 @@ ColdWaterSourceReference = Annotated[
     Field(
         alias="ColdWaterSource",
         description='References a key (e.g., "mains water") in $.ColdWaterSource',
+        json_schema_extra={
+            "reference_to": [
+                "cold_water_source",
+                "pre_heated_water_source",
+                "waste_water_heat_recovery_systems",
+            ]
+        },
     ),
 ]
 
@@ -1983,9 +1997,7 @@ class HotWaterSourceSmartHotWaterTank(StrictBaseModel):
 
 class MechanicalVentilation(StrictBaseModel):
     control: Annotated[ControlReference | None, Field(alias="Control")] = None
-    energy_supply: Annotated[
-        str, Field(alias="EnergySupply", description="References a key in $.EnergySupply")
-    ]
+    energy_supply: EnergySupplyReference
     sfp: Annotated[
         float,
         Field(
@@ -2537,7 +2549,9 @@ class ApplianceGains(TimeSeriesBase):
     ]
     loadshifting: Annotated[
         ApplianceLoadShifting | None,
-        Field(description="Load shifting configuration for smart appliance control"),
+        Field(
+            description="Load shifting configuration for smart appliance control",
+        ),
     ] = None
     priority: Annotated[
         int | None,
@@ -2769,7 +2783,7 @@ class HeatSourceWetHeatPump(StrictBaseModel):
     ] = None
     energy_supply: EnergySupplyReference
     energy_supply_heat_network: Annotated[
-        str | None,
+        EnergySupplyReference | None,
         Field(
             alias="EnergySupply_heat_network",
             description="References a key in $.EnergySupply for heat network energy supply",
@@ -3124,6 +3138,116 @@ class Input(StrictBaseModel):
     ] = None
     zone: Annotated[dict[str, Zone], Field(alias="Zone")]
     temp_internal_air_static_calcs: float
+
+    @staticmethod
+    def validate_reference(value: str, references_to: list[str], root_input: StrictBaseModel):
+        """Check if the value (e.g. "mains elec") actually exists in Input (e.g. Input.energy_supply)"""
+        found: bool = False
+        for reference_to in references_to:
+            references = getattr(root_input, reference_to)
+            if references is not None and value in references:
+                found = True
+
+        if found is not True:
+            raise ValueError(
+                f'"{value}" {references_to} key does not exist in Input.{references_to}'
+            )
+        # field: dict = getattr(root_input, reference_to)
+        # if field is not None and value not in field:
+        #     raise ValueError(f'"{value}" {reference_to} key does not exist in Input.{reference_to}')
+
+    @staticmethod
+    def find_reference_to(
+        field_info: FieldInfo, attr, current_input
+    ) -> JsonValue | None:  # todo this needs fixing
+        if hasattr(field_info, "json_schema_extra") and field_info.json_schema_extra:
+            if (
+                isinstance(field_info.json_schema_extra, dict)
+                and "reference_to" in field_info.json_schema_extra
+            ):
+                return field_info.json_schema_extra["reference_to"]
+        elif get_origin(field_info) is Annotated:
+            for sub_annotation in get_args(field_info):
+                if isinstance(sub_annotation, FieldInfo):
+                    return Input.find_reference_to(sub_annotation, attr, current_input)
+        elif get_origin(field_info.annotation) is Union:
+            for union_arg in get_args(field_info.annotation):
+                if get_origin(union_arg) is Annotated:
+                    for sub_annotation in get_args(union_arg):
+                        if isinstance(sub_annotation, FieldInfo):
+                            return Input.find_reference_to(union_arg, attr, current_input)
+        return None
+
+    @staticmethod
+    def loop_through_input_fields(
+        current_input: StrictBaseModel, root_input: StrictBaseModel, errors: list
+    ):
+        """Recursive function to loop through all inputs' fields.
+        Check if the field references something in Input and if it does, validates whether the reference exists or not.
+        errors will contain a list of PydanticCustomError for each rogue reference.
+        """
+        for attr, field_info in current_input.__class__.model_fields.items():
+            # does this field have references to check?
+            Input.check_for_references(attr, field_info, current_input, root_input, errors)
+            # whether it does or not, keep looping through the fields and subfields
+            field = getattr(current_input, attr)
+            if type(field) is dict:
+                for _, obj in field.items():
+                    if isinstance(obj, StrictBaseModel):
+                        Input.loop_through_input_fields(
+                            current_input=obj, root_input=root_input, errors=errors
+                        )
+            elif isinstance(field, StrictBaseModel):
+                Input.loop_through_input_fields(
+                    current_input=field, root_input=root_input, errors=errors
+                )
+
+    @staticmethod
+    def check_for_references(
+        attr: str,
+        field_info: FieldInfo,
+        current_input: StrictBaseModel,
+        root_input: StrictBaseModel,
+        errors: list,
+    ):
+        temp = Input.find_reference_to(field_info, attr, current_input)  # todo change name
+        if temp is not None:
+            if isinstance(temp, list):
+                references_to: list[str] = [str(x) for x in temp]
+            else:
+                references_to: list[str] = [str(temp)]
+
+            values: str | set = getattr(current_input, attr)
+            if values is not None:
+                # some inputs can have a set of references, cast any str into a set to harmonise
+                if isinstance(values, str):
+                    values = {values}
+
+                for value in values:
+                    try:
+                        Input.validate_reference(
+                            value, references_to=references_to, root_input=root_input
+                        )
+                    except ValueError:
+                        errors.append(
+                            InitErrorDetails(
+                                type=PydanticCustomError(
+                                    "value_error",
+                                    'Provided {reference_to} key ("{value}") does not exist in Input.{reference_to}',
+                                    {"reference_to": references_to, "value": value},
+                                ),
+                                loc=(f"{type(current_input).__name__}.{references_to}",),
+                                input=value,
+                            )
+                        )
+
+    @model_validator(mode="after")
+    def validate_cross_references(self) -> Self:
+        errors: list[InitErrorDetails] = []
+        Input.loop_through_input_fields(current_input=self, root_input=self, errors=errors)
+        if errors:
+            raise ValidationError.from_exception_data(title="Input", line_errors=errors)
+        return self
 
     @model_validator(mode="after")
     def validate_shower_waste_water_heat_recovery_systems(self) -> Self:
