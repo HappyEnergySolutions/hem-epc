@@ -11,6 +11,7 @@ import csv
 from typing import Any, Iterable, Literal
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
 
 import numpy as np
@@ -74,12 +75,17 @@ def test_demo_file(
     """
     Run HEM for each demo file, and check their results against the expected results.
     """
+    # Before running HEM, delete the results path, to avoid past results affecting this run.
+    if results_directory.exists():
+        shutil.rmtree(results_directory)
+
     _run_hem(
         demo_file=demo_file,
         arguments=hem_arguments,
         use_subprocess=not is_pdb_enabled,
     )
 
+    # Static results file
     _compare_results_file(
         actual=results_file_static,
         expected=expected_results_file_static,
@@ -89,6 +95,7 @@ def test_demo_file(
             "dtype": {0: str, 1: str, 2: np.float64},
         },
     )
+    # Main results file
     _compare_results_file(
         actual=results_file,
         expected=expected_results_file,
