@@ -371,7 +371,7 @@ class BoilerBase(StrictBaseModel):
 
     energy_supply: EnergySupplyReference
     energy_supply_aux: Annotated[
-        str,
+        EnergySupplyReference,
         Field(
             alias="EnergySupply_aux",
             description="References a key in $.EnergySupply for auxiliary electrical power",
@@ -742,7 +742,7 @@ class SpaceHeatSystemHeatSource(StrictBaseModel):
 
 
 class ThermalBridgingLinear(StrictBaseModel):
-    type: Literal["ThermalBridgeLinear"]
+    type: Literal[ThermalBridgingType.LINEAR]
     length: Annotated[
         float,
         Field(
@@ -755,6 +755,7 @@ class ThermalBridgingLinear(StrictBaseModel):
         Field(
             description="Linear thermal transmittance of the thermal bridge. (Unit: W/m.K)",
         ),
+        # This can be positive or negative.
     ]
 
 
@@ -763,6 +764,7 @@ class ThermalBridgingPoint(StrictBaseModel):
     heat_transfer_coeff: Annotated[
         float,
         Field(description="Heat transfer coefficient of the thermal bridge. (Unit: W/K)"),
+        # This can be positive or negative. SAP 2012, Appendix K has negative point thermal bridges.
     ]
 
 
@@ -1997,7 +1999,7 @@ class SpaceHeatSystemInstantElectricHeater(StrictBaseModel):
         FloatBetween0and1, Field(description="Convective fraction for heating")
     ]
     rated_power: Annotated[
-        float, Field(description="Rated power of the instant electric heater (unit: kW)", ge=0)
+        float, Field(description="Rated power of the instant electric heater. (Unit: kW)", ge=0)
     ]
 
 
@@ -2020,9 +2022,9 @@ class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
         Field(
             alias="ESH_min_output",
             description=(
-                "minimum output of the electric storage heater. (Unit: kW) "
+                "Minimum output of the electric storage heater. (Unit: kW) "
                 "Data from test showing the output from the storage heater when not actively "
-                "outputting heat, i.e. case losses only (unit: kW)"
+                "outputting heat, i.e. case losses only"
             ),
         ),
     ]
@@ -2033,7 +2035,7 @@ class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
     frac_convective: Annotated[
         FloatBetween0and1, Field(description="Convective fraction for heating")
     ]
-    n_units: Annotated[int, Field(description="Number of units installed in the zone.", ge=0)]
+    n_units: Annotated[int, Field(description="Number of units installed in the zone.", gt=0)]
     pwr_in: Annotated[
         float,
         Field(
@@ -2049,7 +2051,7 @@ class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
     ]
     storage_capacity: Annotated[
         float,
-        Field(description="Storage capacity of the electric storage heater. (Unit: kWh)", ge=0),
+        Field(description="Storage capacity of the electric storage heater. (Unit: kWh)", gt=0),
     ]
     zone: Annotated[
         ZoneReference,
@@ -2092,16 +2094,16 @@ class SpaceHeatSystemWetDistribution(StrictBaseModel):
     type: Literal["WetDistribution"]
     heat_source: Annotated[SpaceHeatSystemHeatSource, Field(alias="HeatSource")]
     bypass_fraction_recirculated: Annotated[
-        Optional[FloatBetween0and1], Field(description="Fraction of return back into flow water")
+        FloatBetween0and1 | None, Field(description="Fraction of return back into flow water")
     ] = None
     design_flow_rate: Annotated[
-        Optional[float],
+        float | None,
         Field(
             description="Constant flow rate if the heat source can't modulate flow rate (unit: l/s)",
             ge=0,
         ),
     ] = None
-    design_flow_temp: Annotated[DegreesCelsius, Field(description="Design flow temperature (Unit: ˚C)")]
+    design_flow_temp: Annotated[int, Field(description="Design flow temperature. (Unit: ˚C)", gt=0)]
     emitters: Annotated[
         list[WetEmitter],
         Field(description="Wet emitter details of the heating system.", min_length=1),
@@ -2109,26 +2111,30 @@ class SpaceHeatSystemWetDistribution(StrictBaseModel):
     pipework: Optional[list[WaterPipework]] = None
     ecodesign_controller: EcoDesignController
     max_flow_rate: Annotated[
-        Optional[float], Field(description="Maximum flow rate allowed", ge=0)
+        float | None, Field(description="Maximum flow rate allowed.", ge=0)
     ] = None
     min_flow_rate: Annotated[
-        Optional[float], Field(description="Minimum flow rate allowed", ge=0)
+        float | None, Field(description="Minimum flow rate allowed.", ge=0)
     ] = None
     temp_diff_emit_dsgn: Annotated[
         float,
         Field(
-            description="Design temperature difference across the emitters (unit: deg C or K)", ge=0
+            description="Design temperature difference across the emitters. (Unit: deg C or K)",
+            ge=0,
         ),
     ]
     thermal_mass: Annotated[
-        Optional[float], Field(description="Thermal mass of the emitters. (Unit: kWh/K)", ge=0)
+        float | None, Field(description="Thermal mass of the emitters. (Unit: kWh/K)", ge=0)
     ] = None
     variable_flow: Annotated[
         bool, Field(description="Whether the heat source can modulate flow rate.")
     ]
     control: ControlReference
     energy_supply: Annotated[EnergySupplyReference | None, Field(alias="EnergySupply")] = None
-    zone: Annotated[ZoneReference, Field(description="Zone in which the emitters are located. References a key in $.Zone")]
+    zone: Annotated[
+        ZoneReference,
+        Field(description="Zone in which the emitters are located. References a key in $.Zone"),
+    ]
 
     @model_validator(mode="after")
     def validate_flow_rate(self) -> Self:
@@ -2427,13 +2433,7 @@ class HeatSourceWetHeatPump(StrictBaseModel):
             description="Optional buffer tank configuration for the heat pump system",
         ),
     ] = None
-    energy_supply: Annotated[
-        str,
-        Field(
-            alias="EnergySupply",
-            description="References a key (e.g., 'mains elec') in $.EnergySupply",
-        ),
-    ]
+    energy_supply: EnergySupplyReference
     energy_supply_heat_network: Annotated[
         str | None,
         Field(
@@ -2652,14 +2652,14 @@ class Zone(StrictBaseModel):
         ),
     ]
     space_cool_system: Annotated[
-        Optional[str | set[str]],
+        str | set[str] | None,
         Field(
             alias="SpaceCoolSystem",
             description="Cooling system details of the zone. References a key in $.SpaceCoolSystem",
         ),
     ] = None
     space_heat_system: Annotated[
-        Optional[str | set[str]],
+        str | set[str] | None,
         Field(
             alias="SpaceHeatSystem",
             description="Heating system details of the zone. References a key in $.SpaceHeatSystem",
@@ -2672,16 +2672,16 @@ class Zone(StrictBaseModel):
             description="Overall heat transfer coefficient of the thermal bridge (in W/K), or dictionary of linear thermal transmittance details of the thermal bridges in the zone.",
         ),
     ]
-    area: Annotated[float, Field(description="Useful floor area of the zone (Unit: m²)", gt=0)]
+    area: Annotated[float, Field(description="Useful floor area of the zone. (Unit: m²)", gt=0)]
     temp_setpnt_basis: Annotated[
-        Optional[ZoneTemperatureControlBasis],
+        ZoneTemperatureControlBasis | None,
         Field(description="Basis for zone temperature control."),
     ] = None
     temp_setpnt_init: Annotated[
         float,
         Field(description="Setpoint temperature to use during initialisation (unit: ˚C)"),
     ]
-    volume: Annotated[float, Field(description="Total volume of the zone (Unit: m³)", gt=0)]
+    volume: Annotated[float, Field(description="Total volume of the zone. (Unit: m³)", gt=0)]
 
     @field_validator("space_heat_system", "space_cool_system", mode="before")
     @classmethod

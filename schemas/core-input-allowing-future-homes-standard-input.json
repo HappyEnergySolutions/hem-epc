@@ -4352,7 +4352,7 @@
           "description": "Optional buffer tank configuration for the heat pump system"
         },
         "EnergySupply": {
-          "description": "References a key (e.g., 'mains elec') in $.EnergySupply",
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -6886,7 +6886,7 @@
           "type": "array"
         },
         "ESH_min_output": {
-          "description": "minimum output of the electric storage heater. (Unit: kW) Data from test showing the output from the storage heater when not actively outputting heat, i.e. case losses only (unit: kW)",
+          "description": "Minimum output of the electric storage heater. (Unit: kW) Data from test showing the output from the storage heater when not actively outputting heat, i.e. case losses only",
           "items": {
             "items": {
               "minimum": 0,
@@ -6927,7 +6927,7 @@
         },
         "n_units": {
           "description": "Number of units installed in the zone.",
-          "minimum": 0,
+          "exclusiveMinimum": 0,
           "title": "N Units",
           "type": "integer"
         },
@@ -6945,7 +6945,7 @@
         },
         "storage_capacity": {
           "description": "Storage capacity of the electric storage heater. (Unit: kWh)",
-          "minimum": 0,
+          "exclusiveMinimum": 0,
           "title": "Storage Capacity",
           "type": "number"
         },
@@ -7029,7 +7029,7 @@
           "type": "number"
         },
         "rated_power": {
-          "description": "Rated power of the instant electric heater (unit: kW)",
+          "description": "Rated power of the instant electric heater. (Unit: kW)",
           "minimum": 0,
           "title": "Rated Power",
           "type": "number"
@@ -7171,10 +7171,10 @@
           "title": "Design Flow Rate"
         },
         "design_flow_temp": {
-          "description": "Design flow temperature (Unit: \u02daC)",
-          "minimum": -273.15,
+          "description": "Design flow temperature. (Unit: \u02daC)",
+          "exclusiveMinimum": 0,
           "title": "Design Flow Temp",
-          "type": "number"
+          "type": "integer"
         },
         "emitters": {
           "description": "Wet emitter details of the heating system.",
@@ -7232,7 +7232,7 @@
             }
           ],
           "default": null,
-          "description": "Maximum flow rate allowed",
+          "description": "Maximum flow rate allowed.",
           "title": "Max Flow Rate"
         },
         "min_flow_rate": {
@@ -7246,11 +7246,11 @@
             }
           ],
           "default": null,
-          "description": "Minimum flow rate allowed",
+          "description": "Minimum flow rate allowed.",
           "title": "Min Flow Rate"
         },
         "temp_diff_emit_dsgn": {
-          "description": "Design temperature difference across the emitters (unit: deg C or K)",
+          "description": "Design temperature difference across the emitters. (Unit: deg C or K)",
           "minimum": 0,
           "title": "Temp Diff Emit Dsgn",
           "type": "number"
@@ -8388,7 +8388,7 @@
           "title": "Thermalbridging"
         },
         "area": {
-          "description": "Useful floor area of the zone (Unit: m\u00b2)",
+          "description": "Useful floor area of the zone. (Unit: m\u00b2)",
           "exclusiveMinimum": 0,
           "title": "Area",
           "type": "number"
@@ -8411,7 +8411,7 @@
           "type": "number"
         },
         "volume": {
-          "description": "Total volume of the zone (Unit: m\u00b3)",
+          "description": "Total volume of the zone. (Unit: m\u00b3)",
           "exclusiveMinimum": 0,
           "title": "Volume",
           "type": "number"
