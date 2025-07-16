@@ -5,6 +5,8 @@ This module contains unit tests for the Instant Electric Heater module
 """
 
 # Standard library imports
+import io
+import sys
 import unittest
 import numpy as np
 from unittest import mock
@@ -117,6 +119,7 @@ class TestEmitters(unittest.TestCase):
                                    "frac_convective": 0.4
                                   }
                                  ],
+                                 [],
                                  10.0,
                                  True, 
                                  None, 
@@ -176,26 +179,54 @@ class TestEmitters(unittest.TestCase):
                                         "fancoil_test_data": self.fancoil_test_data
                                         }
                                        ],
+                                       [],
                                         10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
                                         self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
     
     def test_init_invalid_flow_rate(self):
         """ Test that the constructor throws if the flow rates aren't given when needed """
         
+        # Min flow rate is needed if variable_flow is true
+        variable_flow = True
+        min_flow_rate = None
+        max_flow_rate = 18
+        design_flow_rate = 3
+        with self.assertRaises(ValueError):
+            self.fancoil = Emitters(None, [], [], 10.0, variable_flow, design_flow_rate, min_flow_rate, max_flow_rate, 0.0, self.heat_source, self.zone,
+                                    self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
+        
+        # Max flow rate is needed if variable_flow is true
+        variable_flow = True    
+        min_flow_rate = 3
+        max_flow_rate = None
+        design_flow_rate = 3
+        with self.assertRaises(ValueError):
+            self.fancoil = Emitters(None, [], [], 10.0, variable_flow, design_flow_rate, min_flow_rate, max_flow_rate, 0.0, self.heat_source, self.zone,
+                                    self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
+        
         # Max flow rate can be None if variable_flow is false
         variable_flow = False
         min_flow_rate = 3
         max_flow_rate = None
         design_flow_rate = 3
-        self.fancoil = Emitters(None, [], 10.0, variable_flow, design_flow_rate, min_flow_rate, max_flow_rate, 0.0, self.heat_source, self.zone,
+        self.fancoil = Emitters(None, [], [], 10.0, variable_flow, design_flow_rate, min_flow_rate, max_flow_rate, 0.0, self.heat_source, self.zone,
                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
+        
+        # Design flow rate is needed if variable_flow is false
+        variable_flow = False
+        min_flow_rate = 3
+        max_flow_rate = None
+        design_flow_rate = None
+        with self.assertRaises(ValueError):
+            self.fancoil = Emitters(None, [], [], 10.0, variable_flow, design_flow_rate, min_flow_rate, max_flow_rate, 0.0, self.heat_source, self.zone,
+                                    self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
             
         # Design flow rate is needed if variable_flow is true
         variable_flow = True
         min_flow_rate = 3
         max_flow_rate = 6
         design_flow_rate = None
-        self.fancoil = Emitters(None, [], 10.0, variable_flow, design_flow_rate, min_flow_rate, max_flow_rate, 0.0, self.heat_source, self.zone,
+        self.fancoil = Emitters(None, [], [], 10.0, variable_flow, design_flow_rate, min_flow_rate, max_flow_rate, 0.0, self.heat_source, self.zone,
                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
     
     def test_init_bypass_fraction_recirculated(self):
@@ -203,22 +234,34 @@ class TestEmitters(unittest.TestCase):
         
         # Value of is converted to 0
         bypass_fraction_recirculated = None
-        self.fancoil = Emitters(None, [], 10.0, True, 3, 3, 6, bypass_fraction_recirculated, self.heat_source, self.zone,
+        self.fancoil = Emitters(None, [], [], 10.0, True, 3, 3, 6, bypass_fraction_recirculated, self.heat_source, self.zone,
                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
         self.assertEqual(self.fancoil._Emitters__bypass_fraction_recirculated, 0)
+        
+        # Throws on values too high
+        bypass_fraction_recirculated = 2
+        with self.assertRaises(ValueError):
+            self.fancoil = Emitters(None, [], [], 10.0, True, 3, 3, 6, bypass_fraction_recirculated, self.heat_source, self.zone,
+                                    self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
+        
+        # Throws on values too low
+        bypass_fraction_recirculated = -1
+        with self.assertRaises(ValueError):
+            self.fancoil = Emitters(None, [], [], 10.0, True, 3, 3, 6, bypass_fraction_recirculated, self.heat_source, self.zone,
+                                    self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
     
     def test_init_output_detailed_results(self):
         """ Test the handling of the output_detailed_results parameter in the constructor """
         
         # Return none from output_emitter_results if false
         emitters_detailed_results = False
-        self.fancoil = Emitters(None, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+        self.fancoil = Emitters(None, [], [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn, emitters_detailed_results)
         self.assertEqual(self.fancoil.output_emitter_results(), None)
         
         # Return a dict from output_emitter_results if false
         emitters_detailed_results = True
-        self.fancoil = Emitters(None, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+        self.fancoil = Emitters(None, [], [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn, emitters_detailed_results)
         self.assertEqual(self.fancoil.output_emitter_results(), {})
     
@@ -234,7 +277,7 @@ class TestEmitters(unittest.TestCase):
         ]
         # Test that the constructor throws if thermal mass is None for a radiator type
         with self.assertRaises(ValueError):
-            Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+            Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                     self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
             
         emitters = [
@@ -249,7 +292,7 @@ class TestEmitters(unittest.TestCase):
             }
         ]
         # Test that the thermal mass can be None for a UFH type
-        emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+        emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                            self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
         self.assertEqual(emitter._Emitters__thermal_mass, 0)
         
@@ -263,7 +306,7 @@ class TestEmitters(unittest.TestCase):
             }
         ]
         # Test that fan coil can be created with given data
-        emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+        emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                            self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
         
         emitters = [
@@ -276,7 +319,7 @@ class TestEmitters(unittest.TestCase):
         ]
         # Test that the constructor throws if the fancoil_test_data is missing
         with self.assertRaises(ValueError):
-            emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+            emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                                self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
             
         emitters = [
@@ -289,7 +332,7 @@ class TestEmitters(unittest.TestCase):
         ]
         # Test that the constructor throws if frac_convective is missing
         with self.assertRaises(ValueError):
-            emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+            emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                                self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
             
         emitters = [
@@ -305,7 +348,7 @@ class TestEmitters(unittest.TestCase):
         ]
         # Test that the constructor throws if emitter_floor_area is above the zone floor area
         with self.assertRaises(ValueError):
-            emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+            emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                                self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
             
         emitters = [
@@ -326,7 +369,7 @@ class TestEmitters(unittest.TestCase):
         ]
         # Test that the constructor throws if there is more than one fancoil
         with self.assertRaises(ValueError):
-            emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+            emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                                self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
             
         emitters = [
@@ -350,7 +393,7 @@ class TestEmitters(unittest.TestCase):
             }
         ]
         # Test that the constructor doesn't throw if there is more than one UFH
-        emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+        emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                            self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
     
     def test_temp_setpnt(self):
@@ -391,7 +434,7 @@ class TestEmitters(unittest.TestCase):
                 "equivalent_specific_thermal_mass": 1
             }
         ]
-        emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+        emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                            self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn)
         
         self.assertAlmostEqual(emitter.frac_convective(), 0.5333333333333333)
@@ -424,7 +467,7 @@ class TestEmitters(unittest.TestCase):
             "max_outdoor_temp": 15,
             "min_flow_temp": 30
         }
-        emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+        emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                            self.ext_cond, self.ecodesign_controller, 60.0, self.simtime,self.energysupplyconn)
         
         self.assertAlmostEqual(emitter.power_output_emitter_weight()[0], 0.25)
@@ -458,7 +501,7 @@ class TestEmitters(unittest.TestCase):
             "max_outdoor_temp": 15,
             "min_flow_temp": 30
         }
-        emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+        emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                            self.ext_cond, self.ecodesign_controller, 10.0, self.simtime,self.energysupplyconn)
         
         self.assertEqual(emitter.power_output_emitter_weight(), [0.5, 0.5])
@@ -480,7 +523,7 @@ class TestEmitters(unittest.TestCase):
             "max_outdoor_temp": -1,
             "min_flow_temp": 30
         }
-        emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+        emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                            self.ext_cond, ecodesign_controller, 10.0, self.simtime,self.energysupplyconn)
         
         self.assertAlmostEqual(emitter.temp_flow_return()[0], 30)
@@ -500,7 +543,7 @@ class TestEmitters(unittest.TestCase):
         ecodesign_controller = {
             "ecodesign_control_class": EcoDesignControllerClass.CLASS_I
         }
-        emitter = Emitters(None, emitters, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+        emitter = Emitters(None, emitters, [], 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
                            self.ext_cond, ecodesign_controller, 80.0, self.simtime,self.energysupplyconn)
         
         self.assertAlmostEqual(emitter.temp_flow_return()[1], 60)
@@ -569,7 +612,7 @@ class TestEmitters(unittest.TestCase):
         self.emitters = Emitters(0.14, [
                                         {"wet_emitter_type": WetEmitterType.RADIATOR, "c": 0.08, "n": 1.2, "frac_convective": 0.4}
                                        ],
-                                       10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
+                                       [], 10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
                                        self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
     
         flow_temp,return_temp = self.emitters.temp_flow_return()
@@ -586,7 +629,7 @@ class TestEmitters(unittest.TestCase):
         self.emitters = Emitters(0.14, [
                                         {"wet_emitter_type": WetEmitterType.RADIATOR, "c": 0.08, "n": 1.2, "frac_convective": 0.4}
                                        ],
-                                       10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone, 
+                                       [], 10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone, 
                                        self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
     
         flow_temp,return_temp = self.emitters.temp_flow_return()
@@ -609,7 +652,7 @@ class TestEmitters(unittest.TestCase):
                                         "frac_convective": 0.43
                                         }
                                        ],
-                                       10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone, 
+                                       [], 10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone, 
                                        self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
     
         flow_temp,return_temp = self.emitters.temp_flow_return()
@@ -628,7 +671,7 @@ class TestEmitters(unittest.TestCase):
             self.emitters = Emitters(0.14, [
                                             {"wet_emitter_type": WetEmitterType.RADIATOR, "c": 0.08, "n": 1.2, "frac_convective": 0.4}
                                            ],
-                                           10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
+                                           [], 10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
                                            self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
     
     
@@ -643,7 +686,7 @@ class TestEmitters(unittest.TestCase):
         self.emitters = Emitters(0.14, [
                                         {"wet_emitter_type": WetEmitterType.RADIATOR, "c": 0.08, "n": 1.2, "frac_convective": 0.4}
                                        ],
-                                        10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
+                                        [], 10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
                                         self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
         temp_emitter = 15.0
         temp_rm = 10.0        
@@ -666,7 +709,7 @@ class TestEmitters(unittest.TestCase):
                                         "frac_convective": 0.43
                                         }
                                        ],
-                                        10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
+                                        [], 10.0, True, None, 3, 18, 0.0, self.heat_source, self.zone,
                                         self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
         temp_emitter = 15.0
         temp_rm = 10.0        
@@ -933,7 +976,7 @@ class TestEmitters(unittest.TestCase):
                                    "frac_convective": 0.4
                                   }
                                  ],
-                                 10.0, True, None, 3, 18, 0.0, self.heat_source, mockzone,
+                                 [], 10.0, True, None, 3, 18, 0.0, self.heat_source, mockzone,
                                  self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
         self.assertAlmostEqual(self.emitters.energy_output_min(), 0.2780866841016483)
 
@@ -981,7 +1024,7 @@ class TestEmitters(unittest.TestCase):
     def test_demand_energy_flow_return_no_progress(self):
         """ Test that demand_energy_flow_return throws if no progress is made calculating temperature """
         with self.assertRaises(RuntimeError):
-            self.fancoil = Emitters(None, [], 10.0, True, 10, 10, 20, 0.0, self.heat_source, self.zone,
+            self.fancoil = Emitters(None, [], [], 10.0, True, 10, 10, 20, 0.0, self.heat_source, self.zone,
                                     self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn, True)
             self.fancoil.demand_energy_flow_return(-1, 50, 40, True, False, None)
         
@@ -995,7 +1038,7 @@ class TestEmitters(unittest.TestCase):
            "fancoil_test_data": self.fancoil_test_data
         }]
         
-        self.fancoil = Emitters(10, emitters, 10.0, True, 15, 10, 20, 0.0, self.heat_source, self.zone,
+        self.fancoil = Emitters(10, emitters, [], 10.0, True, 15, 10, 20, 0.0, self.heat_source, self.zone,
                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn, True)
         
         self.fancoil._Emitters__output_detailed_results = True
@@ -1023,7 +1066,7 @@ class TestEmitters(unittest.TestCase):
         heat_source.energy_output_max.return_value = (2.5, emitters_data_for_buffer_tank)
         heat_source.demand_energy.return_value = 2
         
-        self.fancoil = Emitters(10, emitters, 10.0, True, 15, 10, 20, 0.0, heat_source, self.zone,
+        self.fancoil = Emitters(10, emitters, [], 10.0, True, 15, 10, 20, 0.0, heat_source, self.zone,
                                 self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn, True, True)
         
         self.fancoil.demand_energy_flow_return(10, 50, 40, True, False, None)
@@ -1043,7 +1086,7 @@ class TestEmitters(unittest.TestCase):
         
         with patch.object(Emitters, 'temp_emitter_req', return_value=temp_emitter_req):
             with patch.object(Emitters, 'temp_emitter', side_effect=[(20, None), (25, 2)]):
-                self.fancoil = Emitters(10, emitters, 10.0, True, 15, 10, 20, 0.0, self.heat_source, self.zone,
+                self.fancoil = Emitters(10, emitters, [], 10.0, True, 15, 10, 20, 0.0, self.heat_source, self.zone,
                                         self.ext_cond, self.ecodesign_controller, 55.0, self.simtime,self.energysupplyconn, True, True)
                 self.fancoil.demand_energy_flow_return(10, 10, 20, True, False, None)
                 
@@ -1069,3 +1112,307 @@ class TestEmitters(unittest.TestCase):
     def test_energy_output_min_fancoil(self):
         """ Test that test_energy_output_min returns 0 for fancoils """
         self.assertEqual(self.fancoil.energy_output_min(), 0)
+    
+    def test_init_pipework_with_fancoil(self):
+        """ Test that internal pipework is correctly processed when fancoil is present """
+        emitters = [
+            {
+                "wet_emitter_type": "fancoil",
+                "n_units": 1,
+                "frac_convective": 0.4,
+                "fancoil_test_data": self.fancoil_test_data
+            }
+        ]
+        
+        pipework = [
+            {
+                "location": "internal",
+                "internal_diameter_mm": 25,
+                "external_diameter_mm": 27,
+                "length": 10.0,
+                "insulation_thermal_conductivity": 0.035,
+                "insulation_thickness_mm": 38,
+                "surface_reflectivity": False,
+                "pipe_contents": "water"
+            }
+        ]
+        
+        emitter = Emitters(None, emitters, pipework, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+                           self.ext_cond, self.ecodesign_controller, 55.0, self.simtime, self.energysupplyconn)
+        
+        # When fancoil is present, pipework should be added to pipework_list
+        self.assertEqual(len(emitter._Emitters__pipework_list), 1)
+        self.assertTrue(emitter._Emitters__flag_fancoil)
+    
+    def test_init_pipework_with_radiator_insulated(self):
+        """ Test that insulated internal pipework prints a message when used with radiators """
+        emitters = [
+            {
+                "wet_emitter_type": "radiator",
+                "c": 0.08,
+                "n": 1.2,
+                "frac_convective": 0.4
+            }
+        ]
+        
+        pipework = [
+            {
+                "location": "internal",
+                "internal_diameter_mm": 25,
+                "external_diameter_mm": 27,
+                "length": 10.0,
+                "insulation_thermal_conductivity": 0.035,
+                "insulation_thickness_mm": 38,  # Insulated pipework
+                "surface_reflectivity": False,
+                "pipe_contents": "water"
+            }
+        ]
+        
+        # Capture print output
+        captured_output = io.StringIO()
+        sys.stdout = captured_output
+        
+        emitter = Emitters(0.14, emitters, pipework, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+                           self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
+        
+        # Restore stdout
+        sys.stdout = sys.__stdout__
+        
+        # Check that the warning message was printed
+        self.assertIn("Heat loss from insulated pipework to heat emitters is currently ignored", captured_output.getvalue())
+        # Check that no radiator was added for insulated pipework
+        self.assertEqual(len(emitter._Emitters__emitters), 1)  # Only the original radiator
+    
+    def test_init_pipework_with_radiator_uninsulated(self):
+        """ Test that uninsulated internal pipework is converted to equivalent radiator """
+        emitters = [
+            {
+                "wet_emitter_type": "radiator",
+                "c": 0.08,
+                "n": 1.2,
+                "frac_convective": 0.4
+            }
+        ]
+        
+        pipework = [
+            {
+                "location": "internal",
+                "internal_diameter_mm": 25,
+                "external_diameter_mm": 27,
+                "length": 10.0,
+                "insulation_thermal_conductivity": 0.035,
+                "insulation_thickness_mm": 0,  # Uninsulated pipework
+                "surface_reflectivity": False,
+                "pipe_contents": "water"
+            }
+        ]
+        
+        initial_thermal_mass = 0.14
+        emitter = Emitters(initial_thermal_mass, emitters, pipework, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+                           self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
+        
+        # Check that a new radiator was added for uninsulated pipework
+        self.assertEqual(len(emitter._Emitters__emitters), 2)  # Original radiator + pipework as radiator
+        
+        # Check that the new radiator has the correct properties
+        new_radiator = emitter._Emitters__emitters[1]
+        self.assertEqual(new_radiator["wet_emitter_type"], "radiator")
+        self.assertEqual(new_radiator["frac_convective"], 0.7)
+        self.assertIn("c", new_radiator)
+        self.assertIn("n", new_radiator)
+        
+        # Check that thermal mass was increased
+        self.assertGreater(emitter._Emitters__thermal_mass, initial_thermal_mass)
+    
+    def test_init_pipework_external_location(self):
+        """ Test that external pipework is not processed """
+        emitters = [
+            {
+                "wet_emitter_type": "radiator",
+                "c": 0.08,
+                "n": 1.2,
+                "frac_convective": 0.4
+            }
+        ]
+        
+        pipework = [
+            {
+                "location": "external",  # External location
+                "internal_diameter_mm": 25,
+                "external_diameter_mm": 27,
+                "length": 10.0,
+                "insulation_thermal_conductivity": 0.035,
+                "insulation_thickness_mm": 0,
+                "surface_reflectivity": False,
+                "pipe_contents": "water"
+            }
+        ]
+        
+        emitter = Emitters(0.14, emitters, pipework, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+                           self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
+        
+        # Check that no new radiator was added for external pipework
+        self.assertEqual(len(emitter._Emitters__emitters), 1)  # Only the original radiator
+        # Check that pipework_list is empty
+        self.assertEqual(len(emitter._Emitters__pipework_list), 0)
+    
+    def test_init_pipework_multiple_pipes(self):
+        """ Test processing multiple pipework entries with different configurations """
+        emitters = [
+            {
+                "wet_emitter_type": "radiator",
+                "c": 0.08,
+                "n": 1.2,
+                "frac_convective": 0.4
+            }
+        ]
+        
+        pipework = [
+            {
+                "location": "internal",
+                "internal_diameter_mm": 25,
+                "external_diameter_mm": 27,
+                "length": 5.0,
+                "insulation_thermal_conductivity": 0.035,
+                "insulation_thickness_mm": 0,  # Uninsulated
+                "surface_reflectivity": False,
+                "pipe_contents": "water"
+            },
+            {
+                "location": "internal",
+                "internal_diameter_mm": 20,
+                "external_diameter_mm": 22,
+                "length": 3.0,
+                "insulation_thermal_conductivity": 0.035,
+                "insulation_thickness_mm": 25,  # Insulated
+                "surface_reflectivity": True,
+                "pipe_contents": "water"
+            },
+            {
+                "location": "external",
+                "internal_diameter_mm": 30,
+                "external_diameter_mm": 32,
+                "length": 8.0,
+                "insulation_thermal_conductivity": 0.035,
+                "insulation_thickness_mm": 0,
+                "surface_reflectivity": False,
+                "pipe_contents": "water"
+            }
+        ]
+        
+        emitter = Emitters(0.14, emitters, pipework, 10.0, True, 3, 3, 6, None, self.heat_source, self.zone,
+                           self.ext_cond, self.ecodesign_controller, 55.0, self.simtime)
+        
+        # Check that only uninsulated internal pipework was added as a radiator
+        self.assertEqual(len(emitter._Emitters__emitters), 2)  # Original + 1 uninsulated internal pipe
+
+    def test_fancoil_pipework_heat_loss(self):
+        """ Test that pipework heat loss is correctly calculated and subtracted for fancoils """
+        emitters = [
+            {
+                "wet_emitter_type": "fancoil",
+                "n_units": 1,
+                "frac_convective": 0.4,
+                "fancoil_test_data": self.fancoil_test_data
+            }
+        ]
+        
+        # Internal pipework that will generate heat loss
+        pipework = [
+            {
+                "location": "internal",
+                "internal_diameter_mm": 25,
+                "external_diameter_mm": 27,
+                "length": 10.0,
+                "insulation_thermal_conductivity": 0.035,
+                "insulation_thickness_mm": 0,  # Uninsulated to ensure heat loss
+                "surface_reflectivity": False,
+                "pipe_contents": "water"
+            },
+            {
+                "location": "internal",
+                "internal_diameter_mm": 20,
+                "external_diameter_mm": 22,
+                "length": 5.0,
+                "insulation_thermal_conductivity": 0.035,
+                "insulation_thickness_mm": 0,  # Another uninsulated pipe
+                "surface_reflectivity": False,
+                "pipe_contents": "water"
+            }
+        ]
+        
+        # Create emitter system with fancoil and pipework
+        fancoil_system = Emitters(None, emitters, pipework, 10.0, True, None, 3, 18, 0.0, 
+                                  self.heat_source, self.zone, self.ext_cond, 
+                                  self.ecodesign_controller, 55.0, self.simtime, 
+                                  self.energysupplyconn)
+        
+        # Verify pipework was added to pipework_list
+        self.assertEqual(len(fancoil_system._Emitters__pipework_list), 2)
+        
+        # Test energy demand to trigger pipework heat loss calculation
+        # This will execute the lines that calculate pw_heat_loss
+        energy_demand = 2.0  # kWh
+        
+        # Mock the zone temperature to ensure heat loss calculation
+        original_temp = self.zone.temp_internal_air
+        self.zone.temp_internal_air = lambda: 20.0  # Room temperature
+        
+        # Call demand_energy which should trigger the pipework heat loss calculation
+        energy_released = fancoil_system.demand_energy(energy_demand)
+        
+        # Verify that energy was released (should be less than demand due to pipework losses)
+        self.assertGreater(energy_released, 0)
+        self.assertLess(energy_released, energy_demand)
+        
+        # Restore original zone temperature method
+        self.zone.temp_internal_air = original_temp
+        
+    def test_fancoil_pipework_heat_loss_with_detailed_results(self):
+        """ Test pipework heat loss calculation with detailed results output """
+        emitters = [
+            {
+                "wet_emitter_type": "fancoil",
+                "n_units": 2,  # Multiple units to test scaling
+                "frac_convective": 0.5,
+                "fancoil_test_data": self.fancoil_test_data
+            }
+        ]
+        
+        pipework = [
+            {
+                "location": "internal",
+                "internal_diameter_mm": 30,
+                "external_diameter_mm": 32,
+                "length": 20.0,
+                "insulation_thermal_conductivity": 0.040,
+                "insulation_thickness_mm": 10,  # Some insulation
+                "surface_reflectivity": True,
+                "pipe_contents": "water"
+            }
+        ]
+        
+        # Create emitter system with output_detailed_results=True
+        fancoil_system = Emitters(None, emitters, pipework, 10.0, True, None, 3, 18, 0.0, 
+                                  self.heat_source, self.zone, self.ext_cond, 
+                                  self.ecodesign_controller, 55.0, self.simtime, 
+                                  self.energysupplyconn, output_detailed_results=True)
+        
+        # Set up test conditions
+        energy_demand_list = [1.5, 2.0, 1.0, 0.5]
+        
+        for t_idx, _, _ in self.simtime:
+            if t_idx < len(energy_demand_list):
+                with self.subTest(i=t_idx):
+                    energy_demand = energy_demand_list[t_idx]
+                    
+                    # Call demand_energy to trigger pipework heat loss calculation
+                    energy_released = fancoil_system.demand_energy(energy_demand)
+                    
+                    # Verify energy was processed
+                    self.assertGreaterEqual(energy_released, 0)
+                    
+        # Check that detailed results were recorded
+        detailed_results = fancoil_system.output_emitter_results()
+        self.assertIsNotNone(detailed_results)
+        self.assertGreater(len(detailed_results), 0)
