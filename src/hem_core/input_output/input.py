@@ -469,6 +469,10 @@ class HeatSourceWetHIU(StrictBaseModel):
     power_max: Annotated[
         float, Field(description="Maximum power output of the HIU (unit: kW)", gt=0)
     ]
+    power_circ_pump: Annotated[
+        Optional[float],
+        Field(description="Power consumption of heating circulation pump (unit: kW)", ge=0),
+    ] = None
 
 
 class HotWaterSourceCombiBoiler(StrictBaseModel):

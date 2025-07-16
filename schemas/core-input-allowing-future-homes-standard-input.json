@@ -4152,6 +4152,20 @@
           "exclusiveMinimum": 0,
           "title": "Power Max",
           "type": "number"
+        },
+        "power_circ_pump": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Power consumption of heating circulation pump (unit: kW)",
+          "title": "Power Circ Pump"
         }
       },
       "required": [
