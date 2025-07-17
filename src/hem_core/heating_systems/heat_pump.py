@@ -348,7 +348,7 @@ class BufferTank:
                        
             # We are currently assuming that, by design, buffer tanks always work with fix pumps on the 
             # tank-emitter side with higher flow than the flow in the hp-tank side. 
-            if hp_flow >= self.__pump_fixed_flow_rate / seconds_per_minute:
+            if hp_flow > self.__pump_fixed_flow_rate / seconds_per_minute:
                 raise ValueError("HP-buffer tank flow > than buffer tank-emitter flow. Calculation aborted")
 
             flow_temp_increase_due_to_buffer = max(0,theoretical_hp_flow_temp - buffer_flow_temp)
