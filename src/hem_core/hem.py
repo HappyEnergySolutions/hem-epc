@@ -21,8 +21,7 @@ import numpy as np
 # Local imports
 import hem_core.units as units
 from hem_core.project import Project, calc_HTC_HLP
-from hem_core.input_output.read_CIBSE_weather_file import CIBSE_weather_data_to_dict
-from hem_core.input_output.read_weather_file import weather_data_to_dict
+from hem_core.input_output.read_weather_file import epw_weather_data_to_dict, CIBSE_weather_data_to_dict
 from copy import deepcopy
 from hem_core.simulation_time import SimulationTime
 from hem_core.input_output.input import Input as InputRestrictive
@@ -1013,7 +1012,7 @@ def main(args: list[str] | None = None):
 
 def load_weather_data_from_file(epw_filename=None, cibse_weather_filename=None):
     if epw_filename is not None:
-        return weather_data_to_dict(epw_filename)
+        return epw_weather_data_to_dict(epw_filename)
     elif cibse_weather_filename is not None:
         return CIBSE_weather_data_to_dict(cibse_weather_filename)
     else:
