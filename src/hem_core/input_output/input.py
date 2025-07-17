@@ -473,6 +473,10 @@ class HeatSourceWetHIU(StrictBaseModel):
         Optional[float],
         Field(description="Power consumption of heating circulation pump (unit: kW)", ge=0),
     ] = None
+    power_aux: Annotated[
+        Optional[float],
+        Field(description="Power consumption of auxiliary electrical usage (unit: kW)", ge=0),
+    ] = None
 
 
 class HotWaterSourceCombiBoiler(StrictBaseModel):
