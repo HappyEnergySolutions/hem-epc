@@ -1066,11 +1066,10 @@ class Project:
                 if 'boiler' in data:
                     energy_supply_boiler = self.__energy_supplies[data['boiler']['EnergySupply']]
                     energy_supply_aux_boiler = self.__energy_supplies[data['boiler']['EnergySupply_aux']]
-                    energy_supply_conn_aux_boiler = energy_supply_aux_boiler.connection('Boiler_auxiliary: ' + name)
                     boiler = Boiler(
                         boiler_dict=data['boiler'],
                         energy_supply=energy_supply_boiler,
-                        energy_supply_conn_aux=energy_supply_conn_aux_boiler,
+                        energy_supply_conn_aux=energy_supply_aux_boiler.connection('Boiler_auxiliary: ' + name),
                         simulation_time=self.__simtime,
                         ext_cond=self.__external_conditions,
                         )
@@ -1108,11 +1107,10 @@ class Project:
             elif heat_source_type == 'Boiler':
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 energy_supply_aux = self.__energy_supplies[data['EnergySupply_aux']]
-                energy_supply_conn_aux = energy_supply_aux.connection('Boiler_auxiliary: ' + name)
                 heat_source = Boiler(
                     boiler_dict=data,
                     energy_supply=energy_supply,
-                    energy_supply_conn_aux=energy_supply_conn_aux,
+                    energy_supply_conn_aux=energy_supply_aux.connection('Boiler_auxiliary: ' + name),
                     simulation_time=self.__simtime,
                     ext_cond=self.__external_conditions,
                     )
@@ -1151,13 +1149,12 @@ class Project:
             elif heat_source_type == 'HeatBattery':
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
-                energy_supply_conn = energy_supply.connection(name)
                 charge_control: ChargeControl = self.__controls[data['ControlCharge']]
                 heat_source = HeatBattery(
                     heat_battery_dict=data,
                     charge_control=charge_control,
                     energy_supply=energy_supply,
-                    energy_supply_conn=energy_supply_conn,
+                    energy_supply_conn=energy_supply.connection(name),
                     simulation_time=self.__simtime,
                     ext_cond=self.__external_conditions,
                     n_zones=8,
@@ -1202,11 +1199,10 @@ class Project:
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
                 energy_supply_conn_name = name
-                energy_supply_conn = energy_supply.connection(name)
 
                 heat_source = ImmersionHeater(
                     rated_power=data['power'],
-                    energy_supply_conn=energy_supply_conn,
+                    energy_supply_conn=energy_supply.connection(name),
                     simulation_time=self.__simtime,
                     controlmin=ctrlmin,
                     controlmax=ctrlmax
@@ -1215,10 +1211,8 @@ class Project:
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
                 energy_supply_conn_name = name
-                energy_supply_conn = energy_supply.connection(name)
-                
                 energy_supply_from_environment = self.__energy_supplies['_energy_from_environment']
-                energy_supply_from_environment_conn = energy_supply_from_environment.connection(name)
+
                 contents = WATER
                 heat_source = SolarThermalSystem(
                     sol_loc=enums.SolarCollectorLoopLocation(data['sol_loc']),
@@ -1231,7 +1225,7 @@ class Project:
                     collector_mass_flow_rate=data['collector_mass_flow_rate'],
                     power_pump=data['power_pump'],
                     power_pump_control=data['power_pump_control'],
-                    energy_supply_conn=energy_supply_conn,
+                    energy_supply_conn=energy_supply.connection(name),
                     tilt=data['tilt'],
                     orientation=init_orientation(data['orientation360']),
                     solar_loop_piping_hlc=data['solar_loop_piping_hlc'],
@@ -1240,7 +1234,7 @@ class Project:
                     project=self,
                     controlmax=ctrlmax,
                     contents=contents,
-                    energy_supply_from_environment_conn=energy_supply_from_environment_conn
+                    energy_supply_from_environment_conn=energy_supply_from_environment.connection(name)
                     )
                 
             elif heat_source_type == 'HeatSourceWet':
@@ -1283,23 +1277,22 @@ class Project:
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
                 energy_supply_conn_name = name
-                energy_supply_conn = energy_supply.connection(name)
 
                 heat_source = HeatPump_HWOnly(
-                    data['power_max'],
-                    data['test_data'],
-                    data['vol_hw_daily_average'],
-                    volume,
-                    daily_losses,
-                    heat_exchanger_surface_area,
-                    data['in_use_factor_mismatch'],
-                    data['tank_volume_declared'],
-                    data['heat_exchanger_surface_area_declared'],
-                    data['daily_losses_declared'],
-                    energy_supply_conn,
-                    self.__simtime,
-                    ctrlmin,
-                    ctrlmax
+                    power_max=data['power_max'],
+                    test_data=data['test_data'],
+                    vol_daily_average=data['vol_hw_daily_average'],
+                    tank_volume=volume,
+                    daily_losses=daily_losses,
+                    heat_exchanger_surface_area=heat_exchanger_surface_area,
+                    in_use_factor_mismatch=data['in_use_factor_mismatch'],
+                    tank_volume_declared=['tank_volume_declared'],
+                    heat_exchanger_surface_area_declared=data['heat_exchanger_surface_area_declared'],
+                    daily_losses_declared=data['daily_losses_declared'],
+                    energy_supply_conn=energy_supply.connection(name),
+                    simulation_time=self.__simtime,
+                    controlmin=ctrlmin,
+                    controlmax=ctrlmax
                     )
             else:
                 raise ValueError(f"Heat source type: '{heat_source_type}' not recognised for heat source: '{name}'")
@@ -1377,40 +1370,39 @@ class Project:
                         raise ValueError( "For SmartHotWaterTank, heater position must be the same for all heat sources")
 
                     energy_supply_pump = self.__energy_supplies[data['EnergySupply_pump']]
-                    energy_supply_conn_pump = energy_supply_pump.connection('Smart_hot_water_tank_pump: ' + name)
                     hw_source = SmartHotWaterTank(
-                        data['volume'],
-                        data['daily_losses'],
-                        data['init_temp'],
-                        data['power_pump_kW'],
-                        data['max_flow_rate_pump_l_per_min'],
-                        data['temp_usable'],
-                        self.__controls[data['temp_setpnt_max']],
-                        cold_water_source,
-                        self.__simtime,
-                        heat_source_dict,
-                        self,
-                        self.__external_conditions,
-                        self.__detailed_output_heating_cooling,
-                        100,
-                        primary_pipework_lst,
-                        energy_supply_unmet_demand.connection(name),
-                        energy_supply_conn_pump,
+                        volume=data['volume'],
+                        losses=data['daily_losses'],
+                        init_temp=data['init_temp'],
+                        power_pump_kW=['power_pump_kW'],
+                        max_flow_rate_pump_l_per_min=data['max_flow_rate_pump_l_per_min'],
+                        temp_usable=data['temp_usable'],
+                        temp_setpnt_max=self.__controls[data['temp_setpnt_max']],
+                        cold_feed=cold_water_source,
+                        simulation_time=self.__simtime,
+                        heat_source_dict=heat_source_dict,
+                        project=self,
+                        external_conditions=self.__external_conditions,
+                        detailed_output=self.__detailed_output_heating_cooling,
+                        nb_vol=100,
+                        primary_pipework_lst=primary_pipework_lst,
+                        energy_supply_conn_unmet_demand=energy_supply_unmet_demand.connection(name),
+                        energy_supply_conn_pump=energy_supply_pump.connection('Smart_hot_water_tank_pump: ' + name),
                     )
                 elif hw_source_type == 'StorageTank':
                     hw_source = StorageTank(
-                        data['volume'],
-                        data['daily_losses'],
-                        data['init_temp'],
-                        cold_water_source,
-                        self.__simtime,
-                        heat_source_dict,
-                        self,
-                        self.__external_conditions,
-                        self.__detailed_output_heating_cooling,
-                        24,
-                        primary_pipework_lst,
-                        energy_supply_unmet_demand.connection(name),
+                        volume=data['volume'],
+                        losses=data['daily_losses'],
+                        init_temp=data['init_temp'],
+                        cold_feed=cold_water_source,
+                        simulation_time=self.__simtime,
+                        heat_source_dict=heat_source_dict,
+                        project=self,
+                        external_conditions=self.__external_conditions,
+                        detailed_output=self.__detailed_output_heating_cooling,
+                        nb_vol=24,
+                        primary_pipework_lst=primary_pipework_lst,
+                        energy_supply_conn_unmet_demand=energy_supply_unmet_demand.connection(name),
                     )                
                 else:
                     raise ValueError(f"Unknown hot water source type: {hw_source_type}")
@@ -1453,15 +1445,13 @@ class Project:
                 # TODO Need to handle error if EnergySupply name is invalid.
                 energy_supply_conn_name = name
                 energy_supply_conn_names.append(energy_supply_conn_name)
-                energy_supply_conn = energy_supply.connection(name)
-
                 cold_water_source = self.__cold_water_sources[data['ColdWaterSource']]
                 hw_source = PointOfUse(
-                    data['efficiency'],
-                    energy_supply_conn,
-                    self.__simtime,
-                    cold_water_source,
-                    data['setpoint_temp']
+                    efficiency=data['efficiency'],
+                    energy_supply_conn=energy_supply.connection(name),
+                    simulation_time=self.__simtime,
+                    cold_feed=cold_water_source,
+                    temp_hot_water=data['setpoint_temp']
                 )
             elif hw_source_type == 'HIU':
                 energy_supply_conn_name = data['HeatSourceWet'] + '_water_heating'
@@ -1529,21 +1519,17 @@ class Project:
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
                 energy_supply_conn_name = name
-                energy_supply_conn = energy_supply.connection(name)
-
                 space_heater = InstantElecHeater(
-                    data['rated_power'],
-                    data['frac_convective'],
-                    energy_supply_conn,
-                    self.__simtime,
-                    ctrl,
+                    rated_power=data['rated_power'],
+                    frac_convective=data['frac_convective'],
+                    energy_supply_conn=energy_supply.connection(name),
+                    simulation_time=self.__simtime,
+                    control=ctrl,
                     )
             elif space_heater_type == 'ElecStorageHeater':
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
                 energy_supply_conn_name = name
-                energy_supply_conn = energy_supply.connection(name)
-
                 space_heater = ElecStorageHeater(
                     pwr_in=data['pwr_in'],
                     rated_power_instant=data['rated_power_instant'],
@@ -1553,7 +1539,7 @@ class Project:
                     fan_pwr=data['fan_pwr'],
                     n_units=data['n_units'],
                     zone=self.__zones[data['Zone']],
-                    energy_supply_conn=energy_supply_conn,
+                    energy_supply_conn=energy_supply.connection(name),
                     simulation_time=self.__simtime,
                     control=ctrl,
                     charge_control=charge_control,
@@ -1684,15 +1670,13 @@ class Project:
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
                 energy_supply_conn_name = name
-                energy_supply_conn = energy_supply.connection(name)
-
                 cooling_system = AirConditioning(
-                   data['cooling_capacity'],
-                   data['efficiency'],
-                   data['frac_convective'],
-                   energy_supply_conn,
-                   self.__simtime,
-                   ctrl,
+                   cooling_capacity=data['cooling_capacity'],
+                   efficiency=data['efficiency'],
+                   frac_convective=data['frac_convective'],
+                   energy_supply_conn=energy_supply.connection(name),
+                   simulation_time=self.__simtime,
+                   control=ctrl,
                    )
             else:
                 raise ValueError(f"CoolSystem type not recognised for {name}")
@@ -1727,7 +1711,6 @@ class Project:
 
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
-                energy_supply_conn = energy_supply.connection(name)
 
                 pv_system = PhotovoltaicSystem(
                     peak_power=data['peak_power'],
@@ -1738,7 +1721,7 @@ class Project:
                     height=data['height'],
                     width=data['width'],
                     ext_cond=self.__external_conditions,
-                    energy_supply_conn=energy_supply_conn,
+                    energy_supply_conn=energy_supply.connection(name),
                     simulation_time=self.__simtime,
                     shading=data["shading"],
                     inverter_peak_power_dc=data['inverter_peak_power_dc'],
