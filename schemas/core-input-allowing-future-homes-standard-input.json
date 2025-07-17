@@ -2260,6 +2260,7 @@
         "Control_WindowOpenable": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
               "type": "string"
             },
             {
@@ -2267,7 +2268,6 @@
             }
           ],
           "default": null,
-          "description": "References a key in $.Control",
           "title": "Control Windowopenable"
         },
         "base_height": {
@@ -3123,7 +3123,7 @@
       "additionalProperties": false,
       "properties": {
         "Controlmax": {
-          "description": "Reference to a control schedule of maximum temperature setpoints (this should be a reference to $.Control)",
+          "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
           "title": "Controlmax",
           "type": "string"
         },
@@ -3793,12 +3793,12 @@
           "type": "string"
         },
         "Controlmax": {
-          "description": "Reference to a control schedule of maximum temperature setpoints (references a key in $.Control)",
+          "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
           "title": "Controlmax",
           "type": "string"
         },
         "Controlmin": {
-          "description": "Reference to a control schedule of minimum temperature setpoints (references a key in $.Control)",
+          "description": "Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
           "title": "Controlmin",
           "type": "string"
         },
@@ -4200,7 +4200,7 @@
           "type": "number"
         },
         "ControlCharge": {
-          "description": "References a key in $.Control for charge control configuration",
+          "description": "References a key in $.Control",
           "title": "Controlcharge",
           "type": "string"
         },
@@ -4656,12 +4656,12 @@
           "type": "string"
         },
         "Controlmax": {
-          "description": "Reference to a control schedule of maximum temperature setpoints",
+          "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
           "title": "Controlmax",
           "type": "string"
         },
         "Controlmin": {
-          "description": "Reference to a control schedule of minimum temperature setpoints",
+          "description": "Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
           "title": "Controlmin",
           "type": "string"
         },
@@ -5212,12 +5212,12 @@
           "type": "string"
         },
         "Controlmax": {
-          "description": "Reference to a control schedule of maximum temperature setpoints (references a key in $.Control)",
+          "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
           "title": "Controlmax",
           "type": "string"
         },
         "Controlmin": {
-          "description": "Reference to a control schedule of minimum temperature setpoints (references a key in $.Control)",
+          "description": "Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
           "title": "Controlmin",
           "type": "string"
         },
@@ -5274,12 +5274,12 @@
           "type": "string"
         },
         "Controlmax": {
-          "description": "Reference to a control schedule of maximum temperature setpoints (references a key in $.Control)",
+          "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
           "title": "Controlmax",
           "type": "string"
         },
         "Controlmin": {
-          "description": "Reference to a control schedule of minimum temperature setpoints (references a key in $.Control)",
+          "description": "Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
           "title": "Controlmin",
           "type": "string"
         },
@@ -5344,6 +5344,7 @@
         "Control_VentAdjustMax": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
               "type": "string"
             },
             {
@@ -5351,12 +5352,12 @@
             }
           ],
           "default": null,
-          "description": "References a key in $.Control",
           "title": "Control Ventadjustmax"
         },
         "Control_VentAdjustMin": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
               "type": "string"
             },
             {
@@ -5364,12 +5365,12 @@
             }
           ],
           "default": null,
-          "description": "References a key in $.Control",
           "title": "Control Ventadjustmin"
         },
         "Control_WindowAdjust": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
               "type": "string"
             },
             {
@@ -5377,7 +5378,6 @@
             }
           ],
           "default": null,
-          "description": "References a key in $.Control",
           "title": "Control Windowadjust"
         },
         "Leaks": {
@@ -5768,6 +5768,7 @@
         "Control": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
               "type": "string"
             },
             {
@@ -5775,7 +5776,6 @@
             }
           ],
           "default": null,
-          "description": "References a key in $.Control",
           "title": "Control"
         },
         "EnergySupply": {
@@ -6647,7 +6647,7 @@
           "type": "string"
         },
         "Controlmax": {
-          "description": "Reference to a control schedule of maximum temperature setpoints (references a key in $.Control)",
+          "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
           "title": "Controlmax",
           "type": "string"
         },
@@ -7011,20 +7011,25 @@
           "type": "string"
         },
         "EnergySupply": {
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
         "Control": {
+          "description": "References a key in $.Control",
           "title": "Control",
           "type": "string"
         },
         "frac_convective": {
           "description": "Convective fraction for heating",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Frac Convective",
           "type": "number"
         },
         "rated_power": {
           "description": "(unit: kW)",
+          "minimum": 0,
           "title": "Rated Power",
           "type": "number"
         },
@@ -8110,6 +8115,7 @@
         "Control_closing_irrad": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
               "type": "string"
             },
             {
@@ -8122,6 +8128,7 @@
         "Control_open": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
               "type": "string"
             },
             {
@@ -8134,6 +8141,7 @@
         "Control_opening_irrad": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
               "type": "string"
             },
             {

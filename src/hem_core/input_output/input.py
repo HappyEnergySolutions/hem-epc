@@ -76,6 +76,14 @@ class IncompatibleSystemError(ValueError):
 
 
 # Common type definitions for reuse
+ControlReference = Annotated[
+    str,
+    Field(
+        alias="Control",
+        description="References a key in $.Control",
+    ),
+]
+
 PitchAngle = Annotated[
     float,
     Field(
@@ -194,9 +202,7 @@ class ApplianceGainsEvent(StrictBaseModel):
 
 
 class ApplianceLoadShifting(StrictBaseModel):
-    control: Annotated[
-        Optional[str], Field(alias="Control", description="References a key in $.Control")
-    ] = None
+    control: Annotated[ControlReference | None, Field(alias="Control")] = None
     demand_limit_weighted: Annotated[
         float,
         Field(
@@ -416,13 +422,7 @@ class HeatSourceWetHeatBattery(StrictBaseModel):
     type: Literal[HeatSourceWetType.HEAT_BATTERY]
     a: Annotated[float, Field(alias="A", description="Heat battery parameter A (dimensionless)")]
     b: Annotated[float, Field(alias="B", description="Heat battery parameter B (dimensionless)")]
-    control_charge: Annotated[
-        str,
-        Field(
-            alias="ControlCharge",
-            description="References a key in $.Control for charge control configuration",
-        ),
-    ]
+    control_charge: Annotated[ControlReference, Field(alias="ControlCharge")]
     energy_supply: EnergySupplyReference
     capillary_diameter_m: Annotated[
         float, Field(description="Diameter of capillary tubes (unit: m)", gt=0)
@@ -1008,9 +1008,13 @@ class BuildingElementBase(StrictBaseModel):
 
 
 class WindowTreatment(StrictBaseModel):
-    control_closing_irrad: Annotated[str | None, Field(alias="Control_closing_irrad")] = None
-    control_open: Annotated[str | None, Field(alias="Control_open")] = None
-    control_opening_irrad: Annotated[str | None, Field(alias="Control_opening_irrad")] = None
+    control_closing_irrad: Annotated[
+        ControlReference | None, Field(alias="Control_closing_irrad")
+    ] = None
+    control_open: Annotated[ControlReference | None, Field(alias="Control_open")] = None
+    control_opening_irrad: Annotated[
+        ControlReference | None, Field(alias="Control_opening_irrad")
+    ] = None
     controls: WindowTreatmentControl
     delta_r: float
     is_open: Annotated[
@@ -1027,8 +1031,7 @@ class WindowTreatment(StrictBaseModel):
 class BuildingElementTransparent(BuildingElementBase):
     type: Literal[BuildingElementType.TRANSPARENT]
     control_window_openable: Annotated[
-        str | None,
-        Field(alias="Control_WindowOpenable", description="References a key in $.Control"),
+        ControlReference | None, Field(alias="Control_WindowOpenable")
     ] = None
     base_height: Annotated[
         float,
@@ -1402,10 +1405,10 @@ class EcoDesignController(StrictBaseModel):
 
 class EnergyDiverter(StrictBaseModel):
     controlmax: Annotated[
-        str,
+        ControlReference,
         Field(
             alias="Controlmax",
-            description="Reference to a control schedule of maximum temperature setpoints (this should be a reference to $.Control)",
+            description="Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
         ),
     ]
     heat_source: Annotated[str, Field(alias="HeatSource")]
@@ -1471,17 +1474,17 @@ class HeatPumpTestDatum(StrictBaseModel):
 class ImmersionHeater(StrictBaseModel):
     type: Literal["ImmersionHeater"]
     controlmax: Annotated[
-        str,
+        ControlReference,
         Field(
             alias="Controlmax",
-            description="Reference to a control schedule of maximum temperature setpoints (references a key in $.Control)",
+            description="Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
         ),
     ]
     controlmin: Annotated[
-        str,
+        ControlReference,
         Field(
             alias="Controlmin",
-            description="Reference to a control schedule of minimum temperature setpoints (references a key in $.Control)",
+            description="Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
         ),
     ]
     energy_supply: EnergySupplyReference
@@ -1493,10 +1496,10 @@ class ImmersionHeater(StrictBaseModel):
 class SolarThermalSystem(StrictBaseModel):
     type: Literal["SolarThermalSystem"]
     controlmax: Annotated[
-        str,
+        ControlReference,
         Field(
             alias="Controlmax",
-            description="Reference to a control schedule of maximum temperature setpoints (references a key in $.Control)",
+            description="Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
         ),
     ]
     energy_supply: Annotated[
@@ -1553,17 +1556,17 @@ class SolarThermalSystem(StrictBaseModel):
 class HeatSourceWetServiceWaterRegular(StrictBaseModel):
     type: Literal["HeatSourceWet"]
     controlmax: Annotated[
-        str,
+        ControlReference,
         Field(
             alias="Controlmax",
-            description="Reference to a control schedule of maximum temperature setpoints",
+            description="Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
         ),
     ]
     controlmin: Annotated[
-        str,
+        ControlReference,
         Field(
             alias="Controlmin",
-            description="Reference to a control schedule of minimum temperature setpoints",
+            description="Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
         ),
     ]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
@@ -1578,17 +1581,17 @@ class HeatSourceWetServiceWaterRegular(StrictBaseModel):
 class HeatPumpHotWaterOnly(StrictBaseModel):
     type: Literal["HeatPump_HWOnly"]
     controlmax: Annotated[
-        str,
+        ControlReference,
         Field(
             alias="Controlmax",
-            description="Reference to a control schedule of maximum temperature setpoints (references a key in $.Control)",
+            description="Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
         ),
     ]
     controlmin: Annotated[
-        str,
+        ControlReference,
         Field(
             alias="Controlmin",
-            description="Reference to a control schedule of minimum temperature setpoints (references a key in $.Control)",
+            description="Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
         ),
     ]
     energy_supply: EnergySupplyReference
@@ -1698,13 +1701,7 @@ class HotWaterSourceSmartHotWaterTank(StrictBaseModel):
 
 
 class MechanicalVentilation(StrictBaseModel):
-    control: Annotated[
-        Optional[str],
-        Field(
-            alias="Control",
-            description="References a key in $.Control",
-        ),
-    ] = None
+    control: Annotated[ControlReference | None, Field(alias="Control")] = None
     energy_supply: Annotated[
         str, Field(alias="EnergySupply", description="References a key in $.EnergySupply")
     ]
@@ -1955,7 +1952,7 @@ class ShadingSegment(StrictBaseModel):
 
 class SpaceCoolSystemAirConditioning(StrictBaseModel):
     type: Literal["AirConditioning"]  # Changed from SpaceCoolSystemType to Literal
-    control: Annotated[str, Field(alias="Control", description="References a key in $.Control")]
+    control: ControlReference
     energy_supply: EnergySupplyReference
     cooling_capacity: Annotated[
         float, Field(description="Maximum cooling capacity of the system (unit: kW)", ge=0)
@@ -1974,17 +1971,17 @@ SpaceCoolSystem = Annotated[
 
 class SpaceHeatSystemInstantElectricHeater(StrictBaseModel):
     type: Literal["InstantElecHeater"]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    control: Annotated[str, Field(alias="Control")]
-    frac_convective: Annotated[float, Field(description="Convective fraction for heating")]
-    rated_power: Annotated[float, Field(description="(unit: kW)")]
+    energy_supply: EnergySupplyReference
+    control: ControlReference
+    frac_convective: Annotated[
+        FloatBetween0and1, Field(description="Convective fraction for heating")
+    ]
+    rated_power: Annotated[float, Field(description="(unit: kW)", ge=0)]
 
 
 class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
     type: Literal["ElecStorageHeater"]
-    control_charger: Annotated[
-        str, Field(alias="ControlCharger", description="References a key in $.Control")
-    ]
+    control_charger: Annotated[ControlReference, Field(alias="ControlCharger")]
     esh_max_output: Annotated[
         list[Annotated[list[NonNegativeFloat], Field(max_length=2, min_length=2)]],
         Field(
@@ -2007,7 +2004,7 @@ class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
     ]
     energy_supply: EnergySupplyReference
     air_flow_type: AirFlowType
-    control: Annotated[str, Field(alias="Control", description="References a key in $.Control")]
+    control: ControlReference
     fan_pwr: Annotated[float, Field(description="Fan power (unit: W)", ge=0)]
     frac_convective: Annotated[
         FloatBetween0and1, Field(description="Convective fraction for heating")
@@ -2096,7 +2093,7 @@ class SpaceHeatSystemWetDistribution(StrictBaseModel):
     thermal_mass: Annotated[Optional[float], Field(description="(unit: kWh / K)", ge=0)] = None
 
     variable_flow: Annotated[bool, Field(description="Heat source can modulate flow rate")]
-    control: Annotated[str, Field(alias="Control", description="References a key in $.Control")]
+    control: ControlReference
     energy_supply: Annotated[EnergySupplyReference | None, Field(alias="EnergySupply")] = None
     zone: ZoneReference
 
@@ -2118,7 +2115,7 @@ class SpaceHeatSystemWetDistribution(StrictBaseModel):
 class SpaceHeatSystemWarmAir(StrictBaseModel):
     type: Literal["WarmAir"]
     heat_source: Annotated[SpaceHeatSystemHeatSource, Field(alias="HeatSource")]
-    control: Annotated[str, Field(alias="Control", description="References a key in $.Control")]
+    control: ControlReference
     frac_convective: Annotated[
         FloatBetween0and1, Field(description="Convective fraction for heating")
     ]
@@ -2518,16 +2515,13 @@ HeatSourceWet = Annotated[
 
 class InfiltrationVentilation(StrictBaseModel):
     control_vent_adjust_max: Annotated[
-        Optional[str],
-        Field(alias="Control_VentAdjustMax", description="References a key in $.Control"),
+        ControlReference | None, Field(alias="Control_VentAdjustMax")
     ] = None
     control_vent_adjust_min: Annotated[
-        Optional[str],
-        Field(alias="Control_VentAdjustMin", description="References a key in $.Control"),
+        ControlReference | None, Field(alias="Control_VentAdjustMin")
     ] = None
     control_window_adjust: Annotated[
-        Optional[str],
-        Field(alias="Control_WindowAdjust", description="References a key in $.Control"),
+        ControlReference | None, Field(alias="Control_WindowAdjust")
     ] = None
     leaks: Annotated[
         VentilationLeaks, Field(alias="Leaks", description="List of the required inputs for Leaks")
