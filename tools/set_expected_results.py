@@ -132,7 +132,7 @@ def _run(demos: list[Demo], processes: int):
         if verbose and processes > 1:
             print(f"Running with a pool of [blue]{processes}[/blue] workers")
         task_id = progress.add_task("Running demo files...", total=len(demos))
-        for demo in pool.imap(func=_run_demo, iterable=demos):
+        for demo in pool.imap_unordered(func=_run_demo, iterable=demos):
             _copy_results_files(demo)
             progress.advance(task_id)
 
