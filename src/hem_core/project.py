@@ -1001,27 +1001,29 @@ class Project:
         for name, data in sorted(check_priority(proj_dict['ApplianceGains']).items(), key=lambda d: d[1]["priority"], reverse=True):
             energy_supply = self.__energy_supplies[data['EnergySupply']]
             # TODO Need to handle error if EnergySupply name is invalid.
-            energy_supply_conn = energy_supply.connection(name)
-            
+
             if "Events" in data.keys() and "Standby" in data.keys():
                 self.__internal_gains[name] = EventApplianceGains(
-                                                 energy_supply_conn,
-                                                 self.__simtime,
-                                                 data,
-                                                 self.__total_floor_area,
-                                                 self.__smart_appliance_controls.get(data["loadshifting"].get('Control'))\
-                                                 if "loadshifting" in data.keys() else None
-                                                 )
+                    energy_supply_conn=energy_supply.connection(name),
+                    simulation_time=self.__simtime,
+                    appliance_data=data,
+                    TFA=self.__total_floor_area,
+                    smartcontrol=self.__smart_appliance_controls.get(
+                        data["loadshifting"].get('Control')
+                    )
+                    if "loadshifting" in data.keys()
+                    else None
+                )
             else:
                 # Convert energy supplied to appliances from W to W / m2
                 self.__internal_gains[name] = ApplianceGains(
-                                                 convert_energy_to_Wm2(data),
-                                                 energy_supply_conn,
-                                                 data['gains_fraction'],
-                                                 self.__simtime,
-                                                 data['start_day'],
-                                                 data['time_series_step']
-                                                 )
+                    total_energy_supply=convert_energy_to_Wm2(data),
+                    energy_supply_conn=energy_supply.connection(name),
+                    gains_fraction=data['gains_fraction'],
+                    simulation_time=self.__simtime,
+                    start_day=data['start_day'],
+                    time_series_step=data['time_series_step'],
+                )
             
         # Where wet distribution heat source provide more than one service, some
         # calculations can only be performed after all services have been
