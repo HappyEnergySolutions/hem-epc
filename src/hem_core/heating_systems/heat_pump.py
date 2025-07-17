@@ -8,10 +8,9 @@ BS EN 15316-4-2:2017 and is described in the SAP calculation method CALCM-01.
 """
 
 # Standard library imports
-import sys
 import typing
 from copy import deepcopy
-from enum import Enum, auto
+from enum import Enum
 import math
 
 # Third-party imports
@@ -20,11 +19,10 @@ from numpy.polynomial.polynomial import polyfit
 
 # Local imports
 from hem_core.units import Celcius2Kelvin, Kelvin2Celcius, hours_per_day, W_per_kW, kJ_per_kWh, seconds_per_minute
-from hem_core.heating_systems import ServiceType
 from hem_core.heating_systems.boiler import BoilerServiceSpace, BoilerServiceWaterRegular
 from hem_core.schedule import expand_schedule
 from hem_core.material_properties import WATER
-
+from hem_core.heating_systems.enums import HeatingServiceType
 from hem_core.input_output.enums import (
     HeatPumpSinkType,
     HeatPumpBackupControlType,
@@ -1002,7 +1000,7 @@ class HeatPumpServiceWater(HeatPumpService):
     """
 
     __TIME_CONSTANT_WATER = 1560
-    __SERVICE_TYPE = ServiceType.WATER_REGULAR
+    __SERVICE_TYPE = HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR
 
     def __init__(
             self,
@@ -1098,7 +1096,7 @@ class HeatPumpServiceSpace(HeatPumpService):
         HeatPumpSinkType.AIR: 120,
         HeatPumpSinkType.GLYCOL25: 1370,
         }
-    __SERVICE_TYPE = ServiceType.SPACE
+    __SERVICE_TYPE = HeatingServiceType.SPACE
 
     def __init__(
             self,
@@ -1211,7 +1209,7 @@ class HeatPumpServiceSpace(HeatPumpService):
         return self._HeatPumpService__hp._HeatPump__running_time_throughput_factor(
             space_heat_running_time_cumulative,
             self._HeatPumpService__service_name,
-            ServiceType.SPACE,
+            HeatingServiceType.SPACE,
             energy_demand,
             Celcius2Kelvin(temp_flow),
             Celcius2Kelvin(temp_return),
@@ -2008,12 +2006,12 @@ class HeatPump:
                 exer_eff_op_cond * carnot_cop_op_cond * temp_spread_correction_factor,
                 )
 
-            if self.__sink_type == HeatPumpSinkType.AIR and service_type != ServiceType.WATER_REGULAR:
+            if self.__sink_type == HeatPumpSinkType.AIR and service_type != HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR:
                 limit_upper = 0.25
             else:
                 limit_upper = 1.0
 
-            if self.__sink_type == HeatPumpSinkType.AIR and service_type != ServiceType.WATER_REGULAR:
+            if self.__sink_type == HeatPumpSinkType.AIR and service_type != HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR:
                 limit_lower = 0.0
             else:
                 limit_lower = 0.9
@@ -2355,7 +2353,7 @@ class HeatPump:
         # Energy used by pumps
         energy_source_circ_pump \
             = time_running_current_service * self.__power_source_circ_pump
-        if service_type == ServiceType.SPACE and self.__sink_type == HeatPumpSinkType.AIR:
+        if service_type == HeatingServiceType.SPACE and self.__sink_type == HeatPumpSinkType.AIR:
             # If warm air distribution add electricity for warm air fan
             energy_heating_warm_air_fan \
                 = time_running_current_service * self.__power_heating_warm_air_fan
@@ -2465,7 +2463,7 @@ class HeatPump:
                     / time_constant_for_service
 
                 # TODO Why does the divisor below differ for DHW from warm air HPs?
-                if service_type == ServiceType.WATER_REGULAR and self.__sink_type == HeatPumpSinkType.AIR:
+                if service_type == HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR and self.__sink_type == HeatPumpSinkType.AIR:
                     energy_input_HP_divisor \
                         = 1.0 \
                         - deg_coeff_op_cond \
@@ -2655,11 +2653,11 @@ class HeatPump:
             #      removed as it will not be necessary. At that point, the other
             #      contents of this function could also be moved back to their
             #      original locations
-            if service_data['service_type'] == ServiceType.SPACE:
+            if service_data['service_type'] == HeatingServiceType.SPACE:
                 time_running_for_load_ratio = sum(
                     x['time_running']
                     for x in self.__service_results
-                    if x['service_type'] == ServiceType.SPACE
+                    if x['service_type'] == HeatingServiceType.SPACE
                     )
             else:
                 time_running_for_load_ratio = service_data['time_running']
@@ -2725,7 +2723,7 @@ class HeatPump:
             if service_on \
             and time_running_current_service > 0.0 and not math.isclose(time_running_current_service, 0.0, abs_tol=1e-10) \
             and not (time_running_subsequent_services > 0.0 and not math.isclose(time_running_subsequent_services, 0.0, abs_tol=1e-10)) \
-            and not (self.__sink_type == HeatPumpSinkType.AIR and service_type == ServiceType.WATER_REGULAR):
+            and not (self.__sink_type == HeatPumpSinkType.AIR and service_type == HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR):
                 energy_ancillary_when_off \
                     = (1.0 - deg_coeff_op_cond) \
                     * (compressor_power_min_load / load_ratio_continuous_min) \
@@ -2754,12 +2752,12 @@ class HeatPump:
         heating_profile_on = False
         water_profile_on = False
         for service_data in self.__service_results:
-            if service_data['service_type'] == ServiceType.SPACE:
+            if service_data['service_type'] == HeatingServiceType.SPACE:
                 heating_profile_on = service_data['service_on']
-            elif service_data['service_type'] == ServiceType.WATER_REGULAR:
+            elif service_data['service_type'] == HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR:
                 water_profile_on = service_data['service_on']
             else:
-                raise ValueError('ServiceType not recognised')
+                raise ValueError('HeatingServiceType not recognised')
 
         # Energy used in standby and crankcase heater mode
         # TODO Crankcase heater mode appears to be relevant only when HP is
@@ -2880,7 +2878,7 @@ class HeatPump:
                     result = service_results[service_idx][parameter]
                     results_per_timestep[service_name][(parameter, param_unit)].append(result)
             # For water heating service, record hot water energy delivered from tank
-            if self.__detailed_results[0][service_idx]['service_type'] == ServiceType.WATER_REGULAR :
+            if self.__detailed_results[0][service_idx]['service_type'] == HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR :
                 # For DHW, need to include storage and primary circuit losses.
                 # Can do this by replacing H4 numerator with total energy
                 # draw-off from hot water cylinder.
