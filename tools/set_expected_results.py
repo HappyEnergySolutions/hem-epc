@@ -1,8 +1,10 @@
 import multiprocessing
+import shlex
 import shutil
 import subprocess
 import sys
 from datetime import datetime, timedelta
+from functools import cache
 from glob import glob
 from pathlib import Path
 from typing import Annotated
@@ -12,6 +14,12 @@ import typer
 from rich import print
 
 PATH_ROOT = Path(__file__).parent.parent
+
+# Need to add the test directory to the path for importing the e2e config
+sys.path.append(str(PATH_ROOT))
+
+from test.e2e.config import E2EConfig, get_e2e_config  # noqa: E402  # Needs sys path altering
+
 PATH_TEST = PATH_ROOT / "test"
 PATH_DEMO_FILES = PATH_TEST / "demo_files"
 PATH_CORE_DEMO_FILES = PATH_DEMO_FILES / "core"
@@ -19,20 +27,8 @@ PATH_CORE_DEMO_FILES_RELATIVE = PATH_CORE_DEMO_FILES.relative_to(PATH_ROOT)
 PATH_TEST_END_TO_END = PATH_TEST / "e2e"
 PATH_EXPECTED_RESULTS = PATH_TEST_END_TO_END / "expected_results"
 
-HEM_RUN_ARGUMENTS = [
-    "--CIBSE-weather-file",
-    str(PATH_DEMO_FILES / "London_weather_CIBSE_format.csv"),
-    "--tariff-file",
-    str(PATH_DEMO_FILES / "tariff_data_demo_files_24timesteps.csv"),
-]
 
-EXCLUDE_DETAILED_OUTPUTS = [
-    # These demo files have very large detailed results files, so they're excluded.
-    "SAP11_deck_flat_nat_vent_with_window_opening_for_cooling",
-    "SAP11_deck_smart_hot_water_tank",
-]
-
-verbose = False
+verbose = False  # Global state, set from arguments in main()
 
 
 class Demo:
@@ -41,10 +37,13 @@ class Demo:
     (like the expected results directory, file-name, etc)
     """
 
-    detailed_output: bool = True
-    """Whether the detailed output files should be created for this demo file."""
-
     def __init__(self, path: Path):
+        if not path.is_absolute():
+            path = PATH_ROOT / path
+        if not path.exists():
+            raise ValueError(f"Path does not exist: {path}")
+        if not path.is_file():
+            raise ValueError(f"Path is not a file: {path}")
         self.path = path
 
     @property
@@ -59,6 +58,17 @@ class Demo:
     def expected_results_dir(self) -> Path:
         return PATH_EXPECTED_RESULTS / "core" / f"{self.name}__results"
 
+    @property
+    def relative_path(self) -> Path:
+        return self.path.relative_to(PATH_ROOT)
+
+    @property
+    def hem_arguments(self) -> list[str]:
+        e2e_config = _get_e2e_config()
+        if self.relative_path in e2e_config.per_file:
+            return e2e_config.per_file[self.relative_path].hem_arguments
+        return e2e_config.default.hem_arguments
+
 
 def _run_demo(demo: Demo):
     """
@@ -71,11 +81,9 @@ def _run_demo(demo: Demo):
         # Delete existing results, in case the names or number of files output have changed.
         shutil.rmtree(demo.results_dir)
     start = datetime.now()
-    command_args = ["hem-core", str(demo.path)] + HEM_RUN_ARGUMENTS
-    if demo.detailed_output:
-        command_args += ["--detailed-output-heating-cooling", "--heat-balance"]
+    command_args = ["hem-core", str(demo.relative_path)] + demo.hem_arguments
     process = subprocess.Popen(
-        args=command_args,  # Use arguments to get string escaping.
+        args=command_args,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -91,7 +99,7 @@ def _run_demo(demo: Demo):
             print("[red]" + process.stderr.read())
         sys.stdout.flush()
         print(f"[red]Error running file:[/red] {demo.path}")
-        print(f"Command: [blue]{' '.join(command_args)}")
+        print(f"Command: [blue]{shlex.join(command_args)}")
         print("See stdout and stderr above")
         raise typer.Exit(2)
     run_time = end - start
@@ -195,8 +203,6 @@ Example: --glob=test/demo_files/core/*24hrs*.json
         print("[red]Either --all, --glob or --file must be used")
         raise typer.Exit(code=1)
 
-    _set_detailed_output(demos)
-
     _run(demos=demos, processes=processes)
 
 
@@ -233,10 +239,9 @@ def _validate_file_glob(file_glob: str) -> list[Path]:
     return paths
 
 
-def _set_detailed_output(demos: list[Demo]):
-    for demo in demos:
-        if demo.name in EXCLUDE_DETAILED_OUTPUTS:
-            demo.detailed_output = False
+@cache
+def _get_e2e_config() -> E2EConfig:
+    return get_e2e_config()
 
 
 if __name__ == "__main__":

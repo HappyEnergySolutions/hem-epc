@@ -37,21 +37,6 @@ TOLERANCES: dict[_PANDAS_TOLERANCE_KEYS, float] = {
 }
 
 
-@pytest.fixture
-def hem_arguments(
-    cibse_weather_file: Path,
-    tariff_file: Path,
-) -> list[str]:
-    return [
-        "--CIBSE-weather-file",
-        str(cibse_weather_file),
-        "--tariff-file",
-        str(tariff_file),
-        "--detailed-output-heating-cooling",
-        "--heat-balance",
-    ]
-
-
 def test_demo_file(
     demo_file: Path,  # Parameterised fixture for each demo file
     hem_arguments: list[str],
@@ -175,16 +160,6 @@ def test_demo_file(
                 "dtype": np.float64,
             },
         )
-
-
-@pytest.fixture(scope="session")
-def cibse_weather_file() -> Path:
-    return PATH_DEMO_FILES / "London_weather_CIBSE_format.csv"
-
-
-@pytest.fixture(scope="session")
-def tariff_file() -> Path:
-    return PATH_DEMO_FILES / "tariff_data_demo_files_24timesteps.csv"
 
 
 @pytest.fixture
