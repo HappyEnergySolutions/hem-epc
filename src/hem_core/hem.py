@@ -11,6 +11,7 @@ import json
 import os
 import re
 import shutil
+import sys
 from typing import List
 import datetime
 
@@ -986,7 +987,7 @@ def define_cli_argument_parser():
     return parser
 
 
-def main(args: list[str] | None = None):
+def main(args: list[str] | None = None) -> int:
     parser = define_cli_argument_parser()
     cli_args = parser.parse_args(args)
 
@@ -1002,7 +1003,7 @@ def main(args: list[str] | None = None):
     validate_json = not cli_args.no_validate_json
     fail_fast = cli_args.fail_fast
 
-    run(
+    return run(
         inp_filenames,
         epw_filename,
         cibse_weather_filename,
@@ -1038,7 +1039,8 @@ def run(
         display_progress,
         validate_json,
         fail_fast: bool
-        ):
+)-> int:
+    exit_code = 0
     external_conditions_dict = load_weather_data_from_file(epw_filename, cibse_weather_filename)
     if parallel_threads == 0:
         print('Running '+str(len(inp_filenames))+' cases in series\n')
@@ -1060,6 +1062,7 @@ def run(
                 print(f'Error running {inpfile}: {e}\n')
                 if fail_fast:
                     raise e
+                exit_code = 1
 
     else:
         import multiprocessing as mp
@@ -1082,9 +1085,9 @@ def run(
         results = []
 
         def handle_error(e):
+            print(f"Worker failed with error: {e}\n ")
             if fail_fast:
-                print(f"Worker failed with error: {e}\n "
-                      f"--fail-fast option is set, all workers will be terminated so other input files may not be completed.")
+                print(f"--fail-fast option is set, all workers will be terminated so other input files may not be completed.")
                 pool.terminate()  # Stop all workers immediately
 
         try:
@@ -1099,7 +1102,7 @@ def run(
                     try:
                         r.get()
                     except Exception as e:
-                        print(f"Worker failed with error: {e}\n")
+                        exit_code = 1
             pool.close()
             pool.join()
 
@@ -1108,6 +1111,8 @@ def run(
             pool.terminate()
             pool.join()
 
+    return exit_code
+
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())
