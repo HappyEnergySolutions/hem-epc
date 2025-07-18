@@ -5616,12 +5616,18 @@
         "battery_state_of_charge": {
           "additionalProperties": {
             "items": {
+              "maximum": 1,
+              "minimum": 0,
               "type": "number"
             },
             "minItems": 1,
             "type": "array"
           },
           "description": "Dictionary of lists containing the battery state of charge for each timestep for each energy supply",
+          "minProperties": 1,
+          "propertyNames": {
+            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply"
+          },
           "title": "Battery State Of Charge",
           "type": "object"
         },
@@ -5634,6 +5640,10 @@
             "type": "array"
           },
           "description": "Dictionary of lists containing energy sent to the battery from generation for each timestep for each energy supply (unit: kWh)",
+          "minProperties": 1,
+          "propertyNames": {
+            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply"
+          },
           "title": "Energy Into Battery From Generation",
           "type": "object"
         },
@@ -5646,6 +5656,10 @@
             "type": "array"
           },
           "description": "Dictionary of lists containing energy sent to the battery from the grid for each timestep for each energy supply (unit: kWh)",
+          "minProperties": 1,
+          "propertyNames": {
+            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply"
+          },
           "title": "Energy Into Battery From Grid",
           "type": "object"
         },
@@ -5658,6 +5672,10 @@
             "type": "array"
           },
           "description": "Dictionary of lists containing energy drawn from the battery for each timestep for each energy supply (unit: kWh)",
+          "minProperties": 1,
+          "propertyNames": {
+            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply"
+          },
           "title": "Energy Out Of Battery",
           "type": "object"
         }
@@ -5694,6 +5712,9 @@
             "type": "array"
           },
           "description": "Dictionary of lists containing demand per end user for each timestep for each energy supply (unit: W)",
+          "propertyNames": {
+            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply"
+          },
           "title": "Non Appliance Demand 24Hr",
           "type": "object"
         },
@@ -5702,9 +5723,14 @@
             "items": {
               "type": "number"
             },
+            "minItems": 1,
             "type": "array"
           },
           "description": "Dictionary of lists containing expected power for appliances for each energy supply, for the entire length of the simulation (unit: W)",
+          "minProperties": 1,
+          "propertyNames": {
+            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply"
+          },
           "title": "Power Timeseries",
           "type": "object"
         },

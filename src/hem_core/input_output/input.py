@@ -720,27 +720,31 @@ class SimulationTime(StrictBaseModel):
 
 class SmartApplianceBattery(StrictBaseModel):
     battery_state_of_charge: Annotated[
-        dict[str, Annotated[list[Annotated[float, Field(ge=0, le=1)]], Field(min_length=1)]],
+        dict[EnergySupplyReference, Annotated[list[FloatBetween0and1], Field(min_length=1)]],
         Field(
             description="Dictionary of lists containing the battery state of charge for each timestep for each energy supply",
+            min_length=1,
         ),
     ]
     energy_into_battery_from_generation: Annotated[
-        dict[str, Annotated[list[Annotated[float, Field(ge=0)]], Field(min_length=1)]],
+        dict[EnergySupplyReference, Annotated[list[float], Field(min_length=1)]],
         Field(
             description="Dictionary of lists containing energy sent to the battery from generation for each timestep for each energy supply (unit: kWh)",
+            min_length=1,
         ),
     ]
     energy_into_battery_from_grid: Annotated[
-        dict[str, Annotated[list[Annotated[float, Field(ge=0)]], Field(min_length=1)]],
+        dict[EnergySupplyReference, Annotated[list[float], Field(min_length=1)]],
         Field(
             description="Dictionary of lists containing energy sent to the battery from the grid for each timestep for each energy supply (unit: kWh)",
+            min_length=1,
         ),
     ]
     energy_out_of_battery: Annotated[
-        dict[str, Annotated[list[Annotated[float, Field(le=0)]], Field(min_length=1)]],
+        dict[EnergySupplyReference, Annotated[list[float], Field(min_length=1)]],
         Field(
             description="Dictionary of lists containing energy drawn from the battery for each timestep for each energy supply (unit: kWh)",
+            min_length=1,
         ),
     ]
 
@@ -755,15 +759,16 @@ class SmartApplianceControl(StrictBaseModel):
     ]
     battery24hr: SmartApplianceBattery
     non_appliance_demand_24hr: Annotated[
-        dict[str, Annotated[list[float], Field(min_length=1)]],
+        dict[EnergySupplyReference, Annotated[list[float], Field(min_length=1)]],
         Field(
             description="Dictionary of lists containing demand per end user for each timestep for each energy supply (unit: W)"
         ),
     ]
     power_timeseries: Annotated[
-        dict[str, list[Annotated[float, Field(ge=0)]]],
+        dict[EnergySupplyReference, Annotated[list[float], Field(min_length=1)]],
         Field(
-            description="Dictionary of lists containing expected power for appliances for each energy supply, for the entire length of the simulation (unit: W)"
+            description="Dictionary of lists containing expected power for appliances for each energy supply, for the entire length of the simulation (unit: W)",
+            min_length=1,
         ),
     ]
     time_series_step: Annotated[
