@@ -835,55 +835,58 @@ class Leaks:
         return qm_in_through_leak, qm_out_through_leak
 
 
-class AirTerminalDevices:
-    """An object to represent AirTerminalDevices"""
-    def __init__(
-            self,
-            A_ATD,
-            delta_p_ATD_ref,
-            ):
-        """
-        Construct a AirTerminalDevices object
+# TODO uncomment when re-implementing ATDs
+# class AirTerminalDevices:
+#     """An object to represent AirTerminalDevices"""
+#
+#     def __init__(
+#             self,
+#             A_ATD,
+#             delta_p_ATD_ref,
+#             ):
+#         """
+#         Construct a AirTerminalDevices object
+#
+#         Arguments:
+#             A_ATD -- equivalent area of the air terminal device (m2)
+#             delta_p_ATD_ref -- Reference pressure difference for an air terminal device (Pa)
+#
+#         Method:
+#             Based on Section 6.4.3.2.2 from BS EN 16798-7
+#         """
+#         self.__C_D_ATD = 0.6 # Discharge coefficient for air terminal devices based on B.3.2.1
+#         self.__n_ATD = 0.5 # Flow exponent of air terminal devices based on B.3.2.2
+#         self.__A_ATD = A_ATD
+#         self.__delta_p_ATD_ref = delta_p_ATD_ref
+#         self.__C_ATD_path = self.calculate_flow_coeff_for_ATD()
+#
+#     def calculate_flow_coeff_for_ATD(self):
+#         """The airflow coefficient of the ATD is calculated
+#         from the equivalent area A_vent value, according to
+#         EN 13141-1 and EN 13141-2.
+#         Equation 26 from BS EN 16798-7."""
+#         #NOTE: The standard does not define what the below 3600 and 10000 are.
+#         C_ATD_path = (3600/10000) * self.__C_D_ATD \
+#                                   * self.__A_ATD \
+#                                   * (2 / p_a_ref)**0.5 \
+#                                   * (1 / self.__delta_p_ATD_ref) \
+#                                   **(self.__n_ATD - 0.5)
+#         return C_ATD_path
+#
+#     def calculate_pressure_difference_atd(self, qv_pdu):
+#         """The pressure loss at internal air terminal devices is calculated from
+#         the total air flow rate passing through the device.
+#         Equation 25 from BS EN 16798-7.
+#         Solving for qv_pdu.
+#
+#         Arguments:
+#         qv_pdu - volume flow rate through passive and hybrid ducts.
+#         """
+#         delta_p_ATD = -(np.sign(qv_pdu)) \
+#                     * (abs(qv_pdu)/self.__C_ATD_path) \
+#                     ** (1/self.__n_ATD)
+#         return delta_p_ATD
 
-        Arguments:
-            A_ATD -- equivalent area of the air terminal device (m2)
-            delta_p_ATD_ref -- Reference pressure difference for an air terminal device (Pa)
-        
-        Method:
-            Based on Section 6.4.3.2.2 from BS EN 16798-7
-        """
-        self.__C_D_ATD = 0.6 # Discharge coefficient for air terminal devices based on B.3.2.1
-        self.__n_ATD = 0.5 # Flow exponent of air terminal devices based on B.3.2.2
-        self.__A_ATD = A_ATD 
-        self.__delta_p_ATD_ref = delta_p_ATD_ref
-        self.__C_ATD_path = self.calculate_flow_coeff_for_ATD()
-
-    def calculate_flow_coeff_for_ATD(self):
-        """The airflow coefficient of the ATD is calculated 
-        from the equivalent area A_vent value, according to
-        EN 13141-1 and EN 13141-2.
-        Equation 26 from BS EN 16798-7."""
-        #NOTE: The standard does not define what the below 3600 and 10000 are.
-        C_ATD_path = (3600/10000) * self.__C_D_ATD \
-                                  * self.__A_ATD \
-                                  * (2 / p_a_ref)**0.5 \
-                                  * (1 / self.__delta_p_ATD_ref) \
-                                  **(self.__n_ATD - 0.5)
-        return C_ATD_path
-
-    def calculate_pressure_difference_atd(self, qv_pdu):
-        """The pressure loss at internal air terminal devices is calculated from
-        the total air flow rate passing through the device.
-        Equation 25 from BS EN 16798-7.
-        Solving for qv_pdu.
-
-        Arguments:
-        qv_pdu - volume flow rate through passive and hybrid ducts.
-        """
-        delta_p_ATD = -(np.sign(qv_pdu)) \
-                    * (abs(qv_pdu)/self.__C_ATD_path) \
-                    ** (1/self.__n_ATD)
-        return delta_p_ATD
 
 class Cowls:
     """An object to represent Cowls"""
@@ -1088,30 +1091,33 @@ class MechanicalVentilation:
             # Based on Equation 18 and 19
             qv_SUP_dis_req = f_op_V * qv_SUP_req
             qv_ETA_dis_req = f_op_V * qv_ETA_req
-        elif self.__sup_air_flw_ctrl == SupplyAirFlowRateControlType.LOAD:
-            #TODO load not implementented
-            Q_H_V_req = 10 #TODO get (Q_H_V_req) heat to be supplied to thermal zone by the ventilation system at current timestep.
-            Q_C_V_req = 10 ##TODO get (Q_C_V_req) heat to be extracted from thermal zone by the ventilation system at current timestep.
-            p_a = adjust_air_density_for_altitude(self.__altitude)
-            theta_SUP_dis_out = 10 #TODO get supply air temperature from previous timestep.
-            Q_H_V_emission_losses = Q_H_V_req * self.theta_ctrl_sys / (self.theta_z_t - self.theta_e_comb)
-            Q_C_V_emission_losses = Q_C_V_req * self.theta_ctrl_sys / (self.theta_z_t - self.theta_e_comb)
-            qv_SUP_dis_req = self.f_op_V * max(
-                (Q_H_V_req + Q_H_V_emission_losses) / (p_a * c_a * (theta_SUP_dis_out - T_z + T_0_abs)),
-                (Q_C_V_req + Q_C_V_emission_losses) / (p_a * c_a * (T_z - T_0_abs - theta_SUP_dis_out)),
-                qv_SUP_req
-                )
-            qv_SUP_dis_max_des = max (
-                self.Q_H_des / (p_a * c_a * (theta_SUP_dis_out - T_z + T_0_abs)),
-                self.Q_C_des / (p_a * c_a * (T_z - T_0_abs - theta_SUP_dis_out)),
-                self.qv_ODA_req_design
-                )
-            qv_SUP_dis_req = min(qv_SUP_dis_req, qv_SUP_dis_max_des)
 
-            if self.vent_type == MechVentType.MVHR:
-                qv_ETA_dis_req = -qv_SUP_dis_req
-            else:
-                qv_ETA_dis_req = 0
+### COMMENTED OUT CODE ###
+# "LOAD" air flow control not fully implemented.
+#        elif self.__sup_air_flw_ctrl == SupplyAirFlowRateControlType.LOAD:
+#            #TODO load not implementented
+#            Q_H_V_req = 10 #TODO get (Q_H_V_req) heat to be supplied to thermal zone by the ventilation system at current timestep.
+#            Q_C_V_req = 10 ##TODO get (Q_C_V_req) heat to be extracted from thermal zone by the ventilation system at current timestep.
+#            p_a = adjust_air_density_for_altitude(self.__altitude)
+#            theta_SUP_dis_out = 10 #TODO get supply air temperature from previous timestep.
+#            Q_H_V_emission_losses = Q_H_V_req * self.theta_ctrl_sys / (self.theta_z_t - self.theta_e_comb)
+#            Q_C_V_emission_losses = Q_C_V_req * self.theta_ctrl_sys / (self.theta_z_t - self.theta_e_comb)
+#            qv_SUP_dis_req = self.f_op_V * max(
+#                (Q_H_V_req + Q_H_V_emission_losses) / (p_a * c_a * (theta_SUP_dis_out - T_z + T_0_abs)),
+#                (Q_C_V_req + Q_C_V_emission_losses) / (p_a * c_a * (T_z - T_0_abs - theta_SUP_dis_out)),
+#                qv_SUP_req
+#                )
+#            qv_SUP_dis_max_des = max (
+#                self.Q_H_des / (p_a * c_a * (theta_SUP_dis_out - T_z + T_0_abs)),
+#                self.Q_C_des / (p_a * c_a * (T_z - T_0_abs - theta_SUP_dis_out)),
+#                self.qv_ODA_req_design
+#                )
+#            qv_SUP_dis_req = min(qv_SUP_dis_req, qv_SUP_dis_max_des)
+#
+#            if self.vent_type == MechVentType.MVHR:
+#                qv_ETA_dis_req = -qv_SUP_dis_req
+#            else:
+#                qv_ETA_dis_req = 0
         else:
             raise ValueError('Unknown sup_air_flw_ctrl type')
 
@@ -1158,12 +1164,14 @@ class MechanicalVentilation:
             #Balanced, therefore split power between extract and supply fans
             supply_fan_energy_use_kWh = fan_energy_use_kWh / 2
             extract_fan_energy_use_in_kWh = fan_energy_use_kWh / 2
-        elif self.__vent_type == MechVentType.POSITIVE_INPUT_VENTILATION:
-            #Positive input, supply fans only
-            supply_fan_energy_use_kWh = fan_energy_use_kWh
-            extract_fan_energy_use_in_kWh = 0
+### COMMENTED OUT CODE ###
+# PIV not fully implemented
+#        elif self.__vent_type == MechVentType.POSITIVE_INPUT_VENTILATION:
+#            #Positive input, supply fans only
+#            supply_fan_energy_use_kWh = fan_energy_use_kWh
+#            extract_fan_energy_use_in_kWh = 0
         else:
-            raise ValueError("Invalid ventilation type input.")
+            raise ValueError("Invalid ventilation type input.")  # PRAGMA: nocover
         self.__energy_supply_conn.demand_energy(supply_fan_energy_use_kWh)
         self.__energy_supply_conn.demand_energy(extract_fan_energy_use_in_kWh)
 
@@ -1232,8 +1240,9 @@ class InfiltrationVentilation:
         self.__leaks = self.make_leak_objects(leaks, average_roof_pitch, ventilation_zone_base_height)
         for combustion_appliance in combustion_appliances.values():
             self.__combustion_appliances.append(combustion_appliance)
-        for ATD in ATDs.values():
-            self.__ATDs.append(ATD)
+# TODO uncomment when re-implementing ATDs
+#         for ATD in ATDs.values():
+#             self.__ATDs.append(ATD)
         self.__detailed_output_heating_cooling = detailed_output_heating_cooling
         self.__ventilation_detailed_results = []
         self.__p_a_alt = adjust_air_density_for_altitude(altitude)
@@ -1316,33 +1325,36 @@ class InfiltrationVentilation:
             leaklist.append(leak_obj)
         return leaklist
 
-    def calculate_qv_pdu(self, qv_pdu, p_z_ref, T_z, T_e, h_z):
-        """Implicit solver for qv_pdu"""
-        return fsolve(self.implicit_formula_for_qv_pdu, qv_pdu, args = (p_z_ref, T_z, T_e, h_z)) #returns qv_pdu
 
-    def implicit_formula_for_qv_pdu(self, qv_pdu, p_z_ref, T_z, T_e, h_z):
-        """Implicit formula solving for qv_pdu as unknown.
-        Equation 30 from BS EN 16798-7
-        Arguments:
-        qv_pdu -- volume flow rate from passive and hybrid ducts (m3/h)
-        p_z_ref -- internal reference pressure (Pa)
-        T_z -- thermal zone temperature (K)
-        T_e -- external air temperature (K)
-        h_z -- height of ventilation zone (m)
-        """
-        external_air_density = air_density_at_temp(T_e, self.__p_a_alt)
-        zone_air_density = air_density_at_temp(T_z, self.__p_a_alt)
+# TODO uncomment when re-implementing ATDs
+#     def calculate_qv_pdu(self, qv_pdu, p_z_ref, T_z, T_e, h_z):
+#         """Implicit solver for qv_pdu"""
+#         return fsolve(self.implicit_formula_for_qv_pdu, qv_pdu, args = (p_z_ref, T_z, T_e, h_z))[0] #returns qv_pdu
+#
+#     def implicit_formula_for_qv_pdu(self, qv_pdu, p_z_ref, T_z, T_e, h_z):
+#         """Implicit formula solving for qv_pdu as unknown.
+#         Equation 30 from BS EN 16798-7
+#         Arguments:
+#         qv_pdu -- volume flow rate from passive and hybrid ducts (m3/h)
+#         p_z_ref -- internal reference pressure (Pa)
+#         T_z -- thermal zone temperature (K)
+#         T_e -- external air temperature (K)
+#         h_z -- height of ventilation zone (m)
+#         """
+#         external_air_density = air_density_at_temp(T_e, self.__p_a_alt)
+#         zone_air_density = air_density_at_temp(T_z, self.__p_a_alt)
+#
+#         #TODO Standard isn't clear if delta_p_ATD can be totalled or not.
+#         delta_p_ATD_list = [atd.calculate_pressure_difference_atd(qv_pdu) for atd in self.__ATDs]
+#         delta_p_ATD = sum(delta_p_ATD_list)
+#
+#         # Stack effect in passive and hybrid duct. As there is no air transfer
+#         # between levels of the ventilation zone Equation B.1 is used.
+#         h_pdu_stack = h_z + 2
+#
+#         #TODO include delta_p_dpu and delta_p_cowl in the return.
+#         return delta_p_ATD - p_z_ref - h_pdu_stack * g * (external_air_density - zone_air_density)
 
-        #TODO Standard isn't clear if delta_p_ATD can be totalled or not. 
-        delta_p_ATD_list = [atd.calculate_pressure_difference_atd(qv_pdu) for atd in self.__ATDs]
-        delta_p_ATD = sum(delta_p_ATD_list)
-
-        # Stack effect in passive and hybrid duct. As there is no air transfer 
-        # between levels of the ventilation zone Equation B.1 is used.
-        h_pdu_stack = h_z + 2
-
-        #TODO include delta_p_dpu and delta_p_cowl in the return.
-        return delta_p_ATD - p_z_ref - h_pdu_stack * g * (external_air_density - zone_air_density)
 
     def calculate_internal_reference_pressure(
                                             self,
@@ -1504,25 +1516,26 @@ class InfiltrationVentilation:
             qm_in, qm_out = leak.calculate_flow_from_internal_p(wind_direction, u_site, T_e, T_z, p_z_ref, self.__f_cross, self.__shield_class)
             qm_in_through_leaks += qm_in
             qm_out_through_leaks += qm_out
-        for ATD in self.__ATDs:
-            qv_pdu_initial = 0 #TODO get from prev timestep
-            h_z = self.ventilation_zone_height
-            qv_pdu = self.calculate_qv_pdu(qv_pdu_initial, p_z_ref, T_z, T_e, h_z)
-            if qv_pdu >= 0:
-                qv_pdu_in = qv_pdu
-                qv_pdu_out = 0
-            else:
-                qv_pdu_in = 0
-                qv_pdu_out = qv_pdu
-            qm_in_through_phds, qm_out_through_phds = convert_to_mass_air_flow_rate(
-                qv_pdu_in,
-                qv_pdu_out,
-                T_e,
-                T_z,
-                self.__p_a_alt
-            )
-            qm_in_through_passive_hybrid_ducts += qm_in_through_phds
-            qm_out_through_passive_hybrid_ducts += qm_out_through_phds
+# TODO uncomment when re-implementing ATDs
+#         for ATD in self.__ATDs:
+#             qv_pdu_initial = 0 #TODO get from prev timestep
+#             h_z = self.ventilation_zone_height
+#             qv_pdu = self.calculate_qv_pdu(qv_pdu_initial, p_z_ref, T_z, T_e, h_z)
+#             if qv_pdu >= 0:
+#                 qv_pdu_in = qv_pdu
+#                 qv_pdu_out = 0
+#             else:
+#                 qv_pdu_in = 0
+#                 qv_pdu_out = qv_pdu
+#             qm_in_through_phds, qm_out_through_phds = convert_to_mass_air_flow_rate(
+#                 qv_pdu_in,
+#                 qv_pdu_out,
+#                 T_e,
+#                 T_z,
+#                 self.__p_a_alt
+#             )
+#             qm_in_through_passive_hybrid_ducts += qm_in_through_phds
+#             qm_out_through_passive_hybrid_ducts += qm_out_through_phds
         for combustion_appliance in self.__combustion_appliances:
             P_h_fi = 0 #TODO to work out from previous zone temperature? - Combustion appliance heating fuel input power
             f_op_comb = 1 #TODO work out what turns the appliance on or off. Schedule or Logic?
@@ -1900,12 +1913,13 @@ def create_infiltration_ventilation(
             )
     # Empty dictionary for air terminal devices until passive ducts work
     atds_dict = {}
-    # if infiltration_ventilation.get('AirTerminalDevices') is not None:
-    #     for atd_name, atds_data in infiltration_ventilation['AirTerminalDevices'].items():
-    #         atds_dict[atd_name] = AirTerminalDevices(
-    #         atds_data['area_cm2'],
-    #         atds_data['pressure_difference_ref'],
-    #         )
+# TODO uncomment when re-implementing ATDs
+#     if infiltration_ventilation.get('AirTerminalDevices') is not None:
+#         for atd_name, atds_data in infiltration_ventilation['AirTerminalDevices'].items():
+#             atds_dict[atd_name] = AirTerminalDevices(
+#             atds_data['area_cm2'],
+#             atds_data['pressure_difference_ref'],
+#             )
 
     mech_vents_dict = {}
     space_heating_ductwork_dict = {}
