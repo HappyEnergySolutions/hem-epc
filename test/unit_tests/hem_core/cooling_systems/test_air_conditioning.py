@@ -7,15 +7,15 @@ This module contains unit tests for the air conditioning module
 # Standard library imports
 import unittest
 
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
-test_setup()
-
 # Local imports
 from hem_core.simulation_time import SimulationTime
 from hem_core.energy_supply.energy_supply import EnergySupplyConnection, EnergySupply
 from hem_core.cooling_systems.air_conditioning import AirConditioning
 from hem_core.controls.time_control import SetpointTimeControl
+
+from hem_core.input_output.enums import (
+    FuelType
+)
 
 class TestAirConditioning(unittest.TestCase):
     """ Unit tests for AirConditioning class """
@@ -23,7 +23,7 @@ class TestAirConditioning(unittest.TestCase):
     def setUp(self):
         """ Create AirConditioning object to be tested """
         self.simtime            = SimulationTime(0, 4, 1)
-        self.energysupply       = EnergySupply("electricity", self.simtime)
+        self.energysupply       = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         energysupplyconn        = self.energysupply.connection("aircon")
         control                 = SetpointTimeControl([21.0, 21.0, None, 21.0],self.simtime,0, 1.0)
         self.aircon = AirConditioning(50, 2.0, 0.4, energysupplyconn, self.simtime, control)

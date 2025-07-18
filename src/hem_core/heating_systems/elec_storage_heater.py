@@ -16,8 +16,11 @@ import hem_core.units as units
 from hem_core.space_heat_demand.zone import Zone
 from hem_core.energy_supply.energy_supply import EnergySupplyConnection
 from hem_core.simulation_time import SimulationTime
-from hem_core.controls.time_control import LogicType, ChargeControl, SetpointTimeControl
-from hem_core.input_output.enums import AirFlowType
+from hem_core.controls.time_control import ChargeControl, SetpointTimeControl
+from hem_core.input_output.enums import (
+    AirFlowType,
+    ControlLogicType,
+)
 
 class OutputMode(Enum):
     MIN = 'min'
@@ -122,13 +125,13 @@ class ElecStorageHeater:
             raise ValueError("ESH_max_output SOC values must be in increasing order (from 0.0 to 1.0).")
         if not np.all(self.__soc_min_array[:-1] <= self.__soc_min_array[1:]):
             raise ValueError("ESH_min_output SOC values must be in increasing order (from 0.0 to 1.0).")
-        
+
         # Validate that both SOC arrays start at 0.0 and end at 1.0
         if not np.isclose(self.__soc_max_array[0], 0.0):
             raise ValueError("The first SOC value in ESH_max_output must be 0.0 (fully discharged).")
         if not np.isclose(self.__soc_max_array[-1], 1.0):
             raise ValueError("The last SOC value in ESH_max_output must be 1.0 (fully charged).")
-        
+
         if not np.isclose(self.__soc_min_array[0], 0.0):
             raise ValueError("The first SOC value in ESH_min_output must be 0.0 (fully discharged).")
         if not np.isclose(self.__soc_min_array[-1], 1.0):
@@ -384,14 +387,13 @@ class ElecStorageHeater:
 
         returns -- target charge
         """
-        logic_type = LogicType.from_string(self.__charge_control.logic_type())
         temp_air = self.__zone.temp_internal_air()
         
-        if logic_type == LogicType.MANUAL:
+        if self.__charge_control.logic_type() == ControlLogicType.MANUAL:
             # Implements the "Manual" control logic for ESH
             target_charge: float = self.__charge_control.target_charge()
             
-        elif logic_type == LogicType.AUTOMATIC:
+        elif self.__charge_control.logic_type() == ControlLogicType.AUTOMATIC:
             # Implements the "Automatic" control logic for ESH
             # Automatic charge control can be achieved using internal thermostat(s) to
             # control the extent of charging of the heaters. 
@@ -404,7 +406,7 @@ class ElecStorageHeater:
         
             target_charge: float = self.__charge_control.target_charge(temp_air)
             
-        elif logic_type == LogicType.CELECT:
+        elif self.__charge_control.logic_type() == ControlLogicType.CELECT:
             # Implements the "CELECT" control logic for ESH
             # A CELECT-type controller has electronic sensors throughout the dwelling linked 
             # to a central control device. It monitors the individual room sensors and optimises 
@@ -413,7 +415,7 @@ class ElecStorageHeater:
         
             target_charge = self.__charge_control.target_charge(temp_air)
                         
-        elif logic_type == LogicType.HHRSH:
+        elif self.__charge_control.logic_type() == ControlLogicType.HHRSH:
             # Implements the "HHRSH" control logic for ESH
             # A ‘high heat retention storage heater’ is one with heat retention not less 
             # than 45% measured according to BS EN 60531. It incorporates a timer, electronic 

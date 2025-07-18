@@ -5,18 +5,23 @@ This module contains unit tests for the ElecStorageHeater module
 """
 
 # Standard library imports
-import unittest
-import pytest
 import re
-
-# Set path to include modules to be tested (must be before local imports)
+import unittest
 from unittest.mock import Mock
+
+import pytest
+
+# Local imports
 from hem_core.simulation_time import SimulationTime
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater
 from hem_core.controls.time_control import SetpointTimeControl, ChargeControl
 from hem_core.external_conditions import ExternalConditions
-from hem_core.input_output.enums import AirFlowType
+from hem_core.input_output.enums import (
+    AirFlowType,
+    FuelType,
+    ControlLogicType,
+)
 
 
 class TestElecStorageHeater(unittest.TestCase):
@@ -106,14 +111,14 @@ class TestElecStorageHeater(unittest.TestCase):
         }
 
         # Create the ChargeControl object
-        self.charge_control = ChargeControl("Automatic", self.schedule, self.simtime, 0, 1, [1.0, 0.8], 
+        self.charge_control = ChargeControl(ControlLogicType.AUTOMATIC, self.schedule, self.simtime, 0, 1, [1.0, 0.8],
                                             22, None, None, None, self.external_conditions, self.external_sensor)
         
         self.mock_zone = Mock()
         self.mock_zone.temp_internal_air.return_value = 20.0
         self.mock_zone.setpnt_init.return_value = 21.0
 
-        energysupply = EnergySupply("electricity", self.simtime)
+        energysupply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         self.energysupplyconn = energysupply.connection("storage_heater")
 
         self.control = SetpointTimeControl([21.0, 21.0, None, 21.0] + [None] * 20, self.simtime, 0, 1.0)
@@ -155,32 +160,32 @@ class TestElecStorageHeater(unittest.TestCase):
             with self.assertRaises(ValueError, msg=msg):
                 ElecStorageHeater(1, 1, 10.0, AirFlowType.FAN_ASSISTED, 1, 10, 1, self.mock_zone, self.energysupplyconn, self.simtime,\
                     self.control, self.charge_control, ESH_min_output, ESH_max_output, None)
-        
+
         assertRaisesValueErrorWithSoc(
             [[0.0, 0.0], [0.5, 0.02], [0.3, 0.02], [1.0, 0.05]],
             [[0.0, 0.0], [0.5, 1.5], [0.7, 0.02], [1.0, 3.0]],
             "shouldn't allow esh_min_output values in non-increasing order")
-        
+
         assertRaisesValueErrorWithSoc(
             [[0.0, 0.0], [0.5, 0.02], [0.7, 0.02], [1.0, 0.05]],
             [[0.0, 0.0], [0.5, 1.5], [0.3, 0.02], [1.0, 3.0]],
             "shouldn't allow esh_max_output values in non-increasing order")
-        
+
         assertRaisesValueErrorWithSoc(
             [[0.0, 0.0], [0.5, 0.02], [0.7, 0.02], [0.9, 0.05]],
             [[0.0, 0.0], [0.5, 1.5], [0.7, 0.02], [1.0, 3.0]],
             "shouldn't allow esh_min_output values not ending in 1.0")
-        
+
         assertRaisesValueErrorWithSoc(
             [[0.0, 0.0], [0.5, 0.02], [0.7, 0.02], [1.0, 0.05]],
             [[0.0, 0.0], [0.5, 1.5], [0.7, 0.02], [0.9, 3.0]],
             "shouldn't allow esh_max_output values not ending in 1.0")
-        
+
         assertRaisesValueErrorWithSoc(
             [[0.2, 0.0], [0.5, 0.02], [0.7, 0.02], [1.0, 0.05]],
             [[0.0, 0.0], [0.5, 1.5], [0.7, 0.02], [1.0, 3.0]],
             "shouldn't allow esh_min_output values not starting at 1.0")
-        
+
         assertRaisesValueErrorWithSoc(
             [[0.0, 0.0], [0.5, 0.02], [0.7, 0.02], [1.0, 0.05]],
             [[0.2, 0.0], [0.5, 1.5], [0.7, 0.02], [1.0, 3.0]],
@@ -292,7 +297,7 @@ class TestElecStorageHeater(unittest.TestCase):
     
     def test_electric_charge_manual(self):
         """ Test electric charge calculation for manual control logic """
-        self.charge_control = ChargeControl("Manual", self.schedule, self.simtime, 0, 1, [1.0, 0.8],
+        self.charge_control = ChargeControl(ControlLogicType.MANUAL, self.schedule, self.simtime, 0, 1, [1.0, 0.8],
             22, None, None, None, self.external_conditions, self.external_sensor)
         
         self.heater = ElecStorageHeater(
@@ -325,7 +330,7 @@ class TestElecStorageHeater(unittest.TestCase):
             
     def test_electric_charge_celect(self):
         """ Test electric charge calculation for Celect control logic """
-        self.charge_control = ChargeControl("Celect", self.schedule, self.simtime, 0, 1, [1.0, 0.8],
+        self.charge_control = ChargeControl(ControlLogicType.CELECT, self.schedule, self.simtime, 0, 1, [1.0, 0.8],
             22, None, None, None, self.external_conditions, self.external_sensor)
         
         self.heater = ElecStorageHeater(
@@ -358,7 +363,7 @@ class TestElecStorageHeater(unittest.TestCase):
             
     def test_electric_charge_hhrsh(self):
         """ Test electric charge calculation for HHRSH control logic """
-        self.charge_control = ChargeControl("HHRSH", self.schedule, self.simtime, 0, 1, [1.0, 0.8],
+        self.charge_control = ChargeControl(ControlLogicType.HHRSH, self.schedule, self.simtime, 0, 1, [1.0, 0.8],
             22, None, None, None, self.external_conditions, self.external_sensor)
         
         self.heater = ElecStorageHeater(
@@ -390,7 +395,7 @@ class TestElecStorageHeater(unittest.TestCase):
     
     def test_electric_charge_hhrsh_negative_heat_retention_ratio(self):
         """ Test electric charge calculation for HHRSH control logic for negative heat_retention_ratio"""
-        self.charge_control = ChargeControl("HHRSH", self.schedule, self.simtime, 0, 1, [1.0, 0.8],
+        self.charge_control = ChargeControl(ControlLogicType.HHRSH, self.schedule, self.simtime, 0, 1, [1.0, 0.8],
             22, None, None, None, self.external_conditions, self.external_sensor)
         
         self.heater = ElecStorageHeater(
@@ -425,7 +430,7 @@ class TestElecStorageHeater(unittest.TestCase):
             
     def test_electric_charge_invalid_logic_type(self):
         """ Test electric charge calculation raises on an invalid logic type """
-        self.charge_control = ChargeControl("heat_battery", self.schedule, self.simtime, 0, 1, [1.0, 0.8],
+        self.charge_control = ChargeControl(ControlLogicType.HEAT_BATTERY, self.schedule, self.simtime, 0, 1, [1.0, 0.8],
             22, None, None, None, self.external_conditions, self.external_sensor)
         
         self.heater = ElecStorageHeater(
@@ -451,7 +456,7 @@ class TestElecStorageHeater(unittest.TestCase):
     
     def test_electric_charge_hhrsh_no_heat_retention_ratio(self):
         """ Test electric charge calculation for HHRSH control logic throws wihout heat_retention_ratio"""
-        self.charge_control = ChargeControl("HHRSH", self.schedule, self.simtime, 0, 1, [1.0, 0.8],
+        self.charge_control = ChargeControl(ControlLogicType.HHRSH, self.schedule, self.simtime, 0, 1, [1.0, 0.8],
             22, None, None, None, self.external_conditions, self.external_sensor)
         
         self.heater = ElecStorageHeater(

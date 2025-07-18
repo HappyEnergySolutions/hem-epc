@@ -6,11 +6,7 @@ This module contains unit tests for the Time Control module
 
 # Standard library imports
 import unittest
-
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
 from unittest.mock import MagicMock
-test_setup()
 
 # Local imports
 from hem_core.energy_supply.energy_supply import EnergySupply
@@ -18,25 +14,13 @@ from hem_core.simulation_time import SimulationTime
 from hem_core.external_conditions import ExternalConditions
 from hem_core.controls.time_control import \
     OnOffTimeControl, SetpointTimeControl, CombinationTimeControl, \
-    OnOffCostMinimisingTimeControl, ChargeControl, LogicType,\
-    SmartApplianceControl, SupportedOperation
-
-class Test_LogicType(unittest.TestCase):
-    def test_from_string(self):
-        """ Test that from_string returns the correct enum types """
-        self.assertEqual(LogicType.from_string("manual"), LogicType.MANUAL)
-        self.assertEqual(LogicType.from_string("automatic"), LogicType.AUTOMATIC)
-        self.assertEqual(LogicType.from_string("celect"), LogicType.CELECT)
-        self.assertEqual(LogicType.from_string("hhrsh"), LogicType.HHRSH)
-        self.assertEqual(LogicType.from_string("heat_battery"), LogicType.HB)
-        
-        # Test that uppercase is allowed
-        self.assertEqual(LogicType.from_string("MANUAL"), LogicType.MANUAL)
-        
-    def test_from_string_invalid(self):
-        """ Test that from_string throws on invalid strings """
-        with self.assertRaises(SystemExit):
-            LogicType.from_string("invalid")
+    OnOffCostMinimisingTimeControl, ChargeControl,\
+    SmartApplianceControl
+# Import enums from the shared enums module
+from hem_core.input_output.enums import (
+    ControlLogicType,
+    ControlCombinationOperation,
+)
 
 class Test_OnOffTimeControl(unittest.TestCase):
     """ Unit tests for OnOffTimeControl class """
@@ -69,6 +53,17 @@ class Test_OnOffCostMinimisingTimeControl(unittest.TestCase):
             0.0, # Start day
             1.0, # Schedule data is hourly
             12.0, # Need 12 "on" hours
+            )
+
+    def test_init_invalid_schedule_length(self):
+        cost_schedule = 2 * ([5.0] * 7 + [10.0] * 2 + [7.5] * 8 + [15.0] * 6)
+        with self.assertRaises(ValueError):
+            self.cost_minimising_ctrl = OnOffCostMinimisingTimeControl(
+                cost_schedule,
+                self.simtime,
+                0.0,
+                1.0,
+                12.0,
             )
 
     def test_is_on(self):
@@ -241,7 +236,7 @@ class Test_SetpointTimeControl(unittest.TestCase):
         control = SetpointTimeControl(schedule, self.simtime, 0, 1, 10, None, None, 30)
         self.assertEqual(control.setpnt(), 10)
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             control = SetpointTimeControl(schedule, self.simtime, 0, 1, 10, 20, None, 30)
             self.assertEqual(control.setpnt(), 20)
         
@@ -283,7 +278,7 @@ class Test_SmartApplianceControl(unittest.TestCase):
         energysupplies = { "mains elec": self.energy_supply }
         appliances = [ "Clothes_drying" ]
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.smart_appliance_control = SmartApplianceControl(
                 power_timeseries, timeseries_step, self.simtime, non_appliance_demand_24hr, battery_24hr, energysupplies, appliances)
         
@@ -327,22 +322,6 @@ class Test_SmartApplianceControl(unittest.TestCase):
         
         self.assertAlmostEqual(self.smart_appliance_control.get_demand(0, "mains elec"), 0.2)
         self.assertAlmostEqual(self.smart_appliance_control.get_demand(1, "mains elec"), 0.3)
-
-class TestSupportedOperation(unittest.TestCase):
-    def test_from_string(self):
-        """ Test that from_string returns the correct enum types """
-        self.assertEqual(SupportedOperation.from_string("AND"), SupportedOperation.AND)
-        self.assertEqual(SupportedOperation.from_string("OR"), SupportedOperation.OR)
-        self.assertEqual(SupportedOperation.from_string("XOR"), SupportedOperation.XOR)
-        self.assertEqual(SupportedOperation.from_string("NOT"), SupportedOperation.NOT)
-        self.assertEqual(SupportedOperation.from_string("MAX"), SupportedOperation.MAX)
-        self.assertEqual(SupportedOperation.from_string("MIN"), SupportedOperation.MIN)
-        self.assertEqual(SupportedOperation.from_string("MEAN"), SupportedOperation.MEAN)
-
-    def test_from_string_invalid(self):
-        """ Test that from_string raises ValueError on invalid strings """
-        with self.assertRaises(ValueError):
-            SupportedOperation.from_string("invalid")
 
 class Test_ChargeControl(unittest.TestCase):
     """ Unit tests for ChargeControl class """
@@ -444,7 +423,7 @@ class Test_ChargeControl(unittest.TestCase):
                     {"temperature": 18.0, "max_charge": 0.0}
                 ]
             }
-        self.charge_control1   = ChargeControl("Automatic",
+        self.charge_control1   = ChargeControl(ControlLogicType.AUTOMATIC,
                                                  self.schedule, 
                                                  self.simtime1, 
                                                  0, 
@@ -454,7 +433,7 @@ class Test_ChargeControl(unittest.TestCase):
                                                  None, None,
                                                  self.external_conditions1,
                                                  self.external_sensor)
-        self.charge_control2  = ChargeControl("Automatic",
+        self.charge_control2  = ChargeControl(ControlLogicType.AUTOMATIC,
                                                  self.schedule, 
                                                  self.simtime2, 
                                                  0, 
@@ -468,7 +447,7 @@ class Test_ChargeControl(unittest.TestCase):
     def test_init(self):
         """ Test that energy_to_store is created for heat battery logic types """
         chargeControl = ChargeControl(
-            "manual",
+            ControlLogicType.MANUAL,
             self.schedule,
             self.simtime1,
             0,
@@ -484,7 +463,7 @@ class Test_ChargeControl(unittest.TestCase):
         self.assertFalse(hasattr(chargeControl, '_ChargeControl__energy_to_store'))
         
         chargeControl = ChargeControl(
-            "heat_battery",
+            ControlLogicType.HEAT_BATTERY,
             self.schedule,
             self.simtime1,
             0,
@@ -498,12 +477,12 @@ class Test_ChargeControl(unittest.TestCase):
             self.external_sensor)
         
         self.assertEqual(chargeControl._ChargeControl__energy_to_store, 0)
-    
+
     def test_init_missing_parameters(self):
         """ Test that init raises for missing parameters """
-        for logic_type in ["automatic", "celect", "hhrsh", "invalid"]:
+        for logic_type in [ControlLogicType.AUTOMATIC, ControlLogicType.CELECT, ControlLogicType.HHRSH, "invalid"]:
             with self.subTest(logic_type=logic_type):
-                with self.assertRaises(SystemExit):
+                with self.assertRaises(ValueError):
                     ChargeControl(
                         logic_type,
                         self.schedule,
@@ -517,7 +496,7 @@ class Test_ChargeControl(unittest.TestCase):
                         None,
                         self.external_conditions1,
                         self.external_sensor)
-    
+
     def test_is_on(self):
         """ Test that ChargeControl object returns correct schedule"""
         for t_idx, _, _ in self.simtime1:
@@ -530,7 +509,7 @@ class Test_ChargeControl(unittest.TestCase):
                 
     def test_logic_type(self):
         """ Test that logic_type returns the correct value """
-        self.assertEqual(self.charge_control1.logic_type(), 'Automatic')
+        self.assertEqual(self.charge_control1.logic_type(), ControlLogicType.AUTOMATIC)
         
     def test_calculate_heating_degree_hours(self):
         """ Test that calculate_heating_degree_hours returns the correct value """
@@ -590,7 +569,7 @@ class Test_ChargeControl(unittest.TestCase):
             0.0, 0.0, 0.0, 0.0
         ]
         
-        self.charge_control1._ChargeControl__logic_type = "manual"
+        self.charge_control1._ChargeControl__logic_type = ControlLogicType.MANUAL
         
         for t_idx, _, _ in self.simtime1:
             with self.subTest(i=t_idx):
@@ -611,7 +590,7 @@ class Test_ChargeControl(unittest.TestCase):
             0.0, 0.0, 0.0, 0.0
         ]
         
-        self.charge_control1._ChargeControl__logic_type = "celect"
+        self.charge_control1._ChargeControl__logic_type = ControlLogicType.CELECT
         
         for t_idx, _, _ in self.simtime1:
             with self.subTest(i=t_idx):
@@ -634,7 +613,7 @@ class Test_ChargeControl(unittest.TestCase):
         
         self.charge_control1._ChargeControl__external_sensor = None
         
-        self.charge_control1._ChargeControl__logic_type = "automatic"
+        self.charge_control1._ChargeControl__logic_type = ControlLogicType.AUTOMATIC
         
         for t_idx, _, _ in self.simtime1:
             with self.subTest(i=t_idx):
@@ -657,7 +636,7 @@ class Test_ChargeControl(unittest.TestCase):
         
         self.charge_control1._ChargeControl__external_sensor = None
         
-        self.charge_control1._ChargeControl__logic_type = "celect"
+        self.charge_control1._ChargeControl__logic_type = ControlLogicType.CELECT
         
         for t_idx, _, _ in self.simtime1:
             with self.subTest(i=t_idx):
@@ -678,7 +657,7 @@ class Test_ChargeControl(unittest.TestCase):
             0.0, 0.0, 0.0, 0.0
         ]
         
-        self.charge_control1._ChargeControl__logic_type = "hhrsh"
+        self.charge_control1._ChargeControl__logic_type = ControlLogicType.HHRSH
         
         for t_idx, _, _ in self.simtime1:
             with self.subTest(i=t_idx):
@@ -706,7 +685,7 @@ class Test_ChargeControl(unittest.TestCase):
     def test_energy_to_store(self):
         """ Test that energy_to_store returns the correct values """
         simtime = SimulationTime(0, 48, 1)
-        charge_control = ChargeControl("HHRSH",
+        charge_control = ChargeControl(ControlLogicType.HHRSH,
             self.schedule + [True] * 24,
             simtime,
             0, 
@@ -726,7 +705,7 @@ class Test_ChargeControl(unittest.TestCase):
     def test_energy_to_store_no_energy(self):
         """ Test that energy_to_store returns the correct values when there's no energy to store """
         simtime = SimulationTime(0, 48, 1)
-        charge_control = ChargeControl("HHRSH",
+        charge_control = ChargeControl(ControlLogicType.HHRSH,
             self.schedule + [True] * 24,
             simtime,
             0, 
@@ -745,7 +724,7 @@ class Test_ChargeControl(unittest.TestCase):
                 
     def test_get_limit_factor_invalid(self):
         """ Test that get_limit_factor throws if there are invalid values """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(RuntimeError):
             self.charge_control1._ChargeControl__get_limit_factor(float("NaN"))
 
 class TestCombinationTimeControl(unittest.TestCase):
@@ -816,7 +795,7 @@ class TestCombinationTimeControl(unittest.TestCase):
         
         self.combination_on_off_cost = {
             'main': {'operation': 'AND', 'controls': ['ctrl1', 'ctrl2', 'comb1']},
-            'comb1': {'operation': 'OR', 'controls': ['ctrl3', 'ctrl10']}            
+            'comb1': {'operation': 'OR', 'controls': ['ctrl3', 'ctrl10']}
         }
         
         # Create an instance of CombinationTimeControl
@@ -903,7 +882,7 @@ class TestCombinationTimeControl(unittest.TestCase):
                     {"temperature": 18.0, "max_charge": 0.0}
                 ]
             }
-        self.charge_control   = ChargeControl("Automatic",
+        self.charge_control   = ChargeControl(ControlLogicType.AUTOMATIC,
                                                  self.schedule, 
                                                  self.simtime1, 
                                                  0, 
@@ -942,50 +921,50 @@ class TestCombinationTimeControl(unittest.TestCase):
     def test_evaluate_boolean_operation_is_on(self):
         """ Test that evaluate_boolean_operation_is_on returns the correct values """
         self.assertFalse(self.combination_control_target_charge.
-            _CombinationTimeControl__evaluate_boolean_operation_is_on(SupportedOperation.AND, [False, False]))
+            _CombinationTimeControl__evaluate_boolean_operation_is_on(ControlCombinationOperation.AND_, [False, False]))
         self.assertFalse(self.combination_control_target_charge.
-            _CombinationTimeControl__evaluate_boolean_operation_is_on(SupportedOperation.AND, [True, False]))
+            _CombinationTimeControl__evaluate_boolean_operation_is_on(ControlCombinationOperation.AND_, [True, False]))
         self.assertFalse(self.combination_control_target_charge.
-            _CombinationTimeControl__evaluate_boolean_operation_is_on(SupportedOperation.AND, [False, True]))
+            _CombinationTimeControl__evaluate_boolean_operation_is_on(ControlCombinationOperation.AND_, [False, True]))
         self.assertTrue(self.combination_control_target_charge.
-            _CombinationTimeControl__evaluate_boolean_operation_is_on(SupportedOperation.AND, [True, True]))
+            _CombinationTimeControl__evaluate_boolean_operation_is_on(ControlCombinationOperation.AND_, [True, True]))
         
         self.assertFalse(self.combination_control_target_charge.
-            _CombinationTimeControl__evaluate_boolean_operation_is_on(SupportedOperation.OR, [False, False]))
+            _CombinationTimeControl__evaluate_boolean_operation_is_on(ControlCombinationOperation.OR_, [False, False]))
         self.assertTrue(self.combination_control_target_charge.
-            _CombinationTimeControl__evaluate_boolean_operation_is_on(SupportedOperation.OR, [False, True]))
+            _CombinationTimeControl__evaluate_boolean_operation_is_on(ControlCombinationOperation.OR_, [False, True]))
         self.assertTrue(self.combination_control_target_charge.
-            _CombinationTimeControl__evaluate_boolean_operation_is_on(SupportedOperation.OR, [True, False]))
+            _CombinationTimeControl__evaluate_boolean_operation_is_on(ControlCombinationOperation.OR_, [True, False]))
         self.assertTrue(self.combination_control_target_charge.
-            _CombinationTimeControl__evaluate_boolean_operation_is_on(SupportedOperation.OR, [True, True]))
+            _CombinationTimeControl__evaluate_boolean_operation_is_on(ControlCombinationOperation.OR_, [True, True]))
         
         self.assertFalse(self.combination_control_target_charge.
-            _CombinationTimeControl__evaluate_boolean_operation_is_on(SupportedOperation.XOR, [False, False]))
+            _CombinationTimeControl__evaluate_boolean_operation_is_on(ControlCombinationOperation.XOR, [False, False]))
         self.assertTrue(self.combination_control_target_charge.
-            _CombinationTimeControl__evaluate_boolean_operation_is_on(SupportedOperation.XOR, [False, True]))
+            _CombinationTimeControl__evaluate_boolean_operation_is_on(ControlCombinationOperation.XOR, [False, True]))
         self.assertTrue(self.combination_control_target_charge.
-            _CombinationTimeControl__evaluate_boolean_operation_is_on(SupportedOperation.XOR, [True, False]))
+            _CombinationTimeControl__evaluate_boolean_operation_is_on(ControlCombinationOperation.XOR, [True, False]))
         self.assertFalse(self.combination_control_target_charge.
-            _CombinationTimeControl__evaluate_boolean_operation_is_on(SupportedOperation.XOR, [True, True]))
+            _CombinationTimeControl__evaluate_boolean_operation_is_on(ControlCombinationOperation.XOR, [True, True]))
         
         self.assertFalse(self.combination_control_target_charge.
-            _CombinationTimeControl__evaluate_boolean_operation_is_on(SupportedOperation.NOT, [True]))
+            _CombinationTimeControl__evaluate_boolean_operation_is_on(ControlCombinationOperation.NOT_, [True]))
         self.assertTrue(self.combination_control_target_charge.
-            _CombinationTimeControl__evaluate_boolean_operation_is_on(SupportedOperation.NOT, [False]))
+            _CombinationTimeControl__evaluate_boolean_operation_is_on(ControlCombinationOperation.NOT_, [False]))
     
     def test_evaluate_boolean_operation_is_on_invalid(self):
         """ Test that evaluate_boolean_operation_is_on throws on invalid input """
         with self.assertRaises(ValueError):
             self.combination_control_target_charge.\
-                _CombinationTimeControl__evaluate_boolean_operation_is_on(SupportedOperation.NOT, [True, True])
+                _CombinationTimeControl__evaluate_boolean_operation_is_on(ControlCombinationOperation.NOT_, [True, True])
         
         with self.assertRaises(ValueError):
             self.combination_control_target_charge.\
-                _CombinationTimeControl__evaluate_boolean_operation_is_on(SupportedOperation.MAX, [True])
+                _CombinationTimeControl__evaluate_boolean_operation_is_on(ControlCombinationOperation.MAX, [True])
             
         with self.assertRaises(ValueError):
             self.combination_control_target_charge.\
-                _CombinationTimeControl__evaluate_boolean_operation_is_on(SupportedOperation.MIN, [True])
+                _CombinationTimeControl__evaluate_boolean_operation_is_on(ControlCombinationOperation.MIN, [True])
     
     def test_evaluate_control_in_req_period_invalid(self):
         """ Test that evaluate_control_in_req_period throws on an invalid control type """
@@ -1158,7 +1137,7 @@ class TestCombinationTimeControl(unittest.TestCase):
             "comb1": {"operation": "OR", "controls": ["ctrl4", "ctrl1"]}
         }
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.combination_control_req._CombinationTimeControl__evaluate_combination_in_req_period("main")
         
         # OnOff + OnOff combination is not applicable for in_req_period() operation
@@ -1167,7 +1146,7 @@ class TestCombinationTimeControl(unittest.TestCase):
             "main": {"operation": "OR", "controls": ["ctrl2", "ctrl1"]},
         }
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.combination_control_req._CombinationTimeControl__evaluate_combination_in_req_period("main")
     
     def test_evaluate_combination_setpnt(self):
@@ -1236,7 +1215,7 @@ class TestCombinationTimeControl(unittest.TestCase):
             "ctrl2": OnOffTimeControl([20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0], self.simtime, 0, 1)
         }
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.combination_control_req._CombinationTimeControl__evaluate_combination_setpnt("main")
         
         # Unsupported operation: SupportedOperation.AND
@@ -1264,7 +1243,7 @@ class TestCombinationTimeControl(unittest.TestCase):
             "ctrl2": OnOffTimeControl([False, True, False, False, True, False, True, True], self.simtime, 0, 1)
         }
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.combination_control_req._CombinationTimeControl__evaluate_combination_setpnt("main")
     
     def test_is_on(self):

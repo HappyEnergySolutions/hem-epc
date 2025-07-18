@@ -7,10 +7,6 @@ This module contains unit tests for the thermal_bridge module
 # Standard library imports
 import unittest
 
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
-test_setup()
-
 # Local imports
 from hem_core.space_heat_demand.thermal_bridge import ThermalBridgeLinear, ThermalBridgePoint
 

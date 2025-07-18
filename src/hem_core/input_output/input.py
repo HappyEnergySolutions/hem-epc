@@ -1,11 +1,22 @@
-from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator
-from typing import Annotated, Literal, Optional, Self, Union
+import annotated_types
+import numpy as np
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    RootModel,
+    model_validator,
+    field_validator,
+    NonNegativeFloat,
+)
+from typing import Annotated, Literal, Optional, Self, Union, List
 
 # Import all enums from the new enums module
 from hem_core.input_output.enums import (
     ApplianceReference,
     BatteryLocation,
     BoilerHotWaterTest,
+    BuildingElementType,
     ControlCombinationOperation,
     ControlLogicType,
     DuctShape,
@@ -17,6 +28,8 @@ from hem_core.input_output.enums import (
     HeatPumpSinkType,
     HeatPumpSourceType,
     HeatSourceLocation,
+    HeatSourceWetType,
+    HotWaterSourceType,
     InverterType,
     MVHRLocation,
     MassDistributionClass,
@@ -29,9 +42,11 @@ from hem_core.input_output.enums import (
     SupplyAirTemperatureControlType,
     TerrainClass,
     TestLetter,
+    TimeControlType,
+    ThermalBridgingType,
     MechVentType,
     VentilationShieldClass,
-    WaterPipeContentsType,
+    PipeworkContents,
     WaterPipeworkLocation,
     WindShieldLocation,
     WindowShadingType,
@@ -39,29 +54,107 @@ from hem_core.input_output.enums import (
     WindowTreatmentType,
     WasteWaterHeatRecoverySystemType,
     ZoneTemperatureControlBasis,
+    EdgeInsulationDirection,
+    ShowerType,
     WetEmitterType,
 )
+from hem_core.units import calculate_thermal_resistance_of_virtual_layer
+
+# Custom types
+FloatBetween0and1 = Annotated[float, annotated_types.Interval(ge=0, le=1)]
+
+RValue = Annotated[float, annotated_types.Gt(0)]
+
+UValue = Annotated[float, annotated_types.Gt(0)]
+
+
+# Domain errors
+class IncompatibleSystemError(ValueError):
+    """Raised when two systems are incompatible."""
+
+    pass
 
 
 # Common type definitions for reuse
+ControlReference = Annotated[
+    str,
+    Field(
+        alias="Control",
+        description="References a key in $.Control",
+    ),
+]
+
 PitchAngle = Annotated[
     float,
     Field(
-        description="Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)"
+        description="Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)",
+        ge=0,
+        le=180,
     ),
 ]
 
 PitchAnglePV = Annotated[
     float,
     Field(
-        description="The tilt angle (inclination) of the PV panel from horizontal, measured upwards facing, 0 to 90 (unit: ˚)"
+        description="The tilt angle (inclination) of the PV panel from horizontal, measured upwards facing, 0 to 90 (unit: ˚)",
+        ge=0,
+        le=90,
     ),
 ]
 
+
+RotationalAngleDegrees = Annotated[float, annotated_types.Interval(ge=0, le=360)]
+"""(unit: °)"""
+
 Orientation360 = Annotated[
+    RotationalAngleDegrees,
+    Field(
+        description="The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: ˚)",
+    ),
+]
+
+HoursDuration24 = Annotated[
+    float,
+    Field(ge=0, le=24, description="Duration in hours (must be within 24-hour period)"),
+]
+
+DegreesCelsius = Annotated[
     float,
     Field(
-        description="The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: ˚)"
+        description="Temperature measurement in degrees Celsius (unit: ˚C)",
+        ge=-273.15,  # Absolute zero
+    ),
+]
+
+EnergySupplyReference = Annotated[
+    str,
+    Field(
+        alias="EnergySupply",
+        description="References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+    ),
+]
+
+ColdWaterSourceReference = Annotated[
+    str,
+    Field(
+        alias="ColdWaterSource",
+        description='References a key (e.g., "mains water") in $.ColdWaterSource',
+    ),
+]
+
+HeatSourceWetReference = Annotated[
+    str,
+    Field(
+        alias="HeatSourceWet",
+        description="References a key (e.g., 'boiler', 'hp', 'HeatNetwork', 'hb1') in $.HeatSourceWet",
+    ),
+]
+
+ZoneReference = Annotated[
+    str,
+    Field(
+        alias="Zone",
+        description="References a key in $.Zone",
     ),
 ]
 
@@ -72,57 +165,101 @@ class StrictBaseModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class TimeSeriesBase(StrictBaseModel):
+    """Base class containing common fields for all time series data"""
+
+    start_day: Annotated[
+        int,
+        Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365),
+    ]
+    time_series_step: HoursDuration24
+
+
 class AirTerminalDevice(StrictBaseModel):
     area_cm2: float
     pressure_difference_ref: float
 
 
 class ApplianceGainsEvent(StrictBaseModel):
-    demand_w: Annotated[float, Field(alias="demand_W")]
-    duration: float
-    start: float
+    demand_w: Annotated[
+        float,
+        Field(
+            alias="demand_W",
+            description="Electrical power consumption during the appliance event (unit: W)",
+            ge=0,
+        ),
+    ]
+    duration: Annotated[
+        float, Field(description="Duration of the appliance event (unit: hours)", ge=0)
+    ]
+    start: Annotated[
+        float,
+        Field(
+            description="Hours from start of simulation to when the appliance event begins (unit: hours)",
+            ge=0,
+        ),
+    ]
 
 
 class ApplianceLoadShifting(StrictBaseModel):
-    control: Annotated[Optional[str], Field(alias="Control")] = None
-    demand_limit_weighted: float
-    max_shift_hrs: float
-    priority: Optional[int] = None
-    weight_timeseries: list[float]
-
-
-class ColdWaterSource(StrictBaseModel):
-    start_day: Annotated[
-        int,
-        Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365),
+    control: Annotated[ControlReference | None, Field(alias="Control")] = None
+    demand_limit_weighted: Annotated[
+        float,
+        Field(
+            ge=0,
+            description=(
+                "Value above which the sum demand multiplied by the "
+                "weight should not exceed. If a 7hr tariff were used for "
+                "the weight timeseries, then this would be a cost. If this value "
+                "is 0, then all events will be shifted to the optimal time "
+                "within the window, otherwise they will be shifted to the earliest "
+                "time at which the weighted demand goes below the limit. "
+                "(if there is no time in the window when the weighted demand is below"
+                "the limit, then the optimum is chosen.)"
+            ),
+        ),
     ]
+    max_shift_hrs: Annotated[
+        float,
+        Field(
+            description="Maximum time that an event may be shifted away from when it was originally intended to occur. This may be up to 24 hours. (unit: hours)",
+            ge=0,
+            le=24,
+        ),
+    ]
+    priority: Optional[int] = None
+    weight_timeseries: Annotated[
+        list[float],
+        Field(
+            description=(
+                "This may be, for example, the hourly cost per "
+                "kWh of a 7hr tariff, but could be any time series. "
+                "The sum of the other demand and the demand of the "
+                "appliance in question at any given time is multiplied "
+                "by the value of this timeseries to obtain a figure "
+                "that is used to determine whether to shift an event, "
+                "and when would be the most appropriate time to shift "
+                "the event to."
+            )
+        ),
+    ]
+
+
+class ColdWaterSource(TimeSeriesBase):
     temperatures: Annotated[
         list[float],
         Field(description="List of cold water temperatures, one entry per hour (unit: ˚C)"),
     ]
-    time_series_step: Annotated[
-        float, Field(description="Timestep of the time series data (unit: hours)")
-    ]
-
-
-class CustomEnergySourceFactor(StrictBaseModel):
-    emissions_factor_kg_co2e_k_wh: Annotated[float, Field(alias="Emissions Factor kgCO2e/kWh")]
-    emissions_factor_kg_co2e_k_wh_including_out_of_scope_emissions: Annotated[
-        float, Field(alias="Emissions Factor kgCO2e/kWh including out-of-scope emissions")
-    ]
-    primary_energy_factor_k_wh_k_wh_delivered: Annotated[
-        float, Field(alias="Primary Energy Factor kWh/kWh delivered")
-    ]
 
 
 class EdgeInsulationHorizontal(StrictBaseModel):
-    type: Literal["horizontal"]
+    type: Literal[EdgeInsulationDirection.HORIZONTAL]
     edge_thermal_resistance: float
     width: float
 
 
 class EdgeInsulationVertical(StrictBaseModel):
-    type: Literal["vertical"]
+    type: Literal[EdgeInsulationDirection.VERTICAL]
     edge_thermal_resistance: float
     depth: float
 
@@ -134,14 +271,34 @@ EdgeInsulation = Annotated[
 
 
 class ElectricBattery(StrictBaseModel):
-    battery_age: float
-    battery_location: BatteryLocation
-    capacity: float
-    charge_discharge_efficiency_round_trip: float
-    grid_charging_possible: bool
-    maximum_charge_rate_one_way_trip: float
-    maximum_discharge_rate_one_way_trip: float
-    minimum_charge_rate_one_way_trip: float
+    battery_age: Annotated[
+        float, Field(description="The starting age of the battery (in years)", ge=0)
+    ]
+    battery_location: Annotated[
+        BatteryLocation, Field(description="The location of the battery (inside/outside)")
+    ]
+    capacity: Annotated[float, Field(description="The maximum capacity of the battery (kWh)", ge=0)]
+    charge_discharge_efficiency_round_trip: Annotated[
+        FloatBetween0and1,
+        Field(
+            description="Charge/discharge round trip efficiency of battery system (between 0 & 1)",
+        ),
+    ]
+    grid_charging_possible: Annotated[
+        bool, Field(description="Is charging from the grid possible?")
+    ]
+    maximum_charge_rate_one_way_trip: Annotated[
+        float,
+        Field(description="The maximum charge rate one way trip the battery allows (kW)", ge=0),
+    ]
+    maximum_discharge_rate_one_way_trip: Annotated[
+        float,
+        Field(description="The maximum discharge rate one way trip the battery allows (kW)", ge=0),
+    ]
+    minimum_charge_rate_one_way_trip: Annotated[
+        float,
+        Field(description="The minimum charge rate one way trip the battery allows (kW)", ge=0),
+    ]
 
 
 class ExternalSensorCorrelation(StrictBaseModel):
@@ -150,13 +307,43 @@ class ExternalSensorCorrelation(StrictBaseModel):
 
 
 class FanSpeedData(StrictBaseModel):
-    power_output: list[float]
-    temperature_diff: float
+    power_output: Annotated[
+        list[NonNegativeFloat],
+        Field(description="Heat output for a specific test temperature difference (unit: kW)"),
+    ]
+    temperature_diff: Annotated[
+        float,
+        Field(
+            ge=0,
+            description="Difference in temperature between the hot water supplied to the fan coil and the air in the room (unit: Kelvin)",
+        ),
+    ]
 
 
 class FancoilTestData(StrictBaseModel):
-    fan_power_w: Annotated[list[float], Field(alias="fan_power_W")]
+    fan_power_w: Annotated[list[NonNegativeFloat], Field(alias="fan_power_W")]
     fan_speed_data: list[FanSpeedData]
+
+    @model_validator(mode="after")
+    def validate_lists_length(self):
+        # Create a list to hold rows of the new array
+        rows = []
+
+        # Add fan speed data rows
+        for entry in self.fan_speed_data:
+            row = [speed for speed in entry.power_output]
+            rows.append(row)
+
+        # Check all the fan speed lists are of the same length
+        lists_length = all(len(i) == len(rows[0]) for i in rows)
+        if not lists_length:
+            raise ValueError("Fan speed lists of fancoil manufacturer data differ in length")
+
+        # Check if the length of fan power matches the number of power outputs
+        if len(self.fan_power_w) != len(rows[0]):
+            raise ValueError("Fan power data length does not match the length of fan speed data")
+
+        return self
 
 
 class HeatPumpBufferTank(StrictBaseModel):
@@ -182,144 +369,310 @@ class HeatPumpHotWaterTestData(StrictBaseModel):
 class BoilerBase(StrictBaseModel):
     """Base class containing common boiler properties"""
 
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    energy_supply_aux: Annotated[str, Field(alias="EnergySupply_aux")]
-    boiler_location: HeatSourceLocation
-    efficiency_full_load: float
-    efficiency_part_load: float
-    electricity_circ_pump: float
-    electricity_full_load: float
-    electricity_part_load: float
-    electricity_standby: float
-    modulation_load: float
-    rated_power: float
+    energy_supply: EnergySupplyReference
+    energy_supply_aux: Annotated[
+        EnergySupplyReference,
+        Field(
+            alias="EnergySupply_aux",
+            description="References a key in $.EnergySupply for auxiliary electrical power",
+        ),
+    ]
+    boiler_location: Annotated[
+        HeatSourceLocation,
+        Field(description="Location of the boiler (internal or external to the building)"),
+    ]
+    efficiency_full_load: Annotated[
+        FloatBetween0and1, Field(description="Boiler efficiency at full load (dimensionless, 0-1)")
+    ]
+    efficiency_part_load: Annotated[
+        FloatBetween0and1, Field(description="Boiler efficiency at part load (dimensionless, 0-1)")
+    ]
+    electricity_circ_pump: Annotated[
+        float,
+        Field(description="Electrical power consumption of circulation pump (unit: kW)", ge=0),
+    ]
+    electricity_full_load: Annotated[
+        float, Field(description="Electrical power consumption at full load (unit: kW)", ge=0)
+    ]
+    electricity_part_load: Annotated[
+        float, Field(description="Electrical power consumption at part load (unit: kW)", ge=0)
+    ]
+    electricity_standby: Annotated[
+        float, Field(description="Electrical power consumption in standby mode (unit: kW)", ge=0)
+    ]
+    modulation_load: Annotated[
+        FloatBetween0and1,
+        Field(
+            alias="modulation_load",
+            description="Modulation load ratio (dimensionless, 0-1)",
+        ),
+    ]
+    rated_power: Annotated[
+        float, Field(description="Rated power output of the boiler (unit: kW)", gt=0)
+    ]
 
 
 class HeatSourceWetBoiler(BoilerBase):
     """Standalone boiler heat source"""
 
-    type: Literal["Boiler"]
+    type: Literal[HeatSourceWetType.BOILER]
 
 
 class HeatSourceWetHeatBattery(StrictBaseModel):
-    type: Literal["HeatBattery"]
-    a: Annotated[float, Field(alias="A")]
-    b: Annotated[float, Field(alias="B")]
-    control_charge: Annotated[str, Field(alias="ControlCharge")]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    capillary_diameter_m: float
-    electricity_circ_pump: float
-    electricity_standby: float
-    flow_rate_l_per_min: float
-    heat_exchanger_surface_area_m2: float
+    type: Literal[HeatSourceWetType.HEAT_BATTERY]
+    a: Annotated[float, Field(alias="A", description="Heat battery parameter A (dimensionless)")]
+    b: Annotated[float, Field(alias="B", description="Heat battery parameter B (dimensionless)")]
+    control_charge: Annotated[ControlReference, Field(alias="ControlCharge")]
+    energy_supply: EnergySupplyReference
+    capillary_diameter_m: Annotated[
+        float, Field(description="Diameter of capillary tubes (unit: m)", gt=0)
+    ]
+    electricity_circ_pump: Annotated[
+        float,
+        Field(description="Electrical power consumption of circulation pump (unit: kW)", ge=0),
+    ]
+    electricity_standby: Annotated[
+        float, Field(description="Electrical power consumption in standby mode (unit: kW)", ge=0)
+    ]
+    flow_rate_l_per_min: Annotated[
+        float, Field(description="Flow rate through the heat battery (unit: litre/minute)", gt=0)
+    ]
+    heat_exchanger_surface_area_m2: Annotated[
+        float, Field(description="Surface area of heat exchanger (unit: m²)", gt=0)
+    ]
     heat_storage_zone_material_k_j_per_k_above_phase_transition: Annotated[
-        float, Field(alias="heat_storage_zone_material_kJ_per_K_above_Phase_transition")
+        float,
+        Field(
+            alias="heat_storage_zone_material_kJ_per_K_above_Phase_transition",
+            description="Heat capacity of storage material above phase transition (unit: kJ/K)",
+            gt=0,
+        ),
     ]
     heat_storage_zone_material_k_j_per_k_below_phase_transition: Annotated[
-        float, Field(alias="heat_storage_zone_material_kJ_per_K_below_Phase_transition")
+        float,
+        Field(
+            alias="heat_storage_zone_material_kJ_per_K_below_Phase_transition",
+            description="Heat capacity of storage material below phase transition (unit: kJ/K)",
+            gt=0,
+        ),
     ]
     heat_storage_zone_material_k_j_per_k_during_phase_transition: Annotated[
-        float, Field(alias="heat_storage_zone_material_kJ_per_K_during_Phase_transition")
+        float,
+        Field(
+            alias="heat_storage_zone_material_kJ_per_K_during_Phase_transition",
+            description="Heat capacity of storage material during phase transition (unit: kJ/K)",
+            gt=0,
+        ),
     ]
-    max_rated_losses: float
-    max_temperature: float
-    number_of_units: Annotated[int, Field(ge=0)]
-    phase_transition_temperature_upper: float
-    phase_transition_temperature_lower: float
-    rated_charge_power: float
-    simultaneous_charging_and_discharging: bool
+    max_rated_losses: Annotated[
+        float, Field(description="Maximum rated heat losses (unit: kW)", ge=0)
+    ]
+    max_temperature: Annotated[
+        DegreesCelsius, Field(description="Maximum operating temperature (unit: ˚C)")
+    ]
+    number_of_units: Annotated[
+        int, Field(alias="number_of_units", description="Number of heat battery units", ge=0)
+    ]
+    phase_transition_temperature_upper: Annotated[
+        DegreesCelsius, Field(description="Upper temperature limit for phase transition (unit: ˚C)")
+    ]
+    phase_transition_temperature_lower: Annotated[
+        DegreesCelsius, Field(description="Lower temperature limit for phase transition (unit: ˚C)")
+    ]
+    rated_charge_power: Annotated[float, Field(description="Rated charging power (unit: kW)", gt=0)]
+    simultaneous_charging_and_discharging: Annotated[
+        bool, Field(description="Whether the heat battery can charge and discharge simultaneously")
+    ]
     velocity_in_hex_tube_at_1_l_per_min_m_per_s: Annotated[
-        float, Field(alias="velocity_in_HEX_tube_at_1_l_per_min_m_per_s")
+        float,
+        Field(
+            alias="velocity_in_HEX_tube_at_1_l_per_min_m_per_s",
+            description="Velocity in heat exchanger tube at 1 litre/minute flow rate (unit: m/s)",
+            gt=0,
+        ),
     ]
 
 
 class HeatSourceWetHIU(StrictBaseModel):
-    type: Literal["HIU"]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    hiu_daily_loss: Annotated[float, Field(alias="HIU_daily_loss")]
-    building_level_distribution_losses: float
-    power_max: float
+    type: Literal[HeatSourceWetType.HIU]
+    energy_supply: EnergySupplyReference
+    hiu_daily_loss: Annotated[
+        float,
+        Field(
+            alias="HIU_daily_loss",
+            description="Daily heat losses from the HIU (unit: kWh/day)",
+            ge=0,
+        ),
+    ]
+    building_level_distribution_losses: Annotated[
+        float,
+        Field(description="Heat losses from building-level distribution pipework (unit: W)", ge=0),
+    ]
+    power_max: Annotated[
+        float, Field(description="Maximum power output of the HIU (unit: kW)", gt=0)
+    ]
 
 
 class HotWaterSourceCombiBoiler(StrictBaseModel):
-    type: Literal["CombiBoiler"]
-    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
-    heat_source_wet: Annotated[str, Field(alias="HeatSourceWet")]
-    daily_hw_usage: Annotated[float, Field(alias="daily_HW_usage")]
-    rejected_energy_1: Optional[float] = None
-    rejected_factor_3: Optional[float] = None
-    separate_dhw_tests: Annotated[BoilerHotWaterTest, Field(alias="separate_DHW_tests")]
-    setpoint_temp: float
-    storage_loss_factor_2: Optional[float] = None
+    type: Literal[HotWaterSourceType.COMBI_BOILER]
+    cold_water_source: ColdWaterSourceReference
+    heat_source_wet: HeatSourceWetReference
+    daily_hw_usage: Annotated[
+        float,
+        Field(
+            alias="daily_HW_usage",
+            description="Daily hot water usage for the combi boiler system (unit: litre/day)",
+            ge=0,
+        ),
+    ]
+    rejected_energy_1: Annotated[
+        float | None,
+        Field(
+            description="Rejected energy factor 1 for combi boiler efficiency calculations (unit: kWh)",
+            ge=0,
+        ),
+    ] = None
+    rejected_factor_3: Annotated[
+        float | None,
+        Field(
+            description="Rejected energy factor 3 for combi boiler efficiency calculations (dimensionless)",
+            ge=0,
+        ),
+    ] = None
+    separate_dhw_tests: Annotated[
+        BoilerHotWaterTest,
+        Field(
+            alias="separate_DHW_tests",
+            description="Type of separate domestic hot water test performed on the combi boiler (M&L, M&S, M_only, or No_additional_tests)",
+        ),
+    ]
+    setpoint_temp: Annotated[
+        DegreesCelsius,
+        Field(description="Temperature setpoint for the combi boiler hot water output (unit: ˚C)"),
+    ]
+    storage_loss_factor_2: Annotated[
+        float | None,
+        Field(
+            description="Storage loss factor 2 for combi boiler efficiency calculations (dimensionless)",
+            ge=0,
+        ),
+    ] = None
 
 
 class HotWaterSourceHUI(StrictBaseModel):
-    type: Literal["HIU"]
-    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
-    heat_source_wet: Annotated[str, Field(alias="HeatSourceWet")]
-    setpoint_temp: Optional[float] = None
+    type: Literal[HotWaterSourceType.HIU]
+    cold_water_source: ColdWaterSourceReference
+    heat_source_wet: HeatSourceWetReference
+    setpoint_temp: Annotated[
+        DegreesCelsius | None,
+        Field(description="Temperature setpoint for the HIU hot water output (unit: ˚C)"),
+    ] = None
 
 
 class HotWaterSourcePointOfUse(StrictBaseModel):
-    type: Literal["PointOfUse"]
-    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    efficiency: float
-    setpoint_temp: float
+    type: Literal[HotWaterSourceType.POINT_OF_USE]
+    cold_water_source: ColdWaterSourceReference
+    energy_supply: EnergySupplyReference
+    efficiency: Annotated[
+        FloatBetween0and1 | None,
+        Field(
+            description="Thermal efficiency of the point-of-use water heater (dimensionless, 0-1)",
+        ),
+    ]
+    setpoint_temp: Annotated[
+        DegreesCelsius,
+        Field(
+            description="Temperature setpoint for the point-of-use water heater output (unit: ˚C)"
+        ),
+    ]
 
 
 class HotWaterSourceHeatBattery(StrictBaseModel):
-    type: Literal["HeatBattery"]
-    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
-    heat_source_wet: Annotated[str, Field(alias="HeatSourceWet")]
+    type: Literal[HotWaterSourceType.HEAT_BATTERY]
+    cold_water_source: ColdWaterSourceReference
+    heat_source_wet: HeatSourceWetReference
 
 
 class MechanicalVentilationDuctwork(StrictBaseModel):
-    cross_section_shape: DuctShape
-    duct_perimeter_mm: Optional[float] = None
+    cross_section_shape: Annotated[
+        DuctShape,
+        Field(description="Whether the cross-section of duct is circular or rectangular (square)"),
+    ]
+    duct_perimeter_mm: Annotated[Optional[float], Field(gt=0)] = None
     duct_type: DuctType
-    external_diameter_mm: Optional[float] = None
-    insulation_thermal_conductivity: float
-    insulation_thickness_mm: float
-    internal_diameter_mm: Optional[float] = None
-    length: float
+    external_diameter_mm: Annotated[Optional[float], Field(gt=0)] = None
+    insulation_thermal_conductivity: Annotated[
+        UValue, Field(description="Thermal conductivity of the insulation (unit: W / m K)")
+    ]
+    insulation_thickness_mm: Annotated[float, Field(ge=0)]
+    internal_diameter_mm: Annotated[Optional[float], Field(gt=0)] = None
+    length: Annotated[float, Field(gt=0)]
     reflective: bool
 
 
 class OtherWaterUse(StrictBaseModel):
-    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
-    flowrate: Annotated[float, Field(description="Tap/outlet flow rate (unit: litre/minute)")]
+    cold_water_source: ColdWaterSourceReference
+    flowrate: Annotated[float, Field(description="Tap/outlet flow rate (unit: litre/minute)", ge=0)]
 
 
-class ScheduleRepeaterEntryForBoolean(RootModel[Optional[bool]]):
-    root: Optional[bool]
+class ScheduleRepeaterEntryForBoolean(RootModel[bool | None]):
+    root: bool | None
 
 
-class ScheduleRepeaterEntryForDouble(RootModel[Optional[float]]):
-    root: Optional[float]
+class ScheduleRepeaterEntryForDouble(RootModel[float | None]):
+    root: float | None
 
 
-class ScheduleRepeaterValueForBoolean(RootModel[Union[str, ScheduleRepeaterEntryForBoolean]]):
-    root: Union[str, ScheduleRepeaterEntryForBoolean]
+class ScheduleRepeaterValueForBoolean(RootModel[str | ScheduleRepeaterEntryForBoolean]):
+    root: str | ScheduleRepeaterEntryForBoolean
 
 
-class ScheduleRepeaterValueForDouble(RootModel[Union[str, ScheduleRepeaterEntryForDouble]]):
-    root: Union[str, ScheduleRepeaterEntryForDouble]
+class ScheduleRepeaterValueForDouble(RootModel[str | ScheduleRepeaterEntryForDouble]):
+    root: str | ScheduleRepeaterEntryForDouble
 
 
 class ScheduleRepeaterForBoolean(StrictBaseModel):
-    repeat: Annotated[int, Field(ge=0)]
-    value: ScheduleRepeaterValueForBoolean
+    """
+    Defines a repeating pattern for boolean schedule values.
+
+    Examples:
+        # Repeat 'true' 24 times (once per hour)
+        {"repeat": 24, "value": true}
+
+        # Reference another schedule, repeat 7 times (once per day)
+        {"repeat": 7, "value": "weekday_schedule"}
+    """
+
+    repeat: Annotated[int, Field(ge=0, description="Number of times to repeat the value")]
+    value: Annotated[
+        ScheduleRepeaterValueForBoolean, Field(description="Value to repeat or schedule reference")
+    ]
 
 
 class ScheduleRepeaterForDouble(StrictBaseModel):
-    repeat: Annotated[int, Field(ge=0)]
-    value: ScheduleRepeaterValueForDouble
+    """
+    Defines a repeating pattern for double (float) schedule values.
+
+    Examples:
+        # Repeat temperature setpoint 21.5°C 24 times (once per hour)
+        {"repeat": 24, "value": 21.5}
+
+        # Reference another schedule, repeat 7 times (once per day)
+        {"repeat": 7, "value": "weekday_temp_schedule"}
+
+        # Repeat power level 2.5 kW for 8 hours
+        {"repeat": 8, "value": 2.5}
+    """
+
+    repeat: Annotated[int, Field(ge=0, description="Number of times to repeat the value")]
+    value: Annotated[
+        ScheduleRepeaterValueForDouble, Field(description="Value to repeat or schedule reference")
+    ]
 
 
 class ShowerMixer(StrictBaseModel):
-    type: Literal["MixerShower"]
-    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
+    type: Literal[ShowerType.MIXER_SHOWER]
+    cold_water_source: ColdWaterSourceReference
     waste_water_heat_recovery_system: Annotated[
         Optional[str],
         Field(
@@ -327,14 +680,16 @@ class ShowerMixer(StrictBaseModel):
             description="Reference to a key in Input.WWHRS",
         ),
     ] = None
-    flowrate: Annotated[float, Field(description="Shower flow rate (unit: litre/minute)")]
+    flowrate: Annotated[float, Field(description="Shower flow rate (unit: litre/minute)", ge=0)]
 
 
 class ShowerInstantElectric(StrictBaseModel):
-    type: Literal["InstantElecShower"]
-    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    rated_power: float
+    type: Literal[ShowerType.INSTANT_ELECTRIC_SHOWER]
+    cold_water_source: ColdWaterSourceReference
+    energy_supply: EnergySupplyReference
+    rated_power: Annotated[
+        float, Field(description="Shower's rated electrical power (unit: kW)", ge=0)
+    ]
 
 
 Shower = Annotated[
@@ -344,9 +699,23 @@ Shower = Annotated[
 
 
 class SimulationTime(StrictBaseModel):
-    end: float
-    start: float
-    step: float
+    start: Annotated[
+        float,
+        Field(
+            description="The start time of the simulation, in hours from the start of the year",
+            ge=0,
+        ),
+    ]
+    end: Annotated[
+        float,
+        Field(
+            description="The end time of the simulation, in hours from the start of the year", gt=0
+        ),
+    ]
+    step: Annotated[
+        float,
+        Field(description="The time increment for each step of the calculation, in hours", gt=0),
+    ]
 
 
 class SmartApplianceBattery(StrictBaseModel):
@@ -404,18 +773,37 @@ class SmartApplianceControl(StrictBaseModel):
 
 class SpaceHeatSystemHeatSource(StrictBaseModel):
     name: str
-    temp_flow_limit_upper: Optional[float] = None
+    temp_flow_limit_upper: Annotated[
+        Optional[float],
+        Field(description="Upper operating limit for temperature (unit: deg C)", ge=0),
+    ] = None
 
 
 class ThermalBridgingLinear(StrictBaseModel):
-    type: Literal["ThermalBridgeLinear"]
-    length: float
-    linear_thermal_transmittance: float
+    type: Literal[ThermalBridgingType.LINEAR]
+    length: Annotated[
+        float,
+        Field(
+            description="Length of the thermal bridge over which the linear thermal transmittance applies. (Unit: m)",
+            gt=0,
+        ),
+    ]
+    linear_thermal_transmittance: Annotated[
+        float,
+        Field(
+            description="Linear thermal transmittance of the thermal bridge. (Unit: W/m.K)",
+        ),
+        # This can be positive or negative.
+    ]
 
 
 class ThermalBridgingPoint(StrictBaseModel):
-    type: Literal["ThermalBridgePoint"]
-    heat_transfer_coeff: float
+    type: Literal[ThermalBridgingType.POINT]
+    heat_transfer_coeff: Annotated[
+        float,
+        Field(description="Heat transfer coefficient of the thermal bridge. (Unit: W/K)"),
+        # This can be positive or negative. SAP 2012, Appendix K has negative point thermal bridges.
+    ]
 
 
 ThermalBridging = Annotated[
@@ -425,77 +813,164 @@ ThermalBridging = Annotated[
 
 
 class Vent(StrictBaseModel):
-    area_cm2: float
-    mid_height_air_flow_path: float
+    area_cm2: Annotated[float, Field(description="Equivalent area of a vent (unit: cm2)", gt=0)]
+    mid_height_air_flow_path: Annotated[
+        float,
+        Field(
+            description="Mid height of air flow path relative to ventilation zone (unit: m)", gt=0
+        ),
+    ]
     orientation360: Orientation360
     pitch: PitchAngle
     pressure_difference_ref: Annotated[
         float,
-        Field(description="Reference pressure difference for an air terminal device (unit: Pa)"),
+        Field(
+            description="Reference pressure difference for an air terminal device (unit: Pa)", ge=0
+        ),
     ]
 
 
 class VentilationLeaks(StrictBaseModel):
     env_area: Annotated[
-        float, Field(description="Reference area of the envelope airtightness index")
+        float, Field(description="Reference area of the envelope airtightness index", ge=0)
     ]
-    test_pressure: Annotated[float, Field(description="Reference pressure difference (unit: Pa)")]
-    test_result: Annotated[float, Field(description="Flow rate through")]
-    ventilation_zone_height: float
+    test_pressure: Annotated[
+        float, Field(description="Reference pressure difference (unit: Pa)", ge=0)
+    ]
+    test_result: Annotated[float, Field(description="Flow rate through", ge=0)]
+    ventilation_zone_height: Annotated[
+        float, Field(description="Height of ventilation zone (unit: m)", ge=0)
+    ]
 
 
 class WaterHeatingEvent(StrictBaseModel):
-    duration: Optional[float] = None
-    start: float
-    temperature: float
-    volume: Optional[float] = None
+    duration: Annotated[
+        float | None, Field(description="Duration of the water heating event (unit: minutes)", ge=0)
+    ] = None
+    start: Annotated[
+        float,
+        Field(
+            description="Hours from start of simulation to when the water heating event begins (unit: hours)",
+            ge=0,
+        ),
+    ]
+    temperature: Annotated[
+        DegreesCelsius,
+        Field(description="Target temperature for the water heating event (unit: ˚C)"),
+    ]
+    volume: Annotated[
+        float | None, Field(description="Volume of water for the event (unit: litre)", ge=0)
+    ] = None
 
 
 class WaterHeatingEvents(StrictBaseModel):
     # Restrict top-level keys to only these predefined categories
-    shower: Annotated[Optional[dict[str, list[WaterHeatingEvent]]], Field(alias="Shower")] = None
-    bath: Annotated[Optional[dict[str, list[WaterHeatingEvent]]], Field(alias="Bath")] = None
-    other: Annotated[Optional[dict[str, list[WaterHeatingEvent]]], Field(alias="Other")] = None
+    shower: Annotated[
+        dict[str, list[WaterHeatingEvent]] | None,
+        Field(
+            alias="Shower",
+            description="Dictionary of shower water heating events, where keys are shower names and values are lists of events",
+        ),
+    ] = None
+    bath: Annotated[
+        dict[str, list[WaterHeatingEvent]] | None,
+        Field(
+            alias="Bath",
+            description="Dictionary of bath water heating events, where keys are bath names and values are lists of events",
+        ),
+    ] = None
+    other: Annotated[
+        dict[str, list[WaterHeatingEvent]] | None,
+        Field(
+            alias="Other",
+            description="Dictionary of other water heating events (e.g., taps, sinks), where keys are event names and values are lists of events",
+        ),
+    ] = None
 
 
 class WaterPipework(StrictBaseModel):
-    external_diameter_mm: float
-    insulation_thermal_conductivity: float
-    insulation_thickness_mm: float
-    internal_diameter_mm: float
-    length: float
-    location: WaterPipeworkLocation
-    pipe_contents: WaterPipeContentsType
+    external_diameter_mm: Annotated[float, Field(gt=0)]
+    insulation_thermal_conductivity: Annotated[
+        float, Field(description="Thermal conductivity of the insulation (unit: W / m K)", gt=0)
+    ]
+    insulation_thickness_mm: Annotated[float, Field(ge=0)]
+    internal_diameter_mm: Annotated[float, Field(gt=0)]
+    length: Annotated[float, Field(ge=0)]
+    location: Annotated[
+        WaterPipeworkLocation, Field(description="Location of the pipework (internal or external)")
+    ]
+    pipe_contents: Annotated[
+        PipeworkContents, Field(description="Contents of the pipework (water or glycol25)")
+    ]
     surface_reflectivity: bool
 
 
 class WaterPipeworkSimple(StrictBaseModel):
     # Only the three core fields for the simple pipework class
-    internal_diameter_mm: float
-    length: float
+    internal_diameter_mm: Annotated[float, Field(gt=0)]
+    length: Annotated[float, Field(gt=0)]
     location: WaterPipeworkLocation
 
 
 class WetEmitterRadiator(StrictBaseModel):
     type: Annotated[Literal[WetEmitterType.RADIATOR], Field(alias="wet_emitter_type")]
-    c: float
-    frac_convective: float
-    n: float
+    constant: Annotated[
+        float,
+        Field(
+            alias="c",
+            description="Constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)",
+            gt=0,
+        ),
+    ]
+    frac_convective: Annotated[
+        FloatBetween0and1, Field(description="Convective fraction for heating")
+    ]
+    exponent: Annotated[
+        float,
+        Field(
+            alias="n",
+            description="Exponent from characteristic equation of emitters (e.g. derived from BS EN 442 tests)",
+            gt=0,
+        ),
+    ]
 
 
 class WetEmitterUFH(StrictBaseModel):
     type: Annotated[Literal[WetEmitterType.UFH], Field(alias="wet_emitter_type")]
-    emitter_floor_area: float
-    equivalent_specific_thermal_mass: float
-    frac_convective: float
-    system_performance_factor: float
+    emitter_floor_area: Annotated[float, Field(ge=0)]
+    equivalent_specific_thermal_mass: Annotated[
+        float,
+        Field(
+            description="Equivalent thermal mass per m² of floor area for under-floor heating systems (unit: kJ/m²K)",
+            gt=0,
+        ),
+    ]
+    frac_convective: Annotated[
+        FloatBetween0and1, Field(description="Convective fraction for heating")
+    ]
+    system_performance_factor: Annotated[
+        float,
+        Field(
+            description="Heat output per m² of floor area for under-floor heating systems (unit: W/m²K)",
+            gt=0,
+        ),
+    ]
 
 
 class WetEmitterFanCoil(StrictBaseModel):
     type: Annotated[Literal[WetEmitterType.FANCOIL], Field(alias="wet_emitter_type")]
-    fancoil_test_data: FancoilTestData
-    frac_convective: float
-    n_units: Annotated[Optional[int], Field(default=1, gt=0)] = 1
+    fancoil_test_data: Annotated[
+        FancoilTestData, Field(description="Manufacturer's data for fancoil unit")
+    ]
+    frac_convective: Annotated[
+        FloatBetween0and1, Field(description="Convective fraction for heating")
+    ]
+    n_units: Annotated[
+        Optional[int],
+        Field(
+            default=1, gt=0, description="Number of units of this specification of fancoil in Zone"
+        ),
+    ]
 
 
 WetEmitter = Annotated[
@@ -510,15 +985,15 @@ class WindowPart(StrictBaseModel):
 
 class WindowShadingObject(StrictBaseModel):
     type: WindowShadingType
-    depth: float
-    distance: float
+    depth: Annotated[float, Field(ge=0)]
+    distance: Annotated[float, Field(ge=0)]
 
 
 class WindowShadingObstacle(StrictBaseModel):
     type: Literal[ShadingObjectType.OBSTACLE]
-    height: float
-    distance: float
-    transparency: float
+    height: Annotated[float, Field(ge=0)]
+    distance: Annotated[float, Field(ge=0)]
+    transparency: FloatBetween0and1
 
 
 WindowShading = Union[WindowShadingObject, WindowShadingObstacle]
@@ -541,45 +1016,189 @@ ApplianceEntry = Union[Appliance, ApplianceReference]
 
 
 class Bath(StrictBaseModel):
-    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
-    flowrate: Annotated[float, Field(description="Tap/outlet flow rate (unit: litre/minute)")]
-    size: Annotated[float, Field(description="Volume held by bath (unit: litre)")]
+    cold_water_source: ColdWaterSourceReference
+    flowrate: Annotated[float, Field(description="Tap/outlet flow rate (unit: litre/minute)", ge=0)]
+    size: Annotated[float, Field(description="Volume held by bath (unit: litre)", gt=0)]
 
 
-class BuildingElementOpaque(StrictBaseModel):
-    type: Literal["BuildingElementOpaque"]
+class BuildingElementBase(StrictBaseModel):
+    """Base class with fields common to all building elements"""
+
     area: Annotated[
-        float,
+        float | None,
+        Field(gt=0, description="Area of the building element (m²), must be positive if provided"),
+    ] = None
+    areal_heat_capacity: Annotated[
+        float | None,
+        Field(gt=0, description="Areal heat capacity (J/m².K), must be positive if provided"),
+    ] = None
+    pitch: PitchAngle
+    orientation360: Annotated[
+        Orientation360 | None,
+        Field(description="Orientation of the building element (degrees from North)"),
+    ] = None
+    thermal_resistance_construction: Annotated[
+        RValue | None,
+        Field(description="Thermal resistance (m².K/W), must be positive if provided"),
+    ] = None
+    u_value: Annotated[
+        UValue | None, Field(description="U-value (W/m²·K), must be positive if provided")
+    ] = None
+    height: Annotated[
+        float | None,
+        Field(gt=0, description="Height of the building element (m), must be positive if provided"),
+    ] = None
+    width: Annotated[
+        float | None,
+        Field(gt=0, description="Width of the building element (m), must be positive if provided"),
+    ] = None
+
+    @model_validator(mode="after")
+    def validate_required_fields(self):
+        # At least one of u_value or thermal_resistance_construction must be provided
+        if self.u_value is None and self.thermal_resistance_construction is None:
+            raise ValueError("Must specify either 'thermal_resistance_construction' or 'u_value'")
+        return self
+
+
+class WindowTreatment(StrictBaseModel):
+    control_closing_irrad: Annotated[
+        ControlReference | None, Field(alias="Control_closing_irrad")
+    ] = None
+    control_open: Annotated[ControlReference | None, Field(alias="Control_open")] = None
+    control_opening_irrad: Annotated[
+        ControlReference | None, Field(alias="Control_opening_irrad")
+    ] = None
+    controls: WindowTreatmentControl
+    delta_r: float
+    is_open: Annotated[
+        bool | None,
         Field(
-            description="Net area of the opaque building element (i.e. minus any windows / doors / etc.) (unit: m²)"
+            description="This field should be a boolean - any string provided will be ignored and treated as a null."
         ),
-    ]
-    areal_heat_capacity: Annotated[float, Field(description="Areal heat capacity (unit: J/m².K)")]
+    ] = None
+    opening_delay_hrs: float | None = None
+    trans_red: float
+    type: WindowTreatmentType
+
+
+class BuildingElementTransparent(BuildingElementBase):
+    type: Literal[BuildingElementType.TRANSPARENT]
+    control_window_openable: Annotated[
+        ControlReference | None, Field(alias="Control_WindowOpenable")
+    ] = None
     base_height: Annotated[
         float,
         Field(
-            description="The distance between the ground and the lowest edge of the element (unit: m)"
+            ge=0,
+            description="The distance between the ground and the lowest edge of the element (unit: m)",
         ),
     ]
-    height: Annotated[float, Field(description="The height of the building element (unit: m)")]
-    is_unheated_pitched_roof: Optional[bool] = None
-    mass_distribution_class: Annotated[
-        MassDistributionClass,
-        Field(
-            description="Mass distribution class of the building element, one of: evenly distributed (D); concentrated on external side (E); concentrated on internal side (I); concentrated on internal and external sides (IE); concentrated in middle (M)."
-        ),
-    ]
-    orientation360: Orientation360
-    pitch: PitchAngle
-    solar_absorption_coeff: Annotated[
+    frame_area_fraction: Annotated[
         float,
+        Field(
+            description="The frame area fraction of window, ratio of the projected frame area to the overall projected area of the glazed element of the window"
+        ),
+    ]
+    free_area_height: Annotated[
+        float,
+        Field(
+            ge=0,
+            description="Height of the openable area, corrected for obstruction due to the window frame of the openable section",
+        ),
+    ]
+    g_value: Annotated[
+        float,
+        Field(
+            description="Total solar energy transmittance of the transparent part of the window",
+            ge=0,
+        ),
+    ]
+    max_window_open_area: Annotated[
+        float,
+        Field(
+            ge=0,
+            description="Openable area of the window ignoring the obstructing affect of the frame of the openable part",
+        ),
+    ]
+    mid_height: Annotated[
+        float,
+        Field(gt=0, description="Height of the mid-point of the window, relative to its base"),
+    ]
+    shading: list[WindowShading]
+    thermal_resistance_construction: Annotated[
+        RValue | None, Field(description="Thermal resistance (unit: m².K/W)")
+    ] = None
+    treatment: list[WindowTreatment] | None = None
+    window_part_list: list[WindowPart]
+    mass_distribution_class: MassDistributionClass | None = None
+
+    @model_validator(mode="after")
+    def validate_area_height_width(self):
+        # If area is not provided, calculate it from height and width
+        if self.area is None:
+            if self.height is None or self.width is None:
+                raise ValueError(
+                    "For transparent elements, either 'area' must be provided or both 'height' and 'width' must be provided."
+                )
+            self.area = self.height * self.width
+        else:
+            # If area is provided, validate it matches height * width if both are provided
+            if self.height is not None and self.width is not None:
+                if abs(self.area - self.height * self.width) > 1e-6:
+                    raise ValueError("For transparent elements, area must equal height * width")
+
+        # Set default areal_heat_capacity for transparent elements if not provided
+        if self.areal_heat_capacity is None:
+            # Windows have much lower thermal mass than walls
+            self.areal_heat_capacity = 1000.0  # J/m².K for typical glazing
+
+        return self
+
+    @model_validator(mode="after")
+    def validate_max_window_open_area(self):
+        if self.area is not None and self.max_window_open_area > self.area:
+            raise ValueError("max_window_open_area must be less than or equal to the area")
+        return self
+
+
+class BuildingElementOpaque(BuildingElementBase):
+    type: Literal[BuildingElementType.OPAQUE]
+    base_height: Annotated[
+        float,
+        Field(
+            ge=0,
+            description="The distance between the ground and the lowest edge of the element (unit: m)",
+        ),
+    ]
+    is_unheated_pitched_roof: bool | None = None
+    solar_absorption_coeff: Annotated[
+        FloatBetween0and1,
         Field(description="Solar absorption coefficient at the external surface (dimensionless)"),
     ]
     thermal_resistance_construction: Annotated[
-        Optional[float], Field(description="Thermal resistance (unit: m².K/W)")
+        RValue | None, Field(description="Thermal resistance (unit: m².K/W)")
     ] = None
-    u_value: Optional[float] = None
-    width: Annotated[float, Field(description="The width of the building element (unit: m)")]
+    mass_distribution_class: MassDistributionClass
+
+
+class BuildingElementAdjacentConditionedSpace(BuildingElementBase):
+    type: Literal[BuildingElementType.ADJACENT_CONDITIONED]
+    thermal_resistance_construction: Annotated[
+        RValue | None, Field(description="Thermal resistance (unit: m².K/W)")
+    ] = None
+    mass_distribution_class: MassDistributionClass
+
+
+class BuildingElementAdjacentUnconditionedSpaceSimple(BuildingElementBase):
+    type: Literal[BuildingElementType.ADJACENT_UNCONDITIONED_SPACE_SIMPLE]
+    thermal_resistance_construction: Annotated[
+        RValue | None, Field(description="Thermal resistance (unit: m2.K/W)")
+    ] = None
+    thermal_resistance_unconditioned_space: Annotated[
+        RValue, Field(description="Effective thermal resistance of unheated space (unit: m².K/W)")
+    ]
+    mass_distribution_class: MassDistributionClass
 
 
 class BuildingElementGroundBase(StrictBaseModel):
@@ -589,33 +1208,36 @@ class BuildingElementGroundBase(StrictBaseModel):
 
     # Geometric properties (used by all types)
     area: Annotated[
-        float, Field(description="Area of this building element within the zone (unit: m²)")
+        float, Field(description="Area of this building element within the zone (unit: m²)", gt=0)
     ]
     total_area: Annotated[
         float,
         Field(
-            description="Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m²)"
+            description="Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m²)",
+            gt=0,
         ),
     ]
     perimeter: Annotated[
         float,
         Field(
-            description="Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)"
+            description="Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)",
+            gt=0,
         ),
     ]
 
     # Thermal properties (used by all types)
     areal_heat_capacity: Annotated[
-        float, Field(description="Areal heat capacity of the ground floor element (unit: J/m2.K)")
+        float,
+        Field(description="Areal heat capacity of the ground floor element (unit: J/m2.K)", gt=0),
     ]
     thermal_resistance_floor_construction: Annotated[
-        float,
+        RValue,
         Field(
-            description="Total thermal resistance of all layers in the floor construction (unit: m².K/W)"
+            description="Total thermal resistance of all layers in the floor construction (unit: m².K/W)",
         ),
     ]
     u_value: Annotated[
-        float,
+        UValue,
         Field(
             description="Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)"
         ),
@@ -623,22 +1245,36 @@ class BuildingElementGroundBase(StrictBaseModel):
 
     # Junction properties (used by all types)
     psi_wall_floor_junc: Annotated[
-        float,
+        UValue,
         Field(
-            description="Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)"
+            description="Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
         ),
     ]
 
     # Surface properties (used by all types)
     mass_distribution_class: MassDistributionClass
     pitch: PitchAngle
-    thickness_walls: Annotated[float, Field(description="Thickness of the walls (unit: m)")]
+    thickness_walls: Annotated[float, Field(description="Thickness of the walls (unit: m)", gt=0)]
 
     # Optional common fields
-    height_upper_surface: Optional[float] = None
+    height_upper_surface: Annotated[
+        Optional[float],
+        Field(
+            description="Height of the floor upper surface (unit: m) - average value is used if h varies",
+            gt=0,
+        ),
+    ] = None
     shield_fact_location: Annotated[
         Optional[WindShieldLocation], Field(description="Wind shielding factor")
     ] = None
+
+    @model_validator(mode="after")
+    def validate_u_value_and_thermal_resistance_floor_construction(self):
+        # Raise a ValueError if u_value and thermal_resistance_floor_construction are incompatible
+        calculate_thermal_resistance_of_virtual_layer(
+            self.u_value, self.thermal_resistance_floor_construction
+        )
+        return self
 
 
 class BuildingElementGroundSlabNoEdgeInsulation(BuildingElementGroundBase):
@@ -669,17 +1305,18 @@ class BuildingElementGroundSuspendedFloor(BuildingElementGroundBase):
     # Using the actual Pydantic field names from the original schema
     area_per_perimeter_vent: Annotated[
         Optional[float],
-        Field(description="Area of ventilation openings per perimeter (unit: m²/m)"),
+        Field(description="Area of ventilation openings per perimeter (unit: m²/m)", gt=0),
     ] = None
     thermal_resist_insul: Annotated[
         Optional[float],
         Field(
-            description="Thermal resistance of insulation on base of underfloor space (unit: m².K/W)"
+            description="Thermal resistance of insulation on base of underfloor space (unit: m².K/W)",
+            ge=0,
         ),
     ] = None
     # thermal_transm_walls and height_upper_surface are used in suspended floor calculations
     thermal_transm_walls: Annotated[
-        Optional[float],
+        Optional[UValue],
         Field(description="Thermal transmittance of walls above ground (unit: W/m².K)"),
     ] = None
 
@@ -699,10 +1336,10 @@ class BuildingElementGroundHeatedBasement(BuildingElementGroundBase):
     # Required fields actually used in init_heated_basement()
     # Only z_b (depth_basement_floor) and r_w_b (thermal_resist_walls_base) are used!
     depth_basement_floor: Annotated[
-        float, Field(description="Depth of basement floor below ground level (unit: m)")
+        float, Field(description="Depth of basement floor below ground level (unit: m)", ge=0)
     ]
     thermal_resist_walls_base: Annotated[
-        float,
+        RValue,
         Field(description="Thermal resistance of walls of the basement (unit: m².K/W)"),
     ]
 
@@ -710,14 +1347,14 @@ class BuildingElementGroundHeatedBasement(BuildingElementGroundBase):
     # Making them optional for heated basements
     height_basement_walls: Annotated[
         Optional[float],
-        Field(description="Height of the basement walls above ground level (unit: m)"),
+        Field(description="Height of the basement walls above ground level (unit: m)", gt=0),
     ] = None
     thermal_transm_envi_base: Annotated[
-        Optional[float],
+        Optional[UValue],
         Field(description="Thermal transmittance of floor above basement (unit: W/m².K)"),
     ] = None
     thermal_transm_walls: Annotated[
-        Optional[float],
+        Optional[UValue],
         Field(description="Thermal transmittance of walls above ground (unit: W/m².K)"),
     ] = None
 
@@ -733,22 +1370,22 @@ class BuildingElementGroundUnheatedBasement(BuildingElementGroundBase):
     # Required fields actually used in init_unheated_basement()
     # All basement parameters are used in unheated basement calculations
     depth_basement_floor: Annotated[
-        float, Field(description="Depth of basement floor below ground level (unit: m)")
+        float, Field(description="Depth of basement floor below ground level (unit: m)", ge=0)
     ]
     height_basement_walls: Annotated[
         float,
-        Field(description="Height of the basement walls above ground level (unit: m)"),
+        Field(description="Height of the basement walls above ground level (unit: m)", ge=0),
     ]
     thermal_resist_walls_base: Annotated[
-        float,
+        RValue,
         Field(description="Thermal resistance of walls of the basement (unit: m².K/W)"),
     ]
     thermal_transm_envi_base: Annotated[
-        float,
+        UValue,
         Field(description="Thermal transmittance of floor above basement (unit: W/m².K)"),
     ]
     thermal_transm_walls: Annotated[
-        float,
+        UValue,
         Field(description="Thermal transmittance of walls above ground (unit: W/m².K)"),
     ]
 
@@ -758,47 +1395,24 @@ class BuildingElementGroundUnheatedBasement(BuildingElementGroundBase):
 
 # Discriminated union based on floor_type
 BuildingElementGround = Annotated[
-    Union[
-        BuildingElementGroundSlabNoEdgeInsulation,
-        BuildingElementGroundSlabEdgeInsulation,
-        BuildingElementGroundSuspendedFloor,
-        BuildingElementGroundHeatedBasement,
-        BuildingElementGroundUnheatedBasement,
-    ],
+    BuildingElementGroundSlabNoEdgeInsulation
+    | BuildingElementGroundSlabEdgeInsulation
+    | BuildingElementGroundSuspendedFloor
+    | BuildingElementGroundHeatedBasement
+    | BuildingElementGroundUnheatedBasement,
     Field(discriminator="floor_type"),
 ]
 
 
-class BuildingElementAdjacentConditionedSpace(StrictBaseModel):
-    type: Literal["BuildingElementAdjacentConditionedSpace"]
-    area: float
-    areal_heat_capacity: Annotated[float, Field(description="Areal heat capacity (unit: J/m².K)")]
-    mass_distribution_class: MassDistributionClass
-    pitch: Annotated[
-        float,
-        Field(
-            description="Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)"
-        ),
-    ]
-    thermal_resistance_construction: Annotated[
-        Optional[float], Field(description="Thermal resistance (unit: m².K/W)")
-    ] = None
-    u_value: Optional[float] = None
-
-
-class BuildingElementAdjacentUnconditionedSpace_Simple(StrictBaseModel):
-    type: Literal["BuildingElementAdjacentUnconditionedSpace_Simple"]
-    area: Annotated[float, Field(description="Area of this building element (unit: m²)")]
-    areal_heat_capacity: Annotated[float, Field(description="Areal heat capacity (unit: J/m2.K)")]
-    mass_distribution_class: MassDistributionClass
-    pitch: PitchAngle
-    thermal_resistance_construction: Annotated[
-        Optional[float], Field(description="Thermal resistance (unit: m2.K/W)")
-    ] = None
-    thermal_resistance_unconditioned_space: Annotated[
-        float, Field(description="Effective thermal resistance of unheated space (unit: m².K/W)")
-    ]
-    u_value: Optional[float] = None
+# Discriminated union based on type
+BuildingElement = Annotated[
+    BuildingElementOpaque
+    | BuildingElementTransparent
+    | BuildingElementGround
+    | BuildingElementAdjacentConditionedSpace
+    | BuildingElementAdjacentUnconditionedSpaceSimple,
+    Field(discriminator="type"),
+]
 
 
 class ControlCombination(StrictBaseModel):
@@ -826,35 +1440,72 @@ class ControlCombinations(RootModel[dict[str, ControlCombination]]):
 
 
 class ControlCombinationTime(StrictBaseModel):
-    type: Literal["CombinationTimeControl"]
+    type: Literal[TimeControlType.COMBINATION]
     combination: ControlCombinations
 
 
 class EcoDesignController(StrictBaseModel):
     ecodesign_control_class: EcoDesignControllerClass
-    max_outdoor_temp: Optional[float] = None
-    min_flow_temp: Optional[float] = None
-    min_outdoor_temp: Optional[float] = None
+    max_outdoor_temp: Annotated[
+        Optional[float], Field(description="Maximum outdoor temperature (unit: Celsius)")
+    ] = None
+    min_flow_temp: Annotated[
+        Optional[float], Field(description="Minimum flow temperature (unit: Celsius)")
+    ] = None
+    min_outdoor_temp: Annotated[
+        Optional[float], Field(description="Minimum outdoor temperature (unit: Celsius)")
+    ] = None
 
 
 class EnergyDiverter(StrictBaseModel):
-    controlmax: Annotated[str, Field(alias="Controlmax")]
+    controlmax: Annotated[
+        ControlReference,
+        Field(
+            alias="Controlmax",
+            description="Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
+        ),
+    ]
     heat_source: Annotated[str, Field(alias="HeatSource")]
 
 
 class EnergySupply(StrictBaseModel):
-    electric_battery: Annotated[Optional[ElectricBattery], Field(alias="ElectricBattery")] = None
-    diverter: Optional[EnergyDiverter] = None
-    factor: Optional[CustomEnergySourceFactor] = None
-    fuel: FuelType
+    electric_battery: Annotated[
+        Optional[ElectricBattery],
+        Field(alias="ElectricBattery", description="Indicates that an electric battery is present"),
+    ] = None
+    diverter: Annotated[
+        Optional[EnergyDiverter], Field(description="Indicates that the supply has a diverter")
+    ] = None
+    fuel: Annotated[FuelType, Field(description="Type of combustion fuel")]
     is_export_capable: Annotated[
         bool,
         Field(description="Denotes that this energy supply can export its surplus supply"),
     ]
-    priority: Optional[list[EnergySupplyPriorityEntry]] = None
+    priority: Annotated[
+        Optional[list[EnergySupplyPriorityEntry]],
+        Field(description="Priority order of energy surplus"),
+    ] = None
     tariff: Optional[str] = None
-    threshold_charges: Optional[Annotated[list[float], Field(max_length=12, min_length=12)]] = None
-    threshold_prices: Optional[Annotated[list[float], Field(max_length=12, min_length=12)]] = None
+    threshold_charges: Optional[
+        Annotated[
+            list[FloatBetween0and1],
+            Field(
+                max_length=12,
+                min_length=12,
+                description="Level of battery charge above which grid prohibited from charging battery (monthly values) (0 - 1)",
+            ),
+        ]
+    ] = None
+    threshold_prices: Optional[
+        Annotated[
+            list[float],
+            Field(
+                max_length=12,
+                min_length=12,
+                description="Grid price below which battery is permitted to charge from grid (monthly values) (p/kWh)",
+            ),
+        ]
+    ] = None
 
 
 class ExternalSensor(StrictBaseModel):
@@ -877,68 +1528,99 @@ class HeatPumpTestDatum(StrictBaseModel):
 class ImmersionHeater(StrictBaseModel):
     type: Literal["ImmersionHeater"]
     controlmax: Annotated[
-        str,
+        ControlReference,
         Field(
             alias="Controlmax",
-            description="Reference to a control schedule of maximum temperature setpoints",
+            description="Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
         ),
     ]
     controlmin: Annotated[
-        str,
+        ControlReference,
         Field(
             alias="Controlmin",
-            description="Reference to a control schedule of minimum temperature setpoints",
+            description="Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
         ),
     ]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    heater_position: float
-    power: float
-    thermostat_position: Optional[float] = None
+    energy_supply: EnergySupplyReference
+    heater_position: FloatBetween0and1
+    power: Annotated[float, Field(description="(unit: kW)", ge=0)]
+    thermostat_position: Annotated[Optional[FloatBetween0and1], Field(ge=0)] = None
 
 
 class SolarThermalSystem(StrictBaseModel):
     type: Literal["SolarThermalSystem"]
     controlmax: Annotated[
-        str,
+        ControlReference,
         Field(
             alias="Controlmax",
-            description="Reference to a control schedule of maximum temperature setpoints",
+            description="Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
         ),
     ]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    area_module: float
-    collector_mass_flow_rate: float
-    first_order_hlc: float
-    heater_position: float
-    incidence_angle_modifier: float
-    modules: Annotated[int, Field(ge=1)]
+    energy_supply: Annotated[
+        str, Field(alias="EnergySupply", description="References a key in $.EnergySupply")
+    ]
+    area_module: Annotated[
+        float, Field(description="Collector module reference area (unit: m2)", ge=0)
+    ]
+    collector_mass_flow_rate: Annotated[
+        float, Field(description="Mass flow rate solar loop (unit: kg/s)", ge=0)
+    ]
+    first_order_hlc: Annotated[float, Field(description="First order heat loss coefficient", ge=0)]
+    heater_position: Annotated[float, Field(ge=0)]
+    incidence_angle_modifier: Annotated[
+        float, Field(description="Hemispherical incidence angle modifier", ge=0)
+    ]
+    modules: Annotated[int, Field(ge=1, description="Number of collector modules installed")]
     orientation360: Orientation360
-    peak_collector_efficiency: float
-    power_pump: float
-    power_pump_control: float
-    second_order_hlc: float
-    sol_loc: SolarCollectorLoopLocation
-    solar_loop_piping_hlc: float
+    peak_collector_efficiency: Annotated[float, Field(ge=0)]
+    power_pump: Annotated[float, Field(description="Power of collector pump (unit: W)", ge=0)]
+    power_pump_control: Annotated[
+        float, Field(description="Power of collector pump controller (unit: W)", ge=0)
+    ]
+    second_order_hlc: Annotated[
+        float, Field(description="Second order heat loss coefficient", ge=0)
+    ]
+    sol_loc: Annotated[
+        SolarCollectorLoopLocation,
+        Field(description="Location of the main part of the collector loop piping"),
+    ]
+    solar_loop_piping_hlc: Annotated[
+        float,
+        Field(description="Heat loss coefficient of the collector loop piping (unit: W/K)", ge=0),
+    ]
     thermostat_position: Annotated[
-        Optional[float], Field(description="Required for StorageTank but not for SmartHotWaterTank")
+        Optional[float],
+        Field(description="Required for StorageTank but not for SmartHotWaterTank", ge=0),
     ] = None
-    tilt: float
+    tilt: Annotated[
+        float,
+        Field(
+            description=(
+                "Tilt angle (inclination) of the PV panel from horizontal, "
+                "measured upwards facing, 0 to 90, in degrees. "
+                "0=horizontal surface, 90=vertical surface. "
+                "Needed to calculate solar irradiation at the panel surface."
+            ),
+            ge=0,
+            le=90,
+        ),
+    ]
 
 
 class HeatSourceWetServiceWaterRegular(StrictBaseModel):
     type: Literal["HeatSourceWet"]
     controlmax: Annotated[
-        str,
+        ControlReference,
         Field(
             alias="Controlmax",
-            description="Reference to a control schedule of maximum temperature setpoints",
+            description="Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
         ),
     ]
     controlmin: Annotated[
-        str,
+        ControlReference,
         Field(
             alias="Controlmin",
-            description="Reference to a control schedule of minimum temperature setpoints",
+            description="Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
         ),
     ]
     energy_supply: Annotated[str, Field(alias="EnergySupply")]
@@ -953,31 +1635,47 @@ class HeatSourceWetServiceWaterRegular(StrictBaseModel):
 class HeatPumpHotWaterOnly(StrictBaseModel):
     type: Literal["HeatPump_HWOnly"]
     controlmax: Annotated[
-        str,
+        ControlReference,
         Field(
             alias="Controlmax",
-            description="Reference to a control schedule of maximum temperature setpoints",
+            description="Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
         ),
     ]
     controlmin: Annotated[
-        str,
+        ControlReference,
         Field(
             alias="Controlmin",
-            description="Reference to a control schedule of minimum temperature setpoints",
+            description="Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
         ),
     ]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    daily_losses_declared: float
-    heat_exchanger_surface_area_declared: float
-    heater_position: float
-    in_use_factor_mismatch: float
-    power_max: float
-    tank_volume_declared: float
-    test_data: HeatPumpHotWaterTestData
+    energy_supply: EnergySupplyReference
+    daily_losses_declared: Annotated[
+        float, Field(description="Standing heat loss (unit: kWh/day)", ge=0)
+    ]
+    heat_exchanger_surface_area_declared: Annotated[
+        float,
+        Field(description="Surface area of heat exchanger stored in the database (unit: m2)", ge=0),
+    ]
+    heater_position: FloatBetween0and1
+    in_use_factor_mismatch: Annotated[
+        float, Field(description="In use factor to be applied to heat pump efficiency", ge=0)
+    ]
+    power_max: Annotated[float, Field(description="(unit: kW)", ge=0)]
+    tank_volume_declared: Annotated[
+        float, Field(description="Tank volume stored in the database (unit: litres)", gt=0)
+    ]
+    test_data: Annotated[
+        HeatPumpHotWaterTestData,
+        Field(description="Dictionary with keys denoting tapping profile letter (M or L)"),
+    ]
     thermostat_position: Annotated[
-        Optional[float], Field(description="Required for StorageTank but not for SmartHotWaterTank")
+        Optional[FloatBetween0and1],
+        Field(description="Required for StorageTank but not for SmartHotWaterTank"),
     ] = None
-    vol_hw_daily_average: float
+    vol_hw_daily_average: Annotated[
+        float,
+        Field(description="Annual average hot water use for the dwelling (unit: litres/day)", gt=0),
+    ]
 
 
 HotWaterHeatSource = Annotated[
@@ -996,39 +1694,96 @@ class HotWaterDemand(StrictBaseModel):
 
 
 class HotWaterSourceSmartHotWaterTank(StrictBaseModel):
-    type: Literal["SmartHotWaterTank"]
-    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
-    energy_supply_pump: Annotated[str, Field(alias="EnergySupply_pump")]
-    heat_source: Annotated[dict[str, HotWaterHeatSource], Field(alias="HeatSource")]
-    daily_losses: float
-    init_temp: float
-    max_flow_rate_pump_l_per_min: float
-    power_pump_k_w: Annotated[float, Field(alias="power_pump_kW")]
-    primary_pipework: Optional[list[WaterPipework]] = None
+    type: Literal[HotWaterSourceType.SMART_HOT_WATER_TANK]
+    cold_water_source: ColdWaterSourceReference
+    energy_supply_pump: Annotated[EnergySupplyReference, Field(alias="EnergySupply_pump")]
+    heat_source: Annotated[
+        dict[str, HotWaterHeatSource],
+        Field(
+            alias="HeatSource",
+            description="Dictionary of heating systems connected to the smart hot water tank",
+        ),
+    ]
+    daily_losses: Annotated[
+        float,
+        Field(
+            description="Daily standby losses due to tank insulation at standardised conditions (unit: kWh/24h)",
+            ge=0,
+        ),
+    ]
+    init_temp: Annotated[
+        DegreesCelsius,
+        Field(
+            description="Initial temperature of the smart hot water tank at the start of simulation (unit: ˚C)"
+        ),
+    ]
+    max_flow_rate_pump_l_per_min: Annotated[
+        float,
+        Field(
+            description="Maximum flow rate of the pump (unit: litre/minute)",
+            ge=0,
+        ),
+    ]
+    power_pump_k_w: Annotated[
+        float,
+        Field(
+            alias="power_pump_kW",
+            description="Electrical power consumption of the pump (unit: kW)",
+            ge=0,
+        ),
+    ]
+    primary_pipework: Annotated[
+        list[WaterPipework] | None,
+        Field(
+            description="List of primary pipework components connected to the smart hot water tank"
+        ),
+    ] = None
     temp_setpnt_max: Annotated[
         str, Field(description="Reference to a control schedule of maximum state of charge values")
     ]
-    temp_usable: float
-    volume: float
+    temp_usable: Annotated[
+        DegreesCelsius,
+        Field(description="Temperature below which water is considered unusable (unit: ˚C)"),
+    ]
+    volume: Annotated[
+        float,
+        Field(
+            description="Total volume of tank (unit: litre)",
+            ge=0,
+        ),
+    ]
 
 
 class MechanicalVentilation(StrictBaseModel):
-    control: Annotated[Optional[str], Field(alias="Control")] = None
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
+    control: Annotated[ControlReference | None, Field(alias="Control")] = None
+    energy_supply: Annotated[
+        str, Field(alias="EnergySupply", description="References a key in $.EnergySupply")
+    ]
     sfp: Annotated[
         float,
         Field(
             alias="SFP",
             description="Specific fan power, inclusive of any in use factors (unit: W/l/s)",
+            ge=0,
         ),
     ]
-    design_outdoor_air_flow_rate: Annotated[float, Field(description="(unit: m³/hour)")]
-    ductwork: Optional[list[MechanicalVentilationDuctwork]] = None
-    mvhr_eff: Annotated[Optional[float], Field(description="MVHR efficiency")] = None
-    mvhr_location: Optional[MVHRLocation] = None
-    sup_air_flw_ctrl: SupplyAirFlowRateControlType
-    sup_air_temp_ctrl: SupplyAirTemperatureControlType
-    vent_type: MechVentType
+    design_outdoor_air_flow_rate: Annotated[float, Field(description="(unit: m³/hour)", ge=0)]
+    ductwork: Annotated[
+        Optional[list[MechanicalVentilationDuctwork]],
+        Field(description="List of ductworks installed in this ventilation system"),
+    ] = None
+    mvhr_eff: Annotated[Optional[float], Field(description="MVHR efficiency", ge=0)] = None
+    mvhr_location: Annotated[
+        Optional[MVHRLocation],
+        Field(description="Location of the MVHR unit (inside or outside the thermal envelope)"),
+    ] = None
+    sup_air_flw_ctrl: Annotated[
+        SupplyAirFlowRateControlType, Field(description="Supply air flow rate control")
+    ]
+    sup_air_temp_ctrl: Annotated[
+        SupplyAirTemperatureControlType, Field(description="Supply air temperature control")
+    ]
+    vent_type: Annotated[MechVentType, Field(description="Ventilation system type")]
 
     @model_validator(mode="after")
     def validate_supply_air_temp_ctrl(self) -> Self:
@@ -1044,31 +1799,49 @@ class MechanicalVentilation(StrictBaseModel):
 
 class PhotovoltaicSystem(StrictBaseModel):
     type: Literal["PhotovoltaicSystem"]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
+    energy_supply: EnergySupplyReference
     base_height: Annotated[
         float,
         Field(
-            description="The distance between the ground and the lowest edge of the PV array (unit: m)"
+            description="The distance between the ground and the lowest edge of the PV array (unit: m)",
+            ge=0,
         ),
     ]
-    height: Annotated[float, Field(description="Height of the PV array (unit: m)")]
+    height: Annotated[float, Field(description="Height of the PV array (unit: m)", ge=0)]
     inverter_is_inside: Annotated[
         bool, Field(description="Whether the inverter is considered inside the building")
     ]
-    inverter_peak_power_ac: float
-    inverter_peak_power_dc: float
+    inverter_peak_power_ac: Annotated[
+        float,
+        Field(
+            description="Peak power; represents the peak electrical AC power output from the inverter (unit: kW)",
+            ge=0,
+        ),
+    ]
+    inverter_peak_power_dc: Annotated[
+        float,
+        Field(
+            description="Peak power; represents the peak electrical DC power input to the inverter (unit: kW)",
+            ge=0,
+        ),
+    ]
     inverter_type: InverterType
     orientation360: Orientation360
     peak_power: Annotated[
         float,
         Field(
-            description="Peak power; represents the electrical power of a photovoltaic system with a given area for a solar irradiance of 1 kW/m² on this surface (at 25 degrees) (unit: kW)"
+            description=(
+                "Peak power; represents the electrical power of a photovoltaic system "
+                "with a given area for a solar irradiance of 1 kW/m² on this surface (at 25 degrees) "
+                "(unit: kW)"
+            ),
+            ge=0,
         ),
     ]
     pitch: PitchAnglePV
     shading: list[WindowShading]
     ventilation_strategy: PhotovoltaicVentilationStrategy
-    width: Annotated[float, Field(description="Width of the PV panel (unit: m)")]
+    width: Annotated[float, Field(description="Width of the PV panel (unit: m)", gt=0)]
 
 
 OnSiteGeneration = Annotated[
@@ -1078,24 +1851,49 @@ OnSiteGeneration = Annotated[
 ]
 
 
-class ScheduleEntryForBoolean(RootModel[Optional[Union[bool, ScheduleRepeaterForBoolean, str]]]):
-    root: Optional[Union[bool, ScheduleRepeaterForBoolean, str]]
+class ScheduleEntryForBoolean(RootModel[bool | ScheduleRepeaterForBoolean | str | None]):
+    """
+    A schedule entry that can be a direct value, repeating pattern, or reference.
+
+    Examples:
+        # Direct boolean value
+        true
+
+        # Repeating pattern (heating on for 8 hours, off for 16 hours)
+        {"repeat": 24, "value": true}
+
+        # Reference to another schedule
+        "weekday_heating_schedule"
+
+        # Complex repeating pattern with reference
+        {"repeat": 7, "value": "daily_pattern"}
+    """
+
+    root: bool | ScheduleRepeaterForBoolean | str | None
 
 
-class ScheduleEntryForDouble(RootModel[Optional[Union[float, ScheduleRepeaterForDouble, str]]]):
-    root: Optional[Union[float, ScheduleRepeaterForDouble, str]]
+class ScheduleEntryForDouble(RootModel[float | ScheduleRepeaterForDouble | str | None]):
+    """
+    A schedule entry that can be a direct value, repeating pattern, or reference.
 
+    Examples:
+        # Direct float value (temperature setpoint)
+        21.5
 
-class ScheduleReferenceEntryForBoolean(
-    RootModel[Union[list[ScheduleEntryForBoolean], ScheduleEntryForBoolean]]
-):
-    root: Union[list[ScheduleEntryForBoolean], ScheduleEntryForBoolean]
+        # Repeating pattern (21.5°C for 8 hours, 18°C for 16 hours)
+        {"repeat": 24, "value": 21.5}
 
+        # Reference to another schedule
+        "weekday_temp_schedule"
 
-class ScheduleReferenceEntryForDouble(
-    RootModel[Union[list[ScheduleEntryForDouble], ScheduleEntryForDouble]]
-):
-    root: Union[list[ScheduleEntryForDouble], ScheduleEntryForDouble]
+        # Complex repeating pattern with reference
+        {"repeat": 7, "value": "daily_temp_pattern"}
+
+        # Power level schedule
+        2.5  # 2.5 kW constant power
+    """
+
+    root: float | ScheduleRepeaterForDouble | str | None
 
 
 # Updated ScheduleForBoolean to support user-defined entries
@@ -1140,27 +1938,89 @@ class ScheduleForDouble(RootModel[dict[str, list[ScheduleEntryForDouble]]]):
         return self.root["main"]
 
 
+class ScheduleRepeaterEntryForDegreesCelsius(RootModel[DegreesCelsius | None]):
+    root: DegreesCelsius | None
+
+
+class ScheduleRepeaterValueForDegreesCelsius(
+    RootModel[str | ScheduleRepeaterEntryForDegreesCelsius]
+):
+    root: str | ScheduleRepeaterEntryForDegreesCelsius
+
+
+class ScheduleRepeaterForDegreesCelsius(StrictBaseModel):
+    repeat: Annotated[int, Field(ge=0)]
+    value: ScheduleRepeaterValueForDegreesCelsius
+
+
+class ScheduleEntryForDegreesCelsius(
+    RootModel[DegreesCelsius | ScheduleRepeaterForDegreesCelsius | str | None]
+):
+    root: DegreesCelsius | ScheduleRepeaterForDegreesCelsius | str | None
+
+
+class ScheduleForDegreesCelsius(RootModel[dict[str, list[ScheduleEntryForDegreesCelsius]]]):
+    """
+    A dictionary of temperature schedule entries where:
+    - Keys are user-defined names (e.g., "main", "week", "weekend")
+    - Values are lists of ScheduleEntryForDegreesCelsius
+    - The "main" entry is required
+    """
+
+    @model_validator(mode="after")
+    def validate_main_exists(self) -> Self:
+        if "main" not in self.root:
+            raise ValueError("Schedule must contain a 'main' entry")
+        return self
+
+    @property
+    def main(self) -> list[ScheduleEntryForDegreesCelsius]:
+        return self.root["main"]
+
+
 class ShadingObject(StrictBaseModel):
-    distance: float
-    height: float
-    type: ShadingObjectType
+    distance: Annotated[
+        float,
+        Field(description="Distance of the shading object from the building. (Unit: m)", ge=0),
+    ]
+    height: Annotated[float, Field(description="Height of the shading object. (Unit: m)", gt=0)]
+    type: Annotated[ShadingObjectType, Field(description="The type of shading object.")]
 
 
 class ShadingSegment(StrictBaseModel):
-    end360: float
-    shading: Optional[list[ShadingObject]] = None
-    start360: float
+    end360: Annotated[
+        RotationalAngleDegrees,
+        Field(description="The end angle of the shading segment (clockwise). (unit: °)"),
+    ]
+    shading: Annotated[
+        list[ShadingObject] | None,
+        Field(
+            description="The shading object of the segment, detailing the distance, height, and type of the shading object."
+        ),
+    ] = None
+    start360: Annotated[
+        RotationalAngleDegrees,
+        Field(description="Starting angle of the shading segment (clockwise). (unit: °)"),
+    ]
 
 
 class SpaceCoolSystemAirConditioning(StrictBaseModel):
     type: Literal["AirConditioning"]  # Changed from SpaceCoolSystemType to Literal
-    control: Annotated[str, Field(alias="Control")]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
+    control: ControlReference
+    energy_supply: EnergySupplyReference
     cooling_capacity: Annotated[
-        float, Field(description="Maximum cooling capacity of the system (unit: kW)")
+        float, Field(description="Maximum cooling capacity of the system (unit: kW)", ge=0)
     ]
-    efficiency: float
-    frac_convective: Annotated[float, Field(description="Convective fraction for cooling")]
+    efficiency: Annotated[
+        float,
+        Field(
+            ge=0,
+            description="Efficiency of the air conditioning system. SEER (Seasonal energy efficiency ratio)",
+        ),
+    ]
+    frac_convective: Annotated[
+        FloatBetween0and1, Field(description="Convective fraction for cooling")
+    ]
 
 
 SpaceCoolSystem = Annotated[
@@ -1171,56 +2031,148 @@ SpaceCoolSystem = Annotated[
 
 class SpaceHeatSystemInstantElectricHeater(StrictBaseModel):
     type: Literal["InstantElecHeater"]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    control: Annotated[str, Field(alias="Control")]
-    frac_convective: Annotated[float, Field(description="Convective fraction for heating")]
-    rated_power: Annotated[float, Field(description="(unit: kW)")]
+    energy_supply: EnergySupplyReference
+    control: ControlReference
+    frac_convective: Annotated[
+        FloatBetween0and1, Field(description="Convective fraction for heating")
+    ]
+    rated_power: Annotated[
+        float, Field(description="Rated power of the instant electric heater. (Unit: kW)", ge=0)
+    ]
 
 
 class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
     type: Literal["ElecStorageHeater"]
-    control_charger: Annotated[str, Field(alias="ControlCharger")]
+    control_charger: Annotated[ControlReference, Field(alias="ControlCharger")]
     esh_max_output: Annotated[
-        list[Annotated[list[float], Field(max_length=2, min_length=2)]],
-        Field(alias="ESH_max_output"),
+        list[Annotated[list[NonNegativeFloat], Field(max_length=2, min_length=2)]],
+        Field(
+            alias="ESH_max_output",
+            description=(
+                "Maximum output of the electric storage heater. (Unit: kW) "
+                "Data from test showing the output from the storage heater when it is actively "
+                "outputting heat, e.g. damper open / fan running."
+            ),
+        ),
     ]
     esh_min_output: Annotated[
-        list[Annotated[list[float], Field(max_length=2, min_length=2)]],
-        Field(alias="ESH_min_output"),
+        list[Annotated[list[NonNegativeFloat], Field(max_length=2, min_length=2)]],
+        Field(
+            alias="ESH_min_output",
+            description=(
+                "Minimum output of the electric storage heater. (Unit: kW) "
+                "Data from test showing the output from the storage heater when not actively "
+                "outputting heat, i.e. case losses only"
+            ),
+        ),
     ]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
+    energy_supply: EnergySupplyReference
     air_flow_type: AirFlowType
-    control: Annotated[str, Field(alias="Control")]
-    fan_pwr: Annotated[float, Field(description="Fan power (unit: W)")]
-    frac_convective: Annotated[float, Field(description="Convective fraction for heating")]
-    n_units: Annotated[int, Field(ge=0)]
-    pwr_in: float
-    rated_power_instant: Annotated[float, Field(description="(instant backup) (unit: kW)")]
-    storage_capacity: float
-    zone: Annotated[
-        str, Field(alias="Zone", description="The zone where the unit(s) is/are installed")
+    control: ControlReference
+    fan_pwr: Annotated[float, Field(description="Fan power (unit: W)", ge=0)]
+    frac_convective: Annotated[
+        FloatBetween0and1, Field(description="Convective fraction for heating")
     ]
-    temp_setback: Optional[float] = None
-    advanced_start: Optional[float] = None
+    n_units: Annotated[int, Field(description="Number of units installed in the zone.", gt=0)]
+    pwr_in: Annotated[
+        float,
+        Field(
+            description="The rated power of the heating element which charges the storage medium with heat (unit: kW)",
+            ge=0,
+        ),
+    ]
+    rated_power_instant: Annotated[
+        float,
+        Field(
+            description="The rated power output of the instantaneous backup heater (unit: kW)", ge=0
+        ),
+    ]
+    storage_capacity: Annotated[
+        float,
+        Field(description="Storage capacity of the electric storage heater. (Unit: kWh)", gt=0),
+    ]
+    zone: Annotated[
+        ZoneReference,
+        Field(
+            description="The zone where the unit(s) is/are installed. References a key in $.Zone.",
+        ),
+    ]
+
+    @field_validator("esh_max_output", "esh_min_output", mode="after")
+    @classmethod
+    def validate_esh_output(cls, value: List[List[NonNegativeFloat]], ctx):
+        """Validate that the esh_min_output and esh_max_output SOC values:
+        - are in increasing order
+        - start at 0.0
+        - end at 0.0"""
+        if not value:
+            return value
+
+        # Convert esh_***_output to NumPy arrays without sorting
+        soc_array = np.array([pair[0] for pair in value])
+
+        # Validate that both SOC arrays are in strictly increasing order
+        if not np.all(soc_array[:-1] <= soc_array[1:]):
+            raise ValueError(
+                f"{ctx.field_name} SOC values must be in increasing order (from 0.0 to 1.0)."
+            )
+
+        # Validate that both SOC arrays start at 0.0 and end at 1.0
+        if not np.isclose(soc_array[0], 0.0):
+            raise ValueError(
+                f"The first SOC value in {ctx.field_name} must be 0.0 (fully discharged)."
+            )
+        if not np.isclose(soc_array[-1], 1.0):
+            raise ValueError(f"The last SOC value in {ctx.field_name} must be 1.0 (fully charged).")
+
+        return value
 
 
 class SpaceHeatSystemWetDistribution(StrictBaseModel):
     type: Literal["WetDistribution"]
     heat_source: Annotated[SpaceHeatSystemHeatSource, Field(alias="HeatSource")]
-    bypass_fraction_recirculated: Annotated[Optional[float], Field(ge=0, le=1)] = None
-    design_flow_rate: Optional[float] = None
-    design_flow_temp: int
-    emitters: Annotated[list[WetEmitter], Field(min_length=1)]
+    bypass_fraction_recirculated: Annotated[
+        FloatBetween0and1 | None, Field(description="Fraction of return back into flow water")
+    ] = None
+    design_flow_rate: Annotated[
+        float | None,
+        Field(
+            description="Constant flow rate if the heat source can't modulate flow rate (unit: l/s)",
+            ge=0,
+        ),
+    ] = None
+    design_flow_temp: Annotated[int, Field(description="Design flow temperature. (Unit: ˚C)", gt=0)]
+    emitters: Annotated[
+        list[WetEmitter],
+        Field(description="Wet emitter details of the heating system.", min_length=1),
+    ]
+    pipework: Optional[list[WaterPipework]] = None
     ecodesign_controller: EcoDesignController
-    max_flow_rate: Optional[float] = None
-    min_flow_rate: Optional[float] = None
-    temp_diff_emit_dsgn: float
-    thermal_mass: Optional[float] = None
-
-    variable_flow: bool
-    control: Annotated[str, Field(alias="Control")]
-    energy_supply: Annotated[Optional[str], Field(alias="EnergySupply")] = None
-    zone: Annotated[str, Field(alias="Zone")]
+    max_flow_rate: Annotated[
+        float | None, Field(description="Maximum flow rate allowed.", ge=0)
+    ] = None
+    min_flow_rate: Annotated[
+        float | None, Field(description="Minimum flow rate allowed.", ge=0)
+    ] = None
+    temp_diff_emit_dsgn: Annotated[
+        float,
+        Field(
+            description="Design temperature difference across the emitters. (Unit: deg C or K)",
+            ge=0,
+        ),
+    ]
+    thermal_mass: Annotated[
+        float | None, Field(description="Thermal mass of the emitters. (Unit: kWh/K)", ge=0)
+    ] = None
+    variable_flow: Annotated[
+        bool, Field(description="Whether the heat source can modulate flow rate.")
+    ]
+    control: ControlReference
+    energy_supply: Annotated[EnergySupplyReference | None, Field(alias="EnergySupply")] = None
+    zone: Annotated[
+        ZoneReference,
+        Field(description="Zone in which the emitters are located. References a key in $.Zone"),
+    ]
 
     @model_validator(mode="after")
     def validate_flow_rate(self) -> Self:
@@ -1240,8 +2192,10 @@ class SpaceHeatSystemWetDistribution(StrictBaseModel):
 class SpaceHeatSystemWarmAir(StrictBaseModel):
     type: Literal["WarmAir"]
     heat_source: Annotated[SpaceHeatSystemHeatSource, Field(alias="HeatSource")]
-    control: Annotated[str, Field(alias="Control")]
-    frac_convective: float
+    control: ControlReference
+    frac_convective: Annotated[
+        FloatBetween0and1, Field(description="Convective fraction for heating")
+    ]
 
 
 SpaceHeatSystem = Annotated[
@@ -1256,53 +2210,66 @@ SpaceHeatSystem = Annotated[
 
 
 class WasteWaterHeatRecoverySystem(StrictBaseModel):
-    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
-    efficiencies: list[float]
-    flow_rates: list[float]
     type: WasteWaterHeatRecoverySystemType
-    utilisation_factor: float
-
-
-class WindowTreatment(StrictBaseModel):
-    control_closing_irrad: Annotated[Optional[str], Field(alias="Control_closing_irrad")] = None
-    control_open: Annotated[Optional[str], Field(alias="Control_open")] = None
-    control_opening_irrad: Annotated[Optional[str], Field(alias="Control_opening_irrad")] = None
-    controls: WindowTreatmentControl
-    delta_r: float
-    is_open: Annotated[
-        Optional[bool],
+    cold_water_source: ColdWaterSourceReference
+    efficiencies: Annotated[
+        list[NonNegativeFloat],
         Field(
-            description="This field should be a boolean - any string provided will be ignored and treated as a null."
+            description="The efficiency of heat recovery by the WWHRS heat exchanger at a given flow rate",
         ),
-    ] = None
-    opening_delay_hrs: Optional[float] = None
-    trans_red: float
-    type: WindowTreatmentType
+    ]
+    flow_rates: Annotated[
+        list[NonNegativeFloat],
+        Field(
+            description="The flow rate in litres per minutes at which the efficiency figure was measured",
+        ),
+    ]
+    utilisation_factor: Annotated[
+        FloatBetween0and1,
+        Field(
+            description="A correction factor taking account of energy losses not included in the efficiency test (e.g. start/end losses)",
+        ),
+    ]
+
+    @model_validator(mode="after")
+    def validate_flow_rates_and_efficiencies_length(self) -> Self:
+        if len(self.flow_rates) != len(self.efficiencies):
+            raise ValueError("flow_rates and efficiencies must have the same length")
+        return self
 
 
-class ApplianceGains(StrictBaseModel):
+class ApplianceGains(TimeSeriesBase):
     events: Annotated[
-        Optional[list[ApplianceGainsEvent]],
+        list[ApplianceGainsEvent] | None,
         Field(alias="Events", description="List of appliance usage events"),
     ] = None
     standby: Annotated[
-        Optional[float],
-        Field(alias="Standby", description="Appliance power consumption when not in use (unit: W)"),
+        float | None,
+        Field(
+            alias="Standby",
+            description="Appliance power consumption when not in use (unit: W)",
+            ge=0,
+        ),
     ] = None
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
+    energy_supply: EnergySupplyReference
     gains_fraction: Annotated[
-        float, Field(description="Proportion of appliance demand turned into heat gains (no unit)")
+        FloatBetween0and1,
+        Field(
+            description="Proportion of appliance demand turned into heat gains (dimensionless, 0-1)"
+        ),
     ]
-    loadshifting: Optional[ApplianceLoadShifting] = None
-    priority: Optional[int] = None
-    schedule: Optional[ScheduleForDouble] = None
-    start_day: Annotated[
-        int,
-        Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365),
-    ]
-    time_series_step: Annotated[
-        float, Field(description="Timestep of the time series data (unit: hours)")
-    ]
+    loadshifting: Annotated[
+        ApplianceLoadShifting | None,
+        Field(description="Load shifting configuration for smart appliance control"),
+    ] = None
+    priority: Annotated[
+        int | None,
+        Field(description="Priority level for load shifting (lower numbers = higher priority)"),
+    ] = None
+    schedule: Annotated[
+        ScheduleForDouble | None,
+        Field(description="Power consumption schedule (one entry per hour)"),
+    ] = None
 
 
 class BoilerCostScheduleHybrid(StrictBaseModel):
@@ -1312,137 +2279,90 @@ class BoilerCostScheduleHybrid(StrictBaseModel):
     cost_schedule_time_series_step: float
 
 
-class BuildingElementTransparent(StrictBaseModel):
-    type: Literal["BuildingElementTransparent"]
-    control_window_openable: Annotated[Optional[str], Field(alias="Control_WindowOpenable")] = None
-    base_height: Annotated[
-        float,
-        Field(
-            description="The distance between the ground and the lowest edge of the element (unit: m)"
-        ),
-    ]
-    frame_area_fraction: Annotated[
-        float,
-        Field(
-            description="The frame area fraction of window, ratio of the projected frame area to the overall projected area of the glazed element of the window"
-        ),
-    ]
-    free_area_height: float
-    g_value: Annotated[
-        float,
-        Field(description="Total solar energy transmittance of the transparent part of the window"),
-    ]
-    height: Annotated[float, Field(description="The height of the building element (unit: m)")]
-    max_window_open_area: float
-    mid_height: float
-    orientation360: Orientation360
-    pitch: PitchAngle
-    shading: list[WindowShading]
-    thermal_resistance_construction: Annotated[
-        Optional[float], Field(description="Thermal resistance (unit: m².K/W)")
-    ] = None
-    treatment: Optional[list[WindowTreatment]] = None
-    u_value: Optional[float] = None
-    width: Annotated[float, Field(description="The width of the building element (unit: m)")]
-    window_part_list: list[WindowPart]
-
-
-BuildingElement = Annotated[
-    Union[
-        BuildingElementOpaque,
-        BuildingElementTransparent,
-        BuildingElementGround,
-        BuildingElementAdjacentConditionedSpace,
-        BuildingElementAdjacentUnconditionedSpace_Simple,
-    ],
-    Field(discriminator="type"),
-]
-
-
 class ChargeLevel(RootModel[Union[float, list[float], ScheduleForDouble]]):
     root: Union[float, list[float], ScheduleForDouble]
 
 
-class ControlOnOffTimer(StrictBaseModel):
-    type: Literal["OnOffTimeControl"]
-    allow_null: Optional[bool] = None
+class ControlOnOffTimer(TimeSeriesBase):
+    type: Literal[TimeControlType.ON_OFF_TIME]
+    allow_null: bool | None = None
     schedule: Annotated[
         ScheduleForBoolean,
         Field(description="List of boolean values where true means on, one entry per hour"),
     ]
-    start_day: Annotated[
-        int,
-        Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365),
-    ]
-    time_series_step: Annotated[
-        float, Field(description="Timestep of the time series data (unit: hours)")
-    ]
 
 
-class ControlOnOffCostMinimising(StrictBaseModel):
-    type: Literal["OnOffCostMinimisingTimeControl"]
+class ControlOnOffCostMinimising(TimeSeriesBase):
+    type: Literal[TimeControlType.ON_OFF_COST_MINIMISING]
     schedule: Annotated[
         ScheduleForDouble, Field(description="List of cost values (one entry per time_series_step)")
     ]
-    start_day: Annotated[
-        int,
-        Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365),
-    ]
-    time_on_daily: Annotated[float, Field(description="Number of 'on' hours to be set per day")]
-    time_series_step: Annotated[
-        float, Field(description="Timestep of the time series data (unit: hours)")
-    ]
+    time_on_daily: HoursDuration24
 
 
-class ControlSetpointTimer(StrictBaseModel):
-    type: Literal["SetpointTimeControl"]
+class ControlSetpointTimer(TimeSeriesBase):
+    type: Literal[TimeControlType.SETPOINT_TIME]
     advanced_start: Annotated[
-        Optional[float],
+        float | None,
         Field(
-            description="How long before heating period the system should switch on (unit: hours)"
+            description="How long before heating period the system should switch on (unit: hours)",
+            ge=0,
         ),
     ] = None
     default_to_max: Annotated[
-        Optional[bool],
+        bool | None,
         Field(
             description="If both min and max limits are set but setpoint is not, whether to default to min (false) or max (true)"
         ),
     ] = None
     schedule: Annotated[
-        ScheduleForDouble,
-        Field(description="list of float values (one entry per hour)"),
+        ScheduleForDegreesCelsius,
+        Field(description="Temperature setpoint schedule (one entry per hour)"),
     ]
-    setpoint_max: Annotated[Optional[float], Field(description="Maximum setpoint allowed")] = None
-    setpoint_min: Annotated[Optional[float], Field(description="Minimum setpoint allowed")] = None
-    start_day: Annotated[
-        int,
-        Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365),
-    ]
-    time_series_step: Annotated[
-        float, Field(description="Timestep of the time series data (unit: hours)")
-    ]
-
-
-class ControlChargeTarget(StrictBaseModel):
-    type: Literal["ChargeControl"]
-    charge_level: Annotated[
-        Optional[ChargeLevel], Field(description="Proportion of the charge targeted for each day")
+    setpoint_max: Annotated[
+        DegreesCelsius | None, Field(description="Maximum setpoint allowed")
     ] = None
-    external_sensor: Optional[ExternalSensor] = None
-    logic_type: Optional[ControlLogicType] = None
+    setpoint_min: Annotated[
+        DegreesCelsius | None, Field(description="Minimum setpoint allowed")
+    ] = None
+
+    @model_validator(mode="after")
+    def validate_setpoint_bounds(self) -> Self:
+        """Validate that setpoint_max is greater than setpoint_min when both are provided"""
+        if self.setpoint_max is not None and self.setpoint_min is not None:
+            if self.setpoint_max <= self.setpoint_min:
+                raise ValueError("setpoint_max must be greater than setpoint_min")
+        return self
+
+
+class ControlChargeTarget(TimeSeriesBase):
+    type: Literal[TimeControlType.CHARGE]
+    charge_level: Annotated[
+        ChargeLevel | None, Field(description="Proportion of the charge targeted for each day")
+    ] = None
+    external_sensor: ExternalSensor | None = None
+    logic_type: ControlLogicType | None = None
     schedule: Annotated[
         ScheduleForBoolean,
         Field(description="List of boolean values where true means 'on' (one entry per hour)"),
     ]
-    start_day: Annotated[
-        int,
-        Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365),
-    ]
-    temp_charge_cut: Optional[float] = None
-    temp_charge_cut_delta: Optional[ScheduleForDouble] = None
-    time_series_step: Annotated[
-        float, Field(description="Timestep of the time series data (unit: hours)")
-    ]
+    temp_charge_cut: Annotated[
+        DegreesCelsius | None, Field(description="Temperature at which charging should stop")
+    ] = None
+    temp_charge_cut_delta: Annotated[
+        ScheduleForDegreesCelsius | None,
+        Field(description="Temperature delta schedule for charge cut-off adjustment (unit: ˚C)"),
+    ] = None
+
+    @model_validator(mode="after")
+    def validate_logic_type(self) -> Self:
+        if (
+            self.logic_type
+            in (ControlLogicType.AUTOMATIC, ControlLogicType.CELECT, ControlLogicType.HHRSH)
+            and self.temp_charge_cut is None
+        ):
+            raise ValueError(f"logic_type ({self.logic_type}) requires temp_charge_cut to be set")
+        return self
 
 
 Control = Annotated[
@@ -1453,58 +2373,86 @@ Control = Annotated[
         ControlChargeTarget,
         ControlCombinationTime,
     ],
-    Field(discriminator="type"),
+    Field(
+        discriminator="type",
+        description="Control schedule configuration for heating and energy systems.",
+    ),
+]
+
+
+# Constraints for ExternalConditionsInput list variables
+GroundReflectance = Annotated[
+    FloatBetween0and1,
+    Field(
+        description="The fraction of solar radiation incident on the ground that is reflected. Also called the albedo.",
+    ),
 ]
 
 
 class ExternalConditionsInput(StrictBaseModel):
     air_temperatures: Annotated[
-        Optional[list[float]],
-        Field(description="List of external air temperatures, one entry per hour (unit: ˚C)"),
+        list[DegreesCelsius] | None,
+        Field(
+            description="List of external air temperatures, one entry per hour (unit: ˚C)",
+        ),
     ] = None
     diffuse_horizontal_radiation: Annotated[
-        Optional[list[float]],
+        list[float] | None,
         Field(
-            description="List of diffuse horizontal radiation values, one entry per hour (unit: W/m²)"
+            description="List of diffuse horizontal radiation values, one entry per hour (unit: W/m²)",
         ),
     ] = None
     direct_beam_conversion_needed: Annotated[
-        Optional[bool],
+        bool | None,
         Field(
             description="A flag to indicate whether direct beam radiation from climate data needs to be converted from horizontal to normal incidence; if normal direct beam radiation values are provided then no conversion is needed"
         ),
     ] = None
     direct_beam_radiation: Annotated[
-        Optional[list[float]],
-        Field(description="List of direct beam radiation values, one entry per hour (unit: W/m²)"),
+        list[float] | None,
+        Field(
+            description="List of direct beam radiation values, one entry per hour (unit: W/m²)",
+        ),
     ] = None
     latitude: Annotated[
-        Optional[float],
-        Field(description="Latitude of weather station, angle from south (unit: ˚)"),
+        float | None,
+        Field(
+            description="Latitude of weather station, angle from south (unit: ˚)",
+            ge=-90,
+            le=90,
+        ),
     ] = None
     longitude: Annotated[
-        Optional[float],
-        Field(description="Longitude of weather station, easterly +ve westerly -ve (unit: ˚)"),
+        float | None,
+        Field(
+            description="Longitude of weather station, easterly +ve westerly -ve (unit: ˚)",
+            ge=-180,
+            le=180,
+        ),
     ] = None
     shading_segments: Annotated[
-        Optional[list[ShadingSegment]],
+        list[ShadingSegment] | None,
         Field(
             description="Data splitting the ground plane into segments (8-36) and giving height and distance to shading objects surrounding the building"
         ),
     ] = None
     solar_reflectivity_of_ground: Annotated[
-        Optional[list[float]],
-        Field(description="List of ground reflectivity values, 0 to 1, one entry per hour"),
+        list[GroundReflectance] | None,
+        Field(
+            description="List of ground reflectivity values, 0 to 1, one entry per hour",
+        ),
     ] = None
     wind_directions: Annotated[
-        Optional[list[float]],
+        list[float] | None,
         Field(
             description="List of wind directions in degrees where North=0, East=90, South=180, West=270. Values range: 0 to 360. Wind direction is reported by the direction from which it originates, e.g. a southerly (180 degree) wind blows from the south to the north. (unit: ˚)"
         ),
     ] = None
     wind_speeds: Annotated[
-        Optional[list[float]],
-        Field(description="List of wind speeds, one entry per hour (unit: m/s)"),
+        list[float] | None,
+        Field(
+            description="List of wind speeds, one entry per hour (unit: m/s)",
+        ),
     ] = None
 
 
@@ -1515,128 +2463,287 @@ class HeatPumpBoiler(BoilerBase):
 
 
 class HeatSourceWetHeatPump(StrictBaseModel):
-    type: Literal["HeatPump"]
-    buffer_tank: Annotated[Optional[HeatPumpBufferTank], Field(alias="BufferTank")] = None
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    energy_supply_heat_network: Annotated[
-        Optional[str], Field(alias="EnergySupply_heat_network")
+    type: Literal[HeatSourceWetType.HEAT_PUMP]
+    buffer_tank: Annotated[
+        HeatPumpBufferTank | None,
+        Field(
+            alias="BufferTank",
+            description="Optional buffer tank configuration for the heat pump system",
+        ),
     ] = None
-    mechanical_ventilation: Annotated[Optional[str], Field(alias="MechanicalVentilation")] = None
-    backup_ctrl_type: HeatPumpBackupControlType
-    boiler: Optional[HeatPumpBoiler] = None
-    eahp_mixed_max_temp: Optional[float] = None
-    eahp_mixed_min_temp: Optional[float] = None
-    min_modulation_rate_20: Optional[float] = None
-    min_modulation_rate_35: Optional[float] = None
-    min_modulation_rate_55: Optional[float] = None
-    min_temp_diff_flow_return_for_hp_to_operate: float
-    modulating_control: bool
-    power_crankcase_heater: float
-    power_heating_circ_pump: Optional[float] = None
-    power_heating_warm_air_fan: Optional[float] = None
-    power_max_backup: Optional[float] = None
-    power_off: float
-    power_source_circ_pump: float
-    power_standby: float
-    sink_type: HeatPumpSinkType
-    source_type: HeatPumpSourceType
-    temp_distribution_heat_network: Optional[float] = None
-    temp_lower_operating_limit: float
-    temp_return_feed_max: Optional[float] = None
-    test_data_en14825: Annotated[list[HeatPumpTestDatum], Field(alias="test_data_EN14825")]
-    time_constant_onoff_operation: float
-    time_delay_backup: Optional[float] = None
-    var_flow_temp_ctrl_during_test: bool
+    energy_supply: EnergySupplyReference
+    energy_supply_heat_network: Annotated[
+        str | None,
+        Field(
+            alias="EnergySupply_heat_network",
+            description="References a key in $.EnergySupply for heat network energy supply",
+        ),
+    ] = None
+    mechanical_ventilation: Annotated[
+        str | None,
+        Field(
+            alias="MechanicalVentilation", description="References a key in $.MechanicalVentilation"
+        ),
+    ] = None
+    backup_ctrl_type: Annotated[
+        HeatPumpBackupControlType,
+        Field(description="Type of backup control for the heat pump system"),
+    ]
+    boiler: Annotated[
+        HeatPumpBoiler | None,
+        Field(description="Optional boiler configuration used as backup for the heat pump"),
+    ] = None
+    eahp_mixed_max_temp: Annotated[
+        DegreesCelsius | None,
+        Field(
+            description="Maximum temperature for exhaust air heat pump mixed operation (unit: ˚C)"
+        ),
+    ] = None
+    eahp_mixed_min_temp: Annotated[
+        DegreesCelsius | None,
+        Field(
+            description="Minimum temperature for exhaust air heat pump mixed operation (unit: ˚C)"
+        ),
+    ] = None
+    min_modulation_rate_20: Annotated[
+        FloatBetween0and1 | None,
+        Field(description="Minimum modulation rate at 20°C flow temperature (dimensionless, 0-1)"),
+    ] = None
+    min_modulation_rate_35: Annotated[
+        FloatBetween0and1 | None,
+        Field(description="Minimum modulation rate at 35°C flow temperature (dimensionless, 0-1)"),
+    ] = None
+    min_modulation_rate_55: Annotated[
+        FloatBetween0and1 | None,
+        Field(description="Minimum modulation rate at 55°C flow temperature (dimensionless, 0-1)"),
+    ] = None
+    min_temp_diff_flow_return_for_hp_to_operate: Annotated[
+        float,
+        Field(
+            description="Minimum temperature difference between flow and return for heat pump operation (unit: K)"
+        ),
+    ]
+    modulating_control: Annotated[
+        bool, Field(description="Whether the heat pump uses modulating control")
+    ]
+    power_crankcase_heater: Annotated[
+        float, Field(description="Power consumption of crankcase heater (unit: kW)", ge=0)
+    ]
+    power_heating_circ_pump: Annotated[
+        float | None,
+        Field(description="Power consumption of heating circuit pump (unit: kW)", ge=0),
+    ] = None
+    power_heating_warm_air_fan: Annotated[
+        float | None, Field(description="Power consumption of warm air fan (unit: kW)", ge=0)
+    ] = None
+    power_max_backup: Annotated[
+        float | None, Field(description="Maximum backup power (unit: kW)", ge=0)
+    ] = None
+    power_off: Annotated[
+        float, Field(description="Power consumption when heat pump is off (unit: kW)", ge=0)
+    ]
+    power_source_circ_pump: Annotated[
+        float, Field(description="Power consumption of source circuit pump (unit: kW)", ge=0)
+    ]
+    power_standby: Annotated[
+        float, Field(description="Power consumption in standby mode (unit: kW)", ge=0)
+    ]
+    sink_type: Annotated[HeatPumpSinkType, Field(description="Type of heat sink for the heat pump")]
+    source_type: Annotated[
+        HeatPumpSourceType, Field(description="Type of heat source for the heat pump")
+    ]
+    temp_distribution_heat_network: Annotated[
+        DegreesCelsius | None,
+        Field(description="Distribution temperature for heat network (unit: ˚C)"),
+    ] = None
+    temp_lower_operating_limit: Annotated[
+        DegreesCelsius,
+        Field(description="Lower temperature limit for heat pump operation (unit: ˚C)"),
+    ]
+    temp_return_feed_max: Annotated[
+        DegreesCelsius | None, Field(description="Maximum return feed temperature (unit: ˚C)")
+    ] = None
+    test_data_en14825: Annotated[
+        list[HeatPumpTestDatum],
+        Field(alias="test_data_EN14825", description="EN14825 test data for the heat pump"),
+    ]
+    time_constant_onoff_operation: Annotated[
+        float, Field(description="Time constant for on/off operation (unit: hours)", ge=0)
+    ]
+    time_delay_backup: Annotated[
+        float | None, Field(description="Time delay before backup operation (unit: hours)", ge=0)
+    ] = None
+    var_flow_temp_ctrl_during_test: Annotated[
+        bool, Field(description="Whether variable flow temperature control was used during testing")
+    ]
 
 
 HeatSourceWet = Annotated[
-    Union[
-        HeatSourceWetHeatPump,
-        HeatSourceWetBoiler,
-        HeatSourceWetHeatBattery,
-        HeatSourceWetHIU,
-    ],
+    HeatSourceWetHeatPump | HeatSourceWetBoiler | HeatSourceWetHeatBattery | HeatSourceWetHIU,
     Field(discriminator="type"),
 ]
 
 
 class InfiltrationVentilation(StrictBaseModel):
-    control_vent_adjust_max: Annotated[Optional[str], Field(alias="Control_VentAdjustMax")] = None
-    control_vent_adjust_min: Annotated[Optional[str], Field(alias="Control_VentAdjustMin")] = None
-    control_window_adjust: Annotated[Optional[str], Field(alias="Control_WindowAdjust")] = None
-    leaks: Annotated[VentilationLeaks, Field(alias="Leaks")]
-    mechanical_ventilation: Annotated[
-        Optional[dict[str, MechanicalVentilation]], Field(alias="MechanicalVentilation")
+    control_vent_adjust_max: Annotated[
+        ControlReference | None, Field(alias="Control_VentAdjustMax")
     ] = None
-    vents: Annotated[dict[str, Vent], Field(alias="Vents")]
-    ach_max_static_calcs: Optional[float] = None
-    ach_min_static_calcs: Optional[float] = None
-    altitude: float
+    control_vent_adjust_min: Annotated[
+        ControlReference | None, Field(alias="Control_VentAdjustMin")
+    ] = None
+    control_window_adjust: Annotated[
+        ControlReference | None, Field(alias="Control_WindowAdjust")
+    ] = None
+    leaks: Annotated[
+        VentilationLeaks, Field(alias="Leaks", description="List of the required inputs for Leaks")
+    ]
+    mechanical_ventilation: Annotated[
+        Optional[dict[str, MechanicalVentilation]],
+        Field(
+            alias="MechanicalVentilation",
+            description="Provides details about available mechanical ventilation systems",
+        ),
+    ] = None
+    vents: Annotated[
+        dict[str, Vent],
+        Field(
+            alias="Vents",
+            description="Provides details about available non-mechanical ventilation systems",
+        ),
+    ]
+    ach_max_static_calcs: Annotated[
+        Optional[float], Field(description="Maximum ACH (Air Changes per Hour) limit", ge=0)
+    ] = None
+    ach_min_static_calcs: Annotated[
+        Optional[float], Field(description="Minimum ACH (Air Changes per Hour) limit", ge=0)
+    ] = None
+    altitude: Annotated[float, Field(description="Altitude of dwelling above sea level (unit: m)")]
     cross_vent_possible: bool
-    shield_class: VentilationShieldClass
+    shield_class: Annotated[
+        VentilationShieldClass,
+        Field(
+            description="Indicates the exposure to wind of an air flow path on a facade (can can be open, normal and shielded)"
+        ),
+    ]
     terrain_class: TerrainClass
     ventilation_zone_base_height: Annotated[
-        float, Field(description="Base height of the ventilation zone relative to ground (m)")
+        float,
+        Field(description="Base height of the ventilation zone relative to ground (unit: m)", ge=0),
     ]
-    vent_opening_ratio_init: Optional[float] = None
-
-
-class InternalGainsDetails(StrictBaseModel):
-    schedule: ScheduleForDouble
-    start_day: Annotated[int, Field(ge=0, le=365)]
-    time_series_step: float
+    vent_opening_ratio_init: Annotated[
+        Optional[FloatBetween0and1],
+        Field(
+            description="Initial vent position, 0 = vents closed and 1 = vents fully open",
+        ),
+    ] = None
 
 
 class StorageTank(StrictBaseModel):
-    type: Literal["StorageTank"]
-    cold_water_source: Annotated[str, Field(alias="ColdWaterSource")]
-    heat_source: Annotated[dict[str, HotWaterHeatSource], Field(alias="HeatSource")]
+    type: Literal[HotWaterSourceType.STORAGE_TANK]
+    cold_water_source: ColdWaterSourceReference
+    heat_source: Annotated[
+        dict[str, HotWaterHeatSource],
+        Field(
+            alias="HeatSource",
+            description="Dictionary of heating systems connected to the storage tank",
+        ),
+    ]
     daily_losses: Annotated[
         float,
         Field(
-            description="Measured standby losses due to cylinder insulation at standardised conditions (unit: kWh/24h)"
+            description="Measured standby losses due to cylinder insulation at standardised conditions (unit: kWh/24h)",
+            ge=0,
         ),
     ]
-    heat_exchanger_surface_area: Optional[float] = None
-    init_temp: float
-    primary_pipework: Optional[list[WaterPipework]] = None
-    volume: Annotated[float, Field(description="Total volume of tank (unit: litre)")]
+    heat_exchanger_surface_area: Annotated[
+        float | None,
+        Field(
+            description="Surface area of the heat exchanger within the storage tank (unit: m²)",
+            ge=0,
+        ),
+    ] = None
+    init_temp: Annotated[
+        DegreesCelsius,
+        Field(
+            description="Initial temperature of the storage tank at the start of simulation (unit: ˚C)"
+        ),
+    ]
+    primary_pipework: Annotated[
+        list[WaterPipework] | None,
+        Field(description="List of primary pipework components connected to the storage tank"),
+    ] = None
+    volume: Annotated[
+        float,
+        Field(
+            description="Total volume of tank (unit: litre)",
+            ge=0,
+        ),
+    ]
 
 
 class Zone(StrictBaseModel):
-    building_element: Annotated[dict[str, BuildingElement], Field(alias="BuildingElement")]
+    building_element: Annotated[
+        dict[str, BuildingElement],
+        Field(
+            alias="BuildingElement",
+            description="Dictionary of building elements present in the zone (e.g. walls, floors, windows, etc.).",
+        ),
+    ]
     space_cool_system: Annotated[
-        Optional[Union[str, set[str]]],
-        Field(alias="SpaceCoolSystem"),
+        str | set[str] | None,
+        Field(
+            alias="SpaceCoolSystem",
+            description="Cooling system details of the zone. References a key in $.SpaceCoolSystem",
+        ),
     ] = None
     space_heat_system: Annotated[
-        Optional[Union[str, set[str]]],
-        Field(alias="SpaceHeatSystem"),
+        str | set[str] | None,
+        Field(
+            alias="SpaceHeatSystem",
+            description="Heating system details of the zone. References a key in $.SpaceHeatSystem",
+        ),
     ] = None
     thermal_bridging: Annotated[
-        Union[float, dict[str, ThermalBridging]],
-        Field(alias="ThermalBridging"),
+        float | dict[str, ThermalBridging],
+        Field(
+            alias="ThermalBridging",
+            description="Overall heat transfer coefficient of the thermal bridge (in W/K), or dictionary of linear thermal transmittance details of the thermal bridges in the zone.",
+        ),
     ]
-    area: Annotated[float, Field(description="Useful floor area of the zone (unit: m²)")]
-    temp_setpnt_basis: Optional[ZoneTemperatureControlBasis] = None
+    area: Annotated[float, Field(description="Useful floor area of the zone. (Unit: m²)", gt=0)]
+    temp_setpnt_basis: Annotated[
+        ZoneTemperatureControlBasis | None,
+        Field(description="Basis for zone temperature control."),
+    ] = None
     temp_setpnt_init: Annotated[
         float,
         Field(description="Setpoint temperature to use during initialisation (unit: ˚C)"),
     ]
-    volume: float
+    volume: Annotated[float, Field(description="Total volume of the zone. (Unit: m³)", gt=0)]
+
+    @field_validator("space_heat_system", "space_cool_system", mode="before")
+    @classmethod
+    def validate_system_list_no_duplicates(cls, value, info):
+        """Validate that space heat and cool system lists have no duplicate entries."""
+        if value is not None and isinstance(value, list):
+            if len(value) != len(set(value)):
+                raise ValueError(f"Invalid input: duplicate entry in {info.field_name} list")
+        return value
 
 
 HotWaterSourceDetails = Annotated[
-    Union[
-        StorageTank,
-        HotWaterSourceCombiBoiler,
-        HotWaterSourceHUI,
-        HotWaterSourcePointOfUse,
-        HotWaterSourceSmartHotWaterTank,
-        HotWaterSourceHeatBattery,
-    ],
+    StorageTank
+    | HotWaterSourceCombiBoiler
+    | HotWaterSourceHUI
+    | HotWaterSourcePointOfUse
+    | HotWaterSourceSmartHotWaterTank
+    | HotWaterSourceHeatBattery,
     Field(discriminator="type"),
 ]
+
+
+class InternalGainsDetails(TimeSeriesBase):
+    schedule: ScheduleForDouble
 
 
 class InternalGains(RootModel[dict[str, InternalGainsDetails]]):
@@ -1645,29 +2752,30 @@ class InternalGains(RootModel[dict[str, InternalGainsDetails]]):
     - Keys are user-defined names (e.g., "ColdWaterLosses", "EvaporativeLosses", "metabolic gains", etc.)
     - Values conform to the InternalGainsDetails schema
     - No specific entries are required - all entries are optional and user-defined
+    - Note: Despite the name, this container includes both gains and losses
     """
 
     root: dict[str, InternalGainsDetails]
 
     # Optional convenience properties for backward compatibility with common field names
     @property
-    def cold_water_losses(self) -> Optional[InternalGainsDetails]:
+    def cold_water_losses(self) -> InternalGainsDetails | None:
         return self.root.get("ColdWaterLosses")
 
     @property
-    def evaporative_losses(self) -> Optional[InternalGainsDetails]:
+    def evaporative_losses(self) -> InternalGainsDetails | None:
         return self.root.get("EvaporativeLosses")
 
     @property
-    def metabolic_gains(self) -> Optional[InternalGainsDetails]:
+    def metabolic_gains(self) -> InternalGainsDetails | None:
         return self.root.get("metabolic gains")
 
     @property
-    def other(self) -> Optional[InternalGainsDetails]:
+    def other(self) -> InternalGainsDetails | None:
         return self.root.get("other")
 
     @property
-    def total_internal_gains_1(self) -> Optional[InternalGainsDetails]:
+    def total_internal_gains_1(self) -> InternalGainsDetails | None:
         return self.root.get("total internal gains") or self.root.get("total_internal_gains")
 
 
@@ -1685,8 +2793,12 @@ class Input(StrictBaseModel):
     events: Annotated[WaterHeatingEvents, Field(alias="Events")]
     external_conditions: Annotated[ExternalConditionsInput, Field(alias="ExternalConditions")]
     heat_source_wet: Annotated[
-        Optional[dict[str, HeatSourceWet]],
-        Field(alias="HeatSourceWet"),
+        dict[str, HeatSourceWet] | None,
+        Field(
+            None,
+            alias="HeatSourceWet",
+            description="Dictionary of available wet heat sources, keyed by user-defined names (e.g., 'boiler', 'hp', 'HeatNetwork', 'hb1'). Other models reference these keys via their heat_source_wet fields.",
+        ),
     ] = None
     hot_water_demand: Annotated[HotWaterDemand, Field(alias="HotWaterDemand")]
     hot_water_source: Annotated[HotWaterSource, Field(alias="HotWaterSource")]
@@ -1732,3 +2844,58 @@ class Input(StrictBaseModel):
                         f"WWHRS value '{shower.waste_water_heat_recovery_system}' not found in Input.WWHRS (from Input.HotWaterDemand.Shower['{shower_name}'].WWHRS)"
                     )
         return self  # Valid
+
+    @model_validator(mode="after")
+    def validate_exhaust_air_heat_pump_ventilation_compatibility(self) -> Self:
+        """Validate that exhaust air heat pumps are compatible with ventilation systems."""
+        # Early return if no mechanical ventilation or heat pumps
+        if (
+            self.infiltration_ventilation.mechanical_ventilation is None
+            or self.heat_source_wet is None
+        ):
+            return self
+
+        incompatible_vent_types = {
+            MechVentType.INTERMITTENT_MEV,
+            MechVentType.DECENTRALISED_CONTINUOUS_MEV,
+        }
+
+        exhaust_air_source_types = {
+            HeatPumpSourceType.EXHAUST_AIR_MEV,
+            HeatPumpSourceType.EXHAUST_AIR_MVHR,
+            HeatPumpSourceType.EXHAUST_AIR_MIXED,
+        }
+
+        exhaust_air_heat_pumps = [
+            (hp_name, hp_data.source_type)
+            for hp_name, hp_data in self.heat_source_wet.items()
+            if (
+                hp_data.type == HeatSourceWetType.HEAT_PUMP
+                and hp_data.source_type in exhaust_air_source_types
+            )
+        ]
+
+        if not exhaust_air_heat_pumps:
+            return self
+
+        incompatible_vents = [
+            (vent_name, vent_data.vent_type)
+            for vent_name, vent_data in self.infiltration_ventilation.mechanical_ventilation.items()
+            if vent_data.vent_type in incompatible_vent_types
+        ]
+
+        if incompatible_vents and exhaust_air_heat_pumps:
+            incompatibilities = [
+                f"Exhaust air heat pump '{hp_name}' (source type: {source_type}) "
+                f"is incompatible with ventilation system '{vent_name}' "
+                f"(vent type: {vent_type})"
+                for hp_name, source_type in exhaust_air_heat_pumps
+                for vent_name, vent_type in incompatible_vents
+            ]
+            raise IncompatibleSystemError(
+                f"System incompatibilities found: {'; '.join(incompatibilities)}. "
+                "Exhaust air heat pumps do not work with Intermittent MEV or "
+                "Decentralised continuous MEV."
+            )
+
+        return self

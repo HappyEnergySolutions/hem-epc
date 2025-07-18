@@ -1,7 +1,5 @@
 import json
-import sys
-import tempfile
-import unittest
+
 from pathlib import Path
 from typing import Any
 
@@ -10,108 +8,41 @@ from pydantic import ValidationError
 
 from hem_core.input_output.enums import (
     EcoDesignControllerClass,
+    MassDistributionClass,
+    AirFlowType,
+    WasteWaterHeatRecoverySystemType,
+    BuildingElementType,
 )
+from hem_core.input_output.input import (
+    Input,
+    SpaceHeatSystemWetDistribution,
+    ControlChargeTarget,
+    ControlSetpointTimer,
+    BuildingElementGroundBase,
+    BuildingElementTransparent,
+    SpaceHeatSystemElectricStorageHeater,
+    WasteWaterHeatRecoverySystem,
+    FancoilTestData,
+)
+from hem_core.schema_utils import write_schema_files
 
-# Add the src directory to Python path so we can import modules
 PATH_ROOT = Path(__file__).parent.parent.parent.parent.parent
 PATH_SCHEMAS = PATH_ROOT / "schemas"
-PATH_SRC = PATH_ROOT / "src"
-
-sys.path.insert(0, str(PATH_SRC))
-
-from hem_core.input_output.input import Input, SpaceHeatSystemWetDistribution  # noqa: E402  # Needs sys.path altered first
-from hem_core.schema_utils import write_schema_files  # noqa: E402
 
 
-class TestInput(unittest.TestCase):
+class TestInput:
     """Test class for core Input validation and schema generation."""
 
-    def test_demo_files_validation(self):
+    def test_demo_files_validation(self, demo_file: Path):
         """Test that all demo files in core folder validate against the core Input schema."""
+        # Try to read the demo file
+        with open(demo_file, "r", encoding="utf-8") as file:
+            demo_file_json = file.read()
 
-        # Define the directory containing demo files
-        demo_files_dir = PATH_ROOT / "test" / "demo_files" / "core"
+        validated_input = Input.model_validate_json(demo_file_json)
+        assert isinstance(validated_input, Input)
 
-        # Check if the demo files directory exists
-        if not demo_files_dir.exists():
-            self.fail(
-                f"Demo files directory not found at: {demo_files_dir}\n"
-                f"Please ensure your core demo files directory exists at this location."
-            )
-
-        # Find all JSON files in the directory
-        json_files = list(demo_files_dir.glob("*.json"))
-
-        if not json_files:
-            self.fail(
-                f"No JSON files found in demo files directory: {demo_files_dir}\n"
-                f"Please ensure there are .json demo files in this directory."
-            )
-
-        print(f"[DIR] Found {len(json_files)} JSON file(s) in {demo_files_dir}")
-
-        validation_results = []
-
-        # Test each JSON file
-        for demo_file_path in sorted(json_files):
-            print(f"[FILE] Testing file: {demo_file_path.name}")
-
-            try:
-                # Try to read the demo file
-                with open(demo_file_path, "r", encoding="utf-8") as f:
-                    demo_data = f.read()
-
-                # Validate using core Input model
-                try:
-                    validated_input = Input.model_validate_json(demo_data)
-                    print(f"[PASS] {demo_file_path.name}: Validation successful")
-
-                    # Optional: Print some basic info about the validated data
-                    if hasattr(validated_input, "zone"):
-                        zone_count = len(validated_input.zone) if validated_input.zone else 0
-                        print(f"   [STATS] Number of zones: {zone_count}")
-
-                    validation_results.append((demo_file_path.name, True, None))
-
-                except Exception as validation_error:
-                    error_msg = f"[FAIL] {demo_file_path.name}: Validation failed\n   Error: {validation_error}"
-                    print(error_msg)
-                    validation_results.append((demo_file_path.name, False, str(validation_error)))
-
-            except (IOError, UnicodeDecodeError) as read_error:
-                error_msg = (
-                    f"[FAIL] {demo_file_path.name}: Could not read file\n   Error: {read_error}"
-                )
-                print(error_msg)
-                validation_results.append((demo_file_path.name, False, str(read_error)))
-
-            except json.JSONDecodeError as json_error:
-                error_msg = f"[FAIL] {demo_file_path.name}: Invalid JSON\n   Error: {json_error}"
-                print(error_msg)
-                validation_results.append((demo_file_path.name, False, str(json_error)))
-
-        # Summary
-        successful_files = [result for result in validation_results if result[1]]
-        failed_files = [result for result in validation_results if not result[1]]
-
-        print("\n[STATS] Validation Summary:")
-        print(f"   [PASS] Successful: {len(successful_files)}/{len(validation_results)} files")
-        if failed_files:
-            print(f"   [FAIL] Failed: {len(failed_files)} files")
-            for file_name, _, _error in failed_files:
-                print(f"      - {file_name}")
-
-        # Fail the test if any files failed validation
-        if failed_files:
-            failed_details = "\n".join(
-                [f"  • {file_name}: {error}" for file_name, _, error in failed_files]
-            )
-            self.fail(
-                f"One or more demo files failed validation:\n{failed_details}\n\n"
-                f"Please update the failing demo files to match the current core Input schema."
-            )
-
-    def test_core_input_schema_generation_is_up_to_date(self):
+    def test_core_input_schema_generation_is_up_to_date(self, tmp_path: Path):
         """
         Test that ensures the core Input JSON schema file is always up-to-date with the Pydantic models.
         This catches schema drift if the models are modified but schemas aren't regenerated.
@@ -120,9 +51,8 @@ class TestInput(unittest.TestCase):
         existing_core_input_schema_path = PATH_SCHEMAS / core_schema_filename
         assert existing_core_input_schema_path.exists()
 
-        temp_dir = self.enterContext(tempfile.TemporaryDirectory())
-        write_schema_files(schema_path=temp_dir)
-        temp_core_schema_path = temp_dir / core_schema_filename
+        write_schema_files(schema_path=tmp_path)
+        temp_core_schema_path = tmp_path / core_schema_filename
         assert temp_core_schema_path.exists(), f"Temporary {core_schema_filename} was not written"
 
         # The schemas should be identical.
@@ -138,12 +68,12 @@ class TestInput(unittest.TestCase):
         schema = Input.model_json_schema()
 
         # Basic schema structure validation
-        self.assertIsInstance(schema, dict, "Schema should be a dictionary")
-        self.assertIn("title", schema, "Schema should have a title")
-        self.assertEqual(schema["title"], "Input", "Schema title should be 'Input'")
-        self.assertIn("type", schema, "Schema should have a type")
-        self.assertIn("properties", schema, "Schema should have properties")
-        self.assertIn("required", schema, "Schema should have required fields")
+        assert isinstance(schema, dict)
+        assert "title" in schema
+        assert schema["title"] == "Input"
+        assert "type" in schema
+        assert "properties" in schema
+        assert "required" in schema
 
         # Check that key required fields are present in core Input schema
         # NOTE: Using actual PascalCase field names from the schema (not snake_case)
@@ -163,68 +93,30 @@ class TestInput(unittest.TestCase):
         ]
 
         for field in expected_core_fields:
-            self.assertIn(
-                field,
-                required_fields,
-                f"Expected required field '{field}' not found in schema required fields: {required_fields}",
+            assert field in required_fields, (
+                f"Expected required field '{field}' not found in schema required fields: {required_fields}"
             )
 
         # Verify properties exist for required fields
         properties = schema.get("properties", {})
         for field in expected_core_fields:
-            self.assertIn(
-                field, properties, f"Required field '{field}' should have a property definition"
+            assert field in properties, (
+                f"Required field '{field}' should have a property definition"
             )
-
-    def test_core_models_can_be_imported(self):
-        """Test that core models can be imported successfully and have expected attributes."""
-        try:
-            # Test importing the main classes from hem_core.input_output.input
-            from hem_core.input_output.input import (
-                Input,
-                Zone,
-                EnergySupply,
-                SimulationTime,
-            )
-
-            # Test that they're actually Pydantic model classes with expected methods
-            self.assertTrue(
-                hasattr(Input, "model_json_schema"), "Input should have model_json_schema method"
-            )
-            self.assertTrue(
-                hasattr(Zone, "model_fields"), "Zone should have model_fields attribute"
-            )
-            self.assertTrue(
-                hasattr(EnergySupply, "model_fields"),
-                "EnergySupply should have model_fields attribute",
-            )
-            self.assertTrue(
-                hasattr(SimulationTime, "model_fields"),
-                "SimulationTime should have model_fields attribute",
-            )
-
-        except ImportError as e:
-            self.fail(f"Failed to import required core models: {e}")
 
     def test_core_input_can_generate_valid_schema(self):
         """Test that core Input can generate a valid JSON schema without errors."""
-        try:
-            schema = Input.model_json_schema()
+        schema = Input.model_json_schema()
 
-            # Test that schema is valid JSON by serializing and deserializing
-            schema_json = json.dumps(schema)
-            parsed_schema = json.loads(schema_json)
+        # Test that schema is valid JSON by serializing and deserializing
+        schema_json = json.dumps(schema)
+        parsed_schema = json.loads(schema_json)
 
-            # Basic validation that it's a proper JSON Schema
-            self.assertIsInstance(parsed_schema, dict)
-            self.assertGreater(
-                len(parsed_schema.get("properties", {})),
-                0,
-                "Schema should have at least one property",
-            )
-
-        except Exception as e:
-            self.fail(f"Failed to generate or serialize core schema: {e}")
+        # Basic validation that it's a proper JSON Schema
+        assert isinstance(parsed_schema, dict)
+        assert len(parsed_schema.get("properties", {})) > 0, (
+            "Schema should have at least one property"
+        )
 
     def test_core_schema_contains_expected_definitions(self):
         """Test that the core schema contains expected model definitions."""
@@ -233,7 +125,7 @@ class TestInput(unittest.TestCase):
         # Check for $defs section (Pydantic v2 style) or definitions (older style)
         definitions = schema.get("$defs") or schema.get("definitions", {})
 
-        self.assertGreater(len(definitions), 0, "Schema should contain model definitions")
+        assert len(definitions) > 0, "Schema should contain model definitions"
 
         # Check for some expected model definitions in core schema
         expected_models = ["Zone", "EnergySupply", "SimulationTime", "BuildingElement"]
@@ -243,132 +135,212 @@ class TestInput(unittest.TestCase):
             if any(model_name in def_name for def_name in definitions.keys()):
                 found_models.append(model_name)
 
-        self.assertGreater(
-            len(found_models),
-            0,
-            f"Schema should contain definitions for some expected models. "
-            f"Looking for: {expected_models}, Found definitions: {list(definitions.keys())}",
-        )
+        assert len(found_models) > 0, "Schema should contain definitions for some expected models."
 
-    # Convert the original pytest WWHRS validation tests to unittest
-    def test_validate_shower_waste_water_heat_recovery_systems_empty(self):
+    def test_validate_shower_waste_water_heat_recovery_systems_empty(
+        self, baseline_demo_file_dict: Path
+    ):
         """Test WWHRS validation with empty configuration."""
-        # Load a valid demo file as base
-        demo_files_dir = PATH_ROOT / "test" / "demo_files" / "core"
-        demo_files = list(demo_files_dir.glob("*.json"))
+        modified_input = baseline_demo_file_dict | {"WWHRS": None, "HotWaterDemand": {}}
+        validated_input = Input.model_validate(modified_input)
+        assert isinstance(validated_input, Input)
 
-        # Use the first available demo file
-        demo_file_path = demo_files[0]
-
-        with open(demo_file_path, "r") as f:
-            base_input = json.load(f)
-
-        # Test with empty WWHRS and HotWaterDemand
-        modified_input = base_input.copy()
-        modified_input.update({"WWHRS": None, "HotWaterDemand": {}})
-
-        try:
-            validated_input = Input.model_validate(modified_input)
-            self.assertIsInstance(validated_input, Input)
-            print("[PASS] WWHRS validation test (empty) passed")
-        except Exception as e:
-            self.fail(f"Empty WWHRS validation should pass: {e}")
-
-    def test_validate_shower_waste_water_heat_recovery_systems_valid_mixer_shower(self):
+    def test_validate_shower_waste_water_heat_recovery_systems_valid_mixer_shower(
+        self, baseline_demo_file_dict: dict
+    ):
         """Test WWHRS validation with valid mixer shower configuration."""
-        demo_files_dir = PATH_ROOT / "test" / "demo_files" / "core"
-        demo_files = list(demo_files_dir.glob("*.json"))
-
-        # Use the first available demo file
-        demo_file_path = demo_files[0]
-
-        with open(demo_file_path, "r") as f:
-            base_input = json.load(f)
-
-        # Test with valid mixer shower and WWHRS
-        modified_input = base_input.copy()
-        modified_input.update(
-            {
-                "WWHRS": {
-                    "WWHRS1": {
+        modified_input = baseline_demo_file_dict | {
+            "WWHRS": {
+                "WWHRS1": {
+                    "ColdWaterSource": "test cold water source name",
+                    "efficiencies": [1.0],
+                    "flow_rates": [1.0],
+                    "type": "WWHRS_InstantaneousSystemA",
+                    "utilisation_factor": 1.0,
+                }
+            },
+            "HotWaterDemand": {
+                "Shower": {
+                    "Shower1": {
+                        "type": "MixerShower",
                         "ColdWaterSource": "test cold water source name",
-                        "efficiencies": [1.0],
-                        "flow_rates": [1.0],
-                        "type": "WWHRS_InstantaneousSystemA",
-                        "utilisation_factor": 1.0,
-                    }
-                },
-                "HotWaterDemand": {
-                    "Shower": {
-                        "Shower1": {
-                            "type": "MixerShower",
-                            "ColdWaterSource": "test cold water source name",
-                            "flowrate": 15,
-                            "WWHRS": "WWHRS1",
-                        },
+                        "flowrate": 15,
+                        "WWHRS": "WWHRS1",
                     },
                 },
-            }
-        )
+            },
+        }
+        validated_input = Input.model_validate(modified_input)
+        assert isinstance(validated_input, Input)
 
-        try:
-            validated_input = Input.model_validate(modified_input)
-            self.assertIsInstance(validated_input, Input)
-            print("[PASS] WWHRS validation test (valid mixer shower) passed")
-        except Exception as e:
-            self.fail(f"Valid mixer shower with WWHRS should pass: {e}")
-
-    def test_validate_shower_waste_water_heat_recovery_systems_invalid_reference(self):
+    def test_validate_shower_waste_water_heat_recovery_systems_invalid_reference(
+        self, baseline_demo_file_dict: dict
+    ):
         """Test WWHRS validation with invalid WWHRS reference."""
-        demo_files_dir = PATH_ROOT / "test" / "demo_files" / "core"
-        demo_files = list(demo_files_dir.glob("*.json"))
-
-        # Use the first available demo file
-        demo_file_path = demo_files[0]
-
-        with open(demo_file_path, "r") as f:
-            base_input = json.load(f)
-
-        # Test with invalid WWHRS reference
-        modified_input = base_input.copy()
-        modified_input.update(
-            {
-                "WWHRS": {
-                    "WWHRS1": {
+        modified_input = baseline_demo_file_dict | {
+            "WWHRS": {
+                "WWHRS1": {
+                    "ColdWaterSource": "test cold water source name",
+                    "efficiencies": [1.0],
+                    "flow_rates": [1.0],
+                    "type": "WWHRS_InstantaneousSystemA",
+                    "utilisation_factor": 1.0,
+                }
+            },
+            "HotWaterDemand": {
+                "Shower": {
+                    "Shower1": {
+                        "type": "MixerShower",
                         "ColdWaterSource": "test cold water source name",
-                        "efficiencies": [1.0],
-                        "flow_rates": [1.0],
-                        "type": "WWHRS_InstantaneousSystemA",
-                        "utilisation_factor": 1.0,
-                    }
-                },
-                "HotWaterDemand": {
-                    "Shower": {
-                        "Shower1": {
-                            "type": "MixerShower",
-                            "ColdWaterSource": "test cold water source name",
-                            "flowrate": 15,
-                            "WWHRS": "WWHRS1",
-                        },
-                        "Shower2": {
-                            "type": "MixerShower",
-                            "ColdWaterSource": "test cold water source name",
-                            "flowrate": 15,
-                            "WWHRS": "WWHRS2",  # This doesn't exist!
-                        },
+                        "flowrate": 15,
+                        "WWHRS": "WWHRS1",
+                    },
+                    "Shower2": {
+                        "type": "MixerShower",
+                        "ColdWaterSource": "test cold water source name",
+                        "flowrate": 15,
+                        "WWHRS": "WWHRS2",  # This doesn't exist!
                     },
                 },
-            }
-        )
-
-        # This should fail validation
-        with self.assertRaises(Exception) as context:
+            },
+        }
+        with pytest.raises(ValidationError, match="WWHRS"):
             Input.model_validate(modified_input)
 
-        # Check that the error message mentions the missing WWHRS
-        error_message = str(context.exception)
-        self.assertIn("WWHRS", error_message, "Error should mention WWHRS validation issue")
-        print("[PASS] WWHRS validation test (invalid reference) correctly failed")
+    def test_validate_exhaust_air_heat_pump_ventilation_compatibility_valid_combinations(
+        self, baseline_demo_file_dict: dict
+    ):
+        """Test that compatible exhaust air heat pump and ventilation combinations pass validation."""
+        valid_combinations = [
+            ("ExhaustAirMEV", "MVHR"),
+            ("ExhaustAirMEV", "Centralised continuous MEV"),
+            ("ExhaustAirMVHR", "MVHR"),
+            ("ExhaustAirMixed", "MVHR"),
+        ]
+
+        for source_type, vent_type in valid_combinations:
+            modified_input = self._create_exhaust_air_heat_pump_config(
+                baseline_demo_file_dict, source_type, vent_type
+            )
+            # Should not raise any exception
+            validated_input = Input.model_validate(modified_input)
+            assert isinstance(validated_input, Input)
+
+    def test_validate_exhaust_air_heat_pump_ventilation_compatibility_invalid_combinations(
+        self, baseline_demo_file_dict: dict
+    ):
+        """Test that incompatible exhaust air heat pump and ventilation combinations fail validation."""
+        invalid_combinations = [
+            ("ExhaustAirMEV", "Intermittent MEV"),
+            ("ExhaustAirMEV", "Decentralised continuous MEV"),
+            ("ExhaustAirMVHR", "Intermittent MEV"),
+            ("ExhaustAirMixed", "Decentralised continuous MEV"),
+        ]
+
+        for source_type, vent_type in invalid_combinations:
+            modified_input = self._create_exhaust_air_heat_pump_config(
+                baseline_demo_file_dict, source_type, vent_type
+            )
+            with pytest.raises(Exception) as excinfo:
+                Input.model_validate(modified_input)
+            error_message = str(excinfo.value)
+            assert "System incompatibilities found" in error_message
+            assert source_type in error_message
+            assert vent_type in error_message
+
+    def test_validate_exhaust_air_heat_pump_ventilation_compatibility_edge_cases(
+        self, baseline_demo_file_dict: dict
+    ):
+        """Test edge cases where validation should pass regardless of configuration."""
+        # Test case 1: No heat pumps
+        modified_input = baseline_demo_file_dict.copy()
+        modified_input["InfiltrationVentilation"]["MechanicalVentilation"] = {
+            "mechvent1": self._create_ventilation_config("Intermittent MEV")
+        }
+        # Should not raise any exception
+        validated_input = Input.model_validate(modified_input)
+        assert isinstance(validated_input, Input)
+
+        # Test case 2: No mechanical ventilation
+        modified_input = baseline_demo_file_dict.copy()
+        modified_input["HeatSourceWet"] = self._create_heat_pump_config("ExhaustAirMEV")
+        modified_input["InfiltrationVentilation"]["MechanicalVentilation"] = {
+            "mechvent1": self._create_ventilation_config("Centralised continuous MEV")
+        }
+        # Should not raise any exception
+        validated_input = Input.model_validate(modified_input)
+        assert isinstance(validated_input, Input)
+
+    def _create_heat_pump_config(self, source_type):
+        """Helper method to create heat pump configuration."""
+        return {
+            "hp": {
+                "type": "HeatPump",
+                "EnergySupply": "mains elec",
+                "source_type": source_type,
+                "sink_type": "Water",
+                "backup_ctrl_type": "TopUp",
+                "time_delay_backup": 1.0,
+                "modulating_control": True,
+                "min_modulation_rate_35": 0.35,
+                "min_modulation_rate_55": 0.4,
+                "time_constant_onoff_operation": 140,
+                "temp_return_feed_max": 70.0,
+                "temp_lower_operating_limit": -5.0,
+                "min_temp_diff_flow_return_for_hp_to_operate": 0.0,
+                "var_flow_temp_ctrl_during_test": True,
+                "power_heating_circ_pump": 0.015,
+                "power_source_circ_pump": 0.010,
+                "power_standby": 0.015,
+                "power_crankcase_heater": 0.01,
+                "power_off": 0.015,
+                "power_max_backup": 3.0,
+                "MechanicalVentilation": "mechvent1",
+                "test_data_EN14825": [self._MINIMAL_TEST_DATA],
+            }
+        }
+
+    @staticmethod
+    def _create_ventilation_config(vent_type: str) -> dict[str, Any]:
+        """Helper method to create ventilation configuration."""
+        return {
+            "sup_air_flw_ctrl": "ODA",
+            "sup_air_temp_ctrl": "NO_CTRL",
+            "vent_type": vent_type,
+            "Control": f"{vent_type.replace(' ', '_')}_Control",
+            "SFP": 1.5,
+            "EnergySupply": "mains elec",
+            "design_outdoor_air_flow_rate": 0.5,
+        }
+
+    def _create_exhaust_air_heat_pump_config(self, base_input, source_type, vent_type):
+        """Helper method to create complete exhaust air heat pump configuration."""
+        modified_input = base_input.copy()
+        modified_input.update(
+            {
+                "HeatSourceWet": self._create_heat_pump_config(source_type),
+                "InfiltrationVentilation": {
+                    **base_input.get("InfiltrationVentilation", {}),
+                    "MechanicalVentilation": {
+                        "mechvent1": self._create_ventilation_config(vent_type)
+                    },
+                },
+            }
+        )
+        return modified_input
+
+    # Minimal test data constant
+    _MINIMAL_TEST_DATA = {
+        "air_flow_rate": 100.0,
+        "test_letter": "A",
+        "capacity": 8.4,
+        "cop": 4.6,
+        "degradation_coeff": 0.90,
+        "design_flow_temp": 35,
+        "temp_outlet": 34,
+        "temp_source": 0,
+        "temp_test": -7,
+    }
 
 
 class TestSpaceHeatSystemWetDistribution:
@@ -462,5 +434,300 @@ class TestSpaceHeatSystemWetDistribution:
     ):
         with pytest.raises(ValidationError, match=expected_message):
             SpaceHeatSystemWetDistribution(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+
+class TestControlChargeTarget:
+    @pytest.fixture
+    def valid_example(self) -> ControlChargeTarget:
+        return ControlChargeTarget(
+            type="ChargeControl",
+            charge_level=None,
+            external_sensor=None,
+            logic_type=None,
+            schedule={"main": []},
+            start_day=0,
+            temp_charge_cut=None,
+            temp_charge_cut_delta=None,
+            time_series_step=0.1,
+        )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            ({"logic_type": "automatic"}, r"logic_type \(automatic\) requires temp_charge_cut"),
+            ({"logic_type": "celect"}, r"logic_type \(celect\) requires temp_charge_cut"),
+            ({"logic_type": "hhrsh"}, r"logic_type \(hhrsh\) requires temp_charge_cut"),
+        ],
+    )
+    def test_validate_logic_type(
+        self, inputs: dict[str, Any], expected_message: str, valid_example: ControlChargeTarget
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            ControlChargeTarget(
+                **(valid_example.model_dump() | inputs),
+            )
+
+
+class TestControlSetpointTimerValidation:
+    """Test validation for ControlSetpointTimer setpoint bounds."""
+
+    @pytest.fixture
+    def base_data(self):
+        """Set up common test data."""
+        return {
+            "type": "SetpointTimeControl",
+            "start_day": 0,
+            "time_series_step": 1.0,
+            "schedule": {"main": [{"value": 21.0, "repeat": 24}]},
+        }
+
+    def test_valid_setpoint_bounds(self, base_data):
+        """Test that valid setpoint bounds pass validation."""
+        data = base_data.copy()
+        data.update({"setpoint_min": 18.0, "setpoint_max": 25.0})
+
+        control = ControlSetpointTimer.model_validate(data)
+        assert control.setpoint_min == 18.0
+        assert control.setpoint_max == 25.0
+
+    def test_invalid_setpoint_bounds(self, base_data):
+        """Test that invalid setpoint bounds fail validation."""
+        data = base_data.copy()
+        data.update(
+            {
+                "setpoint_min": 18.0,
+                "setpoint_max": 18.0,  # Equal to min - should fail
+            }
+        )
+
+        with pytest.raises(ValueError, match="setpoint_max must be greater than setpoint_min"):
+            ControlSetpointTimer.model_validate(data)
+
+
+class TestWasteWaterHeatRecoverySystem:
+    @pytest.fixture
+    def valid_example(self) -> WasteWaterHeatRecoverySystem:
+        return WasteWaterHeatRecoverySystem(
+            type=WasteWaterHeatRecoverySystemType.INSTANTANEOUS_SYSTEM_A,
+            ColdWaterSource="header tank",
+            efficiencies=[],
+            flow_rates=[],
+            utilisation_factor=1,
+        )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"efficiencies": [1, 2, 3], "flow_rates": [1, 2, 3, 4]},
+                "flow_rates and efficiencies must have the same length",
+            ),
+        ],
+    )
+    def test_validate_flow_rates_and_efficiencies_length(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: WasteWaterHeatRecoverySystem,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            WasteWaterHeatRecoverySystem(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+
+class TestBuildingElementGroundBase:
+    @pytest.fixture
+    def valid_example(self) -> BuildingElementGroundBase:
+        return BuildingElementGroundBase(
+            area=20.0,
+            total_area=15.0,
+            perimeter=16.0,
+            areal_heat_capacity=19200,
+            u_value=1.4,
+            psi_wall_floor_junc=0.5,
+            mass_distribution_class=MassDistributionClass.I,
+            pitch=90,
+            thickness_walls=0.2,
+            height_upper_surface=None,
+            shield_fact_location=None,
+            thermal_resistance_floor_construction=0.2,
+            type="BuildingElementGround",
+        )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"u_value": 1, "thermal_resistance_floor_construction": 1},
+                "r_vi should be greater than zero. check u-value and thermal_resistance_floor_construction inputs for floors",
+            ),
+        ],
+    )
+    def test_validate_u_value_and_thermal_resistance_floor_construction(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: BuildingElementGroundBase,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            BuildingElementGroundBase(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+
+class TestBuildingElementTransparent:
+    @pytest.fixture
+    def valid_example(self) -> BuildingElementTransparent:
+        return BuildingElementTransparent(
+            mass_distribution_class=MassDistributionClass.I,
+            areal_heat_capacity=None,
+            u_value=None,
+            pitch=45,
+            area=None,
+            max_window_open_area=3,
+            height=10,
+            width=5,
+            window_part_list=[],
+            mid_height=40,
+            shading=[],
+            g_value=10,
+            free_area_height=1.6,
+            frame_area_fraction=0.25,
+            base_height=10,
+            type=BuildingElementType.TRANSPARENT,
+            thermal_resistance_construction=0.74,
+        )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"max_window_open_area": 9999, "width": 5, "height": 10},
+                "max_window_open_area must be less than or equal to the area",
+            ),
+        ],
+    )
+    def test_validate_max_window_open_area(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: BuildingElementTransparent,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            BuildingElementTransparent(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+
+class TestSpaceHeatSystemElectricStorageHeater:
+    @pytest.fixture
+    def valid_example(self) -> SpaceHeatSystemElectricStorageHeater:
+        return SpaceHeatSystemElectricStorageHeater(
+            type="ElecStorageHeater",
+            ControlCharger="control_charger_test",
+            ESH_max_output=[[0.0, 0.0], [0.5, 1.5], [1.0, 3.0]],
+            ESH_min_output=[[0.0, 0.0], [0.5, 0.02], [1.0, 0.05]],
+            EnergySupply="energy_supply_test",
+            air_flow_type=AirFlowType.FAN_ASSISTED,
+            Control="control_test",
+            storage_capacity=20,
+            Zone="zone_test",
+            rated_power_instant=2.5,
+            pwr_in=3.7,
+            n_units=1,
+            frac_convective=0.2,
+            fan_pwr=11.0,
+        )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"ESH_max_output": [[0.2, 0.0], [0.5, 1.5], [0.7, 0.02], [1.0, 3.0]]},
+                r"The first SOC value in esh_max_output must be 0.0 \(fully discharged\).",
+            ),
+            (
+                {"ESH_max_output": [[0.0, 0.0], [0.5, 1.5], [0.7, 0.02], [0.9, 3.0]]},
+                r"The last SOC value in esh_max_output must be 1.0 \(fully charged\).",
+            ),
+            (
+                {"ESH_max_output": [[0.0, 0.0], [0.5, 1.5], [0.3, 0.02], [1.0, 3.0]]},
+                r"esh_max_output SOC values must be in increasing order \(from 0.0 to 1.0\).",
+            ),
+            (
+                {"ESH_min_output": [[0.2, 0.0], [0.5, 0.02], [0.7, 0.02], [1.0, 0.05]]},
+                r"The first SOC value in esh_min_output must be 0.0 \(fully discharged\).",
+            ),
+            (
+                {"ESH_min_output": [[0.0, 0.0], [0.5, 0.02], [0.7, 0.02], [0.9, 0.05]]},
+                r"The last SOC value in esh_min_output must be 1.0 \(fully charged\).",
+            ),
+            (
+                {"ESH_min_output": [[0.0, 0.0], [0.5, 0.02], [0.3, 0.02], [1.0, 0.05]]},
+                r"esh_min_output SOC values must be in increasing order \(from 0.0 to 1.0\).",
+            ),
+        ],
+    )
+    def test_validate_esh_output(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: SpaceHeatSystemElectricStorageHeater,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            SpaceHeatSystemElectricStorageHeater(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+
+class TestFancoilTestData:
+    @pytest.fixture
+    def valid_example(self) -> FancoilTestData:
+        return FancoilTestData(
+            fan_speed_data=[
+                {"temperature_diff": 80.0, "power_output": [2.7, 3.6, 5, 5.3, 6.2, 7.4]},
+                {"temperature_diff": 70.0, "power_output": [2.3, 3.1, 4.2, 4.5, 5.3, 6.3]},
+                {"temperature_diff": 60.0, "power_output": [1.9, 2.6, 3.5, 3.8, 4.4, 5.3]},
+                {"temperature_diff": 50.0, "power_output": [1.5, 2, 2.8, 3, 3.5, 4.2]},
+                {"temperature_diff": 40.0, "power_output": [1.1, 1.5, 2.05, 2.25, 2.6, 3.15]},
+                {"temperature_diff": 30.0, "power_output": [0.7, 0.97, 1.32, 1.49, 1.7, 2.09]},
+                {"temperature_diff": 20.0, "power_output": [0.3, 0.44, 0.59, 0.73, 0.8, 1.03]},
+                {"temperature_diff": 10.0, "power_output": [0, 0, 0, 0, 0, 0]},
+            ],
+            fan_power_W=[15, 19, 25, 33, 43, 56],
+        )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {
+                    "fan_speed_data": [
+                        {"temperature_diff": 80.0, "power_output": [2, 4, 6, 8, 9, 11]},
+                        {"temperature_diff": 70.0, "power_output": [2, 4, 6, 8, 9]},
+                    ]
+                },
+                "Fan speed lists of fancoil manufacturer data differ in length",
+            ),
+            (
+                {
+                    "fan_speed_data": [
+                        {"temperature_diff": 80.0, "power_output": [2, 4, 6, 8, 9]},
+                        {"temperature_diff": 70.0, "power_output": [2, 4, 6, 8, 9]},
+                    ],
+                    "fan_power_W": [15, 19, 25, 33, 43, 56],
+                },
+                "Fan power data length does not match the length of fan speed data",
+            ),
+        ],
+    )
+    def test_validate_lists_length(
+        self, inputs: dict[str, Any], expected_message: str, valid_example: FancoilTestData
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            FancoilTestData(
                 **(valid_example.model_dump(by_alias=True) | inputs),
             )

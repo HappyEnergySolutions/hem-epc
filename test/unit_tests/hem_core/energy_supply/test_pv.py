@@ -10,17 +10,16 @@ from unittest.mock import MagicMock
 import pytest
 import re
 
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
-
-test_setup()
-
 # Local imports
 from hem_core.simulation_time import SimulationTime
 from hem_core.external_conditions import ExternalConditions
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.energy_supply.pv import PhotovoltaicSystem
 from hem_core.input_output.enums import InverterType
+
+from hem_core.input_output.enums import (
+    FuelType
+)
 
 class TestPhotovoltaicSystem(unittest.TestCase):
     """ Unit tests for PhotovoltaicSystem class """
@@ -90,7 +89,7 @@ class TestPhotovoltaicSystem(unittest.TestCase):
             proj_dict['ExternalConditions']['direct_beam_conversion_needed'],
             proj_dict['ExternalConditions']['shading_segments']
             )
-        self.energysupply = EnergySupply("electricity", self.simtime)
+        self.energysupply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         energysupplyconn = self.energysupply.connection("pv generation without shading")
         self.pv_system = PhotovoltaicSystem(
                 2.5,

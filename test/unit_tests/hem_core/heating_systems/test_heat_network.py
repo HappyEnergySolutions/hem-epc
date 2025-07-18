@@ -9,10 +9,6 @@ import unittest
 from unittest.mock import MagicMock
 import pytest
 
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
-test_setup()
-
 # Local imports
 from hem_core.simulation_time import SimulationTime
 from hem_core.controls.time_control import SetpointTimeControl, OnOffTimeControl
@@ -21,6 +17,10 @@ HeatNetworkServiceWaterStorage, HeatNetworkServiceSpace, HeatNetworkService
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.material_properties import WATER
+
+from hem_core.input_output.enums import (
+    FuelType
+)
 
 class TestHeatNetworkService(unittest.TestCase):
     
@@ -65,7 +65,7 @@ class TestHeatNetworkServiceWaterDirect(unittest.TestCase):
                              "EnergySupply": "custom"
                              }
         self.simtime = SimulationTime(0, 2, 1)
-        self.energysupply = EnergySupply("custom", self.simtime)
+        self.energysupply = EnergySupply(FuelType.CUSTOM, self.simtime)
         self.energy_output_required = [2.0, 10.0]
         self.temp_return_feed = [51.05, 60.00]
         energy_supply_conn_name_auxiliary = 'heat_network_auxiliary'
@@ -134,7 +134,7 @@ class TestHeatNetworkServiceWaterStorage(unittest.TestCase):
     def setUp(self):
         """ Create HeatNetworkServiceWaterStorage object to be tested """
         self.simtime = SimulationTime(0, 2, 1)
-        self.energysupply = EnergySupply("custom", self.simtime)
+        self.energysupply = EnergySupply(FuelType.CUSTOM, self.simtime)
         self.energy_output_required = [2.0, 10.0]
         self.temp_return_feed = [51.05, 60.00]
         energy_supply_conn_name_auxiliary = 'heat_network_auxiliary'
@@ -234,7 +234,7 @@ class TestHeatNetworkServiceSpace(unittest.TestCase):
     def setUp(self):
         """ Create HeatNetworkServiceSpace object to be tested """
         self.simtime = SimulationTime(0, 3, 1)
-        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         energy_supply_conn_name_auxiliary = 'Boiler_auxiliary'
         energy_supply_conn_name_building_level_distribution_losses \
                     = 'HeatNetwork_building_level_distribution_losses'
@@ -317,7 +317,7 @@ class TestHeatNetwork(unittest.TestCase):
     def setUp(self):
         """ Create HeatNetwork object to be tested """
         self.simtime = SimulationTime(0, 2, 1)
-        self.energysupply = EnergySupply("custom", self.simtime)
+        self.energysupply = EnergySupply(FuelType.CUSTOM, self.simtime)
         energy_supply_conn_name_auxiliary = 'heat_network_auxiliary'
         energy_supply_conn_name_building_level_distribution_losses \
                     = 'HeatNetwork_building_level_distribution_losses'

@@ -7,12 +7,7 @@ This module contains unit tests for the building_element module
 # Standard library imports
 import math
 import unittest
-
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
 from unittest.mock import MagicMock
-
-test_setup()
 
 # Local imports
 from hem_core.external_conditions import ExternalConditions
@@ -24,15 +19,22 @@ from hem_core.space_heat_demand.building_element import (
     BuildingElementGround,
     BuildingElementOpaque,
     BuildingElementTransparent,
-    HeatFlowDirection,
     HeatTransferInternal,
     HeatTransferOtherSide,
     HeatTransferThrough5Nodes,
     HeatTransferThrough3Plus2Nodes,
     SolarRadiationInteraction,
     SolarRadiationInteractionTransmitted,
+)
+
+from hem_core.input_output.enums import (
+    HeatFlowDirection,
+    MassDistributionClass,
+    FloorType,
+    WindShieldLocation,
     WindowTreatmentType,
-    WindowTreatmentCtrl
+    WindowTreatmentControl,
+    EdgeInsulationDirection,
 )
 
 
@@ -97,7 +99,7 @@ class TestHeatTransferInternal(unittest.TestCase):
     
     def test_r_si_invalid_pitch(self):
         """ Test that r_si throws with an invalid pitch """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.be_a._HeatTransferInternal__r_si(math.nan)
 
     def test_pitch_class(self):
@@ -107,7 +109,7 @@ class TestHeatTransferInternal(unittest.TestCase):
         
     def test_pitch_class_invalid(self):
         """ Test that pitch_class throws on an invalid pitch """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.be_a.pitch_class(math.nan)
 
     def test_h_ri(self):
@@ -116,13 +118,13 @@ class TestHeatTransferInternal(unittest.TestCase):
 class TestHeatTransferThrough5Nodes(unittest.TestCase):
     def test_init_invalid_mass_distribution_class(self):
         """ Test that the constructor throws on an invalid mass_distribution_class """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             HeatTransferThrough5Nodes(1, 'Invalid', 1)
 
 class TestHeatTransferThrough3Plus2Nodes(unittest.TestCase):
     def test_init_invalid_mass_distribution_class(self):
         """ Test that the constructor throws on an invalid mass_distribution_class """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             HeatTransferThrough3Plus2Nodes(1, 1, 'Invalid', 1, 1)
 
 class TestHeatTransferOtherSide(unittest.TestCase):
@@ -145,7 +147,7 @@ class TestHeatTransferOtherSide(unittest.TestCase):
     
     def test_fabric_heat_loss(self):
         """ Test that fabric_heat_loss can't be called and always raises. """
-        with self.assertRaises(AssertionError):
+        with self.assertRaises(RuntimeError):
             self.be_a.fabric_heat_loss()
 
 
@@ -594,14 +596,14 @@ class TestBuildingElementGround(unittest.TestCase):
             u_value=1.5,
             thermal_resistance_floor_construction=0.1,
             areal_heat_capacity=19000.0,
-            mass_distribution_class="I",
-            floor_type="Suspended_floor",
+            mass_distribution_class=MassDistributionClass.I,
+            floor_type=FloorType.SUSPENDED_FLOOR,
             edge_insulation=None,
             h_upper=0.5,
             u_f_s=None,
             u_w=0.5,
             area_per_perimeter_vent=0.01,
-            shield_fact_location="Sheltered",
+            shield_fact_location=WindShieldLocation.SHELTERED,
             d_we=0.3,
             r_f_ins=7,
             z_b=None,
@@ -619,8 +621,8 @@ class TestBuildingElementGround(unittest.TestCase):
             u_value=1.4,
             thermal_resistance_floor_construction=0.2,
             areal_heat_capacity=18000.0,
-            mass_distribution_class="E",
-            floor_type="Slab_no_edge_insulation",
+            mass_distribution_class=MassDistributionClass.E,
+            floor_type=FloorType.SLAB_NO_EDGE_INSULATION,
             edge_insulation=None,
             h_upper=None,
             u_f_s=None,
@@ -644,11 +646,11 @@ class TestBuildingElementGround(unittest.TestCase):
             u_value=1.33,
             thermal_resistance_floor_construction=0.2,
             areal_heat_capacity=17000.0,
-            mass_distribution_class="IE",
-            floor_type="Slab_edge_insulation",
+            mass_distribution_class=MassDistributionClass.IE,
+            floor_type=FloorType.SLAB_EDGE_INSULATION,
             edge_insulation=[
-                {"type": "horizontal", "width": 3.0, "edge_thermal_resistance": 2.0},
-                {"type": "vertical", "depth": 1.0, "edge_thermal_resistance": 2.0},
+                {"type": EdgeInsulationDirection.HORIZONTAL, "width": 3.0, "edge_thermal_resistance": 2.0},
+                {"type": EdgeInsulationDirection.VERTICAL, "depth": 1.0, "edge_thermal_resistance": 2.0},
             ],
             h_upper=None,
             u_f_s=None,
@@ -672,8 +674,8 @@ class TestBuildingElementGround(unittest.TestCase):
             u_value=1.25,
             thermal_resistance_floor_construction=0.2,
             areal_heat_capacity=16000.0,
-            mass_distribution_class="D",
-            floor_type="Heated_basement",
+            mass_distribution_class=MassDistributionClass.D,
+            floor_type=FloorType.HEATED_BASEMENT,
             edge_insulation=None,
             h_upper=None,
             u_f_s=None,
@@ -697,8 +699,8 @@ class TestBuildingElementGround(unittest.TestCase):
             u_value=1.0,
             thermal_resistance_floor_construction=0.3,
             areal_heat_capacity=15000.0,
-            mass_distribution_class="M",
-            floor_type="Unheated_basement",
+            mass_distribution_class=MassDistributionClass.M,
+            floor_type=FloorType.UNHEATED_BASEMENT,
             edge_insulation=None,
             h_upper=None,
             u_f_s=1.2,
@@ -721,7 +723,7 @@ class TestBuildingElementGround(unittest.TestCase):
 
     def test_init_invalid_floor_type(self):
         """ That that the constructor throws on an invalid floor type """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             BuildingElementGround(
                 total_area=30.0,
                 area=30.0,
@@ -729,7 +731,7 @@ class TestBuildingElementGround(unittest.TestCase):
                 u_value=1.0,
                 thermal_resistance_floor_construction=0.3,
                 areal_heat_capacity=15000.0,
-                mass_distribution_class="M",
+                mass_distribution_class=MassDistributionClass.M,
                 floor_type="invalid",
                 edge_insulation=None,
                 h_upper=None,
@@ -750,7 +752,7 @@ class TestBuildingElementGround(unittest.TestCase):
     
     def test_init_invalid_edge_type(self):
         """ Test that the constructor throws on an invalid edge type """
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             edges = [{"type": "invalid"}]
             BuildingElementGround(
                 total_area=30.0,
@@ -759,8 +761,8 @@ class TestBuildingElementGround(unittest.TestCase):
                 u_value=1.0,
                 thermal_resistance_floor_construction=0.3,
                 areal_heat_capacity=15000.0,
-                mass_distribution_class="M",
-                floor_type="Slab_edge_insulation",
+                mass_distribution_class=MassDistributionClass.M,
+                floor_type=FloorType.SLAB_EDGE_INSULATION,
                 edge_insulation=edges,
                 h_upper=None,
                 u_f_s=1.2,
@@ -782,9 +784,9 @@ class TestBuildingElementGround(unittest.TestCase):
         """ Test that the shield_fact_location affects the wind_s_factor from h_pi and h_pe values """
         
         expected = {
-            "Sheltered": [21.76809338521401, 5208.393950400433],
-            "Average": [20.285704885671986, 26144.01441657715],
-            "Exposed": [19.75335084679448, 96370.39574909392]
+            WindShieldLocation.SHELTERED: [21.76809338521401, 5208.393950400433],
+            WindShieldLocation.AVERAGE: [20.285704885671986, 26144.01441657715],
+            WindShieldLocation.EXPOSED: [19.75335084679448, 96370.39574909392]
         }
         
         ec = ExternalConditions(
@@ -817,8 +819,8 @@ class TestBuildingElementGround(unittest.TestCase):
                     u_value=1.0,
                     thermal_resistance_floor_construction=0.3,
                     areal_heat_capacity=15000.0,
-                    mass_distribution_class="M",
-                    floor_type="Suspended_floor",
+                    mass_distribution_class=MassDistributionClass.M,
+                    floor_type=FloorType.SUSPENDED_FLOOR,
                     edge_insulation=None,
                     h_upper=1,
                     u_f_s=1.2,
@@ -863,7 +865,7 @@ class TestBuildingElementGround(unittest.TestCase):
             None
         )
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             BuildingElementGround(
                 total_area=30.0,
                 area=30.0,
@@ -871,8 +873,8 @@ class TestBuildingElementGround(unittest.TestCase):
                 u_value=1.0,
                 thermal_resistance_floor_construction=0.3,
                 areal_heat_capacity=15000.0,
-                mass_distribution_class="M",
-                floor_type="Suspended_floor",
+                mass_distribution_class=MassDistributionClass.M,
+                floor_type=FloorType.SUSPENDED_FLOOR,
                 edge_insulation=None,
                 h_upper=1,
                 u_f_s=1.2,
@@ -1046,56 +1048,6 @@ class TestBuildingElementGround(unittest.TestCase):
                 self.assertEqual(be.heat_capacity(), results[i], "incorrect heat capacity returned")
 
 
-class TestWindowTreatmentType(unittest.TestCase):
-    def test_from_string(self):
-        """ Test that the valid from_string values return an enum value """
-        self.assertEqual(WindowTreatmentType.from_string("curtains"), WindowTreatmentType.CURTAINS)
-        self.assertEqual(WindowTreatmentType.from_string("blinds"), WindowTreatmentType.BLINDS)
-        
-    def test_from_string_invalid(self):
-        """ Test that an invalid from_string value throws """
-        with self.assertRaises(KeyError):
-            WindowTreatmentType.from_string("invalid")
-
-
-class TestWindowTreatmentCtrl(unittest.TestCase):
-    def test_from_string(self):
-        """ Test that the valid from_string values return an enum value """
-        self.assertEqual(WindowTreatmentCtrl.from_string("manual"), WindowTreatmentCtrl.MANUAL)
-        self.assertEqual(WindowTreatmentCtrl.from_string("manual_motorised"), WindowTreatmentCtrl.MANUAL_MOTORISED)
-        self.assertEqual(WindowTreatmentCtrl.from_string("auto_motorised"), WindowTreatmentCtrl.AUTO_MOTORISED)
-        self.assertEqual(WindowTreatmentCtrl.from_string("combined_light_blind_HVAC"), WindowTreatmentCtrl.COMBINED_LIGHT_BLIND_HVAC)
-        
-    def test_from_string_invalid(self):
-        """ Test that an invalid from_string value throws """
-        with self.assertRaises(KeyError):
-            WindowTreatmentCtrl.from_string("invalid")
-    
-    def test_is_manual(self):
-        """ Test that is_manual returns the correct values given an enum or string """
-        self.assertTrue(WindowTreatmentCtrl.is_manual(WindowTreatmentCtrl.MANUAL))
-        self.assertTrue(WindowTreatmentCtrl.is_manual(WindowTreatmentCtrl.MANUAL_MOTORISED))
-        self.assertFalse(WindowTreatmentCtrl.is_manual(WindowTreatmentCtrl.AUTO_MOTORISED))
-        self.assertFalse(WindowTreatmentCtrl.is_manual(WindowTreatmentCtrl.COMBINED_LIGHT_BLIND_HVAC))
-        
-        self.assertTrue(WindowTreatmentCtrl.is_manual("manual"))
-        self.assertTrue(WindowTreatmentCtrl.is_manual("manual_motorised"))
-        self.assertFalse(WindowTreatmentCtrl.is_manual("auto_motorised"))
-        self.assertFalse(WindowTreatmentCtrl.is_manual("combined_light_blind_HVAC"))
-    
-    def test_is_automatic(self):
-        """ Test that is_automatic returns the correct values given an enum or string """
-        self.assertFalse(WindowTreatmentCtrl.is_automatic(WindowTreatmentCtrl.MANUAL))
-        self.assertFalse(WindowTreatmentCtrl.is_automatic(WindowTreatmentCtrl.MANUAL_MOTORISED))
-        self.assertTrue(WindowTreatmentCtrl.is_automatic(WindowTreatmentCtrl.AUTO_MOTORISED))
-        self.assertTrue(WindowTreatmentCtrl.is_automatic(WindowTreatmentCtrl.COMBINED_LIGHT_BLIND_HVAC))
-        
-        self.assertFalse(WindowTreatmentCtrl.is_automatic("manual"))
-        self.assertFalse(WindowTreatmentCtrl.is_automatic("manual_motorised"))
-        self.assertTrue(WindowTreatmentCtrl.is_automatic("auto_motorised"))
-        self.assertTrue(WindowTreatmentCtrl.is_automatic("combined_light_blind_HVAC"))
-    
-    
 class TestSolarRadiationInteraction(unittest.TestCase):
     def test_i_sol_dir_dif(self):
         """ Test that i_sol_dir_dif returns the defaults of 0 """
@@ -1457,7 +1409,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
         
         self.be = BuildingElementTransparent(90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, treatment, ec, self.simtime)
         
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.be._adjust_treatment()
 
     def test_fabric_heat_loss(self):

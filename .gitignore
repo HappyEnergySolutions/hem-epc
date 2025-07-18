@@ -8,9 +8,6 @@
 # Ignore package build directory
 dist/
 
-# Ignore hatch generated __init__.py containing build version
-src/hem_core/__init__.py
-
 # Ignore Eclipse project config files
 /.project
 /.pydevproject
@@ -31,6 +28,14 @@ build_directory/
 .pytest_cache/
 .ruff_cache/
 .coverage
+
+# Ignore coverage reports
+.coverage
+coverage.json
+coverage.xml
+htmlcov/
+# pytest-azurepipelines output
+test-output.xml
 
 # Ignore calculation results, except those used for e2e test comparison
 /**/*__results/*

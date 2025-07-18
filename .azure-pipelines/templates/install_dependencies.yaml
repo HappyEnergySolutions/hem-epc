@@ -7,7 +7,7 @@ steps:
 
   # Cache the uv cache to save time between pipeline runs where dependencies haven't changed.
   - task: Cache@2
-    displayName: Cache uv data
+    displayName: Setup uv cache
     inputs:
       key: '"uv-cache" | "$(Agent.OS)" | "$(python.version)" | uv.lock'
       restoreKeys: |

@@ -7,16 +7,16 @@ This module contains unit tests for the shower module
 # Standard library imports
 import unittest
 
-# Set path to include modules to be tested (must be before local imports)
-from unit_tests.common import test_setup
-test_setup()
-
 # Local imports
 from hem_core.heating_systems.wwhrs import WWHRS_InstantaneousSystemB, WWHRS_InstantaneousSystemA, WWHRS_InstantaneousSystemC
 from hem_core.simulation_time import SimulationTime
 from hem_core.energy_supply.energy_supply import EnergySupplyConnection, EnergySupply
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.shower import MixerShower, InstantElecShower
+
+from hem_core.input_output.enums import (
+    FuelType
+)
 
 class TestMixerShower(unittest.TestCase):
     """ Unit tests for MixerShower class """
@@ -100,7 +100,7 @@ class TestInstantElecShower(unittest.TestCase):
         self.simtime           = SimulationTime(0, 3, 1)
         coldwatertemps         = [2.0, 3.0, 4.0]
         coldwatersource        = ColdWaterSource(coldwatertemps, self.simtime, 0, 1)
-        self.energysupply      = EnergySupply("electricity", self.simtime)
+        self.energysupply      = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         energysupplyconn       = self.energysupply.connection("shower")
         self.instantelecshower = InstantElecShower(50, coldwatersource, energysupplyconn)
 

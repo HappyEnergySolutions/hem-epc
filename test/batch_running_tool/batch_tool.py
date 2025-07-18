@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-
 """
 This script creates a JSON file using the packages from the batch processing tool
 """
@@ -7,21 +5,11 @@ This script creates a JSON file using the packages from the batch processing too
 import sys
 import json
 import os
-import subprocess
 import argparse
 import pandas as pd
 
-# Add src folder to path so that packages can be imported into tests
-this_dir = os.path.dirname(os.path.abspath(__file__))
-proj_path = this_dir.split('test')[0]
-src_path = os.path.join(proj_path, 'src')
-sys.path.append(os.path.abspath(src_path))
-post_proc_path = os.path.join(this_dir,'post_processing')
-sys.path.append(os.path.abspath(post_proc_path))
-
 # Local imports
-from hem_core.input_output.read_weather_file import weather_data_to_dict
-from hem_core.input_output.read_CIBSE_weather_file import CIBSE_weather_data_to_dict
+from hem_core.input_output.read_weather_file import epw_weather_data_to_dict,CIBSE_weather_data_to_dict
 from hem_core.hem import run_project
 from post_processing.QA_output_format import postproc_QA_output_format
 from post_processing.statistical_analysis import statistical_analysis
@@ -447,7 +435,7 @@ if __name__ == '__main__':
     debug_JSONs = cli_args.debug_JSONs
     
     if epw_filename is not None:
-        external_conditions_dict = weather_data_to_dict(epw_filename)
+        external_conditions_dict = epw_weather_data_to_dict(epw_filename)
     elif cibse_weather_filename is not None:
         external_conditions_dict = CIBSE_weather_data_to_dict(cibse_weather_filename)
     else:
