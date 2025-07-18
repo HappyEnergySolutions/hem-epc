@@ -2392,9 +2392,10 @@ class HeatPump:
             use_backup_heater_only,
             hp_operating_in_onoff_mode,
             energy_delivered_HP,
+            energy_delivered_HP_aggregated,
             thermal_capacity_op_cond,
             cop_op_cond,
-            time_running_current_service,
+            time_available_for_current_service,
             load_ratio,
             load_ratio_continuous_min,
             time_constant_for_service,
@@ -2413,7 +2414,7 @@ class HeatPump:
             energy_input_HP = 0.0
         else:
             if hp_operating_in_onoff_mode:
-                # CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.5.10, step 2:
+                # BS EN 15316-4-2:2017 equation 28
                 power_used_due_to_inertia_effects \
                     = compressor_power_min_load \
                     * self.__time_constant_onoff_operation \
@@ -2421,12 +2422,48 @@ class HeatPump:
                     * (1.0 - load_ratio) \
                     / time_constant_for_service
 
+                # Based on BS EN 15316-4-2:2017 equations 25 and 26, with
+                # addition of weighting factor to handle existence of more than
+                # one space heating service
+                compressor_power_part_load_average \
+                    = compressor_power_full_load \
+                    * load_ratio
+
+                # Based on BS EN 15316-4-2:2017 equation 29
+                # Note: The variable t_H in equation 29 of EN 15316-4-2:2017 is
+                # implied to be the running time required at full load, but
+                # this is not consistent with the use of part-load compressor
+                # power (P_gen,comp,LR) and leads to very low cycling energy
+                # when multiplied by the cycling power (P_gen,comp,ONOF,LR) for
+                # oversized heat pumps because the running time required at
+                # full load for oversized heat pumps is relatively low.
+                # Using the part-load running time (i.e. the time the heat pump
+                # would run at the relevant load ratio) also does not make
+                # sense given that both P_(gen,comp,LR) (from equations 25 and
+                # 26)  and P_(gen,comp,ONOF,LR) (from equation 28) already
+                # account for load ratio based on the time available after
+                # water heating. In other words, both power variables are
+                # already averaged over the time available rather than being
+                # the power output only during the “on” part of the on-off
+                # cycle.
+                # Therefore, the approach used here is to use the time
+                # available after running higher-priority services in equation
+                # 29.
                 energy_input_HP \
-                    = ( ( compressor_power_full_load * (1.0 + self.__f_aux) \
+                    = ( ( compressor_power_part_load_average * (1.0 + self.__f_aux) \
                         + power_used_due_to_inertia_effects \
                         ) \
-                      * time_running_current_service \
+                      * time_available_for_current_service \
                       )
+
+                # As the time available for space heating applies to all space
+                # heating services combined, we need to avoid double-counting
+                # by apportioning it between the space heating services in
+                # proportion to the energy delivered for each space heating
+                # service
+                weighting_factor = energy_delivered_HP / energy_delivered_HP_aggregated
+                energy_input_HP *= weighting_factor
+
             else:
                 # If not operating in on/off mode
                 energy_input_HP = energy_delivered_HP / cop_op_cond
@@ -2608,6 +2645,7 @@ class HeatPump:
                 load_ratio_continuous_min = 1.0
                 hp_operating_in_onoff_mode = False
                 time_available_for_current_service = service_data['time_available_for_load_ratio_calc']
+                energy_delivered_HP_aggregated = service_data['energy_delivered_HP']
 
             elif service_data['service_type'] == ServiceType.SPACE:
                 # Aggregate space heating services
@@ -2625,6 +2663,11 @@ class HeatPump:
                     )
                 time_available_for_current_service = max(
                     x['time_available_for_load_ratio_calc']
+                    for x in self.__service_results
+                    if x['service_type'] == ServiceType.SPACE
+                    )
+                energy_delivered_HP_aggregated = sum(
+                    x['energy_delivered_HP']
                     for x in self.__service_results
                     if x['service_type'] == ServiceType.SPACE
                     )
@@ -2647,9 +2690,10 @@ class HeatPump:
                     service_data['use_backup_heater_only'],
                     hp_operating_in_onoff_mode,
                     service_data['energy_delivered_HP'],
+                    energy_delivered_HP_aggregated,
                     service_data['thermal_capacity_op_cond'],
                     service_data['cop_op_cond'],
-                    service_data['time_running_full_load'],
+                    time_available_for_current_service,
                     load_ratio,
                     load_ratio_continuous_min,
                     service_data['time_constant_for_service'],

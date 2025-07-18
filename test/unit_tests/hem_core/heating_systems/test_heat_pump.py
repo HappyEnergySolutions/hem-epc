@@ -2749,39 +2749,39 @@ class TestHeatPump(unittest.TestCase):
     def test_energy_input_compressor(self):
         """ Test that energy_input_compressor returns the correct values for different parameters and sink types """
         energy_input_HP, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
-            True, False, False, 8.4, 8.4, 2.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
+            True, False, False, 8.4, 8.4, 8.4, 2.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
         self.assertAlmostEqual(energy_input_HP, 2.896551724137931)
         self.assertAlmostEqual(compressor_power_min_load, 1.1586206896551725)
         
         energy_input_HP, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
-            False, False, False, 8.4, 8.4, 2.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
+            False, False, False, 8.4, 8.4, 8.4, 2.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
         self.assertAlmostEqual(energy_input_HP, 0.0)
         self.assertAlmostEqual(compressor_power_min_load, 1.1586206896551725)
         
         energy_input_HP, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
-            False, False, False, 8.4, None, 2.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
+            False, False, False, 8.4, 8.4, None, 2.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
         self.assertAlmostEqual(energy_input_HP, 0.0)
         self.assertAlmostEqual(compressor_power_min_load, 0.0)
         
         energy_input_HP, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
-            True, False, True, 8.4, 0.4, 2.9, 1.0, 1.0, 0.4, 1560, ServiceType.SPACE)
+            True, False, True, 8.4, 8.4, 0.4, 2.9, 1.0, 1.0, 0.4, 1560, ServiceType.SPACE)
         self.assertAlmostEqual(energy_input_HP, 0.13793103448275862)
         self.assertAlmostEqual(compressor_power_min_load, 0.05517241379310345)
         
         energy_input_HP, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
-            True, False, True, 8.4, 0.4, 2.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
+            True, False, True, 8.4, 8.4, 0.4, 2.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
         self.assertAlmostEqual(energy_input_HP, 0.13793103448275862)
         self.assertAlmostEqual(compressor_power_min_load, 0.05517241379310345)
         
         self.heat_pump._HeatPump__sink_type = HeatPumpSinkType.AIR
         
         energy_input_HP, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
-            True, False, True, 8.4, 0.4, 2.9, 1.0, 1.0, 0.4, 1560, ServiceType.SPACE)
-        self.assertAlmostEqual(energy_input_HP, 0.13793103448275862)
+            True, False, True, 8.4, 12.0, 0.4, 2.9, 1.0, 1.0, 0.4, 1560, ServiceType.SPACE)
+        self.assertAlmostEqual(energy_input_HP, 0.09655172413793105)
         self.assertAlmostEqual(compressor_power_min_load, 0.05517241379310345)
         
         energy_input_HP, compressor_power_min_load = self.heat_pump._HeatPump__energy_input_compressor(
-            True, False, True, 8.4, 0.4, 2.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
+            True, False, True, 8.4, 8.4, 0.4, 2.9, 1.0, 1.0, 0.4, 1560, ServiceType.WATER_REGULAR)
         self.assertAlmostEqual(energy_input_HP, 0.13793103448275862)
         self.assertAlmostEqual(compressor_power_min_load, 0.05517241379310345)
     
@@ -4053,11 +4053,11 @@ class TestHeatPump(unittest.TestCase):
                     'load_ratio': 0.3147934475156495,
                     'use_backup_heater_only': False,
                     'hp_operating_in_onoff_mode': True,
-                    'energy_input_HP': 0.15882052283043738,
+                    'energy_input_HP': 0.13840863263212141,
                     'energy_delivered_HP': 1.0,
                     'energy_input_backup': 0.0,
                     'energy_delivered_backup': 0.0,
-                    'energy_input_total': 0.16251158179656316,
+                    'energy_input_total': 0.1420996915982472,
                     'energy_delivered_total': 1.0,
                     'energy_heating_circ_pump': 0.0022146353796754846,
                     'energy_source_circ_pump': 0.0014764235864503231,
@@ -4083,11 +4083,11 @@ class TestHeatPump(unittest.TestCase):
                     'load_ratio': 0.3147934475156495,
                     'use_backup_heater_only': False,
                     'hp_operating_in_onoff_mode': True,
-                    'energy_input_HP': 0.11344323059316955,
+                    'energy_input_HP': 0.13840863263212141,
                     'energy_delivered_HP': 1.0,
                     'energy_input_backup': 0.0,
                     'energy_delivered_backup': 0.0,
-                    'energy_input_total': 0.11703476976392017,
+                    'energy_input_total': 0.14200017180287205,
                     'energy_delivered_total': 1.0,
                     'energy_heating_circ_pump': 0.002154923502450379,
                     'energy_source_circ_pump': 0.0014366156683002528,
@@ -4099,9 +4099,9 @@ class TestHeatPump(unittest.TestCase):
         self.heat_pump._HeatPump__energy_supply_connections['service_water'].\
             demand_energy.assert_called_once_with(0.33959540578483516)
         self.heat_pump._HeatPump__energy_supply_connections['service1'].\
-            demand_energy.assert_called_once_with(0.16251158179656316)
+            demand_energy.assert_called_once_with(0.1420996915982472)
         self.heat_pump._HeatPump__energy_supply_connections['service2'].\
-            demand_energy.assert_called_once_with(0.11703476976392017)
+            demand_energy.assert_called_once_with(0.14200017180287205)
     
     def test_calc_auxiliary_energy(self):
     
