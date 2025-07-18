@@ -145,7 +145,7 @@
 			"power_max": 3.0,
 			"HIU_daily_loss": 0.8,
 			"building_level_distribution_losses": 62,
-			"power_circ_pump": 0.0
+			"power_circ_pump": 0.05
 		}
 	},
 	"SpaceHeatSystem": {
