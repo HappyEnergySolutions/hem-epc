@@ -101,6 +101,13 @@ class SourceType(Enum):
         else:
             raise ValueError(f"SourceType ({source_type}) not defined as having water as source fluid or not.")
 
+
+class HeatPumpEmitterType(Enum):
+    RADIATORS_UFH = auto()
+    FAN_COILS = auto()
+    WARM_AIR = auto()
+
+
 # Free functions
 
 def carnot_cop(temp_source, temp_outlet, temp_diff_limit_low=None):
@@ -958,6 +965,7 @@ class HeatPumpServiceWater(HeatPumpService):
     specific to providing hot water.
     """
 
+    # Values for time constant from BS EN 15316-4-2:2017 Table 13
     __TIME_CONSTANT_WATER = 1560
     __SERVICE_TYPE = ServiceType.WATER_REGULAR
 
@@ -1050,10 +1058,11 @@ class HeatPumpServiceSpace(HeatPumpService):
     specific to providing space heating.
     """
 
+    # Values for time constant from BS EN 15316-4-2:2017 Table 13
     __TIME_CONSTANT_SPACE = {
-        HeatPumpSinkType.WATER: 1370,
-        HeatPumpSinkType.AIR: 120,
-        HeatPumpSinkType.GLYCOL25: 1370,
+        HeatPumpEmitterType.RADIATORS_UFH: 1370,
+        HeatPumpEmitterType.FAN_COILS: 360,
+        HeatPumpEmitterType.WARM_AIR: 120,
         }
     __SERVICE_TYPE = ServiceType.SPACE
 
@@ -1061,6 +1070,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             self,
             heat_pump,
             service_name,
+            emitter_type: HeatPumpEmitterType,
             temp_limit_upper,
             temp_diff_emit_dsgn,
             control,
@@ -1071,6 +1081,7 @@ class HeatPumpServiceSpace(HeatPumpService):
 
         Arguments:
         heat_pump -- reference to the HeatPump object providing the service
+        emitter_type -- type of emitters that this space heating service is serving
         service_name -- name of the service demanding energy from the heat pump
         temp_limit_upper -- upper operating limit for temperature, in deg C
         temp_diff_emit_dsgn -- design temperature difference across the emitters, in deg C or K
@@ -1080,6 +1091,7 @@ class HeatPumpServiceSpace(HeatPumpService):
         volume_heated -- volume of zones heated (required for exhaust air HPs only), in m3
         """
         super().__init__(heat_pump, service_name, control)
+        self.__emitter_type = emitter_type
         self.__temp_limit_upper = Celcius2Kelvin(temp_limit_upper)
         self.__temp_diff_emit_dsgn = temp_diff_emit_dsgn
         self.__hybrid_boiler_service = boiler_service_space
@@ -1143,7 +1155,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             Celcius2Kelvin(temp_flow),
             Celcius2Kelvin(temp_return),
             self.__temp_limit_upper,
-            self.__TIME_CONSTANT_SPACE[self._HeatPumpService__hp._HeatPump__sink_type],
+            self.__TIME_CONSTANT_SPACE[self.__emitter_type],
             service_on,
             temp_spread_correction = self.temp_spread_correction,
             time_start=0.0,
@@ -1173,7 +1185,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             Celcius2Kelvin(temp_flow),
             Celcius2Kelvin(temp_return),
             self.__temp_limit_upper,
-            self.__TIME_CONSTANT_SPACE[self._HeatPumpService__hp._HeatPump__sink_type],
+            self.__TIME_CONSTANT_SPACE[self.__emitter_type],
             service_on,
             self.__volume_heated,
             temp_spread_correction = self.temp_spread_correction,
@@ -1253,6 +1265,7 @@ class HeatPumpServiceSpaceWarmAir(HeatPumpServiceSpace):
         super().__init__(
             heat_pump,
             service_name,
+            HeatPumpEmitterType.WARM_AIR,
             temp_limit_upper,
             temp_diff_emit_dsgn,
             control,
@@ -1627,6 +1640,7 @@ class HeatPump:
     def create_service_space_heating(
             self,
             service_name,
+            emitter_type: HeatPumpEmitterType,
             temp_limit_upper,
             temp_diff_emit_dsgn,
             control,
@@ -1636,6 +1650,7 @@ class HeatPump:
 
         Arguments:
         service_name -- name of the service demanding energy from the heat pump
+        emitter_type -- type of emitters that this space heating service is serving
         temp_limit_upper -- upper operating limit for temperature, in deg C
         temp_diff_emit_dsgn -- design temperature difference across the emitters, in deg C or K
         control -- reference to a control object which must implement is_on() func
@@ -1651,6 +1666,7 @@ class HeatPump:
         return HeatPumpServiceSpace(
             self,
             service_name,
+            emitter_type,
             temp_limit_upper,
             temp_diff_emit_dsgn,
             control,

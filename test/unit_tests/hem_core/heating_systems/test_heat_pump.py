@@ -16,7 +16,7 @@ from hem_core.heating_systems.heat_pump import \
     interpolate_exhaust_air_heat_pump_test_data, \
     HeatPump, HeatPumpServiceWater, HeatPumpServiceSpace, \
     HeatPumpServiceSpaceWarmAir, HeatPump_HWOnly,\
-    HeatPumpService
+    HeatPumpService, HeatPumpEmitterType
 from hem_core.units import Celcius2Kelvin
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.simulation_time import SimulationTime
@@ -1113,7 +1113,15 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
         self.service_name = "new_service"
         self.control = SetpointTimeControl([20, None], self.simtime, 0, 1)
         
-        self.heatPumpServiceSpace = HeatPumpServiceSpace(self.heat_pump, self.service_name, 50, MagicMock(), self.control, 100)
+        self.heatPumpServiceSpace = HeatPumpServiceSpace(
+            heat_pump=self.heat_pump,
+            service_name=self.service_name,
+            emitter_type=HeatPumpEmitterType.RADIATORS_UFH,
+            temp_limit_upper=50,
+            temp_diff_emit_dsgn=MagicMock(),
+            control=self.control,
+            volume_heated=100,
+            )
         
     def test_setpnt(self):
         """ Test that temp_setpnt returns the setpoint from the control """
@@ -1137,7 +1145,15 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
     def test_energy_output_max_off(self):
         """ Test that energy_output_max returns 0 if the service if off """
         self.control = SetpointTimeControl([None], self.simtime, 0, 1)
-        self.heatPumpServiceSpace = HeatPumpServiceSpace(self.heat_pump, self.service_name, 50, MagicMock(), self.control, 100)
+        self.heatPumpServiceSpace = HeatPumpServiceSpace(
+            heat_pump=self.heat_pump,
+            service_name=self.service_name,
+            emitter_type=HeatPumpEmitterType.RADIATORS_UFH,
+            temp_limit_upper=50,
+            temp_diff_emit_dsgn=MagicMock(),
+            control=self.control,
+            volume_heated=100,
+            )
         
         self.assertEqual(self.heatPumpServiceSpace.energy_output_max(50, 40), 0)
     
@@ -1157,7 +1173,15 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
         self.heat_pump._HeatPump__sink_type = HeatPumpSinkType.WATER
         self.heat_pump._HeatPump__demand_energy.return_value = 0
         self.control = SetpointTimeControl([None], self.simtime, 0, 1)
-        self.heatPumpServiceSpace = HeatPumpServiceSpace(self.heat_pump, self.service_name, 50, MagicMock(), self.control, 100)
+        self.heatPumpServiceSpace = HeatPumpServiceSpace(
+            heat_pump=self.heat_pump,
+            service_name=self.service_name,
+            emitter_type=HeatPumpEmitterType.RADIATORS_UFH,
+            temp_limit_upper=50,
+            temp_diff_emit_dsgn=MagicMock(),
+            control=self.control,
+            volume_heated=100,
+            )
         
         self.assertEqual(self.heatPumpServiceSpace.demand_energy(100, 50, 40), 0)
         
@@ -1178,7 +1202,15 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
         self.heat_pump._HeatPump__sink_type = HeatPumpSinkType.WATER
         self.heat_pump._HeatPump__running_time_throughput_factor.return_value = 10
         self.control = SetpointTimeControl([None], self.simtime, 0, 1)
-        self.heatPumpServiceSpace = HeatPumpServiceSpace(self.heat_pump, self.service_name, 50, MagicMock(), self.control, 100)
+        self.heatPumpServiceSpace = HeatPumpServiceSpace(
+            heat_pump=self.heat_pump,
+            service_name=self.service_name,
+            emitter_type=HeatPumpEmitterType.RADIATORS_UFH,
+            temp_limit_upper=50,
+            temp_diff_emit_dsgn=MagicMock(),
+            control=self.control,
+            volume_heated=100,
+            )
         
         self.assertEqual(self.heatPumpServiceSpace.running_time_throughput_factor(5, 10, 50, 40), 10)
         
@@ -1948,6 +1980,7 @@ class TestHeatPump(unittest.TestCase):
     
         heatpump_servicespace_obj = self.heat_pump.create_service_space_heating(
                                                     self.service_name,
+                                                    HeatPumpEmitterType.RADIATORS_UFH,
                                                     self.temp_limit_upper,
                                                     self.temp_diff_emit_dsgn,
                                                     self.control,
@@ -1973,6 +2006,7 @@ class TestHeatPump(unittest.TestCase):
         self.service_name = 'service_space_boiler'
         self.heat_pump_with_boiler.create_service_space_heating(
                                                     self.service_name,
+                                                    HeatPumpEmitterType.RADIATORS_UFH,
                                                     self.temp_limit_upper,
                                                     self.temp_diff_emit_dsgn,
                                                     self.control,
@@ -1998,6 +2032,7 @@ class TestHeatPump(unittest.TestCase):
         self.service_name = 'service_space_exhaust'        
         self.heat_pump_exhaust.create_service_space_heating(
                                                     self.service_name,
+                                                    HeatPumpEmitterType.RADIATORS_UFH,
                                                     self.temp_limit_upper,
                                                     self.temp_diff_emit_dsgn,
                                                     self.control,
