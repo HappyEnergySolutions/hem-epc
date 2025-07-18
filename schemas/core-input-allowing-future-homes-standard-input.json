@@ -4352,7 +4352,7 @@
           "description": "Optional buffer tank configuration for the heat pump system"
         },
         "EnergySupply": {
-          "description": "References a key (e.g., 'mains elec') in $.EnergySupply",
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -6801,7 +6801,7 @@
           "type": "number"
         },
         "efficiency": {
-          "description": "SEER (Seasonal energy efficiency ratio)",
+          "description": "Efficiency of the air conditioning system. SEER (Seasonal energy efficiency ratio)",
           "minimum": 0,
           "title": "Efficiency",
           "type": "number"
@@ -6835,6 +6835,7 @@
             }
           ],
           "default": null,
+          "description": "Setback temperature of the cooling system. (Unit: \u02daC)",
           "title": "Temp Setback"
         }
       },
@@ -6871,7 +6872,7 @@
           "type": "string"
         },
         "ESH_max_output": {
-          "description": "Data from test showing the output from the storage heater when it is actively outputting heat, e.g. damper open / fan running (unit: kW)",
+          "description": "Maximum output of the electric storage heater. (Unit: kW) Data from test showing the output from the storage heater when it is actively outputting heat, e.g. damper open / fan running.",
           "items": {
             "items": {
               "minimum": 0,
@@ -6885,7 +6886,7 @@
           "type": "array"
         },
         "ESH_min_output": {
-          "description": "Data from test showing the output from the storage heater when not actively outputting heat, i.e. case losses only (unit: kW)",
+          "description": "Minimum output of the electric storage heater. (Unit: kW) Data from test showing the output from the storage heater when not actively outputting heat, i.e. case losses only",
           "items": {
             "items": {
               "minimum": 0,
@@ -6925,7 +6926,7 @@
           "type": "number"
         },
         "n_units": {
-          "description": "Number of units installed in zone",
+          "description": "Number of units installed in the zone.",
           "exclusiveMinimum": 0,
           "title": "N Units",
           "type": "integer"
@@ -6943,7 +6944,7 @@
           "type": "number"
         },
         "storage_capacity": {
-          "description": "(unit: kWh)",
+          "description": "Storage capacity of the electric storage heater. (Unit: kWh)",
           "exclusiveMinimum": 0,
           "title": "Storage Capacity",
           "type": "number"
@@ -7028,7 +7029,7 @@
           "type": "number"
         },
         "rated_power": {
-          "description": "(unit: kW)",
+          "description": "Rated power of the instant electric heater. (Unit: kW)",
           "minimum": 0,
           "title": "Rated Power",
           "type": "number"
@@ -7055,6 +7056,7 @@
             }
           ],
           "default": null,
+          "description": "Setback temperature of the heating system. (Unit: \u02daC)",
           "title": "Temp Setback"
         }
       },
@@ -7114,6 +7116,7 @@
             }
           ],
           "default": null,
+          "description": "Setback temperature of the heating system. (Unit: \u02daC)",
           "title": "Temp Setback"
         }
       },
@@ -7168,12 +7171,13 @@
           "title": "Design Flow Rate"
         },
         "design_flow_temp": {
-          "description": "(unit: Celsius)",
-          "minimum": 0,
+          "description": "Design flow temperature. (Unit: \u02daC)",
+          "exclusiveMinimum": 0,
           "title": "Design Flow Temp",
           "type": "integer"
         },
         "emitters": {
+          "description": "Wet emitter details of the heating system.",
           "items": {
             "discriminator": {
               "mapping": {
@@ -7228,7 +7232,7 @@
             }
           ],
           "default": null,
-          "description": "Maximum flow rate allowed",
+          "description": "Maximum flow rate allowed.",
           "title": "Max Flow Rate"
         },
         "min_flow_rate": {
@@ -7242,11 +7246,11 @@
             }
           ],
           "default": null,
-          "description": "Minimum flow rate allowed",
+          "description": "Minimum flow rate allowed.",
           "title": "Min Flow Rate"
         },
         "temp_diff_emit_dsgn": {
-          "description": "Design temperature difference across the emitters (unit: deg C or K)",
+          "description": "Design temperature difference across the emitters. (Unit: deg C or K)",
           "minimum": 0,
           "title": "Temp Diff Emit Dsgn",
           "type": "number"
@@ -7262,11 +7266,11 @@
             }
           ],
           "default": null,
-          "description": "(unit: kWh / K)",
+          "description": "Thermal mass of the emitters. (Unit: kWh/K)",
           "title": "Thermal Mass"
         },
         "variable_flow": {
-          "description": "Heat source can modulate flow rate",
+          "description": "Whether the heat source can modulate flow rate.",
           "title": "Variable Flow",
           "type": "boolean"
         },
@@ -7289,7 +7293,7 @@
           "title": "Energysupply"
         },
         "Zone": {
-          "description": "References a key in $.Zone",
+          "description": "Zone in which the emitters are located. References a key in $.Zone",
           "title": "Zone",
           "type": "string"
         },
@@ -7315,6 +7319,7 @@
             }
           ],
           "default": null,
+          "description": "Setback temperature of the heating system. (Unit: \u02daC)",
           "title": "Temp Setback"
         }
       },
@@ -7488,10 +7493,13 @@
           "type": "string"
         },
         "length": {
+          "description": "Length of the thermal bridge over which the linear thermal transmittance applies. (Unit: m)",
+          "exclusiveMinimum": 0,
           "title": "Length",
           "type": "number"
         },
         "linear_thermal_transmittance": {
+          "description": "Linear thermal transmittance of the thermal bridge. (Unit: W/m.K)",
           "title": "Linear Thermal Transmittance",
           "type": "number"
         },
@@ -7525,6 +7533,7 @@
           "type": "string"
         },
         "heat_transfer_coeff": {
+          "description": "Heat transfer coefficient of the thermal bridge. (Unit: W/K)",
           "title": "Heat Transfer Coeff",
           "type": "number"
         }
@@ -8305,6 +8314,7 @@
               }
             ]
           },
+          "description": "Dictionary of building elements present in the zone.",
           "title": "Buildingelement",
           "type": "object"
         },
@@ -8325,6 +8335,7 @@
             }
           ],
           "default": null,
+          "description": "Cooling system details of the zone. References a key in $.SpaceCoolSystem",
           "title": "Spacecoolsystem"
         },
         "SpaceHeatSystem": {
@@ -8344,6 +8355,7 @@
             }
           ],
           "default": null,
+          "description": "Heating system details of the zone. References a key in $.SpaceHeatSystem",
           "title": "Spaceheatsystem"
         },
         "ThermalBridging": {
@@ -8372,10 +8384,12 @@
               "type": "object"
             }
           ],
+          "description": "Overall heat transfer coefficient of the thermal bridge (in W/K), or dictionary of linear thermal transmittance details of the thermal bridges in the zone.",
           "title": "Thermalbridging"
         },
         "area": {
-          "description": "Useful floor area of the zone (unit: m\u00b2)",
+          "description": "Useful floor area of the zone. (Unit: m\u00b2)",
+          "exclusiveMinimum": 0,
           "title": "Area",
           "type": "number"
         },
@@ -8388,7 +8402,8 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Basis for zone temperature control."
         },
         "temp_setpnt_init": {
           "description": "Setpoint temperature to use during initialisation (unit: \u02daC)",
@@ -8396,6 +8411,8 @@
           "type": "number"
         },
         "volume": {
+          "description": "Total volume of the zone. (Unit: m\u00b3)",
+          "exclusiveMinimum": 0,
           "title": "Volume",
           "type": "number"
         },
@@ -8408,7 +8425,8 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Type of heating control in the zone."
         },
         "Lighting": {
           "anyOf": [
@@ -8419,7 +8437,8 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Details of the lighting in the zone."
         }
       },
       "required": [
