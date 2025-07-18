@@ -5,27 +5,24 @@ This module contains objects that represent photovoltaic systems.
 """
 
 # Standard library imports
-from math import cos, pi
 import numpy as np
 
 # Local imports
+import sys
 import hem_core.units as units
 from hem_core.space_heat_demand.building_element import projected_height
 from hem_core.input_output.enums import InverterType
 
-
-class PhotovoltaicSystem:
-    """ An object to represent a photovoltaic system """
-
+class PhotovoltaicPanel:
     """ system performance factor lookup
-          informative values from table C.4 Annex C BS EN 15316-4-3:2017
-          note from 6.2.4.7.2 rear surface free - is if PV system is not integrated.
-          Assume this means NOT integrated (BIPV)  or attached (BAPV)
-          Increased by 0.85/0.8 based on median quoted performance ratio from
-          "Performance of Distributed PV in the UK: A Statistical Analysis of
-          Over 7000 systems" conference paper from 31st European Photovoltaic
-          Solar Energy Conference and Exhibition, September 2015, assuming this
-          applies to moderately ventilated case.
+        informative values from table C.4 Annex C BS EN 15316-4-3:2017
+        note from 6.2.4.7.2 rear surface free - is if PV system is not integrated.
+        Assume this means NOT integrated (BIPV)  or attached (BAPV)
+        Increased by 0.85/0.8 based on median quoted performance ratio from
+        "Performance of Distributed PV in the UK: A Statistical Analysis of
+        Over 7000 systems" conference paper from 31st European Photovoltaic
+        Solar Energy Conference and Exhibition, September 2015, assuming this
+        applies to moderately ventilated case.
     """
     # Note: BS EN 15316-4-3:2017 section 6.2.4.7.2 states that the performance
     #       factor for "rear surface free" should be 1.0. However, this would
@@ -41,6 +38,47 @@ class PhotovoltaicSystem:
         'strongly_or_forced_ventilated': 0.87,
         'rear_surface_free': 0.87,
     }
+    
+    def __init__(self, peak_power, ventilation_strategy, pitch, orientation, base_height, height, width, shading):
+        """ Construct a PhotovoltaicPanel object
+
+        Arguments:
+        peak_power           -- Peak power in kW; represents the electrical power of a photovoltaic
+                                system with a given area and a for a solar irradiance of 1 kW/m2
+                                on this surface (at 25 degrees)
+                                TODO - Could add other options at a later stage.
+                                Standard has alternative method when peak power is not available
+                                (input type of PV module and Area instead when peak power unknown)
+        ventilation_strategy -- ventilation strategy of the PV system.
+                                This will be used to determine the system performance factor
+                                based on a lookup table
+        pitch                -- is the tilt angle (inclination) of the PV panel from horizontal,
+                                measured upwards facing, 0 to 90, in degrees.
+                                0=horizontal surface, 90=vertical surface.
+                                Needed to calculate solar irradiation at the panel surface.
+        orientation          -- is the orientation angle of the inclined surface, expressed as the
+                                geographical azimuth angle of the horizontal projection of the inclined
+                                surface normal, -180 to 180, in degrees;
+                                Assumed N 180 or -180, E 90, S 0, W -90
+                                TODO - PV standard refers to angle as between 0 to 360?
+                                Needed to calculate solar irradiation at the panel surface.
+        base_height          -- is the distance between the ground and the lowest edge of the PV panel, in m
+        height               -- is the height of the PV panel, in m
+        width                -- is the width of the PV panel, in m
+        shading              -- TODO could add at a later date. 
+        """
+        
+        self.peak_power = peak_power
+        self.f_perf = self.__f_perf_lookup[ventilation_strategy]
+        self.pitch = pitch
+        self.orientation = orientation
+        self.base_height = base_height
+        self.projected_height = projected_height(pitch, height)
+        self.width = width
+        self.shading = shading
+
+class PhotovoltaicSystem:
+    """ An object to represent a photovoltaic system """
 
     """
     Inverter efficiency reduction as a function of shaded proportion and type of inverter is based on data from
@@ -112,63 +150,31 @@ class PhotovoltaicSystem:
                 return min(1, d * x ** 2 + e * x + f)
         else:
             return None
-
+    
     # TODO: Type hint all arguments
-    def __init__(self, peak_power, ventilation_strategy, pitch, orientation,
-                 base_height, height, width,
-                 ext_cond, energy_supply_conn, simulation_time, shading,
-                 inverter_peak_power_dc, inverter_peak_power_ac, inverter_is_inside, inverter_type):
+    def __init__(self, ext_cond, energy_supply_conn, simulation_time,
+                 inverter_peak_power_dc, inverter_peak_power_ac, inverter_is_inside, inverter_type, panels):
         """ Construct a PhotovoltaicSystem object
 
         Arguments:
-        peak_power       -- Peak power in kW; represents the electrical power of a photovoltaic
-                            system with a given area and a for a solar irradiance of 1 kW/m2
-                            on this surface (at 25 degrees)
-                            TODO - Could add other options at a later stage.
-                            Standard has alternative method when peak power is not available
-                            (input type of PV module and Area instead when peak power unknown)
-        ventilation_strategy   -- ventilation strategy of the PV system.
-                                  This will be used to determine the system performance factor
-                                   based on a lookup table
-        pitch            -- is the tilt angle (inclination) of the PV panel from horizontal,
-                            measured upwards facing, 0 to 90, in degrees.
-                            0=horizontal surface, 90=vertical surface.
-                            Needed to calculate solar irradiation at the panel surface.
-        orientation      -- is the orientation angle of the inclined surface, expressed as the
-                            geographical azimuth angle of the horizontal projection of the inclined
-                            surface normal, -180 to 180, in degrees;
-                            Assumed N 180 or -180, E 90, S 0, W -90
-                            TODO - PV standard refers to angle as between 0 to 360?
-                            Needed to calculate solar irradiation at the panel surface.
-        base_height      -- is the distance between the ground and the lowest edge of the PV panel, in m
-        height           -- is the height of the PV panel, in m
-        width            -- is the width of the PV panel, in m
-        ext_cond         -- reference to ExternalConditions object
-        energy_supply_conn -- reference to EnergySupplyConnection object
-        simulation_time  -- reference to SimulationTime object
+        ext_cond               -- reference to ExternalConditions object
+        energy_supply_conn     -- reference to EnergySupplyConnection object
+        simulation_time        -- reference to SimulationTime object
         inverter_peak_power_dc -- Peak power in kW; represents the peak electrical DC power input to the inverter
         inverter_peak_power_ac -- Peak power in kW; represents the peak electrical AC power output from the inverter
-        inverter_is_inside -- tells us that the inverter is considered inside the building
-        shading          -- TODO could add at a later date. 
-        inverter_type    -- str enum specifying type of inverter:
-                            -- string_inverter
-                            -- optimised_inverter
+        inverter_is_inside     -- tells us that the inverter is considered inside the building
+        inverter_type          -- type of inverter to help with calculation of efficiency of inverter when overshading
+        panels                 -- a list of PhotovoltaicSystem objects
         """
-        self.__peak_power = peak_power
-        self.__f_perf = self.__f_perf_lookup[ventilation_strategy]
-        self.__pitch = pitch
-        self.__orientation = orientation
-        self.__base_height = base_height
-        self.__width = width
-        self.__projected_height = projected_height(pitch, height)
         self.__external_conditions = ext_cond
         self.__energy_supply_conn = energy_supply_conn
         self.__simulation_time = simulation_time
-        self.__shading = shading
         self.__inverter_peak_power_dc = inverter_peak_power_dc
         self.__inverter_peak_power_ac = inverter_peak_power_ac
         self.__inverter_is_inside = inverter_is_inside
         self.__inverter_type = inverter_type
+        
+        self.__panels = panels
 
     def inverter_is_inside(self):
         """ Return whether this unit is considered inside the building or not """
@@ -177,14 +183,25 @@ class PhotovoltaicSystem:
     def produce_energy(self):
         """ Produce electrical energy (in kWh) from the PV system
             according to BS EN 15316-4-3:2017 """
+        
+        total_energy_produced = 0
+        total_energy_lost = 0
+        
+        for panel in self.__panels:
+            energy_produced, energy_lost = self.produce_energy_panel(panel)
+            total_energy_produced += energy_produced
+            total_energy_lost += energy_lost
+            
+        return total_energy_produced, total_energy_lost
 
+    def produce_energy_panel(self, panel):
         #solar_irradiance in W/m2
         i_sol_dir, i_sol_dif, _ = self.__external_conditions.calculated_direct_diffuse_total_irradiance(
-            self.__pitch,
-            self.__orientation
+            panel.pitch,
+            panel.orientation
             )
         #shading factors
-        f_sh_dir, f_sh_dif = self.shading_factors_direct_diffuse()
+        f_sh_dir, f_sh_dif = self.shading_factors_direct_diffuse(panel)
 
         # Calculate the impact of direct shading on the panel/inverters ability to output energy,
         # i.e. where the shadow of an obstacle falls on the PV panel.  
@@ -210,12 +227,12 @@ class PhotovoltaicSystem:
         #                    / reference_solar_irradiance
         # energy input in kWh; now need to calculate total energy produce taking into account inverter efficiency
         energy_input \
-            = solar_irradiation * self.__peak_power * self.__f_perf * inv_shad_inefficiency / 0.972 / ref_solar_irradiance 
+            = solar_irradiation * panel.peak_power * panel.f_perf * inv_shad_inefficiency / 0.972 / ref_solar_irradiance 
             # f_perf is divided by 0.92 to avoid double-applying the inverter efficiency, 
             # which is applied separately below via 'inverter_dc_ac_efficiency', since 
             # inverter efficiency was inherently included in the factors taken from
             # from BS EN 15316-4-3:2017.
-
+            
         # power output from PV panel in kW used to calculate ratio for efficiency loss of inverters from DC to AC
         power_input_inverter = energy_input / self.__simulation_time.timestep()
 
@@ -251,8 +268,8 @@ class PhotovoltaicSystem:
 
         return energy_produced, energy_lost  # kWh
 
-    def shading_factors_direct_diffuse(self):
+    def shading_factors_direct_diffuse(self, panel):
         """ return calculated shading factor """
         return self.__external_conditions.shading_reduction_factor_direct_diffuse( \
-                self.__base_height, self.__projected_height, self.__width, \
-                self.__pitch, self.__orientation, self.__shading)
+                panel.base_height, panel.projected_height, panel.width, \
+                panel.pitch, panel.orientation, panel.shading)

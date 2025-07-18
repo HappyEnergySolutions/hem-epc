@@ -14,7 +14,7 @@ import re
 from hem_core.simulation_time import SimulationTime
 from hem_core.external_conditions import ExternalConditions
 from hem_core.energy_supply.energy_supply import EnergySupply
-from hem_core.energy_supply.pv import PhotovoltaicSystem
+from hem_core.energy_supply.pv import PhotovoltaicSystem, PhotovoltaicPanel
 from hem_core.input_output.enums import InverterType
 
 from hem_core.input_output.enums import (
@@ -90,45 +90,47 @@ class TestPhotovoltaicSystem(unittest.TestCase):
             proj_dict['ExternalConditions']['shading_segments']
             )
         self.energysupply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
-        energysupplyconn = self.energysupply.connection("pv generation without shading")
+        self.energysupplyconn = self.energysupply.connection("pv generation without shading")
         self.pv_system = PhotovoltaicSystem(
-                2.5,
-                "moderately_ventilated",
-                30,
-                0,
-                10,
-                2,
-                3,
                 self.__external_conditions,
-                energysupplyconn,
+                self.energysupplyconn,
                 self.simtime,
-                [],
                 2.5,
                 0.05,
                 False,
                 InverterType.OPTIMISED_INVERTER,
-                )
+                [PhotovoltaicPanel(
+                    2.5,
+                    "moderately_ventilated",
+                    30,
+                    0,
+                    10,
+                    2,
+                    3,
+                    [],
+                )])
         
-        energysupplyconn = self.energysupply.connection("pv generation with shading")
+        self.energysupplyconn = self.energysupply.connection("pv generation with shading")
         self.pv_system_with_shading = PhotovoltaicSystem(
-                2.5,
-                "moderately_ventilated",
-                30,
-                0,
-                10,
-                2,
-                3,
                 self.__external_conditions,
-                energysupplyconn,
+                self.energysupplyconn,
                 self.simtime,
-                [{"type": "overhang", "depth": 0.5, "distance": 0.5},
-                 {"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
-                 {"type": "sidefinright", "depth":0.25, "distance":0.1}],
                  2.5,
                  0.02,
                 True,
                 InverterType.STRING_INVERTER,
-                )
+                [PhotovoltaicPanel(
+                    2.5,
+                    "moderately_ventilated",
+                    30,
+                    0,
+                    10,
+                    2,
+                    3,
+                    [{"type": "overhang", "depth": 0.5, "distance": 0.5},
+                     {"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
+                     {"type": "sidefinright", "depth":0.25, "distance":0.1}]
+                )])
 
     def test_is_inside(self):
         """ Test that the PhotovoltaicSystem object 'is inside' flag is being returned correctly """
@@ -233,5 +235,22 @@ class TestPhotovoltaicSystem(unittest.TestCase):
     
     def test_product_energy_zero_ratio_of_rated_output(self):
         """ Test that ratio_of_rated_output of 0 returns 0 energy """
-        self.pv_system._PhotovoltaicSystem__peak_power = 0
+        self.pv_system = PhotovoltaicSystem(
+                ext_cond=self.__external_conditions,
+                energy_supply_conn=self.energysupplyconn,
+                simulation_time=self.simtime,
+                inverter_peak_power_dc=2.5,
+                inverter_peak_power_ac=0.02,
+                inverter_is_inside=True,
+                inverter_type=InverterType.STRING_INVERTER,
+                panels=[PhotovoltaicPanel(
+                    0,
+                    "moderately_ventilated",
+                    30,
+                    0,
+                    10,
+                    2,
+                    3,
+                    []
+                )])
         self.assertEqual(self.pv_system.produce_energy(), (0, 0))

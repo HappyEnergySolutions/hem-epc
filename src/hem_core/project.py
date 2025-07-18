@@ -23,11 +23,9 @@ from hem_core.controls.time_control import \
 from hem_core.cooling_systems.air_conditioning import AirConditioning
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.energy_supply.elec_battery import ElectricBattery
-from hem_core.energy_supply.pv import PhotovoltaicSystem
+from hem_core.energy_supply.pv import PhotovoltaicSystem, PhotovoltaicPanel
 from hem_core.heating_systems.emitters import Emitters
 from hem_core.heating_systems.heat_pump import HeatPump, HeatPump_HWOnly, SourceType
-from hem_core.heating_systems.storage_tank import \
-    ImmersionHeater, SolarThermalSystem, StorageTank, PVDiverter, SmartHotWaterTank
 from hem_core.heating_systems.instant_elec_heater import InstantElecHeater
 from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater
 from hem_core.heating_systems.boiler import Boiler, BoilerServiceWaterCombi
@@ -51,6 +49,8 @@ import hem_core.heating_systems.wwhrs as wwhrs
 from hem_core.heating_systems.point_of_use import PointOfUse
 from hem_core.units import Kelvin2Celcius
 from hem_core.material_properties import WATER
+from hem_core.heating_systems.storage_tank import SmartHotWaterTank, StorageTank,\
+    PVDiverter, SolarThermalSystem, ImmersionHeater
 
 # Constants
 # Set heating setpoint to absolute zero to ensure no heating demand
@@ -1711,24 +1711,42 @@ class Project:
 
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
+                
+                panels = []
+                if 'panels' in data:
+                    for panel in data['panels']:
+                        panels.append(PhotovoltaicPanel(
+                            peak_power=panel['peak_power'],
+                            ventilation_strategy=panel['ventilation_strategy'],
+                            pitch=panel['pitch'],
+                            orientation=init_orientation(panel['orientation360']),
+                            base_height=panel['base_height'], 
+                            height=panel['height'],
+                            width=panel['width'],
+                            shading=panel["shading"],
+                        ))
+                else:
+                    panels.append(PhotovoltaicPanel(
+                        peak_power=data['peak_power'],
+                        ventilation_strategy=data['ventilation_strategy'],
+                        pitch=data['pitch'],
+                        orientation=init_orientation(data['orientation360']),
+                        base_height=data['base_height'], 
+                        height=data['height'],
+                        width=data['width'],
+                        shading=data["shading"],
+                        ))
 
                 pv_system = PhotovoltaicSystem(
-                    peak_power=data['peak_power'],
-                    ventilation_strategy=data['ventilation_strategy'],
-                    pitch=data['pitch'],
-                    orientation=init_orientation(data['orientation360']),
-                    base_height=data['base_height'], 
-                    height=data['height'],
-                    width=data['width'],
                     ext_cond=self.__external_conditions,
                     energy_supply_conn=energy_supply.connection(name),
                     simulation_time=self.__simtime,
-                    shading=data["shading"],
                     inverter_peak_power_dc=data['inverter_peak_power_dc'],
                     inverter_peak_power_ac=data['inverter_peak_power_ac'],
                     inverter_is_inside=data['inverter_is_inside'],
                     inverter_type=enums.InverterType(data['inverter_type']),
-                    )
+                    panels=panels,
+                )
             else:
                 raise ValueError(f"On site generation type: '{on_site_generation_type}' not recognised for {name}")
             return pv_system

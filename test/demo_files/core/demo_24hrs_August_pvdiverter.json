@@ -422,19 +422,21 @@
 	"OnSiteGeneration": {
 		"PV 1": {
 			"type": "PhotovoltaicSystem",
-			"peak_power": 2.5,
-			"ventilation_strategy": "moderately_ventilated",
-			"pitch": 30,
-			"orientation360": 180,
-			"base_height":10,
-			"height":1,
-			"width":1,
 			"EnergySupply": "mains elec",
-			"shading": [],
 			"inverter_peak_power_dc": 2,
 			"inverter_peak_power_ac": 1.4,
 			"inverter_is_inside": false,
-			"inverter_type": "optimised_inverter"
+			"inverter_type": "optimised_inverter",
+			"panels": [{
+				"peak_power": 2.5,
+				"ventilation_strategy": "moderately_ventilated",
+				"pitch": 30,
+				"orientation360": 180,
+				"base_height": 10,
+				"height": 1,
+				"width": 1,
+				"shading": []
+			}]
 		}
 	}
 }
