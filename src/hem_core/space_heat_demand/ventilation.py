@@ -572,7 +572,7 @@ class Vent:
 
         Arguments:
             h_path -- mid height of air flow path relative to ventilation zone (m)
-            A_vent - Equivalent area of a vent (m2)
+            A_vent - Equivalent area of a vent (cm2)
             delta_p_vent_ref -- reference pressure difference for vent (Pa)
             orientation -- The orientation of the vent (degrees)
             pitch -- The pitch of the vent (degrees)

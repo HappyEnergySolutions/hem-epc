@@ -125,13 +125,13 @@ class ElecStorageHeater:
             raise ValueError("ESH_max_output SOC values must be in increasing order (from 0.0 to 1.0).")
         if not np.all(self.__soc_min_array[:-1] <= self.__soc_min_array[1:]):
             raise ValueError("ESH_min_output SOC values must be in increasing order (from 0.0 to 1.0).")
-        
+
         # Validate that both SOC arrays start at 0.0 and end at 1.0
         if not np.isclose(self.__soc_max_array[0], 0.0):
             raise ValueError("The first SOC value in ESH_max_output must be 0.0 (fully discharged).")
         if not np.isclose(self.__soc_max_array[-1], 1.0):
             raise ValueError("The last SOC value in ESH_max_output must be 1.0 (fully charged).")
-        
+
         if not np.isclose(self.__soc_min_array[0], 0.0):
             raise ValueError("The first SOC value in ESH_min_output must be 0.0 (fully discharged).")
         if not np.isclose(self.__soc_min_array[-1], 1.0):

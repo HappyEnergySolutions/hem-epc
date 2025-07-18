@@ -8,8 +8,22 @@ from pydantic import ValidationError
 
 from hem_core.input_output.enums import (
     EcoDesignControllerClass,
+    MassDistributionClass,
+    AirFlowType,
+    WasteWaterHeatRecoverySystemType,
+    BuildingElementType,
 )
-from hem_core.input_output.input import Input, SpaceHeatSystemWetDistribution, ControlChargeTarget
+from hem_core.input_output.input import (
+    Input,
+    SpaceHeatSystemWetDistribution,
+    ControlChargeTarget,
+    ControlSetpointTimer,
+    BuildingElementGroundBase,
+    BuildingElementTransparent,
+    SpaceHeatSystemElectricStorageHeater,
+    WasteWaterHeatRecoverySystem,
+    FancoilTestData,
+)
 from hem_core.schema_utils import write_schema_files
 
 PATH_ROOT = Path(__file__).parent.parent.parent.parent.parent
@@ -453,4 +467,267 @@ class TestControlChargeTarget:
         with pytest.raises(ValidationError, match=expected_message):
             ControlChargeTarget(
                 **(valid_example.model_dump() | inputs),
+            )
+
+
+class TestControlSetpointTimerValidation:
+    """Test validation for ControlSetpointTimer setpoint bounds."""
+
+    @pytest.fixture
+    def base_data(self):
+        """Set up common test data."""
+        return {
+            "type": "SetpointTimeControl",
+            "start_day": 0,
+            "time_series_step": 1.0,
+            "schedule": {"main": [{"value": 21.0, "repeat": 24}]},
+        }
+
+    def test_valid_setpoint_bounds(self, base_data):
+        """Test that valid setpoint bounds pass validation."""
+        data = base_data.copy()
+        data.update({"setpoint_min": 18.0, "setpoint_max": 25.0})
+
+        control = ControlSetpointTimer.model_validate(data)
+        assert control.setpoint_min == 18.0
+        assert control.setpoint_max == 25.0
+
+    def test_invalid_setpoint_bounds(self, base_data):
+        """Test that invalid setpoint bounds fail validation."""
+        data = base_data.copy()
+        data.update(
+            {
+                "setpoint_min": 18.0,
+                "setpoint_max": 18.0,  # Equal to min - should fail
+            }
+        )
+
+        with pytest.raises(ValueError, match="setpoint_max must be greater than setpoint_min"):
+            ControlSetpointTimer.model_validate(data)
+
+
+class TestWasteWaterHeatRecoverySystem:
+    @pytest.fixture
+    def valid_example(self) -> WasteWaterHeatRecoverySystem:
+        return WasteWaterHeatRecoverySystem(
+            type=WasteWaterHeatRecoverySystemType.INSTANTANEOUS_SYSTEM_A,
+            ColdWaterSource="header tank",
+            efficiencies=[],
+            flow_rates=[],
+            utilisation_factor=1,
+        )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"efficiencies": [1, 2, 3], "flow_rates": [1, 2, 3, 4]},
+                "flow_rates and efficiencies must have the same length",
+            ),
+        ],
+    )
+    def test_validate_flow_rates_and_efficiencies_length(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: WasteWaterHeatRecoverySystem,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            WasteWaterHeatRecoverySystem(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+
+class TestBuildingElementGroundBase:
+    @pytest.fixture
+    def valid_example(self) -> BuildingElementGroundBase:
+        return BuildingElementGroundBase(
+            area=20.0,
+            total_area=15.0,
+            perimeter=16.0,
+            areal_heat_capacity=19200,
+            u_value=1.4,
+            psi_wall_floor_junc=0.5,
+            mass_distribution_class=MassDistributionClass.I,
+            pitch=90,
+            thickness_walls=0.2,
+            height_upper_surface=None,
+            shield_fact_location=None,
+            thermal_resistance_floor_construction=0.2,
+            type="BuildingElementGround",
+        )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"u_value": 1, "thermal_resistance_floor_construction": 1},
+                "r_vi should be greater than zero. check u-value and thermal_resistance_floor_construction inputs for floors",
+            ),
+        ],
+    )
+    def test_validate_u_value_and_thermal_resistance_floor_construction(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: BuildingElementGroundBase,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            BuildingElementGroundBase(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+
+class TestBuildingElementTransparent:
+    @pytest.fixture
+    def valid_example(self) -> BuildingElementTransparent:
+        return BuildingElementTransparent(
+            mass_distribution_class=MassDistributionClass.I,
+            areal_heat_capacity=None,
+            u_value=None,
+            pitch=45,
+            area=None,
+            max_window_open_area=3,
+            height=10,
+            width=5,
+            window_part_list=[],
+            mid_height=40,
+            shading=[],
+            g_value=10,
+            free_area_height=1.6,
+            frame_area_fraction=0.25,
+            base_height=10,
+            type=BuildingElementType.TRANSPARENT,
+            thermal_resistance_construction=0.74,
+        )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"max_window_open_area": 9999, "width": 5, "height": 10},
+                "max_window_open_area must be less than or equal to the area",
+            ),
+        ],
+    )
+    def test_validate_max_window_open_area(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: BuildingElementTransparent,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            BuildingElementTransparent(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+
+class TestSpaceHeatSystemElectricStorageHeater:
+    @pytest.fixture
+    def valid_example(self) -> SpaceHeatSystemElectricStorageHeater:
+        return SpaceHeatSystemElectricStorageHeater(
+            type="ElecStorageHeater",
+            ControlCharger="control_charger_test",
+            ESH_max_output=[[0.0, 0.0], [0.5, 1.5], [1.0, 3.0]],
+            ESH_min_output=[[0.0, 0.0], [0.5, 0.02], [1.0, 0.05]],
+            EnergySupply="energy_supply_test",
+            air_flow_type=AirFlowType.FAN_ASSISTED,
+            Control="control_test",
+            storage_capacity=20,
+            Zone="zone_test",
+            rated_power_instant=2.5,
+            pwr_in=3.7,
+            n_units=1,
+            frac_convective=0.2,
+            fan_pwr=11.0,
+        )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"ESH_max_output": [[0.2, 0.0], [0.5, 1.5], [0.7, 0.02], [1.0, 3.0]]},
+                r"The first SOC value in esh_max_output must be 0.0 \(fully discharged\).",
+            ),
+            (
+                {"ESH_max_output": [[0.0, 0.0], [0.5, 1.5], [0.7, 0.02], [0.9, 3.0]]},
+                r"The last SOC value in esh_max_output must be 1.0 \(fully charged\).",
+            ),
+            (
+                {"ESH_max_output": [[0.0, 0.0], [0.5, 1.5], [0.3, 0.02], [1.0, 3.0]]},
+                r"esh_max_output SOC values must be in increasing order \(from 0.0 to 1.0\).",
+            ),
+            (
+                {"ESH_min_output": [[0.2, 0.0], [0.5, 0.02], [0.7, 0.02], [1.0, 0.05]]},
+                r"The first SOC value in esh_min_output must be 0.0 \(fully discharged\).",
+            ),
+            (
+                {"ESH_min_output": [[0.0, 0.0], [0.5, 0.02], [0.7, 0.02], [0.9, 0.05]]},
+                r"The last SOC value in esh_min_output must be 1.0 \(fully charged\).",
+            ),
+            (
+                {"ESH_min_output": [[0.0, 0.0], [0.5, 0.02], [0.3, 0.02], [1.0, 0.05]]},
+                r"esh_min_output SOC values must be in increasing order \(from 0.0 to 1.0\).",
+            ),
+        ],
+    )
+    def test_validate_esh_output(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: SpaceHeatSystemElectricStorageHeater,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            SpaceHeatSystemElectricStorageHeater(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+
+class TestFancoilTestData:
+    @pytest.fixture
+    def valid_example(self) -> FancoilTestData:
+        return FancoilTestData(
+            fan_speed_data=[
+                {"temperature_diff": 80.0, "power_output": [2.7, 3.6, 5, 5.3, 6.2, 7.4]},
+                {"temperature_diff": 70.0, "power_output": [2.3, 3.1, 4.2, 4.5, 5.3, 6.3]},
+                {"temperature_diff": 60.0, "power_output": [1.9, 2.6, 3.5, 3.8, 4.4, 5.3]},
+                {"temperature_diff": 50.0, "power_output": [1.5, 2, 2.8, 3, 3.5, 4.2]},
+                {"temperature_diff": 40.0, "power_output": [1.1, 1.5, 2.05, 2.25, 2.6, 3.15]},
+                {"temperature_diff": 30.0, "power_output": [0.7, 0.97, 1.32, 1.49, 1.7, 2.09]},
+                {"temperature_diff": 20.0, "power_output": [0.3, 0.44, 0.59, 0.73, 0.8, 1.03]},
+                {"temperature_diff": 10.0, "power_output": [0, 0, 0, 0, 0, 0]},
+            ],
+            fan_power_W=[15, 19, 25, 33, 43, 56],
+        )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {
+                    "fan_speed_data": [
+                        {"temperature_diff": 80.0, "power_output": [2, 4, 6, 8, 9, 11]},
+                        {"temperature_diff": 70.0, "power_output": [2, 4, 6, 8, 9]},
+                    ]
+                },
+                "Fan speed lists of fancoil manufacturer data differ in length",
+            ),
+            (
+                {
+                    "fan_speed_data": [
+                        {"temperature_diff": 80.0, "power_output": [2, 4, 6, 8, 9]},
+                        {"temperature_diff": 70.0, "power_output": [2, 4, 6, 8, 9]},
+                    ],
+                    "fan_power_W": [15, 19, 25, 33, 43, 56],
+                },
+                "Fan power data length does not match the length of fan speed data",
+            ),
+        ],
+    )
+    def test_validate_lists_length(
+        self, inputs: dict[str, Any], expected_message: str, valid_example: FancoilTestData
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            FancoilTestData(
+                **(valid_example.model_dump(by_alias=True) | inputs),
             )

@@ -201,6 +201,7 @@
 					"frac_convective": 0.4
 				}
 			],
+			"pipework":[],
 			"temp_diff_emit_dsgn": 10.0,
 			"variable_flow": true,
 			"min_flow_rate": 3,
@@ -224,7 +225,7 @@
 		"cross_vent_possible": true,
 		"shield_class": "Normal",
 		"terrain_class": "OpenField",
-        "ventilation_zone_base_height": 2.5,
+		"ventilation_zone_base_height": 2.5,
 		"altitude": 30,
 		"Vents": {
 			"vent1": {
