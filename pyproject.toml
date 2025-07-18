@@ -20,6 +20,7 @@ classifiers = [
 ]
 requires-python = "==3.12.*"
 dependencies = [
+    "annotated-types>=0.7.0,<0.8.0",
     "cython==3.0.6",
     "jsonschema==4.23.0",
     "matplotlib==3.9.3",
@@ -38,7 +39,9 @@ dev = [
     "pytest>=8.3.2,<9",
     "pytest-cov>=6.2.0,<7.0.0",
     "pytest-xdist>=3.7.0,<4.0.0",
+    "rich>=14.0.0,<15.0.0",
     "ruff>=0.11.8,<1",
+    "typer>=0.16.0,<0.17.0",
 ]
 
 [project.scripts]

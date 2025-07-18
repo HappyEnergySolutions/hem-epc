@@ -11,17 +11,11 @@ the Energy Balance Validation (EBV) method (described in the SAP 2009 technical
 paper STP09/B02).
 """
 
-# Standard library imports
-import sys
-from enum import Enum, auto
-
 #Local imports
-from hem_core.heating_systems import ServiceType
 from hem_core.material_properties import WATER
 import hem_core.units as units
 from numpy import interp
-
-# Import enums from the shared enums module
+from hem_core.heating_systems.enums import HeatingServiceType
 from hem_core.input_output.enums import (
     BoilerHotWaterTest,
     HeatSourceLocation,
@@ -142,7 +136,7 @@ class BoilerServiceWaterCombi(BoilerService):
 
         return self._boiler._Boiler__demand_energy(
             self.__service_name,
-            ServiceType.DOMESTIC_HOT_WATER_COMBI,
+            HeatingServiceType.DOMESTIC_HOT_WATER_COMBI,
             energy_demand,
             return_temperature
             )
@@ -271,7 +265,7 @@ class BoilerServiceWaterRegular(BoilerService):
 
         return self._boiler._Boiler__demand_energy(
             self.__service_name,
-            ServiceType.DOMESTIC_HOT_WATER_REGULAR,
+            HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
             energy_demand,
             temp_return,
             hybrid_service_bool = hybrid_service_bool,
@@ -331,7 +325,7 @@ class BoilerServiceSpace(BoilerService):
 
         return self._boiler._Boiler__demand_energy(
             self.__service_name,
-            ServiceType.SPACE,
+            HeatingServiceType.SPACE,
             energy_demand,
             temp_return,
             time_start,
@@ -603,7 +597,7 @@ class Boiler:
 
         # Calculate cycling adjustment
         cycling_adjustment = 0.0
-        if (0.0 < prop_of_timestep_at_min_rate < 1.0) and service_type != ServiceType.DOMESTIC_HOT_WATER_COMBI:
+        if (0.0 < prop_of_timestep_at_min_rate < 1.0) and service_type != HeatingServiceType.DOMESTIC_HOT_WATER_COMBI:
             cycling_adjustment = self.__cycling_adjustment(temp_return_feed, 
                 standing_loss,
                 prop_of_timestep_at_min_rate,
@@ -712,7 +706,7 @@ class Boiler:
         return sum(
             x[varname]
             for x in self.__service_results
-            if x['service_type'] == ServiceType.SPACE
+            if x['service_type'] == HeatingServiceType.SPACE
             )
 
     def __fuel_demand(self):
@@ -733,7 +727,7 @@ class Boiler:
             #      removed as it will not be necessary. At that point, the other
             #      contents of this function could also be moved back to their
             #      original locations
-            if service_type == ServiceType.SPACE:
+            if service_type == HeatingServiceType.SPACE:
                 combined_energy_output_required = self.__sum_space_heating_service_results('energy_output_required')
                 # Get max time available from all space heating services to use
                 # as overall time available for all space heating services. Note
@@ -743,7 +737,7 @@ class Boiler:
                 time_available = max(
                     x['time_available']
                     for x in self.__service_results
-                    if x['service_type'] == ServiceType.SPACE
+                    if x['service_type'] == HeatingServiceType.SPACE
                     )
             else:
                 combined_energy_output_required = service_data['energy_output_required']
@@ -788,7 +782,7 @@ class Boiler:
             #      removed as it will not be necessary. At that point, the other
             #      contents of this function could also be moved back to their
             #      original locations
-            if service_data['service_type'] == ServiceType.SPACE:
+            if service_data['service_type'] == HeatingServiceType.SPACE:
                 if space_heat_services_processed:
                     continue
                 space_heat_services_processed = True
@@ -802,7 +796,7 @@ class Boiler:
                 time_available = max(
                     x['time_available']
                     for x in self.__service_results
-                    if x['service_type'] == ServiceType.SPACE
+                    if x['service_type'] == HeatingServiceType.SPACE
                     )
             else:
                 combined_energy_output_provided = service_data['energy_output_provided']
