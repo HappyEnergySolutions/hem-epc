@@ -58,9 +58,23 @@ def demo_file(request: pytest.FixtureRequest) -> Path:
     """
     return request.param
 
+@pytest.fixture(scope="function", params=[
+    _demo_file_parameters(PATH_DEMO_FILES_CORE)[i:i+4]
+    for i in range(0, len(_demo_file_parameters(PATH_DEMO_FILES_CORE)), 4)
+])
+def demo_files(request) -> list[Path]:
+    """
+    Returns batches of 4 demo files (or fewer if remainder).
+    """
+    return request.param
+
 @pytest.fixture
 def demo_name(demo_file: Path) -> str:
     return demo_file.stem
+
+@pytest.fixture
+def demo_names(demo_files: list[Path]) -> list[str]:
+    return [file.stem for file in demo_files]
 
 @pytest.fixture(
     scope="function", params=_demo_file_parameters(PATH_DEMO_FILES_CORE), ids=_demo_file_label
