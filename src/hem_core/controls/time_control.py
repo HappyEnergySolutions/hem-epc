@@ -469,17 +469,15 @@ class SmartApplianceControl:
         """ Construct a SmartApplianceControl object
 
         Arguments:
-        power_timeseries         - dictionary of lists containing expected power for appliances
-                                     for each energy supply, for the entire length of the simulation
-        weight_timeseries         - dictionary of lists containing demand weight for each
-                                     energy supply, for the entire length of the simulation
-        timeseries_step           - timestep of weight and demand timeseries 
+        power_timeseries          - dictionary of lists containing expected power for appliances
+                                    for each energy supply, for the entire length of the simulation
+        timeseries_step           - timestep of the power timeseries 
                                     (not necessarily equal to simulation_time.timestep())
         simulation_time           - reference to a SimulationTime object
         non_appliance_demand_24hr - dictionary of lists containing 24 hour buffers of
-                                     demand per end user for each energy supply
+                                    demand per end user for each energy supply
         battery_24hr              - dictionary of lists containing 24 hour buffers of 
-                                     battery state of charge for each energy supply
+                                    battery state of charge for each energy supply
         energysupplies            - dictionary of energysupply objects in the simulation
         appliances                - list of names of all appliance objects in the simulation
         """
