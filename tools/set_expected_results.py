@@ -91,12 +91,9 @@ def _run_demo(demo: Demo):
     return_code = process.wait()
     end = datetime.now()
     if return_code != 0:
-        print("=== stdout ===")
-        if process.stdout:
-            print(process.stdout.read())
-        print("[red]=== stderr ===")
-        if process.stderr:
-            print("[red]" + process.stderr.read())
+        std_out, std_err = process.communicate()
+        print(f"=== stdout ===\n{std_out}\n=== end ===")
+        print(f"=== stderr ===[red]\n{std_err}[/red]\n=== end ===")
         sys.stdout.flush()
         print(f"[red]Error running file:[/red] {demo.path}")
         print(f"Command: [blue]{shlex.join(command_args)}")
