@@ -5,11 +5,9 @@ This module provides objects to model time controls.
 """
 
 # Standard library imports
-import sys
 from heapq import nsmallest
 from math import ceil, floor
 from collections import deque
-from enum import Enum, auto
 
 # Local imports
 from hem_core import units
@@ -19,6 +17,9 @@ from hem_core.input_output.enums import (
     ControlLogicType,
     ControlCombinationOperation,
 )
+
+type TimeControl = OnOffTimeControl | SetpointTimeControl | OnOffCostMinimisingTimeControl | CombinationTimeControl
+
 
 class OnOffTimeControl:
     """ An object to model a time-only control with on/off (not modulating) operation """

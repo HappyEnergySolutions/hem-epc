@@ -9,8 +9,7 @@ import argparse
 import pandas as pd
 
 # Local imports
-from hem_core.input_output.read_weather_file import weather_data_to_dict
-from hem_core.input_output.read_CIBSE_weather_file import CIBSE_weather_data_to_dict
+from hem_core.input_output.read_weather_file import epw_weather_data_to_dict,CIBSE_weather_data_to_dict
 from hem_core.hem import run_project
 from post_processing.QA_output_format import postproc_QA_output_format
 from post_processing.statistical_analysis import statistical_analysis
@@ -436,7 +435,7 @@ if __name__ == '__main__':
     debug_JSONs = cli_args.debug_JSONs
     
     if epw_filename is not None:
-        external_conditions_dict = weather_data_to_dict(epw_filename)
+        external_conditions_dict = epw_weather_data_to_dict(epw_filename)
     elif cibse_weather_filename is not None:
         external_conditions_dict = CIBSE_weather_data_to_dict(cibse_weather_filename)
     else:

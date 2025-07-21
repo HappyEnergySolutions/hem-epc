@@ -1,6 +1,7 @@
 # Standard library imports
+from copy import deepcopy
 import unittest
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch, MagicMock, call
 
 # Local imports
 from hem_core.energy_supply.energy_supply import EnergySupply,EnergySupplyConnection
@@ -52,6 +53,11 @@ class TestFunctions(unittest.TestCase):
         result = calculate_pressure_difference_at_an_airflow_path(h_path, C_p_path, u_site, T_e, T_z, p_z_ref)
         self.assertAlmostEqual(result, -2.2966793114) #Use spreadsheet to find answer.
 
+    def test_air_change_rate_to_flow_rate(self):
+        """ Test that air_change_rate_to_flow_rate returns the correct values """
+        self.assertAlmostEqual(air_change_rate_to_flow_rate(3600, 1), 1.0)
+        self.assertAlmostEqual(air_change_rate_to_flow_rate(120, 20), 0.6666666666666666)
+
     def test_wind_speed_at_zone_level(self):
         C_rgh_site = 0.8
         u_10 = 10
@@ -72,6 +78,15 @@ class TestFunctions(unittest.TestCase):
         
         with self.assertRaises(ValueError):
             get_fuel_flow_factor('invalid_fuel', CombustionApplianceType.CLOSED_FIRE)
+
+        with self.assertRaises(ValueError):
+            get_fuel_flow_factor('gas', 'invalid_appliance')
+
+        with self.assertRaises(ValueError):
+            get_fuel_flow_factor('oil', CombustionApplianceType.OPEN_GAS_FIRE)
+
+        with self.assertRaises(ValueError):
+            get_fuel_flow_factor('coal', CombustionApplianceType.OPEN_GAS_FIRE)
 
     def test_get_appliance_system_factor(self):
         self.assertEqual(get_appliance_system_factor(CombustionAirSupplySituation.OUTSIDE, FlueGasExhaustSituation.INTO_ROOM), 0)
@@ -136,7 +151,9 @@ class TestFunctions(unittest.TestCase):
         self.assertAlmostEqual(ter_class_to_roughness_coeff('OpenField', z), 0.8325850605880374)
         self.assertAlmostEqual(ter_class_to_roughness_coeff('Suburban', z), 0.7223511561212699)
         self.assertAlmostEqual(ter_class_to_roughness_coeff('Urban', z), 0.6654212933375474)
-
+        
+        with self.assertRaises(ValueError):
+            ter_class_to_roughness_coeff('Invalid', z)
 
     def test_orientation_difference(self):
         # Test simple cases
@@ -181,6 +198,319 @@ class TestFunctions(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             get_C_p_path(True, "Normal", 10, 0)
+
+        with self.assertRaises(ValueError):
+            get_C_p_path(None, "Normal", 10, 0, orientation=10, pitch=9, facade_direction="Roof")
+
+    def test_create_infiltration_ventilation(self):
+        """ Test that create_infiltration_ventilation creates an InfiltrationVentilation object """
+        simtime = SimulationTime(0, 4, 1)
+        infiltration_ventilation_dict = {
+            "cross_vent_possible": True,
+            "shield_class": "Normal",
+            "terrain_class": "OpenField",
+            "ventilation_zone_base_height": 2.5,
+            "altitude": 30,
+            "Vents": {
+                "vent1": {
+                    "mid_height_air_flow_path": 1.5,
+                    "area_cm2": 100,
+                    "pressure_difference_ref": 20,
+                    "orientation360": 180,
+                    "pitch": 60
+                }
+            },
+            "Leaks": {
+                "ventilation_zone_height": 6,
+                "test_pressure": 50,
+                "test_result": 1.2,
+                "env_area": 220
+            },
+            "CombustionAppliances": {
+                "Fireplace": {
+                    "supply_situation": "room_air",
+                    "exhaust_situation": "into_separate_duct",
+                    "fuel_type": "wood",
+                    "appliance_type": "open_fireplace"
+                }
+            },
+            "MechanicalVentilation": {
+                "mechvent1": {
+                    "sup_air_flw_ctrl": "ODA",
+                    "sup_air_temp_ctrl": "NO_CTRL",
+                    "vent_type": "Centralised continuous MEV",
+                    "SFP": 1.5,
+                    "EnergySupply": "mains elec",
+                    "design_outdoor_air_flow_rate": 80,
+                    "Control": "min_temp"
+                },
+                "mechvent2": {
+                    "sup_air_flw_ctrl": "ODA",
+                    "sup_air_temp_ctrl": "NO_CTRL",
+                    "vent_type": "MVHR",
+                    "mvhr_eff": 0.80,
+                    "SFP": 1.5,
+                    "EnergySupply": "mains elec",
+                    "design_outdoor_air_flow_rate": 80,
+                    "mvhr_location": "outside",
+                    "ductwork": [
+                        {
+                            "cross_section_shape": "circular",
+                            "internal_diameter_mm": 200,
+                            "external_diameter_mm": 300,
+                            "length": 10.0,
+                            "insulation_thermal_conductivity": 0.023,
+                            "insulation_thickness_mm": 100,
+                            "reflective": False,
+                            "duct_type": "supply"
+                        },
+                        {
+                            "cross_section_shape": "rectangular",
+                            "duct_perimeter_mm": 300,
+                            "length": 10.0,
+                            "insulation_thermal_conductivity": 0.023,
+                            "insulation_thickness_mm": 100,
+                            "reflective": False,
+                            "duct_type": "extract"
+                        },
+                        {
+                            "cross_section_shape": "circular",
+                            "internal_diameter_mm": 200,
+                            "external_diameter_mm": 300,
+                            "length": 10.0,
+                            "insulation_thermal_conductivity": 0.023,
+                            "insulation_thickness_mm": 100,
+                            "reflective": False,
+                            "duct_type": "intake"
+                        },
+                        {
+                            "cross_section_shape": "circular",
+                            "internal_diameter_mm": 200,
+                            "external_diameter_mm": 300,
+                            "length": 10.0,
+                            "insulation_thermal_conductivity": 0.023,
+                            "insulation_thickness_mm": 100,
+                            "reflective": False,
+                            "duct_type": "exhaust"
+                        }
+                    ]
+                }
+            }
+        }
+        zones_dict = {
+            "zone 1": {
+                "SpaceHeatSystem": "zone 1 radiators",
+                "area": 80.0,
+                "volume": 250.0,
+                "temp_setpnt_init": 21.0,
+                "BuildingElement": {
+                    "wall 0": {
+                        "type": "BuildingElementOpaque",
+                        "solar_absorption_coeff": 0.6,
+                        "thermal_resistance_construction": 0.7,
+                        "areal_heat_capacity": 19000,
+                        "mass_distribution_class": "IE",
+                        "pitch": 90,
+                        "orientation360": 90,
+                        "base_height": 0,
+                        "height": 2.5,
+                        "width": 10,
+                        "area": 20.0
+                    },
+                    "wall 1": {
+                        "type": "BuildingElementOpaque",
+                        "solar_absorption_coeff": 0.62,
+                        "thermal_resistance_construction": 0.72,
+                        "areal_heat_capacity": 19200,
+                        "mass_distribution_class": "E",
+                        "pitch": 50,
+                        "orientation360": 0,
+                        "base_height": 0,
+                        "height": 2.5,
+                        "width": 8,
+                        "area": 20.0
+                    },
+                    "wall 2": {
+                        "type": "BuildingElementOpaque",
+                        "solar_absorption_coeff": 0.62,
+                        "thermal_resistance_construction": 0.72,
+                        "areal_heat_capacity": 19200,
+                        "mass_distribution_class": "E",
+                        "pitch": 40,
+                        "orientation360": 0,
+                        "base_height": 0,
+                        "height": 2.5,
+                        "width": 8,
+                        "area": 20.0
+                    },
+                    "window 0": {
+                        "type": "BuildingElementTransparent",
+                        "Control_WindowOpenable": "_window_opening_closedsleeping",
+                        "thermal_resistance_construction": 0.4,
+                        "pitch": 90,
+                        "orientation360": 90,
+                        "g_value": 0.75,
+                        "frame_area_fraction": 0.25,
+                        "base_height": 1,
+                        "height": 1.25,
+                        "width": 4,
+                        "free_area_height": 1.6,
+                        "mid_height": 1.5,
+                        "max_window_open_area": 3,
+                        "window_part_list": [
+                            {"mid_height_air_flow_path": 1.5}
+                        ],
+                        "shading": [
+                            {"type": "overhang", "depth": 0.5, "distance": 0.5},
+                            {"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
+                            {"type": "sidefinright", "depth": 0.25, "distance": 0.1}
+                        ]
+                    },
+                    "Window 1": {
+                        "type": "BuildingElementTransparent",
+                        "Control_WindowOpenable": "_window_opening_closedsleeping",
+                        "thermal_resistance_construction": 0.4,
+                        "pitch": 50,
+                        "orientation360": 90,
+                        "g_value": 0.75,
+                        "frame_area_fraction": 0.25,
+                        "base_height": 1,
+                        "height": 1.25,
+                        "width": 4,
+                        "free_area_height": 1.6,
+                        "mid_height": 1.5,
+                        "max_window_open_area": 3,
+                        "window_part_list": []
+                    }
+                }
+            }
+        }
+        detailed_output_heating_cooling = True
+        energy_supplies = {
+            "mains elec": EnergySupply("electricity", simtime)
+        }
+        control1 = MagicMock()
+        control2 = MagicMock()
+        controls = {
+            "min_temp": control1,
+            "_window_opening_closedsleeping": control2
+        }
+        infiltration_ventilation = create_infiltration_ventilation(
+            infiltration_ventilation_dict, zones_dict, simtime, detailed_output_heating_cooling, energy_supplies, controls)
+        
+        self.assertEqual(infiltration_ventilation._InfiltrationVentilation__simulation_time, simtime)
+        self.assertEqual(infiltration_ventilation._InfiltrationVentilation__f_cross, True)
+        self.assertEqual(infiltration_ventilation._InfiltrationVentilation__shield_class, "Normal")
+        self.assertEqual(infiltration_ventilation._InfiltrationVentilation__ventilation_zone_base_height, 2.5)
+        self.assertEqual(infiltration_ventilation.ventilation_zone_height, 6)
+        self.assertAlmostEqual(infiltration_ventilation._InfiltrationVentilation__C_rgh_site, 0.8930912695005592)
+        self.assertEqual(infiltration_ventilation._InfiltrationVentilation__ATDs, [])
+        self.assertEqual(infiltration_ventilation._InfiltrationVentilation__detailed_output_heating_cooling, True)
+        self.assertEqual(infiltration_ventilation._InfiltrationVentilation__ventilation_detailed_results, [])
+        self.assertAlmostEqual(infiltration_ventilation._InfiltrationVentilation__p_a_alt, 1.200588938687906)
+        self.assertEqual(infiltration_ventilation.total_volume, 250.0)
+        self.assertEqual(len(infiltration_ventilation._InfiltrationVentilation__combustion_appliances), 1)
+        self.assertEqual(len(infiltration_ventilation._InfiltrationVentilation__windows), 2)
+        self.assertEqual(len(infiltration_ventilation._InfiltrationVentilation__vents), 1)
+        self.assertEqual(len(infiltration_ventilation._InfiltrationVentilation__leaks), 5)
+        self.assertEqual(len(infiltration_ventilation._InfiltrationVentilation__mech_vents), 2)
+        self.assertEqual(len(infiltration_ventilation._InfiltrationVentilation__space_heating_ductworks), 1)
+        
+        self.assertEqual(
+            [leak._Leaks__A_roof for leak in infiltration_ventilation._InfiltrationVentilation__leaks],
+            [45.0, 45.0, 45.0, 45.0, 45.0])
+        self.assertEqual(
+            [leak._Leaks__A_facades for leak in infiltration_ventilation._InfiltrationVentilation__leaks],
+            [25.0, 25.0, 25.0, 25.0, 25.0])
+        
+        self.assertEqual(
+            [vent._MechanicalVentilation__ctrl_intermittent_MEV for vent in infiltration_ventilation._InfiltrationVentilation__mech_vents],
+            [control1, None])
+        
+        ductworks = [ductwork
+            for ductworks in infiltration_ventilation.space_heating_ductworks()
+            for ductwork in ductworks]
+        resistances = [ductwork._Ductwork__internal_surface_resistance for ductwork in ductworks]
+        self.assertAlmostEqual(resistances[0], 0.10268060844638409)
+        self.assertAlmostEqual(resistances[1], 0.21505376344086025)
+        self.assertAlmostEqual(resistances[2], 0.10268060844638409)
+        self.assertAlmostEqual(resistances[3], 0.10268060844638409)
+        self.assertAlmostEqual(ductworks[2]._Ductwork__D_ins, 0.5)
+        
+        # Test removing window controls
+        self.assertNotEqual(infiltration_ventilation._InfiltrationVentilation__windows[0]._Window__on_off_ctrl_obj, None)
+        
+        zones_dict_copy = deepcopy(zones_dict)
+        del zones_dict_copy["zone 1"]["BuildingElement"]["window 0"]["Control_WindowOpenable"]
+
+        energy_supplies = { "mains elec": EnergySupply("electricity", simtime) }
+        infiltration_ventilation = create_infiltration_ventilation(
+            infiltration_ventilation_dict, zones_dict_copy, simtime, detailed_output_heating_cooling, energy_supplies, controls)
+        
+        self.assertEqual(infiltration_ventilation._InfiltrationVentilation__windows[0]._Window__on_off_ctrl_obj, None)
+        
+        # Test without walls
+        self.assertEqual(infiltration_ventilation._InfiltrationVentilation__leaks[4]._Leaks__facade_direction, "Roof30")
+        
+        zones_dict_copy = deepcopy(zones_dict)
+        del zones_dict_copy["zone 1"]["BuildingElement"]["wall 1"]
+        del zones_dict_copy["zone 1"]["BuildingElement"]["wall 2"]
+        
+        energy_supplies = { "mains elec": EnergySupply("electricity", simtime) }
+        infiltration_ventilation = create_infiltration_ventilation(
+            infiltration_ventilation_dict, zones_dict_copy, simtime, detailed_output_heating_cooling, energy_supplies, controls)
+        
+        self.assertEqual(infiltration_ventilation._InfiltrationVentilation__leaks[4]._Leaks__facade_direction, "Roof10")
+        
+        # Test without combustion appliances
+        infiltration_ventilation_dict_copy = deepcopy(infiltration_ventilation_dict)
+        del infiltration_ventilation_dict_copy["CombustionAppliances"]
+        
+        energy_supplies = { "mains elec": EnergySupply("electricity", simtime) }
+        infiltration_ventilation = create_infiltration_ventilation(
+            infiltration_ventilation_dict_copy, zones_dict, simtime, detailed_output_heating_cooling, energy_supplies, controls)
+        
+        self.assertEqual(len(infiltration_ventilation._InfiltrationVentilation__combustion_appliances), 0)
+        
+        # Test invalid mechanical ventilation
+        infiltration_ventilation_dict_copy = deepcopy(infiltration_ventilation_dict)
+        infiltration_ventilation_dict_copy["MechanicalVentilation"]["mechvent2"]["vent_type"] = "invalid"
+        energy_supplies = { "mains elec": EnergySupply("electricity", simtime) }
+        with self.assertRaises(ValueError):
+            create_infiltration_ventilation(
+                infiltration_ventilation_dict_copy, zones_dict, simtime, detailed_output_heating_cooling, energy_supplies, controls)
+            
+        # Test with invalid duct shape
+        infiltration_ventilation_dict_copy = deepcopy(infiltration_ventilation_dict)
+        infiltration_ventilation_dict_copy["MechanicalVentilation"]["mechvent2"]["ductwork"][0]["cross_section_shape"] = "invalid"
+        energy_supplies = { "mains elec": EnergySupply("electricity", simtime) }
+        with self.assertRaises(ValueError):
+            create_infiltration_ventilation(
+                infiltration_ventilation_dict_copy, zones_dict, simtime, detailed_output_heating_cooling, energy_supplies, controls)
+        
+
+# TODO Re-implement ATDs
+# class TestAirTerminalDevices(unittest.TestCase):
+#     def test_calculate_flow_coeff_for_ATD(self):
+#         """ Test that calculate_flow_coeff_for_ATD returns the correct values """
+#         self.assertAlmostEqual(AirTerminalDevices(0.5, 10).calculate_flow_coeff_for_ATD(),
+#             0.13919560080114612)
+#         self.assertAlmostEqual(AirTerminalDevices(0.9, 5).calculate_flow_coeff_for_ATD(),
+#             0.250552081442063)
+#
+#     def test_calculate_pressure_difference_atd(self):
+#         """ Test that calculate_pressure_difference_atd returns the correct values """
+#         self.assertAlmostEqual(AirTerminalDevices(0.5, 10).calculate_pressure_difference_atd(10),
+#             -5161.179698216733)
+#         self.assertAlmostEqual(AirTerminalDevices(0.9, 5).calculate_pressure_difference_atd(20),
+#             -6371.826787921896)
+
+class TestCowls(unittest.TestCase):
+    def test_get_delta_cowl_height(self):
+        """ Test that get_delta_cowl_height returns the correct values """
+        self.assertAlmostEqual(Cowls(0.5).get_delta_cowl_height(0.4), 0)
+        self.assertAlmostEqual(Cowls(0.6).get_delta_cowl_height(0.7), -0.1)
+        self.assertAlmostEqual(Cowls(0.7).get_delta_cowl_height(1.5), -0.2)
 
 class TestWindow(unittest.TestCase):
     def setUp(self):
@@ -234,6 +564,11 @@ class TestWindow(unittest.TestCase):
             ventilation_zone_base_height=0 
         )
 
+    def test_calculate_window_opening_free_area_no_ctrl(self):
+        """ Test that calculate_window_opening_free_area returns 0 with no control """
+        self.__window._Window__on_off_ctrl_obj = None
+        self.assertEqual(self.__window.calculate_window_opening_free_area(0.5), 0)
+
     def test_calculate_window_opening_free_area_ctrl_off(self):
         mock_ctrl = MagicMock()
         mock_ctrl.is_on.return_value = False
@@ -245,6 +580,11 @@ class TestWindow(unittest.TestCase):
         mock_ctrl.is_on.return_value = True
         self.__window._Window__on_off_ctrl_obj = mock_ctrl
         self.assertEqual(self.__window.calculate_window_opening_free_area(0.5), 1.5)
+
+    def test_calculate_flow_coeff_for_window_ctrl_no_ctrl(self):
+        """ Test that calculate_flow_coeff_for_window returns 0 with no control """
+        self.__window._Window__on_off_ctrl_obj = None
+        self.assertAlmostEqual(self.__window.calculate_flow_coeff_for_window(0.5), 0)
 
     def test_calculate_flow_coeff_for_window_ctrl_off(self):
         mock_ctrl = MagicMock()
@@ -287,6 +627,22 @@ class TestWindow(unittest.TestCase):
         ''' qm_in returns 0.0 and qm_out returns -20707.309683335046'''
         self.assertAlmostEqual(qm_in, 0)
         self.assertAlmostEqual(qm_out, -20707.309683335)
+        
+    def test_calculate_flow_from_internal_p_no_ctrl(self):
+        """ Test that calculate_flow_from_internal_p returns 0 with no control """
+        self.__window._Window__on_off_ctrl_obj = None
+        qm_in, qm_out = self.__window.calculate_flow_from_internal_p(10, 10, 290, 300, 1, True, "Open")
+        self.assertAlmostEqual(qm_in, 0)
+        self.assertAlmostEqual(qm_out, 0)
+        
+    def test_calculate_flow_from_internal_p_ctrl_off(self):
+        """ Test that calculate_flow_from_internal_p returns 0 if the control is off """
+        mock_ctrl = MagicMock()
+        mock_ctrl.is_on.return_value = False
+        self.__window._Window__on_off_ctrl_obj = mock_ctrl
+        qm_in, qm_out = self.__window.calculate_flow_from_internal_p(10, 10, 290, 300, 1, True, "Open")
+        self.assertAlmostEqual(qm_in, 0)
+        self.assertAlmostEqual(qm_out, 0)
 
 
 class TestWindowPart(unittest.TestCase):
@@ -550,6 +906,15 @@ class TestCombustionApplicances(unittest.TestCase):
 
         self.assertAlmostEqual(q_in_comb, 0)
         self.assertAlmostEqual(q_out_comb, -10.08)
+    
+    def test_calculate_air_flow_req_for_comb_appliance_no_op_comp(self):
+        """ Test that calculate_air_flow_req_for_comb_appliance returns 0 with no op_comp """
+        f_op_comp = 0
+        P_h_fi = 1
+        q_in_comb, q_out_comb = self.__combustion_appliances.calculate_air_flow_req_for_comb_appliance(f_op_comp, P_h_fi)
+
+        self.assertAlmostEqual(q_in_comb, 0)
+        self.assertAlmostEqual(q_out_comb, 0)    
 
 class TestMechanicalVentilation(unittest.TestCase):
     def setUp(self):
@@ -570,6 +935,8 @@ class TestMechanicalVentilation(unittest.TestCase):
         self.daylight_savings = "not applicable"
         self.leap_day_included = False
         self.direct_beam_conversion_needed = False
+        self.ctrl_intermittent_MEV = MagicMock()
+        self.energy_supply_conn = MagicMock()
         self.shading_segments = [
             {"number": 1, "start": 180, "end": 135},
             {"number": 2, "start": 135, "end": 90},
@@ -590,13 +957,12 @@ class TestMechanicalVentilation(unittest.TestCase):
                                 specific_fan_power = 1.5,
                                 design_outdoor_air_flow_rate = 0.5,
                                 simulation_time = self.simtime,
-                                energy_supply_conn = EnergySupplyConnection(
-                                    EnergySupply(FuelType.ELECTRICITY,self.simtime),
-                                    'mech_vent_fans'),
+                                energy_supply_conn = self.energy_supply_conn,
                                 total_volume = 250.0,
                                 altitude = 0,
-                                ctrl_intermittent_MEV = None,
+                                ctrl_intermittent_MEV = self.ctrl_intermittent_MEV,
                                 mvhr_eff = 0.0,
+                                theta_ctrl_sys = 1.1
                                 )
 
     def test_calculate_required_outdoor_air_flow_rate(self):
@@ -606,11 +972,24 @@ class TestMechanicalVentilation(unittest.TestCase):
                                expected_result)
 
     def test_calc_req_ODA_flow_rates_at_ATDs(self):
-        
-        ''' Retruns 0.55 -0.55 for SUP and ETA''' 
+        """ Test that calc_req_ODA_flow_rates_at_ATDs returns the correct values for different vent types """
         qv_SUP_req, qv_ETA_req = self.__mechvent.calc_req_ODA_flow_rates_at_ATDs()
         self.assertAlmostEqual(qv_SUP_req,0.55)
         self.assertAlmostEqual(qv_ETA_req,-0.55)
+        
+        self.__mechvent._MechanicalVentilation__vent_type = 'Intermittent MEV'
+        qv_SUP_req, qv_ETA_req = self.__mechvent.calc_req_ODA_flow_rates_at_ATDs()
+        self.assertAlmostEqual(qv_SUP_req, 0.0)
+        self.assertAlmostEqual(qv_ETA_req, -0.55)
+        
+        self.__mechvent._MechanicalVentilation__vent_type = 'Positive input ventilation'
+        qv_SUP_req, qv_ETA_req = self.__mechvent.calc_req_ODA_flow_rates_at_ATDs()
+        self.assertAlmostEqual(qv_SUP_req, 0.55)
+        self.assertAlmostEqual(qv_ETA_req, 0.0)
+        
+        self.__mechvent._MechanicalVentilation__vent_type = 'Invalid'
+        with self.assertRaises(ValueError):
+            self.__mechvent.calc_req_ODA_flow_rates_at_ATDs()
     
     def test_calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(self):
         '''0.7106861797547136 -0.6622 0.0'''
@@ -622,12 +1001,60 @@ class TestMechanicalVentilation(unittest.TestCase):
         self.assertAlmostEqual(qm_SUP_dis_req, 0.7106861797547136)
         self.assertAlmostEqual(qm_ETA_dis_req, -0.6622)
         self.assertAlmostEqual(qm_in_effective_heat_recovery_saving, 0)
+        
+        # Should throw with invalid sup_air_flw_ctrl_type
+        self.__mechvent._MechanicalVentilation__sup_air_flw_ctrl = "Invalid"
+        with self.assertRaises(ValueError):
+            self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(290, 300)
     
-    #def test_fans(self):  
-     
-        #fan_energy = self.__mechvent.fans(zone_volume = 10.0, throughput_factor = 1.0)
-        # print(fan_energy)
-        # #self.assertAlmostEqual()
+    def test_f_op_v(self):
+        """ Test that __f_op_v returns the correct values """
+        self.assertEqual(self.__mechvent._MechanicalVentilation__f_op_v(), 1)
+        
+        self.__mechvent._MechanicalVentilation__ctrl_intermittent_MEV.setpnt.return_value = 0.5
+        self.__mechvent._MechanicalVentilation__vent_type = 'Intermittent MEV'
+        self.assertEqual(self.__mechvent._MechanicalVentilation__f_op_v(), 0.5)
+
+        self.__mechvent._MechanicalVentilation__ctrl_intermittent_MEV.setpnt.return_value = 1.5
+        with self.assertRaises(ValueError):
+            self.__mechvent._MechanicalVentilation__f_op_v()
+
+        self.__mechvent._MechanicalVentilation__ctrl_intermittent_MEV.setpnt.return_value = 0.5
+        self.__mechvent._MechanicalVentilation__vent_type = 'Invalid'
+        with self.assertRaises(ValueError):
+            self.__mechvent._MechanicalVentilation__f_op_v()
+    
+    def test_fans(self):
+        self.__mechvent = MechanicalVentilation(
+            sup_air_flw_ctrl = 'ODA',
+            sup_air_temp_ctrl = 'CONST',
+            Q_H_des = 1.0,
+            Q_C_des = 3.4,
+            vent_type = 'MVHR',
+            specific_fan_power = 1.5,
+            design_outdoor_air_flow_rate = 50,
+            simulation_time = self.simtime,
+            energy_supply_conn = self.energy_supply_conn,
+            total_volume = 250.0,
+            altitude = 0,
+            ctrl_intermittent_MEV = self.ctrl_intermittent_MEV,
+            mvhr_eff = 0.0,
+            theta_ctrl_sys = 1.1
+            )
+        
+        self.__mechvent._MechanicalVentilation__vent_type = 'Centralised continuous MEV'
+        self.assertAlmostEqual(self.__mechvent.fans(200, 2000), 0.0)
+        self.energy_supply_conn.demand_energy.assert_has_calls([call(0.0), call(0.002291666666666667)])
+        
+        self.energy_supply_conn.reset_mock()
+        
+        self.__mechvent._MechanicalVentilation__vent_type = 'MVHR'
+        self.assertAlmostEqual(self.__mechvent.fans(200, 2000), 1.1458333333333335e-06)
+        self.energy_supply_conn.demand_energy.assert_has_calls([call(0.0011458333333333336), call(0.0011458333333333336)])
+
+        self.__mechvent._MechanicalVentilation__vent_type = 'Invalid'
+        with self.assertRaises(ValueError):
+            self.__mechvent.fans(200, 2000)
 
 class TestInfiltrationVentilation(unittest.TestCase):
     def setUp(self):
@@ -718,7 +1145,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                                 ctrl_intermittent_MEV = None,
                                 mvhr_eff = 0.0,
                                 )
-        self.mechvent_dict = {'mechvent1' : self.mechvent}
+        self.mech_vents = [self.mechvent]
         
         self.combustion_appliances = CombustionAppliances(
                                                 supply_situation  = CombustionAirSupplySituation.ROOM_AIR,
@@ -728,7 +1155,8 @@ class TestInfiltrationVentilation(unittest.TestCase):
                                             )
         self.combustion_appliances_dict = {'Fireplace' : self.combustion_appliances}
         
-        
+        self.test_space_heating_ductworks = [MagicMock()]
+
         self.infil_vent = InfiltrationVentilation(self.simtime,
                                                   f_cross = True,
                                                   shield_class = 'Open',
@@ -739,8 +1167,8 @@ class TestInfiltrationVentilation(unittest.TestCase):
                                                   leaks = self.leaks_dict,
                                                   combustion_appliances = self.combustion_appliances_dict,
                                                   ATDs = {},
-                                                  mech_vents = self.mechvent_dict.values(),
-                                                  space_heating_ductworks=None,
+                                                  mech_vents = self.mech_vents,
+                                                  space_heating_ductworks=self.test_space_heating_ductworks,
                                                   detailed_output_heating_cooling = False,
                                                   altitude = 0,
                                                   total_volume =250.0,
@@ -751,6 +1179,14 @@ class TestInfiltrationVentilation(unittest.TestCase):
     #     ''' Returns 0.0'''
     #     air_temp = self.infil_vent.temp_supply()
     #     self.assertAlmostEqual(air_temp, 0.0)
+
+    def test_mech_vents(self):
+        """ Test that mech_vents returns the correct values """
+        self.assertEqual(self.infil_vent.mech_vents(), self.mech_vents)
+        
+    def test_space_heating_ductworks(self):
+        """ Test that space_heating_ductworks returns the correct values """
+        self.assertEqual(self.infil_vent.space_heating_ductworks(), self.test_space_heating_ductworks)
 
     def test_calculate_total_volume_air_flow_rate_in(self):
         
@@ -770,26 +1206,69 @@ class TestInfiltrationVentilation(unittest.TestCase):
         leaklist = self.infil_vent.make_leak_objects(self.leaks_dict,average_roof_pitch = 40.0, ventilation_zone_base_height=2.5)
         for leak in leaklist:
             self.assertEqual(isinstance(leak, Leaks), True)
+            
+    def test_make_leak_objects_roof_pitch(self):
+        """ Test that make_leak_objects returns the correct roof pitches """
+        self.infil_vent._InfiltrationVentilation__f_cross = True
+        leaklist = self.infil_vent.make_leak_objects(self.leaks_dict, 5, 2.5)
+        self.assertEqual(
+            [leaks._Leaks__facade_direction for leaks in leaklist],
+            ['Windward', 'Leeward', 'Windward', 'Leeward', 'Roof10'])
+        
+        self.infil_vent._InfiltrationVentilation__f_cross = True
+        leaklist = self.infil_vent.make_leak_objects(self.leaks_dict, 15, 2.5)
+        self.assertEqual(
+            [leaks._Leaks__facade_direction for leaks in leaklist],
+            ['Windward', 'Leeward', 'Windward', 'Leeward', 'Roof10_30'])
+        
+        leaklist = self.infil_vent.make_leak_objects(self.leaks_dict, 40, 2.5)
+        self.assertEqual(
+            [leaks._Leaks__facade_direction for leaks in leaklist],
+            ['Windward', 'Leeward', 'Windward', 'Leeward', 'Roof30'])
+        
+        self.infil_vent._InfiltrationVentilation__f_cross = False
+        leaklist = self.infil_vent.make_leak_objects(self.leaks_dict, 40, 2.5)
+        self.assertEqual(
+            [leaks._Leaks__facade_direction for leaks in leaklist],
+            ['Windward', 'Leeward', 'Windward', 'Leeward', 'Roof'])
 
-    #Currently not implemented
-    # def test_calculate_qv_pdu(self):
-    #     ''' Returns 1.0'''
-    #     T_z = 299.15
-    #     p_z_ref = 0.5
-    #     qv_pdu = 1
-    #     h_z = 100
-    #     self.assertAlmostEqual(self.infil_vent.calculate_qv_pdu(qv_pdu, p_z_ref, T_z, h_z),
-    #                            1)
-
-    def test_implicit_formula_for_qv_pdu(self):
-        ''' Returns  -112.556370'''
-        T_z = 299.15
-        p_z_ref = 0.5
-        qv_pdu = 1
-        h_z = 100
-        #Currently not being used
-        # self.assertEqual(self.infil_vent.implicit_formula_for_qv_pdu(qv_pdu, p_z_ref, T_z, h_z),
-        #                  1)
+# TODO uncomment when re-implementing ATDs
+#     def test_calculate_qv_pdu(self):
+#         """ Test that calculate_qv_pdu returns the correct value """
+#
+#         self.infil_vent = InfiltrationVentilation(self.simtime,
+#                                                   f_cross = True,
+#                                                   shield_class = 'Open',
+#                                                   terrain_class = 'OpenField',
+#                                                   average_roof_pitch = 20.0,
+#                                                   windows = self.window_dict,
+#                                                   vents = self.vent_dict,
+#                                                   leaks = self.leaks_dict,
+#                                                   combustion_appliances = self.combustion_appliances_dict,
+#                                                   ATDs = {1: AirTerminalDevices(0.5, 20)},
+#                                                   mech_vents = self.mech_vents,
+#                                                   space_heating_ductworks=self.test_space_heating_ductworks,
+#                                                   detailed_output_heating_cooling = False,
+#                                                   altitude = 0,
+#                                                   total_volume = 250.0,
+#                                                   ventilation_zone_base_height = 2.5
+#                                                   )
+#
+#         T_z = 299.15
+#         p_z_ref = 0.5
+#         qv_pdu = 1
+#         h_z = 100
+#         T_e = 290
+#         self.assertAlmostEqual(self.infil_vent.calculate_qv_pdu(qv_pdu, p_z_ref, T_z, T_e, h_z), -0.8552256542480364)
+#
+#     def test_implicit_formula_for_qv_pdu(self):
+#         """ Test that implicit_formula_for_qv_pdu returns the correct value """
+#         T_z = 299.15
+#         p_z_ref = 0.5
+#         qv_pdu = 1
+#         h_z = 100
+#         T_e = 290
+#         self.assertAlmostEqual(self.infil_vent.implicit_formula_for_qv_pdu(qv_pdu, p_z_ref, T_z, T_e, h_z), -37.74943189726997)
 
     def test_calculate_internal_reference_pressure(self):
         '''Returns -6.312225965701547'''
@@ -808,6 +1287,93 @@ class TestInfiltrationVentilation(unittest.TestCase):
                 ),
             -6.235527862635629,
             )
+        
+    def test_calculate_internal_reference_pressure_warning(self):
+        """ Test that calculate_internal_reference_pressure skips RuntimeWarnings from root_scalar """
+        with patch('hem_core.space_heat_demand.ventilation.root_scalar', side_effect=RuntimeWarning):
+            self.assertEqual(self.infil_vent.calculate_internal_reference_pressure(0, 10, 20, 20, 20, 1, 0.5), None)
+        
+    def test_calculate_internal_reference_pressure_exception(self):
+        """ Test that calculate_internal_reference_pressure throws on ValueError and Exception """
+        with patch('hem_core.space_heat_demand.ventilation.root_scalar', side_effect=ValueError("Some root scalar exception")):
+            with self.assertRaises(ValueError) as context:
+                self.infil_vent.calculate_internal_reference_pressure(0, 10, 20, 20, 20, 1, 0.5)
+            self.assertIn("Some root scalar exception", str(context.exception))
+
+        with patch('hem_core.space_heat_demand.ventilation.root_scalar', side_effect=Exception):
+            with self.assertRaises(RuntimeError):
+                self.infil_vent.calculate_internal_reference_pressure(0, 10, 20, 20, 20, 1, 0.5)
+
+    def test_implicit_mass_balance_for_internal_reference_pressure_components(self):
+        """ Test that implicit_mass_balance_for_internal_reference_pressure_components returns the correct values """
+        self.infil_vent = InfiltrationVentilation(self.simtime,
+            f_cross = True,
+            shield_class = 'Open',
+            terrain_class = 'OpenField',
+            average_roof_pitch = 20.0,
+            windows = self.window_dict,
+            vents = self.vent_dict,
+            leaks = self.leaks_dict,
+            combustion_appliances = self.combustion_appliances_dict,
+            # TODO uncomment when re-implementing ATDs
+            # ATDs = {1: AirTerminalDevices(0.5, 20)},
+            ATDs={},
+            mech_vents = self.mech_vents,
+            space_heating_ductworks=self.test_space_heating_ductworks,
+            detailed_output_heating_cooling = True,
+            altitude = 0,
+            total_volume = 250.0,
+            ventilation_zone_base_height = 2.5
+            )
+        
+        # Check results for positive qv_pdu
+        qm_in, qm_out, qm_in_effective_heat_recovery_saving_total = self.infil_vent.\
+            _InfiltrationVentilation__implicit_mass_balance_for_internal_reference_pressure_components(
+            p_z_ref=5,
+            wind_speed=10,
+            wind_direction=10,
+            temp_int_air=10,
+            temp_ext_air=20,
+            R_v_arg=0.1,
+            R_w_arg_min_max=0.1,
+            reporting_flag=True,
+        )
+        self.assertAlmostEqual(qm_in, 5043.819085901797)
+        self.assertAlmostEqual(qm_out, -159.6457172)
+        self.assertAlmostEqual(qm_in_effective_heat_recovery_saving_total, 0.0)
+        
+        # Check results for negative qv_pdu
+        qm_in, qm_out, qm_in_effective_heat_recovery_saving_total = self.infil_vent.\
+            _InfiltrationVentilation__implicit_mass_balance_for_internal_reference_pressure_components(
+            p_z_ref=5,
+            wind_speed=10,
+            wind_direction=10,
+            temp_int_air=10,
+            temp_ext_air=30,
+            R_v_arg=0.1,
+            R_w_arg_min_max=0.1,
+            reporting_flag=True,
+        )
+        self.assertAlmostEqual(qm_in, 4852.723561253332)
+        self.assertAlmostEqual(qm_out, -151.4534326002996)
+        self.assertAlmostEqual(qm_in_effective_heat_recovery_saving_total, 0.0)
+        
+        results = self.infil_vent.output_vent_results()
+        
+        expected_results = [
+            [0, True, 0.1, 4189.218509885213, 250.0, 16.756874039540854, 10, 5, 4961.318813714563, 0.0, 14.809906906610633, 0.0, 67.02816528062453,
+             -158.9601303049, 0.0, 0.0, 0.0, 0.0, 0.6622, -0.6855868974, 0.0, 5043.819085901797, -159.6457172],
+            [0, True, 0.1, 4167.99068088448, 250.0, 16.67196272449877, 10, 5, 4772.236933790404, 0.0, 14.245483384448967, 0.0, 65.60078805011096,
+             -150.7678457028954, 0.0, 0.0, 0.0, 0.0, 0.6403560283687945, -0.6855868974042028, 0.0, 4852.723561253332, -151.4534326002996]
+        ]
+        
+        # Check detailed results
+        self.assertEqual(len(results), 2)
+        self.assertEqual(len(results[0]), 23)
+        self.assertEqual(len(results[1]), 23)
+        for i in range(23):
+            self.assertAlmostEqual(results[0][i], expected_results[0][i])
+            self.assertAlmostEqual(results[1][i], expected_results[1][i])
 
     def test_implicit_mass_balance_for_internal_reference_pressure(self):
         ''' returns -30430.689049309116'''
@@ -889,7 +1455,79 @@ class TestInfiltrationVentilation(unittest.TestCase):
             ),
         expected_output,
         )
-
+        
+    def test_find_R_v_arg_within_bounds_min_over_max(self):
+        """ Test that find_R_v_arg_within_bounds throws if ach_min is over ach_max """
+        ach_min = 1.4
+        ach_max = 1.0
+        with self.assertRaises(ValueError):
+            self.infil_vent.find_R_v_arg_within_bounds(
+                ach_min,
+                ach_max,
+                0.4,
+                20,
+                self.wind_direction[0],
+                20,
+                self.airtemp[0],
+                R_w_arg = 0,
+                initial_p_z_ref_guess = 0,
+                reporting_flag = None,
+                )
+            
+    def test_find_R_v_arg_within_bounds_below_min(self):
+        """ Test that find_R_v_arg_within_bounds returns 1 if ach is below ach_min """
+        ach_min = 10
+        ach_max = 20
+        self.assertEqual(self.infil_vent.find_R_v_arg_within_bounds(
+                ach_min,
+                ach_max,
+                0.4,
+                20,
+                self.wind_direction[0],
+                20,
+                self.airtemp[0],
+                R_w_arg = 0,
+                initial_p_z_ref_guess = 0,
+                reporting_flag = None,
+                ),
+            1.0)
+        
+    def test_find_R_v_arg_within_bounds_above_max(self):
+        """ Test that find_R_v_arg_within_bounds returns 0 if ach is above ach_max """
+        ach_min = 0.1
+        ach_max = 0.2
+        self.assertEqual(self.infil_vent.find_R_v_arg_within_bounds(
+                ach_min,
+                ach_max,
+                0.4,
+                20,
+                self.wind_direction[0],
+                20,
+                self.airtemp[0],
+                R_w_arg = 0,
+                initial_p_z_ref_guess = 0,
+                reporting_flag = None,
+                ),
+            0.0)
+    
+    def test_find_R_v_arg_within_bounds_warn_on_exception(self):
+        """ Test that find_R_v_arg_within_bounds warns if there is an exception in minimize_scalar """
+        with patch("hem_core.space_heat_demand.ventilation.minimize_scalar", side_effect = Exception):
+            with patch("builtins.print") as mock_print:
+                self.infil_vent.find_R_v_arg_within_bounds(
+                    1,
+                    2,
+                    0.4,
+                    20,
+                    self.wind_direction[0],
+                    20,
+                    self.airtemp[0],
+                    R_w_arg = 0,
+                    initial_p_z_ref_guess = 0,
+                    reporting_flag = None,
+                    )
+                mock_print.assert_called_once_with("Vent opening ratio solver failed:")
+            
     @patch.object(InfiltrationVentilation, 'calc_air_changes_per_hour')
     def test_ach_within_bounds(self, mock_calc_ach):
         # Set up the mock to return a value within bounds

@@ -442,6 +442,7 @@
         "Control": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
               "type": "string"
             },
             {
@@ -449,7 +450,6 @@
             }
           ],
           "default": null,
-          "description": "References a key in $.Control",
           "title": "Control"
         },
         "demand_limit_weighted": {
@@ -1961,6 +1961,7 @@
         "Control_WindowOpenable": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
               "type": "string"
             },
             {
@@ -1968,7 +1969,6 @@
             }
           ],
           "default": null,
-          "description": "References a key in $.Control",
           "title": "Control Windowopenable"
         },
         "base_height": {
@@ -2676,7 +2676,7 @@
       "additionalProperties": false,
       "properties": {
         "Controlmax": {
-          "description": "Reference to a control schedule of maximum temperature setpoints (this should be a reference to $.Control)",
+          "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
           "title": "Controlmax",
           "type": "string"
         },
@@ -3223,12 +3223,12 @@
           "type": "string"
         },
         "Controlmax": {
-          "description": "Reference to a control schedule of maximum temperature setpoints (references a key in $.Control)",
+          "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
           "title": "Controlmax",
           "type": "string"
         },
         "Controlmin": {
-          "description": "Reference to a control schedule of minimum temperature setpoints (references a key in $.Control)",
+          "description": "Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
           "title": "Controlmin",
           "type": "string"
         },
@@ -3630,7 +3630,7 @@
           "type": "number"
         },
         "ControlCharge": {
-          "description": "References a key in $.Control for charge control configuration",
+          "description": "References a key in $.Control",
           "title": "Controlcharge",
           "type": "string"
         },
@@ -3782,7 +3782,7 @@
           "description": "Optional buffer tank configuration for the heat pump system"
         },
         "EnergySupply": {
-          "description": "References a key (e.g., 'mains elec') in $.EnergySupply",
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -4086,12 +4086,12 @@
           "type": "string"
         },
         "Controlmax": {
-          "description": "Reference to a control schedule of maximum temperature setpoints",
+          "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
           "title": "Controlmax",
           "type": "string"
         },
         "Controlmin": {
-          "description": "Reference to a control schedule of minimum temperature setpoints",
+          "description": "Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
           "title": "Controlmin",
           "type": "string"
         },
@@ -4606,12 +4606,12 @@
           "type": "string"
         },
         "Controlmax": {
-          "description": "Reference to a control schedule of maximum temperature setpoints (references a key in $.Control)",
+          "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
           "title": "Controlmax",
           "type": "string"
         },
         "Controlmin": {
-          "description": "Reference to a control schedule of minimum temperature setpoints (references a key in $.Control)",
+          "description": "Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
           "title": "Controlmin",
           "type": "string"
         },
@@ -4664,6 +4664,7 @@
         "Control_VentAdjustMax": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
               "type": "string"
             },
             {
@@ -4671,12 +4672,12 @@
             }
           ],
           "default": null,
-          "description": "References a key in $.Control",
           "title": "Control Ventadjustmax"
         },
         "Control_VentAdjustMin": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
               "type": "string"
             },
             {
@@ -4684,12 +4685,12 @@
             }
           ],
           "default": null,
-          "description": "References a key in $.Control",
           "title": "Control Ventadjustmin"
         },
         "Control_WindowAdjust": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
               "type": "string"
             },
             {
@@ -4697,7 +4698,6 @@
             }
           ],
           "default": null,
-          "description": "References a key in $.Control",
           "title": "Control Windowadjust"
         },
         "Leaks": {
@@ -4887,6 +4887,7 @@
         "Control": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
               "type": "string"
             },
             {
@@ -4894,7 +4895,6 @@
             }
           ],
           "default": null,
-          "description": "References a key in $.Control",
           "title": "Control"
         },
         "EnergySupply": {
@@ -5092,16 +5092,19 @@
           "type": "string"
         },
         "EnergySupply": {
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
         "base_height": {
           "description": "The distance between the ground and the lowest edge of the PV array (unit: m)",
+          "minimum": 0,
           "title": "Base Height",
           "type": "number"
         },
         "height": {
           "description": "Height of the PV array (unit: m)",
+          "minimum": 0,
           "title": "Height",
           "type": "number"
         },
@@ -5111,10 +5114,14 @@
           "type": "boolean"
         },
         "inverter_peak_power_ac": {
+          "description": "Peak power; represents the peak electrical AC power output from the inverter (unit: kW)",
+          "minimum": 0,
           "title": "Inverter Peak Power Ac",
           "type": "number"
         },
         "inverter_peak_power_dc": {
+          "description": "Peak power; represents the peak electrical DC power input to the inverter (unit: kW)",
+          "minimum": 0,
           "title": "Inverter Peak Power Dc",
           "type": "number"
         },
@@ -5130,6 +5137,7 @@
         },
         "peak_power": {
           "description": "Peak power; represents the electrical power of a photovoltaic system with a given area for a solar irradiance of 1 kW/m\u00b2 on this surface (at 25 degrees) (unit: kW)",
+          "minimum": 0,
           "title": "Peak Power",
           "type": "number"
         },
@@ -5159,6 +5167,7 @@
         },
         "width": {
           "description": "Width of the PV panel (unit: m)",
+          "exclusiveMinimum": 0,
           "title": "Width",
           "type": "number"
         }
@@ -5721,7 +5730,7 @@
           "type": "string"
         },
         "Controlmax": {
-          "description": "Reference to a control schedule of maximum temperature setpoints (references a key in $.Control)",
+          "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
           "title": "Controlmax",
           "type": "string"
         },
@@ -5874,7 +5883,7 @@
           "type": "number"
         },
         "efficiency": {
-          "description": "SEER (Seasonal energy efficiency ratio)",
+          "description": "Efficiency of the air conditioning system. SEER (Seasonal energy efficiency ratio)",
           "minimum": 0,
           "title": "Efficiency",
           "type": "number"
@@ -5912,7 +5921,7 @@
           "type": "string"
         },
         "ESH_max_output": {
-          "description": "Data from test showing the output from the storage heater when it is actively outputting heat, e.g. damper open / fan running (unit: kW)",
+          "description": "Maximum output of the electric storage heater. (Unit: kW) Data from test showing the output from the storage heater when it is actively outputting heat, e.g. damper open / fan running.",
           "items": {
             "items": {
               "minimum": 0,
@@ -5926,7 +5935,7 @@
           "type": "array"
         },
         "ESH_min_output": {
-          "description": "Data from test showing the output from the storage heater when not actively outputting heat, i.e. case losses only (unit: kW)",
+          "description": "Minimum output of the electric storage heater. (Unit: kW) Data from test showing the output from the storage heater when not actively outputting heat, i.e. case losses only",
           "items": {
             "items": {
               "minimum": 0,
@@ -5966,7 +5975,7 @@
           "type": "number"
         },
         "n_units": {
-          "description": "Number of units installed in zone",
+          "description": "Number of units installed in the zone.",
           "exclusiveMinimum": 0,
           "title": "N Units",
           "type": "integer"
@@ -5984,7 +5993,7 @@
           "type": "number"
         },
         "storage_capacity": {
-          "description": "(unit: kWh)",
+          "description": "Storage capacity of the electric storage heater. (Unit: kWh)",
           "exclusiveMinimum": 0,
           "title": "Storage Capacity",
           "type": "number"
@@ -6051,20 +6060,25 @@
           "type": "string"
         },
         "EnergySupply": {
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
         "Control": {
+          "description": "References a key in $.Control",
           "title": "Control",
           "type": "string"
         },
         "frac_convective": {
           "description": "Convective fraction for heating",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Frac Convective",
           "type": "number"
         },
         "rated_power": {
-          "description": "(unit: kW)",
+          "description": "Rated power of the instant electric heater. (Unit: kW)",
+          "minimum": 0,
           "title": "Rated Power",
           "type": "number"
         }
@@ -6153,12 +6167,13 @@
           "title": "Design Flow Rate"
         },
         "design_flow_temp": {
-          "description": "(unit: Celsius)",
-          "minimum": 0,
+          "description": "Design flow temperature. (Unit: \u02daC)",
+          "exclusiveMinimum": 0,
           "title": "Design Flow Temp",
           "type": "integer"
         },
         "emitters": {
+          "description": "Wet emitter details of the heating system.",
           "items": {
             "discriminator": {
               "mapping": {
@@ -6184,6 +6199,21 @@
           "title": "Emitters",
           "type": "array"
         },
+        "pipework": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/WaterPipework"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pipework"
+        },
         "ecodesign_controller": {
           "$ref": "#/$defs/EcoDesignController"
         },
@@ -6198,7 +6228,7 @@
             }
           ],
           "default": null,
-          "description": "Maximum flow rate allowed",
+          "description": "Maximum flow rate allowed.",
           "title": "Max Flow Rate"
         },
         "min_flow_rate": {
@@ -6212,11 +6242,11 @@
             }
           ],
           "default": null,
-          "description": "Minimum flow rate allowed",
+          "description": "Minimum flow rate allowed.",
           "title": "Min Flow Rate"
         },
         "temp_diff_emit_dsgn": {
-          "description": "Design temperature difference across the emitters (unit: deg C or K)",
+          "description": "Design temperature difference across the emitters. (Unit: deg C or K)",
           "minimum": 0,
           "title": "Temp Diff Emit Dsgn",
           "type": "number"
@@ -6232,11 +6262,11 @@
             }
           ],
           "default": null,
-          "description": "(unit: kWh / K)",
+          "description": "Thermal mass of the emitters. (Unit: kWh/K)",
           "title": "Thermal Mass"
         },
         "variable_flow": {
-          "description": "Heat source can modulate flow rate",
+          "description": "Whether the heat source can modulate flow rate.",
           "title": "Variable Flow",
           "type": "boolean"
         },
@@ -6259,7 +6289,7 @@
           "title": "Energysupply"
         },
         "Zone": {
-          "description": "References a key in $.Zone",
+          "description": "Zone in which the emitters are located. References a key in $.Zone",
           "title": "Zone",
           "type": "string"
         }
@@ -6428,10 +6458,13 @@
           "type": "string"
         },
         "length": {
+          "description": "Length of the thermal bridge over which the linear thermal transmittance applies. (Unit: m)",
+          "exclusiveMinimum": 0,
           "title": "Length",
           "type": "number"
         },
         "linear_thermal_transmittance": {
+          "description": "Linear thermal transmittance of the thermal bridge. (Unit: W/m.K)",
           "title": "Linear Thermal Transmittance",
           "type": "number"
         }
@@ -6453,6 +6486,7 @@
           "type": "string"
         },
         "heat_transfer_coeff": {
+          "description": "Heat transfer coefficient of the thermal bridge. (Unit: W/K)",
           "title": "Heat Transfer Coeff",
           "type": "number"
         }
@@ -6967,10 +7001,12 @@
           "$ref": "#/$defs/WindowShadingType"
         },
         "depth": {
+          "minimum": 0,
           "title": "Depth",
           "type": "number"
         },
         "distance": {
+          "minimum": 0,
           "title": "Distance",
           "type": "number"
         }
@@ -6992,14 +7028,18 @@
           "type": "string"
         },
         "height": {
+          "minimum": 0,
           "title": "Height",
           "type": "number"
         },
         "distance": {
+          "minimum": 0,
           "title": "Distance",
           "type": "number"
         },
         "transparency": {
+          "maximum": 1,
+          "minimum": 0,
           "title": "Transparency",
           "type": "number"
         }
@@ -7029,6 +7069,7 @@
         "Control_closing_irrad": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
               "type": "string"
             },
             {
@@ -7041,6 +7082,7 @@
         "Control_open": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
               "type": "string"
             },
             {
@@ -7053,6 +7095,7 @@
         "Control_opening_irrad": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
               "type": "string"
             },
             {
@@ -7216,6 +7259,7 @@
               }
             ]
           },
+          "description": "Dictionary of building elements present in the zone (e.g. walls, floors, windows, etc.).",
           "title": "Buildingelement",
           "type": "object"
         },
@@ -7236,6 +7280,7 @@
             }
           ],
           "default": null,
+          "description": "Cooling system details of the zone. References a key in $.SpaceCoolSystem",
           "title": "Spacecoolsystem"
         },
         "SpaceHeatSystem": {
@@ -7255,6 +7300,7 @@
             }
           ],
           "default": null,
+          "description": "Heating system details of the zone. References a key in $.SpaceHeatSystem",
           "title": "Spaceheatsystem"
         },
         "ThermalBridging": {
@@ -7283,10 +7329,12 @@
               "type": "object"
             }
           ],
+          "description": "Overall heat transfer coefficient of the thermal bridge (in W/K), or dictionary of linear thermal transmittance details of the thermal bridges in the zone.",
           "title": "Thermalbridging"
         },
         "area": {
-          "description": "Useful floor area of the zone (unit: m\u00b2)",
+          "description": "Useful floor area of the zone. (Unit: m\u00b2)",
+          "exclusiveMinimum": 0,
           "title": "Area",
           "type": "number"
         },
@@ -7299,7 +7347,8 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Basis for zone temperature control."
         },
         "temp_setpnt_init": {
           "description": "Setpoint temperature to use during initialisation (unit: \u02daC)",
@@ -7307,6 +7356,8 @@
           "type": "number"
         },
         "volume": {
+          "description": "Total volume of the zone. (Unit: m\u00b3)",
+          "exclusiveMinimum": 0,
           "title": "Volume",
           "type": "number"
         }

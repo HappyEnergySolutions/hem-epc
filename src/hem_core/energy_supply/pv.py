@@ -147,7 +147,7 @@ class PhotovoltaicSystem:
         energy_supply_conn -- reference to EnergySupplyConnection object
         simulation_time  -- reference to SimulationTime object
         inverter_peak_power_dc -- Peak power in kW; represents the peak electrical DC power input to the inverter
-        inverter_peak_power_ac -- Peak power in kW; represents the peak electrical AC power input to the inverter
+        inverter_peak_power_ac -- Peak power in kW; represents the peak electrical AC power output from the inverter
         inverter_is_inside -- tells us that the inverter is considered inside the building
         shading          -- TODO could add at a later date. 
         inverter_type    -- str enum specifying type of inverter:

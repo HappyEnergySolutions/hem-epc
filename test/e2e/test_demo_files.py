@@ -95,15 +95,15 @@ def _run_hem(
     use_subprocess: bool,
 ):
     """Run HEM in a sub-process"""
-    if not use_subprocess:
-        # Run the HEM main() function, to allow debugging the process.
-        hem.main([f"{demo_file}"] + arguments)
-        return
+    if use_subprocess:
+        process = subprocess.Popen(
+            args=["hem-core", f"{demo_file}"] + arguments,  # Use arguments to get string escaping.
+        )
+        return_code = process.wait()
+    else:
+        # Run the HEM main() function without a subprocess, to allow debugging.
+        return_code = hem.main([f"{demo_file}"] + arguments)
 
-    process = subprocess.Popen(
-        args=["hem-core", f"{demo_file}"] + arguments,  # Use arguments to get string escaping.
-    )
-    return_code = process.wait()
     if return_code != 0:
         pytest.fail(
             f"HEM subprocess exited with non-zero status code: {return_code}\n"
