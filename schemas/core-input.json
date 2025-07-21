@@ -4096,20 +4096,27 @@
           "type": "string"
         },
         "EnergySupply": {
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
         "heater_position": {
+          "description": "Vertical position of the heater within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless.",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Heater Position",
           "type": "number"
         },
         "name": {
+          "description": "User-defined name for this heat source.",
           "title": "Name",
           "type": "string"
         },
         "temp_flow_limit_upper": {
           "anyOf": [
             {
+              "description": "Temperature measurement in degrees Celsius (unit: \u02daC)",
+              "minimum": -273.15,
               "type": "number"
             },
             {
@@ -4117,11 +4124,14 @@
             }
           ],
           "default": null,
+          "description": "Upper operating limit for flow temperature (unit: \u00b0C). Optional.",
           "title": "Temp Flow Limit Upper"
         },
         "thermostat_position": {
           "anyOf": [
             {
+              "maximum": 1,
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -4129,7 +4139,7 @@
             }
           ],
           "default": null,
-          "description": "Required for StorageTank but not for SmartHotWaterTank",
+          "description": "Vertical position of the thermostat within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless. Required for StorageTank but not for SmartHotWaterTank.",
           "title": "Thermostat Position"
         }
       },
