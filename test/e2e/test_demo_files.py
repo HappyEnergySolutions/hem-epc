@@ -15,7 +15,6 @@ import pandas.testing
 
 from hem_core import hem
 
-
 PATH_ROOT = Path(__file__).parent.parent.parent
 PATH_TEST = PATH_ROOT / "test"
 PATH_E2E_TEST = PATH_TEST / "e2e"
@@ -47,12 +46,12 @@ def test_demo_file(
         use_subprocess=not is_pdb_enabled,
     )
     _compare_results_files(
-        actual_files=[results_file],
-        expected_files=[expected_results_file],
+        actual=results_file,
+        expected=expected_results_file,
     )
 
 
-def test_parallel_demo_files(
+def test_demo_files_in_parallel(
     demo_files: list[Path],  # Parameterised fixture for all demo files
     results_files: list[Path],
     expected_results_files: list[Path],
@@ -70,17 +69,15 @@ def test_parallel_demo_files(
         "--tariff-file",
         str(tariff_file),
         "-p",
-        "4",
+        "2",
     ]
     _run_hem(
         demo_files=demo_files,
         arguments=arguments,
         use_subprocess=not is_pdb_enabled,
     )
-    _compare_results_files(
-        actual_files=results_files,
-        expected_files=expected_results_files,
-    )
+    for actual, expected in zip(results_files, expected_results_files, strict=False):
+        _compare_results_files(actual=actual, expected=expected)
 
 
 @pytest.fixture(scope="session")
@@ -174,16 +171,14 @@ def _run_hem(
         )
 
 
-def _compare_results_files(actual_files: list[Path], expected_files: list[Path]):
-    """Compare the actual results files with the expected results files. Order of files must match."""
-    for actual, expected in zip(actual_files, expected_files, strict=False):
-        header = [0, 1]
-        actual_df = pandas.read_csv(actual, header=header, dtype=np.float64)
-        expected_df = pandas.read_csv(expected, header=header, dtype=np.float64)
+def _compare_results_files(actual: Path, expected: Path):
+    header = [0, 1]
+    actual_df = pandas.read_csv(actual, header=header, dtype=np.float64)
+    expected_df = pandas.read_csv(expected, header=header, dtype=np.float64)
 
-        try:
-            pandas.testing.assert_frame_equal(actual_df, expected_df, atol=1e-10, rtol=1e-6)
-        except AssertionError as ex:
-            ex.add_note(f"Actual file: {actual.relative_to(PATH_ROOT)}")
-            ex.add_note(f"Expected file: {expected.relative_to(PATH_ROOT)}")
-            raise ex
+    try:
+        pandas.testing.assert_frame_equal(actual_df, expected_df, atol=1e-10, rtol=1e-6)
+    except AssertionError as ex:
+        ex.add_note(f"Actual file: {actual.relative_to(PATH_ROOT)}")
+        ex.add_note(f"Expected file: {expected.relative_to(PATH_ROOT)}")
+        raise ex

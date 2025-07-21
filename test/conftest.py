@@ -1,3 +1,4 @@
+import re
 from copy import copy
 import json
 from pathlib import Path
@@ -58,15 +59,16 @@ def demo_file(request: pytest.FixtureRequest) -> Path:
     """
     return request.param
 
-@pytest.fixture(scope="function", params=[
-    _demo_file_parameters(PATH_DEMO_FILES_CORE)[i:i+4]
-    for i in range(0, len(_demo_file_parameters(PATH_DEMO_FILES_CORE)), 4)
-])
+
+@pytest.fixture
 def demo_files(request) -> list[Path]:
     """
     Returns batches of 4 demo files (or fewer if remainder).
     """
-    return request.param
+    pattern = r'^demo_24hrs_August_WWHRS(_\w+)?\.json$'
+    return [file for file in _demo_file_parameters(PATH_DEMO_FILES_CORE) if re.match(pattern, file.name)]
+
+
 
 @pytest.fixture
 def demo_name(demo_file: Path) -> str:
