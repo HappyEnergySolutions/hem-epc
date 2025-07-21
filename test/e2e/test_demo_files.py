@@ -8,7 +8,7 @@ for determining the inputs.
 
 from collections import defaultdict
 import csv
-from typing import Any, Iterable, Literal
+from typing import Any, Iterable
 from pathlib import Path
 import shlex
 import shutil
@@ -19,7 +19,7 @@ import pytest
 import pandas.testing
 
 from hem_core import hem
-
+from .config import Tolerance
 
 PATH_ROOT = Path(__file__).parent.parent.parent
 PATH_TEST = PATH_ROOT / "test"
@@ -28,13 +28,6 @@ PATH_DEMO_FILES = PATH_TEST / "demo_files"
 PATH_DEMO_FILES_CORE = PATH_DEMO_FILES / "core"
 PATH_SRC = PATH_ROOT / "src"
 PATH_BUILD = PATH_ROOT / "build_directory"
-
-# Tolerances for pandas.testing.assert_frame_equal
-_PANDAS_TOLERANCE_KEYS = Literal["atol"] | Literal["rtol"]
-TOLERANCES: dict[_PANDAS_TOLERANCE_KEYS, float] = {
-    "atol": 1e-10,
-    "rtol": 1e-6,
-}
 
 
 def test_demo_file(
@@ -55,6 +48,7 @@ def test_demo_file(
     expected_results_file_hot_water_source_summary: list[Path],
     expected_results_esh: list[Path],
     results_directory: Path,
+    tolerance: Tolerance,
     is_pdb_enabled: bool,
 ):
     """
@@ -74,7 +68,8 @@ def test_demo_file(
     _compare_results_file(
         actual=results_file_static,
         expected=expected_results_file_static,
-        config={
+        tolerance=tolerance,
+        read_csv_config={
             "header": None,
             "index_col": 0,
             "dtype": {0: str, 1: str, 2: np.float64},
@@ -84,7 +79,8 @@ def test_demo_file(
     _compare_results_file(
         actual=results_file,
         expected=expected_results_file,
-        config={
+        tolerance=tolerance,
+        read_csv_config={
             "header": [0, 1],
             "dtype": np.float64,
         },
@@ -93,13 +89,15 @@ def test_demo_file(
     _compare_results_file_csv_with_varied_structure(
         actual=results_file_summary,
         expected=expected_results_file_summary,
+        tolerance=tolerance,
     )
     # Compare detailed output files, if present
     if expected_results_file_ventilation:
         _compare_results_file(
             actual=results_file_ventilation,
             expected=expected_results_file_ventilation,
-            config={
+            tolerance=tolerance,
+            read_csv_config={
                 "header": [0, 1],
                 "dtype": {
                     1: str,
@@ -112,6 +110,7 @@ def test_demo_file(
         _compare_results_file_csv_with_varied_structure(
             actual=results_path,
             expected=expected_path,
+            tolerance=tolerance,
         )
     for expected_path in expected_results_file_heat_source_wet:
         results_path = results_directory / expected_path.name
@@ -119,6 +118,7 @@ def test_demo_file(
         _compare_results_file_csv_with_varied_structure(
             actual=results_path,
             expected=expected_path,
+            tolerance=tolerance,
         )
     for expected_path in expected_results_file_heat_source_wet_summary:
         results_path = results_directory / expected_path.name
@@ -126,6 +126,7 @@ def test_demo_file(
         _compare_results_file_csv_with_varied_structure(
             actual=results_path,
             expected=expected_path,
+            tolerance=tolerance,
         )
     for expected_path in expected_results_file_hot_water_source_summary:
         results_path = results_directory / expected_path.name
@@ -133,7 +134,8 @@ def test_demo_file(
         _compare_results_file(
             actual=results_path,
             expected=expected_path,
-            config={
+            tolerance=tolerance,
+            read_csv_config={
                 "header": [0, 1],
                 "dtype": {5: str},
             },
@@ -144,7 +146,8 @@ def test_demo_file(
         _compare_results_file(
             actual=results_path,
             expected=expected_path,
-            config={
+            tolerance=tolerance,
+            read_csv_config={
                 "header": [0, 1],
                 "dtype": np.float64,
             },
@@ -155,7 +158,8 @@ def test_demo_file(
         _compare_results_file(
             actual=results_path,
             expected=expected_path,
-            config={
+            tolerance=tolerance,
+            read_csv_config={
                 "header": [0, 1],
                 "dtype": np.float64,
             },
@@ -419,35 +423,44 @@ def _run_hem(
         )
 
 
-def _compare_results_file(actual: Path, expected: Path, config: dict[str, Any] | None = None):
-    if config is None:
-        config = {}
-    if "dtype" in config and isinstance(config["dtype"], dict):
+def _compare_results_file(
+    actual: Path,
+    expected: Path,
+    tolerance: Tolerance,
+    read_csv_config: dict[str, Any] | None = None,
+):
+    if read_csv_config is None:
+        read_csv_config = {}
+    if "dtype" in read_csv_config and isinstance(read_csv_config["dtype"], dict):
         dtype_with_default = defaultdict(lambda: np.float64)
-        for key, value in config["dtype"].items():
+        for key, value in read_csv_config["dtype"].items():
             dtype_with_default[key] = value
-        config["dtype"] = dtype_with_default
+        read_csv_config["dtype"] = dtype_with_default
 
     try:
-        actual_df = pandas.read_csv(actual, **config)
+        actual_df = pandas.read_csv(actual, **read_csv_config)
     except Exception as ex:
         ex.add_note(f"Actual results file: {actual}")
         raise ex
     try:
-        expected_df = pandas.read_csv(expected, **config)
+        expected_df = pandas.read_csv(expected, **read_csv_config)
     except Exception as ex:
         ex.add_note(f"Expected results file: {expected}")
         raise ex
 
     try:
-        pandas.testing.assert_frame_equal(actual_df, expected_df, **TOLERANCES)
+        pandas.testing.assert_frame_equal(
+            actual_df, expected_df, atol=tolerance.atol, rtol=tolerance.rtol
+        )
     except AssertionError as ex:
         ex.add_note(f"Actual file: {actual.relative_to(PATH_ROOT)}")
         ex.add_note(f"Expected file: {expected.relative_to(PATH_ROOT)}")
         raise ex
 
 
-def _compare_results_file_csv_with_varied_structure(actual: Path, expected: Path):
+def _compare_results_file_csv_with_varied_structure(
+    actual: Path, expected: Path, tolerance: Tolerance
+):
     def _parse_numbers(rows: Iterable[list[str]]) -> list[list[str | float]]:
         parsed: list[list] = []
         for row_idx, row in enumerate(rows):
@@ -469,7 +482,7 @@ def _compare_results_file_csv_with_varied_structure(actual: Path, expected: Path
     try:
         for index, row in enumerate(actual_rows):
             assert row == pytest.approx(
-                expected_rows[index], abs=TOLERANCES["atol"], rel=TOLERANCES["rtol"]
+                expected_rows[index], abs=tolerance.atol, rel=tolerance.rtol
             ), f"Row {index} different to expected"
     except AssertionError as ex:
         ex.add_note(f"Actual file: {actual.relative_to(PATH_ROOT)}")

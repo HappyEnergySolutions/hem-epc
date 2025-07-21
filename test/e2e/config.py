@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Self
+from typing import Annotated, Self
 
 import pydantic
 
@@ -10,8 +10,21 @@ PATH_DEMO_FILES = PATH_TEST / "demo_files"
 PATH_TEST_E2E = PATH_TEST / "e2e"
 
 
+class Tolerance(pydantic.BaseModel):
+    atol: Annotated[float, pydantic.Field(gt=0)] = 1e-10
+    rtol: Annotated[float, pydantic.Field(gt=0)] = 1e-6
+
+
 class DemoFileConfig(pydantic.BaseModel):
-    hem_arguments: list[str]
+    hem_arguments: list[str] = [
+        "--CIBSE-weather-file",
+        "test/demo_files/London_weather_CIBSE_format.csv",
+        "--tariff-file",
+        "test/demo_files/tariff_data_demo_files_24timesteps.csv",
+        "--detailed-output-heating-cooling",
+        "--heat-balance",
+    ]
+    tolerance: Tolerance = Tolerance()
     note: str | None = None
 
 
@@ -20,7 +33,6 @@ class E2EConfig(pydantic.BaseModel):
     Model for demo_files_config.json to load in per-demo-file customisations
     """
 
-    default: DemoFileConfig
     per_file: dict[Path, DemoFileConfig]
 
     @pydantic.model_validator(mode="after")
