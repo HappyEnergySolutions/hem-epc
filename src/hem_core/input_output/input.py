@@ -29,6 +29,7 @@ from hem_core.input_output.enums import (
     HeatPumpSourceType,
     HeatSourceLocation,
     HeatSourceWetType,
+    HotWaterHeatSourceType,
     HotWaterSourceType,
     InverterType,
     MVHRLocation,
@@ -1488,7 +1489,7 @@ class HeatPumpTestDatum(StrictBaseModel):
 
 
 class ImmersionHeater(StrictBaseModel):
-    type: Literal["ImmersionHeater"]
+    type: Literal[HotWaterHeatSourceType.IMMERSION_HEATER]
     controlmax: Annotated[
         ControlReference,
         Field(
@@ -1510,7 +1511,7 @@ class ImmersionHeater(StrictBaseModel):
 
 
 class SolarThermalSystem(StrictBaseModel):
-    type: Literal["SolarThermalSystem"]
+    type: Literal[HotWaterHeatSourceType.SOLAR_THERMAL_SYSTEM]
     controlmax: Annotated[
         ControlReference,
         Field(
@@ -1570,7 +1571,7 @@ class SolarThermalSystem(StrictBaseModel):
 
 
 class HeatSourceWetServiceWaterRegular(StrictBaseModel):
-    type: Literal["HeatSourceWet"]
+    type: Literal[HotWaterHeatSourceType.HEAT_SOURCE_WET_SERVICE_WATER_REGULAR]
     controlmax: Annotated[
         ControlReference,
         Field(
@@ -1585,17 +1586,31 @@ class HeatSourceWetServiceWaterRegular(StrictBaseModel):
             description="Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
         ),
     ]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    heater_position: float
-    name: str
-    temp_flow_limit_upper: Optional[float] = None
+    energy_supply: EnergySupplyReference
+    heater_position: Annotated[
+        FloatBetween0and1,
+        Field(
+            description="Vertical position of the heater within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless."
+        ),
+    ]
+    name: Annotated[
+        str,
+        Field(description="User-defined name for this heat source."),
+    ]
+    temp_flow_limit_upper: Annotated[
+        DegreesCelsius | None,
+        Field(description="Upper operating limit for flow temperature (unit: °C). Optional."),
+    ] = None
     thermostat_position: Annotated[
-        Optional[float], Field(description="Required for StorageTank but not for SmartHotWaterTank")
+        FloatBetween0and1 | None,
+        Field(
+            description="Vertical position of the thermostat within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless. Required for StorageTank but not for SmartHotWaterTank."
+        ),
     ] = None
 
 
 class HeatPumpHotWaterOnly(StrictBaseModel):
-    type: Literal["HeatPump_HWOnly"]
+    type: Literal[HotWaterHeatSourceType.HEAT_PUMP_HOT_WATER_ONLY]
     controlmax: Annotated[
         ControlReference,
         Field(
