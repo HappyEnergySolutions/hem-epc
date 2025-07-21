@@ -1124,6 +1124,8 @@ class Project:
                 heat_source = HeatNetwork(
                     power_max=data['power_max'],
                     daily_loss=data['HIU_daily_loss'],
+                    power_circ_pump=data.get('power_circ_pump', 0.06),
+                    power_aux=data.get('power_aux', 0),
                     building_level_distribution_losses=data['building_level_distribution_losses'],
                     energy_supply=energy_supply,
                     energy_supply_conn_name_auxiliary=energy_supply_conn_name_auxiliary,
