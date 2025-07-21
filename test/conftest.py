@@ -21,7 +21,7 @@ def is_pdb_enabled(request):
     """
     Fixture to check if --pdb was used.
     """
-    return request.config.getoption("pdb", default=False)
+    return request.config.getoption("--pdb", default=False)
 
 
 def _demo_file_parameters(*args: Path) -> list[Path]:
