@@ -412,12 +412,7 @@ def _run_hem(
         return_code = hem.main([f"{demo_file}"] + arguments)
 
     if return_code != 0:
-        if isinstance(process.args, Iterable):
-            args = [str(arg) for arg in process.args]
-        else:
-            # Technically there might only be on arg, even though we know that we pass several.
-            args = [str(process.args)]
-        command = shlex.join(args)
+        command = shlex.join(["hem-core", str(demo_file)] + arguments)
         pytest.fail(
             f"HEM subprocess exited with non-zero status code: {return_code}\n"
             f"Command:\n{command}\n\n"
