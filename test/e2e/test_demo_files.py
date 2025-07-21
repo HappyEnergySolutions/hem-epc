@@ -53,8 +53,8 @@ def test_demo_file(
 
 def test_demo_files_in_parallel(
     demo_files: list[Path],  # Parameterised fixture for all demo files
-    results_files: list[Path],
-    expected_results_files: list[Path],
+    parallel_results_files: list[Path],
+    parallel_expected_results_files: list[Path],
     cibse_weather_file: Path,
     tariff_file: Path,
     is_pdb_enabled: bool,
@@ -76,7 +76,9 @@ def test_demo_files_in_parallel(
         arguments=arguments,
         use_subprocess=not is_pdb_enabled,
     )
-    for actual, expected in zip(results_files, expected_results_files, strict=False):
+    for actual, expected in zip(
+        parallel_results_files, parallel_expected_results_files, strict=False
+    ):
         _compare_results_files(actual=actual, expected=expected)
 
 
@@ -100,7 +102,7 @@ def results_file(demo_name: str) -> Path:
 
 
 @pytest.fixture
-def results_files(demo_names: list[str]) -> list[Path]:
+def parallel_results_files(demo_names: list[str]) -> list[Path]:
     """
     Path to the calculated results for each demo file.
     These are not in a pytest temp directory, so that the files can be inspected on failure.
@@ -131,7 +133,7 @@ def expected_results_file(demo_name: str) -> Path:
 
 
 @pytest.fixture
-def expected_results_files(demo_names: str) -> list[Path]:
+def parallel_expected_results_files(demo_names: str) -> list[Path]:
     """
     Path to the expected results file for each demo file.
     These are version-controlled and set the expectation of what each demo file should produce.

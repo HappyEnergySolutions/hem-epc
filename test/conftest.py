@@ -65,8 +65,7 @@ def demo_files(request) -> list[Path]:
     """
     Returns batches of 4 demo files (or fewer if remainder).
     """
-    pattern = r'^demo_24hrs_August_WWHRS(_\w+)?\.json$'
-    return [file for file in _demo_file_parameters(PATH_DEMO_FILES_CORE) if re.match(pattern, file.name)]
+    return list(PATH_DEMO_FILES_CORE.glob("demo_24hrs_August_WWHRS*.json"))
 
 
 
