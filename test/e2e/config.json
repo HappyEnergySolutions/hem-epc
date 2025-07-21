@@ -29,7 +29,7 @@
       "note": "Run without detailed outputs, large files"
     },
     "test/demo_files/core/demo_hp_with_setback_separate_ieh_plus_cooling.json": {
-            "hem_arguments": [
+      "hem_arguments": [
         "--CIBSE-weather-file",
         "test/demo_files/London_weather_CIBSE_format.csv",
         "--tariff-file",
