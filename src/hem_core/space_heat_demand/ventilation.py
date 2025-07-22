@@ -973,9 +973,12 @@ class MechanicalVentilation:
             energy_supply_conn,
             total_volume,
             altitude,
+            orientation, 
+            pitch, 
+            h_path,
             ctrl_intermittent_MEV = None,
             mvhr_eff = 0.0,
-            theta_ctrl_sys = None, #Only required if sup_air_temp_ctrl = LOAD_COM
+            theta_ctrl_sys = None #Only required if sup_air_temp_ctrl = LOAD_COM
             ):
         """Construct a Mechanical Ventilation object
         
@@ -995,7 +998,10 @@ class MechanicalVentilation:
                                     defining when the MechVent should be on.
             mvhr_eff -- MVHR efficiency
             theta_ctrl_sys -- Temperature variation based on control system (K)
-        
+            pressure_flow_coefficient - factor describing rate at which fan flow reduces with pressure
+            orientation --  orientation of the fan (degrees)
+            pitch -- pitch of the fan (degrees, default 90 for vertical wall)
+            h_path -- height of the fan above ventilation zone floor (m)
         """
         # Hard coded variables
         self.__f_ctrl = 1 #From table B.4, for residential buildings, default f_ctrl = 1
@@ -1004,6 +1010,7 @@ class MechanicalVentilation:
         self.theta_z_t = 0 #TODO get Thermal zone temperature - used for LOAD
         self.__sup_air_flw_ctrl = SupplyAirFlowRateControlType.ODA #TODO currently hard coded until load comp implemented
         self.__sup_air_temp_ctrl = SupplyAirTemperatureControlType.NO_CTRL #TODO currently hard coded until load comp implemented
+        self.__pressure_flow_coefficient = 0.00
 
         # Arguments
         self.__Q_H_des = Q_H_des
@@ -1019,6 +1026,9 @@ class MechanicalVentilation:
         self.__altitude = altitude
         self.design_outdoor_air_flow_rate_m3_h = design_outdoor_air_flow_rate # in m3/h
         self.__mvhr_eff = mvhr_eff
+        self.__orientation = orientation
+        self.__pitch = pitch
+        self.__h_path = h_path
 
         # Calculated variables
         self.__qv_ODA_req_design = self.calculate_required_outdoor_air_flow_rate()
@@ -1074,23 +1084,40 @@ class MechanicalVentilation:
 
     def calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
             self,
+            u_site,
             T_z,
             T_e,
+            C_p_path,
+            p_z_ref,
+            time_step
             ):
         """Calculate the air flow rates to and from the ventilation zone required from mechanical ventilation.
+        u_site -- wind velocity at zone level (m/s)
         T_z -- thermal zone temperature (K)
         T_e -- external air temperature (K)
+        C_p_path -- wind pressure coefficient at the height of the extract fan
+        p_z_ref -- internal reference pressure (Pa)
         """
         # Required air flow at air terminal devices
         qv_SUP_req, qv_ETA_req = self.calc_req_ODA_flow_rates_at_ATDs()
-
+        
+        delta_p_mech_vent = calculate_pressure_difference_at_an_airflow_path(
+            self.__h_path,
+            C_p_path,
+            u_site,
+            T_e,
+            T_z,
+            p_z_ref,
+            )
         # Amount of air flow depends on controls
         if self.__sup_air_flw_ctrl == SupplyAirFlowRateControlType.ODA:
             f_op_V = self.__f_op_v()
-
+            
+            # Broadly applicable fall in flow rate of ~0.5 l/s per Pa of back pressure applied
+            flow_reduction_due_to_pressure = 0.5 * delta_p_mech_vent / litres_per_cubic_metre * seconds_per_hour
             # Based on Equation 18 and 19
             qv_SUP_dis_req = f_op_V * qv_SUP_req
-            qv_ETA_dis_req = f_op_V * qv_ETA_req
+            qv_ETA_dis_req = min(0, f_op_V * qv_ETA_req + flow_reduction_due_to_pressure)
 
 ### COMMENTED OUT CODE ###
 # "LOAD" air flow control not fully implemented.
@@ -1550,10 +1577,23 @@ class InfiltrationVentilation:
             qm_in_through_comb += qm_in_comb
             qm_out_through_comb += qm_out_comb
         for mech_vent in self.__mech_vents:
+            # Wind pressure coefficient for the fan
+            C_p_path = get_C_p_path(
+                self.__f_cross,
+                self.__shield_class,
+                3,
+                wind_direction,
+                orientation = 180,
+                pitch = 90,
+                )
             qm_SUP, qm_ETA, qm_in_effective_heat_recovery_saving \
                 = mech_vent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
+                    u_site,
                     T_z,
                     T_e,
+                    C_p_path,
+                    p_z_ref,
+                    self.__simulation_time.index()
                     )
             qm_SUP_to_vent_zone += qm_SUP
             qm_ETA_from_vent_zone += qm_ETA
@@ -1949,6 +1989,9 @@ def create_infiltration_ventilation(
                     energy_supply_conn,
                     total_volume,
                     infiltration_ventilation_dict['altitude'],
+                    mech_vents_data['orientation'],
+                    mech_vents_data['pitch'],
+                    mech_vents_data['h_path'],
                     ctrl_intermittent_MEV=ctrl_intermittent_MEV,
                     mvhr_eff=mech_vents_data['mvhr_eff'],
                 )
@@ -1966,6 +2009,9 @@ def create_infiltration_ventilation(
                     energy_supply_conn,
                     total_volume,
                     infiltration_ventilation_dict['altitude'],
+                    mech_vents_data['orientation'],
+                    mech_vents_data['pitch'],
+                    mech_vents_data['h_path'],
                     ctrl_intermittent_MEV,
                 )
             else:

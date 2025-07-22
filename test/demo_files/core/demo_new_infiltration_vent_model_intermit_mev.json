@@ -277,7 +277,10 @@
                 "Control": "Intermittent_MEV",
                 "SFP":1.5,
                 "EnergySupply": "mains elec",
-                "design_outdoor_air_flow_rate": 0.5
+                "design_outdoor_air_flow_rate": 75,
+                "orientation": 180,
+                "pitch": 90,
+                "h_path": 2
             }
         }
     },
