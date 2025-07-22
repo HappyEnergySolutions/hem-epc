@@ -157,6 +157,7 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
             full_charge_temp_diff=data.get("full_charge_temp_diff"),
             extcond=extcond,
             external_sensor=data.get("external_sensor"),
+            charge_calc_time=data.get("charge_calc_time", 21),
         )
     elif ctrl_type == enums.TimeControlType.ON_OFF_COST_MINIMISING:
         sched = expand_schedule(float, data['schedule'], "main", False)
