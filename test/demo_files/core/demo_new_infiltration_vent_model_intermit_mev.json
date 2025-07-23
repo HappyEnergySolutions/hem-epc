@@ -278,9 +278,9 @@
                 "SFP":1.5,
                 "EnergySupply": "mains elec",
                 "design_outdoor_air_flow_rate": 75,
-                "orientation": 180,
+                "orientation360": 180,
                 "pitch": 90,
-                "h_path": 2
+                "mid_height_air_flow_path": 2
             }
         }
     },

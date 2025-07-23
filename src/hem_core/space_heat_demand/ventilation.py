@@ -976,6 +976,7 @@ class MechanicalVentilation:
             orientation, 
             pitch, 
             h_path,
+            ventilation_zone_base_height,
             ctrl_intermittent_MEV = None,
             mvhr_eff = 0.0,
             theta_ctrl_sys = None #Only required if sup_air_temp_ctrl = LOAD_COM
@@ -1001,7 +1002,7 @@ class MechanicalVentilation:
             pressure_flow_coefficient - factor describing rate at which fan flow reduces with pressure
             orientation --  orientation of the fan (degrees)
             pitch -- pitch of the fan (degrees, default 90 for vertical wall)
-            h_path -- height of the fan above ventilation zone floor (m)
+            h_path -- mid height of air flow path relative to ventilation zone (m)
         """
         # Hard coded variables
         self.__f_ctrl = 1 #From table B.4, for residential buildings, default f_ctrl = 1
@@ -1029,6 +1030,7 @@ class MechanicalVentilation:
         self.__orientation = orientation
         self.__pitch = pitch
         self.__h_path = h_path
+        self.__z = self.__h_path + ventilation_zone_base_height
 
         # Calculated variables
         self.__qv_ODA_req_design = self.calculate_required_outdoor_air_flow_rate()
@@ -1085,9 +1087,11 @@ class MechanicalVentilation:
     def calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
             self,
             u_site,
+            wind_direction,
+            f_cross,
+            shield_class,
             T_z,
             T_e,
-            C_p_path,
             p_z_ref,
             time_step
             ):
@@ -1100,6 +1104,16 @@ class MechanicalVentilation:
         """
         # Required air flow at air terminal devices
         qv_SUP_req, qv_ETA_req = self.calc_req_ODA_flow_rates_at_ATDs()
+        
+        # Wind pressure coefficient for the fan
+        C_p_path = get_C_p_path(
+            f_cross,
+            shield_class,
+            self.__z,
+            wind_direction,
+            self.__orientation,
+            self.__pitch,
+            )
         
         delta_p_mech_vent = calculate_pressure_difference_at_an_airflow_path(
             self.__h_path,
@@ -1114,11 +1128,41 @@ class MechanicalVentilation:
             f_op_V = self.__f_op_v()
             
             # Broadly applicable fall in flow rate of ~0.5 l/s per Pa of back pressure applied
-            flow_reduction_due_to_pressure = 0.5 * delta_p_mech_vent / litres_per_cubic_metre * seconds_per_hour
+            flow_change_coefficient = 0.5
+            flow_change_due_to_pressure = flow_change_coefficient * delta_p_mech_vent / litres_per_cubic_metre * seconds_per_hour
             # Based on Equation 18 and 19
             qv_SUP_dis_req = f_op_V * qv_SUP_req
-            qv_ETA_dis_req = min(0, f_op_V * qv_ETA_req + flow_reduction_due_to_pressure)
-
+            if self.__vent_type in (
+                MechVentType.MVHR,
+                MechVentType.POSITIVE_INPUT_VENTILATION
+            ):
+                qv_SUP_dis_req = max(0, qv_SUP_dis_req + flow_change_due_to_pressure)
+            elif self.__vent_type in (
+                MechVentType.INTERMITTENT_MEV,
+                MechVentType.CENTRALISED_CONTINUOUS_MEV,
+                MechVentType.DECENTRALISED_CONTINUOUS_MEV
+            ):
+                pass
+            else:
+                raise ValueError('Unrecognised ventilation system type')
+            
+            qv_ETA_dis_req = f_op_V * qv_ETA_req
+            if self.__vent_type in (
+                MechVentType.MVHR,
+                MechVentType.INTERMITTENT_MEV,
+                MechVentType.CENTRALISED_CONTINUOUS_MEV,
+                MechVentType.DECENTRALISED_CONTINUOUS_MEV
+            ):
+                qv_ETA_dis_req = min(0, qv_ETA_dis_req + flow_change_due_to_pressure)
+            elif self.__vent_type in (
+                MechVentType.POSITIVE_INPUT_VENTILATION
+            ):
+                pass
+            else:
+                raise ValueError('Unrecognised ventilation system type')
+            # TODO: Add groups of MechVentType in the enum class and function to 
+            # check the grouping above as part of the sub-classes: balanced, extract, supply
+            
 ### COMMENTED OUT CODE ###
 # "LOAD" air flow control not fully implemented.
 #        elif self.__sup_air_flw_ctrl == SupplyAirFlowRateControlType.LOAD:
@@ -1421,7 +1465,7 @@ class InfiltrationVentilation:
             except RuntimeWarning as e:
                 continue
             except Exception as e:
-                raise RuntimeError("Mass balance solver failed") from e
+                raise RuntimeError("Mass balance solver failed: " + str(e)) from e
 
     def implicit_mass_balance_for_internal_reference_pressure(
             self,
@@ -1577,21 +1621,14 @@ class InfiltrationVentilation:
             qm_in_through_comb += qm_in_comb
             qm_out_through_comb += qm_out_comb
         for mech_vent in self.__mech_vents:
-            # Wind pressure coefficient for the fan
-            C_p_path = get_C_p_path(
-                self.__f_cross,
-                self.__shield_class,
-                3,
-                wind_direction,
-                orientation = 180,
-                pitch = 90,
-                )
             qm_SUP, qm_ETA, qm_in_effective_heat_recovery_saving \
                 = mech_vent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
                     u_site,
+                    wind_direction,
+                    self.__f_cross,
+                    self.__shield_class,
                     T_z,
                     T_e,
-                    C_p_path,
                     p_z_ref,
                     self.__simulation_time.index()
                     )
@@ -1989,9 +2026,10 @@ def create_infiltration_ventilation(
                     energy_supply_conn,
                     total_volume,
                     infiltration_ventilation_dict['altitude'],
-                    mech_vents_data['orientation'],
+                    mech_vents_data['orientation360'],
                     mech_vents_data['pitch'],
-                    mech_vents_data['h_path'],
+                    mech_vents_data['mid_height_air_flow_path'],
+                    ventilation_zone_base_height,
                     ctrl_intermittent_MEV=ctrl_intermittent_MEV,
                     mvhr_eff=mech_vents_data['mvhr_eff'],
                 )
@@ -2009,9 +2047,10 @@ def create_infiltration_ventilation(
                     energy_supply_conn,
                     total_volume,
                     infiltration_ventilation_dict['altitude'],
-                    mech_vents_data['orientation'],
+                    mech_vents_data['orientation360'],
                     mech_vents_data['pitch'],
-                    mech_vents_data['h_path'],
+                    mech_vents_data['mid_height_air_flow_path'],
+                    ventilation_zone_base_height,
                     ctrl_intermittent_MEV,
                 )
             else:
