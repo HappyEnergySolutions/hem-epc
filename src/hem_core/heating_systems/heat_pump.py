@@ -2380,7 +2380,13 @@ class HeatPump:
             temp_output,
             ):
         # Calculate load ratio
-        load_ratio = time_running_current_service / time_available_for_current_service
+        if math.isclose(time_available_for_current_service, 0.0, abs_tol=1e-10):
+            if not math.isclose(time_running_current_service, 0.0, abs_tol=1e-10):
+                raise ValueError("Calculated time running is not zero despite no time being available")
+            load_ratio = 0.0
+        else:
+            load_ratio = time_running_current_service / time_available_for_current_service
+
         if self.__modulating_ctrl:
             if 55.0 in self.__test_data._HeatPumpTestData__dsgn_flow_temps:
                 load_ratio_continuous_min = np.interp(

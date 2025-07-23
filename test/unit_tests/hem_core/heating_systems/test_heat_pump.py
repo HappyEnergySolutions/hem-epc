@@ -2764,6 +2764,17 @@ class TestHeatPump(unittest.TestCase):
         self.assertAlmostEqual(load_ratio_continuous_min, 0.35)
         self.assertAlmostEqual(hp_operating_in_onoff_mode, False)
 
+        # Test with zero time available
+        load_ratio, load_ratio_continuous_min, hp_operating_in_onoff_mode \
+            = self.heat_pump._HeatPump__load_ratio_and_mode(0.0, 0.0, 50)
+
+        self.assertAlmostEqual(load_ratio, 0.0)
+        self.assertAlmostEqual(load_ratio_continuous_min, 0.35)
+        self.assertAlmostEqual(hp_operating_in_onoff_mode, False)
+
+        # Test with zero time available and non-zero running time
+        self.assertRaises(ValueError, self.heat_pump._HeatPump__load_ratio_and_mode, 0.2, 0.0, 50)
+
         # Test HP with no test data for 55 degC design flow temp
         heat_pump_no_55deg_data = HeatPump(
             self.heat_dict_heat_nw,
