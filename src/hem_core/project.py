@@ -26,6 +26,8 @@ from hem_core.energy_supply.elec_battery import ElectricBattery
 from hem_core.energy_supply.pv import PhotovoltaicSystem, PhotovoltaicPanel
 from hem_core.heating_systems.emitters import Emitters
 from hem_core.heating_systems.heat_pump import HeatPump, HeatPump_HWOnly, SourceType
+from hem_core.heating_systems.storage_tank import SmartHotWaterTank, StorageTank,\
+    PVDiverter, SolarThermalSystem, ImmersionHeater
 from hem_core.heating_systems.instant_elec_heater import InstantElecHeater
 from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater
 from hem_core.heating_systems.boiler import Boiler, BoilerServiceWaterCombi
@@ -49,8 +51,6 @@ import hem_core.heating_systems.wwhrs as wwhrs
 from hem_core.heating_systems.point_of_use import PointOfUse
 from hem_core.units import Kelvin2Celcius
 from hem_core.material_properties import WATER
-from hem_core.heating_systems.storage_tank import SmartHotWaterTank, StorageTank,\
-    PVDiverter, SolarThermalSystem, ImmersionHeater
 
 # Constants
 # Set heating setpoint to absolute zero to ensure no heating demand
