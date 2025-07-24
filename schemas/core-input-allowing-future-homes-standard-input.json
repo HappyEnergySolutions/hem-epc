@@ -2475,6 +2475,9 @@
         "temperatures": {
           "description": "List of cold water temperatures, one entry per hour (unit: \u02daC)",
           "items": {
+            "description": "Running water temperature 0-100 (unit: \u02daC)",
+            "maximum": 100,
+            "minimum": 0,
             "type": "number"
           },
           "title": "Temperatures",
