@@ -1048,7 +1048,7 @@ class MechanicalVentilation:
         Equations 10-17 from BS EN 16798-7
         Adjusted to be based on ventilation type instead of vent_sys_op.
         """
-        if self.__vent_type== MechVentType.MVHR:
+        if self.__vent_type.is_balanced():
             qv_SUP_req = self.__qv_ODA_req_design
             qv_ETA_req = -self.__qv_ODA_req_design
             # NOTE: Calculation of effective flow rate of external air (in func
@@ -1056,14 +1056,10 @@ class MechanicalVentilation:
             # supply and extract are perfectly balanced (as defined above), so
             # any future change to this assumption will need to be considered
             # with that in mind
-        elif self.__vent_type in (
-                MechVentType.INTERMITTENT_MEV,
-                MechVentType.CENTRALISED_CONTINUOUS_MEV,
-                MechVentType.DECENTRALISED_CONTINUOUS_MEV
-        ):
+        elif self.__vent_type.is_extract_only():
             qv_SUP_req = 0
             qv_ETA_req = -self.__qv_ODA_req_design
-        elif self.__vent_type == MechVentType.POSITIVE_INPUT_VENTILATION:
+        elif self.__vent_type.is_supply_only():
             qv_SUP_req = self.__qv_ODA_req_design
             qv_ETA_req = 0
         else:
@@ -1073,11 +1069,11 @@ class MechanicalVentilation:
 
     def __f_op_v(self):
         """ Returns the fraction of the timestep for which the ventilation is running """
-        if self.__vent_type == MechVentType.INTERMITTENT_MEV:
+        if self.__vent_type.is_intermittent():
             f_op_V = self.__ctrl_intermittent_MEV.setpnt()
             if not 0 <= f_op_V <= 1:
                 raise ValueError('Error f_op_V is not between 0 and 1.')
-        elif self.__vent_type in (MechVentType.DECENTRALISED_CONTINUOUS_MEV, MechVentType.CENTRALISED_CONTINUOUS_MEV, MechVentType.MVHR):
+        elif self.__vent_type.is_continuous():
             #Assumed to operate continuously
             f_op_V = 1
         else:
@@ -1132,36 +1128,20 @@ class MechanicalVentilation:
             flow_change_due_to_pressure = flow_change_coefficient * delta_p_mech_vent / litres_per_cubic_metre * seconds_per_hour
             # Based on Equation 18 and 19
             qv_SUP_dis_req = f_op_V * qv_SUP_req
-            if self.__vent_type in (
-                MechVentType.MVHR,
-                MechVentType.POSITIVE_INPUT_VENTILATION
-            ):
+            if self.__vent_type.has_supply():
                 qv_SUP_dis_req = max(0, qv_SUP_dis_req + flow_change_due_to_pressure)
-            elif self.__vent_type in (
-                MechVentType.INTERMITTENT_MEV,
-                MechVentType.CENTRALISED_CONTINUOUS_MEV,
-                MechVentType.DECENTRALISED_CONTINUOUS_MEV
-            ):
+            elif self.__vent_type.is_extract_only():
                 pass
             else:
                 raise ValueError('Unrecognised ventilation system type')
             
             qv_ETA_dis_req = f_op_V * qv_ETA_req
-            if self.__vent_type in (
-                MechVentType.MVHR,
-                MechVentType.INTERMITTENT_MEV,
-                MechVentType.CENTRALISED_CONTINUOUS_MEV,
-                MechVentType.DECENTRALISED_CONTINUOUS_MEV
-            ):
+            if self.__vent_type.has_extract():
                 qv_ETA_dis_req = min(0, qv_ETA_dis_req + flow_change_due_to_pressure)
-            elif self.__vent_type in (
-                MechVentType.POSITIVE_INPUT_VENTILATION
-            ):
+            elif self.__vent_type.is_supply_only():
                 pass
             else:
                 raise ValueError('Unrecognised ventilation system type')
-            # TODO: Add groups of MechVentType in the enum class and function to 
-            # check the grouping above as part of the sub-classes: balanced, extract, supply
             
 ### COMMENTED OUT CODE ###
 # "LOAD" air flow control not fully implemented.
