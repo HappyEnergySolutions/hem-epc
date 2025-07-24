@@ -2381,6 +2381,13 @@ class ControlChargeTarget(TimeSeriesBase):
         ScheduleForDegreesCelsius | None,
         Field(description="Temperature delta schedule for charge cut-off adjustment (unit: ˚C)"),
     ] = None
+    charge_calc_time: Annotated[
+        HoursDuration24,
+        Field(
+            default=21,
+            description="Indicates from which hour of the day the system starts to target the charge level for the next day rather than the current day",
+        ),
+    ]
 
     @model_validator(mode="after")
     def validate_logic_type(self) -> Self:
