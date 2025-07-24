@@ -77,6 +77,12 @@ class PhotovoltaicPanel:
         self.width = width
         self.shading = shading
 
+    def shading_factors_direct_diffuse(self, external_conditions):
+        """ return calculated shading factor """
+        return external_conditions.shading_reduction_factor_direct_diffuse( \
+            self.base_height, self.projected_height, self.width, \
+            self.pitch, self.orientation, self.shading)
+
 class PhotovoltaicSystem:
     """ An object to represent a photovoltaic system """
 
@@ -201,7 +207,7 @@ class PhotovoltaicSystem:
             panel.orientation
             )
         #shading factors
-        f_sh_dir, f_sh_dif = self.shading_factors_direct_diffuse(panel)
+        f_sh_dir, f_sh_dif = panel.shading_factors_direct_diffuse(self.__external_conditions)
 
         # Calculate the impact of direct shading on the panel/inverters ability to output energy,
         # i.e. where the shadow of an obstacle falls on the PV panel.  
@@ -267,9 +273,3 @@ class PhotovoltaicSystem:
         energy_lost = energy_input - energy_produced
 
         return energy_produced, energy_lost  # kWh
-
-    def shading_factors_direct_diffuse(self, panel):
-        """ return calculated shading factor """
-        return self.__external_conditions.shading_reduction_factor_direct_diffuse( \
-                panel.base_height, panel.projected_height, panel.width, \
-                panel.pitch, panel.orientation, panel.shading)
