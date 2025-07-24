@@ -59,7 +59,7 @@ def test_demo_file(
         shutil.rmtree(results_directory)
 
     _run_hem(
-        demo_file=demo_file,
+        demo_files=[demo_file],
         arguments=hem_arguments,
         use_subprocess=not is_pdb_enabled,
     )
@@ -164,6 +164,55 @@ def test_demo_file(
                 "dtype": np.float64,
             },
         )
+
+
+def test_demo_files_in_parallel(
+    demo_files: list[Path],  # Parameterised fixture for all demo files
+    parallel_results_files: list[Path],
+    parallel_expected_results_files: list[Path],
+    cibse_weather_file: Path,
+    tariff_file: Path,
+    is_pdb_enabled: bool,
+):
+    """
+    Run HEM for all demo files in parallel mode,
+    and check their results against the expected results.
+    """
+    arguments = [
+        "--CIBSE-weather-file",
+        str(cibse_weather_file),
+        "--tariff-file",
+        str(tariff_file),
+        "-p",
+        "2",
+    ]
+    _run_hem(
+        demo_files=demo_files,
+        arguments=arguments,
+        use_subprocess=not is_pdb_enabled,
+    )
+    for actual, expected in zip(
+        parallel_results_files, parallel_expected_results_files, strict=False
+    ):
+        _compare_results_file(
+            actual=actual,
+            expected=expected,
+            tolerance=Tolerance(),
+            read_csv_config={
+                "header": [0, 1],
+                "dtype": np.float64,
+            },
+        )
+
+
+@pytest.fixture(scope="session")
+def cibse_weather_file() -> Path:
+    return PATH_DEMO_FILES / "London_weather_CIBSE_format.csv"
+
+
+@pytest.fixture(scope="session")
+def tariff_file() -> Path:
+    return PATH_DEMO_FILES / "tariff_data_demo_files_24timesteps.csv"
 
 
 @pytest.fixture
@@ -400,23 +449,55 @@ def expected_results_esh(
     return paths
 
 
+@pytest.fixture
+def parallel_results_files(demo_names: list[str]) -> list[Path]:
+    """
+    Path to the calculated results for each demo file.
+    These are not in a pytest temp directory, so that the files can be inspected on failure.
+    """
+
+    return [
+        (PATH_DEMO_FILES_CORE / f"{demo_name}__results" / f"{demo_name}__core__results.csv")
+        for demo_name in demo_names
+    ]
+
+
+@pytest.fixture
+def parallel_expected_results_files(demo_names: str) -> list[Path]:
+    """
+    Path to the expected results file for each demo file.
+    These are version-controlled and set the expectation of what each demo file should produce.
+    """
+    paths = []
+    for demo_name in demo_names:
+        path = (
+            PATH_E2E_TEST
+            / "expected_results"
+            / "core"
+            / f"{demo_name}__results"
+            / f"{demo_name}__core__results.csv"
+        )
+        assert path.is_file()
+        assert path.exists()
+        paths.append(path)
+    return paths
+
+
 def _run_hem(
-    demo_file: Path,
+    demo_files: list[Path],
     arguments: list[str],
     use_subprocess: bool,
 ):
-    """Run HEM in a sub-process"""
+    files = [str(file) for file in demo_files]
     if use_subprocess:
         process = subprocess.Popen(
-            args=["hem-core", f"{demo_file}"] + arguments,  # Use arguments to get string escaping.
+            args=["hem-core"] + files + arguments,  # Use arguments to get string escaping.
         )
         return_code = process.wait()
     else:
-        # Run the HEM main() function without a subprocess, to allow debugging.
-        return_code = hem.main([f"{demo_file}"] + arguments)
-
+        return_code = hem.main(files + arguments)
     if return_code != 0:
-        command = shlex.join(["hem-core", str(demo_file)] + arguments)
+        command = shlex.join(["hem-core"] + files + arguments)
         pytest.fail(
             f"HEM subprocess exited with non-zero status code: {return_code}\n"
             f"Command:\n{command}\n\n"

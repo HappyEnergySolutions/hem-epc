@@ -2206,6 +2206,14 @@
           ],
           "default": null,
           "description": "Temperature delta schedule for charge cut-off adjustment (unit: \u02daC)"
+        },
+        "charge_calc_time": {
+          "default": 21,
+          "description": "Indicates from which hour of the day the system starts to target the charge level for the next day rather than the current day",
+          "maximum": 24,
+          "minimum": 0,
+          "title": "Charge Calc Time",
+          "type": "number"
         }
       },
       "required": [
@@ -3599,6 +3607,34 @@
           "exclusiveMinimum": 0,
           "title": "Power Max",
           "type": "number"
+        },
+        "power_circ_pump": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Power consumption of heating circulation pump (unit: kW)",
+          "title": "Power Circ Pump"
+        },
+        "power_aux": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Power consumption of auxiliary electrical usage (unit: kW)",
+          "title": "Power Aux"
         }
       },
       "required": [
@@ -4096,20 +4132,27 @@
           "type": "string"
         },
         "EnergySupply": {
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
         "heater_position": {
+          "description": "Vertical position of the heater within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless.",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Heater Position",
           "type": "number"
         },
         "name": {
+          "description": "User-defined name for this heat source.",
           "title": "Name",
           "type": "string"
         },
         "temp_flow_limit_upper": {
           "anyOf": [
             {
+              "description": "Temperature measurement in degrees Celsius (unit: \u02daC)",
+              "minimum": -273.15,
               "type": "number"
             },
             {
@@ -4117,11 +4160,14 @@
             }
           ],
           "default": null,
+          "description": "Upper operating limit for flow temperature (unit: \u00b0C). Optional.",
           "title": "Temp Flow Limit Upper"
         },
         "thermostat_position": {
           "anyOf": [
             {
+              "maximum": 1,
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -4129,7 +4175,7 @@
             }
           ],
           "default": null,
-          "description": "Required for StorageTank but not for SmartHotWaterTank",
+          "description": "Vertical position of the thermostat within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless. Required for StorageTank but not for SmartHotWaterTank.",
           "title": "Thermostat Position"
         }
       },
@@ -5616,9 +5662,17 @@
         "battery_state_of_charge": {
           "additionalProperties": {
             "items": {
+              "maximum": 1,
+              "minimum": 0,
               "type": "number"
             },
+            "minItems": 1,
             "type": "array"
+          },
+          "description": "Dictionary of lists containing the battery state of charge for each timestep for each energy supply",
+          "minProperties": 1,
+          "propertyNames": {
+            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply"
           },
           "title": "Battery State Of Charge",
           "type": "object"
@@ -5628,7 +5682,13 @@
             "items": {
               "type": "number"
             },
+            "minItems": 1,
             "type": "array"
+          },
+          "description": "Dictionary of lists containing energy sent to the battery from generation for each timestep for each energy supply (unit: kWh)",
+          "minProperties": 1,
+          "propertyNames": {
+            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply"
           },
           "title": "Energy Into Battery From Generation",
           "type": "object"
@@ -5638,7 +5698,13 @@
             "items": {
               "type": "number"
             },
+            "minItems": 1,
             "type": "array"
+          },
+          "description": "Dictionary of lists containing energy sent to the battery from the grid for each timestep for each energy supply (unit: kWh)",
+          "minProperties": 1,
+          "propertyNames": {
+            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply"
           },
           "title": "Energy Into Battery From Grid",
           "type": "object"
@@ -5648,7 +5714,13 @@
             "items": {
               "type": "number"
             },
+            "minItems": 1,
             "type": "array"
+          },
+          "description": "Dictionary of lists containing energy drawn from the battery for each timestep for each energy supply (unit: kWh)",
+          "minProperties": 1,
+          "propertyNames": {
+            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply"
           },
           "title": "Energy Out Of Battery",
           "type": "object"
@@ -5667,6 +5739,7 @@
       "additionalProperties": false,
       "properties": {
         "Appliances": {
+          "description": "List of names of all appliance objects in the simulation",
           "items": {
             "type": "string"
           },
@@ -5681,7 +5754,12 @@
             "items": {
               "type": "number"
             },
+            "minItems": 1,
             "type": "array"
+          },
+          "description": "Dictionary of lists containing demand per end user for each timestep for each energy supply (unit: W)",
+          "propertyNames": {
+            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply"
           },
           "title": "Non Appliance Demand 24Hr",
           "type": "object"
@@ -5691,12 +5769,19 @@
             "items": {
               "type": "number"
             },
+            "minItems": 1,
             "type": "array"
+          },
+          "description": "Dictionary of lists containing expected power for appliances for each energy supply, for the entire length of the simulation (unit: W)",
+          "minProperties": 1,
+          "propertyNames": {
+            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply"
           },
           "title": "Power Timeseries",
           "type": "object"
         },
         "time_series_step": {
+          "description": "Timestep of the power time series (unit: hours)",
           "title": "Time Series Step",
           "type": "number"
         }

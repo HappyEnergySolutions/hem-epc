@@ -29,6 +29,7 @@ from hem_core.input_output.enums import (
     HeatPumpSourceType,
     HeatSourceLocation,
     HeatSourceWetType,
+    HotWaterHeatSourceType,
     HotWaterSourceType,
     InverterType,
     MVHRLocation,
@@ -511,6 +512,14 @@ class HeatSourceWetHIU(StrictBaseModel):
     power_max: Annotated[
         float, Field(description="Maximum power output of the HIU (unit: kW)", gt=0)
     ]
+    power_circ_pump: Annotated[
+        Optional[float],
+        Field(description="Power consumption of heating circulation pump (unit: kW)", ge=0),
+    ] = None
+    power_aux: Annotated[
+        Optional[float],
+        Field(description="Power consumption of auxiliary electrical usage (unit: kW)", ge=0),
+    ] = None
 
 
 class HotWaterSourceCombiBoiler(StrictBaseModel):
@@ -719,18 +728,61 @@ class SimulationTime(StrictBaseModel):
 
 
 class SmartApplianceBattery(StrictBaseModel):
-    battery_state_of_charge: dict[str, list[float]]
-    energy_into_battery_from_generation: dict[str, list[float]]
-    energy_into_battery_from_grid: dict[str, list[float]]
-    energy_out_of_battery: dict[str, list[float]]
+    battery_state_of_charge: Annotated[
+        dict[EnergySupplyReference, Annotated[list[FloatBetween0and1], Field(min_length=1)]],
+        Field(
+            description="Dictionary of lists containing the battery state of charge for each timestep for each energy supply",
+            min_length=1,
+        ),
+    ]
+    energy_into_battery_from_generation: Annotated[
+        dict[EnergySupplyReference, Annotated[list[float], Field(min_length=1)]],
+        Field(
+            description="Dictionary of lists containing energy sent to the battery from generation for each timestep for each energy supply (unit: kWh)",
+            min_length=1,
+        ),
+    ]
+    energy_into_battery_from_grid: Annotated[
+        dict[EnergySupplyReference, Annotated[list[float], Field(min_length=1)]],
+        Field(
+            description="Dictionary of lists containing energy sent to the battery from the grid for each timestep for each energy supply (unit: kWh)",
+            min_length=1,
+        ),
+    ]
+    energy_out_of_battery: Annotated[
+        dict[EnergySupplyReference, Annotated[list[float], Field(min_length=1)]],
+        Field(
+            description="Dictionary of lists containing energy drawn from the battery for each timestep for each energy supply (unit: kWh)",
+            min_length=1,
+        ),
+    ]
 
 
 class SmartApplianceControl(StrictBaseModel):
-    appliances: Annotated[list[str], Field(alias="Appliances")]
+    appliances: Annotated[
+        list[str],
+        Field(
+            alias="Appliances",
+            description="List of names of all appliance objects in the simulation",
+        ),
+    ]
     battery24hr: SmartApplianceBattery
-    non_appliance_demand_24hr: dict[str, list[float]]
-    power_timeseries: dict[str, list[float]]
-    time_series_step: float
+    non_appliance_demand_24hr: Annotated[
+        dict[EnergySupplyReference, Annotated[list[float], Field(min_length=1)]],
+        Field(
+            description="Dictionary of lists containing demand per end user for each timestep for each energy supply (unit: W)"
+        ),
+    ]
+    power_timeseries: Annotated[
+        dict[EnergySupplyReference, Annotated[list[float], Field(min_length=1)]],
+        Field(
+            description="Dictionary of lists containing expected power for appliances for each energy supply, for the entire length of the simulation (unit: W)",
+            min_length=1,
+        ),
+    ]
+    time_series_step: Annotated[
+        float, Field(description="Timestep of the power time series (unit: hours)")
+    ]
 
 
 class SpaceHeatSystemHeatSource(StrictBaseModel):
@@ -1488,7 +1540,7 @@ class HeatPumpTestDatum(StrictBaseModel):
 
 
 class ImmersionHeater(StrictBaseModel):
-    type: Literal["ImmersionHeater"]
+    type: Literal[HotWaterHeatSourceType.IMMERSION_HEATER]
     controlmax: Annotated[
         ControlReference,
         Field(
@@ -1510,7 +1562,7 @@ class ImmersionHeater(StrictBaseModel):
 
 
 class SolarThermalSystem(StrictBaseModel):
-    type: Literal["SolarThermalSystem"]
+    type: Literal[HotWaterHeatSourceType.SOLAR_THERMAL_SYSTEM]
     controlmax: Annotated[
         ControlReference,
         Field(
@@ -1570,7 +1622,7 @@ class SolarThermalSystem(StrictBaseModel):
 
 
 class HeatSourceWetServiceWaterRegular(StrictBaseModel):
-    type: Literal["HeatSourceWet"]
+    type: Literal[HotWaterHeatSourceType.HEAT_SOURCE_WET_SERVICE_WATER_REGULAR]
     controlmax: Annotated[
         ControlReference,
         Field(
@@ -1585,17 +1637,31 @@ class HeatSourceWetServiceWaterRegular(StrictBaseModel):
             description="Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
         ),
     ]
-    energy_supply: Annotated[str, Field(alias="EnergySupply")]
-    heater_position: float
-    name: str
-    temp_flow_limit_upper: Optional[float] = None
+    energy_supply: EnergySupplyReference
+    heater_position: Annotated[
+        FloatBetween0and1,
+        Field(
+            description="Vertical position of the heater within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless."
+        ),
+    ]
+    name: Annotated[
+        str,
+        Field(description="User-defined name for this heat source."),
+    ]
+    temp_flow_limit_upper: Annotated[
+        DegreesCelsius | None,
+        Field(description="Upper operating limit for flow temperature (unit: °C). Optional."),
+    ] = None
     thermostat_position: Annotated[
-        Optional[float], Field(description="Required for StorageTank but not for SmartHotWaterTank")
+        FloatBetween0and1 | None,
+        Field(
+            description="Vertical position of the thermostat within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless. Required for StorageTank but not for SmartHotWaterTank."
+        ),
     ] = None
 
 
 class HeatPumpHotWaterOnly(StrictBaseModel):
-    type: Literal["HeatPump_HWOnly"]
+    type: Literal[HotWaterHeatSourceType.HEAT_PUMP_HOT_WATER_ONLY]
     controlmax: Annotated[
         ControlReference,
         Field(
@@ -2315,6 +2381,13 @@ class ControlChargeTarget(TimeSeriesBase):
         ScheduleForDegreesCelsius | None,
         Field(description="Temperature delta schedule for charge cut-off adjustment (unit: ˚C)"),
     ] = None
+    charge_calc_time: Annotated[
+        HoursDuration24,
+        Field(
+            default=21,
+            description="Indicates from which hour of the day the system starts to target the charge level for the next day rather than the current day",
+        ),
+    ]
 
     @model_validator(mode="after")
     def validate_logic_type(self) -> Self:
