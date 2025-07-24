@@ -114,7 +114,14 @@ class TestEmitters(unittest.TestCase):
                                  [
                                   {
                                    "wet_emitter_type": WetEmitterType.RADIATOR,
-                                   "c": 0.08,
+                                   "c": 0.04,
+                                   "n": 1.2,
+                                   "frac_convective": 0.4
+                                  },
+                                  {
+                                   "wet_emitter_type": WetEmitterType.RADIATOR,
+                                   "c_per_m": 0.08,
+                                   "length": 0.5,
                                    "n": 1.2,
                                    "frac_convective": 0.4
                                   }

@@ -6977,10 +6977,46 @@
           "type": "string"
         },
         "c": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
           "description": "Constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)",
-          "exclusiveMinimum": 0,
-          "title": "C",
-          "type": "number"
+          "title": "C"
+        },
+        "c_per_m": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests) per the length of the emitter",
+          "title": "C Per M"
+        },
+        "length": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The length of the emitter (unit: m)",
+          "title": "Length"
         },
         "frac_convective": {
           "description": "Convective fraction for heating",
@@ -6998,7 +7034,6 @@
       },
       "required": [
         "wet_emitter_type",
-        "c",
         "frac_convective",
         "n"
       ],
