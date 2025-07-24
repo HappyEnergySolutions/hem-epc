@@ -153,6 +153,53 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                     places=6,
                     msg="incorrect electricity produced from pv returned"
                     )
+                
+    def test_produce_energy_multiple_panels(self):
+        """ Test that PhotovoltaicSystem object with multiple panels returns correct electricity generated kWh
+            Note: produced energy stored as a negative demand"""
+        self.energysupply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
+        self.energysupplyconn = self.energysupply.connection("pv generation")
+        self.pv_system = PhotovoltaicSystem(
+            self.__external_conditions,
+            self.energysupplyconn,
+            self.simtime,
+            2.5,
+            0.05,
+            False,
+            InverterType.OPTIMISED_INVERTER,
+            [PhotovoltaicPanel(
+                2.5,
+                "moderately_ventilated",
+                30,
+                0,
+                10,
+                2,
+                3,
+                [],
+            ),
+            PhotovoltaicPanel(
+                3.5,
+                "moderately_ventilated",
+                32,
+                0,
+                12,
+                2,
+                3,
+                [],
+            )])
+        expected_results = [
+            -0.00852044366306043, -0.0446853306822827, -0.08631681332778667, -0.0962218185635626,
+            -0.1, -0.08841528069730012, -0.05574694478524434, -0.04421602247134754
+        ]
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.pv_system.produce_energy()
+                self.assertAlmostEqual(
+                    self.energysupply.results_by_end_user()["pv generation"][t_idx],
+                    expected_results[t_idx],
+                    places=6,
+                    msg="incorrect electricity produced from pv returned"
+                    )
 
     def test_produce_energy_with_shading(self):
         """ Test that PhotovoltaicSystem object with shading returns correct electricity 
