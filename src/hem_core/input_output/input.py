@@ -171,6 +171,7 @@ HeatSourceWetReference = Annotated[
     Field(
         alias="HeatSourceWet",
         description="References a key (e.g., 'boiler', 'hp', 'HeatNetwork', 'hb1') in $.HeatSourceWet",
+        json_schema_extra={"reference_to": "heat_source_wet"},
     ),
 ]
 
@@ -187,6 +188,7 @@ ZoneReference = Annotated[
     Field(
         alias="Zone",
         description="References a key in $.Zone",
+        json_schema_extra={"reference_to": "zone"},
     ),
 ]
 
@@ -3152,9 +3154,6 @@ class Input(StrictBaseModel):
             raise ValueError(
                 f'"{value}" {references_to} key does not exist in Input.{references_to}'
             )
-        # field: dict = getattr(root_input, reference_to)
-        # if field is not None and value not in field:
-        #     raise ValueError(f'"{value}" {reference_to} key does not exist in Input.{reference_to}')
 
     @staticmethod
     def find_reference_to(

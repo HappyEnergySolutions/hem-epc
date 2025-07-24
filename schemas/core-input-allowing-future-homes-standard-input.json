@@ -4902,6 +4902,7 @@
         },
         "HeatSourceWet": {
           "description": "References a key (e.g., 'boiler', 'hp', 'HeatNetwork', 'hb1') in $.HeatSourceWet",
+          "reference_to": "heat_source_wet",
           "title": "Heatsourcewet",
           "type": "string"
         },
@@ -5039,6 +5040,7 @@
         },
         "HeatSourceWet": {
           "description": "References a key (e.g., 'boiler', 'hp', 'HeatNetwork', 'hb1') in $.HeatSourceWet",
+          "reference_to": "heat_source_wet",
           "title": "Heatsourcewet",
           "type": "string"
         },
@@ -5086,6 +5088,7 @@
         },
         "HeatSourceWet": {
           "description": "References a key (e.g., 'boiler', 'hp', 'HeatNetwork', 'hb1') in $.HeatSourceWet",
+          "reference_to": "heat_source_wet",
           "title": "Heatsourcewet",
           "type": "string"
         }
@@ -7283,6 +7286,7 @@
         },
         "Zone": {
           "description": "The zone where the unit(s) is/are installed. References a key in $.Zone.",
+          "reference_to": "zone",
           "title": "Zone",
           "type": "string"
         }
@@ -7640,6 +7644,7 @@
         },
         "Zone": {
           "description": "Zone in which the emitters are located. References a key in $.Zone",
+          "reference_to": "zone",
           "title": "Zone",
           "type": "string"
         },
