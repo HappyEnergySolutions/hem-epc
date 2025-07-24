@@ -396,10 +396,15 @@ class TestInput:
         modified_input["SpaceHeatSystem"]["main"] = self._create_elec_storage_heater_config()
         modified_input["SpaceHeatSystem"]["main"]["Zone"] = "incorrect"
 
-        with pytest.raises(ValidationError) as e:
+        # Test MechanicalVentilation
+        modified_input["HeatSourceWet"] = self._create_heat_pump_config("ExhaustAirMEV")
+        modified_input["HeatSourceWet"]["hp"]["MechanicalVentilation"] = "incorrect"
+
+        try:
             Input.model_validate(modified_input)
+        except ValidationError as e:
             errors = e.errors()
-            assert len(e.errors()) == 5
+            assert len(errors) == 6
             for error in errors:
                 loc = error.get("loc")[0]
                 match loc:
@@ -427,6 +432,13 @@ class TestInput:
                         assert (
                             error["msg"]
                             == "Provided ['zone'] key (\"incorrect\") does not exist in Input.['zone']"
+                        )
+                    case (
+                        "HeatSourceWetHeatPump.['infiltration_ventilation.mechanical_ventilation']"
+                    ):
+                        assert (
+                            error["msg"]
+                            == "Provided ['infiltration_ventilation.mechanical_ventilation'] key (\"incorrect\") does not exist in Input.['infiltration_ventilation.mechanical_ventilation']"
                         )
 
     def _create_heat_pump_config(self, source_type):

@@ -2794,7 +2794,9 @@ class HeatSourceWetHeatPump(StrictBaseModel):
     mechanical_ventilation: Annotated[
         str | None,
         Field(
-            alias="MechanicalVentilation", description="References a key in $.MechanicalVentilation"
+            alias="MechanicalVentilation",
+            description="References a key in $.MechanicalVentilation",
+            json_schema_extra={"reference_to": "infiltration_ventilation.mechanical_ventilation"},
         ),
     ] = None
     backup_ctrl_type: Annotated[
@@ -3146,7 +3148,11 @@ class Input(StrictBaseModel):
         """Check if the value (e.g. "mains elec") actually exists in Input (e.g. Input.energy_supply)"""
         found: bool = False
         for reference_to in references_to:
-            references = getattr(root_input, reference_to)
+            # treat reference_to as a path
+            parts = reference_to.split(".")
+            references = getattr(root_input, parts[0])
+            for part in parts[1:]:
+                references = getattr(references, part)
             if references is not None and value in references:
                 found = True
 

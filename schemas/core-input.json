@@ -3846,6 +3846,7 @@
           ],
           "default": null,
           "description": "References a key in $.MechanicalVentilation",
+          "reference_to": "infiltration_ventilation.mechanical_ventilation",
           "title": "Mechanicalventilation"
         },
         "backup_ctrl_type": {
