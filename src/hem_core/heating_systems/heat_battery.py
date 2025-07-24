@@ -1091,7 +1091,8 @@ class HeatBattery:
                 if time_step_s > self.__hb_time_step:
                     time_step_s = self.__hb_time_step
 
-                if math.isclose(energy_demand, energy_delivered_HB, abs_tol=1e-10):
+                if math.isclose(energy_demand, energy_delivered_HB, abs_tol=1e-10) or energy_delivered_HB > energy_demand:
+                    #Energy delivered could exceed energy delivered by a small amount in some circumstances, hence the 'or' condition.
                     #Energy supplied, run to complete water loop
                     if time_running_current_service > self.__minimum_time_required_to_run:
                         break
@@ -1117,13 +1118,13 @@ class HeatBattery:
                         break
 
                     if not flag_minimum_run:
-                        time_extra = self.__minimum_time_required_to_run - time_running_current_service # PRAGMA: nocover
-                        flag_minimum_run = True # PRAGMA: nocover
+                        time_extra = self.__minimum_time_required_to_run - time_running_current_service
+                        flag_minimum_run = True
                     else:
                         time_extra -= time_step_s
 
                     if time_extra > self.__hb_time_step:
-                        time_step_s = self.__hb_time_step  # PRAGMA: nocover
+                        time_step_s = self.__hb_time_step
                     else:
                         time_step_s = time_extra
                 else:
@@ -1137,7 +1138,10 @@ class HeatBattery:
             if time_running_current_service >0:
                 current_hb_power = energy_delivered_HB * units.seconds_per_hour / time_running_current_service
             else:
-                current_hb_power = "" # PRAGMA: nocover
+                raise RuntimeError(
+                    f"Invalid time_running_current_service value: {time_running_current_service}. "
+                    "Expected a positive value for power calculation."
+                ) # PRAGMA: nocover
             # TODO: Clarify whether Heat Batteries can have direct electric backup if depleted
             self.__service_results.append({
                 'service_name': service_name,
