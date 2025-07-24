@@ -197,24 +197,19 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                 )
     def test_inverter_efficiency_lookup(self):
         """ Test that each combination of inverter efficiency types are correct below and above thresholds """
-        self.assertAlmostEqual(
-            self.pv_system._PhotovoltaicSystem__inverter_efficiency_lookup(InverterType.STRING_INVERTER, 0.9),
-            0.8613180000000007)
-        self.assertAlmostEqual(
-            self.pv_system._PhotovoltaicSystem__inverter_efficiency_lookup(InverterType.STRING_INVERTER, 0.5),
-            0.7419000000000002)
-        self.assertAlmostEqual(
-            self.pv_system._PhotovoltaicSystem__inverter_efficiency_lookup(InverterType.OPTIMISED_INVERTER, 0.9),
-            0.993716)
-        self.assertAlmostEqual(
-            self.pv_system._PhotovoltaicSystem__inverter_efficiency_lookup(InverterType.OPTIMISED_INVERTER, 0.3),
-            1)
+        self.pv_system._PhotovoltaicSystem__inverter_type = InverterType.STRING_INVERTER
+        self.assertAlmostEqual(self.pv_system.inverter_efficiency_lookup(0.9), 0.8613180000000007)
+        self.assertAlmostEqual(self.pv_system.inverter_efficiency_lookup(0.5), 0.7419000000000002)
+        
+        self.pv_system._PhotovoltaicSystem__inverter_type = InverterType.OPTIMISED_INVERTER
+        self.assertAlmostEqual(self.pv_system.inverter_efficiency_lookup(0.9), 0.993716)
+        self.assertAlmostEqual(self.pv_system.inverter_efficiency_lookup(0.3), 1)
         
     def test_inverter_efficiency_lookup_invalid_type(self):
         """ Test that an invalid inverter efficiency returns None from inverter_efficiency_lookup """
-        self.assertEqual(
-            self.pv_system._PhotovoltaicSystem__inverter_efficiency_lookup('invalid', 0.5),
-            None)
+        self.pv_system._PhotovoltaicSystem__inverter_type = 'invalid'
+        with self.assertRaises(ValueError):
+            self.pv_system.inverter_efficiency_lookup(0.5)
         
     def test_produce_energy_invalid_inverter_type(self):
         """ Test that an invalid inverter efficiency throws from produce_energy """

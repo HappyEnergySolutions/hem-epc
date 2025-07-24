@@ -82,6 +82,45 @@ class PhotovoltaicPanel:
         return external_conditions.shading_reduction_factor_direct_diffuse( \
             self.base_height, self.projected_height, self.width, \
             self.pitch, self.orientation, self.shading)
+        
+    def produce_energy(self, photovoltaicSystem, external_conditions, simulation_time):
+                #solar_irradiance in W/m2
+        i_sol_dir, i_sol_dif, _ = external_conditions.calculated_direct_diffuse_total_irradiance(
+            self.pitch,
+            self.orientation
+            )
+        #shading factors
+        f_sh_dir, f_sh_dif = self.shading_factors_direct_diffuse(external_conditions)
+
+        # Calculate the impact of direct shading on the panel/inverters ability to output energy,
+        # i.e. where the shadow of an obstacle falls on the PV panel.  
+        # There is a lower impact if module level electronics ('optimised inverter') selected.
+        # This factor is then applied in the energy_produced calculation later.
+        if f_sh_dir < 1:
+            inv_shad_inefficiency = photovoltaicSystem.inverter_efficiency_lookup(f_sh_dir)
+        else:
+            inv_shad_inefficiency = 1
+
+        #solar_irradiation in kWh/m2
+        solar_irradiation = (i_sol_dir * f_sh_dir + i_sol_dif * f_sh_dif) \
+                            * simulation_time.timestep() / units.W_per_kW
+
+        #reference_solar_irradiance kW/m2
+        ref_solar_irradiance = 1
+
+        #CALCULATION
+        #E.el.pv.out.h = E.sol.pv.h * P.pk * f.perf / I.ref
+        #energy_produced = solar_irradiation * peak_power * system_performance_factor
+        #                    / reference_solar_irradiance
+        # energy input in kWh; now need to calculate total energy produce taking into account inverter efficiency
+        energy_input \
+            = solar_irradiation * self.peak_power * self.f_perf * inv_shad_inefficiency / 0.972 / ref_solar_irradiance 
+            # f_perf is divided by 0.92 to avoid double-applying the inverter efficiency, 
+            # which is applied separately below via 'inverter_dc_ac_efficiency', since 
+            # inverter efficiency was inherently included in the factors taken from
+            # from BS EN 15316-4-3:2017.
+        
+        return energy_input
 
 class PhotovoltaicSystem:
     """ An object to represent a photovoltaic system """
@@ -125,11 +164,11 @@ class PhotovoltaicSystem:
     because of the step change in behaviour when the 'lower limit' referred to in the source is reached.       
     """
     
-    def __inverter_efficiency_lookup(self, inverter_type, f_sh_dir):
+    def inverter_efficiency_lookup(self, f_sh_dir):
         # Calculate inverter efficiency based on direct shading factor and inverter type        
         x = f_sh_dir
         
-        if inverter_type == InverterType.STRING_INVERTER:
+        if self.__inverter_type == InverterType.STRING_INVERTER:
             thresh=0.7
             a = 2.7666
             b = -4.3397
@@ -142,7 +181,7 @@ class PhotovoltaicSystem:
             else:
                 return min(1, d * x ** 2 + e * x + f)
                 
-        elif inverter_type == InverterType.OPTIMISED_INVERTER: # aka micro inverter
+        elif self.__inverter_type == InverterType.OPTIMISED_INVERTER: # aka micro inverter
             thresh=0.42
             a = 2.7666
             b = -4.3397
@@ -155,7 +194,7 @@ class PhotovoltaicSystem:
             else:
                 return min(1, d * x ** 2 + e * x + f)
         else:
-            return None
+            raise ValueError(f"Invalid inverter type: {self.__inverter_type}. Valid options are: {[inverter_type.value for inverter_type in InverterType]}")
     
     # TODO: Type hint all arguments
     def __init__(self, ext_cond, energy_supply_conn, simulation_time,
@@ -201,43 +240,7 @@ class PhotovoltaicSystem:
         return total_energy_produced, total_energy_lost
 
     def produce_energy_panel(self, panel):
-        #solar_irradiance in W/m2
-        i_sol_dir, i_sol_dif, _ = self.__external_conditions.calculated_direct_diffuse_total_irradiance(
-            panel.pitch,
-            panel.orientation
-            )
-        #shading factors
-        f_sh_dir, f_sh_dif = panel.shading_factors_direct_diffuse(self.__external_conditions)
-
-        # Calculate the impact of direct shading on the panel/inverters ability to output energy,
-        # i.e. where the shadow of an obstacle falls on the PV panel.  
-        # There is a lower impact if module level electronics ('optimised inverter') selected.
-        # This factor is then applied in the energy_produced calculation later.
-        if f_sh_dir < 1:
-            inv_shad_inefficiency = self.__inverter_efficiency_lookup(self.__inverter_type, f_sh_dir)
-            if inv_shad_inefficiency is None:
-                raise ValueError(f"Invalid inverter type: {self.__inverter_type}. Valid options are: {[inverter_type.value for inverter_type in InverterType]}")
-        else:
-            inv_shad_inefficiency = 1
-
-        #solar_irradiation in kWh/m2
-        solar_irradiation = (i_sol_dir * f_sh_dir + i_sol_dif * f_sh_dif) \
-                            * self.__simulation_time.timestep() / units.W_per_kW
-
-        #reference_solar_irradiance kW/m2
-        ref_solar_irradiance = 1
-
-        #CALCULATION
-        #E.el.pv.out.h = E.sol.pv.h * P.pk * f.perf / I.ref
-        #energy_produced = solar_irradiation * peak_power * system_performance_factor
-        #                    / reference_solar_irradiance
-        # energy input in kWh; now need to calculate total energy produce taking into account inverter efficiency
-        energy_input \
-            = solar_irradiation * panel.peak_power * panel.f_perf * inv_shad_inefficiency / 0.972 / ref_solar_irradiance 
-            # f_perf is divided by 0.92 to avoid double-applying the inverter efficiency, 
-            # which is applied separately below via 'inverter_dc_ac_efficiency', since 
-            # inverter efficiency was inherently included in the factors taken from
-            # from BS EN 15316-4-3:2017.
+        energy_input = panel.produce_energy(self, self.__external_conditions, self.__simulation_time)
             
         # power output from PV panel in kW used to calculate ratio for efficiency loss of inverters from DC to AC
         power_input_inverter = energy_input / self.__simulation_time.timestep()
