@@ -61,14 +61,6 @@ def demo_file(request: pytest.FixtureRequest) -> Path:
 
 
 @pytest.fixture
-def demo_files(request) -> list[Path]:
-    """
-    Returns batches of 4 demo files (or fewer if remainder).
-    """
-    return list(PATH_DEMO_FILES_CORE.glob("demo_24hrs_August_WWHRS*.json"))
-
-
-@pytest.fixture
 def demo_name(demo_file: Path) -> str:
     return demo_file.stem
 
