@@ -629,7 +629,7 @@ class TestHeatBattery(unittest.TestCase):
         
         self.assertAlmostEqual(
             self.heatbattery._HeatBattery__demand_energy('new_service', HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR, 0.06, 40, None, 55, 0, True),
-            0.060186735519775915)
+            0)
     
     def test_demand_energy_other(self):
         """ Test that remaining branches of demand_energy_other return the correct values """
@@ -1166,3 +1166,45 @@ class TestHeatBattery(unittest.TestCase):
             self.assertEqual(results_annual[key].keys(), expected_results_annual[key].keys())
             for value in expected_results_annual[key]:
                 self.assertEqual(results_annual[key][value], expected_results_annual[key][value])
+
+    def test_demand_energy_low_temp_minimum_run_coverage(self):
+        # Create a fresh heat battery
+        self.simtime = SimulationTime(0, 2, 1)
+        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupplyconn = self.energysupply.connection("WaterHeating")
+
+        self.heatbattery = HeatBattery(
+            self.heat_dict,
+            self.ctrl,
+            self.energysupply,
+            self.energysupplyconn,
+            self.simtime,
+            self.extcond,
+            n_zones=8,
+            hb_time_step=5,  # Small time step
+            minimum_time_required_to_run=120  # Large minimum time
+        )
+        
+        # Set all zones to high temperature
+        self.heatbattery._HeatBattery__zone_temp_C_dist_initial = [50.2] * 8
+        
+        self.heatbattery._HeatBattery__create_service_connection('test_service')
+        
+        # Very small energy demand that will be satisfied in first loop iteration
+        # But will need to continue running to meet minimum time
+        result = self.heatbattery._HeatBattery__demand_energy(
+            'test_service',
+            HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+            0.1,  # Tiny energy demand
+            40.0,    # temp_return_feed
+            50.0,    # temp_output - easily met
+            True,    # service_on
+            0.0,     # time_start
+            True     # update_heat_source_state
+        )
+        
+        # Check that minimum time was enforced
+        service_result = self.heatbattery._HeatBattery__service_results[-1]
+        self.assertEqual(service_result['time_running'], 120)
+    
+

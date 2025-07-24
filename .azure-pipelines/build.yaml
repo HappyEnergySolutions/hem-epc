@@ -5,7 +5,7 @@
 trigger: none  # Don't automatically trigger the build pipelines.
 
 variables:
-  - template: templates/uv_environment_variables.yaml
+  - template: templates/environment_variables.yaml
   - group: BuildPackage  # Contains the ARTIFACT_FEED_PUBLISH_URL
 
 jobs:

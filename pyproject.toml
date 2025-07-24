@@ -95,7 +95,6 @@ line_coverage_min = 87  # Overall line coverage.
 "src/hem_core/hem.py" = { file_line_coverage_min = 0 }
 "src/hem_core/project.py" = { file_line_coverage_min = 0 }
 # Temporary exceptions which we should increase coverage for.
-"src/hem_core/heating_systems/heat_battery.py" = { file_line_coverage_min = 95 }
 "src/hem_core/heating_systems/storage_tank.py" = { file_line_coverage_min = 85 }
 "src/hem_core/input_output/input.py" = { file_line_coverage_min = 97 }
 "src/hem_core/input_output/read_CIBSE_weather_file.py" = { file_line_coverage_min = 0 }
