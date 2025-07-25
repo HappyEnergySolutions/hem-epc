@@ -2066,7 +2066,7 @@ class PhotovoltaicSystem(StrictBaseModel):
     ]
     energy_supply: EnergySupplyReference
     height: Annotated[float, Field(description="Height of the PV array (unit: m)", ge=0)]
-    width: Annotated[float, Field(description="Width of the PV panel (unit: m)")]
+    width: Annotated[float, Field(description="Width of the PV panel (unit: m)", gt=0)]
     shading: list[WindowShading]
     inverter_is_inside: Annotated[
         bool, Field(description="Whether the inverter is considered inside the building")
