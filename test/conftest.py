@@ -1,3 +1,4 @@
+import re
 from copy import copy
 import json
 from pathlib import Path
@@ -21,7 +22,7 @@ def is_pdb_enabled(request):
     """
     Fixture to check if --pdb was used.
     """
-    return request.config.getoption("pdb", default=False)
+    return request.config.getoption("--pdb", default=False)
 
 
 def _demo_file_parameters(*args: Path) -> list[Path]:
@@ -58,9 +59,23 @@ def demo_file(request: pytest.FixtureRequest) -> Path:
     """
     return request.param
 
+
+@pytest.fixture
+def demo_files(request) -> list[Path]:
+    """
+    Returns batches of 4 demo files (or fewer if remainder).
+    """
+    return list(PATH_DEMO_FILES_CORE.glob("demo_24hrs_August_WWHRS*.json"))
+
+
+
 @pytest.fixture
 def demo_name(demo_file: Path) -> str:
     return demo_file.stem
+
+@pytest.fixture
+def demo_names(demo_files: list[Path]) -> list[str]:
+    return [file.stem for file in demo_files]
 
 @pytest.fixture(
     scope="function", params=_demo_file_parameters(PATH_DEMO_FILES_CORE), ids=_demo_file_label

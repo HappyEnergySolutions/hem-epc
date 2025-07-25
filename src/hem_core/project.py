@@ -157,6 +157,7 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
             full_charge_temp_diff=data.get("full_charge_temp_diff"),
             extcond=extcond,
             external_sensor=data.get("external_sensor"),
+            charge_calc_time=data.get("charge_calc_time", 21),
         )
     elif ctrl_type == enums.TimeControlType.ON_OFF_COST_MINIMISING:
         sched = expand_schedule(float, data['schedule'], "main", False)
@@ -1124,6 +1125,8 @@ class Project:
                 heat_source = HeatNetwork(
                     power_max=data['power_max'],
                     daily_loss=data['HIU_daily_loss'],
+                    power_circ_pump=data.get('power_circ_pump', 0.06),
+                    power_aux=data.get('power_aux', 0),
                     building_level_distribution_losses=data['building_level_distribution_losses'],
                     energy_supply=energy_supply,
                     energy_supply_conn_name_auxiliary=energy_supply_conn_name_auxiliary,
@@ -1159,7 +1162,7 @@ class Project:
                     ext_cond=self.__external_conditions,
                     n_zones=8,
                     hb_time_step=20,
-                    minimum_time_required_to_run=120,
+                    minimum_time_required_to_run=0, # Set to 0 for consistency with other heating systems that do not required a minimum time to run.
                     initial_inlet_temp=10,
                     estimated_outlet_temp=53,
                     output_detailed_results=self.__detailed_output_heating_cooling,
