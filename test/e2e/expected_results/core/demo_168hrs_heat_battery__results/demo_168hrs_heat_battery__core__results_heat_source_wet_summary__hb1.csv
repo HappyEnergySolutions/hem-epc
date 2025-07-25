@@ -1,39 +1,39 @@
 Overall
-energy_output_required,kWh,579.8526629528315
-time_running,secs,107878.32997013695
-energy_left_in_pipe,kWh,26.446949440351993
-energy_delivered_HB,kWh,448.7146849865071
+energy_output_required,kWh,571.4881604825547
+time_running,secs,108044.46351683044
+energy_left_in_pipe,kWh,0
+energy_delivered_HB,kWh,451.23706110903174
 energy_delivered_backup,kWh,0
-energy_delivered_total,kWh,448.7146849865071
-energy_delivered_low_temp,kWh,0.5453468202478966
+energy_delivered_total,kWh,451.23706110903174
+energy_delivered_low_temp,kWh,0.5246905828536176
 energy_charged_during_service,kWh,0
-energy_delivered_H4,kWh,448.7146849865071
+energy_delivered_H4,kWh,451.23706110903174
 
 auxiliary
-energy_aux,kWh,5.165996818593577
+energy_aux,kWh,5.16763969477755
 battery_losses,kWh,36.96
-total_charge,kWh,500.5689177134682
-end_of_timestep_charge,kWh,500.5689177134682
+total_charge,kWh,488.7217516918854
+end_of_timestep_charge,kWh,488.7217516918854
 
 hb1_space_heating: main 1
-energy_output_required,kWh,502.20485292442004
-time_running,secs,86152.30107222774
-energy_left_in_pipe,kWh,1.6525549799949157
-energy_delivered_HB,kWh,395.8634150272439
+energy_output_required,kWh,493.5826636382725
+time_running,secs,86604.13132676369
+energy_left_in_pipe,kWh,0
+energy_delivered_HB,kWh,397.34359128256756
 energy_delivered_backup,kWh,0
-energy_delivered_total,kWh,395.8634150272439
-energy_delivered_low_temp,kWh,0.5222932638706079
+energy_delivered_total,kWh,397.34359128256756
+energy_delivered_low_temp,kWh,0.5026260327362356
 energy_charged_during_service,kWh,0
-energy_delivered_H4,kWh,395.8634150272439
+energy_delivered_H4,kWh,397.34359128256756
 
 hb1_space_heating: main 2
-energy_output_required,kWh,77.64781002841136
-time_running,secs,21726.02889790922
-energy_left_in_pipe,kWh,24.794394460357076
-energy_delivered_HB,kWh,52.85126995926319
+energy_output_required,kWh,77.9054968442822
+time_running,secs,21440.332190066758
+energy_left_in_pipe,kWh,0
+energy_delivered_HB,kWh,53.89346982646419
 energy_delivered_backup,kWh,0
-energy_delivered_total,kWh,52.85126995926319
-energy_delivered_low_temp,kWh,0.023053556377288693
+energy_delivered_total,kWh,53.89346982646419
+energy_delivered_low_temp,kWh,0.02206455011738195
 energy_charged_during_service,kWh,0
-energy_delivered_H4,kWh,52.85126995926319
+energy_delivered_H4,kWh,53.89346982646419
 
