@@ -2213,7 +2213,7 @@
         "charge_calc_time": {
           "default": 21,
           "description": "Indicates from which hour of the day the system starts to target the charge level for the next day rather than the current day",
-          "maximum": 24,
+          "exclusiveMaximum": 24,
           "minimum": 0,
           "title": "Charge Calc Time",
           "type": "number"

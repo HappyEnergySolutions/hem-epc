@@ -2389,9 +2389,11 @@ class ControlChargeTarget(TimeSeriesBase):
         Field(description="Temperature delta schedule for charge cut-off adjustment (unit: ˚C)"),
     ] = None
     charge_calc_time: Annotated[
-        HoursDuration24,
+        float,
         Field(
             default=21,
+            ge=0,
+            lt=24,
             description="Indicates from which hour of the day the system starts to target the charge level for the next day rather than the current day",
         ),
     ]
