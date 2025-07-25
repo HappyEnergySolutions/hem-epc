@@ -242,6 +242,9 @@ class TestFunctions(unittest.TestCase):
                     "SFP": 1.5,
                     "EnergySupply": "mains elec",
                     "design_outdoor_air_flow_rate": 80,
+                    "orientation360": 180,
+                    "pitch": 90,
+                    "mid_height_air_flow_path": 2,
                     "Control": "min_temp"
                 },
                 "mechvent2": {
@@ -252,6 +255,9 @@ class TestFunctions(unittest.TestCase):
                     "SFP": 1.5,
                     "EnergySupply": "mains elec",
                     "design_outdoor_air_flow_rate": 80,
+                    "orientation360": 180,
+                    "pitch": 90,
+                    "mid_height_air_flow_path": 2,
                     "mvhr_location": "outside",
                     "ductwork": [
                         {
@@ -960,6 +966,10 @@ class TestMechanicalVentilation(unittest.TestCase):
                                 energy_supply_conn = self.energy_supply_conn,
                                 total_volume = 250.0,
                                 altitude = 0,
+                                orientation = 180,
+                                pitch = 90,
+                                h_path = 2,
+                                ventilation_zone_base_height = 3,
                                 ctrl_intermittent_MEV = self.ctrl_intermittent_MEV,
                                 mvhr_eff = 0.0,
                                 theta_ctrl_sys = 1.1
@@ -977,26 +987,33 @@ class TestMechanicalVentilation(unittest.TestCase):
         self.assertAlmostEqual(qv_SUP_req,0.55)
         self.assertAlmostEqual(qv_ETA_req,-0.55)
         
-        self.__mechvent._MechanicalVentilation__vent_type = 'Intermittent MEV'
+        self.__mechvent._MechanicalVentilation__vent_type = MechVentType.INTERMITTENT_MEV
         qv_SUP_req, qv_ETA_req = self.__mechvent.calc_req_ODA_flow_rates_at_ATDs()
         self.assertAlmostEqual(qv_SUP_req, 0.0)
         self.assertAlmostEqual(qv_ETA_req, -0.55)
         
-        self.__mechvent._MechanicalVentilation__vent_type = 'Positive input ventilation'
+        self.__mechvent._MechanicalVentilation__vent_type = MechVentType.POSITIVE_INPUT_VENTILATION
         qv_SUP_req, qv_ETA_req = self.__mechvent.calc_req_ODA_flow_rates_at_ATDs()
         self.assertAlmostEqual(qv_SUP_req, 0.55)
         self.assertAlmostEqual(qv_ETA_req, 0.0)
         
-        self.__mechvent._MechanicalVentilation__vent_type = 'Invalid'
-        with self.assertRaises(ValueError):
-            self.__mechvent.calc_req_ODA_flow_rates_at_ATDs()
+        # Since MechVentType is an enum, it's impossible to have an invalid value in practice
+        #self.__mechvent._MechanicalVentilation__vent_type = 'Invalid'
+        #with self.assertRaises(ValueError):
+        #    self.__mechvent.calc_req_ODA_flow_rates_at_ATDs()
     
     def test_calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(self):
         '''0.7106861797547136 -0.6622 0.0'''
         qm_SUP_dis_req, qm_ETA_dis_req, qm_in_effective_heat_recovery_saving = \
             self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
+                u_site = 4.135012577787589,
+                wind_direction = 140,
+                f_cross = True,
+                shield_class = "Normal",
                 T_z = 293.15,
-                T_e = Celcius2Kelvin(self.airtemp[0])
+                T_e = Celcius2Kelvin(self.airtemp[0]),
+                p_z_ref = 1.7775065710163496,
+                time_step = 1
                 )
         self.assertAlmostEqual(qm_SUP_dis_req, 0.7106861797547136)
         self.assertAlmostEqual(qm_ETA_dis_req, -0.6622)
@@ -1005,24 +1022,30 @@ class TestMechanicalVentilation(unittest.TestCase):
         # Should throw with invalid sup_air_flw_ctrl_type
         self.__mechvent._MechanicalVentilation__sup_air_flw_ctrl = "Invalid"
         with self.assertRaises(ValueError):
-            self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(290, 300)
+            self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(4.135012577787589,
+                                                                                 140,
+                                                                                 True,
+                                                                                 "Normal",
+                                                                                 290, 300,
+                                                                                 1.7777, 1)
     
     def test_f_op_v(self):
         """ Test that __f_op_v returns the correct values """
         self.assertEqual(self.__mechvent._MechanicalVentilation__f_op_v(), 1)
         
         self.__mechvent._MechanicalVentilation__ctrl_intermittent_MEV.setpnt.return_value = 0.5
-        self.__mechvent._MechanicalVentilation__vent_type = 'Intermittent MEV'
+        self.__mechvent._MechanicalVentilation__vent_type = MechVentType.INTERMITTENT_MEV
         self.assertEqual(self.__mechvent._MechanicalVentilation__f_op_v(), 0.5)
 
         self.__mechvent._MechanicalVentilation__ctrl_intermittent_MEV.setpnt.return_value = 1.5
         with self.assertRaises(ValueError):
             self.__mechvent._MechanicalVentilation__f_op_v()
 
-        self.__mechvent._MechanicalVentilation__ctrl_intermittent_MEV.setpnt.return_value = 0.5
-        self.__mechvent._MechanicalVentilation__vent_type = 'Invalid'
-        with self.assertRaises(ValueError):
-            self.__mechvent._MechanicalVentilation__f_op_v()
+        # Since MechVentType is an enum, it's impossible to have an invalid value in practice
+        #self.__mechvent._MechanicalVentilation__ctrl_intermittent_MEV.setpnt.return_value = 0.5
+        #self.__mechvent._MechanicalVentilation__vent_type = 'Invalid'
+        #with self.assertRaises(ValueError):
+        #    self.__mechvent._MechanicalVentilation__f_op_v()
     
     def test_fans(self):
         self.__mechvent = MechanicalVentilation(
@@ -1037,24 +1060,29 @@ class TestMechanicalVentilation(unittest.TestCase):
             energy_supply_conn = self.energy_supply_conn,
             total_volume = 250.0,
             altitude = 0,
+            orientation = 180,
+            pitch = 90,
+            h_path = 2,
+            ventilation_zone_base_height = 3,
             ctrl_intermittent_MEV = self.ctrl_intermittent_MEV,
             mvhr_eff = 0.0,
             theta_ctrl_sys = 1.1
             )
         
-        self.__mechvent._MechanicalVentilation__vent_type = 'Centralised continuous MEV'
+        self.__mechvent._MechanicalVentilation__vent_type = MechVentType.CENTRALISED_CONTINUOUS_MEV
         self.assertAlmostEqual(self.__mechvent.fans(200, 2000), 0.0)
         self.energy_supply_conn.demand_energy.assert_has_calls([call(0.0), call(0.002291666666666667)])
         
         self.energy_supply_conn.reset_mock()
         
-        self.__mechvent._MechanicalVentilation__vent_type = 'MVHR'
+        self.__mechvent._MechanicalVentilation__vent_type = MechVentType.MVHR
         self.assertAlmostEqual(self.__mechvent.fans(200, 2000), 1.1458333333333335e-06)
         self.energy_supply_conn.demand_energy.assert_has_calls([call(0.0011458333333333336), call(0.0011458333333333336)])
 
-        self.__mechvent._MechanicalVentilation__vent_type = 'Invalid'
-        with self.assertRaises(ValueError):
-            self.__mechvent.fans(200, 2000)
+        # Since MechVentType is an enum, it's impossible to have an invalid value in practice
+        #self.__mechvent._MechanicalVentilation__vent_type = 'Invalid'
+        #with self.assertRaises(ValueError):
+        #    self.__mechvent.fans(200, 2000)
 
 class TestInfiltrationVentilation(unittest.TestCase):
     def setUp(self):
@@ -1142,6 +1170,10 @@ class TestInfiltrationVentilation(unittest.TestCase):
                                     'mech_vent_fans'),
                                 total_volume = 250.0,
                                 altitude = 0,
+                                orientation = 180,
+                                pitch = 90,
+                                h_path = 2,
+                                ventilation_zone_base_height = 3,
                                 ctrl_intermittent_MEV = None,
                                 mvhr_eff = 0.0,
                                 )

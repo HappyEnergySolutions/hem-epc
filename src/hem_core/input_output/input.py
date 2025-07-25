@@ -1824,6 +1824,15 @@ class MechanicalVentilation(StrictBaseModel):
             )
         return self
 
+    mid_height_air_flow_path: Annotated[
+        float,
+        Field(
+            description="Mid height of air flow path relative to ventilation zone (unit: m)", gt=0
+        ),
+    ]
+    orientation360: Orientation360
+    pitch: PitchAngle
+
 
 class PhotovoltaicSystem(StrictBaseModel):
     type: Literal["PhotovoltaicSystem"]

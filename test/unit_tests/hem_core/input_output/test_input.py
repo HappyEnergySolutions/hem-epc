@@ -311,6 +311,9 @@ class TestInput:
             "SFP": 1.5,
             "EnergySupply": "mains elec",
             "design_outdoor_air_flow_rate": 0.5,
+            "orientation360": 180,
+            "pitch": 90,
+            "mid_height_air_flow_path": 2,
         }
 
     def _create_exhaust_air_heat_pump_config(self, base_input, source_type, vent_type):

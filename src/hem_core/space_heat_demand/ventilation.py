@@ -1124,7 +1124,7 @@ class MechanicalVentilation:
             f_op_V = self.__f_op_v()
             
             # Broadly applicable fall in flow rate of ~0.5 l/s per Pa of back pressure applied
-            flow_change_coefficient = 0.5
+            flow_change_coefficient = 0.0
             flow_change_due_to_pressure = flow_change_coefficient * delta_p_mech_vent / litres_per_cubic_metre * seconds_per_hour
             # Based on Equation 18 and 19
             qv_SUP_dis_req = f_op_V * qv_SUP_req

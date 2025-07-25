@@ -5005,6 +5005,26 @@
         "vent_type": {
           "$ref": "#/$defs/MechVentType",
           "description": "Ventilation system type"
+        },
+        "mid_height_air_flow_path": {
+          "description": "Mid height of air flow path relative to ventilation zone (unit: m)",
+          "exclusiveMinimum": 0,
+          "title": "Mid Height Air Flow Path",
+          "type": "number"
+        },
+        "orientation360": {
+          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
+          "maximum": 360,
+          "minimum": 0,
+          "title": "Orientation360",
+          "type": "number"
+        },
+        "pitch": {
+          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "maximum": 180,
+          "minimum": 0,
+          "title": "Pitch",
+          "type": "number"
         }
       },
       "required": [
@@ -5013,7 +5033,10 @@
         "design_outdoor_air_flow_rate",
         "sup_air_flw_ctrl",
         "sup_air_temp_ctrl",
-        "vent_type"
+        "vent_type",
+        "mid_height_air_flow_path",
+        "orientation360",
+        "pitch"
       ],
       "title": "MechanicalVentilation",
       "type": "object"
