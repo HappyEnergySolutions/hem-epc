@@ -26,6 +26,8 @@ PATH_TEST = PATH_ROOT / "test"
 PATH_E2E_TEST = PATH_TEST / "e2e"
 PATH_DEMO_FILES = PATH_TEST / "demo_files"
 PATH_DEMO_FILES_CORE = PATH_DEMO_FILES / "core"
+PATH_EXPECTED_RESULTS = PATH_E2E_TEST / "expected_results"
+PATH_EXPECTED_RESULTS_CORE = PATH_EXPECTED_RESULTS / "core"
 PATH_SRC = PATH_ROOT / "src"
 PATH_BUILD = PATH_ROOT / "build_directory"
 
@@ -105,7 +107,7 @@ def expected_results_directory(demo_name: str) -> Path:
 
 
 def _expected_results_directory(demo_name: str) -> Path:
-    return PATH_DEMO_FILES_CORE / f"{demo_name}__results"
+    return PATH_EXPECTED_RESULTS_CORE / f"{demo_name}__results"
 
 
 @pytest.fixture
@@ -145,6 +147,11 @@ def _compare_results(
     expected_results_directory: Path,
     tolerance: Tolerance,
 ):
+    assert expected_results_directory.is_relative_to(PATH_EXPECTED_RESULTS)
+    assert not expected_results_directory.is_relative_to(PATH_DEMO_FILES)
+    assert actual_results_directory.is_relative_to(PATH_DEMO_FILES)
+    assert not actual_results_directory.is_relative_to(PATH_EXPECTED_RESULTS)
+
     # Static results file
     static_results_file_name = f"{demo_name}__core__results_static.csv"
     _compare_structured_csv(
@@ -281,6 +288,11 @@ def _compare_structured_csv(
     tolerance: Tolerance,
     read_csv_config: dict[str, Any] | None = None,
 ):
+    assert expected.exists(), f"Expected results file not found:\n{expected}"
+    assert actual.exists(), f"Actual results file not found:\n{actual}"
+    assert expected.is_relative_to(PATH_EXPECTED_RESULTS)
+    assert actual.is_relative_to(PATH_DEMO_FILES)
+
     if read_csv_config is None:
         read_csv_config = {}
     if "dtype" in read_csv_config and isinstance(read_csv_config["dtype"], dict):
