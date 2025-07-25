@@ -1,0 +1,7 @@
+Heat transfer coefficient,W / K,177.8000921205907
+Heat loss parameter,W / m2.K,2.222501151507384
+Heat capacity parameter,kJ / m2.K,54.16875
+Heat loss form factor,,2.625
+Assumptions used for HTC/HLP calculation:
+Internal air temperature,Celsius,20.0
+External air temperature,Celsius,-1.1916666666666667
