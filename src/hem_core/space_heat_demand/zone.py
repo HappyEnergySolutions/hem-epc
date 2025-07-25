@@ -859,7 +859,7 @@ class Zone:
             temp_setpnt_heat,
             temp_setpnt_cool,
             temp_setpnt_cool_vent,
-            temp_operative_free,
+            temp_free,
             temp_int_air_free,
             ach_cooling,
             ach_windows_open,
@@ -883,15 +883,19 @@ class Zone:
                 )
 
             # Calculate internal operative temperature with maximum ventilation
-            temp_operative_vent_max = self.__temp_operative(temp_vector_vent_max)
             temp_int_air_vent_max = temp_vector_vent_max[self.__zone_idx]
+            temp_vent_max: cython.double
+            if self.__temp_setpnt_basis == ZoneTemperatureControlBasis.OPERATIVE:
+                temp_vent_max = self.__temp_operative(temp_vector_vent_max)
+            elif self.__temp_setpnt_basis == ZoneTemperatureControlBasis.AIR:
+                temp_vent_max = temp_int_air_vent_max
 
             ach_to_trigger_heating = self.___ach_req_to_reach_temperature(
                 temp_setpnt_heat,
                 ach_target,
                 ach_windows_open,
-                temp_operative_free,
-                temp_operative_vent_max,
+                temp_free,
+                temp_vent_max,
                 temp_int_air_free,
                 temp_int_air_vent_max,
                 avg_supply_temp,
@@ -899,16 +903,16 @@ class Zone:
 
             # If there is cooling potential from additional ventilation, and
             # free-floating temperature exceeds setpoint for additional ventilation
-            if temp_operative_vent_max < temp_operative_free \
-            and temp_operative_free > temp_setpnt_cool_vent \
+            if temp_vent_max < temp_free \
+            and temp_free > temp_setpnt_cool_vent \
             and temp_int_air_free > avg_supply_temp:
                 # Calculate ventilation required to reach cooling setpoint for ventilation
                 ach_cooling = self.___ach_req_to_reach_temperature(
                     temp_setpnt_cool_vent,
                     ach_target,
                     ach_windows_open,
-                    temp_operative_free,
-                    temp_operative_vent_max,
+                    temp_free,
+                    temp_vent_max,
                     temp_int_air_free,
                     temp_int_air_vent_max,
                     avg_supply_temp,
@@ -929,33 +933,35 @@ class Zone:
 
                 # Calculate internal operative temperature at free-floating conditions
                 # i.e. with no heating/cooling
-                temp_operative_free_vent_extra = self.__temp_operative(temp_vector_no_heat_cool_vent_extra)
+                temp_free_vent_extra: cython.double
+                if self.__temp_setpnt_basis == ZoneTemperatureControlBasis.OPERATIVE:
+                    temp_free_vent_extra = self.__temp_operative(temp_vector_no_heat_cool_vent_extra)
+                elif self.__temp_setpnt_basis == ZoneTemperatureControlBasis.AIR:
+                    temp_free_vent_extra = temp_vector_no_heat_cool_vent_extra[self.__zone_idx]
 
                 # If temperature achieved by additional ventilation is above setpoint
                 # for active cooling, assume cooling system will be used instead of
                 # additional ventilation. Otherwise, use resultant operative temperature
                 # in calculation of space heating/cooling demand.
-                if temp_operative_free_vent_extra > temp_setpnt_cool:
+                if temp_free_vent_extra > temp_setpnt_cool:
                     ach_cooling = ach_target
                 else:
-                    temp_operative_free = temp_operative_free_vent_extra
+                    temp_free = temp_free_vent_extra
         else:
             ach_to_trigger_heating = None
 
         if ach_cooling is None:
             ach_cooling = ach_target
 
-        return temp_operative_free, ach_cooling, ach_to_trigger_heating
+        return temp_free, ach_cooling, ach_to_trigger_heating
 
     def __interp_heat_cool_demand(
             self,
             delta_t_h,
             temp_setpnt,
             heat_cool_load_upper,
-            temp_operative_free,
-            temp_operative_upper,
-            temp_int_air_free,
-            temp_int_air_upper
+            temp_free,
+            temp_upper,
             ):
         
         zero_division_error_msg = (
@@ -964,30 +970,14 @@ class Zone:
             "areal heat capacity of BuildingElements and/or very high thermal "
             "mass of WetDistribution.")
 
-        if self.__temp_setpnt_basis == ZoneTemperatureControlBasis.OPERATIVE:
-            if (temp_operative_upper - temp_operative_free) == 0.0:
-                raise ValueError(zero_division_error_msg)
-            
-            heat_cool_load_unrestricted \
-                = heat_cool_load_upper \
-                * (temp_setpnt - temp_operative_free) \
-                / (temp_operative_upper - temp_operative_free)
-                
-        elif self.__temp_setpnt_basis == ZoneTemperatureControlBasis.AIR:
-            if (temp_int_air_upper - temp_int_air_free) == 0.0:
-                raise ValueError(zero_division_error_msg)
+        if (temp_upper - temp_free) == 0.0:
+            raise ValueError(zero_division_error_msg)
 
-            heat_cool_load_unrestricted \
-                = heat_cool_load_upper \
-                * (temp_setpnt - temp_int_air_free) \
-                / (temp_int_air_upper - temp_int_air_free)
+        heat_cool_load_unrestricted: cython.double \
+            = heat_cool_load_upper \
+            * (temp_setpnt - temp_free) \
+            / (temp_upper - temp_free)
 
-        else:
-            raise ValueError(
-                "Invalid temperature control basis has been used for zone. "
-                f"Valid definitions are {ZoneTemperatureControlBasis.AIR} for dry bulb temperature "
-                f"and {ZoneTemperatureControlBasis.OPERATIVE} for operative temperature.")
-                
         # Convert from W to kWh
         heat_cool_demand: cython.double \
             = heat_cool_load_unrestricted / units.W_per_kW * delta_t_h
@@ -1072,10 +1062,14 @@ class Zone:
 
         # Calculate internal operative temperature at free-floating conditions
         # i.e. with no heating/cooling
-        temp_operative_free: cython.double = self.__temp_operative(temp_vector_no_heat_cool)
         temp_int_air_free: cython.double = temp_vector_no_heat_cool[self.__zone_idx]
+        temp_free: cython.double
+        if self.__temp_setpnt_basis == ZoneTemperatureControlBasis.OPERATIVE:
+            temp_free = self.__temp_operative(temp_vector_no_heat_cool)
+        elif self.__temp_setpnt_basis == ZoneTemperatureControlBasis.AIR:
+            temp_free = temp_int_air_free
 
-        temp_operative_free, ach_cooling, ach_to_trigger_heating \
+        temp_free, ach_cooling, ach_to_trigger_heating \
             = self.__calc_cooling_potential_from_ventilation(
                 delta_t,
                 temp_ext_air,
@@ -1086,7 +1080,7 @@ class Zone:
                 temp_setpnt_heat,
                 temp_setpnt_cool,
                 temp_setpnt_cool_vent,
-                temp_operative_free,
+                temp_free,
                 temp_int_air_free,
                 ach_cooling,
                 ach_windows_open,
@@ -1099,14 +1093,14 @@ class Zone:
         temp_setpnt: cython.double
         heat_cool_load_upper: cython.double
         frac_convective: cython.double
-        if temp_operative_free > temp_setpnt_cool:
+        if temp_free > temp_setpnt_cool:
             # Cooling
             # TODO Implement eqn 26 "if max power available" case rather than just "otherwise" case?
             #      Could max. power be available at this point for all heating/cooling systems?
             temp_setpnt = temp_setpnt_cool
             heat_cool_load_upper = - 10.0 * self.__useful_area
             frac_convective = frac_convective_cool
-        elif temp_operative_free < temp_setpnt_heat:
+        elif temp_free < temp_setpnt_heat:
             # Heating
             # TODO Implement eqn 26 "if max power available" case rather than just "otherwise" case?
             #      Could max. power be available at this point for all heating/cooling systems?
@@ -1135,18 +1129,20 @@ class Zone:
             avg_air_supply_temp,
             )
 
-        # Calculate internal operative temperature with maximum heating/cooling
-        temp_operative_upper: cython.double = self.__temp_operative(temp_vector_upper_heat_cool)
+        temp_upper: cython.double
+        if self.__temp_setpnt_basis == ZoneTemperatureControlBasis.OPERATIVE:
+            # Calculate internal operative temperature with maximum heating/cooling
+            temp_upper = self.__temp_operative(temp_vector_upper_heat_cool)
+        elif self.__temp_setpnt_basis == ZoneTemperatureControlBasis.AIR:
+            temp_upper = temp_vector_upper_heat_cool[self.__zone_idx]
 
         # Calculate heating (positive) or cooling (negative) required to reach setpoint
         heat_cool_demand = self.__interp_heat_cool_demand(
             delta_t_h,
             temp_setpnt,
             heat_cool_load_upper,
-            temp_operative_free,
-            temp_operative_upper,
-            temp_int_air_free,
-            temp_vector_upper_heat_cool[self.__zone_idx]
+            temp_free,
+            temp_upper,
             )
 
         space_heat_demand: cython.double = 0.0 # in kWh
