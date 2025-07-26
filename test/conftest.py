@@ -6,6 +6,7 @@ import pytest
 
 PATH_ROOT = Path(__file__).parent.parent
 PATH_TEST = PATH_ROOT / "test"
+PATH_TEST_E2E = PATH_TEST / "e2e"
 PATH_DEMO_FILES = PATH_TEST / "demo_files"
 PATH_DEMO_FILES_CORE = PATH_DEMO_FILES / "core"
 PATH_DEMO_FILES_FHS_PREPROC = PATH_DEMO_FILES / "preproc"
@@ -58,9 +59,16 @@ def demo_file(request: pytest.FixtureRequest) -> Path:
     """
     return request.param
 
+
 @pytest.fixture
 def demo_name(demo_file: Path) -> str:
     return demo_file.stem
+
+
+@pytest.fixture
+def demo_names(demo_files: list[Path]) -> list[str]:
+    return [file.stem for file in demo_files]
+
 
 @pytest.fixture(
     scope="function", params=_demo_file_parameters(PATH_DEMO_FILES_CORE), ids=_demo_file_label
@@ -70,7 +78,9 @@ def demo_file_core(request: pytest.FixtureRequest) -> Path:
 
 
 @pytest.fixture(
-    scope="function", params=_demo_file_parameters(PATH_DEMO_FILES_FHS_PREPROC), ids=_demo_file_label
+    scope="function",
+    params=_demo_file_parameters(PATH_DEMO_FILES_FHS_PREPROC),
+    ids=_demo_file_label,
 )
 def demo_file_fhs_preproc(request: pytest.FixtureRequest) -> Path:
     return request.param
@@ -103,4 +113,6 @@ def baseline_demo_file_dict(_baseline_demo_file_dict) -> dict:
     """
     Returns the JSON string from the baseline demo file, for use as a baseline in tests.
     """
-    return copy(_baseline_demo_file_dict)  # Copy the original so that tests can not alter the session fixture value.
+    return copy(
+        _baseline_demo_file_dict
+    )  # Copy the original so that tests can not alter the session fixture value.
