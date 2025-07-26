@@ -56,11 +56,37 @@ class TestMixerShower(unittest.TestCase):
         wwhrs = WWHRS_InstantaneousSystemB(flow_rates, efficiencies, self.coldwatersource, 0.7)
         self.mixershower = MixerShower(6.5, self.coldwatersource, wwhrs)
         
+        # With HWD013 calculations for System B
+        # temp_shower = 40°C, temp_hot = 52°C, flowrate = 6.5 L/min
+        # For each timestep with different cold water temps
+        expected_hot_water = []
+        
+        for t_idx in range(3):
+            # Cold water temps: [2.0, 3.0, 4.0]
+            temp_cold = [2.0, 3.0, 4.0][t_idx]
+            
+            # Interpolate efficiency at 6.5 L/min ≈ 40.525%
+            # With System B factor (0.81) and utilisation factor (0.7): 40.525 * 0.81 * 0.7 = 22.977675%
+            # T_drain = 40 - 6 = 34°C
+            # temp = 0.22977675 * (34 - temp_cold) / (52 - 40)
+            # T_pre = (temp_cold + 52 * temp) / (1 + temp)
+            
+            temp_drain = 34.0
+            eta_uf = 0.40525 * 0.81 * 0.7  # ≈ 0.22977675
+            temp = eta_uf * (temp_drain - temp_cold) / (52.0 - 40.0)
+            temp_pre = (temp_cold + 52.0 * temp) / (1 + temp)
+            
+            # Volume of hot water = warm_water * (temp_shower - temp_pre) / (temp_hot - temp_pre)
+            vol_warm = 32.5
+            vol_hot = vol_warm * (40.0 - temp_pre) / (52.0 - temp_pre)
+            expected_hot_water.append(vol_hot)
+        
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
                     self.mixershower.hot_water_demand(40.0, 52.0, 5.0)[0],
-                    [22.903242227702766, 22.731048233573134, 22.552562007290966][t_idx],
+                    expected_hot_water[t_idx],
+                    places=4,
                     msg="incorrect volume of hot water returned"
                     )
 
@@ -70,6 +96,7 @@ class TestMixerShower(unittest.TestCase):
         wwhrs = WWHRS_InstantaneousSystemC(flow_rates, efficiencies, self.coldwatersource, 0.7)
         self.mixershower = MixerShower(6.5, self.coldwatersource, wwhrs)
         
+        # System C doesn't affect hot water demand at the shower (only at the water heater)
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
@@ -84,11 +111,35 @@ class TestMixerShower(unittest.TestCase):
         wwhrs = WWHRS_InstantaneousSystemA(flow_rates, efficiencies, self.coldwatersource, 0.7)
         self.mixershower = MixerShower(6.5, self.coldwatersource, wwhrs)
         
+        # With HWD013 calculations for System A
+        # temp_shower = 40°C, temp_hot = 52°C, flowrate = 6.5 L/min
+        expected_hot_water = []
+        
+        for t_idx in range(3):
+            # Cold water temps: [2.0, 3.0, 4.0]
+            temp_cold = [2.0, 3.0, 4.0][t_idx]
+            
+            # Interpolate efficiency at 6.5 L/min ≈ 40.525%
+            # With utilisation factor (0.7): 40.525 * 0.7 = 28.3675%
+            # T_drain = 40 - 6 = 34°C
+            # T_pre = temp_cold + 0.287 * (34 - temp_cold)
+            
+            temp_drain = 34.0
+            eta_uf = 0.40525 * 0.7  # ≈ 0.283675
+            temp_pre = temp_cold + eta_uf * (temp_drain - temp_cold)
+            
+            # Volume of hot water = warm_water * (temp_shower - temp_pre) / (temp_hot - temp_pre)
+            vol_warm = 32.5
+            vol_hot = vol_warm * (40.0 - temp_pre) / (52.0 - temp_pre)
+            print(vol_hot)
+            expected_hot_water.append(vol_hot)
+        
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
                     self.mixershower.hot_water_demand(40.0, 52.0, 5.0)[0],
-                    [22.903242227702766, 22.731048233573134, 22.552562007290966][t_idx],
+                    expected_hot_water[t_idx],
+                    places=4,
                     msg="incorrect volume of hot water returned"
                     )
 

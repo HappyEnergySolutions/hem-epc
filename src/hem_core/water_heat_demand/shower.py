@@ -48,15 +48,14 @@ class MixerShower:
         # first calculate the volume of hot water needed if heating from cold water source
 
         if self.__wwhrs is not None:
-            # Assumed temperature entering WWHRS
-            temp_drain = 35.0
-
             # Get the actual return temperature given the temperature and flowrate of the waste water.
+            # Pass temp_hot_water for Systems B and C calculations per HWD013
             wwhrs_return_temperature = self.__wwhrs.return_temperature(
-                temp_drain,
+                temp_target,     # Shower temperature (T_shower)
                 self.__flowrate,
                 None,
-                )
+                temp_hot_water,  # Added per HWD013 requirements
+            )
 
             if isinstance(self.__wwhrs, wwhrs.WWHRS_InstantaneousSystemB): # just returns hot water to the shower
                 # return the required volume of hot water once the recovered heat has been accounted for.
