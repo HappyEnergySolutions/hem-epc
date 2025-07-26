@@ -1203,8 +1203,20 @@ class MechanicalVentilation:
         if self.__sup_air_flw_ctrl == SupplyAirFlowRateControlType.ODA:
             f_op_V = self.__f_op_v()
             
-            # Broadly applicable fall in flow rate of ~0.5 l/s per Pa of back pressure applied
-            flow_change_coefficient = 0.0
+            # From Sensitivity of fans to back pressure – generic values for HEM - Technical Note
+            if self.__vent_type == MechVentType.MVHR:
+                flow_change_coefficient = 0.5  #0.5
+            elif self.__vent_type == MechVentType.CENTRALISED_CONTINUOUS_MEV:
+                flow_change_coefficient = 0.5  #0.5
+            elif self.__vent_type == MechVentType.DECENTRALISED_CONTINUOUS_MEV:
+                flow_change_coefficient = 0.1  #0.1
+            elif self.__vent_type == MechVentType.INTERMITTENT_MEV:
+                flow_change_coefficient = 0.5  #0.5
+            elif self.__vent_type == MechVentType.POSITIVE_INPUT_VENTILATION:
+                flow_change_coefficient = 0.1  #0.1
+            else:
+                raise ValueError('Unrecognised ventilation system type')
+                
             flow_change_due_to_pressure = flow_change_coefficient * delta_p_mech_vent / litres_per_cubic_metre * seconds_per_hour
             # Based on Equation 18 and 19
             qv_SUP_dis_req = f_op_V * qv_SUP_req
