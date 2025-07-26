@@ -260,9 +260,16 @@
                 "SFP":1.5,
                 "EnergySupply": "mains elec",
                 "design_outdoor_air_flow_rate": 0.5,
-                "orientation360": 180,
-                "pitch": 90,
-                "mid_height_air_flow_path": 2,
+                "position_intake": {
+                    "orientation360": 180,
+                    "pitch": 90,
+                    "mid_height_air_flow_path": 3.0
+                },
+                "position_exhaust": {
+                    "orientation360": 0,
+                    "pitch": 90,
+                    "mid_height_air_flow_path": 2.0
+                },
                 "mvhr_location": "inside",
                 "ductwork": [
                     {

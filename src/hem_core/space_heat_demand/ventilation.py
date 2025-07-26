@@ -973,21 +973,24 @@ class MechanicalVentilation:
             energy_supply_conn,
             total_volume,
             altitude,
-            orientation, 
-            pitch, 
-            h_path,
+            orientation_exhaust,  # For MVHR exhaust / MEV extract
+            pitch_exhaust,
+            h_path_exhaust,
             ventilation_zone_base_height,
             ctrl_intermittent_MEV = None,
             mvhr_eff = 0.0,
-            theta_ctrl_sys = None #Only required if sup_air_temp_ctrl = LOAD_COM
+            theta_ctrl_sys = None, # Only required if sup_air_temp_ctrl = LOAD_COM
+            orientation_intake=None,  # For MVHR intake
+            pitch_intake=None,
+            h_path_intake=None,
             ):
         """Construct a Mechanical Ventilation object
         
         Arguments:
             sup_air_flw_ctrl -- supply air flow rate control
             sup_air_temp_ctrl --supply air temperature control
-            Q_H_des -- deisgn zone heating need to be covered by the mechanical ventilation system
-            Q_C_des -- deisgn zone cooling need to be covered by the mechanical ventilation system
+            Q_H_des -- design zone heating need to be covered by the mechanical ventilation system
+            Q_C_des -- design zone cooling need to be covered by the mechanical ventilation system
             vent_type -- ventilation system type
             specific_fan_power -- in W / (litre / second), inclusive of any in use factors
             design_outdoor_air_flow_rate -- design outdoor air flow rate in m3/h
@@ -995,15 +998,30 @@ class MechanicalVentilation:
             energy_supply_conn -- Energy supply connection
             total_volume  -- Total zone volume (m3)
             altitude -- altitude of dwelling above sea level (m)
-            ctrl_intermittent_MEV -- reference to Control objject with boolean schedule
+            orientation_exhaust -- orientation of the exhaust (degrees) - for MVHR/MEV
+            pitch_exhaust -- pitch of the exhaust (degrees) - for MVHR/MEV
+            h_path_exhaust -- mid height of exhaust air flow path relative to ventilation zone (m) - for MVHR/MEV
+            ventilation_zone_base_height -- Base height of the ventilation zone relative to ground (m)
+            ctrl_intermittent_MEV -- reference to Control object with boolean schedule
                                     defining when the MechVent should be on.
             mvhr_eff -- MVHR efficiency
             theta_ctrl_sys -- Temperature variation based on control system (K)
-            pressure_flow_coefficient - factor describing rate at which fan flow reduces with pressure
-            orientation --  orientation of the fan (degrees)
-            pitch -- pitch of the fan (degrees, default 90 for vertical wall)
-            h_path -- mid height of air flow path relative to ventilation zone (m)
+            orientation_intake -- orientation of the intake (degrees) - for MVHR
+            pitch_intake -- pitch of the intake (degrees) - for MVHR
+            h_path_intake -- mid height of intake air flow path relative to ventilation zone (m) - for MVHR
         """
+
+        # Validate that required positions are provided
+        if vent_type == MechVentType.MVHR:
+            if any(v is None for v in [orientation_intake, pitch_intake, h_path_intake,
+                                       orientation_exhaust, pitch_exhaust, h_path_exhaust]):
+                raise ValueError("MVHR systems require both intake and exhaust positions")
+        elif vent_type.is_extract_only():
+            if any(v is None for v in [orientation_exhaust, pitch_exhaust, h_path_exhaust]):
+                raise ValueError("Extract-only systems require exhaust position")
+        else:
+            raise ValueError("Mechanical ventilation type not recognised")
+
         # Hard coded variables
         self.__f_ctrl = 1 #From table B.4, for residential buildings, default f_ctrl = 1
         self.__f_sys = 1.1 #From table B.5, f_sys = 1.1
@@ -1011,7 +1029,6 @@ class MechanicalVentilation:
         self.theta_z_t = 0 #TODO get Thermal zone temperature - used for LOAD
         self.__sup_air_flw_ctrl = SupplyAirFlowRateControlType.ODA #TODO currently hard coded until load comp implemented
         self.__sup_air_temp_ctrl = SupplyAirTemperatureControlType.NO_CTRL #TODO currently hard coded until load comp implemented
-        self.__pressure_flow_coefficient = 0.00
 
         # Arguments
         self.__Q_H_des = Q_H_des
@@ -1027,10 +1044,25 @@ class MechanicalVentilation:
         self.__altitude = altitude
         self.design_outdoor_air_flow_rate_m3_h = design_outdoor_air_flow_rate # in m3/h
         self.__mvhr_eff = mvhr_eff
-        self.__orientation = orientation
-        self.__pitch = pitch
-        self.__h_path = h_path
-        self.__z = self.__h_path + ventilation_zone_base_height
+        
+        # Store positions based on system type
+        if vent_type == MechVentType.MVHR:
+            self.__orientation_intake = orientation_intake
+            self.__pitch_intake = pitch_intake
+            self.__h_path_intake = h_path_intake
+            self.__z_intake = self.__h_path_intake + ventilation_zone_base_height
+            
+            self.__orientation_exhaust = orientation_exhaust
+            self.__pitch_exhaust = pitch_exhaust
+            self.__h_path_exhaust = h_path_exhaust
+            self.__z_exhaust = self.__h_path_exhaust + ventilation_zone_base_height
+        elif vent_type.is_extract_only():
+            self.__orientation_exhaust = orientation_exhaust
+            self.__pitch_exhaust = pitch_exhaust
+            self.__h_path_exhaust = h_path_exhaust
+            self.__z_exhaust = self.__h_path_exhaust + ventilation_zone_base_height
+        else:
+            raise ValueError("Mechanical ventilation type not recognised")  # PRAGMA: nocover
 
         # Calculated variables
         self.__qv_ODA_req_design = self.calculate_required_outdoor_air_flow_rate()
@@ -1093,32 +1125,80 @@ class MechanicalVentilation:
             ):
         """Calculate the air flow rates to and from the ventilation zone required from mechanical ventilation.
         u_site -- wind velocity at zone level (m/s)
+        wind_direction -- direction wind is blowing from, in clockwise degrees from North
+        f_cross -- boolean, dependent on if cross ventilation is possible or not
+        shield_class -- indicates exposure to wind
         T_z -- thermal zone temperature (K)
         T_e -- external air temperature (K)
-        C_p_path -- wind pressure coefficient at the height of the extract fan
         p_z_ref -- internal reference pressure (Pa)
         """
         # Required air flow at air terminal devices
         qv_SUP_req, qv_ETA_req = self.calc_req_ODA_flow_rates_at_ATDs()
         
-        # Wind pressure coefficient for the fan
-        C_p_path = get_C_p_path(
-            f_cross,
-            shield_class,
-            self.__z,
-            wind_direction,
-            self.__orientation,
-            self.__pitch,
+        # Calculate pressure differences based on system type
+        if self.__vent_type == MechVentType.MVHR:
+            # For MVHR, calculate pressure at both intake and exhaust
+            C_p_intake = get_C_p_path(
+                f_cross,
+                shield_class,
+                self.__z_intake,
+                wind_direction,
+                self.__orientation_intake,
+                self.__pitch_intake,
             )
-        
-        delta_p_mech_vent = calculate_pressure_difference_at_an_airflow_path(
-            self.__h_path,
-            C_p_path,
-            u_site,
-            T_e,
-            T_z,
-            p_z_ref,
+            
+            C_p_exhaust = get_C_p_path(
+                f_cross,
+                shield_class,
+                self.__z_exhaust,
+                wind_direction,
+                self.__orientation_exhaust,
+                self.__pitch_exhaust,
             )
+            
+            delta_p_intake = calculate_pressure_difference_at_an_airflow_path(
+                self.__h_path_intake,
+                C_p_intake,
+                u_site,
+                T_e,
+                T_z,
+                p_z_ref,
+            )
+            
+            delta_p_exhaust = calculate_pressure_difference_at_an_airflow_path(
+                self.__h_path_exhaust,
+                C_p_exhaust,
+                u_site,
+                T_e,
+                T_z,
+                p_z_ref,
+            )
+            
+            # Use average pressure difference
+            delta_p_mech_vent = (delta_p_intake + delta_p_exhaust) / 2
+            
+        elif self.__vent_type.is_extract_only():
+            # For extract-only, only calculate at exhaust
+            C_p_exhaust = get_C_p_path(
+                f_cross,
+                shield_class,
+                self.__z_exhaust,
+                wind_direction,
+                self.__orientation_exhaust,
+                self.__pitch_exhaust,
+            )
+            
+            delta_p_mech_vent = calculate_pressure_difference_at_an_airflow_path(
+                self.__h_path_exhaust,
+                C_p_exhaust,
+                u_site,
+                T_e,
+                T_z,
+                p_z_ref,
+            )
+        else:
+            raise ValueError('Unrecognised ventilation system type')
+
         # Amount of air flow depends on controls
         if self.__sup_air_flw_ctrl == SupplyAirFlowRateControlType.ODA:
             f_op_V = self.__f_op_v()
@@ -1133,15 +1213,17 @@ class MechanicalVentilation:
             elif self.__vent_type.is_extract_only():
                 pass
             else:
-                raise ValueError('Unrecognised ventilation system type')
+                # Considering the check already implemented on the MechVentilation Init call, this line is unreachable
+                raise ValueError('Unrecognised ventilation system type')  # PRAGMA: nocover
             
             qv_ETA_dis_req = f_op_V * qv_ETA_req
             if self.__vent_type.has_extract():
                 qv_ETA_dis_req = min(0, qv_ETA_dis_req + flow_change_due_to_pressure)
-            elif self.__vent_type.is_supply_only():
-                pass
+            #elif self.__vent_type.is_supply_only(): # Note: Supply-only systems (PIV) are not implemented and fail at initialization. Currently unreachable
+            #    pass
             else:
-                raise ValueError('Unrecognised ventilation system type')
+                # Considering the check already implemented on the MechVentilation Init call, this line is unreachable
+                raise ValueError('Unrecognised ventilation system type')  # PRAGMA: nocover
             
 ### COMMENTED OUT CODE ###
 # "LOAD" air flow control not fully implemented.
@@ -1995,23 +2077,26 @@ def create_infiltration_ventilation(
 
             if mech_vents_data['vent_type'] == MechVentType.MVHR:
                 mech_vents_dict[mech_vents_name] = MechanicalVentilation(
-                    SupplyAirFlowRateControlType(mech_vents_data['sup_air_flw_ctrl']),
-                    SupplyAirTemperatureControlType(mech_vents_data['sup_air_temp_ctrl']),
-                    0,  # mech_vents_data['design_zone_cooling_covered_by_mech_vent'],
-                    0,  # mech_vents_data['design_zone_heating_covered_by_mech_vent'],
-                    MechVentType(mech_vents_data['vent_type']),
-                    mech_vents_data['SFP'],
-                    mech_vents_data['design_outdoor_air_flow_rate'],
-                    simtime,
-                    energy_supply_conn,
-                    total_volume,
-                    infiltration_ventilation_dict['altitude'],
-                    mech_vents_data['orientation360'],
-                    mech_vents_data['pitch'],
-                    mech_vents_data['mid_height_air_flow_path'],
-                    ventilation_zone_base_height,
+                    sup_air_flw_ctrl=SupplyAirFlowRateControlType(mech_vents_data['sup_air_flw_ctrl']),
+                    sup_air_temp_ctrl=SupplyAirTemperatureControlType(mech_vents_data['sup_air_temp_ctrl']),
+                    Q_H_des=0,
+                    Q_C_des=0,
+                    vent_type=MechVentType(mech_vents_data['vent_type']),
+                    specific_fan_power=mech_vents_data['SFP'],
+                    design_outdoor_air_flow_rate=mech_vents_data['design_outdoor_air_flow_rate'],
+                    simulation_time=simtime,
+                    energy_supply_conn=energy_supply_conn,
+                    total_volume=total_volume,
+                    altitude=infiltration_ventilation_dict['altitude'],
+                    orientation_exhaust=mech_vents_data['position_exhaust']['orientation360'],
+                    pitch_exhaust=mech_vents_data['position_exhaust']['pitch'],
+                    h_path_exhaust=mech_vents_data['position_exhaust']['mid_height_air_flow_path'],
+                    ventilation_zone_base_height=ventilation_zone_base_height,
                     ctrl_intermittent_MEV=ctrl_intermittent_MEV,
                     mvhr_eff=mech_vents_data['mvhr_eff'],
+                    orientation_intake=mech_vents_data['position_intake']['orientation360'],
+                    pitch_intake=mech_vents_data['position_intake']['pitch'],
+                    h_path_intake=mech_vents_data['position_intake']['mid_height_air_flow_path'],
                 )
             elif mech_vents_data['vent_type'] in (
             MechVentType.INTERMITTENT_MEV, MechVentType.CENTRALISED_CONTINUOUS_MEV, MechVentType.DECENTRALISED_CONTINUOUS_MEV):
