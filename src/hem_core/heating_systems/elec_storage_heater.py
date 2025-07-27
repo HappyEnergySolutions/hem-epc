@@ -20,7 +20,7 @@ from hem_core.space_heat_demand.zone import Zone
 from hem_core.energy_supply.energy_supply import EnergySupplyConnection
 from hem_core.simulation_time import SimulationTime
 from hem_core.controls.time_control import ChargeControl, SetpointTimeControl
-from hem_core.heating_systems import ServiceType
+from hem_core.heating_systems.enums import HeatingServiceType
 from hem_core.material_properties import WATER
 from hem_core.input_output.enums import (
     AirFlowType,
@@ -792,7 +792,7 @@ class HeatBatteryDryCoreServiceWaterRegular(HeatBatteryDryCoreService):
         
         return self._heat_battery._HeatBatteryDryCore__demand_energy(
             self._service_name,
-            ServiceType.DOMESTIC_HOT_WATER_REGULAR,
+            HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
             energy_demand,
             self._cold_feed.temperature(),
             temp_hot_water,
@@ -822,7 +822,7 @@ class HeatBatteryDryCoreServiceSpace(HeatBatteryDryCoreService):
 
         return self._heat_battery._HeatBatteryDryCore__demand_energy(
             self._service_name,
-            ServiceType.SPACE,
+            HeatingServiceType.SPACE,
             energy_demand,
             temp_return,
             temp_flow,
@@ -1037,7 +1037,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         # If we can't meet the temperature, we can't deliver the energy
         current_max_temp = self.__calculate_max_deliverable_temp(temp_return_feed)
         
-        if temp_output is not None and current_max_temp < temp_output and service_type == ServiceType.DOMESTIC_HOT_WATER_REGULAR:
+        if temp_output is not None and current_max_temp < temp_output and service_type == HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR:
             # Can't meet temperature requirement for DHW
             energy_delivered_HB = 0.0
             energy_lost = 0.0
@@ -1191,7 +1191,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         max_deliverable_temp = self.__calculate_max_deliverable_temp(temp_return)
         
         # Can only provide energy if we can achieve the required output temperature
-        if max_deliverable_temp >= temp_output or service_type == ServiceType.SPACE:
+        if max_deliverable_temp >= temp_output or service_type == HeatingServiceType.SPACE:
             return (q_released_max + self.__energy_instant) * self._get_n_units()
         else:
             return 0.0
@@ -1322,7 +1322,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
                     service_type = service['service_type']
                     break
             
-            if service_type == ServiceType.DOMESTIC_HOT_WATER_REGULAR:
+            if service_type == HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR:
                 # For DHW, need to include storage and primary circuit losses.
                 # Can do this by replacing H4 numerator with total energy
                 # draw-off from hot water cylinder.
