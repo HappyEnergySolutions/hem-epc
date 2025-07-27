@@ -2261,12 +2261,10 @@ class HeatPump:
         time_available_for_capacity_calc = self.__time_available(time_start, timestep, additional_time_unavailable)
         time_available_for_load_ratio_calc = self.__time_available(0.0, timestep, additional_time_unavailable)
 
-        # Calculate running time of HP
         if thermal_capacity_op_cond is None:
             time_required = 0.0
         else:
             time_required = energy_output_limited / thermal_capacity_op_cond
-        time_running_current_service_full_load = min(time_required, time_available_for_capacity_calc)
 
         # TODO Consider moving some of these checks earlier or to HeatPumpService
         #      classes. May be able to skip a lot of the calculation.
@@ -2302,6 +2300,7 @@ class HeatPump:
             time_running_current_service_full_load = 0.0
         else:
             # Backup heater not providing entire energy requirement
+            time_running_current_service_full_load = min(time_required, time_available_for_capacity_calc)
             energy_delivered_HP = thermal_capacity_op_cond * time_running_current_service_full_load
 
         # Calculate energy delivered by backup heater
@@ -2324,6 +2323,13 @@ class HeatPump:
                 ),
                 0.0,
                 )
+
+            # If all energy provided by backup heater, calculate running time consumed
+            if use_backup_heater_only and self.__power_max_backup > 0.0:
+                time_running_current_service_full_load = min(
+                    energy_delivered_backup / self.__power_max_backup,
+                    time_available_for_capacity_calc,
+                    )
         else:
             raise ValueError('Invalid HeatPumpBackupControlType') # PRAGMA: nocover
 
@@ -2340,8 +2346,11 @@ class HeatPump:
             energy_output_required_boiler = 0.0
 
         # Energy used by pumps
-        energy_source_circ_pump \
-            = time_running_current_service_full_load * self.__power_source_circ_pump
+        if use_backup_heater_only:
+            energy_source_circ_pump = 0.0
+        else:
+            energy_source_circ_pump \
+                = time_running_current_service_full_load * self.__power_source_circ_pump
         if service_type == HeatingServiceType.SPACE and self.__sink_type == HeatPumpSinkType.AIR:
             # If warm air distribution add electricity for warm air fan
             energy_heating_warm_air_fan \
@@ -2665,6 +2674,7 @@ class HeatPump:
             energy_heating_circ_pump = service_data['energy_heating_circ_pump']
             energy_source_circ_pump = service_data['energy_source_circ_pump']
             energy_heating_warm_air_fan = service_data['energy_heating_warm_air_fan']
+            use_backup_heater_only = service_data['use_backup_heater_only']
 
             if service_data['service_type'] == HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR:
                 # The definition of load ratio in equation 15 from EN 15316-4-2
@@ -2722,14 +2732,17 @@ class HeatPump:
                         temp_output,
                         )
 
-            service_data['time_running_part_load'] \
-                = service_data['time_running_full_load'] \
-                / max(load_ratio, load_ratio_continuous_min)
+            if use_backup_heater_only:
+                service_data['time_running_part_load'] = service_data['time_running_full_load']
+            else:
+                service_data['time_running_part_load'] \
+                    = service_data['time_running_full_load'] \
+                    / max(load_ratio, load_ratio_continuous_min)
 
             energy_input_HP, compressor_power_min_load \
                 = self.__energy_input_compressor(
                     service_data['service_on'],
-                    service_data['use_backup_heater_only'],
+                    use_backup_heater_only,
                     hp_operating_in_onoff_mode,
                     service_data['energy_delivered_HP'],
                     energy_delivered_HP_aggregated,

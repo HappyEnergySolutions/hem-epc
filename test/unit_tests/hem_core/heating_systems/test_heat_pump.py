@@ -7,6 +7,7 @@ This module contains unit tests for the heat_pump module
 # Standard library imports
 import unittest
 from unittest.mock import patch, MagicMock, ANY
+from copy import deepcopy
 
 # Local imports
 from hem_core.heating_systems.heat_pump import \
@@ -4614,6 +4615,132 @@ class TestHeatPump(unittest.TestCase):
         self.assertEqual(results_totals[('CoP (H3)', None)], 0)
         self.assertEqual(results_totals[('CoP (H4)', None)], 0)
         self.assertEqual(results_totals[('CoP (H5)', None)], 0)
+
+    def test_backup_only_operation(self):
+        """ Check that correct running time is calculated when in backup-only operation """
+        temp_limit_upper = 65.0
+        control = SetpointTimeControl([20, 20], self.simtime, 0, 1)
+        self.extcond = ExternalConditions(
+            self.simtime,
+            [-10.0, 2.5],
+            self.windspeed,
+            self.wind_direction,
+            self.diffuse_horizontal_radiation,
+            self.direct_beam_radiation,
+            self.solar_reflectivity_of_ground,
+            self.latitude,
+            self.longitude,
+            self.timezone,
+            self.start_day,
+            self.end_day,
+            self.time_series_step,
+            self.january_first,
+            self.daylight_savings,
+            self.leap_day_included,
+            self.direct_beam_conversion_needed,
+            self.shading_segments
+        )
+
+        heat_dict = deepcopy(self.heat_dict)
+        heat_dict['backup_ctrl_type'] = "Substitute"
+        heat_pump = HeatPump(
+            heat_dict,
+            self.energysupply,
+            "hp_aux",
+            self.simtime,
+            self.extcond,
+            self.number_of_zones,
+            throughput_exhaust_air = 101,
+            )
+        hp_service_space1 = heat_pump.create_service_space_heating(
+            service_name="hp_space_heating_1",
+            emitter_type=HeatPumpEmitterType.RADIATORS_UFH,
+            temp_limit_upper=temp_limit_upper,
+            temp_diff_emit_dsgn=5.0,
+            dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond,
+            control=control,
+            volume_heated=120.0,
+            )
+        hp_service_space2 = heat_pump.create_service_space_heating(
+            service_name="hp_space_heating_2",
+            emitter_type=HeatPumpEmitterType.RADIATORS_UFH,
+            temp_limit_upper=temp_limit_upper,
+            temp_diff_emit_dsgn=5.0,
+            dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond,
+            control=control,
+            volume_heated=120.0,
+            )
+
+        hp_service_space1.demand_energy(
+            energy_demand=2.0,
+            temp_flow=35.0,
+            temp_return=30.0,
+            time_start=0.0,
+            )
+        hp_service_space2.demand_energy(
+            energy_demand=2.0,
+            temp_flow=35.0,
+            temp_return=30.0,
+            time_start=0.25,
+            )
+        self.maxDiff=None
+        self.assertEqual(
+            heat_pump._HeatPump__service_results,
+            [
+                {
+                    'service_name': 'hp_space_heating_1',
+                    'service_type': HeatingServiceType.SPACE,
+                    'service_on': True,
+                    'energy_output_required': 2.0,
+                    'time_constant_for_service': 1370,
+                    'temp_output': 308.15,
+                    'temp_source': 263.15,
+                    'cop_op_cond': 3.3171919477244307,
+                    'thermal_capacity_op_cond': 9.243872347406562,
+                    'time_running_full_load': 0.6666666666666666,
+                    'time_available_for_capacity_calc': 1.0,
+                    'time_available_for_load_ratio_calc': 1.0,
+                    'use_backup_heater_only': True,
+                    'energy_delivered_HP': 0.0,
+                    'energy_input_backup': 2.0,
+                    'energy_delivered_backup': 2.0,
+                    'energy_delivered_total': 2.0,
+                    'energy_heating_circ_pump': 0.009999999999999998,
+                    'energy_source_circ_pump': 0.0,
+                    'energy_output_required_boiler': 0.0,
+                    'energy_heating_warm_air_fan': 0,
+                    'energy_output_delivered_boiler': 0.0,
+                },
+                {
+                    'service_name': 'hp_space_heating_2',
+                    'service_type': HeatingServiceType.SPACE,
+                    'service_on': True,
+                    'energy_output_required': 2.0,
+                    'time_constant_for_service': 1370,
+                    'temp_output': 308.15,
+                    'temp_source': 263.15,
+                    'cop_op_cond': 3.3171919477244307,
+                    'thermal_capacity_op_cond': 9.243872347406562,
+                    'time_running_full_load': 0.25,
+                    'time_available_for_capacity_calc': 0.25,
+                    'time_available_for_load_ratio_calc': 0.33333333333333337,
+                    'use_backup_heater_only': True,
+                    'energy_delivered_HP': 0.0,
+                    'energy_input_backup': 0.75,
+                    'energy_delivered_backup': 0.75,
+                    'energy_delivered_total': 0.75,
+                    'energy_heating_circ_pump': 0.00375,
+                    'energy_source_circ_pump': 0.0,
+                    'energy_output_required_boiler': 0.0,
+                    'energy_heating_warm_air_fan': 0,
+                    'energy_output_delivered_boiler': 0.0,
+                },
+            ],
+            ""
+            )
+        heat_pump.timestep_end()
+
+
 
 class TestHeatPump_HWOnly(unittest.TestCase):
     def setUp(self):
