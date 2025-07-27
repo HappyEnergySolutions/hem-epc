@@ -6,7 +6,12 @@ inputs it requires. This simplified the test-function itself and separates out t
 for determining the inputs.
 """
 
+from collections import defaultdict
+import csv
+from typing import Any, Iterable
 from pathlib import Path
+import shlex
+import shutil
 import subprocess
 
 import numpy as np
@@ -14,110 +19,333 @@ import pytest
 import pandas.testing
 
 from hem_core import hem
-
+from .config import DemoFileConfig, Tolerance
 
 PATH_ROOT = Path(__file__).parent.parent.parent
 PATH_TEST = PATH_ROOT / "test"
 PATH_E2E_TEST = PATH_TEST / "e2e"
 PATH_DEMO_FILES = PATH_TEST / "demo_files"
 PATH_DEMO_FILES_CORE = PATH_DEMO_FILES / "core"
+PATH_EXPECTED_RESULTS = PATH_E2E_TEST / "expected_results"
+PATH_EXPECTED_RESULTS_CORE = PATH_EXPECTED_RESULTS / "core"
 PATH_SRC = PATH_ROOT / "src"
 PATH_BUILD = PATH_ROOT / "build_directory"
 
 
 def test_demo_file(
+    demo_name: str,
     demo_file: Path,  # Parameterised fixture for each demo file
-    results_file: Path,
-    expected_results_file: Path,
-    cibse_weather_file: Path,
-    tariff_file: Path,
+    hem_arguments: list[str],
+    actual_results_directory: Path,
+    expected_results_directory: Path,
+    tolerance: Tolerance,
     is_pdb_enabled: bool,
 ):
     """
     Run HEM for each demo file, and check their results against the expected results.
     """
+    # Before running HEM, delete the results path, to avoid past results affecting this run.
+    if actual_results_directory.exists():
+        shutil.rmtree(actual_results_directory)
     _run_hem(
-        demo_file=demo_file,
-        arguments=[
-            "--CIBSE-weather-file",
-            str(cibse_weather_file),
-            "--tariff-file",
-            str(tariff_file),
-        ],
+        demo_files=[demo_file],
+        arguments=hem_arguments,
         use_subprocess=not is_pdb_enabled,
     )
-    _compare_results_files(
-        actual=results_file,
-        expected=expected_results_file,
+    _compare_results(
+        demo_name=demo_name,
+        actual_results_directory=actual_results_directory,
+        expected_results_directory=expected_results_directory,
+        tolerance=tolerance,
     )
 
 
-@pytest.fixture(scope="session")
-def cibse_weather_file() -> Path:
-    return PATH_DEMO_FILES / "London_weather_CIBSE_format.csv"
-
-
-@pytest.fixture(scope="session")
-def tariff_file() -> Path:
-    return PATH_DEMO_FILES / "tariff_data_demo_files_24timesteps.csv"
-
-
-@pytest.fixture
-def results_file(demo_name: str) -> Path:
-    """
-    Path to the calculated results for each demo file.
-    These are not in a pytest temp directory, so that the files can be inspected on failure.
-    """
-    return PATH_DEMO_FILES_CORE / f"{demo_name}__results" / f"{demo_name}__core__results.csv"
-
-
-@pytest.fixture
-def expected_results_file(demo_name: str) -> Path:
-    """
-    Path to the expected results file for each demo file.
-    These are version-controlled and set the expectation of what each demo file should produce.
-    """
-    path = (
-        PATH_E2E_TEST
-        / "expected_results"
-        / "core"
-        / f"{demo_name}__results"
-        / f"{demo_name}__core__results.csv"
-    )
-    assert path.is_file()
-    assert path.exists()
-    return path
-
-
-def _run_hem(
-    demo_file: Path,
-    arguments: list[str],
-    use_subprocess: bool,
+def test_demo_files_in_parallel(
+    parallel_demo_files: list[Path],
+    is_pdb_enabled: bool,
 ):
-    """Run HEM in a sub-process"""
-    if not use_subprocess:
-        # Run the HEM main() function, to allow debugging the process.
-        hem.main([f"{demo_file}"] + arguments)
-        return
+    """
+    Run HEM for several demo files in parallel mode, and check their results against the expected results.
+    """
+    # Before running HEM, delete the results path, to avoid past results affecting this run.
+    for demo_file in parallel_demo_files:
+        actual_results_directory = _actual_results_directory(demo_name=demo_file.stem)
+        if actual_results_directory.exists():
+            shutil.rmtree(actual_results_directory)
 
-    process = subprocess.Popen(
-        args=["hem-core", f"{demo_file}"] + arguments,  # Use arguments to get string escaping.
+    default_demo_config = DemoFileConfig()
+    arguments = default_demo_config.hem_arguments
+    arguments += ["--parallel", "2"]
+    _run_hem(
+        demo_files=parallel_demo_files,
+        arguments=arguments,
+        # Enables debugging into hem.py, but not into the inner multiprocessing job for each demo file.
+        use_subprocess=not is_pdb_enabled,
     )
-    return_code = process.wait()
-    if return_code != 0:
-        pytest.fail(
-            f"HEM subprocess exited with non-zero status code: {return_code}\n"
-            f"Command:\n{' '.join(process.args)}\n\n"
+    for demo_file in parallel_demo_files:
+        demo_name = demo_file.stem
+        _compare_results(
+            demo_name=demo_name,
+            actual_results_directory=_actual_results_directory(demo_name),
+            expected_results_directory=_expected_results_directory(demo_name),
+            tolerance=Tolerance(),
         )
 
 
-def _compare_results_files(actual: Path, expected: Path):
-    header = [0, 1]
-    actual_df = pandas.read_csv(actual, header=header, dtype=np.float64)
-    expected_df = pandas.read_csv(expected, header=header, dtype=np.float64)
+@pytest.fixture
+def actual_results_directory(demo_name: str) -> Path:
+    return _actual_results_directory(demo_name)
+
+
+def _actual_results_directory(demo_name: str) -> Path:
+    return PATH_DEMO_FILES_CORE / f"{demo_name}__results"
+
+
+@pytest.fixture
+def expected_results_directory(demo_name: str) -> Path:
+    return _expected_results_directory(demo_name)
+
+
+def _expected_results_directory(demo_name: str) -> Path:
+    return PATH_EXPECTED_RESULTS_CORE / f"{demo_name}__results"
+
+
+@pytest.fixture
+def parallel_demo_files(request) -> list[Path]:
+    """
+    Returns a list of demo files to be tested in parallel.
+    """
+    paths = list(PATH_DEMO_FILES_CORE.glob("demo_24hrs_August_WWHRS*.json"))
+    assert len(paths) == 4, "Expected there to be 4 WWHRS demo files"
+    return paths
+
+
+def _run_hem(
+    demo_files: list[Path],
+    arguments: list[str],
+    use_subprocess: bool,
+):
+    files = [str(file) for file in demo_files]
+    if use_subprocess:
+        process = subprocess.Popen(
+            args=["hem-core"] + files + arguments,  # Use arguments to get string escaping.
+        )
+        return_code = process.wait()
+    else:
+        return_code = hem.main(files + arguments)
+    if return_code != 0:
+        command = shlex.join(["hem-core"] + files + arguments)
+        pytest.fail(
+            f"HEM subprocess exited with non-zero status code: {return_code}\n"
+            f"Command:\n{command}\n\n"
+        )
+
+
+def _compare_results(
+    demo_name: str,
+    actual_results_directory: Path,
+    expected_results_directory: Path,
+    tolerance: Tolerance,
+):
+    assert expected_results_directory.is_relative_to(PATH_EXPECTED_RESULTS)
+    assert not expected_results_directory.is_relative_to(PATH_DEMO_FILES)
+    assert actual_results_directory.is_relative_to(PATH_DEMO_FILES)
+    assert not actual_results_directory.is_relative_to(PATH_EXPECTED_RESULTS)
+
+    # Static results file
+    static_results_file_name = f"{demo_name}__core__results_static.csv"
+    _compare_structured_csv(
+        actual=actual_results_directory / static_results_file_name,
+        expected=expected_results_directory / static_results_file_name,
+        tolerance=tolerance,
+        read_csv_config={
+            "header": None,
+            "index_col": 0,
+            "dtype": {0: str, 1: str, 2: np.float64},
+        },
+    )
+    # Main results file
+    main_results_file_name = f"{demo_name}__core__results.csv"
+    _compare_structured_csv(
+        actual=actual_results_directory / main_results_file_name,
+        expected=expected_results_directory / main_results_file_name,
+        tolerance=tolerance,
+        read_csv_config={
+            "header": [0, 1],
+            "dtype": np.float64,
+        },
+    )
+    # Compare summary file after full results, to make it easier to track down calculation errors Vs summary errors.
+    summary_results_file_name = f"{demo_name}__core__results_summary.csv"
+    _compare_unstructured_csv(
+        actual=actual_results_directory / summary_results_file_name,
+        expected=expected_results_directory / summary_results_file_name,
+        tolerance=tolerance,
+    )
+    # Compare detailed output files, if present
+    ventilation_results_file_name = f"{demo_name}__core__ventilation_results.csv"
+    if (expected_results_directory / ventilation_results_file_name).exists():
+        _compare_structured_csv(
+            actual=actual_results_directory / ventilation_results_file_name,
+            expected=expected_results_directory / ventilation_results_file_name,
+            tolerance=tolerance,
+            read_csv_config={
+                "header": [0, 1],
+                "dtype": {
+                    1: str,
+                },
+            },
+        )
+    # Compare detailed heat balance files, if present
+    for file_name in [
+        f"{demo_name}__core__results_heat_balance_air_node.csv",
+        f"{demo_name}__core__results_heat_balance_external_boundary.csv",
+        f"{demo_name}__core__results_heat_balance_internal_boundary.csv",
+    ]:
+        if (expected_results_directory / file_name).exists():
+            _compare_unstructured_csv(
+                actual=actual_results_directory / file_name,
+                expected=expected_results_directory / file_name,
+                tolerance=tolerance,
+            )
+        else:
+            assert not (actual_results_directory / file_name).exists()
+    # Compare detailed heat source wet files, if present
+    expected_heat_source_wet_files = expected_results_directory.glob(
+        f"{demo_name}__core__results_heat_source_wet__*.csv"
+    )
+    for expected_file in expected_heat_source_wet_files:
+        file_name = expected_file.name
+        assert (actual_results_directory / file_name).exists()
+        _compare_unstructured_csv(
+            actual=actual_results_directory / file_name,
+            expected=expected_file,
+            tolerance=tolerance,
+        )
+    # Compare detailed heat source wet summary files, if present
+    expected_heat_source_wet_summary_files = expected_results_directory.glob(
+        f"{demo_name}__core__results_heat_source_wet_summary__*.csv"
+    )
+    for expected_file in expected_heat_source_wet_summary_files:
+        file_name = expected_file.name
+        assert (actual_results_directory / file_name).exists()
+        _compare_unstructured_csv(
+            actual=actual_results_directory / file_name,
+            expected=expected_file,
+            tolerance=tolerance,
+        )
+    # Compare detailed hot water source summary files, if present
+    expected_hot_water_source_summary_files = expected_results_directory.glob(
+        f"{demo_name}__core__results_hot_water_source_summary__*.csv"
+    )
+    for expected_file in expected_hot_water_source_summary_files:
+        file_name = expected_file.name
+        assert (actual_results_directory / file_name).exists()
+        _compare_structured_csv(
+            actual=actual_results_directory / file_name,
+            expected=expected_file,
+            tolerance=tolerance,
+            read_csv_config={
+                "header": [0, 1],
+                "dtype": {5: str},
+            },
+        )
+    # Compare detailed emitters files, if present
+    expected_emitters_files = expected_results_directory.glob(
+        f"{demo_name}__core__results_emitters__*.csv"
+    )
+    for expected_file in expected_emitters_files:
+        file_name = expected_file.name
+        assert (actual_results_directory / file_name).exists()
+        _compare_structured_csv(
+            actual=actual_results_directory / file_name,
+            expected=expected_file,
+            tolerance=tolerance,
+            read_csv_config={
+                "header": [0, 1],
+                "dtype": np.float64,
+            },
+        )
+    # Compare detailed ESH files, if present
+    expected_esh_files = expected_results_directory.glob(f"{demo_name}__core__results_esh__*.csv")
+    for expected_file in expected_esh_files:
+        file_name = expected_file.name
+        assert (actual_results_directory / file_name).exists()
+        _compare_structured_csv(
+            actual=actual_results_directory / file_name,
+            expected=expected_file,
+            tolerance=tolerance,
+            read_csv_config={
+                "header": [0, 1],
+                "dtype": np.float64,
+            },
+        )
+
+
+def _compare_structured_csv(
+    actual: Path,
+    expected: Path,
+    tolerance: Tolerance,
+    read_csv_config: dict[str, Any] | None = None,
+):
+    assert expected.exists(), f"Expected results file not found:\n{expected}"
+    assert actual.exists(), f"Actual results file not found:\n{actual}"
+    assert expected.is_relative_to(PATH_EXPECTED_RESULTS)
+    assert actual.is_relative_to(PATH_DEMO_FILES)
+
+    if read_csv_config is None:
+        read_csv_config = {}
+    if "dtype" in read_csv_config and isinstance(read_csv_config["dtype"], dict):
+        dtype_with_default = defaultdict(lambda: np.float64)
+        for key, value in read_csv_config["dtype"].items():
+            dtype_with_default[key] = value
+        read_csv_config["dtype"] = dtype_with_default
 
     try:
-        pandas.testing.assert_frame_equal(actual_df, expected_df, atol=1e-10, rtol=1e-6)
+        actual_df = pandas.read_csv(actual, **read_csv_config)
+    except Exception as ex:
+        ex.add_note(f"Actual results file: {actual}")
+        raise ex
+    try:
+        expected_df = pandas.read_csv(expected, **read_csv_config)
+    except Exception as ex:
+        ex.add_note(f"Expected results file: {expected}")
+        raise ex
+
+    try:
+        pandas.testing.assert_frame_equal(
+            actual_df, expected_df, atol=tolerance.atol, rtol=tolerance.rtol
+        )
+    except AssertionError as ex:
+        ex.add_note(f"Actual file: {actual.relative_to(PATH_ROOT)}")
+        ex.add_note(f"Expected file: {expected.relative_to(PATH_ROOT)}")
+        raise ex
+
+
+def _compare_unstructured_csv(actual: Path, expected: Path, tolerance: Tolerance):
+    def _parse_numbers(rows: Iterable[list[str]]) -> list[list[str | float]]:
+        parsed: list[list] = []
+        for row_idx, row in enumerate(rows):
+            parsed.append(row)
+            for item_idx, item in enumerate(row):
+                try:
+                    parsed[row_idx][item_idx] = float(item)
+                except ValueError:
+                    pass
+        return parsed
+
+    with (
+        open(actual) as actual_file,
+        open(expected) as expected_file,
+    ):
+        actual_rows = _parse_numbers(csv.reader(actual_file))
+        expected_rows = _parse_numbers(csv.reader(expected_file))
+
+    try:
+        for index, row in enumerate(actual_rows):
+            assert row == pytest.approx(
+                expected_rows[index], abs=tolerance.atol, rel=tolerance.rtol
+            ), f"Row {index} different to expected"
     except AssertionError as ex:
         ex.add_note(f"Actual file: {actual.relative_to(PATH_ROOT)}")
         ex.add_note(f"Expected file: {expected.relative_to(PATH_ROOT)}")

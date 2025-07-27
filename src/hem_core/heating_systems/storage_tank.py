@@ -411,7 +411,6 @@ class StorageTank:
     
         Arguments:
         remaining_vols -- List of remaining volumes for each storage layer after draw-off
-        temp_cold     -- Temperature of the cold water being added
         """
         new_temps = deepcopy(self._temp_n)
         # If the 'cold' feed water is hotter than the existing water in the tank, rearrange will be needed.
@@ -1270,7 +1269,7 @@ class SmartHotWaterTank(StorageTank):
         # apprpropriate to call an error the soc from the pre timestep is needed 
         # which is currently not recorded. 
         if soc < 0:
-            raise ValueError(f"State of charge should not be below 0, instead SOC is {soc}")
+            raise ValueError(f"State of charge should not be below 0, instead SOC is {soc}") # pragma: no cover
 
         return soc
 
@@ -1709,7 +1708,7 @@ class ImmersionHeater:
 
     def connect_diverter(self, diverter):
         if self.__diverter is not None:
-            raise ValueError('Diverter already connected.')
+            raise ValueError('Diverter already connected.') # pragma: no cover
         self.__diverter = diverter
 
     def demand_energy(self, energy_demand):
@@ -2028,10 +2027,10 @@ class SolarThermalSystem:
         return self.__energy_supplied
 
     # methods to facilitate unit testing
-    def test_energy_potential(self):
+    def energy_potential(self):
         return(self.__heat_output_collector_loop)
 
-    def test_energy_supplied(self):
+    def energy_supplied(self):
         return(self.__energy_supplied)
 
 def summarise_events(events):

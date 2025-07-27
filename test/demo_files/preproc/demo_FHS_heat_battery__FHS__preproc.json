@@ -267216,6 +267216,7 @@
                     "wet_emitter_type": "radiator"
                 }
             ],
+            "pipework": [],
             "max_flow_rate": 18,
             "min_flow_rate": 3,
             "temp_diff_emit_dsgn": 10.0,
@@ -267242,6 +267243,7 @@
                     "wet_emitter_type": "radiator"
                 }
             ],
+            "pipework": [],
             "max_flow_rate": 18,
             "min_flow_rate": 3,
             "temp_diff_emit_dsgn": 10.0,
