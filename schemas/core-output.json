@@ -1,0 +1,953 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema#",
+  "title": "Output",
+  "type": "object",
+  "required": [
+    "static",
+    "core",
+    "summary",
+    "metadata"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "static": {
+      "$ref": "#/$defs/OutputStatic"
+    },
+    "core": {
+      "$ref": "#/$defs/OutputCore"
+    },
+    "summary": {
+      "$ref": "#/$defs/OutputSummary"
+    },
+    "metadata": {
+      "$ref": "#/$defs/OutputMetadata"
+    }
+  },
+  "$defs": {
+    "OutputCOP": {
+      "additionalProperties": false,
+      "description": "Coefficients of performance for space heating & cooling, and hot water systems.\nNull-values are used when a divide-by-zero occurs in the results. These are output as \"DIV/0\" in the CSVs.",
+      "properties": {
+        "space_heating_system": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": "Overall coefficient of performance for each heating system (unitless)",
+          "title": "Space Heating System",
+          "type": "object"
+        },
+        "space_cooling_system": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": "Overall coefficient of performance for each heating system (unitless)",
+          "title": "Space Cooling System",
+          "type": "object"
+        },
+        "hot_water_system": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": "Overall coefficient of performance for each heating system (unitless)",
+          "title": "Hot Water System",
+          "type": "object"
+        }
+      },
+      "required": [
+        "space_heating_system",
+        "space_cooling_system",
+        "hot_water_system"
+      ],
+      "title": "OutputCOP",
+      "type": "object"
+    },
+    "OutputCore": {
+      "additionalProperties": false,
+      "description": "The raw HEM Core outputs, from Project.run()\n\nFor the _unmet_demand energy supply object, end-uses are:\n    - space heating or cooling per zone, where the naming convention is _unmet_demand: [zone name from input]\n    - water heating unmet demand, where the naming convention is _unmet_demand: [hot water source names from input]\n\nFor all other energy supplies, end-use names refer to specific systems or appliances specified in the input file.",
+      "properties": {
+        "timestep_array": {
+          "description": "The list of timesteps, serves as an index for the other outputs (unit: Hours)",
+          "items": {
+            "type": "number"
+          },
+          "title": "Timestep Array",
+          "type": "array"
+        },
+        "results_totals": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "description": "Total energy (unit: kWh)",
+          "propertyNames": {
+            "description": "Energy supply key"
+          },
+          "title": "Results Totals",
+          "type": "object"
+        },
+        "results_end_user": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "propertyNames": {
+              "description": "Energy end use key"
+            },
+            "type": "object"
+          },
+          "description": "Energy per supply, per end use (unit: kWh)",
+          "propertyNames": {
+            "description": "Energy supply key"
+          },
+          "title": "Results End User",
+          "type": "object"
+        },
+        "energy_import": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "description": "Energy import (unit: kWh)",
+          "propertyNames": {
+            "description": "Energy supply key"
+          },
+          "title": "Energy Import",
+          "type": "object"
+        },
+        "energy_export": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "description": "Energy export (unit: kWh)",
+          "propertyNames": {
+            "description": "Energy supply key"
+          },
+          "title": "Energy Export",
+          "type": "object"
+        },
+        "energy_generated_consumed": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "description": "Energy generated and consumed (unit: kWh)",
+          "propertyNames": {
+            "description": "Energy supply key"
+          },
+          "title": "Energy Generated Consumed",
+          "type": "object"
+        },
+        "energy_to_storage": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "description": "Energy to storage (unit: kWh)",
+          "propertyNames": {
+            "description": "Energy supply key"
+          },
+          "title": "Energy To Storage",
+          "type": "object"
+        },
+        "energy_from_storage": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "description": "Energy from storage (unit: kWh)",
+          "propertyNames": {
+            "description": "Energy supply key"
+          },
+          "title": "Energy From Storage",
+          "type": "object"
+        },
+        "storage_from_grid": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "description": "Imported energy to storage, (unit: kWh)",
+          "propertyNames": {
+            "description": "Energy supply key"
+          },
+          "title": "Storage From Grid",
+          "type": "object"
+        },
+        "battery_state_of_charge": {
+          "additionalProperties": {
+            "items": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "description": "Battery charge level (unit: ratio 0 to 1 as a percentage)",
+          "propertyNames": {
+            "description": "Energy supply key"
+          },
+          "title": "Battery State Of Charge",
+          "type": "object"
+        },
+        "energy_diverted": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "description": "Energy diverted (unit: kWh)",
+          "propertyNames": {
+            "description": "Energy supply key"
+          },
+          "title": "Energy Diverted",
+          "type": "object"
+        },
+        "beta_factor": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "description": "Energy supply beta factor (unit: ratio 0 to 1)",
+          "propertyNames": {
+            "description": "Energy supply key"
+          },
+          "title": "Beta Factor",
+          "type": "object"
+        },
+        "zone_list": {
+          "description": "List of the unique zone names in the zone data",
+          "items": {
+            "description": "Zone key",
+            "type": "string"
+          },
+          "title": "Zone List",
+          "type": "array"
+        },
+        "zone_data": {
+          "$ref": "#/$defs/OutputZoneData"
+        },
+        "heating_cooling_system": {
+          "$ref": "#/$defs/OutputHeatingCoolingSystem"
+        },
+        "cop": {
+          "$ref": "#/$defs/OutputCOP"
+        },
+        "ductwork_gains": {
+          "description": "Ventilation ductwork gains (unit: kWh)",
+          "items": {
+            "type": "number"
+          },
+          "title": "Ductwork Gains",
+          "type": "array"
+        },
+        "heat_balance_all": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "object"
+            },
+            "propertyNames": {
+              "description": "Zone key"
+            },
+            "type": "object"
+          },
+          "description": "Heat balance data for each zone.",
+          "title": "Heat Balance All",
+          "type": "object"
+        },
+        "heat_source_wet_results": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              ]
+            },
+            "type": "object"
+          },
+          "description": "Heat source wet detailed results.",
+          "propertyNames": {
+            "description": "Heat source wet key"
+          },
+          "title": "Heat Source Wet Results",
+          "type": "object"
+        },
+        "heat_source_wet_results_annual": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              ]
+            },
+            "type": "object"
+          },
+          "description": "Annual heat source wet detailed results.",
+          "propertyNames": {
+            "description": "Heat source wet key"
+          },
+          "title": "Heat Source Wet Results Annual",
+          "type": "object"
+        },
+        "hot_water_source_results_summary": {
+          "additionalProperties": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "description": "\n                Hot water source results summary.\n                Currently unstructured, see CSV for column-order.\n                ",
+          "propertyNames": {
+            "description": "Hot water source key"
+          },
+          "title": "Hot Water Source Results Summary",
+          "type": "object"
+        },
+        "emitters": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "additionalProperties": true,
+                "type": "object"
+              }
+            ]
+          },
+          "description": "\n            Heating system emitters detailed outputs.\n            Currently unstructured, see CSV for column-order.\n            ",
+          "propertyNames": {
+            "description": "Space heating system key"
+          },
+          "title": "Emitters",
+          "type": "object"
+        },
+        "electric_storage_heaters": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "object"
+          },
+          "description": "\n            Electric storage heaters detailed outputs.\n            Currently unstructured, see CSV for column-order.\n            ",
+          "propertyNames": {
+            "description": "Space heating system key"
+          },
+          "title": "Electric Storage Heaters",
+          "type": "object"
+        },
+        "ventilation": {
+          "description": "\n            Ventilation detailed outputs.\n            Currently unstructured, see CSV for column-order.\n            ",
+          "items": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "title": "Ventilation",
+          "type": "array"
+        },
+        "hot_water_systems": {
+          "$ref": "#/$defs/OutputHotWaterSystems"
+        }
+      },
+      "required": [
+        "timestep_array",
+        "results_totals",
+        "results_end_user",
+        "energy_import",
+        "energy_export",
+        "energy_generated_consumed",
+        "energy_to_storage",
+        "energy_from_storage",
+        "storage_from_grid",
+        "battery_state_of_charge",
+        "energy_diverted",
+        "beta_factor",
+        "zone_list",
+        "zone_data",
+        "heating_cooling_system",
+        "cop",
+        "ductwork_gains",
+        "heat_balance_all",
+        "heat_source_wet_results",
+        "heat_source_wet_results_annual",
+        "hot_water_source_results_summary",
+        "emitters",
+        "electric_storage_heaters",
+        "ventilation",
+        "hot_water_systems"
+      ],
+      "title": "OutputCore",
+      "type": "object"
+    },
+    "OutputHeatingCoolingSystem": {
+      "additionalProperties": false,
+      "description": "Contains the output timeseries for the heating and cooling systems, respectively.",
+      "properties": {
+        "heating_system_output": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "description": "Heating system output, for each heating system (unit: kWh)",
+          "title": "Heating System Output",
+          "type": "object"
+        },
+        "cooling_system_output": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "description": "Cooling system output, keyed by cooling system name (unit: kWh)",
+          "title": "Cooling System Output",
+          "type": "object"
+        }
+      },
+      "required": [
+        "heating_system_output",
+        "cooling_system_output"
+      ],
+      "title": "OutputHeatingCoolingSystem",
+      "type": "object"
+    },
+    "OutputHotWaterSystems": {
+      "additionalProperties": false,
+      "description": "Hot water systems data for every time step.",
+      "properties": {
+        "DHW: demand volume (including distribution pipework losses)": {
+          "description": "Hot water demand (unit: litres)",
+          "items": {
+            "type": "number"
+          },
+          "title": "Dhw: Demand Volume (Including Distribution Pipework Losses)",
+          "type": "array"
+        },
+        "DHW: demand energy (including distribution pipework losses)": {
+          "description": "Hot water energy demand including distribution pipework losses (unit: kWh)",
+          "items": {
+            "type": "number"
+          },
+          "title": "Dhw: Demand Energy (Including Distribution Pipework Losses)",
+          "type": "array"
+        },
+        "DHW: demand energy (excluding distribution pipework losses)": {
+          "description": "Hot water energy demand excluding distribution pipework losses (unit: kWh)",
+          "items": {
+            "type": "number"
+          },
+          "title": "Dhw: Demand Energy (Excluding Distribution Pipework Losses)",
+          "type": "array"
+        },
+        "DHW: total event duration": {
+          "description": "Total hot water event duration (unit: minutes)",
+          "items": {
+            "type": "number"
+          },
+          "title": "Dhw: Total Event Duration",
+          "type": "array"
+        },
+        "DHW: number of events": {
+          "description": "Number of hot water events (unit: count)",
+          "items": {
+            "type": "integer"
+          },
+          "title": "Dhw: Number Of Events",
+          "type": "array"
+        },
+        "DHW: distribution pipework losses": {
+          "description": "Pipework losses (unit: kWh)",
+          "items": {
+            "type": "number"
+          },
+          "title": "Dhw: Distribution Pipework Losses",
+          "type": "array"
+        },
+        "DHW: primary pipework losses": {
+          "description": "Primary pipework losses (unit: kWh)",
+          "items": {
+            "type": "number"
+          },
+          "title": "Dhw: Primary Pipework Losses",
+          "type": "array"
+        },
+        "DHW: storage losses": {
+          "description": "Storage losses (unit: kWh)",
+          "items": {
+            "type": "number"
+          },
+          "title": "Dhw: Storage Losses",
+          "type": "array"
+        }
+      },
+      "required": [
+        "DHW: demand volume (including distribution pipework losses)",
+        "DHW: demand energy (including distribution pipework losses)",
+        "DHW: demand energy (excluding distribution pipework losses)",
+        "DHW: total event duration",
+        "DHW: number of events",
+        "DHW: distribution pipework losses",
+        "DHW: primary pipework losses",
+        "DHW: storage losses"
+      ],
+      "title": "OutputHotWaterSystems",
+      "type": "object"
+    },
+    "OutputMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "hem_core_version": {
+          "title": "Hem Core Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "hem_core_version"
+      ],
+      "title": "OutputMetadata",
+      "type": "object"
+    },
+    "OutputStatic": {
+      "additionalProperties": false,
+      "properties": {
+        "heat_transfer_coefficient": {
+          "description": "Heat transfer coefficient (unit: W/K)",
+          "title": "Heat Transfer Coefficient",
+          "type": "number"
+        },
+        "heat_loss_param": {
+          "description": "Heat loss parameter (unit: W/m\u00b2.K)",
+          "title": "Heat Loss Param",
+          "type": "number"
+        },
+        "heat_capacity_param": {
+          "description": "Heat capacity parameter (unit: kJ/m\u00b2.K)",
+          "title": "Heat Capacity Param",
+          "type": "number"
+        },
+        "heat_loss_form_factor": {
+          "description": "Heat loss form factor",
+          "title": "Heat Loss Form Factor",
+          "type": "number"
+        },
+        "temperature_air_internal": {
+          "description": "Internal air temperature (unit: \u02daC)",
+          "minimum": -273.15,
+          "title": "Temperature Air Internal",
+          "type": "number"
+        },
+        "temperature_air_external": {
+          "description": "External air temperature (unit: \u02daC)",
+          "title": "Temperature Air External",
+          "type": "number"
+        }
+      },
+      "required": [
+        "heat_transfer_coefficient",
+        "heat_loss_param",
+        "heat_capacity_param",
+        "heat_loss_form_factor",
+        "temperature_air_internal",
+        "temperature_air_external"
+      ],
+      "title": "OutputStatic",
+      "type": "object"
+    },
+    "OutputSummary": {
+      "additionalProperties": false,
+      "description": "Summary outputs from HEM Core.",
+      "properties": {
+        "total_floor_area": {
+          "description": "Total floor-area of all zones (unit: m\u00b2",
+          "exclusiveMinimum": 0,
+          "title": "Total Floor Area",
+          "type": "number"
+        },
+        "space_heat_demand_total": {
+          "description": "Space heating demand total (unit: kWh)",
+          "title": "Space Heat Demand Total",
+          "type": "number"
+        },
+        "space_cool_demand_total": {
+          "description": "Space cooling demand total (unit: kWh)",
+          "title": "Space Cool Demand Total",
+          "type": "number"
+        },
+        "electricity_peak_consumption": {
+          "$ref": "#/$defs/OutputSummaryPeakElectricityConsumption"
+        },
+        "energy_supply": {
+          "additionalProperties": {
+            "$ref": "#/$defs/OutputSummaryEnergySupply"
+          },
+          "propertyNames": {
+            "description": "Energy supply key"
+          },
+          "title": "Energy Supply",
+          "type": "object"
+        },
+        "delivered_energy": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "propertyNames": {
+              "description": "Energy end use key"
+            },
+            "type": "object"
+          },
+          "description": "Delivered energy summary, total energy per fuel and end-use (unit: kWh)",
+          "propertyNames": {
+            "description": "Fuel key"
+          },
+          "title": "Delivered Energy",
+          "type": "object"
+        },
+        "hot_water_demand_daily_75th_percentile": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "75th percentile of hot water demand summed over each 24 hour segment of the simulation.",
+          "propertyNames": {
+            "description": "Hot water source key"
+          },
+          "title": "Hot Water Demand Daily 75Th Percentile",
+          "type": "object"
+        }
+      },
+      "required": [
+        "total_floor_area",
+        "space_heat_demand_total",
+        "space_cool_demand_total",
+        "electricity_peak_consumption",
+        "energy_supply",
+        "delivered_energy",
+        "hot_water_demand_daily_75th_percentile"
+      ],
+      "title": "OutputSummary",
+      "type": "object"
+    },
+    "OutputSummaryEnergySupply": {
+      "additionalProperties": false,
+      "properties": {
+        "electricity_generated": {
+          "description": "All energy generated on site (unit: kWh)",
+          "title": "Electricity Generated",
+          "type": "number"
+        },
+        "electricity_consumed": {
+          "description": "All energy consumed for space and water heating, appliances and cooking (unit: kWh)",
+          "title": "Electricity Consumed",
+          "type": "number"
+        },
+        "generation_to_consumption": {
+          "description": "Total energy generated and consumed immediately, excluding PV diverter (unit: kWh)",
+          "title": "Generation To Consumption",
+          "type": "number"
+        },
+        "generation_to_grid": {
+          "description": "Total energy exported to the grid (unit: kWh)",
+          "title": "Generation To Grid",
+          "type": "number"
+        },
+        "generation_to_diverter": {
+          "description": "Total energy generated and sent to PV diverter (unit: kWh)",
+          "title": "Generation To Diverter",
+          "type": "number"
+        },
+        "grid_to_consumption": {
+          "description": "Total energy imported from the grid (unit: kWh)",
+          "title": "Grid To Consumption",
+          "type": "number"
+        },
+        "grid_to_storage": {
+          "description": "Total energy imported and put into storage (unit: kWh)",
+          "title": "Grid To Storage",
+          "type": "number"
+        },
+        "generation_to_storage": {
+          "description": "Total energy generated and put into storage (unit: kWh)",
+          "title": "Generation To Storage",
+          "type": "number"
+        },
+        "storage_to_consumption": {
+          "description": "Total energy consumed from storage (unit: kWh)",
+          "title": "Storage To Consumption",
+          "type": "number"
+        },
+        "storage_efficiency": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "\n            Storage round-trip efficiency.\n            Total energy consumed from storage divided by total energy put into storage, from both grid and on site generation.\n            (unit: kWh)\n            ",
+          "title": "Storage Efficiency"
+        },
+        "net_import": {
+          "description": "Net import grid to consumption minus generation to grid (unit: kWh)",
+          "title": "Net Import",
+          "type": "number"
+        }
+      },
+      "required": [
+        "electricity_generated",
+        "electricity_consumed",
+        "generation_to_consumption",
+        "generation_to_grid",
+        "generation_to_diverter",
+        "grid_to_consumption",
+        "grid_to_storage",
+        "generation_to_storage",
+        "storage_to_consumption",
+        "storage_efficiency",
+        "net_import"
+      ],
+      "title": "OutputSummaryEnergySupply",
+      "type": "object"
+    },
+    "OutputSummaryPeakElectricityConsumption": {
+      "additionalProperties": false,
+      "description": "Details of the time-step with the peak electricity consumption within the simulation.",
+      "properties": {
+        "peak": {
+          "description": "The maximum electricity consumption (unit: kWh)",
+          "title": "Peak",
+          "type": "number"
+        },
+        "index": {
+          "description": "The time step the peak occurred at",
+          "title": "Index",
+          "type": "integer"
+        },
+        "month": {
+          "description": "The month the peak occurred in",
+          "maximum": 12,
+          "minimum": 1,
+          "title": "Month",
+          "type": "integer"
+        },
+        "day": {
+          "description": "The day of the month the peak occurred on",
+          "maximum": 31,
+          "minimum": 1,
+          "title": "Day",
+          "type": "integer"
+        },
+        "hour": {
+          "description": "The hour of the day the peak occurred on. Decimal-time is used if the simulation step is less than 1 hour.",
+          "exclusiveMaximum": 24,
+          "minimum": 0,
+          "title": "Hour",
+          "type": "number"
+        }
+      },
+      "required": [
+        "peak",
+        "index",
+        "month",
+        "day",
+        "hour"
+      ],
+      "title": "OutputSummaryPeakElectricityConsumption",
+      "type": "object"
+    },
+    "OutputZoneData": {
+      "additionalProperties": false,
+      "description": "Zone output data. Each field is keyed by zone name.\nThese fields names are used in the core output file (substituting \" \" for \"_\")",
+      "properties": {
+        "internal_gains": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "description": "Internal gains (unit: W)",
+          "propertyNames": {
+            "description": "Zone key"
+          },
+          "title": "Internal Gains",
+          "type": "object"
+        },
+        "solar_gains": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "description": "Solar gains (unit: W)",
+          "propertyNames": {
+            "description": "Zone key"
+          },
+          "title": "Solar Gains",
+          "type": "object"
+        },
+        "operative_temp": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "description": "Operative temperature (unit: \u02daC)",
+          "propertyNames": {
+            "description": "Zone key"
+          },
+          "title": "Operative Temp",
+          "type": "object"
+        },
+        "internal_air_temp": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "description": "Internal air temperature (unit: \u02daC)",
+          "propertyNames": {
+            "description": "Zone key"
+          },
+          "title": "Internal Air Temp",
+          "type": "object"
+        },
+        "space_heat_demand": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "description": "Space heat demand (unit: kWh)",
+          "propertyNames": {
+            "description": "Zone key"
+          },
+          "title": "Space Heat Demand",
+          "type": "object"
+        },
+        "space_cool_demand": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "description": "Space cool demand (unit: kWh)",
+          "propertyNames": {
+            "description": "Zone key"
+          },
+          "title": "Space Cool Demand",
+          "type": "object"
+        }
+      },
+      "required": [
+        "internal_gains",
+        "solar_gains",
+        "operative_temp",
+        "internal_air_temp",
+        "space_heat_demand",
+        "space_cool_demand"
+      ],
+      "title": "OutputZoneData",
+      "type": "object"
+    }
+  }
+}
