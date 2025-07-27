@@ -3,12 +3,6 @@ import scipy.interpolate
 
 """
 This module provides objects to model waste water heat recovery systems of different types.
-Implements the recommendations from HWD013 to address circularity issues in System B and C calculations.
-
-Key improvements from HWD013:
-- System B: Algebraic solution to eliminate circularity
-- System C: Direct calculation accounting for reduced flow rate
-- Efficiency reduction factors applied (18-20% for System B, 11-15% for System C)
 """
 
 class WWHRS_InstantaneousSystemB:
@@ -24,10 +18,9 @@ class WWHRS_InstantaneousSystemB:
         self.__efficiencies = efficiencies
         self.__utilisation_factor = utilisation_factor
         # Efficiency reduction factor for System B (18-20%)
-        self.__system_b_efficiency_factor = 0.81  # Average of 0.80-0.82
+        self.__system_b_efficiency_factor = 0.81  # Average of 0.80-0.82 from HWD013
 
-    def return_temperature(self, temp_target, flowrate_waste_water=None, 
-                         flowrate_cold_water=None, temp_hot=None):
+    def return_temperature(self, temp_target, flowrate_waste_water=None, flowrate_cold_water=None, temp_hot=None):
         """
         Calculate the pre-heated water temperature for System B using the algebraic solution
         from HWD013 to avoid circularity.
@@ -100,12 +93,11 @@ class WWHRS_InstantaneousSystemC:
     def set_temperature_for_return(self, water_temperature):
         self.__stored_temperature = water_temperature
 
-    def temperature(self, volume_needed=0.0):
+    def temperature(self, volume_needed = 0.0):
         # volume_needed -- added for compatibility with other pre-heated sources such as storage tanks
-        return self.__stored_temperature
+        return (self.__stored_temperature)
 
-    def return_temperature(self, temp_target, flowrate_waste_water=None, 
-                         flowrate_cold_water=None, temp_hot=None):
+    def return_temperature(self, temp_target, flowrate_waste_water=None, flowrate_cold_water=None, temp_hot=None):
         """
         Calculate the pre-heated water temperature for System C using the direct calculation
         from HWD013.
@@ -178,8 +170,7 @@ class WWHRS_InstantaneousSystemA:
         # volume_needed -- added for compatibility with other pre-heated sources such as storage tanks
         return (self.__stored_temperature)
 
-    def return_temperature(self, temp_target, flowrate_waste_water=None, 
-                         flowrate_cold_water=None, temp_hot=None):
+    def return_temperature(self, temp_target, flowrate_waste_water=None, flowrate_cold_water=None, temp_hot=None):
         """
         Calculate the pre-heated water temperature for System A.
         System A has balanced flow rates so no special calculation needed.
@@ -219,3 +210,4 @@ class WWHRS_InstantaneousSystemA:
         
         y_interp = scipy.interpolate.interp1d(self.__flow_rates, self.__efficiencies)
         return float(y_interp(flowrate))
+
