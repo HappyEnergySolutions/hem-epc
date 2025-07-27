@@ -146,7 +146,7 @@ class HeatBatteryServiceWaterRegular(HeatBatteryServiceBase):
             update_heat_source_state = True
             )
 
-    def demand_energy(self, energy_demand, temp_return, time_start=0.0, update_heat_source_state=True):
+    def demand_energy(self, energy_demand, temp_return, update_heat_source_state=True):
         """ Demand energy (in kWh) from the heat_battery """
         service_on = self.is_on()
         if not service_on:
@@ -209,6 +209,7 @@ class HeatBatteryServiceSpace(HeatBatteryServiceBase):
             temp_return,
             temp_flow,
             service_on,
+            time_start,
             update_heat_source_state = update_heat_source_state,
             )
 

@@ -260,7 +260,7 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
         energy_demand = 10.0  
         temp_return = 40.0 
         temp_flow = 1.0
-        time_start = 0.0
+        time_start = 0.1
         update_heat_source_state = True
     
         result = self.heat_battery_space.demand_energy(energy_demand, temp_flow, temp_return, time_start, update_heat_source_state)
@@ -272,6 +272,7 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
             temp_return,
             temp_flow,
             True,
+            time_start,
             update_heat_source_state=update_heat_source_state,  # Explicit keyword argument
         )
 
@@ -281,7 +282,7 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
         energy_demand = 10.0  
         temp_return = 40.0 
         temp_flow = 1.0
-        time_start = 0.0
+        time_start = 0.2
         update_heat_source_state = True
     
         # Mock the _HeatBattery__demand_energy method to return 0.0
@@ -301,6 +302,7 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
             temp_return,
             temp_flow,
             False,  # service_on should be False
+            time_start,
             update_heat_source_state=update_heat_source_state,
         )
        

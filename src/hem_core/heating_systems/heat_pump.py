@@ -1124,7 +1124,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             self.__hybrid_boiler_service,
             self.__SERVICE_TYPE,
             temp_spread_correction = self.temp_spread_correction,
-            time_start=0.0,
+            time_start=time_start,
             emitters_data_for_buffer_tank = emitters_data_for_buffer_tank,
             service_name = self._HeatPumpService__service_name
             )
@@ -1159,7 +1159,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             self.__TIME_CONSTANT_SPACE[self.__emitter_type],
             service_on,
             temp_spread_correction = self.temp_spread_correction,
-            time_start=0.0,
+            time_start=time_start,
             hybrid_boiler_service = self.__hybrid_boiler_service,
             emitters_data_for_buffer_tank = emitters_data_for_buffer_tank,
             update_heat_source_state = update_heat_source_state
@@ -1190,7 +1190,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             service_on,
             self.__volume_heated,
             temp_spread_correction = self.temp_spread_correction,
-            time_start=0.0,
+            time_start=time_start,
             )
 
     def temp_spread_correction(self, temp_output, temp_source):
