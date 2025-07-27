@@ -56,7 +56,7 @@ class TestMixerShower(unittest.TestCase):
         wwhrs = WWHRS_InstantaneousSystemB(flow_rates, efficiencies, self.coldwatersource, 0.7)
         self.mixershower = MixerShower(6.5, self.coldwatersource, wwhrs)
         
-        # With HWD013 calculations for System B
+        # With Techncial Recommendations calculations for System B
         # temp_shower = 40°C, temp_hot = 52°C, flowrate = 6.5 L/min
         # For each timestep with different cold water temps
         expected_hot_water = []
@@ -111,7 +111,7 @@ class TestMixerShower(unittest.TestCase):
         wwhrs = WWHRS_InstantaneousSystemA(flow_rates, efficiencies, self.coldwatersource, 0.7)
         self.mixershower = MixerShower(6.5, self.coldwatersource, wwhrs)
         
-        # With HWD013 calculations for System A
+        # With Technical Recommendations calculations for System A
         # temp_shower = 40°C, temp_hot = 52°C, flowrate = 6.5 L/min
         expected_hot_water = []
         

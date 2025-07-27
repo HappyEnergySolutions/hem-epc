@@ -49,12 +49,12 @@ class MixerShower:
 
         if self.__wwhrs is not None:
             # Get the actual return temperature given the temperature and flowrate of the waste water.
-            # Pass temp_hot_water for Systems B and C calculations per HWD013
+            # Pass temp_hot_water for Systems B and C calculations as outline in Technical Recommendations
             wwhrs_return_temperature = self.__wwhrs.return_temperature(
                 temp_target,     # Shower temperature (T_shower)
                 self.__flowrate,
                 None,
-                temp_hot_water,  # Added per HWD013 requirements
+                temp_hot_water,  # Added as outline in Technical Recommendations
             )
 
             if isinstance(self.__wwhrs, wwhrs.WWHRS_InstantaneousSystemB): # just returns hot water to the shower

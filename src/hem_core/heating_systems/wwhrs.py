@@ -9,7 +9,7 @@ class WWHRS_InstantaneousSystemB:
     """ A class to represent instantaneous waste water heat recovery systems with arrangement B
     
     For System B WWHRS, output of the heat exchanger is fed to the shower only.
-    Implements the algebraic solution from HWD013 to avoid circularity.
+    Implements the algebraic solution from Recommendations to avoid circularity.
     """
 
     def __init__(self, flow_rates, efficiencies, cold_water_source, utilisation_factor):
@@ -18,12 +18,12 @@ class WWHRS_InstantaneousSystemB:
         self.__efficiencies = efficiencies
         self.__utilisation_factor = utilisation_factor
         # Efficiency reduction factor for System B (18-20%)
-        self.__system_b_efficiency_factor = 0.81  # Average of 0.80-0.82 from HWD013
+        self.__system_b_efficiency_factor = 0.81  # Average of 0.80-0.82 from Technical Recommendations
 
     def return_temperature(self, temp_target, flowrate_waste_water=None, flowrate_cold_water=None, temp_hot=None):
         """
         Calculate the pre-heated water temperature for System B using the algebraic solution
-        from HWD013 to avoid circularity.
+        from Recommendations to avoid circularity.
         
         Args:
             temp_target: Target shower temperature (T_shower)
@@ -50,7 +50,7 @@ class WWHRS_InstantaneousSystemB:
         # Calculate drain temperature (T_drain = T_shower - 6)
         temp_drain = temp_target - 6.0
         
-        # Implement algebraic solution from HWD013:
+        # Implement algebraic solution from Technical Recommendations:
         # temp = η × U_F × (T_drain - T_main) / (T_hot - T_shower)
         # T_pre = (T_main + T_hot × temp) / (1 + temp)
         
@@ -78,7 +78,7 @@ class WWHRS_InstantaneousSystemC:
     """ A class to represent instantaneous waste water heat recovery systems with arrangement C
     
     For System C WWHRS, output of the heat exchanger is fed to the hot water system only.
-    Implements the direct calculation from HWD013.
+    Implements the direct calculation as outline in Technical Recommendations.
     """
     
     def __init__(self, flow_rates, efficiencies, cold_water_source, utilisation_factor):
@@ -100,7 +100,9 @@ class WWHRS_InstantaneousSystemC:
     def return_temperature(self, temp_target, flowrate_waste_water=None, flowrate_cold_water=None, temp_hot=None):
         """
         Calculate the pre-heated water temperature for System C using the direct calculation
-        from HWD013.
+        as outlined Technical Paper: "Instantaneous WWHRS systems B and C calculations have 
+        circularity between calculation of flow rate on cold side of heat exchanger and calculation 
+        of heat recovery efficiency".
         
         Args:
             temp_target: Target shower temperature (T_shower)
@@ -127,7 +129,7 @@ class WWHRS_InstantaneousSystemC:
         # Calculate drain temperature (T_drain = T_shower - 6)
         temp_drain = temp_target - 6.0
         
-        # Implement direct calculation from HWD013:
+        # Implement direct calculation as outline in Technical Recommendations:
         # T_pre_C = T_main + η × U_F × (T_drain - T_main) × (T_hot - T_main) / (T_shower - T_main)
         
         # Avoid division by zero

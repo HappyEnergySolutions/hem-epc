@@ -32,7 +32,7 @@ class TestWWHRS_InstantaneousSystemB(unittest.TestCase):
         
     def test_return_temperature(self):
         '''Check the return temperature of cold water'''
-        # Test with HWD013 parameters
+        # Test as outline in Technical Recommendations parameters
         # System B applies efficiency reduction factor of ~0.81
         # temp = η × U_F × (T_drain - T_main) / (T_hot - T_shower)
         # T_pre = (T_main + T_hot × temp) / (1 + temp)
@@ -122,7 +122,7 @@ class TestWWHRS_InstantaneousSystemC(unittest.TestCase):
         
     def test_return_temperature(self):
         '''Check the return temperature of cold water'''
-        # Test with HWD013 parameters
+        # Test as outline in Technical Recommendations parameters
         # System C applies efficiency reduction factor of ~0.87
         # T_pre_C = T_main + η × U_F × (T_drain - T_main) × (T_hot - T_main) / (T_shower - T_main)
         

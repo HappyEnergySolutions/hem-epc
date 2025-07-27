@@ -82,7 +82,7 @@ class TestDHWDemand(unittest.TestCase):
         
         
     def test_hot_water_demand(self):
-        # Updated expected values based on HWD013 calculations
+        # Updated expected values based on Rechnical Recommendations calculations
         # At timestep 7: mixer shower with WWHRS System B
         # Cold water temp = 4.0°C, Hot water temp = 55.0°C
         # Shower: 41°C, 6 min, 8 L/min = 48L warm water
