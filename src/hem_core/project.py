@@ -1178,7 +1178,7 @@ class Project:
                         ext_cond=self.__external_conditions,
                         n_zones=8,
                         hb_time_step=20,
-                        minimum_time_required_to_run = 120,
+                        minimum_time_required_to_run = 0,
                         initial_inlet_temp = 10,
                         estimated_outlet_temp = 53,
                         output_detailed_results=self.__detailed_output_heating_cooling,
