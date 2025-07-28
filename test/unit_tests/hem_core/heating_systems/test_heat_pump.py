@@ -4382,7 +4382,7 @@ class TestHeatPump(unittest.TestCase):
                 ('CoP (H1)', None): 3.0260307586181496,
                 ('CoP (H2)', None): 3.0153371948829695,
                 ('CoP (H3)', None): 3.0153371948829695,
-                ('CoP (H4)', 'Note: For water heating services, only valid when HP is only heat source'): 2.99943781283115,
+                ('CoP (H4)', None): 2.99943781283115,
                 ('CoP (H5)', 'Note: For water heating services, only valid when HP is only heat source'): 29.9943781283115
             },
             'auxiliary': {
@@ -4407,7 +4407,7 @@ class TestHeatPump(unittest.TestCase):
                 ('CoP (H1)', None): 3.0374470222376595,
                 ('CoP (H2)', None): 3.0266727630286323,
                 ('CoP (H3)', None): 3.0266727630286323,
-                ('CoP (H4)', 'Note: For water heating services, only valid when HP is only heat source'): 3.0106539325991535,
+                ('CoP (H4)', None): 3.0106539325991535,
                 ('CoP (H5)', 'Note: For water heating services, only valid when HP is only heat source'): 30.106539325991534
             }
         }
@@ -4513,7 +4513,7 @@ class TestHeatPump(unittest.TestCase):
                 ('CoP (H1)', None): 3.0184674727088368,
                 ('CoP (H2)', None): 3.007827203350257,
                 ('CoP (H3)', None): 3.007827203350257,
-                ('CoP (H4)', 'Note: For water heating services, only valid when HP is only heat source'): 2.9920067128355723,
+                ('CoP (H4)', None): 2.9920067128355723,
                 ('CoP (H5)', 'Note: For water heating services, only valid when HP is only heat source'): 2.9920067128355723
             },
             'auxiliary': {
@@ -4538,7 +4538,7 @@ class TestHeatPump(unittest.TestCase):
                 ('CoP (H1)', None): 3.0374470222376595,
                 ('CoP (H2)', None): 3.0266727630286323,
                 ('CoP (H3)', None): 3.0266727630286323,
-                ('CoP (H4)', 'Note: For water heating services, only valid when HP is only heat source'): 3.0106539325991535,
+                ('CoP (H4)', None): 3.0106539325991535,
                 ('CoP (H5)', 'Note: For water heating services, only valid when HP is only heat source'): 3.0106539325991535,
             }
         }
