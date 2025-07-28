@@ -1,6 +1,6 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,5.202231799762509
+Space heat demand,kWh/m2,5.20223179976251
 Space cool demand,kWh/m2,0
 
 Energy Supply Summary
@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),2.2169782836280834,112,JAN,3,9.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec,mains gas
-Consumption,kWh,2107.8266816643145,0,165.39245575863484,2.7936013045513985
+Consumption,kWh,2107.8266816643154,0,165.39245575863484,2.7936013045513985
 Generation,kWh,0,0,31.25243931165555,0
 Generation to consumption (immediate excl. diverter),kWh,0,0,16.69479498318339,0
 Generation to storage,kWh,0,0,10.659201333740546,0
@@ -16,8 +16,8 @@ Generation to diverter,kWh,0,0,0,0
 Generation to grid (export),kWh,0,0,3.8984429947316137,0
 Storage to consumption,kWh,0,0,8.52736106699244,0
 Grid to storage,kWh,0,0,0,0
-Grid to consumption (import),kWh,2107.8266816643136,0,140.1702997084591,2.793601304551427
-Net import,kWh,2107.8266816643136,0,136.2718567137275,2.793601304551427
+Grid to consumption (import),kWh,2107.826681664314,0,140.1702997084591,2.793601304551427
+Net import,kWh,2107.826681664314,0,136.2718567137275,2.793601304551427
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,0.8000000000000003,DIV/0
 
 Delivered Energy Summary

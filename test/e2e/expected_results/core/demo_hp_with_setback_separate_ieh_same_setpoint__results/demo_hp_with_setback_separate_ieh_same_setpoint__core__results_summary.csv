@@ -1,6 +1,6 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.16176038753094307
+Space heat demand,kWh/m2,0.16176038753094296
 Space cool demand,kWh/m2,0
 
 Energy Supply Summary
@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),4.373072337884231,7,JAN,1,8.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,3.6637359812630166e-14,15.541912588681544,19.03797358067566
+Consumption,kWh,2.90878432451791e-14,15.541912588681537,19.03797358067566
 Generation,kWh,0,0,0
 Generation to consumption (immediate excl. diverter),kWh,0,0,0
 Generation to storage,kWh,0,0,0
@@ -16,15 +16,15 @@ Generation to diverter,kWh,0,0,0
 Generation to grid (export),kWh,0,0,0
 Storage to consumption,kWh,0,0,0
 Grid to storage,kWh,0,0,0
-Grid to consumption (import),kWh,3.6637359812630166e-14,15.541912588681544,19.03797358067566
-Net import,kWh,3.6637359812630166e-14,15.541912588681544,19.03797358067566
+Grid to consumption (import),kWh,2.90878432451791e-14,15.541912588681537,19.037973580675658
+Net import,kWh,2.90878432451791e-14,15.541912588681537,19.037973580675658
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,0.2161242885584825,0.09713695367925965,0.11898733487922289
+total,0.21612428855848248,0.0971369536792596,0.11898733487922289
 hp1_space_heating: zone 1 radiators,0.09126237132786039,0.06527722516462166,0.025985146163238725
-hp2_space_heating: zone 2 radiators,0.0468558832234545,0.03185972851463799,0.014996154708816508
+hp2_space_heating: zone 2 radiators,0.046855883223454464,0.03185972851463796,0.014996154708816507
 IES,0.016875,0,0.016875
 mechvent1,0.0018333333333333337,0,0.0018333333333333337
 HeatPump_auxiliary: hp1,0.0009979695607141006,0,0.0009979695607141006
@@ -40,4 +40,4 @@ Space heating system,Overall CoP
 zone 1 radiators,3.264379812307263
 zone 1 ieh,1.0
 zone 2 ieh,1.0
-zone 2 radiators,2.8935732394720217
+zone 2 radiators,2.89357323947202

@@ -1,6 +1,6 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.19233133271214098
+Space heat demand,kWh/m2,0.1923313327121408
 Space cool demand,kWh/m2,0
 
 Energy Supply Summary
@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),12.203024582910677,4,JAN,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,1.4864020551309278,0,56.80373494091912
+Consumption,kWh,1.4864020551309238,0,56.80373494091912
 Generation,kWh,0,0,0
 Generation to consumption (immediate excl. diverter),kWh,0,0,0
 Generation to storage,kWh,0,0,0
@@ -16,8 +16,8 @@ Generation to diverter,kWh,0,0,0
 Generation to grid (export),kWh,0,0,0
 Storage to consumption,kWh,0,0,0
 Grid to storage,kWh,0,0,0
-Grid to consumption (import),kWh,1.4864020551309283,0,56.80373494091912
-Net import,kWh,1.4864020551309283,0,56.80373494091912
+Grid to consumption (import),kWh,1.4864020551309238,0,56.80373494091913
+Net import,kWh,1.4864020551309238,0,56.80373494091913
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
@@ -27,7 +27,7 @@ IES,0.016875,0,0.016875
 mechvent1,0.005499999999999998,0,0.005499999999999998
 cooking,0.061125000000000006,0,0.061125000000000006
 lighting,0.0043500000000000014,0,0.0043500000000000014
-hb,0.24143385974574447,0,0.24143385974574447
+hb,0.24143385974574452,0,0.24143385974574452
 immersion,0.025739483634999998,0,0.025739483634999998
 hb_space_heating: zone 1 radiators,0,0,0
 hb_space_heating: zone 2 radiators,0,0,0
