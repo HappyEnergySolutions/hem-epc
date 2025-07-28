@@ -77,20 +77,27 @@ class PhotovoltaicPanel:
         self.width = width
         self.shading = shading
 
-    def shading_factors_direct_diffuse(self, external_conditions):
+    def shading_factors_direct(self, external_conditions):
         """ return calculated shading factor """
         return external_conditions.shading_reduction_factor_direct_diffuse( \
             self.base_height, self.projected_height, self.width, \
-            self.pitch, self.orientation, self.shading)
+            self.pitch, self.orientation, self.shading)[0]
         
-    def produce_energy(self, photovoltaicSystem, external_conditions, simulation_time):
-                #solar_irradiance in W/m2
+    def shading_factors_diffuse(self, external_conditions):
+        """ return calculated shading factor """
+        return external_conditions.shading_reduction_factor_direct_diffuse( \
+            self.base_height, self.projected_height, self.width, \
+            self.pitch, self.orientation, self.shading)[1]
+        
+    def produce_energy(self, photovoltaicSystem, external_conditions, simulation_time, f_sh_dir):
+        #solar_irradiance in W/m2
         i_sol_dir, i_sol_dif, _ = external_conditions.calculated_direct_diffuse_total_irradiance(
             self.pitch,
             self.orientation
             )
-        #shading factors
-        f_sh_dir, f_sh_dif = self.shading_factors_direct_diffuse(external_conditions)
+        
+        #diffuse shading factor
+        f_sh_dif = self.shading_factors_diffuse(external_conditions)
 
         # Calculate the impact of direct shading on the panel/inverters ability to output energy,
         # i.e. where the shadow of an obstacle falls on the PV panel.  
@@ -229,18 +236,36 @@ class PhotovoltaicSystem:
         """ Produce electrical energy (in kWh) from the PV system
             according to BS EN 15316-4-3:2017 """
         
+        # Calculate a weighted f_sh_dir from the weighted average of the
+        # direct shading factor and unshaded output of each panel
+        total_unshaded_energy_produced = 0
+        weighted_f_sh_dir = 0
+        for panel in self.__panels:
+            energy_produced, _ = self.produce_energy_panel(panel, 1)
+            total_unshaded_energy_produced += energy_produced
+            weighted_f_sh_dir += panel.shading_factors_direct(self.__external_conditions) * energy_produced
+            
+        if total_unshaded_energy_produced <= 0:
+            weighted_f_sh_dir = 1
+        else:
+            weighted_f_sh_dir /= total_unshaded_energy_produced
+        
         total_energy_produced = 0
         total_energy_lost = 0
         
         for panel in self.__panels:
-            energy_produced, energy_lost = self.produce_energy_panel(panel)
+            weighted_f_sh_dir = panel.shading_factors_direct(self.__external_conditions)
+            energy_produced, energy_lost = self.produce_energy_panel(panel, weighted_f_sh_dir)
             total_energy_produced += energy_produced
             total_energy_lost += energy_lost
-            
+        
+            # Add energy produced to the applicable energy supply connection (this will reduce demand)
+            self.__energy_supply_conn.supply_energy(energy_produced)
+        
         return total_energy_produced, total_energy_lost
 
-    def produce_energy_panel(self, panel):
-        energy_input = panel.produce_energy(self, self.__external_conditions, self.__simulation_time)
+    def produce_energy_panel(self, panel, f_sh_dir):
+        energy_input = panel.produce_energy(self, self.__external_conditions, self.__simulation_time, f_sh_dir)
             
         # power output from PV panel in kW used to calculate ratio for efficiency loss of inverters from DC to AC
         power_input_inverter = energy_input / self.__simulation_time.timestep()
@@ -271,8 +296,6 @@ class PhotovoltaicSystem:
                  * inverter_dc_ac_efficiency
         energy_produced = min(energy_produced, self.__inverter_peak_power_ac * self.__simulation_time.timestep())
 
-        # Add energy produced to the applicable energy supply connection (this will reduce demand)
-        self.__energy_supply_conn.supply_energy(energy_produced)
         energy_lost = energy_input - energy_produced
 
         return energy_produced, energy_lost  # kWh
