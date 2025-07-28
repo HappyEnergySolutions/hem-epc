@@ -355,6 +355,7 @@ class TestInput:
         modified_input["InfiltrationVentilation"]["MechanicalVentilation"] = {
             "mechvent1": self._create_ventilation_config("Intermittent MEV")
         }
+        modified_input["Control"]["Intermittent_MEV_Control"] = self._create_control_config()
         # Should not raise any exception
         validated_input = Input.model_validate(modified_input)
         assert isinstance(validated_input, Input)
@@ -365,6 +366,9 @@ class TestInput:
         modified_input["InfiltrationVentilation"]["MechanicalVentilation"] = {
             "mechvent1": self._create_ventilation_config("Centralised continuous MEV")
         }
+        modified_input["Control"]["Centralised_continuous_MEV_Control"] = (
+            self._create_control_config()
+        )
         # Should not raise any exception
         validated_input = Input.model_validate(modified_input)
         assert isinstance(validated_input, Input)

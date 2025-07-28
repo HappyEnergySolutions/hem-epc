@@ -9,7 +9,6 @@ from pydantic import (
     field_validator,
     NonNegativeFloat,
     ValidationError,
-    JsonValue,
 )
 from typing import Annotated, Literal, Self, Union, get_origin, get_args
 
@@ -3143,85 +3142,55 @@ class Input(StrictBaseModel):
     zone: Annotated[dict[str, Zone], Field(alias="Zone")]
     temp_internal_air_static_calcs: float
 
-    @staticmethod
-    def validate_reference(value: str, references_to: list[str], root_input: StrictBaseModel):
-        """Check if the value (e.g. "mains elec") actually exists in Input (e.g. Input.energy_supply)"""
-        found: bool = False
-        for reference_to in references_to:
-            # treat reference_to as a path
-            parts = reference_to.split(".")
-            references = getattr(root_input, parts[0])
-            for part in parts[1:]:
-                references = getattr(references, part)
-            if references is not None and value in references:
-                found = True
-
-        if found is not True:
-            raise ValueError(
-                f'"{value}" {references_to} key does not exist in Input.{references_to}'
-            )
+    @model_validator(mode="after")
+    def validate_cross_references(self) -> Self:
+        errors: list[InitErrorDetails] = Input._validate_cross_references_recursively(
+            current_input=self, root_input=self
+        )
+        if errors:
+            raise ValidationError.from_exception_data(title="Input", line_errors=errors)
+        return self
 
     @staticmethod
-    def find_reference_to(
-        field_info: FieldInfo, attr, current_input
-    ) -> JsonValue | None:  # todo this needs fixing
-        if hasattr(field_info, "json_schema_extra") and field_info.json_schema_extra:
-            if (
-                isinstance(field_info.json_schema_extra, dict)
-                and "reference_to" in field_info.json_schema_extra
-            ):
-                return field_info.json_schema_extra["reference_to"]
-        elif get_origin(field_info) is Annotated:
-            for sub_annotation in get_args(field_info):
-                if isinstance(sub_annotation, FieldInfo):
-                    return Input.find_reference_to(sub_annotation, attr, current_input)
-        elif get_origin(field_info.annotation) is Union:
-            for union_arg in get_args(field_info.annotation):
-                if get_origin(union_arg) is Annotated:
-                    for sub_annotation in get_args(union_arg):
-                        if isinstance(sub_annotation, FieldInfo):
-                            return Input.find_reference_to(union_arg, attr, current_input)
-        return None
-
-    @staticmethod
-    def loop_through_input_fields(
-        current_input: StrictBaseModel, root_input: StrictBaseModel, errors: list
-    ):
+    def _validate_cross_references_recursively(
+        current_input: StrictBaseModel, root_input: StrictBaseModel
+    ) -> list[InitErrorDetails]:
         """Recursive function to loop through all inputs' fields.
         Check if the field references something in Input and if it does, validates whether the reference exists or not.
-        errors will contain a list of PydanticCustomError for each rogue reference.
+        This function will return a list of PydanticCustomError for each rogue reference.
         """
+        errors: list[InitErrorDetails] = []
         for attr, field_info in current_input.__class__.model_fields.items():
             # does this field have references to check?
-            Input.check_for_references(attr, field_info, current_input, root_input, errors)
+            Input._check_for_references(attr, field_info, current_input, root_input, errors)
             # whether it does or not, keep looping through the fields and subfields
             field = getattr(current_input, attr)
             if type(field) is dict:
                 for _, obj in field.items():
                     if isinstance(obj, StrictBaseModel):
-                        Input.loop_through_input_fields(
-                            current_input=obj, root_input=root_input, errors=errors
+                        errors.extend(
+                            Input._validate_cross_references_recursively(
+                                current_input=obj, root_input=root_input
+                            )
                         )
             elif isinstance(field, StrictBaseModel):
-                Input.loop_through_input_fields(
-                    current_input=field, root_input=root_input, errors=errors
+                errors.extend(
+                    Input._validate_cross_references_recursively(
+                        current_input=field, root_input=root_input
+                    )
                 )
+        return errors
 
     @staticmethod
-    def check_for_references(
+    def _check_for_references(
         attr: str,
         field_info: FieldInfo,
         current_input: StrictBaseModel,
         root_input: StrictBaseModel,
         errors: list,
     ):
-        temp = Input.find_reference_to(field_info, attr, current_input)  # todo change name
-        if temp is not None:
-            if isinstance(temp, list):
-                references_to: list[str] = [str(x) for x in temp]
-            else:
-                references_to: list[str] = [str(temp)]
-
+        references_to = Input._find_reference_to(field_info, attr, current_input)
+        if references_to is not None:
             values: str | set = getattr(current_input, attr)
             if values is not None:
                 # some inputs can have a set of references, cast any str into a set to harmonise
@@ -3230,7 +3199,7 @@ class Input(StrictBaseModel):
 
                 for value in values:
                     try:
-                        Input.validate_reference(
+                        Input._validate_reference(
                             value, references_to=references_to, root_input=root_input
                         )
                     except ValueError:
@@ -3246,13 +3215,48 @@ class Input(StrictBaseModel):
                             )
                         )
 
-    @model_validator(mode="after")
-    def validate_cross_references(self) -> Self:
-        errors: list[InitErrorDetails] = []
-        Input.loop_through_input_fields(current_input=self, root_input=self, errors=errors)
-        if errors:
-            raise ValidationError.from_exception_data(title="Input", line_errors=errors)
-        return self
+    @staticmethod
+    def _find_reference_to(field_info: FieldInfo, attr, current_input) -> list[str] | None:
+        if hasattr(field_info, "json_schema_extra") and field_info.json_schema_extra:
+            if (
+                isinstance(field_info.json_schema_extra, dict)
+                and "reference_to" in field_info.json_schema_extra
+            ):
+                if isinstance(field_info.json_schema_extra["reference_to"], str):
+                    return [str(field_info.json_schema_extra["reference_to"])]
+                elif isinstance(field_info.json_schema_extra["reference_to"], list):
+                    return [str(x) for x in field_info.json_schema_extra["reference_to"]]
+                else:
+                    return None
+        elif get_origin(field_info) is Annotated:
+            for sub_annotation in get_args(field_info):
+                if isinstance(sub_annotation, FieldInfo):
+                    return Input._find_reference_to(sub_annotation, attr, current_input)
+        elif get_origin(field_info.annotation) is Union:
+            for union_arg in get_args(field_info.annotation):
+                if get_origin(union_arg) is Annotated:
+                    for sub_annotation in get_args(union_arg):
+                        if isinstance(sub_annotation, FieldInfo):
+                            return Input._find_reference_to(union_arg, attr, current_input)
+        return None
+
+    @staticmethod
+    def _validate_reference(value: str, references_to: list[str], root_input: StrictBaseModel):
+        """Check if the value (e.g. "mains elec") actually exists in Input (e.g. Input.energy_supply)"""
+        found: bool = False
+        for reference_to in references_to:
+            # treat reference_to as a path
+            parts = reference_to.split(".")
+            references = getattr(root_input, parts[0])
+            for part in parts[1:]:
+                references = getattr(references, part)
+            if references is not None and value in references:
+                found = True
+
+        if found is not True:
+            raise ValueError(
+                f'"{value}" {references_to} key does not exist in Input.{references_to}'
+            )
 
     @model_validator(mode="after")
     def validate_shower_waste_water_heat_recovery_systems(self) -> Self:
