@@ -938,13 +938,28 @@ class WaterPipeworkSimple(StrictBaseModel):
 class WetEmitterRadiator(StrictBaseModel):
     type: Annotated[Literal[WetEmitterType.RADIATOR], Field(alias="wet_emitter_type")]
     constant: Annotated[
-        float,
+        float | None,
         Field(
             alias="c",
             description="Constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)",
             gt=0,
         ),
-    ]
+    ] = None
+    constant_per_m: Annotated[
+        float | None,
+        Field(
+            alias="c_per_m",
+            description="Constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests) per the length of the emitter",
+            gt=0,
+        ),
+    ] = None
+    length: Annotated[
+        float | None,
+        Field(
+            description="The length of the emitter (unit: m)",
+            gt=0,
+        ),
+    ] = None
     frac_convective: Annotated[
         FloatBetween0and1, Field(description="Convective fraction for heating")
     ]
@@ -956,6 +971,13 @@ class WetEmitterRadiator(StrictBaseModel):
             gt=0,
         ),
     ]
+
+    @model_validator(mode="after")
+    def validate_required_fields(self):
+        # Either c or c_per_m and length should be specified
+        if self.constant is None and (self.constant_per_m is None or self.length is None):
+            raise ValueError("Must specify either 'c', or 'c_per_m' and 'length'")
+        return self
 
 
 class WetEmitterUFH(StrictBaseModel):

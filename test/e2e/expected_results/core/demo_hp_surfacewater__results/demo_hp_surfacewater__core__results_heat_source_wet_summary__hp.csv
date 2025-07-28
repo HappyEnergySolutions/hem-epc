@@ -20,7 +20,7 @@ CoP (H4),"Note: For water heating services, only valid when HP is only heat sour
 
 auxiliary
 energy_standby,kWh,0.037586189589906845
-energy_crankcase_heater_mode,kWh,0.005057459726604565
+energy_crankcase_heater_mode,kWh,0.005057459726604563
 energy_off_mode,kWh,0
 
 hp_water_heating
