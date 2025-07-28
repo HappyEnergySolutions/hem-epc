@@ -1,9 +1,11 @@
-from datetime import datetime, timedelta
-from glob import glob
 import multiprocessing
+import shlex
 import shutil
 import subprocess
 import sys
+from datetime import datetime, timedelta
+from functools import cache
+from glob import glob
 from pathlib import Path
 from typing import Annotated
 
@@ -12,27 +14,36 @@ import typer
 from rich import print
 
 PATH_ROOT = Path(__file__).parent.parent
-PATH_DEMO_FILES = PATH_ROOT / "test" / "demo_files"
+
+# Need to add the test directory to the path for importing the e2e config
+sys.path.append(str(PATH_ROOT))
+
+from test.e2e.config import DemoFileConfig, E2EConfig, get_e2e_config  # noqa: E402  # Needs sys path altering
+
+PATH_TEST = PATH_ROOT / "test"
+PATH_DEMO_FILES = PATH_TEST / "demo_files"
 PATH_CORE_DEMO_FILES = PATH_DEMO_FILES / "core"
 PATH_CORE_DEMO_FILES_RELATIVE = PATH_CORE_DEMO_FILES.relative_to(PATH_ROOT)
-PATH_EXPECTED_RESULTS = PATH_ROOT / "test" / "e2e" / "expected_results"
+PATH_TEST_END_TO_END = PATH_TEST / "e2e"
+PATH_EXPECTED_RESULTS = PATH_TEST_END_TO_END / "expected_results"
 
-HEM_RUN_ARGUMENTS = [
-    "--CIBSE-weather-file",
-    str(PATH_DEMO_FILES / "London_weather_CIBSE_format.csv"),
-    "--tariff-file",
-    str(PATH_DEMO_FILES / "tariff_data_demo_files_24timesteps.csv"),
-]
-IGNORE_RESULTS_FILES = [
-    "*results_static.csv",
-    "*results_summary.csv",
-]
 
-verbose = False
+verbose = False  # Global state, set from arguments in main()
 
 
 class Demo:
+    """
+    A representation of a demo file, with helper-properties for commonly accessed details
+    (like the expected results directory, file-name, etc)
+    """
+
     def __init__(self, path: Path):
+        if not path.is_absolute():
+            path = PATH_ROOT / path
+        if not path.exists():
+            raise ValueError(f"Path does not exist: {path}")
+        if not path.is_file():
+            raise ValueError(f"Path is not a file: {path}")
         self.path = path
 
     @property
@@ -47,17 +58,32 @@ class Demo:
     def expected_results_dir(self) -> Path:
         return PATH_EXPECTED_RESULTS / "core" / f"{self.name}__results"
 
+    @property
+    def relative_path(self) -> Path:
+        return self.path.relative_to(PATH_ROOT)
+
+    @property
+    def hem_arguments(self) -> list[str]:
+        e2e_config = _get_e2e_config()
+        if self.relative_path in e2e_config.per_file:
+            return e2e_config.per_file[self.relative_path].hem_arguments
+        return DemoFileConfig().hem_arguments  # Default config
+
 
 def _run_demo(demo: Demo):
+    """
+    Run hem-core for a single demo file.
+    """
+
     if verbose:
         print(f"Running: {demo.path}")
     if demo.results_dir.exists():
         # Delete existing results, in case the names or number of files output have changed.
         shutil.rmtree(demo.results_dir)
     start = datetime.now()
-    command_args = ["hem-core", str(demo.path)] + HEM_RUN_ARGUMENTS
+    command_args = ["hem-core", str(demo.relative_path)] + demo.hem_arguments
     process = subprocess.Popen(
-        args=command_args,  # Use arguments to get string escaping.
+        args=command_args,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -65,15 +91,12 @@ def _run_demo(demo: Demo):
     return_code = process.wait()
     end = datetime.now()
     if return_code != 0:
-        print("=== stdout ===")
-        if process.stdout:
-            print(process.stdout.read())
-        print("[red]=== stderr ===")
-        if process.stderr:
-            print("[red]" + process.stderr.read())
+        std_out, std_err = process.communicate()
+        print(f"=== stdout ===\n{std_out}\n=== end ===")
+        print(f"=== stderr ===[red]\n{std_err}[/red]\n=== end ===")
         sys.stdout.flush()
         print(f"[red]Error running file:[/red] {demo.path}")
-        print(f"Command: [blue]{' '.join(command_args)}")
+        print(f"Command: [blue]{shlex.join(command_args)}")
         print("See stdout and stderr above")
         raise typer.Exit(2)
     run_time = end - start
@@ -94,7 +117,6 @@ def _copy_results_files(demo: Demo):
         dst=demo.expected_results_dir,
         ignore=shutil.ignore_patterns(
             demo.path.name,  # Skip the demo JSON file itself
-            *IGNORE_RESULTS_FILES,
         ),
     )
 
@@ -107,7 +129,7 @@ def _run(demos: list[Demo], processes: int):
         if verbose and processes > 1:
             print(f"Running with a pool of [blue]{processes}[/blue] workers")
         task_id = progress.add_task("Running demo files...", total=len(demos))
-        for demo in pool.imap(func=_run_demo, iterable=demos):
+        for demo in pool.imap_unordered(func=_run_demo, iterable=demos):
             _copy_results_files(demo)
             progress.advance(task_id)
 
@@ -115,7 +137,13 @@ def _run(demos: list[Demo], processes: int):
 
 
 def main(
-    all_demo_files: Annotated[bool, typer.Option("--all", help="Run for all demo files.")] = False,
+    all_demo_files: Annotated[
+        bool,
+        typer.Option(
+            "--all",
+            help="Run for all demo files.",
+        ),
+    ] = False,
     file_glob: Annotated[
         str | None,
         typer.Option(
@@ -139,11 +167,18 @@ Example: --glob=test/demo_files/core/*24hrs*.json
     processes: Annotated[
         int,
         typer.Option(
-            "--processes", "-p", help="Run multiple demo files in parallel (with this many workers)"
+            "--processes",
+            "-p",
+            help="Run multiple demo files in parallel (with this many workers)",
         ),
     ] = 1,
     set_verbose: Annotated[
-        bool, typer.Option("--verbose", "-v", help="Print out each file as it is worked on.")
+        bool,
+        typer.Option(
+            "--verbose",
+            "-v",
+            help="Print out each file as it is worked on.",
+        ),
     ] = False,
 ):
     """
@@ -199,6 +234,11 @@ def _validate_file_glob(file_glob: str) -> list[Path]:
     if not glob_valid:
         raise typer.Exit(code=1)
     return paths
+
+
+@cache
+def _get_e2e_config() -> E2EConfig:
+    return get_e2e_config()
 
 
 if __name__ == "__main__":
