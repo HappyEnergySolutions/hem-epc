@@ -2443,14 +2443,12 @@
           "title": "Default To Max"
         },
         "schedule": {
-          "$ref": "#/$defs/ScheduleForDegreesCelsius",
-          "description": "Temperature setpoint schedule (one entry per hour)"
+          "$ref": "#/$defs/ScheduleForDouble",
+          "description": "Setpoint schedule with one entry per timestep"
         },
         "setpoint_max": {
           "anyOf": [
             {
-              "description": "Temperature measurement in degrees Celsius (unit: \u02daC)",
-              "minimum": -273.15,
               "type": "number"
             },
             {
@@ -2464,8 +2462,6 @@
         "setpoint_min": {
           "anyOf": [
             {
-              "description": "Temperature measurement in degrees Celsius (unit: \u02daC)",
-              "minimum": -273.15,
               "type": "number"
             },
             {

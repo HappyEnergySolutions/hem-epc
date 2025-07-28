@@ -2372,15 +2372,11 @@ class ControlSetpointTimer(TimeSeriesBase):
         ),
     ] = None
     schedule: Annotated[
-        ScheduleForDegreesCelsius,
-        Field(description="Temperature setpoint schedule (one entry per hour)"),
+        ScheduleForDouble,
+        Field(description="Setpoint schedule with one entry per timestep"),
     ]
-    setpoint_max: Annotated[
-        DegreesCelsius | None, Field(description="Maximum setpoint allowed")
-    ] = None
-    setpoint_min: Annotated[
-        DegreesCelsius | None, Field(description="Minimum setpoint allowed")
-    ] = None
+    setpoint_max: Annotated[float | None, Field(description="Maximum setpoint allowed")] = None
+    setpoint_min: Annotated[float | None, Field(description="Minimum setpoint allowed")] = None
 
     @model_validator(mode="after")
     def validate_setpoint_bounds(self) -> Self:
