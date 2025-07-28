@@ -1,6 +1,7 @@
 Overall
 energy_output_required,kWh,42.517758726573405
-time_running,hours,5.1984277187366015
+time_running_full_load,hours,5.1984277187366015
+time_running_part_load,hours,5.446091629302629
 energy_delivered_HP,kWh,21.866064637447828
 energy_delivered_backup,kWh,0
 energy_delivered_total,kWh,21.866064637447828
@@ -12,19 +13,20 @@ energy_heating_warm_air_fan,kWh,0
 energy_input_total,kWh,5.478439623186664
 energy_output_delivered_boiler,kWh,12.10679594061714
 energy_delivered_H4,kWh,24.86960324756112
-CoP (H1),,4.0711894480053505
-CoP (H2),,4.032162844358509
-CoP (H3),,4.032162844358509
-CoP (H4),"Note: For water heating services, only valid when HP is only heat source",4.521015690739131
+CoP (H1),,4.055033401970137
+CoP (H2),,4.016314455973411
+CoP (H3),,4.016314455973411
+CoP (H4),"Note: For water heating services, only valid when HP is only heat source",4.503496785001423
 
 auxiliary
-energy_standby,kWh,0.025469329545809553
-energy_crankcase_heater_mode,kWh,-0.0030204469694602976
+energy_standby,kWh,0.03830862556046057
+energy_crankcase_heater_mode,kWh,0.005539083706973716
 energy_off_mode,kWh,0
 
 hp_water_heating
 energy_output_required,kWh,3.9881402690210743
-time_running,hours,0
+time_running_full_load,hours,0
+time_running_part_load,hours,0
 energy_delivered_HP,kWh,0
 energy_delivered_backup,kWh,0
 energy_delivered_total,kWh,0
@@ -43,7 +45,8 @@ CoP (H4),,0
 
 hp_space_heating: zone 1 radiators
 energy_output_required,kWh,20.25080563199882
-time_running,hours,4.218807871400316
+time_running_full_load,hours,4.218807871400316
+time_running_part_load,hours,4.4664717819663435
 energy_delivered_HP,kWh,17.70913197737393
 energy_delivered_backup,kWh,0
 energy_delivered_total,kWh,17.70913197737393
@@ -62,7 +65,8 @@ CoP (H4),"Note: For water heating services, only valid when HP is only heat sour
 
 hp_space_heating: zone 2 radiators
 energy_output_required,kWh,18.278812825553512
-time_running,hours,0.979619847336285
+time_running_full_load,hours,0.979619847336285
+time_running_part_load,hours,0.979619847336285
 energy_delivered_HP,kWh,4.156932660073899
 energy_delivered_backup,kWh,0
 energy_delivered_total,kWh,4.156932660073899

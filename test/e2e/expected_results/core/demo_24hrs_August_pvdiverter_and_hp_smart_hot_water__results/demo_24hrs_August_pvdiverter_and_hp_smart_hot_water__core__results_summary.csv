@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),2.7636666666666665,4,AUG,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,0.6208005126250143,0.4431830294288098,15.97012365564595
+Consumption,kWh,0.6208005126250143,0.44056106773679626,15.970300352616771
 Generation,kWh,0,0,2.9451560750523256
 Generation to consumption (immediate excl. diverter),kWh,0,0,2.6130898760399064
 Generation to storage,kWh,0,0,0.2656529592099354
@@ -16,20 +16,20 @@ Generation to diverter,kWh,0,0,0.06641323980248384
 Generation to grid (export),kWh,0,0,0
 Storage to consumption,kWh,0,0,0.21252236736794833
 Grid to storage,kWh,0,0,0
-Grid to consumption (import),kWh,0.6208005126250143,0.4431830294288098,13.14451141223809
-Net import,kWh,0.6208005126250143,0.4431830294288098,13.14451141223809
+Grid to consumption (import),kWh,0.6208005126250143,0.44056106773679626,13.144688109208916
+Net import,kWh,0.6208005126250143,0.44056106773679626,13.144688109208916
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,0.7999999999999999
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,0.20516633356343447,0.005539787867860123,0.19962654569557436
+total,0.2051357677544196,0.005507013346709953,0.19962875440770964
 hp_water_heating,0,0,0
-hp_space_heating: main,0.0065791389925228495,0.005539787867860123,0.001039351124662727
+hp_space_heating: main,0.0065791389925228495,0.005507013346709953,0.0010721256458128968
 IES,0.03375,0,0.03375
 mechvent1,0.010999999999999996,0,0.010999999999999996
 cooking,0.12225000000000001,0,0.12225000000000001
 lighting,0.008700000000000003,0,0.008700000000000003
-HeatPump_auxiliary: hp,0.007483541487453542,0,0.007483541487453542
+HeatPump_auxiliary: hp,0.007452975678438685,0,0.007452975678438685
 immersion,0,0,0
 Smart_hot_water_tank_pump: hw cylinder,0,0,0
 cooling system 1,0.015403653083458068,0,0.015403653083458068
@@ -38,7 +38,7 @@ Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder
 hw cylinder,DIV/0,4.258310161915222,N/A
 
 Space heating system,Overall CoP
-main,2.1593325231315905
+main,2.0933224526459004
 
 Space cooling system,Overall CoP
 cooling system 1,4.3

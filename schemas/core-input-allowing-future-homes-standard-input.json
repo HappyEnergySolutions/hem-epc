@@ -2475,6 +2475,9 @@
         "temperatures": {
           "description": "List of cold water temperatures, one entry per hour (unit: \u02daC)",
           "items": {
+            "description": "Running water temperature 0-100 (unit: \u02daC)",
+            "maximum": 100,
+            "minimum": 0,
             "type": "number"
           },
           "title": "Temperatures",
@@ -2629,6 +2632,14 @@
           ],
           "default": null,
           "description": "Temperature delta schedule for charge cut-off adjustment (unit: \u02daC)"
+        },
+        "charge_calc_time": {
+          "default": 21,
+          "description": "Indicates from which hour of the day the system starts to target the charge level for the next day rather than the current day",
+          "exclusiveMaximum": 24,
+          "minimum": 0,
+          "title": "Charge Calc Time",
+          "type": "number"
         }
       },
       "required": [
@@ -3990,10 +4001,6 @@
           "title": "Cop",
           "type": "number"
         },
-        "degradation_coeff": {
-          "title": "Degradation Coeff",
-          "type": "number"
-        },
         "design_flow_temp": {
           "title": "Design Flow Temp",
           "type": "number"
@@ -4029,7 +4036,6 @@
       "required": [
         "capacity",
         "cop",
-        "degradation_coeff",
         "design_flow_temp",
         "temp_outlet",
         "temp_source",
@@ -8135,10 +8141,46 @@
           "type": "string"
         },
         "c": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
           "description": "Constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)",
-          "exclusiveMinimum": 0,
-          "title": "C",
-          "type": "number"
+          "title": "C"
+        },
+        "c_per_m": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests) per the length of the emitter",
+          "title": "C Per M"
+        },
+        "length": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The length of the emitter (unit: m)",
+          "title": "Length"
         },
         "frac_convective": {
           "description": "Convective fraction for heating",
@@ -8156,7 +8198,6 @@
       },
       "required": [
         "wet_emitter_type",
-        "c",
         "frac_convective",
         "n"
       ],
