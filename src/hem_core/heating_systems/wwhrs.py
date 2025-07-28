@@ -115,9 +115,9 @@ class WWHRS_InstantaneousSystemA:
     def set_temperature_for_return(self, water_temperature):
         self.__stored_temperature = water_temperature
 
-    def draw_off_water(self, hot_water_volume_needed = 0.0):
+    def draw_off_water(self, volume_needed = 0.0):
         # volume_needed -- added for compatibility with other pre-heated sources such as storage tanks
-        return (self.__stored_temperature, hot_water_volume_needed)
+        return (self.__stored_temperature, volume_needed)
 
     def return_temperature(self, temp_target, flowrate_waste_water=None, flowrate_cold_water=None):
         

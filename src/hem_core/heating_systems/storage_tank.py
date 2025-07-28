@@ -1103,16 +1103,16 @@ class StorageTank:
         
         return primary_pipework_losses_kWh, primary_gains_W
 
-    def draw_off_water(self, hot_volume_needed=None):
+    def draw_off_water(self, volume_needed=None):
         """ Return the pre-heated water temperature for the current timestep and the volume drawn """
         # This is only relevant when the storage tank is working as a pre-heated source.
         # If the volume required is 0.0 or not provided, the calculation assumes the requirement is
         # for the actual cold feed temperature of the pre-heated tank (eventually the real cold-feed)
         # Otherwise, it calculates the average water the tank can provided for the required volume.
-        if hot_volume_needed is None:
+        if volume_needed is None:
             return self._cold_feed.draw_off_water()
         else:
-            return self.draw_off_hot_water(hot_volume_needed)
+            return self.draw_off_hot_water(volume_needed)
 
     def output_results(self):
         """Return the data dictionary containing detailed storage tank results"""
