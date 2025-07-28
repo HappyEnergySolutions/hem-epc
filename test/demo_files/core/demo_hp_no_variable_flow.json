@@ -322,6 +322,7 @@
 					"frac_convective": 0.4
 				}
 			],
+			"pipework":[],
 			"temp_diff_emit_dsgn": 10.0,
 			"variable_flow": false,
 			"design_flow_rate": 12,
@@ -356,6 +357,7 @@
 					"frac_convective": 0.43
 				}
 			],
+			"pipework":[],
 			"temp_diff_emit_dsgn": 10.0,
 			"variable_flow": false,
 			"design_flow_rate": 12,

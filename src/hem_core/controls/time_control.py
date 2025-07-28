@@ -5,11 +5,9 @@ This module provides objects to model time controls.
 """
 
 # Standard library imports
-import sys
 from heapq import nsmallest
 from math import ceil, floor
 from collections import deque
-from enum import Enum, auto
 
 # Local imports
 from hem_core import units
@@ -19,6 +17,9 @@ from hem_core.input_output.enums import (
     ControlLogicType,
     ControlCombinationOperation,
 )
+
+type TimeControl = OnOffTimeControl | SetpointTimeControl | OnOffCostMinimisingTimeControl | CombinationTimeControl
+
 
 class OnOffTimeControl:
     """ An object to model a time-only control with on/off (not modulating) operation """
@@ -59,6 +60,7 @@ class ChargeControl:
                  full_charge_temp_diff,
                  extcond,
                  external_sensor,
+                 charge_calc_time: int = 21,
                  ):
         """ Construct a ChargeControl object
 
@@ -76,6 +78,8 @@ class ChargeControl:
         extcond               -- reference to ExternalConditions object
         external_sensor       -- external weather sensor that acts as a limiting device to prevent storage
                                  heaters from overcharging.
+        charge_calc_time -- Indicates from which hour of the day the system starts to target the charge level
+                            for the next day rather than the current day
         """
         self.__logic_type      = logic_type
         self.__schedule        = schedule
@@ -87,6 +91,7 @@ class ChargeControl:
         self.__temp_charge_cut_delta = temp_charge_cut_delta
         self.__min_target_charge_factor = min_target_charge_factor
         self.__full_charge_temp_diff = full_charge_temp_diff
+        self.__charge_calc_time = charge_calc_time
         
         self.__external_conditions = extcond
         self.__external_sensor = external_sensor
@@ -136,7 +141,7 @@ class ChargeControl:
         # Calculate target charge nominal when unit is on
         if self.is_on():
             target_charge_nominal = self.__charge_level[
-                self.__simulation_time.time_series_idx_days(self.__start_day, self.__time_series_step)
+                self.__simulation_time.time_series_idx_days(self.__start_day, self.__time_series_step, self.__charge_calc_time)
             ]
         else:
             # If unit is off send 0.0 for target charge
@@ -468,17 +473,15 @@ class SmartApplianceControl:
         """ Construct a SmartApplianceControl object
 
         Arguments:
-        power_timeseries         - dictionary of lists containing expected power for appliances
-                                     for each energy supply, for the entire length of the simulation
-        weight_timeseries         - dictionary of lists containing demand weight for each
-                                     energy supply, for the entire length of the simulation
-        timeseries_step           - timestep of weight and demand timeseries 
+        power_timeseries          - dictionary of lists containing expected power for appliances
+                                    for each energy supply, for the entire length of the simulation
+        timeseries_step           - timestep of the power timeseries 
                                     (not necessarily equal to simulation_time.timestep())
         simulation_time           - reference to a SimulationTime object
         non_appliance_demand_24hr - dictionary of lists containing 24 hour buffers of
-                                     demand per end user for each energy supply
+                                    demand per end user for each energy supply
         battery_24hr              - dictionary of lists containing 24 hour buffers of 
-                                     battery state of charge for each energy supply
+                                    battery state of charge for each energy supply
         energysupplies            - dictionary of energysupply objects in the simulation
         appliances                - list of names of all appliance objects in the simulation
         """

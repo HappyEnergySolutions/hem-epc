@@ -316,6 +316,7 @@
 					"emitter_floor_area": 80.0
 				}
 			],
+			"pipework":[],
 			"temp_diff_emit_dsgn": 10.0,
 			"variable_flow": true,
 			"min_flow_rate": 3,
@@ -344,6 +345,7 @@
 					"emitter_floor_area": 80.0
 				}
 			],
+			"pipework":[],
 			"temp_diff_emit_dsgn": 10.0,
 			"variable_flow": true,
 			"min_flow_rate": 3,

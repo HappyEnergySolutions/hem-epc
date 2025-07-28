@@ -5,26 +5,26 @@ This module provides object(s) to model the behaviour of heat batteries.
 """
 
 # Third-party imports
-import sys
 import math
-from enum import Enum, auto
 import numpy as np
-#import types
+from enum import StrEnum
 
 # Local imports
 import hem_core.units as units
-from hem_core.heating_systems import ServiceType
 from hem_core.simulation_time import SimulationTime
-from hem_core.controls.time_control import ChargeControl
+from hem_core.controls.time_control import TimeControl, ChargeControl
 from hem_core.units import Celcius2Kelvin, Kelvin2Celcius
 from hem_core.material_properties import WATER
+from hem_core.heating_systems.enums import HeatingServiceType
 
-class OperationMode(Enum):
-    NORMAL = auto()
-    ONLY_CHARGING = auto()
-    LOSSES = auto()
 
-class HeatBatteryService:
+class HeatBatteryOperationMode(StrEnum):
+    NORMAL = "normal"
+    ONLY_CHARGING = "only_charging"
+    LOSSES = "losses"
+
+
+class HeatBatteryServiceBase:
     """ A base class for objects representing services (e.g. water heating) provided by a heat battery.
 
     This object encapsulates the name of the service, meaning that the system
@@ -36,7 +36,7 @@ class HeatBatteryService:
     - demand_energy(self, energy_demand)
     """
 
-    def __init__(self, heat_battery, service_name, control=None):
+    def __init__(self, heat_battery, service_name: str, control: TimeControl | None = None):
         """ Construct a HeatBatteryService object
 
         Arguments:
@@ -55,7 +55,8 @@ class HeatBatteryService:
             service_on = True
         return service_on
 
-class HeatBatteryServiceWaterRegular(HeatBatteryService):
+
+class HeatBatteryServiceWaterRegular(HeatBatteryServiceBase):
     """ An object to represent a water heating service provided by a regular heat battery.
 
     This object contains the parts of the heat battery calculation that are
@@ -137,7 +138,7 @@ class HeatBatteryServiceWaterRegular(HeatBatteryService):
             
         return self._heat_battery._HeatBattery__demand_energy(
             self.__service_name,
-            ServiceType.DOMESTIC_HOT_WATER_REGULAR,
+            HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
             energy_demand,
             self.__cold_feed.temperature(),
             self.__temp_hot_water,
@@ -153,7 +154,7 @@ class HeatBatteryServiceWaterRegular(HeatBatteryService):
 
         return self._heat_battery._HeatBattery__demand_energy(
             self.__service_name,
-            ServiceType.DOMESTIC_HOT_WATER_REGULAR,
+            HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
             energy_demand,
             temp_return,
             self.__controlmax.setpnt(),
@@ -169,7 +170,8 @@ class HeatBatteryServiceWaterRegular(HeatBatteryService):
 
         return self._heat_battery._HeatBattery__energy_output_max(temp_flow)
 
-class HeatBatteryServiceSpace(HeatBatteryService):
+
+class HeatBatteryServiceSpace(HeatBatteryServiceBase):
     """ An object to represent a space heating service provided by a heat_battery to e.g. radiators.
 
     This object contains the parts of the heat battery calculation that are
@@ -202,7 +204,7 @@ class HeatBatteryServiceSpace(HeatBatteryService):
 
         return self._heat_battery._HeatBattery__demand_energy(
             self.__service_name,
-            ServiceType.SPACE,
+            HeatingServiceType.SPACE,
             energy_demand,
             temp_return,
             temp_flow,
@@ -216,6 +218,7 @@ class HeatBatteryServiceSpace(HeatBatteryService):
             return 0.0
 
         return self._heat_battery._HeatBattery__energy_output_max(temp_output, time_start)
+
 
 class HeatBattery:
     """ Class to represent hydronic Heat Batteries that are electrically charged """
@@ -338,11 +341,11 @@ class HeatBattery:
 
         self.__flag_1_warning = [ True, True ]
 
-    def __create_service_connection(self, service_name):
+    def __create_service_connection(self, service_name: str) -> None:
         #Create an EnergySupplyConnection for the service name given 
         # Check that service_name is not already registered
         if service_name in self.__energy_supply_connections.keys():
-            sys.exit("Error: Service name already used: "+service_name)
+            raise ValueError(f"Service name already used: {service_name}")
             # TODO Exit just the current case instead of whole program entirely?
 
         # Set up EnergySupplyConnection for this service
@@ -360,10 +363,11 @@ class HeatBattery:
             cold_feed,
             controlmin,
             controlmax,
-            ):
+            ) -> HeatBatteryServiceWaterRegular:
             """ Return a HeatBatteryServiceWaterRegular object and create an EnergySupplyConnection for it
 
             Arguments:
+            heat_battery_data-- regular heat battery heating properties
             service_name     -- name of the service demanding energy from the heat battery
             temp_limit_upper -- upper operating limit for temperature, in deg C
             cold_feed        -- reference to ColdWaterSource object
@@ -388,12 +392,12 @@ class HeatBattery:
             self,
             service_name,
             control,
-            ):
+            ) -> HeatBatteryServiceSpace:
         """ Return a HeatBatteryServiceSpace object and create an EnergySupplyConnection for it
 
         Arguments:
         service_name -- name of the service demanding energy from the heat battery
-        control -- reference to a control object which must implement is_on() and setpnt() funcs
+        control      -- reference to a control object which must implement is_on() and setpnt() funcs
         """
         self.__create_service_connection(service_name)
         return HeatBatteryServiceSpace(
@@ -518,7 +522,7 @@ class HeatBattery:
 
     def __get_zone_properties(self, 
                               index, 
-                              mode, 
+                              mode: HeatBatteryOperationMode, 
                               zone_temp_C_dist, 
                               inlet_temp_C, 
                               inlet_temp_C_Zone, 
@@ -527,18 +531,18 @@ class HeatBattery:
                               flow_rate_kg_per_s, 
                               time_step_s):
         outlet_temp_C = 0
-        if mode == OperationMode.ONLY_CHARGING:
+        if mode == HeatBatteryOperationMode.ONLY_CHARGING:
             zone_index = len(zone_temp_C_dist) - index - 1
             energy_transf = 0
             zone_temp_C_start = zone_temp_C_dist[zone_index]
-        elif mode == OperationMode.LOSSES:
+        elif mode == HeatBatteryOperationMode.LOSSES:
             zone_index = index
             zone_temp_C_start = zone_temp_C_dist[zone_index]
             if zone_temp_C_start > inlet_temp_C:
                 energy_transf = Q_max_kJ / len(zone_temp_C_dist)
             else:
                 energy_transf = 0
-        elif mode == OperationMode.NORMAL: # NORMAL mode include battery primarily hydraulic charging or discharing with or without simultaneous electric charging.
+        elif mode == HeatBatteryOperationMode.NORMAL: # NORMAL mode include battery primarily hydraulic charging or discharing with or without simultaneous electric charging.
             zone_index = index
             zone_temp_C_start = zone_temp_C_dist[zone_index]
             heat_transfer_coeff = self.__calculate_heat_transfer_coeff(self.__A, self.__B, self.__flow_rate_l_per_min, reynold_number_at_1_l_per_min)
@@ -548,7 +552,7 @@ class HeatBattery:
             outlet_temp_C = self.__calculate_outlet_temp_C(heat_transfer_kW_per_K, zone_temp_C_start, inlet_temp_C_Zone, flow_rate_kg_per_s)
             energy_transf = (WATER.specific_heat_capacity_kWh() * units.kJ_per_kWh * flow_rate_kg_per_s * (outlet_temp_C - inlet_temp_C_Zone) * time_step_s)
         else:
-            sys.exit("Battery operation mode error.")
+            raise ValueError(f"Invalid heat battery operation mode: {mode}.") # pragma: no cover
 
         return energy_transf, zone_index, zone_temp_C_start, outlet_temp_C
 
@@ -724,7 +728,7 @@ class HeatBattery:
                                    time_step_s, 
                                    reynold_number_at_1_l_per_min,
                                    pwr_in=0,
-                                   mode = OperationMode.NORMAL):
+                                   mode = HeatBatteryOperationMode.NORMAL):
 
         target_temp = self.__max_temp_of_charge * self.__charge_control.target_charge()
         energy_transf_delivered = self.__n_zones * [0]
@@ -830,7 +834,7 @@ class HeatBattery:
             time_step_s=time_step_s,
             reynold_number_at_1_l_per_min=0,
             pwr_in=pwr_in,
-            mode=OperationMode.ONLY_CHARGING)
+            mode=HeatBatteryOperationMode.ONLY_CHARGING)
 
         self.__energy_charged += energy_charged_during_battery_time_step
         energy_charged = energy_charged_during_battery_time_step
@@ -854,7 +858,7 @@ class HeatBattery:
             time_step_s=time_step_s,
             reynold_number_at_1_l_per_min=0,
             pwr_in=-self.__max_rated_losses,
-            mode=OperationMode.LOSSES)
+            mode=HeatBatteryOperationMode.LOSSES)
 
         self.__zone_temp_C_dist_initial = zone_temp_C_dist
 
@@ -1087,7 +1091,8 @@ class HeatBattery:
                 if time_step_s > self.__hb_time_step:
                     time_step_s = self.__hb_time_step
 
-                if math.isclose(energy_demand, energy_delivered_HB, abs_tol=1e-10):
+                if math.isclose(energy_demand, energy_delivered_HB, abs_tol=1e-10) or energy_delivered_HB > energy_demand:
+                    #Energy delivered could exceed energy delivered by a small amount in some circumstances, hence the 'or' condition.
                     #Energy supplied, run to complete water loop
                     if time_running_current_service > self.__minimum_time_required_to_run:
                         break
@@ -1113,13 +1118,13 @@ class HeatBattery:
                         break
 
                     if not flag_minimum_run:
-                        time_extra = self.__minimum_time_required_to_run - time_running_current_service # PRAGMA: nocover
-                        flag_minimum_run = True # PRAGMA: nocover
+                        time_extra = self.__minimum_time_required_to_run - time_running_current_service
+                        flag_minimum_run = True
                     else:
                         time_extra -= time_step_s
 
                     if time_extra > self.__hb_time_step:
-                        time_step_s = self.__hb_time_step  # PRAGMA: nocover
+                        time_step_s = self.__hb_time_step
                     else:
                         time_step_s = time_extra
                 else:
@@ -1133,7 +1138,10 @@ class HeatBattery:
             if time_running_current_service >0:
                 current_hb_power = energy_delivered_HB * units.seconds_per_hour / time_running_current_service
             else:
-                current_hb_power = "" # PRAGMA: nocover
+                raise RuntimeError(
+                    f"Invalid time_running_current_service value: {time_running_current_service}. "
+                    "Expected a positive value for power calculation."
+                ) # PRAGMA: nocover
             # TODO: Clarify whether Heat Batteries can have direct electric backup if depleted
             self.__service_results.append({
                 'service_name': service_name,
@@ -1297,7 +1305,7 @@ class HeatBattery:
                         result = service_results[service_idx][parameter]
                         results_per_timestep[service_name][(parameter, param_unit)].append(result)
             # For water heating service, record hot water energy delivered from tank
-            if self.__detailed_results[0][service_idx]['service_type'] == ServiceType.DOMESTIC_HOT_WATER_REGULAR :
+            if self.__detailed_results[0][service_idx]['service_type'] == HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR :
                 # For DHW, need to include storage and primary circuit losses.
                 # Can do this by replacing H4 numerator with total energy
                 # draw-off from hot water cylinder.

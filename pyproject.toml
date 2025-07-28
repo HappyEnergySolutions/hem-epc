@@ -20,6 +20,7 @@ classifiers = [
 ]
 requires-python = "==3.12.*"
 dependencies = [
+    "annotated-types>=0.7.0,<0.8.0",
     "cython==3.0.6",
     "jsonschema==4.23.0",
     "matplotlib==3.9.3",
@@ -38,7 +39,9 @@ dev = [
     "pytest>=8.3.2,<9",
     "pytest-cov>=6.2.0,<7.0.0",
     "pytest-xdist>=3.7.0,<4.0.0",
+    "rich>=14.0.0,<15.0.0",
     "ruff>=0.11.8,<1",
+    "typer>=0.16.0,<0.17.0",
 ]
 
 [project.scripts]
@@ -92,7 +95,6 @@ line_coverage_min = 87  # Overall line coverage.
 "src/hem_core/hem.py" = { file_line_coverage_min = 0 }
 "src/hem_core/project.py" = { file_line_coverage_min = 0 }
 # Temporary exceptions which we should increase coverage for.
-"src/hem_core/heating_systems/heat_battery.py" = { file_line_coverage_min = 95 }
 "src/hem_core/heating_systems/storage_tank.py" = { file_line_coverage_min = 85 }
 "src/hem_core/input_output/input.py" = { file_line_coverage_min = 97 }
 "src/hem_core/input_output/read_CIBSE_weather_file.py" = { file_line_coverage_min = 0 }
@@ -101,7 +103,6 @@ line_coverage_min = 87  # Overall line coverage.
 "src/hem_core/schedule.py" = { file_line_coverage_min = 92 }
 "src/hem_core/space_heat_demand/building_element.py" = { file_line_coverage_min = 99 }
 "src/hem_core/units.py" = { file_line_coverage_min = 90 }
-"src/hem_core/space_heat_demand/ventilation.py" = { file_line_coverage_min = 71 }
 "src/hem_core/water_heat_demand/dhw_demand.py" = { file_line_coverage_min = 71 }
 "test/unit_tests/hem_core/input_output/test_input_allowing_future_homes_standard_input.py" = { file_line_coverage_min = 78 }
 
@@ -199,7 +200,6 @@ exclude = [
     "./test/unit_tests/hem_core/test_schedule.py",
     "./test/unit_tests/hem_core/test_simulation_time.py",
     "./test/unit_tests/hem_core/test_units.py",
-    "./test/conftest.py",
     "./tools/add_min_temp_and_setpoint_temps.py",
     "./tools/add_water_heater_and_thermostat_positions.py",
     "./tools/add_weather_comp_curve.py",
@@ -292,7 +292,6 @@ exclude = [
   "./test/batch_running_tool/post_processing/reformat_data_historic_results.py",
   "./test/batch_running_tool/post_processing/statistical_analysis.py",
   "./test/batch_running_tool/batch_tool.py",
-  "./test/e2e/test_demo_files.py",
   "./test/unit_tests/hem_core/controls/test_time_control.py",
   "./test/unit_tests/hem_core/cooling_systems/test_air_conditioning.py",
   "./test/unit_tests/hem_core/energy_supply/test_elec_battery.py",

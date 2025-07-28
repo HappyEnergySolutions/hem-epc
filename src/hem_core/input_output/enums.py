@@ -150,6 +150,19 @@ class HeatSourceWetType(StrEnum):
     HIU = "HIU"
 
 
+class HotWaterHeatSourceType(StrEnum):
+    """Enum for hot water heat source types used in the hot water system.
+
+    These values are used as discriminators in the HotWaterHeatSource union type to identify
+    different types of hot water heat sources that can be configured in the system.
+    """
+
+    IMMERSION_HEATER = "ImmersionHeater"
+    SOLAR_THERMAL_SYSTEM = "SolarThermalSystem"
+    HEAT_SOURCE_WET_SERVICE_WATER_REGULAR = "HeatSourceWet"
+    HEAT_PUMP_HOT_WATER_ONLY = "HeatPump_HWOnly"
+
+
 class HotWaterSourceType(StrEnum):
     """Enum for hot water source types used in the hot water system.
 

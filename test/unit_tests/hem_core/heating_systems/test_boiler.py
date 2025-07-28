@@ -17,8 +17,7 @@ from hem_core.heating_systems.boiler import Boiler, BoilerServiceWaterCombi,\
     BoilerService
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.energy_supply.energy_supply import EnergySupply
-from hem_core.heating_systems import ServiceType
-
+from hem_core.heating_systems.enums import HeatingServiceType
 from hem_core.input_output.enums import (
     BoilerHotWaterTest,
     HeatSourceLocation,
@@ -396,7 +395,7 @@ class TestBoilerServiceWaterRegular(unittest.TestCase):
                 self.assertAlmostEqual(
                     self.boiler._Boiler__demand_energy(
                         "boiler_test",
-                        ServiceType.DOMESTIC_HOT_WATER_REGULAR,
+                        HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
                         [0.7241412, 0.1748878][t_idx],
                         self.temp_return_feed[t_idx]
                         ),
@@ -793,7 +792,7 @@ class TestBoiler(unittest.TestCase):
         # Check with loaction 'internal'
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.assertAlmostEqual(self.boiler.calc_boiler_eff(service_type = ServiceType.SPACE, 
+                self.assertAlmostEqual(self.boiler.calc_boiler_eff(service_type = HeatingServiceType.SPACE, 
                                                            temp_return_feed = 37,
                                                            energy_output_required = 3,
                                                            time_elapsed_hp = 0),
@@ -825,7 +824,7 @@ class TestBoiler(unittest.TestCase):
         self.simtime.reset()   
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):        
-                self.assertAlmostEqual(self.boiler_external.calc_boiler_eff(service_type = ServiceType.SPACE, 
+                self.assertAlmostEqual(self.boiler_external.calc_boiler_eff(service_type = HeatingServiceType.SPACE, 
                                                            temp_return_feed = 37,
                                                            energy_output_required = 3,
                                                            time_elapsed_hp = 0),
@@ -875,7 +874,7 @@ class TestBoiler(unittest.TestCase):
             with self.subTest(i=t_idx): 
                 self.assertAlmostEqual(self.boiler._Boiler__demand_energy(
                                                     service_name = 'boiler_demand_energy',
-                                                    service_type = ServiceType.DOMESTIC_HOT_WATER_COMBI,
+                                                    service_type = HeatingServiceType.DOMESTIC_HOT_WATER_COMBI,
                                                     energy_output_required = 10,
                                                     temp_return_feed = 37,
                                                     hybrid_service_bool = False,
@@ -889,7 +888,7 @@ class TestBoiler(unittest.TestCase):
             with self.subTest(i=t_idx):  
                 self.assertEqual(self.boiler._Boiler__demand_energy(
                                                     service_name = 'boiler_demand_energy_with_hybrid',
-                                                    service_type = ServiceType.SPACE,
+                                                    service_type = HeatingServiceType.SPACE,
                                                     energy_output_required = 100,
                                                     temp_return_feed = 37,
                                                     hybrid_service_bool = True,
@@ -904,7 +903,7 @@ class TestBoiler(unittest.TestCase):
             with self.subTest(i=t_idx):  
                 self.assertEqual(self.boiler._Boiler__demand_energy(
                                                     service_name = 'boiler_demand_energy_hybrid_time_elapsed',
-                                                    service_type = ServiceType.SPACE,
+                                                    service_type = HeatingServiceType.SPACE,
                                                     energy_output_required = 100,
                                                     temp_return_feed = 37,
                                                     hybrid_service_bool = True,
@@ -927,7 +926,7 @@ class TestBoiler(unittest.TestCase):
         self.boiler._Boiler__time_available.return_value = 0.0
         self.boiler._Boiler__demand_energy(
                                             service_name = 'mock',
-                                            service_type = ServiceType.SPACE,
+                                            service_type = HeatingServiceType.SPACE,
                                             energy_output_required = 0,
                                             temp_return_feed = 37,
                                             hybrid_service_bool = False,
@@ -949,7 +948,7 @@ class TestBoiler(unittest.TestCase):
         
         self.boiler._Boiler__demand_energy(
                                             service_name = 'mock',
-                                            service_type = ServiceType.SPACE,
+                                            service_type = HeatingServiceType.SPACE,
                                             energy_output_required = 100.0,
                                             temp_return_feed = 37,
                                             hybrid_service_bool = False,
@@ -961,7 +960,7 @@ class TestBoiler(unittest.TestCase):
         self.boiler._Boiler__calc_energy_output_provided.return_value = 50.0
         self.boiler._Boiler__demand_energy(
                                             service_name = 'mock2',
-                                            service_type = ServiceType.SPACE,
+                                            service_type = HeatingServiceType.SPACE,
                                             energy_output_required = 50.0,
                                             temp_return_feed = 37,
                                             hybrid_service_bool = False,
@@ -1015,14 +1014,14 @@ class TestBoiler(unittest.TestCase):
     def test_calc_auxiliary_energy_with_space_heating(self):
         self.boiler._Boiler__service_results = [{
             "service_name": "mock",
-            "service_type": ServiceType.SPACE,
+            "service_type": HeatingServiceType.SPACE,
             "temp_return_feed": None,
             "energy_output_provided": 10,
             "energy_output_required": 10,
             "time_available": 10
         }, {
             "service_name": "mock",
-            "service_type": ServiceType.SPACE,
+            "service_type": HeatingServiceType.SPACE,
             "temp_return_feed": None,
             "energy_output_provided": 15,
             "energy_output_required": 15,
@@ -1040,7 +1039,7 @@ class TestBoiler(unittest.TestCase):
         self.boiler._Boiler__create_service_connection('boiler_demand_energy')
         
         self.boiler._Boiler__demand_energy( service_name = 'boiler_demand_energy',
-                                            service_type = ServiceType.DOMESTIC_HOT_WATER_COMBI,
+                                            service_type = HeatingServiceType.DOMESTIC_HOT_WATER_COMBI,
                                             energy_output_required = 10,
                                             temp_return_feed = 60,
                                             hybrid_service_bool = False,

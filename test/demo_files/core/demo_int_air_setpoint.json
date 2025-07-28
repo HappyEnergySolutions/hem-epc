@@ -109,7 +109,7 @@
             "start_day": 0,
             "time_series_step": 1,
             "schedule": {
-                "main": [{"repeat": 8760, "value": 21.0}]
+                "main": [{"repeat": 6, "value": 21.0}, {"repeat": 2, "value": 20.1}]
             }
         }
     },

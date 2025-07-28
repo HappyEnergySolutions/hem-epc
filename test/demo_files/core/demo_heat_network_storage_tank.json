@@ -186,7 +186,8 @@
 			"EnergySupply": "heat network",
 			"power_max": 3.0,
 			"HIU_daily_loss": 0.8,
-			"building_level_distribution_losses": 62
+			"building_level_distribution_losses": 62,
+			"power_circ_pump": 0.0
 		}
 	},
 	"SpaceHeatSystem": {
@@ -207,6 +208,7 @@
 					"frac_convective": 0.4
 				}
 			],
+			"pipework":[],
 			"temp_diff_emit_dsgn": 10.0,
 			"variable_flow": true,
 			"min_flow_rate": 3,
