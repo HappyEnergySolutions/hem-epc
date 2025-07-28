@@ -176,15 +176,15 @@ class Emitters:
         for emitter in self.__emitters:
             emitter['wet_emitter_type'] = WetEmitterType(emitter['wet_emitter_type'])
         
-        # Calculate c from c_per_m if it is set
-        for emitter in self.__emitters:
-            if 'c_per_m' in emitter:
-                emitter['c'] = emitter['c_per_m'] * emitter['length']
-        
         # 1. Process Radiators First
         for emitter in self.__emitters:
             if emitter['wet_emitter_type'] == WetEmitterType.RADIATOR:
                 number_of_elements += 1  # Increment the number of emitters
+                
+                # Calculate c from c_per_m if it is set
+                if 'c_per_m' in emitter:
+                    emitter['c'] = emitter['c_per_m'] * emitter['length']
+                    
                 if self.__thermal_mass is None:
                     raise ValueError("Thermal Mass is required for Radiator type emitters.")
                     # Thermal_mass is a required input for radiators -
