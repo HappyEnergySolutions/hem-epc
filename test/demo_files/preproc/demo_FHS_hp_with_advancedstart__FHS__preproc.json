@@ -232162,7 +232162,6 @@
                 {
                     "capacity": 8.4,
                     "cop": 4.6,
-                    "degradation_coeff": 0.9,
                     "design_flow_temp": 35,
                     "temp_outlet": 34,
                     "temp_source": 0,
@@ -232172,7 +232171,6 @@
                 {
                     "capacity": 8.3,
                     "cop": 4.9,
-                    "degradation_coeff": 0.9,
                     "design_flow_temp": 35,
                     "temp_outlet": 30,
                     "temp_source": 0,
@@ -232182,7 +232180,6 @@
                 {
                     "capacity": 8.3,
                     "cop": 5.1,
-                    "degradation_coeff": 0.9,
                     "design_flow_temp": 35,
                     "temp_outlet": 27,
                     "temp_source": 0,
@@ -232192,7 +232189,6 @@
                 {
                     "capacity": 8.2,
                     "cop": 5.4,
-                    "degradation_coeff": 0.95,
                     "design_flow_temp": 35,
                     "temp_outlet": 24,
                     "temp_source": 0,
@@ -232202,7 +232198,6 @@
                 {
                     "capacity": 8.4,
                     "cop": 4.6,
-                    "degradation_coeff": 0.9,
                     "design_flow_temp": 35,
                     "temp_outlet": 34,
                     "temp_source": 0,
@@ -232212,7 +232207,6 @@
                 {
                     "capacity": 8.8,
                     "cop": 3.2,
-                    "degradation_coeff": 0.9,
                     "design_flow_temp": 55,
                     "temp_outlet": 52,
                     "temp_source": 0,
@@ -232222,7 +232216,6 @@
                 {
                     "capacity": 8.6,
                     "cop": 3.6,
-                    "degradation_coeff": 0.9,
                     "design_flow_temp": 55,
                     "temp_outlet": 42,
                     "temp_source": 0,
@@ -232232,7 +232225,6 @@
                 {
                     "capacity": 8.5,
                     "cop": 3.9,
-                    "degradation_coeff": 0.98,
                     "design_flow_temp": 55,
                     "temp_outlet": 36,
                     "temp_source": 0,
@@ -232242,7 +232234,6 @@
                 {
                     "capacity": 8.5,
                     "cop": 4.3,
-                    "degradation_coeff": 0.98,
                     "design_flow_temp": 55,
                     "temp_outlet": 30,
                     "temp_source": 0,
@@ -232252,7 +232243,6 @@
                 {
                     "capacity": 8.8,
                     "cop": 3.2,
-                    "degradation_coeff": 0.9,
                     "design_flow_temp": 55,
                     "temp_outlet": 52,
                     "temp_source": 0,
