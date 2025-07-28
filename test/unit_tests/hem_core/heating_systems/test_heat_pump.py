@@ -4360,7 +4360,7 @@ class TestHeatPump(unittest.TestCase):
                 ('energy_heating_warm_air_fan', 'kWh'): [0, 0],
                 ('energy_input_total', 'kWh'): [1.697977028924176, 1.6235604921175781],
                 ('energy_output_delivered_boiler', 'kWh'): [0.0, 0.0],
-                ('energy_delivered_H4', 'kWh'): [100]
+                ('energy_delivered_H5', 'kWh'): [100]
             }
         }
         
@@ -4378,7 +4378,7 @@ class TestHeatPump(unittest.TestCase):
                 ('energy_heating_warm_air_fan', 'kWh'): 0.0,
                 ('energy_input_total', 'kWh'): 3.321537521041754,
                 ('energy_output_delivered_boiler', 'kWh'): 0.0,
-                ('energy_delivered_H4', 'kWh'): 100.0,
+                ('energy_delivered_H5', 'kWh'): 100.0,
                 ('CoP (H1)', None): 3.0260307586181496,
                 ('CoP (H2)', None): 3.0153371948829695,
                 ('CoP (H3)', None): 3.0153371948829695,
@@ -4403,7 +4403,7 @@ class TestHeatPump(unittest.TestCase):
                 ('energy_heating_warm_air_fan', 'kWh'): 0,
                 ('energy_input_total', 'kWh'): 3.321537521041754,
                 ('energy_output_delivered_boiler', 'kWh'): 0.0,
-                ('energy_delivered_H4', 'kWh'): 100,
+                ('energy_delivered_H5', 'kWh'): 100,
                 ('CoP (H1)', None): 3.0374470222376595,
                 ('CoP (H2)', None): 3.0266727630286323,
                 ('CoP (H3)', None): 3.0266727630286323,
@@ -4491,7 +4491,7 @@ class TestHeatPump(unittest.TestCase):
                 ('energy_heating_warm_air_fan', 'kWh'): [0, 0],
                 ('energy_input_total', 'kWh'): [1.697977028924176, 1.6235604921175781],
                 ('energy_output_delivered_boiler', 'kWh'): [0.0, 0.0],
-                ('energy_delivered_H4', 'kWh'): [5.0, 5.000000000000001]
+                ('energy_delivered_H5', 'kWh'): [5.0, 5.000000000000001]
             }
         }
         
@@ -4509,7 +4509,7 @@ class TestHeatPump(unittest.TestCase):
                 ('energy_heating_warm_air_fan', 'kWh'): 0.0,
                 ('energy_input_total', 'kWh'): 3.321537521041754,
                 ('energy_output_delivered_boiler', 'kWh'): 0.0,
-                ('energy_delivered_H4', 'kWh'): 10.0,
+                ('energy_delivered_H5', 'kWh'): 10.0,
                 ('CoP (H1)', None): 3.0184674727088368,
                 ('CoP (H2)', None): 3.007827203350257,
                 ('CoP (H3)', None): 3.007827203350257,
@@ -4534,7 +4534,7 @@ class TestHeatPump(unittest.TestCase):
                 ('energy_heating_warm_air_fan', 'kWh'): 0,
                 ('energy_input_total', 'kWh'): 3.321537521041754,
                 ('energy_output_delivered_boiler', 'kWh'): 0.0,
-                ('energy_delivered_H4', 'kWh'): 10.0,
+                ('energy_delivered_H5', 'kWh'): 10.0,
                 ('CoP (H1)', None): 3.0374470222376595,
                 ('CoP (H2)', None): 3.0266727630286323,
                 ('CoP (H3)', None): 3.0266727630286323,
@@ -4581,7 +4581,7 @@ class TestHeatPump(unittest.TestCase):
             ('energy_source_circ_pump', 'kWh'): 0.0,
             ('energy_delivered_backup', 'kWh'): 0.0,
             ('energy_input_backup', 'kWh'): 0.0,
-            ('energy_delivered_H4', 'kWh'): 0.0,
+            ('energy_delivered_H5', 'kWh'): 0.0,
             ('energy_heating_circ_pump', 'kWh'): 0.0,
             ('energy_heating_warm_air_fan', 'kWh'): 0.0
         }
