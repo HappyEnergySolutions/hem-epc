@@ -4592,6 +4592,7 @@ class TestHeatPump(unittest.TestCase):
         self.assertEqual(results_totals[('CoP (H2)', None)], 0)
         self.assertEqual(results_totals[('CoP (H3)', None)], 0)
         self.assertEqual(results_totals[('CoP (H4)', None)], 0)
+        self.assertEqual(results_totals[('CoP (H5)', None)], 0)
 
 class TestHeatPump_HWOnly(unittest.TestCase):
     def setUp(self):
