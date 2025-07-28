@@ -2636,7 +2636,7 @@
         "charge_calc_time": {
           "default": 21,
           "description": "Indicates from which hour of the day the system starts to target the charge level for the next day rather than the current day",
-          "maximum": 24,
+          "exclusiveMaximum": 24,
           "minimum": 0,
           "title": "Charge Calc Time",
           "type": "number"
@@ -4001,10 +4001,6 @@
           "title": "Cop",
           "type": "number"
         },
-        "degradation_coeff": {
-          "title": "Degradation Coeff",
-          "type": "number"
-        },
         "design_flow_temp": {
           "title": "Design Flow Temp",
           "type": "number"
@@ -4040,7 +4036,6 @@
       "required": [
         "capacity",
         "cop",
-        "degradation_coeff",
         "design_flow_temp",
         "temp_outlet",
         "temp_source",

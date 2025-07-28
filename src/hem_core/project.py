@@ -24,8 +24,8 @@ from hem_core.cooling_systems.air_conditioning import AirConditioning
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.energy_supply.elec_battery import ElectricBattery
 from hem_core.energy_supply.pv import PhotovoltaicSystem
-from hem_core.heating_systems.emitters import Emitters
-from hem_core.heating_systems.heat_pump import HeatPump, HeatPump_HWOnly, SourceType
+from hem_core.heating_systems.emitters import Emitters, WetEmitterType
+from hem_core.heating_systems.heat_pump import HeatPump, HeatPump_HWOnly, SourceType, HeatPumpEmitterType
 from hem_core.heating_systems.storage_tank import \
     ImmersionHeater, SolarThermalSystem, StorageTank, PVDiverter, SmartHotWaterTank
 from hem_core.heating_systems.instant_elec_heater import InstantElecHeater
@@ -1555,16 +1555,27 @@ class Project:
                 energy_supply_conn_name = data['HeatSource']['name'] + '_space_heating: ' + name
                 heat_source = self.__heat_sources_wet[data['HeatSource']['name']]
                 if isinstance(heat_source, HeatPump):
-                    # TODO If EAHP, feed zone volume into function below
-                    
+                    # For HPs, need to know emitter type for inertia calculations
+                    fan_coils = any(
+                        True if emitter['wet_emitter_type'] == WetEmitterType.FANCOIL
+                        else False
+                        for emitter in data['emitters']
+                        )
+                    emitter_type \
+                        = HeatPumpEmitterType.FAN_COILS if fan_coils \
+                        else HeatPumpEmitterType.RADIATORS_UFH
+
                     # For HPs, checking if there's a buffer tank to inform both the service space heating
                     # and the emitters of its presence.
                     if data['HeatSource']['name'] in self.__heat_sources_wet_with_buffer_tank:
                         with_buffer_tank = True
-                    
+
+                    # If EAHP, feed zone volume into function below
                     volume_heated = self.__total_volume_heated_by_system(name)
+
                     heat_source_service = heat_source.create_service_space_heating(
                         energy_supply_conn_name,
+                        emitter_type,
                         data['HeatSource']['temp_flow_limit_upper'],
                         data['temp_diff_emit_dsgn'],
                         ctrl,
