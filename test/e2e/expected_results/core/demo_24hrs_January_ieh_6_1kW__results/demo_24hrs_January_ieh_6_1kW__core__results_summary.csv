@@ -1,14 +1,14 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.12858793955317313
+Space heat demand,kWh/m2,0.12858793955317288
 Space cool demand,kWh/m2,0
 
 Energy Supply Summary
 ,kWh,timestep,month,day,hour of day
-Peak half-hour consumption (electricity),4.974373754197723,7,JAN,1,8.0
+Peak half-hour consumption (electricity),4.9743737541977255,7,JAN,1,8.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,1.7763568394002505e-14,0,29.910031647853845
+Consumption,kWh,5.10702591327572e-15,0,29.910031647853852
 Generation,kWh,0,0,0.23953014270784076
 Generation to consumption (immediate excl. diverter),kWh,0,0,0.23953014270784076
 Generation to storage,kWh,0,0,0
@@ -16,22 +16,22 @@ Generation to diverter,kWh,0,0,0
 Generation to grid (export),kWh,0,0,0
 Storage to consumption,kWh,0,0,0
 Grid to storage,kWh,0,0,0
-Grid to consumption (import),kWh,1.7763568394002505e-14,0,29.670501505146014
-Net import,kWh,1.7763568394002505e-14,0,29.670501505146014
+Grid to consumption (import),kWh,5.10702591327572e-15,0,29.670501505146014
+Net import,kWh,5.10702591327572e-15,0,29.670501505146014
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,0.37387539559817307,0,0.37387539559817307
+total,0.3738753955981732,0,0.3738753955981732
 IES,0.0225,0,0.0225
 mechvent1,0.010999999999999996,0,0.010999999999999996
 cooking,0.12225000000000001,0,0.12225000000000001
 lighting,0.008700000000000003,0,0.008700000000000003
 immersion,0.080837456045,0,0.080837456045
-main1,0.09653982152436187,0,0.09653982152436187
-main2,0.03204811802881115,0,0.03204811802881115
-main3,3.021814263942185e-17,0,3.021814263942185e-17
-main4,0,0,0
+main1,0.09653982152436169,0,0.09653982152436169
+main2,0.03204811802881129,0,0.03204811802881129
+main3,1.5054060209183402e-16,0,1.5054060209183402e-16
+main4,3.0218142639421757e-17,0,3.0218142639421757e-17
 main5,0,0,0
 main6,0,0,0
 
@@ -42,6 +42,6 @@ Space heating system,Overall CoP
 main1,1.0
 main2,1.0
 main3,1.0
-main4,DIV/0
+main4,1.0
 main5,DIV/0
 main6,DIV/0

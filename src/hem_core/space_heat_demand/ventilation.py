@@ -49,6 +49,15 @@ T_e_ref = 293.15
 #Absolute zero in degrees K
 T_0_abs = 273.15
 
+# Flow change coefficients for different mechanical ventilation types
+# From "Sensitivity of fans to back pressure – generic values for HEM - Technical Note"
+FLOW_CHANGE_COEFFICIENTS = {
+    MechVentType.MVHR: 0.5,
+    MechVentType.CENTRALISED_CONTINUOUS_MEV: 0.5,
+    MechVentType.DECENTRALISED_CONTINUOUS_MEV: 0.1,
+    MechVentType.INTERMITTENT_MEV: 0.5,
+    MechVentType.POSITIVE_INPUT_VENTILATION: 0.1,
+}
 
 def calculate_pressure_difference_at_an_airflow_path(
         h_path,
@@ -1134,10 +1143,10 @@ class MechanicalVentilation:
         """
         # Required air flow at air terminal devices
         qv_SUP_req, qv_ETA_req = self.calc_req_ODA_flow_rates_at_ATDs()
-        
+        delta_p_intake = 0.0
+        delta_p_exhaust = 0.0
         # Calculate pressure differences based on system type
-        if self.__vent_type == MechVentType.MVHR:
-            # For MVHR, calculate pressure at both intake and exhaust
+        if self.__vent_type.has_supply():
             C_p_intake = get_C_p_path(
                 f_cross,
                 shield_class,
@@ -1145,15 +1154,6 @@ class MechanicalVentilation:
                 wind_direction,
                 self.__orientation_intake,
                 self.__pitch_intake,
-            )
-            
-            C_p_exhaust = get_C_p_path(
-                f_cross,
-                shield_class,
-                self.__z_exhaust,
-                wind_direction,
-                self.__orientation_exhaust,
-                self.__pitch_exhaust,
             )
             
             delta_p_intake = calculate_pressure_difference_at_an_airflow_path(
@@ -1165,20 +1165,7 @@ class MechanicalVentilation:
                 p_z_ref,
             )
             
-            delta_p_exhaust = calculate_pressure_difference_at_an_airflow_path(
-                self.__h_path_exhaust,
-                C_p_exhaust,
-                u_site,
-                T_e,
-                T_z,
-                p_z_ref,
-            )
-            
-            # Use average pressure difference
-            delta_p_mech_vent = (delta_p_intake + delta_p_exhaust) / 2
-            
-        elif self.__vent_type.is_extract_only():
-            # For extract-only, only calculate at exhaust
+        elif self.__vent_type.has_extract():
             C_p_exhaust = get_C_p_path(
                 f_cross,
                 shield_class,
@@ -1188,7 +1175,7 @@ class MechanicalVentilation:
                 self.__pitch_exhaust,
             )
             
-            delta_p_mech_vent = calculate_pressure_difference_at_an_airflow_path(
+            delta_p_exhaust = calculate_pressure_difference_at_an_airflow_path(
                 self.__h_path_exhaust,
                 C_p_exhaust,
                 u_site,
@@ -1204,24 +1191,16 @@ class MechanicalVentilation:
             f_op_V = self.__f_op_v()
             
             # From Sensitivity of fans to back pressure – generic values for HEM - Technical Note
-            if self.__vent_type == MechVentType.MVHR:
-                flow_change_coefficient = 0.5  #0.5
-            elif self.__vent_type == MechVentType.CENTRALISED_CONTINUOUS_MEV:
-                flow_change_coefficient = 0.5  #0.5
-            elif self.__vent_type == MechVentType.DECENTRALISED_CONTINUOUS_MEV:
-                flow_change_coefficient = 0.1  #0.1
-            elif self.__vent_type == MechVentType.INTERMITTENT_MEV:
-                flow_change_coefficient = 0.5  #0.5
-            elif self.__vent_type == MechVentType.POSITIVE_INPUT_VENTILATION:
-                flow_change_coefficient = 0.1  #0.1
-            else:
+            try:
+                flow_change_coefficient = FLOW_CHANGE_COEFFICIENTS[self.__vent_type]
+            except KeyError:
                 raise ValueError('Unrecognised ventilation system type')
                 
-            flow_change_due_to_pressure = flow_change_coefficient * delta_p_mech_vent / litres_per_cubic_metre * seconds_per_hour
             # Based on Equation 18 and 19
             qv_SUP_dis_req = f_op_V * qv_SUP_req
             if self.__vent_type.has_supply():
-                qv_SUP_dis_req = max(0, qv_SUP_dis_req + flow_change_due_to_pressure)
+                flow_intake_change_due_to_pressure = flow_change_coefficient * delta_p_intake / litres_per_cubic_metre * seconds_per_hour
+                qv_SUP_dis_req = max(0, qv_SUP_dis_req + flow_intake_change_due_to_pressure)
             elif self.__vent_type.is_extract_only():
                 pass
             else:
@@ -1230,9 +1209,10 @@ class MechanicalVentilation:
             
             qv_ETA_dis_req = f_op_V * qv_ETA_req
             if self.__vent_type.has_extract():
-                qv_ETA_dis_req = min(0, qv_ETA_dis_req + flow_change_due_to_pressure)
-            #elif self.__vent_type.is_supply_only(): # Note: Supply-only systems (PIV) are not implemented and fail at initialization. Currently unreachable
-            #    pass
+                flow_exhaust_change_due_to_pressure = flow_change_coefficient * delta_p_exhaust / litres_per_cubic_metre * seconds_per_hour
+                qv_ETA_dis_req = min(0, qv_ETA_dis_req + flow_exhaust_change_due_to_pressure)
+            elif self.__vent_type.is_supply_only(): # Note: Supply-only systems (PIV) are not implemented and fail at initialization. Currently unreachable
+                pass
             else:
                 # Considering the check already implemented on the MechVentilation Init call, this line is unreachable
                 raise ValueError('Unrecognised ventilation system type')  # PRAGMA: nocover
@@ -1317,6 +1297,7 @@ class MechanicalVentilation:
 #            extract_fan_energy_use_in_kWh = 0
         else:
             raise ValueError("Invalid ventilation type input.")  # PRAGMA: nocover
+
         self.__energy_supply_conn.demand_energy(supply_fan_energy_use_kWh)
         self.__energy_supply_conn.demand_energy(extract_fan_energy_use_in_kWh)
 

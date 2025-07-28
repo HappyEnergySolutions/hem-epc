@@ -1093,7 +1093,7 @@ class TestMechanicalVentilation(unittest.TestCase):
                 time_step = 1
                 )
         self.assertAlmostEqual(qm_SUP_dis_req, 0)
-        self.assertAlmostEqual(qm_ETA_dis_req, -12.19258587579586)
+        self.assertAlmostEqual(qm_ETA_dis_req, -0.6622)
         self.assertAlmostEqual(qm_in_effective_heat_recovery_saving, 0)
         
         # Should throw with invalid sup_air_flw_ctrl_type
@@ -1830,7 +1830,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                 R_v_arg,
                 R_w_arg,
                 ),
-            -6.235496671940177,
+            -6.2354981294482865,
             )
         
     def test_calculate_internal_reference_pressure_warning(self):
@@ -1884,7 +1884,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
             reporting_flag=True,
         )
         self.assertAlmostEqual(qm_in, 5043.156885901797)
-        self.assertAlmostEqual(qm_out, -244.40765825896716)
+        self.assertAlmostEqual(qm_out, -159.6457172023639)
         self.assertAlmostEqual(qm_in_effective_heat_recovery_saving_total, 0.0)
         
         # Check results for negative qv_pdu
@@ -1900,16 +1900,16 @@ class TestInfiltrationVentilation(unittest.TestCase):
             reporting_flag=True,
         )
         self.assertAlmostEqual(qm_in, 4852.083205224963)
-        self.assertAlmostEqual(qm_out, -231.97925891108133)
+        self.assertAlmostEqual(qm_out, -151.4534326002996)
         self.assertAlmostEqual(qm_in_effective_heat_recovery_saving_total, 0.0)
         
         results = self.infil_vent.output_vent_results()
 
         expected_results = [
             [0, True, 0.1, 4188.668509885214, 250.0, 16.754674039540856, 10, 5, 4961.318813714563, 0.0, 14.809906906610633, 0.0, 67.02816528062453,
-             -158.9601303049597, 0.0, 0.0, 0.0, 0.0, 0.0, -85.44752795400746, 0.0, 5043.156885901797, -244.40765825896716],
+             -158.9601303049597, 0.0, 0.0, 0.0, 0.0, 0.0, -0.6855868974042028, 0.0, 5043.156885901797, -159.6457172023639],
             [0, True, 0.1, 4167.44068088448, 250.0, 16.669762723537918, 10, 5, 4772.236933790404, 0.0, 14.245483384448967, 0.0, 65.60078805011096,
-             -150.7678457028954, 0.0, 0.0, 0.0, 0.0, 0.0, -81.21141320818593, 0.0, 4852.083205224963, -231.97925891108133]
+             -150.7678457028954, 0.0, 0.0, 0.0, 0.0, 0.0, -0.6855868974042028, 0.0, 4852.083205224963, -151.4534326002996]
         ]
         
         # Check detailed results
@@ -1935,7 +1935,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                     self.airtemp[0],
                     R_v_arg,
                     R_w_arg_min_max),
-                -30268.4664218265,
+                -30269.128621826498,
                 )
 
     def test_incoming_air_flow(self):
@@ -1985,7 +1985,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
         ach_max = 1.4
         temp_int_air = 20
         initial_R_v_arg = 0.4
-        expected_output = 0.17156942535079747
+        expected_output = 0.16991739643906156
         self.assertAlmostEqual(self.infil_vent.find_R_v_arg_within_bounds(
             ach_min,
             ach_max,
