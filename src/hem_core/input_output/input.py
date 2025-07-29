@@ -92,7 +92,7 @@ ControlReference = Annotated[
     Field(
         alias="Control",
         description="References a key in $.Control",
-        json_schema_extra={"reference_to": ["control", "smart_appliance_controls"]},
+        json_schema_extra={"reference_to": ["$.control", "$.smart_appliance_controls"]},
     ),
 ]
 
@@ -152,7 +152,7 @@ EnergySupplyReference = Annotated[
     Field(
         alias="EnergySupply",
         description="References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
-        json_schema_extra={"reference_to": "energy_supply"},
+        json_schema_extra={"reference_to": "$.energy_supply"},
     ),
 ]
 
@@ -163,9 +163,9 @@ ColdWaterSourceReference = Annotated[
         description='References a key (e.g., "mains water") in $.ColdWaterSource',
         json_schema_extra={
             "reference_to": [
-                "cold_water_source",
-                "pre_heated_water_source",
-                "waste_water_heat_recovery_systems",
+                "$.cold_water_source",
+                "$.pre_heated_water_source",
+                "$.waste_water_heat_recovery_systems",
             ]
         },
     ),
@@ -176,7 +176,7 @@ HeatSourceWetReference = Annotated[
     Field(
         alias="HeatSourceWet",
         description="References a key (e.g., 'boiler', 'hp', 'HeatNetwork', 'hb1') in $.HeatSourceWet",
-        json_schema_extra={"reference_to": "heat_source_wet"},
+        json_schema_extra={"reference_to": "$.heat_source_wet"},
     ),
 ]
 
@@ -193,7 +193,7 @@ ZoneReference = Annotated[
     Field(
         alias="Zone",
         description="References a key in $.Zone",
-        json_schema_extra={"reference_to": "zone"},
+        json_schema_extra={"reference_to": "$.zone"},
     ),
 ]
 
@@ -2801,7 +2801,7 @@ class HeatSourceWetHeatPump(StrictBaseModel):
         Field(
             alias="MechanicalVentilation",
             description="References a key in $.MechanicalVentilation",
-            json_schema_extra={"reference_to": "infiltration_ventilation.mechanical_ventilation"},
+            json_schema_extra={"reference_to": "$.infiltration_ventilation.mechanical_ventilation"},
         ),
     ] = None
     backup_ctrl_type: Annotated[
@@ -3213,7 +3213,8 @@ class Input(StrictBaseModel):
                         )
                     except ValueError:
                         context_root_input_error = " or ".join(
-                            f"Input.{reference_to}" for reference_to in references_to
+                            f"Input.{reference_to.replace('$.', '')}"
+                            for reference_to in references_to
                         )
                         errors.append(
                             InitErrorDetails(
@@ -3269,8 +3270,8 @@ class Input(StrictBaseModel):
         for reference_to in references_to:
             # treat reference_to as a path
             parts = reference_to.split(".")
-            references = getattr(root_input, parts[0])
-            for part in parts[1:]:
+            references = getattr(root_input, parts[1])  # ignore the $ in the path
+            for part in parts[2:]:
                 references = getattr(references, part)
             if references is not None and reference_key in references:
                 found = True
