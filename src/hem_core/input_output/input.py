@@ -3212,20 +3212,31 @@ class Input(StrictBaseModel):
                             root_input=root_input,
                         )
                     except ValueError:
+                        context_root_input_error = " or ".join(
+                            f"Input.{reference_to}" for reference_to in references_to
+                        )
                         errors.append(
                             InitErrorDetails(
                                 type=PydanticCustomError(
                                     "value_error",
-                                    'Provided {reference_to} key ("{reference_key}") does not exist in Input.{reference_to}',
-                                    {"reference_to": references_to, "reference_key": reference_key},
+                                    'Provided {input}.{field_name} key ("{reference_key}") does not exist in {root_input_error}',
+                                    {
+                                        "reference_to": references_to,
+                                        "reference_key": reference_key,
+                                        "input": type(current_input).__name__,
+                                        "field_name": field_name,
+                                        "root_input_error": context_root_input_error,
+                                    },
                                 ),
-                                loc=(f"{type(current_input).__name__}.{references_to}",),
+                                loc=(f"{type(current_input).__name__}.{field_name}",),
                                 input=reference_key,
                             )
                         )
 
     @staticmethod
-    def _find_reference_to(field_info: FieldInfo, attr, current_input) -> list[str] | None:
+    def _find_reference_to(
+        field_info: FieldInfo, field_name: str, current_input: StrictBaseModel
+    ) -> list[str] | None:
         if hasattr(field_info, "json_schema_extra") and field_info.json_schema_extra:
             if (
                 isinstance(field_info.json_schema_extra, dict)
@@ -3240,13 +3251,13 @@ class Input(StrictBaseModel):
         elif get_origin(field_info) is Annotated:
             for sub_annotation in get_args(field_info):
                 if isinstance(sub_annotation, FieldInfo):
-                    return Input._find_reference_to(sub_annotation, attr, current_input)
+                    return Input._find_reference_to(sub_annotation, field_name, current_input)
         elif get_origin(field_info.annotation) is Union:
             for union_arg in get_args(field_info.annotation):
                 if get_origin(union_arg) is Annotated:
                     for sub_annotation in get_args(union_arg):
                         if isinstance(sub_annotation, FieldInfo):
-                            return Input._find_reference_to(union_arg, attr, current_input)
+                            return Input._find_reference_to(union_arg, field_name, current_input)
         return None
 
     @staticmethod

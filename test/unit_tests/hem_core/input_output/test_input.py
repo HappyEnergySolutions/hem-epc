@@ -373,6 +373,71 @@ class TestInput:
         validated_input = Input.model_validate(modified_input)
         assert isinstance(validated_input, Input)
 
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"path": ["ApplianceGains", "lighting", "EnergySupply"]},
+                "ApplianceGains.energy_supply",
+            ),
+            (
+                {"path": ["ApplianceGains", "lighting", "loadshifting", "Control"]},
+                "ApplianceLoadShifting.control",
+            ),
+            (
+                {"path": ["HotWaterSource", "hw cylinder", "ColdWaterSource"]},
+                "HotWaterSourceCombiBoiler.cold_water_source",
+            ),
+            (
+                {"path": ["HotWaterSource", "hw cylinder", "HeatSourceWet"]},
+                "HotWaterSourceCombiBoiler.heat_source_wet",
+            ),
+            (
+                {"path": ["SpaceHeatSystem", "main", "Zone"]},
+                "SpaceHeatSystemElectricStorageHeater.zone",
+            ),
+            (
+                {"path": ["HeatSourceWet", "boiler", "MechanicalVentilation"]},
+                "HeatSourceWetHeatPump.mechanical_ventilation",
+            ),
+        ],
+    )
+    def test_validate_cross_references(
+        self,
+        inputs: dict[str, list[str]],
+        expected_message: str,
+        baseline_demo_file_dict: dict,
+    ):
+        # make baseline_demo_file_dict valid first
+        modified_input = baseline_demo_file_dict.copy()
+        modified_input["ApplianceGains"]["lighting"]["loadshifting"] = (
+            self._create_loadshifting_config()
+        )
+        modified_input["HotWaterSource"]["hw cylinder"] = self._create_combiboiler_config()
+        modified_input["SpaceHeatSystem"] = {}
+        modified_input["SpaceHeatSystem"]["main"] = self._create_elec_storage_heater_config()
+        modified_input["HeatSourceWet"] = self._create_heat_pump_config("ExhaustAirMEV")
+        modified_input["Control"]["SmartApplianceControl"] = self._create_control_config()
+        modified_input["Control"]["Centralised_continuous_MEV_Control"] = (
+            self._create_control_config()
+        )
+        modified_input["HeatSourceWet"] = self._create_heat_pump_config("ExhaustAirMEV")
+        modified_input["HeatSourceWet"]["boiler"] = modified_input["HeatSourceWet"]["hp"]
+        del modified_input["HeatSourceWet"]["hp"]
+        modified_input["InfiltrationVentilation"]["MechanicalVentilation"] = {}
+        modified_input["InfiltrationVentilation"]["MechanicalVentilation"]["mechvent1"] = (
+            self._create_ventilation_config("Centralised continuous MEV")
+        )
+
+        path = inputs["path"]
+        temp = modified_input
+        for p in path[:-1]:
+            temp = temp[p]
+        temp[path[-1]] = "incorrect"
+
+        with pytest.raises(ValidationError, match=expected_message):
+            Input.model_validate(modified_input)
+
     def test_validate_multiple_cross_references(
         self,
         baseline_demo_file_dict: dict,
@@ -412,38 +477,38 @@ class TestInput:
             for error in errors:
                 loc = error.get("loc")[0]
                 match loc:
-                    case "ApplianceGains.['energy_supply']":
+                    case "ApplianceGains.energy_supply":
                         assert (
                             error["msg"]
-                            == "Provided ['energy_supply'] key (\"incorrect\") does not exist in Input.['energy_supply']"
+                            == 'Provided ApplianceGains.energy_supply key ("incorrect") does not exist in Input.energy_supply'
                         )
-                    case "ApplianceLoadShifting.['control', 'smart_appliance_controls']":
+                    case "ApplianceLoadShifting.control":
                         assert (
                             error["msg"]
-                            == "Provided ['control', 'smart_appliance_controls'] key (\"incorrect\") does not exist in Input.['control', 'smart_appliance_controls']"
+                            == 'Provided ApplianceLoadShifting.control key ("incorrect") does not exist in Input.control or Input.smart_appliance_controls'
                         )
-                    case "HotWaterSourceCombiBoiler.['cold_water_source', 'pre_heated_water_source', 'waste_water_heat_recovery_systems']":
+                    case "HotWaterSourceCombiBoiler.cold_water_source":
                         assert (
                             error["msg"]
-                            == "Provided ['cold_water_source', 'pre_heated_water_source', 'waste_water_heat_recovery_systems'] key (\"incorrect\") does not exist in Input.['cold_water_source', 'pre_heated_water_source', 'waste_water_heat_recovery_systems']"
+                            == 'Provided HotWaterSourceCombiBoiler.cold_water_source key ("incorrect") does not exist in Input.cold_water_source or Input.pre_heated_water_source or Input.waste_water_heat_recovery_systems'
                         )
-                    case "HotWaterSourceCombiBoiler.['heat_source_wet']":
+                    case "HotWaterSourceCombiBoiler.heat_source_wet":
                         assert (
                             error["msg"]
-                            == "Provided ['heat_source_wet'] key (\"incorrect\") does not exist in Input.['heat_source_wet']"
+                            == 'Provided HotWaterSourceCombiBoiler.heat_source_wet key ("incorrect") does not exist in Input.heat_source_wet'
                         )
-                    case "SpaceHeatSystemElectricStorageHeater.['zone']":
+                    case "SpaceHeatSystemElectricStorageHeater.zone":
                         assert (
                             error["msg"]
-                            == "Provided ['zone'] key (\"incorrect\") does not exist in Input.['zone']"
+                            == 'Provided SpaceHeatSystemElectricStorageHeater.zone key ("incorrect") does not exist in Input.zone'
                         )
-                    case (
-                        "HeatSourceWetHeatPump.['infiltration_ventilation.mechanical_ventilation']"
-                    ):
+                    case "HeatSourceWetHeatPump.mechanical_ventilation":
                         assert (
                             error["msg"]
-                            == "Provided ['infiltration_ventilation.mechanical_ventilation'] key (\"incorrect\") does not exist in Input.['infiltration_ventilation.mechanical_ventilation']"
+                            == 'Provided HeatSourceWetHeatPump.mechanical_ventilation key ("incorrect") does not exist in Input.infiltration_ventilation.mechanical_ventilation'
                         )
+                    case _:
+                        pytest.fail("An error occurred: no match found for loc")
 
     def _create_heat_pump_config(self, source_type):
         """Helper method to create heat pump configuration."""
