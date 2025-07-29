@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),5.763028487823462,6,JAN,1,7.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,1.6431300764452317e-14,0,39.973267127577834
+Consumption,kWh,1.0602629885170245e-14,0,39.973267127577834
 Generation,kWh,0,0,0.23953014270784076
 Generation to consumption (immediate excl. diverter),kWh,0,0,0.23953014270784076
 Generation to storage,kWh,0,0,0
@@ -16,8 +16,8 @@ Generation to diverter,kWh,0,0,0
 Generation to grid (export),kWh,0,0,0
 Storage to consumption,kWh,0,0,0
 Grid to storage,kWh,0,0,0
-Grid to consumption (import),kWh,1.6431300764452317e-14,0,39.733736984869985
-Net import,kWh,1.6431300764452317e-14,0,39.733736984869985
+Grid to consumption (import),kWh,1.0602629885170245e-14,0,39.733736984869985
+Net import,kWh,1.0602629885170245e-14,0,39.733736984869985
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
@@ -34,4 +34,4 @@ Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder
 hw cylinder,0.7788069313281704,5.5770313516286665,80.0
 
 Space heating system,Overall CoP
-main,0.5649213185561268
+main,0.5649213185561271

@@ -1,6 +1,6 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.002838805149131976
+Space heat demand,kWh/m2,0.0028388051491319557
 Space cool demand,kWh/m2,0
 
 Energy Supply Summary
@@ -16,8 +16,8 @@ Generation to diverter,kWh,0,0,0
 Generation to grid (export),kWh,0,0,0.27876141895436785
 Storage to consumption,kWh,0,0,0
 Grid to storage,kWh,0,0,0
-Grid to consumption (import),kWh,0,0,20.838378093918774
-Net import,kWh,0,0,20.559616674964406
+Grid to consumption (import),kWh,0,0,20.83837809391877
+Net import,kWh,0,0,20.559616674964403
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
@@ -28,7 +28,7 @@ mechvent1,0.010999999999999996,0,0.010999999999999996
 cooking,0.12225000000000001,0,0.12225000000000001
 lighting,0.008700000000000003,0,0.008700000000000003
 immersion,0.11337210189124998,0,0.11337210189124998
-main,0.002838805149131976,0,0.002838805149131976
+main,0.0028388051491319557,0,0.0028388051491319557
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
 hw cylinder,0.8614580913873771,7.503620758369767,80.0
