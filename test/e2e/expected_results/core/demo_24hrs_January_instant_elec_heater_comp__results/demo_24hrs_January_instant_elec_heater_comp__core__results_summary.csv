@@ -1,11 +1,11 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.013738752405582418
+Space heat demand,kWh/m2,0.013738752405582411
 Space cool demand,kWh/m2,0
 
 Energy Supply Summary
 ,kWh,timestep,month,day,hour of day
-Peak half-hour consumption (electricity),3.77223059352376,8,JAN,1,9.0
+Peak half-hour consumption (electricity),3.772230593523756,8,JAN,1,9.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
 Consumption,kWh,1.256682273722268,0,18.507124803046594
@@ -28,7 +28,7 @@ mechvent1,0.010999999999999996,0,0.010999999999999996
 cooking,0.12225000000000001,0,0.12225000000000001
 lighting,0.008700000000000003,0,0.008700000000000003
 immersion,0.053150307632500005,0,0.053150307632500005
-main,0.013738752405582418,0,0.013738752405582418
+main,0.013738752405582411,0,0.013738752405582411
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
 hw cylinder,0.8688580989387389,5.528800749127907,80.0

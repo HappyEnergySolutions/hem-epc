@@ -1,35 +1,35 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.002838805149131976
-Space cool demand,kWh/m2,-0.07932574113751659
+Space heat demand,kWh/m2,0.0028388051491319557
+Space cool demand,kWh/m2,-0.0793257411375169
 
 Energy Supply Summary
 ,kWh,timestep,month,day,hour of day
-Peak half-hour consumption (electricity),3.90836314544803,6,AUG,1,7.0
+Peak half-hour consumption (electricity),3.9083631454480314,6,AUG,1,7.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,0,0,21.444094852723893
+Consumption,kWh,0,0,21.444094852723897
 Generation,kWh,0,0,2.793255888266158
 Generation to consumption (immediate excl. diverter),kWh,0,0,2.529454430336862
 Generation to storage,kWh,0,0,0
 Generation to diverter,kWh,0,0,0
-Generation to grid (export),kWh,0,0,0.26380145792929577
+Generation to grid (export),kWh,0,0,0.2638014579292957
 Storage to consumption,kWh,0,0,0
 Grid to storage,kWh,0,0,0
-Grid to consumption (import),kWh,0,0,18.914640422387023
-Net import,kWh,0,0,18.650838964457726
+Grid to consumption (import),kWh,0,0,18.914640422387034
+Net import,kWh,0,0,18.650838964457737
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,0.2680511856590487,0,0.2680511856590487
+total,0.26805118565904873,0,0.26805118565904873
 IES,0.03375,0,0.03375
 mechvent1,0.010999999999999996,0,0.010999999999999996
 cooking,0.12225000000000001,0,0.12225000000000001
 lighting,0.008700000000000003,0,0.008700000000000003
 immersion,0.07106453373375,0,0.07106453373375
-main,0.002838805149131976,0,0.002838805149131976
-cooling system 1,0.018447846776166645,0,0.018447846776166645
+main,0.0028388051491319557,0,0.0028388051491319557
+cooling system 1,0.018447846776166718,0,0.018447846776166718
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
 hw cylinder,0.7358343966029807,4.183338263987688,80.0
@@ -38,4 +38,4 @@ Space heating system,Overall CoP
 main,1.0
 
 Space cooling system,Overall CoP
-cooling system 1,4.3
+cooling system 1,4.300000000000001

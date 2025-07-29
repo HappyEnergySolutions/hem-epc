@@ -1,7 +1,7 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.002838805149131976
-Space cool demand,kWh/m2,-0.07064075150912547
+Space heat demand,kWh/m2,0.0028388051491319557
+Space cool demand,kWh/m2,-0.07064075150912544
 
 Energy Supply Summary
 ,kWh,timestep,month,day,hour of day
@@ -28,8 +28,8 @@ IES,0.03375,0,0.03375
 mechvent1,0.010999999999999996,0,0.010999999999999996
 cooking,0.12225000000000001,0,0.12225000000000001
 lighting,0.008700000000000003,0,0.008700000000000003
-main,0.002838805149131976,0,0.002838805149131976
-cooling system 1,0.016428081746308252,0,0.016428081746308252
+main,0.0028388051491319557,0,0.0028388051491319557
+cooling system 1,0.01642808174630824,0,0.01642808174630824
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
 hw cylinder,0.008690315525891463,5.3801027908074746,80.0
@@ -38,4 +38,4 @@ Space heating system,Overall CoP
 main,1.0
 
 Space cooling system,Overall CoP
-cooling system 1,4.299999999999999
+cooling system 1,4.3
