@@ -1521,6 +1521,25 @@ class TestMechanicalVentilation(unittest.TestCase):
                         time_step=1
                     )
                 self.assertEqual(str(context.exception), 'Unrecognised ventilation system type')
+                
+        # Test ValueError for unrecognized ventilation type in extract flow adjustment
+        with patch.object(self.__mechvent, '_MechanicalVentilation__vent_type') as mock_vent_type:
+            mock_vent_type.has_supply.return_value = False
+            mock_vent_type.has_extract.return_value = False
+            
+            with patch.object(self.__mechvent, 'calc_req_ODA_flow_rates_at_ATDs', return_value=(55.0, -55.0)):
+                with self.assertRaises(ValueError) as context:
+                    self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
+                        u_site=4.135012577787589,
+                        wind_direction=140,
+                        f_cross=True,
+                        shield_class="Normal",
+                        T_z=293.15,
+                        T_e=Celcius2Kelvin(10),
+                        p_z_ref=1.0,
+                        time_step=1
+                    )
+                self.assertEqual(str(context.exception), 'Unrecognised ventilation system type')
     
     def test_mechanical_ventilation_init_piv_error(self):
         """Test that PIV (Positive Input Ventilation) raises error during initialization (line 1023)"""
@@ -1971,7 +1990,25 @@ class TestInfiltrationVentilation(unittest.TestCase):
                 initial_p_z_ref_guess = 0,
                 reporting_flag = None,
                 )
-            
+    
+    def test_find_R_v_arg_within_bounds_below_min_vents(self):
+        """ Test that find_R_v_arg_within_bounds returns the correct value if ach is below ach_min and ach_vent_open is above """
+        ach_min = 1.8
+        ach_max = 20
+        self.assertEqual(self.infil_vent.find_R_v_arg_within_bounds(
+                ach_min,
+                ach_max,
+                0.4,
+                20,
+                self.wind_direction[0],
+                20,
+                self.airtemp[0],
+                R_w_arg = 0,
+                initial_p_z_ref_guess = 0,
+                reporting_flag = None,
+                ),
+            0.7654070718290105)
+    
     def test_find_R_v_arg_within_bounds_below_min(self):
         """ Test that find_R_v_arg_within_bounds returns 1 if ach is below ach_min """
         ach_min = 10
@@ -2008,23 +2045,23 @@ class TestInfiltrationVentilation(unittest.TestCase):
                 ),
             0.0)
     
-    #def test_find_R_v_arg_within_bounds_warn_on_exception(self):
-    #    """ Test that find_R_v_arg_within_bounds warns if there is an exception in minimize_scalar """
-    #    with patch("hem_core.space_heat_demand.ventilation.minimize_scalar", side_effect = Exception):
-    #        with patch("builtins.print") as mock_print:
-    #            self.infil_vent.find_R_v_arg_within_bounds(
-    #                1,
-    #                2,
-    #                0.4,
-    #                20,
-    #                self.wind_direction[0],
-    #                20,
-    #                self.airtemp[0],
-    #                R_w_arg = 0,
-    #                initial_p_z_ref_guess = 0,
-    #                reporting_flag = None,
-    #                )
-    #            mock_print.assert_called_once_with("Vent opening ratio solver failed:")
+    def test_find_R_v_arg_within_bounds_warn_on_exception(self):
+        """ Test that find_R_v_arg_within_bounds warns if there is an exception in minimize_scalar """
+        with patch("hem_core.space_heat_demand.ventilation.minimize_scalar", side_effect = Exception):
+            with patch("builtins.print") as mock_print:
+                self.infil_vent.find_R_v_arg_within_bounds(
+                    1,
+                    2,
+                    1.4,
+                    20,
+                    self.wind_direction[0],
+                    20,
+                    self.airtemp[0],
+                    R_w_arg = 0,
+                    initial_p_z_ref_guess = 0,
+                    reporting_flag = None,
+                    )
+                mock_print.assert_called_once_with("Vent opening ratio solver failed:")
             
     @patch.object(InfiltrationVentilation, 'calc_air_changes_per_hour')
     def test_ach_within_bounds(self, mock_calc_ach):

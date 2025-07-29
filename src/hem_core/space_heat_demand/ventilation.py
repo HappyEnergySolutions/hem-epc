@@ -1211,8 +1211,8 @@ class MechanicalVentilation:
             if self.__vent_type.has_extract():
                 flow_exhaust_change_due_to_pressure = flow_change_coefficient * delta_p_exhaust / litres_per_cubic_metre * seconds_per_hour
                 qv_ETA_dis_req = min(0, qv_ETA_dis_req + flow_exhaust_change_due_to_pressure)
-            elif self.__vent_type.is_supply_only(): # Note: Supply-only systems (PIV) are not implemented and fail at initialization. Currently unreachable
-                pass
+            elif self.__vent_type.is_supply_only(): # Note: Supply-only systems (PIV) are not implemented and fail at initialization. Currently unreachable # PRAGMA: nocover
+                pass # PRAGMA: nocover
             else:
                 # Considering the check already implemented on the MechVentilation Init call, this line is unreachable
                 raise ValueError('Unrecognised ventilation system type')  # PRAGMA: nocover
