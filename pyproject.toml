@@ -183,7 +183,6 @@ exclude = [
     "./test/unit_tests/hem_core/heating_systems/test_storage_tank_with_solar_thermal.py",
     "./test/unit_tests/hem_core/heating_systems/test_wwhrs.py",
     "./test/unit_tests/hem_core/space_heat_demand/test_building_element.py",
-    "./test/unit_tests/hem_core/space_heat_demand/test_internal_gains.py",
     "./test/unit_tests/hem_core/space_heat_demand/test_thermal_bridging.py",
     "./test/unit_tests/hem_core/space_heat_demand/test_ventilation.py",
     "./test/unit_tests/hem_core/space_heat_demand/test_zone.py",
