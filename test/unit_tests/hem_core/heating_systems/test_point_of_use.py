@@ -9,7 +9,7 @@ import unittest
 
 # Local imports
 from hem_core.simulation_time import SimulationTime
-from hem_core.energy_supply.energy_supply import EnergySupplyConnection, EnergySupply
+from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.heating_systems.point_of_use import PointOfUse
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 
