@@ -183,9 +183,7 @@ class StorageTank:
 
             for event in filtered_events:
                 # Check if 'pipework_volume' key exists in the event dictionary
-                if 'pipework_volume' not in event:
-                    # If 'pipework_volume' is not found, add it with a default value of 0.0
-                    event['pipework_volume'] = 0.0
+
                 # Decision no to include yet the overlapping of events for pipework losses
                 # even if applying pipework losses to all events might be overstimating
                 # the following overlapping processing could be understimating for multiple
@@ -311,7 +309,6 @@ class StorageTank:
         remaining_vols = deepcopy(self._Vol_n)
 
         # Extract the temperature and required warm volume from the event
-        warm_temp = event['temperature']
         warm_volume = event['warm_volume']
         # Remaining volume of warm water to be satisfied for current event
         remaining_demanded_warm_volume = warm_volume
@@ -320,7 +317,6 @@ class StorageTank:
         energy_unmet = 0.0
         energy_withdrawn = 0.0
         pipework_temp = self._cold_feed.draw_off_water()[0] # This value set to initialise, but is never used - overwritten later.
-        pipework_considered = False
 
         # Loop through storage layers (starting from the top)
         for layer_index in reversed(range(len(self._temp_n))):
@@ -328,15 +324,10 @@ class StorageTank:
             layer_vol = remaining_vols[layer_index]
     
             if remaining_demanded_warm_volume <= 0:
-                if pipework_considered or event['pipework_volume'] <= 0.0:
-                    # Event inclusive of pipework is completed at this layer temp
+                # Event inclusive of pipework is completed at this layer temp
+                if event['type'] == 'PipeFlush':
                     self.__temp_final_drawoff = pipework_temp
-                    pipework_considered = True
-                    break
-                else:
-                    remaining_demanded_warm_volume = event['pipework_volume']
-                    pipework_considered = True
-                    #continue
+                break
                 
             # If event is finished and we are serving the pipework, this is the temperature
             # of the water stranded    
@@ -347,11 +338,12 @@ class StorageTank:
                 continue
     
             # Calculate the fraction of hot water required
-            if pipework_considered:
+            if event['type'] == 'PipeFlush':
                 # All the water used to fill pipework will come from the tank,
                 # regardless of temperature
                 fraction = 1.0
             else:
+                warm_temp = event['temperature']
                 if layer_temp < warm_temp:
                     # If the layer temperature is lower than the required temperature,
                     # then the remaining demand is unmet, so stop looping through layers.
@@ -389,7 +381,8 @@ class StorageTank:
 
         # When the event has not been fully met or has been exactly met with the last of the hot water
         # in the tank, there's only cold water from the feed left to fill the pipework after the event.    
-        if not pipework_considered:
+        if event['type'] != 'PipeFlush':
+            warm_temp = event['temperature']
             self.__temp_final_drawoff = self._temp_n[layer_index]
 
             # Record the unmet energy for the current event
