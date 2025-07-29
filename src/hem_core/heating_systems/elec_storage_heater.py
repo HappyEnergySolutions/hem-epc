@@ -1057,6 +1057,11 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             # Calculate based on available energy in storage
             q_released_max, time_used, energy_charged, __ = self._energy_output_max()
             
+            # No energy charge is available within the same time step for dhw
+            if service_type == HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR:
+                q_released_max -= energy_charged
+                q_released_max = max(0, q_released_max)
+            
             if q_released_max >= energy_output_required:
                 energy_delivered_HB = energy_output_required
                 time_running_current_service = time_used * (energy_output_required / q_released_max)
