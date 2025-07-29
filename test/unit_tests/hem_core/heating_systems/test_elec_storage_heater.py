@@ -7,10 +7,10 @@ This module contains unit tests for the ElecStorageHeater module
 # Standard library imports
 import re
 import unittest
-from unittest.mock import Mock, MagicMock, patch
+from unittest.mock import Mock, patch
 
 import pytest
-import numpy as np
+from dataclasses import dataclass
 
 # Local imports
 from hem_core.simulation_time import SimulationTime
@@ -31,7 +31,6 @@ from hem_core.input_output.enums import (
     FuelType,
     ControlLogicType,
 )
-from hem_core.heating_systems.enums import HeatingServiceType
 
 
 class TestElecStorageHeater(unittest.TestCase):
@@ -793,7 +792,6 @@ class TestElecStorageHeater(unittest.TestCase):
         """Test that abstract methods are defined in base class"""
         # These methods should be defined in the base class
         # even though they're abstract
-        import inspect
         
         # Check that the abstract methods exist
         self.assertTrue(hasattr(HeatStorageDryCore, '_get_temp_for_charge_control'))
@@ -802,7 +800,25 @@ class TestElecStorageHeater(unittest.TestCase):
         
         # They should be abstract methods
         # The base class defines them with 'pass'
-    
+
+    def test_abstract_methods(self):
+        """Test the pass statements in the abstractmethod/s."""
+        # Override __abstractmethods__ and create dummy subclass without implementation of abstract methods.
+        HeatStorageDryCore.__abstractmethods__ = set()
+
+        @dataclass
+        class DummyHeatStorageDryCore(HeatStorageDryCore):
+            pwr_in = 3.0
+
+        dummy_heat_storage = DummyHeatStorageDryCore()
+        temp_for_charge_control = dummy_heat_storage._get_temp_for_charge_control()
+        zone_setpoint = dummy_heat_storage._get_zone_setpoint()
+        demand_energy = dummy_heat_storage.demand_energy(energy_demand=1.3)
+
+        self.assertIsNone(temp_for_charge_control)
+        self.assertIsNone(zone_setpoint)
+        self.assertIsNone(demand_energy)
+
     def test_elec_storage_energy_output_modes(self):
         """Test different energy output modes"""
         # Test MIN mode
@@ -1254,7 +1270,21 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.assertIn('auxiliary', results_annual)
         self.assertIn('dhw_service', results_annual)
         self.assertIn('space_service', results_annual)
-    
+
+    def test_output_detailed_results_without_all_aux_parameter_keys(self):
+        """
+        Test for output_detailed_results() 
+        when not all aux_parameters keys are in self.__detailed_results.
+        """
+        # Force __detailed_results to not have energy_aux
+        self.heat_battery._HeatBatteryDryCore__detailed_results = [
+            {"timestep": 0, "services": [], "soc": 0.5},
+            {"timestep": 1, "services": [], "soc": 0.3},
+        ]
+
+        results_per_timestep, results_annual = self.heat_battery.output_detailed_results([0.0])
+        assert results_per_timestep["auxiliary"]["energy_aux", "kWh"][0] == 0.0
+
     def test_heat_battery_without_detailed_results(self):
         """Test heat battery without detailed results flag"""
         heat_battery = HeatBatteryDryCore(
@@ -1315,16 +1345,28 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         """Test _get_zone_setpoint returns default value"""
         setpoint = self.heat_battery._get_zone_setpoint()
         self.assertEqual(setpoint, 21.0)
-    
-    def test_heat_battery_charge_with_none_energy_to_store(self):
-        """Test heat battery charge control when energy_to_store is None"""
+
+    def test_heat_battery_charge_with_nonpositive_energy_to_store(self):
+        """Test heat battery charge control when energy_to_store is None, 0 or a negative value"""
         # Mock the charge control to return None for energy_to_store
         with patch.object(self.charge_control, 'energy_to_store', return_value=None):
             target_charge = self.heat_battery._HeatStorageDryCore__target_electric_charge(
                 time=self.simtime.current_hour()
             )
-            # Should use default full load when None
             self.assertGreater(target_charge, 0)
+
+        with patch.object(self.charge_control, 'energy_to_store', return_value=0):
+            target_charge = self.heat_battery._HeatStorageDryCore__target_electric_charge(
+                time=self.simtime.current_hour()
+            )
+            self.assertEqual(target_charge, 0)
+
+        with patch.object(self.charge_control, 'energy_to_store', return_value=-1):
+            target_charge = self.heat_battery._HeatStorageDryCore__target_electric_charge(
+                time=self.simtime.current_hour()
+            )
+            self.assertEqual(target_charge, 0)
+
     
     def test_heat_battery_charge_zero_heat_retention(self):
         """Test heat battery charge with zero heat retention ratio"""
