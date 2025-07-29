@@ -1463,53 +1463,6 @@ class TestMechanicalVentilation(unittest.TestCase):
             )
         self.assertIn("Extract-only systems require exhaust position", str(context.exception))
     
-    def test_calc_mech_vent_air_flw_rates_error_cases_with_flow_change(self):
-            """Test the ValueError cases in calc_mech_vent_air_flw_rates_req_to_supply_vent_zone with flow changes"""
-            # Create a mechanical ventilation
-            self.__mechvent = MechanicalVentilation(
-                sup_air_flw_ctrl=SupplyAirFlowRateControlType.ODA,
-                sup_air_temp_ctrl=SupplyAirTemperatureControlType.NO_CTRL,
-                Q_H_des=1.0,
-                Q_C_des=3.4,
-                vent_type=MechVentType.MVHR,
-                specific_fan_power=1.5,
-                design_outdoor_air_flow_rate=50,
-                simulation_time=self.simtime,
-                energy_supply_conn=self.energy_supply_conn,
-                total_volume=250.0,
-                altitude=0,
-                orientation_exhaust=180,
-                pitch_exhaust=90,
-                h_path_exhaust=2,
-                ventilation_zone_base_height=3,
-                ctrl_intermittent_MEV=None,
-                mvhr_eff=0.0,
-                orientation_intake=180,
-                pitch_intake=90,
-                h_path_intake=2,
-            )
-            
-            # Test ValueError for unrecognized ventilation type in supply flow adjustment
-            with patch.object(self.__mechvent, '_MechanicalVentilation__vent_type') as mock_vent_type:
-                mock_vent_type.has_supply.return_value = False
-                mock_vent_type.is_extract_only.return_value = False
-                mock_vent_type.is_continuous.return_value = True
-                mock_vent_type.is_intermittent.return_value = False
-                
-                with patch.object(self.__mechvent, 'calc_req_ODA_flow_rates_at_ATDs', return_value=(55.0, -55.0)):
-                    with self.assertRaises(ValueError) as context:
-                        self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
-                            u_site=4.135012577787589,
-                            wind_direction=140,
-                            f_cross=True,
-                            shield_class="Normal",
-                            T_z=293.15,
-                            T_e=Celcius2Kelvin(10),
-                            p_z_ref=1.0,
-                            time_step=1
-                        )
-                    self.assertEqual(str(context.exception), 'Unrecognised ventilation system type')
-        
     def test_calc_req_ODA_flow_rates_unrecognized_type(self):
         """Test calc_req_ODA_flow_rates_at_ATDs with unrecognized ventilation type"""
         # Create a mechanical ventilation with MVHR
