@@ -60,6 +60,7 @@ from hem_core.input_output.enums import (
     WetEmitterType,
 )
 from hem_core.units import calculate_thermal_resistance_of_virtual_layer
+from typing_extensions import deprecated
 
 # Custom types
 FloatBetween0and1 = Annotated[float, annotated_types.Interval(ge=0, le=1)]
@@ -1931,7 +1932,7 @@ class PhotovoltaicSystemWithPanels(StrictBaseModel):
     panels: Annotated[list[PhotovoltaicPanel], Field(min_length=1)]
 
 
-OnSiteGeneration = PhotovoltaicSystemWithPanels | PhotovoltaicSystem
+OnSiteGeneration = PhotovoltaicSystemWithPanels | Annotated[PhotovoltaicSystem, deprecated("Deprecated: use PhotovoltaicSystemWithPanels instead")]
 
 
 class ScheduleEntryForBoolean(RootModel[bool | ScheduleRepeaterForBoolean | str | None]):
