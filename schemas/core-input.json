@@ -2243,7 +2243,7 @@
         "charge_calc_time": {
           "default": 21,
           "description": "Indicates from which hour of the day the system starts to target the charge level for the next day rather than the current day",
-          "maximum": 24,
+          "exclusiveMaximum": 24,
           "minimum": 0,
           "title": "Charge Calc Time",
           "type": "number"
@@ -2473,14 +2473,12 @@
           "title": "Default To Max"
         },
         "schedule": {
-          "$ref": "#/$defs/ScheduleForDegreesCelsius",
-          "description": "Temperature setpoint schedule (one entry per hour)"
+          "$ref": "#/$defs/ScheduleForDouble",
+          "description": "Setpoint schedule with one entry per timestep"
         },
         "setpoint_max": {
           "anyOf": [
             {
-              "description": "Temperature measurement in degrees Celsius (unit: \u02daC)",
-              "minimum": -273.15,
               "type": "number"
             },
             {
@@ -2494,8 +2492,6 @@
         "setpoint_min": {
           "anyOf": [
             {
-              "description": "Temperature measurement in degrees Celsius (unit: \u02daC)",
-              "minimum": -273.15,
               "type": "number"
             },
             {
@@ -3461,10 +3457,6 @@
           "title": "Cop",
           "type": "number"
         },
-        "degradation_coeff": {
-          "title": "Degradation Coeff",
-          "type": "number"
-        },
         "design_flow_temp": {
           "title": "Design Flow Temp",
           "type": "number"
@@ -3500,7 +3492,6 @@
       "required": [
         "capacity",
         "cop",
-        "degradation_coeff",
         "design_flow_temp",
         "temp_outlet",
         "temp_source",
@@ -7131,10 +7122,46 @@
           "type": "string"
         },
         "c": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
           "description": "Constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)",
-          "exclusiveMinimum": 0,
-          "title": "C",
-          "type": "number"
+          "title": "C"
+        },
+        "c_per_m": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests) per the length of the emitter",
+          "title": "C Per M"
+        },
+        "length": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The length of the emitter (unit: m)",
+          "title": "Length"
         },
         "frac_convective": {
           "description": "Convective fraction for heating",
@@ -7152,7 +7179,6 @@
       },
       "required": [
         "wet_emitter_type",
-        "c",
         "frac_convective",
         "n"
       ],

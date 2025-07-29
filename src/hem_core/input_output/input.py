@@ -975,13 +975,28 @@ class WaterPipeworkSimple(StrictBaseModel):
 class WetEmitterRadiator(StrictBaseModel):
     type: Annotated[Literal[WetEmitterType.RADIATOR], Field(alias="wet_emitter_type")]
     constant: Annotated[
-        float,
+        float | None,
         Field(
             alias="c",
             description="Constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)",
             gt=0,
         ),
-    ]
+    ] = None
+    constant_per_m: Annotated[
+        float | None,
+        Field(
+            alias="c_per_m",
+            description="Constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests) per the length of the emitter",
+            gt=0,
+        ),
+    ] = None
+    length: Annotated[
+        float | None,
+        Field(
+            description="The length of the emitter (unit: m)",
+            gt=0,
+        ),
+    ] = None
     frac_convective: Annotated[
         FloatBetween0and1, Field(description="Convective fraction for heating")
     ]
@@ -993,6 +1008,13 @@ class WetEmitterRadiator(StrictBaseModel):
             gt=0,
         ),
     ]
+
+    @model_validator(mode="after")
+    def validate_required_fields(self):
+        # Either c or c_per_m and length should be specified
+        if self.constant is None and (self.constant_per_m is None or self.length is None):
+            raise ValueError("Must specify either 'c', or 'c_per_m' and 'length'")
+        return self
 
 
 class WetEmitterUFH(StrictBaseModel):
@@ -1578,7 +1600,6 @@ class HeatPumpTestDatum(StrictBaseModel):
     air_flow_rate: float | None = None
     capacity: float
     cop: float
-    degradation_coeff: float
     design_flow_temp: float
     eahp_mixed_ext_air_ratio: float | None = None
     temp_outlet: float
@@ -2388,15 +2409,11 @@ class ControlSetpointTimer(TimeSeriesBase):
         ),
     ] = None
     schedule: Annotated[
-        ScheduleForDegreesCelsius,
-        Field(description="Temperature setpoint schedule (one entry per hour)"),
+        ScheduleForDouble,
+        Field(description="Setpoint schedule with one entry per timestep"),
     ]
-    setpoint_max: Annotated[
-        DegreesCelsius | None, Field(description="Maximum setpoint allowed")
-    ] = None
-    setpoint_min: Annotated[
-        DegreesCelsius | None, Field(description="Minimum setpoint allowed")
-    ] = None
+    setpoint_max: Annotated[float | None, Field(description="Maximum setpoint allowed")] = None
+    setpoint_min: Annotated[float | None, Field(description="Minimum setpoint allowed")] = None
 
     @model_validator(mode="after")
     def validate_setpoint_bounds(self) -> Self:
@@ -2426,9 +2443,11 @@ class ControlChargeTarget(TimeSeriesBase):
         Field(description="Temperature delta schedule for charge cut-off adjustment (unit: ˚C)"),
     ] = None
     charge_calc_time: Annotated[
-        HoursDuration24,
+        float,
         Field(
             default=21,
+            ge=0,
+            lt=24,
             description="Indicates from which hour of the day the system starts to target the charge level for the next day rather than the current day",
         ),
     ]
