@@ -4,6 +4,8 @@ import scipy.interpolate
 """
 This module provides objects to model waste water heat recovery systems of different types.
 """
+# Temperature reduction of water during the shower from temp_target
+delta_T_shower = 6.0
 
 class WWHRS_InstantaneousSystemB:
     """ A class to represent instantaneous waste water heat recovery systems with arrangement B
@@ -48,7 +50,7 @@ class WWHRS_InstantaneousSystemB:
         eta_uf = efficiency_adjusted * self.__utilisation_factor
         
         # Calculate drain temperature (T_drain = T_shower - 6)
-        temp_drain = temp_target - 6.0
+        temp_drain = temp_target - delta_T_shower
         
         # Implement algebraic solution from Technical Recommendations:
         # temp = η × U_F × (T_drain - T_main) / (T_hot - T_shower)
@@ -127,7 +129,7 @@ class WWHRS_InstantaneousSystemC:
         eta_uf = efficiency_adjusted * self.__utilisation_factor
         
         # Calculate drain temperature (T_drain = T_shower - 6)
-        temp_drain = temp_target - 6.0
+        temp_drain = temp_target - delta_T_shower
         
         # Implement direct calculation as outline in Technical Recommendations:
         # T_pre_C = T_main + η × U_F × (T_drain - T_main) × (T_hot - T_main) / (T_shower - T_main)
@@ -196,7 +198,7 @@ class WWHRS_InstantaneousSystemA:
         eta_uf = efficiency * self.__utilisation_factor
         
         # Calculate drain temperature (T_drain = T_shower - 6)
-        temp_drain = temp_target - 6.0
+        temp_drain = temp_target - delta_T_shower
         
         # For System A: T_pre_A = T_main + η × U_F × (T_drain - T_main)
         temp_pre = temp_main + eta_uf * (temp_drain - temp_main)
