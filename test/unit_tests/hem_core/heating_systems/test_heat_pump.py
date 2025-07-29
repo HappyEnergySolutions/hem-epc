@@ -208,7 +208,7 @@ class Test_BufferTank(unittest.TestCase):
         self.assertAlmostEqual(results['buffer_emitter_circ_flow_rate'], 15)
         self.assertAlmostEqual(results['flow_temp_increase_due_to_buffer'], 0)
         self.assertAlmostEqual(results['pump_power_at_flow_rate'], 0)
-        self.assertAlmostEqual(results['heat_loss_buffer_kWh'], -0.0034909555869828933)
+        self.assertAlmostEqual(results['heat_loss_buffer_kWh'], -0.0019354000314273378)
         
     def test_calc_buffer_tank_over_emitter_flow(self):
         """ Test calc_buffer_tank throws when over the emitter flow """

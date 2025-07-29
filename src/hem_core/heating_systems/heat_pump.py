@@ -27,6 +27,7 @@ from hem_core.input_output.enums import (
     HeatPumpSinkType,
     HeatPumpBackupControlType,
 )
+from hem_core.heating_systems.emitters import INITIAL_EMITTER_CIRCUIT_TEMP
 
 # Constants
 N_EXER = 3.0
@@ -236,6 +237,7 @@ class BufferTank:
             simulation_time,
             contents=WATER,
             output_detailed_results=False,
+            initial_temp: float = INITIAL_EMITTER_CIRCUIT_TEMP,
             ):
         """ Construct a BufferTank object
 
@@ -250,6 +252,7 @@ class BufferTank:
         output_detailed_results -- if true, save detailed results from each timestep
                                    for later reporting
                                    TODO: Detailed reporting has not yet been implemented for Buffer Tanks
+        initial_temp -- initial temperature of the buffer tank, in Celsius.  Default is 20C, references INITIAL_EMITTER_CIRCUIT_TEMP from emitters.py
         """
         self.__daily_losses = daily_losses
         self.__volume = volume
@@ -278,7 +281,7 @@ class BufferTank:
             self.__detailed_results = None
 
         # Initialisation of buffer tank temperature needed in case No power required by emitters in first step
-        self.__temp_ave_buffer = 18
+        self.__temp_ave_buffer = initial_temp
 
     def update_buffer_loss(self,buffer_loss):
         self.__track_buffer_loss = deepcopy(buffer_loss)
@@ -1536,17 +1539,17 @@ class HeatPump:
         else:
             self.__detailed_results = None
             
-        # Add Buffer Tank object to HP if defined in input file    
+        # Add Buffer Tank object to Heat Pump if defined in input file    
         if 'BufferTank' in hp_dict :
             self.__buffer_tank = BufferTank (
-                hp_dict['BufferTank']['daily_losses'],
-                hp_dict['BufferTank']['volume'],
-                hp_dict['BufferTank']['pump_fixed_flow_rate'],
-                hp_dict['BufferTank']['pump_power_at_flow_rate'],
-                number_of_zones,
-                self.__simulation_time,
-                WATER,
-                output_detailed_results,
+                daily_losses=hp_dict['BufferTank']['daily_losses'],
+                volume=hp_dict['BufferTank']['volume'],
+                pump_fixed_flow_rate=hp_dict['BufferTank']['pump_fixed_flow_rate'],
+                pump_power_at_flow_rate=hp_dict['BufferTank']['pump_power_at_flow_rate'],
+                number_of_zones=number_of_zones,
+                simulation_time=self.__simulation_time,
+                contents=WATER,
+                output_detailed_results=output_detailed_results,
                 )
         else:
             self.__buffer_tank = None
