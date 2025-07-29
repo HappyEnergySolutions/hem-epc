@@ -902,7 +902,6 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         
         # Heat transfer parameters
         self.__flow_rate_l_per_min = heat_battery_dict.get("flow_rate_l_per_min", 10)
-        self.__max_flow_temp = heat_battery_dict.get("max_flow_temperature", 80)
         self.__power_circ_pump = heat_battery_dict.get("electricity_circ_pump", 0.06)
         self.__power_standby = heat_battery_dict.get("electricity_standby", 0.024)
         
@@ -1173,7 +1172,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         
         # Cap at maximum design temperature to prevent unrealistic values
         # and ensure system safety limits are respected
-        return min(max_outlet_temp, self.__max_flow_temp)
+        return min(max_outlet_temp, self.__setpoint_temp_water)
 
     def __energy_output_max(self, temp_output: float, time_start=0.0) -> float:
         """Calculate maximum energy output for current SOC and temperature requirements.
@@ -1199,7 +1198,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
     
     def __get_temp_hot_water(self, inlet_temp: float, volume: float) -> float:
         """Calculate hot water temperature achievable."""
-        return min(self.__calculate_max_deliverable_temp(inlet_temp, volume), self.__setpoint_temp_water)
+        return self.__calculate_max_deliverable_temp(inlet_temp, volume)
 
     def timestep_end(self):
         """Calculations to be done at the end of each timestep."""

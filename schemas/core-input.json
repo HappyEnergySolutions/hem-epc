@@ -3761,11 +3761,6 @@
           "title": "Fan Pwr",
           "type": "number"
         },
-        "max_flow_temperature": {
-          "description": "Maximum flow temperature (\u00b0C)",
-          "title": "Max Flow Temperature",
-          "type": "number"
-        },
         "setpoint_temp_water": {
           "description": "Water setpoint temperature (\u00b0C)",
           "title": "Setpoint Temp Water",
@@ -3786,7 +3781,6 @@
         "dry_core_min_output",
         "dry_core_max_output",
         "fan_pwr",
-        "max_flow_temperature",
         "setpoint_temp_water"
       ],
       "title": "HeatSourceWetHeatBatteryDryCore",
