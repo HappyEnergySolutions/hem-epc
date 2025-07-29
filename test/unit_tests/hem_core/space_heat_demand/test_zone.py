@@ -449,51 +449,70 @@ class TestZone(unittest.TestCase):
 
     def test_calc_cooling_potential_from_ventilation(self):
         """ Test that calc_cooling_potential_from_ventilation returns the correct values """
-        temp_operative_free, ach_cooling, ach_to_trigger_heating = self.zone._Zone__calc_cooling_potential_from_ventilation(
+        temp_free, ach_cooling, ach_to_trigger_heating = self.zone._Zone__calc_cooling_potential_from_ventilation(
+            1800.0, 17.8, 6.6, 0.0, 0.0, 0.0, 21.0, 24.0, 22.0, 20.0, 20.0, None, 0.16, 0.13, 17.8)
+        
+        self.assertAlmostEqual(temp_free, 20.0)
+        self.assertAlmostEqual(ach_cooling, 0.13)
+        self.assertAlmostEqual(ach_to_trigger_heating, 0.13105245458346534)
+        
+        temp_free, ach_cooling, ach_to_trigger_heating = self.zone._Zone__calc_cooling_potential_from_ventilation(
+            1800.0, 17.8, 6.6, 0.0, 0.0, 0.0, 21.0, 24.0, 18.0, 20.0, 20.0, None, 0.16, 0.13, 17.8)
+        
+        self.assertAlmostEqual(temp_free, 17.52067994302452)
+        self.assertAlmostEqual(ach_cooling, 0.13)
+        self.assertAlmostEqual(ach_to_trigger_heating, 0.13105245458346534)
+        
+        temp_free, ach_cooling, ach_to_trigger_heating = self.zone._Zone__calc_cooling_potential_from_ventilation(
+            1800.0, 17.8, 6.6, 0.0, 0.0, 0.0, 21.0, 15.0, 18.0, 20.0, 20.0, None, 0.16, 0.13, 17.8)
+        
+        self.assertAlmostEqual(temp_free, 20.0)
+        self.assertAlmostEqual(ach_cooling, 0.13)
+        self.assertAlmostEqual(ach_to_trigger_heating, 0.13105245458346534)
+
+        self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.OPERATIVE
+
+        temp_free, ach_cooling, ach_to_trigger_heating = self.zone._Zone__calc_cooling_potential_from_ventilation(
             1800.0, 17.8, 6.6, 0.0, 0.0, 0.0, 21.0, 24.0, 22.0, 19.9, 20.0, None, 0.16, 0.13, 17.8)
         
-        self.assertAlmostEqual(temp_operative_free, 19.9)
+        self.assertAlmostEqual(temp_free, 19.9)
         self.assertAlmostEqual(ach_cooling, 0.13)
         self.assertAlmostEqual(ach_to_trigger_heating, 0.1306962441148573)
         
-        temp_operative_free, ach_cooling, ach_to_trigger_heating = self.zone._Zone__calc_cooling_potential_from_ventilation(
+        temp_free, ach_cooling, ach_to_trigger_heating = self.zone._Zone__calc_cooling_potential_from_ventilation(
             1800.0, 17.8, 6.6, 0.0, 0.0, 0.0, 21.0, 24.0, 18.0, 19.9, 20.0, None, 0.16, 0.13, 17.8)
         
-        self.assertAlmostEqual(temp_operative_free, 15.144632024928118)
+        self.assertAlmostEqual(temp_free, 15.144632024928118)
         self.assertAlmostEqual(ach_cooling, 0.13)
         self.assertAlmostEqual(ach_to_trigger_heating, 0.1306962441148573)
         
-        temp_operative_free, ach_cooling, ach_to_trigger_heating = self.zone._Zone__calc_cooling_potential_from_ventilation(
+        temp_free, ach_cooling, ach_to_trigger_heating = self.zone._Zone__calc_cooling_potential_from_ventilation(
             1800.0, 17.8, 6.6, 0.0, 0.0, 0.0, 21.0, 15.0, 18.0, 19.9, 20.0, None, 0.16, 0.13, 17.8)
         
-        self.assertAlmostEqual(temp_operative_free, 19.9)
+        self.assertAlmostEqual(temp_free, 19.9)
         self.assertAlmostEqual(ach_cooling, 0.13)
         self.assertAlmostEqual(ach_to_trigger_heating, 0.1306962441148573)
 
     def test_interp_heat_cool_demand(self):
         """ Test that interp_heat_cool_demand returns the correct values """
         self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.AIR
-        heat_cool_demand = self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 19, 19, 18, 21.2)
+        heat_cool_demand = self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 18, 21.2)
         self.assertAlmostEqual(heat_cool_demand, 1.2500000000000002)
         
         self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.OPERATIVE
-        heat_cool_demand = self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 20, 19, 18, 18)
+        heat_cool_demand = self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 20, 19)
         self.assertAlmostEqual(heat_cool_demand, 0)
     
     def test_interp_heat_cool_demand_invalid(self):
         """ Test that interp_heat_cool_demand throws on invalid parameters """
         with self.assertRaises(ValueError):
             self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.OPERATIVE
-            self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 19, 19, 18, 21.2)
+            self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 19, 19)
         
         with self.assertRaises(ValueError):
             self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.AIR
-            self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 20, 19, 18, 18)
-        
-        with self.assertRaises(ValueError):
-            self.zone._Zone__temp_setpnt_basis = "invalid"
-            self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 19, 21, 18, 21.2)
-            
+            self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 18, 18)
+
     def test_space_heat_cool_demand(self):
         """ Test that space_heat_cool_demand returns the correct values """
         with self.assertRaises(ValueError):
@@ -545,26 +564,51 @@ class TestZone(unittest.TestCase):
         self.assertAlmostEqual(space_cool_demand, 0)
         self.assertAlmostEqual(ach_cooling, 0.14)
         self.assertAlmostEqual(ach_to_trigger_heating, 0.14)
+
+        space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = self.zone.space_heat_cool_demand(
+            0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None)
+
+        self.assertAlmostEqual(space_heat_demand, 2.1541345392835387)
+        self.assertAlmostEqual(space_cool_demand, 0)
+        self.assertAlmostEqual(ach_cooling, 0.14)
+        self.assertAlmostEqual(ach_to_trigger_heating, 0.14)
+
+        space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = self.zone.space_heat_cool_demand(
+            0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 16.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None)
+
+        self.assertAlmostEqual(space_heat_demand, 0)
+        self.assertAlmostEqual(space_cool_demand, 0)
+        self.assertAlmostEqual(ach_cooling, 0.14)
+        self.assertAlmostEqual(ach_to_trigger_heating, 0.17)
+
+        space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = self.zone.space_heat_cool_demand(
+            0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 16.0, 16.0, 2.8, 0.0, 0.0, 0.17, 0.14, None)
         
-        with patch.object(self.zone, "_Zone__temp_operative") as mock_temp_operative:
-            mock_temp_operative.return_value = 26
-            space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = self.zone.space_heat_cool_demand(
-                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None)
-            
-            self.assertAlmostEqual(space_heat_demand, 2.246566489135135)
-            self.assertAlmostEqual(space_cool_demand, 0)
-            self.assertAlmostEqual(ach_cooling, 0.14)
-            self.assertAlmostEqual(ach_to_trigger_heating, 0.14)
-            
-            mock_temp_operative.return_value = 24
-            space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = self.zone.space_heat_cool_demand(
-                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 24.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None)
-            
-            self.assertAlmostEqual(space_heat_demand, 0)
-            self.assertAlmostEqual(space_cool_demand, 0)
-            self.assertAlmostEqual(ach_cooling, 0.14)
-            self.assertAlmostEqual(ach_to_trigger_heating, 0.14)
+        self.assertAlmostEqual(space_heat_demand, 0)
+        self.assertAlmostEqual(space_cool_demand, -0.3774681469845284)
+        self.assertAlmostEqual(ach_cooling, 0.14)
+        self.assertAlmostEqual(ach_to_trigger_heating, 0.17)
+
+        self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.OPERATIVE
+
+        space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = self.zone.space_heat_cool_demand(
+            0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None)
         
+        self.assertAlmostEqual(space_heat_demand, 3.147608479695715)
+        self.assertAlmostEqual(space_cool_demand, 0)
+        self.assertAlmostEqual(ach_cooling, 0.14)
+        self.assertAlmostEqual(ach_to_trigger_heating, 0.14)
+
+        space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = self.zone.space_heat_cool_demand(
+            0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 24.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None)
+        
+        self.assertAlmostEqual(space_heat_demand, 4.699947718442156)
+        self.assertAlmostEqual(space_cool_demand, 0)
+        self.assertAlmostEqual(ach_cooling, 0.14)
+        self.assertAlmostEqual(ach_to_trigger_heating, 0.14)
+
+        self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.AIR
+
         with patch.object(self.zone, "_Zone__interp_heat_cool_demand") as mock_interp_heat_cool_demand:
             mock_interp_heat_cool_demand.return_value = -5
             space_heat_demand, space_cool_demand, _, _ = self.zone.space_heat_cool_demand(
