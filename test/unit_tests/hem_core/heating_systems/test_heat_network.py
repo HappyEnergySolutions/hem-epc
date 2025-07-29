@@ -99,16 +99,20 @@ class TestHeatNetworkServiceWaterDirect(unittest.TestCase):
 
     def test_heat_network_service_water(self):
         """ Test that HeatNetwork object returns correct hot water energy demand """
-        volume_demanded = [{'41.0': {'warm_temp': 41.0, 'warm_vol': 48.0},
-                                 '43.0': {'warm_temp': 43.0, 'warm_vol': 100.0}, 
-                                 '40.0': {'warm_temp': 40.0, 'warm_vol': 0.0}, 
-                                 'temp_hot_water': {'warm_temp': 55.0, 'warm_vol': 110.59194954841298}},
-                                {'41.0': {'warm_temp': 41.0, 'warm_vol': 48.0},
-                                 'temp_hot_water': {'warm_temp': 55.0, 'warm_vol': 32.60190808710678}}]
+        usage_events_all_timesteps = [
+            [
+                {"hot_volume": 34.93868988826640},
+                {"hot_volume": 75.65325966014560},
+                {"hot_volume": 0.0},
+            ],
+            [
+                {"hot_volume": 32.60190808710678},
+            ]
+        ]
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.heat_network_service_water_direct.demand_hot_water(volume_demanded[t_idx]),
+                    self.heat_network_service_water_direct.demand_hot_water(usage_events_all_timesteps[t_idx]),
                     [7.5834, 2.2279][t_idx],
                     3,
                     msg="incorrect energy_output_provided"

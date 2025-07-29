@@ -85,59 +85,53 @@ class TestDHWDemand(unittest.TestCase):
             for t_idx, _, _ in self.simtime:
                 with self.subTest(i=t_idx):
                     self.assertEqual(self.dhw_demand.hot_water_demand(t_idx,55.0),
-                                    [(0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                     (0.0, {}, 29.783791734078537, 0.0, 0.0, 0.0,
+                                    [(0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
+                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
+                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
+                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
+                                     (0.0, 29.783791734078537, 0.0, 0.0, 0.0,
                                          [
                                              {'start': 4.1, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'IES'},
                                              {'start': 4.5, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'IES'}
                                          ],
                                          29.783791734078537),
-                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                     (81.141483189812, {'41.0': {'warm_temp': 41.0, 'warm_vol': 100},
-                                         'temp_hot_water': {'warm_temp': 55.0, 'warm_vol': 81.141483189812}}, 
-                                         88.195822360114, 12.5, 1.0, 4.532666666666667,
+                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
+                                     (81.141483189812, 88.195822360114, 12.5, 1.0, 4.532666666666667,
                                          [
                                              {'start': 6, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'IES'},
-                                             {'start': 6, 'volume': 100.0, 'temperature': 41.0, 'type': 'Bath', 'name': 'medium', 'warm_volume': 100, 'duration': 12.5},
-                                             {'type': 'PipeFlush', 'warm_volume': 7.556577529434648}
+                                             {'start': 6, 'volume': 100.0, 'temperature': 41.0, 'type': 'Bath', 'name': 'medium', 'warm_volume': 100, 'hot_volume': 73.58490566037736, 'duration': 12.5},
+                                             {'type': 'PipeFlush', 'hot_volume': 7.556577529434648, 'warm_volume': 7.556577529434648}
                                          ], 14.610916699736642),
-                                     (53.58989404060333, {'41.0': {'warm_temp': 41.0, 'warm_vol': 56.0}, 
-                                        'temp_hot_water': {'warm_temp': 55.0, 'warm_vol': 53.58989404060333}},
-                                        38.47673898173404, 7.0, 2.0, 2.325363096327197, 
+                                     (53.58989404060333, 38.47673898173404, 7.0, 2.0, 2.325363096327197, 
                                          [
-                                             {'start': 7, 'duration': 6, 'temperature': 41.0, 'type': 'Shower',  'name': 'mixer', 'warm_volume': 48.0},
-                                             {'type': 'PipeFlush', 'warm_volume': 7.556577529434648},
-                                             {'start': 7, 'duration': 1, 'temperature': 41.0, 'type': 'Other', 'name': 'other', 'warm_volume': 8.0},
-                                             {'type': 'PipeFlush', 'warm_volume': 7.556577529434648}
+                                             {'start': 7, 'duration': 6, 'temperature': 41.0, 'type': 'Shower',  'name': 'mixer', 'warm_volume': 48.0, 'hot_volume': 32.63058513558019},
+                                             {'type': 'PipeFlush', 'hot_volume': 7.556577529434648, 'warm_volume': 7.556577529434648},
+                                             {'start': 7, 'duration': 1, 'temperature': 41.0, 'type': 'Other', 'name': 'other', 'warm_volume': 8.0, 'hot_volume': 5.846153846153846},
+                                             {'type': 'PipeFlush', 'hot_volume': 7.556577529434648, 'warm_volume': 7.556577529434648}
                                          ], 0.0),
-                                     (64.89041357202146,
-                                         {'41.0': {'warm_temp': 41.0, 'warm_vol': 72.0}, 'temp_hot_water': {'warm_temp': 55.0, 'warm_vol': 64.89041357202146}},
-                                         49.77725851315216, 9.0, 2.0, 2.9504640362695724,
+                                     (64.89041357202146, 49.77725851315216, 9.0, 2.0, 2.9504640362695724,
                                          [
-                                             {'start': 8, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'mixer', 'warm_volume': 48.0},
-                                             {'type': 'PipeFlush', 'warm_volume': 7.556577529434648},
-                                             {'start': 8, 'duration': 3, 'temperature': 41.0, 'type': 'Bath', 'name': 'medium', 'warm_volume': 24.0},
-                                             {'type': 'PipeFlush', 'warm_volume': 7.556577529434648}
+                                             {'start': 8, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'mixer', 'warm_volume': 48.0, 'hot_volume': 32.365493807269814},
+                                             {'type': 'PipeFlush', 'hot_volume': 7.556577529434648, 'warm_volume': 7.556577529434648},
+                                             {'start': 8, 'duration': 3, 'temperature': 41.0, 'type': 'Bath', 'name': 'medium', 'warm_volume': 24.0, 'hot_volume': 17.41176470588235},
+                                             {'type': 'PipeFlush', 'hot_volume': 7.556577529434648, 'warm_volume': 7.556577529434648}
                                          ],
                                          0.0),
-                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0),
-                                     (0.0, {}, 0.0, 0.0, 0.0, 0.0, None, 0.0)][t_idx]
+                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
+                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
+                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
+                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
+                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
+                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
+                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
+                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
+                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
+                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
+                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
+                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
+                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
+                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
+                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0)][t_idx]
                                      )
                     
     def test_calc_pipework_losses(self):

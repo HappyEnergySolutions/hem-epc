@@ -129,7 +129,6 @@ class DHWDemand:
         t_idx -- timestep index/count
         """
         hw_demand_vol = 0.0
-        hw_demand_vol_target = {}
         hw_energy_demand = 0.0
         hw_duration = 0.0
         all_events = 0.0
@@ -158,12 +157,12 @@ class DHWDemand:
                             cold_water_temperature, _ = the_cold_water_temp.draw_off_water()
 
                             shower_temp = event['temperature']
-                            label_temp = str(shower_temp)  # Convert to string for dictionary key
                             shower_duration = event['duration']
 
                             hw_demand_i, hw_demand_target_i = shower.hot_water_demand(shower_temp, temp_hot_water, shower_duration)
 
                             if not isinstance(shower, InstantElecShower):
+                                event['hot_volume'] = hw_demand_i
                                 event['warm_volume'] = hw_demand_target_i
                                 # don't add hw demand and pipework loss from electric shower
                                 hw_demand_vol += hw_demand_i
@@ -174,11 +173,6 @@ class DHWDemand:
                                     )
                                 hw_duration += event['duration'] # shower minutes duration
                                 all_events += 1
-                                
-                                if label_temp in hw_demand_vol_target:
-                                    hw_demand_vol_target[label_temp]['warm_vol'] += hw_demand_target_i
-                                else:
-                                    hw_demand_vol_target[label_temp] = {'warm_temp': shower_temp, 'warm_vol': hw_demand_target_i}
                             else:
                                 # If electric shower, function returns equivalent
                                 # amount of hot water for internal gains calculation
@@ -194,15 +188,11 @@ class DHWDemand:
                             cold_water_temperature, _ = the_cold_water_temp.draw_off_water()
 
                             other_temp = event['temperature']
-                            label_temp = str(other_temp)  # Convert to string for dictionary key
                             other_duration = event['duration']
                             hw_demand_i, hw_demand_target_i = other.hot_water_demand(other_temp, temp_hot_water, other_duration)
+                            event['hot_volume'] = hw_demand_i
                             event['warm_volume'] = hw_demand_target_i
-                            if label_temp in hw_demand_vol_target:
-                                hw_demand_vol_target[label_temp]['warm_vol'] += hw_demand_target_i
-                            else:
-                                hw_demand_vol_target[label_temp] = {'warm_temp': other_temp, 'warm_vol': hw_demand_target_i}
-                                
+
                             hw_demand_vol += hw_demand_i
                             # Check if it makes sense to call again the hot_water_demand function instead of sending hw_demand_i previously calculated
                             # other.hot_water_demand(other_temp, temp_hot_water, other_duration)[0],
@@ -233,13 +223,9 @@ class DHWDemand:
                                 bath_duration = event['duration']
                                 bath_volume = bath_duration * peak_flowrate
                             bath_temp = event['temperature']
-                            label_temp = str(bath_temp)  # Convert to string for dictionary key
                             hw_demand_i, hw_demand_target_i = bath.hot_water_demand(bath_temp, temp_hot_water, bath_volume)
+                            event['hot_volume'] = hw_demand_i
                             event['warm_volume'] = hw_demand_target_i
-                            if label_temp in hw_demand_vol_target:
-                                hw_demand_vol_target[label_temp]['warm_vol'] += hw_demand_target_i
-                            else:
-                                hw_demand_vol_target[label_temp] = {'warm_temp': bath_temp, 'warm_vol': hw_demand_target_i}
 
                             hw_demand_vol += hw_demand_i
                             # Check if it makes sense to call again the hot_water_demand function instead of sending hw_demand_i previously calculated
@@ -261,7 +247,9 @@ class DHWDemand:
                 #        none_overlapping_events += 1
                 #    # 0.0 can be modified for additional minutes when pipework could be considered still warm/hot    
                 #    self.__time_end_previous_event = deepcopy(time_start_current_event + (event['duration'] + 0.0) / 60.0)
-                            
+        else:
+            usage_events = []
+
         hw_vol_at_tapping_points = hw_demand_vol + vol_hot_water_equiv_elec_shower
 
         vol_hot_water_left_in_pipework = 0.0
@@ -281,17 +269,14 @@ class DHWDemand:
                 if 'warm_volume' in event:
                     usage_events_with_flushes.append({
                         'type': 'PipeFlush',
+                        'hot_volume': vol_hot_water_left_in_pipework,
                         'warm_volume': vol_hot_water_left_in_pipework
                     })
         else:
-            usage_events_with_flushes = None
-            
-        if hw_demand_vol > 0.0:
-            hw_demand_vol_target['temp_hot_water'] = {'warm_temp': temp_hot_water, 'warm_vol': hw_demand_vol}
+            usage_events_with_flushes = []
 
         # Return:
         # - litres hot water per timestep (demand on hw system)
-        # - dictionary with litrese of warm water required at different temperature levels
         # - litres hot water per timestep (output at tapping points)
         # - minutes demand per timestep,
         # - number of events in timestep
@@ -299,7 +284,6 @@ class DHWDemand:
         # - usage_events updated to reflect pipework volumes and bath durations 
         return \
             hw_demand_vol, \
-            hw_demand_vol_target, \
             hw_vol_at_tapping_points, \
             hw_duration, \
             all_events, \

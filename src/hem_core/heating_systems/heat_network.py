@@ -7,6 +7,7 @@ This module provides objects to model heat networks
 # Local imports
 from hem_core.material_properties import WATER
 from hem_core.units import hours_per_day, W_per_kW
+import hem_core.water_heat_demand.misc as misc
 
 
 class HeatNetworkService:
@@ -80,21 +81,15 @@ class HeatNetworkServiceWaterDirect(HeatNetworkService):
     def get_temp_hot_water(self):
         return self.__temp_hot_water
 
-    def demand_hot_water(self, volume_demanded_target):
+    def demand_hot_water(self, usage_events):
         """ Demand energy for hot water (in kWh) from the heat network """
-        # Calculate energy needed to meet hot water demand
-        if 'temp_hot_water' in volume_demanded_target:
-            volume_demanded = volume_demanded_target['temp_hot_water']['warm_vol']
-        else:
-            volume_demanded = 0.0
-
-        
-        energy_content_kWh_per_litre = WATER.volumetric_energy_content_kWh_per_litre(
-            self.__temp_hot_water,
-            self.__cold_feed.draw_off_water()[0]
-            )
-        energy_demand = volume_demanded * energy_content_kWh_per_litre 
-
+        energy_demand = 0.0
+        for event in usage_events:
+            energy_demand += misc.water_demand_to_kWh(
+                event['hot_volume'], 
+                self.__temp_hot_water, 
+                self.__cold_feed.draw_off_water()[0],
+                )
         return self._heat_network._HeatNetwork__demand_energy(
             self.__service_name,
             energy_demand,

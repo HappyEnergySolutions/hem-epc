@@ -118,6 +118,8 @@ class HeatBatteryServiceWaterRegular(HeatBatteryServiceBase):
         if usage_events is not None:
             # Filtering out IES events that don't get added a 'warm_volume' when processing 
             # the dhw_demand calculation
+            # TODO Consolidate this, either by doing this before call to
+            #      HotWaterSource object or by doing it in a common base class
             filtered_events = filter(lambda e: 'warm_volume' in e and 'temperature' in e, usage_events)
             for event in filtered_events:
                 warm_temp = event['temperature']

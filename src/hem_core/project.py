@@ -2777,7 +2777,7 @@ class Project:
             temp_hot_water = self.__hot_water_sources['hw cylinder'].get_temp_hot_water()
             temp_final_drawoff = temp_hot_water
             temp_average_drawoff = temp_hot_water
-            hw_demand_vol, hw_demand_vol_target, hw_vol_at_tapping_points, hw_duration, no_events, \
+            hw_demand_vol, hw_vol_at_tapping_points, hw_duration, no_events, \
                 hw_energy_demand, usage_events, vol_hot_water_equiv_elec_shower \
                 = self.__dhw_demand.hot_water_demand(t_idx, temp_hot_water)
 
@@ -2794,10 +2794,14 @@ class Project:
             #      future to allow more than one hot water system, this code may
             #      need to be revised to handle that scenario.
 
+            # Filtering out IES events that don't get added a 'warm_volume' when processing 
+            # the dhw_demand calculation
+            filtered_events = filter(lambda e: 'warm_volume' in e, usage_events)
+
             if isinstance(self.__hot_water_sources['hw cylinder'], StorageTank) or isinstance(self.__hot_water_sources['hw cylinder'], SmartHotWaterTank):
                 hw_energy_output, unmet_energy, temp_final_drawoff, temp_average_drawoff, \
                     volume_water_remove_from_tank \
-                    = self.__hot_water_sources['hw cylinder'].demand_hot_water(usage_events)
+                    = self.__hot_water_sources['hw cylinder'].demand_hot_water(filtered_events)
             
                 pw_losses_internal, pw_losses_external, gains_internal_dhw_use \
                     = self.__pipework_losses_and_internal_gains_from_hw_StorageTank(
@@ -2810,22 +2814,10 @@ class Project:
                         temp_hot_water,
                         vol_hot_water_equiv_elec_shower,
                         )
-            elif isinstance(self.__hot_water_sources['hw cylinder'], HeatBatteryServiceWaterRegular):
-                hw_energy_output \
-                    = self.__hot_water_sources['hw cylinder'].demand_hot_water(usage_events)
-            
-                pw_losses_internal, pw_losses_external, gains_internal_dhw_use \
-                    = self.__pipework_losses_and_internal_gains_from_hw(
-                        delta_t_h,
-                        hw_vol_at_tapping_points,
-                        hw_duration,
-                        no_events,
-                        temp_hot_water,
-                        )
             else:
                 hw_energy_output \
-                    = self.__hot_water_sources['hw cylinder'].demand_hot_water(hw_demand_vol_target)
-                
+                    = self.__hot_water_sources['hw cylinder'].demand_hot_water(filtered_events)
+            
                 pw_losses_internal, pw_losses_external, gains_internal_dhw_use \
                     = self.__pipework_losses_and_internal_gains_from_hw(
                         delta_t_h,

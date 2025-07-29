@@ -21,6 +21,7 @@ from hem_core.input_output.enums import (
     HeatSourceLocation,
     FuelType,
 )
+import hem_core.water_heat_demand.misc as misc
 
 
 class BoilerService:
@@ -114,22 +115,18 @@ class BoilerServiceWaterCombi(BoilerService):
     def get_temp_hot_water(self):
         return self.__temp_hot_water
 
-    def demand_hot_water(self, volume_demanded_target):
+    def demand_hot_water(self, usage_events):
         """ Demand volume from boiler. Currently combi only """
         timestep = self.__simulation_time.timestep()
         return_temperature = 60 
-        
-        energy_content_kWh_per_litre = WATER.volumetric_energy_content_kWh_per_litre(
-            self.__temp_hot_water,
-            self.__cold_feed.draw_off_water()[0]
-            )
-        
-        if 'temp_hot_water' in volume_demanded_target:
-            volume_demanded = volume_demanded_target['temp_hot_water']['warm_vol']
-        else:
-            volume_demanded = 0.0
 
-        energy_demand = volume_demanded * energy_content_kWh_per_litre 
+        energy_demand = 0.0
+        for event in usage_events:
+            energy_demand += misc.water_demand_to_kWh(
+                event['hot_volume'], 
+                self.__temp_hot_water,
+                self.__cold_feed.draw_off_water()[0],
+                )
 
         combi_loss = self.boiler_combi_loss(energy_demand, timestep)
         energy_demand = energy_demand + combi_loss
