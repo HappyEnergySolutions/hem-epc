@@ -1,35 +1,35 @@
 Overall
 energy_output_required,kWh,38.69971448197344
-time_running,secs,7.156479504076398
+time_running,secs,6.586373510683338
 energy_left_in_pipe,kWh,0
 unmet_demand,kWh,0
-energy_delivered_HB,kWh,32.48392826687859
+energy_delivered_HB,kWh,27.982118171680163
 energy_delivered_backup,kWh,6.215786215094845
-energy_delivered_total,kWh,38.69971448197344
+energy_delivered_total,kWh,34.19790438677501
 energy_delivered_low_temp,kWh,0
-energy_charged_during_service,kWh,124.28077949609857
-energy_for_fans,kWh,0.0787212745448404
-energy_lost,kWh,1.8998386686573427
-energy_delivered_H4,kWh,38.69971448197344
+energy_charged_during_service,kWh,116.38433541838363
+energy_for_fans,kWh,0.07245010861751673
+energy_lost,kWh,1.6147856719608127
+energy_delivered_H4,kWh,34.19790438677501
 
 auxiliary
-energy_aux,kWh,2.088033656441737
-non_service_energy_lost,kWh,3.833777181902297
+energy_aux,kWh,2.067509840679587
+non_service_energy_lost,kWh,3.8557499416511414
 non_service_charge,kWh,34.533752254991484
 
 dry_core_hb_water_heating
 energy_output_required,kWh,4.5018100951984295
-time_running,secs,0.5701059933930603
+time_running,secs,0
 energy_left_in_pipe,kWh,0
 unmet_demand,kWh,0
-energy_delivered_HB,kWh,4.5018100951984295
+energy_delivered_HB,kWh,0
 energy_delivered_backup,kWh,0
-energy_delivered_total,kWh,4.5018100951984295
+energy_delivered_total,kWh,0
 energy_delivered_low_temp,kWh,0
-energy_charged_during_service,kWh,7.89644407771495
-energy_for_fans,kWh,0.006271165927323664
-energy_lost,kWh,0.2850529966965301
-energy_delivered_H4,kWh,4.5018100951984295
+energy_charged_during_service,kWh,0
+energy_for_fans,kWh,0
+energy_lost,kWh,0
+energy_delivered_H4,kWh,0
 
 dry_core_hb_space_heating: zone 1 radiators
 energy_output_required,kWh,17.004699190459462

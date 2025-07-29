@@ -771,6 +771,7 @@ class HeatBatteryDryCoreServiceWaterRegular(HeatBatteryDryCoreService):
         """Process hot water demand through dry core heat battery."""
         energy_demand = 0.0
         temp_hot_water = 0.0
+        vol_hot_water = 0.0
         
         if usage_events is not None:
             filtered_events = {k: v for k, v in usage_events.items() if isinstance(v, dict)}
@@ -786,6 +787,8 @@ class HeatBatteryDryCoreServiceWaterRegular(HeatBatteryDryCoreService):
                     self._cold_feed.temperature()
                 )
                 energy_demand += warm_vol * energy_content
+                vol_hot_water += warm_vol
+
         service_on = self.is_on()
         if not service_on:
             energy_demand = 0.0
@@ -797,7 +800,8 @@ class HeatBatteryDryCoreServiceWaterRegular(HeatBatteryDryCoreService):
             self._cold_feed.temperature(),
             temp_hot_water,
             service_on,
-            update_heat_source_state=True
+            update_heat_source_state=True,
+            volume_hot_water=vol_hot_water,
         )
 
 
@@ -995,7 +999,8 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             temp_output,
             service_on,
             time_start=0.0,
-            update_heat_source_state=True
+            update_heat_source_state=True,
+            volume_hot_water = 0.0,
     ):
         
         # Calculate how much energy can be delivered based on SOC
@@ -1035,9 +1040,10 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         
         # For dry core, we need to consider the temperature requirements
         # If we can't meet the temperature, we can't deliver the energy
-        current_max_temp = self.__calculate_max_deliverable_temp(temp_return_feed)
-        
-        if temp_output is not None and current_max_temp < temp_output and service_type == HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR:
+        if service_type == HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR:
+            current_max_temp = self.__calculate_max_deliverable_temp(temp_return_feed, volume_hot_water)
+
+        if temp_output is not None and service_type == HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR and current_max_temp < temp_output:
             # Can't meet temperature requirement for DHW
             energy_delivered_HB = 0.0
             energy_lost = 0.0
@@ -1128,13 +1134,14 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         
         return (energy_delivered_HB + self.__energy_instant) * self._get_n_units()
 
-    def __calculate_max_deliverable_temp(self, inlet_temp: float, volume: float = None) -> float:
+    def __calculate_max_deliverable_temp(self, inlet_temp: float, volume: float = 20) -> float:
         """Calculate maximum temperature that can be delivered based on SOC and inlet conditions.
         
         This method calculates the maximum outlet temperature achievable based on:
         - Current state of charge (SOC)
         - Inlet water temperature
-        - Flow rate through the system
+        - dhw volume through the system - Nominal value set to 20l as per pcm when get_temp_hot_water is called,
+          Actual volume required is used within the demand_energy function
         - Maximum power output at current SOC
         
         Args:
@@ -1146,11 +1153,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         # Get maximum power output at current SOC using the accessor method
         max_power_kw = self._get_power_max_func()(self._get_state_of_charge())
         
-        # Convert flow rate to mass flow rate (kg/s)
-        if volume == None:
-            flow_rate_kg_per_s = (self.__flow_rate_l_per_min / units.seconds_per_minute) * WATER.density()
-        else:
-            flow_rate_kg_per_s = (volume / self._HeatStorageDryCore__simulation_time.timestep()) * WATER.density()
+        flow_rate_kg_per_s = (volume / self._HeatStorageDryCore__simulation_time.timestep()) * WATER.density()
         # Calculate maximum temperature rise using heat transfer equation
         # Q = ṁ × c_p × ΔT
         # Rearranged: ΔT = Q / (ṁ × c_p)
@@ -1179,22 +1182,15 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         """
         timestep = self._get_simulation_time().timestep()
         # First, get the base class calculation which includes charging logic
-        q_released_max, time_used, energy_charged, final_soc = self._energy_output_max()
+        q_released_max, __, __, __ = self._energy_output_max()
 
         if self.__pwr_instant:
             self.__energy_instant = self.__pwr_instant * timestep
         else:
             self.__energy_instant = 0.0
 
-        # Then check if we can meet the temperature requirement
-        temp_return = temp_output  # Assume return temperature as per PCM Heat Batteries
-        max_deliverable_temp = self.__calculate_max_deliverable_temp(temp_return)
-        
         # Can only provide energy if we can achieve the required output temperature
-        if max_deliverable_temp >= temp_output or service_type == HeatingServiceType.SPACE:
-            return (q_released_max + self.__energy_instant) * self._get_n_units()
-        else:
-            return 0.0
+        return (q_released_max + self.__energy_instant) * self._get_n_units()
     
     def __get_temp_hot_water(self, inlet_temp: float, volume: float) -> float:
         """Calculate hot water temperature achievable."""

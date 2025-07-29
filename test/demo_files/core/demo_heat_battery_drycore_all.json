@@ -243,7 +243,6 @@
 				[1, 7.89644407771495]
 			],
 			"fan_pwr": 11.0,
-			"flow_rate_l_per_min": 10,
 			"max_flow_temperature": 80,
 			"setpoint_temp_water": 65
 		}
