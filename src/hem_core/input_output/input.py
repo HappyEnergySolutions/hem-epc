@@ -80,6 +80,12 @@ class IncompatibleSystemError(ValueError):
     pass
 
 
+class InputFieldReferenceIntegrityError(ValueError):
+    """Raised when a cross-reference was not found."""
+
+    pass
+
+
 # Common type definitions for reuse
 ControlReference = Annotated[
     str,
@@ -3183,35 +3189,38 @@ class Input(StrictBaseModel):
 
     @staticmethod
     def _check_for_references(
-        attr: str,
+        field_name: str,
         field_info: FieldInfo,
         current_input: StrictBaseModel,
         root_input: StrictBaseModel,
         errors: list,
     ):
-        references_to = Input._find_reference_to(field_info, attr, current_input)
+        references_to = Input._find_reference_to(field_info, field_name, current_input)
         if references_to is not None:
-            values: str | set = getattr(current_input, attr)
-            if values is not None:
+            # since it's a reference field, we know it has to be either str or set
+            reference_keys: str | set = getattr(current_input, field_name)
+            if reference_keys is not None:
                 # some inputs can have a set of references, cast any str into a set to harmonise
-                if isinstance(values, str):
-                    values = {values}
+                if isinstance(reference_keys, str):
+                    reference_keys = {reference_keys}
 
-                for value in values:
+                for reference_key in reference_keys:
                     try:
                         Input._validate_reference(
-                            value, references_to=references_to, root_input=root_input
+                            reference_key=reference_key,
+                            references_to=references_to,
+                            root_input=root_input,
                         )
                     except ValueError:
                         errors.append(
                             InitErrorDetails(
                                 type=PydanticCustomError(
                                     "value_error",
-                                    'Provided {reference_to} key ("{value}") does not exist in Input.{reference_to}',
-                                    {"reference_to": references_to, "value": value},
+                                    'Provided {reference_to} key ("{reference_key}") does not exist in Input.{reference_to}',
+                                    {"reference_to": references_to, "reference_key": reference_key},
                                 ),
                                 loc=(f"{type(current_input).__name__}.{references_to}",),
-                                input=value,
+                                input=reference_key,
                             )
                         )
 
@@ -3241,7 +3250,9 @@ class Input(StrictBaseModel):
         return None
 
     @staticmethod
-    def _validate_reference(value: str, references_to: list[str], root_input: StrictBaseModel):
+    def _validate_reference(
+        reference_key: str, references_to: list[str], root_input: StrictBaseModel
+    ):
         """Check if the value (e.g. "mains elec") actually exists in Input (e.g. Input.energy_supply)"""
         found: bool = False
         for reference_to in references_to:
@@ -3250,12 +3261,13 @@ class Input(StrictBaseModel):
             references = getattr(root_input, parts[0])
             for part in parts[1:]:
                 references = getattr(references, part)
-            if references is not None and value in references:
+            if references is not None and reference_key in references:
                 found = True
+                break
 
         if found is not True:
-            raise ValueError(
-                f'"{value}" {references_to} key does not exist in Input.{references_to}'
+            raise InputFieldReferenceIntegrityError(
+                f'"{reference_key}" {references_to} key does not exist in Input.{references_to}'
             )
 
     @model_validator(mode="after")
