@@ -24,19 +24,19 @@ class MixerShower:
         wwhrs              -- reference to WWHRS object (optional)
         wwhrs_configuration -- WWHRS system configuration ('A', 'B', or 'C') for this shower
         """
-        self.__flowrate          = flowrate
+        self.__flowrate = flowrate
         self.__cold_water_source = cold_water_source
         self.__wwhrs = wwhrs
         self.__wwhrs_configuration = wwhrs_configuration.upper() if wwhrs else None
 
     def get_cold_water_source(self):
-        return(self.__cold_water_source)
+        return self.__cold_water_source
         
     def hot_water_demand(self, temp_target, temp_hot_water, total_shower_duration):
         """ Calculate volume of hot water required
-
+    
         (and volume of warm water draining to WWHRS, if applicable)
-
+    
         Arguments:
         temp_target           -- temperature of warm water delivered at shower head, in Celcius
         temp_hot_water        -- temperature of hot water supply, in Celcius
@@ -44,12 +44,12 @@ class MixerShower:
                                 timestep, in minutes
         """
         temp_cold = self.__cold_water_source.temperature()
-
+    
         # TODO Account for behavioural variation factor fbeh
         vol_warm_water = self.__flowrate * total_shower_duration
         # ^^^ litres = litres/minute * minutes
         vol_hot_water = vol_warm_water * frac_hot_water(temp_target, temp_hot_water, temp_cold)
-
+    
         if self.__wwhrs is not None:
             # Use the unified WWHRS interface
             wwhrs_result = self.__wwhrs.calculate_performance(
@@ -60,7 +60,7 @@ class MixerShower:
             )
             wwhrs_return_temperature = wwhrs_result['T_pre']
             wwhrs_cyl_feed_temperature = wwhrs_result['T_cyl_feed']
-
+    
             # Calculate hot water demand based on WWHRS configuration
             if self.__wwhrs_configuration == 'B':
                 # System B: only shower gets pre-heated water
@@ -75,7 +75,9 @@ class MixerShower:
                 # System A: both shower and cylinder get pre-heated water
                 self.__wwhrs.set_temperature_for_return(wwhrs_cyl_feed_temperature)
                 vol_hot_water = vol_warm_water * frac_hot_water(temp_target, temp_hot_water, wwhrs_return_temperature)
-
+            else:
+                raise ValueError(f"Invalid WWHRS configuration: {self.__wwhrs_configuration}")
+    
         return vol_hot_water, vol_warm_water
 
 class InstantElecShower:

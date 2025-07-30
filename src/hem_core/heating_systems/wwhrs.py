@@ -3,7 +3,7 @@ import scipy.interpolate
 
 """
 This module provides objects to model waste water heat recovery systems of different types.
-Updated to use a unified WWHRS class that handles all system types (A, B, C).
+Uses a unified WWHRS class that handles all system types (A, B, C).
 """
 # Temperature reduction of water during the shower from temp_target
 delta_T_shower = 6.0
@@ -54,7 +54,7 @@ class WWHRS_Instantaneous:
         self.__system_c_utilisation_factor = system_c_utilisation_factor if system_c_utilisation_factor else system_a_utilisation_factor
         self.__system_c_efficiency_factor = system_c_efficiency_factor
         
-        # For compatibility with existing code that expects temperature storage
+        # Storage for temperature (used by some systems)
         self.__stored_temperature = self.__cold_water_source.temperature()
         
         # Future expansion - track last use time
@@ -137,19 +137,11 @@ class WWHRS_Instantaneous:
             temp = eta_uf * (temp_drain - temp_main) / (temp_hot - temp_target)
             temp_pre = (temp_main + temp_hot * temp) / (1 + temp)
         
-        # Calculate hot water flow rate
-        if abs(temp_hot - temp_pre) < 0.001:
-            m_hot = 0
-        else:
-            # Assuming shower flow rate is provided or calculable
-            # This would typically come from the shower object
-            m_hot = None  # Shower object will calculate this
-        
         # For System B, only shower is fed with pre-heated water
         return {
             'T_pre': temp_pre,
             'T_cyl_feed': temp_main,  # Cylinder still gets mains water
-            'm_hot': m_hot
+            'm_hot': None
         }
 
     def _calculate_system_c(self, temp_target, flowrate_waste_water, temp_hot):
@@ -184,7 +176,7 @@ class WWHRS_Instantaneous:
         return {
             'T_pre': temp_pre,
             'T_cyl_feed': temp_pre,  # Cylinder gets pre-heated water
-            'm_hot': None  # Can be calculated by shower object if needed
+            'm_hot': None
         }
 
     def get_efficiency_from_flowrate(self, flowrate, system_type='A'):
@@ -206,6 +198,14 @@ class WWHRS_Instantaneous:
         y_interp = scipy.interpolate.interp1d(self.__flow_rates, efficiencies)
         return float(y_interp(flowrate))
 
+    def set_temperature_for_return(self, water_temperature):
+        """Set the stored temperature (used by systems C and A)."""
+        self.__stored_temperature = water_temperature
+
+    def temperature(self, volume_needed=0.0):
+        """Get the stored temperature."""
+        return self.__stored_temperature
+
     def set_last_used_time(self, time):
         """Set the time when this WWHRS was last used (for future expansion)."""
         self.__last_used_time = time
@@ -214,15 +214,14 @@ class WWHRS_Instantaneous:
         """Get the time when this WWHRS was last used (for future expansion)."""
         return self.__last_used_time
 
-    # Compatibility methods for existing code
-    def return_temperature(self, temp_target, system_type='A', flowrate_waste_water=None, 
+    def return_temperature(self, temp_target, flowrate_waste_water=None, 
                          flowrate_cold_water=None, temp_hot=None):
         """
-        Compatibility method that returns just the pre-heated temperature.
+        Method that returns just the pre-heated temperature.
+        This method is kept for debugging and potential legacy code.
         
         Args:
             temp_target: Target shower temperature
-            system_type: 'A', 'B', or 'C' (default 'A' for backward compatibility)
             flowrate_waste_water: Flow rate of waste water
             flowrate_cold_water: Not used
             temp_hot: Hot water temperature (required for Systems B and C)
@@ -230,14 +229,11 @@ class WWHRS_Instantaneous:
         Returns:
             Pre-heated water temperature (T_pre)
         """
-        result = self.calculate_performance(system_type, temp_target, flowrate_waste_water, 
-                                          temp_hot, flowrate_cold_water)
+        
+        # Default to System A if no configuration is available
+        # This shouldn't happen in normal operation
+        system_type = 'A'
+        print(f"WARNING: return_temperature called directly, defaulting to System {system_type}")
+        
+        result = self.calculate_performance(system_type, temp_target, flowrate_waste_water, temp_hot, flowrate_cold_water)
         return result['T_pre']
-
-    def set_temperature_for_return(self, water_temperature):
-        """Compatibility method for systems expecting temperature storage."""
-        self.__stored_temperature = water_temperature
-
-    def temperature(self, volume_needed=0.0):
-        """Compatibility method for systems expecting temperature retrieval."""
-        return self.__stored_temperature

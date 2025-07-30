@@ -42,33 +42,33 @@ class DHWDemand:
             """ Parse dictionary of shower data and return appropriate shower object """
             cold_water_source = cold_water_sources[data['ColdWaterSource']]
             # TODO Need to handle error if ColdWaterSource name is invalid.
-
+        
             shower_type = data['type']
             if shower_type == ShowerType.MIXER_SHOWER:
                 wwhrs_instance = None
                 wwhrs_configuration = 'A'  # Default configuration
                 
-                if 'WWHRS' in data:
+                if 'WWHRS' in data and data['WWHRS'] is not None:
                     wwhrs_instance = wwhrs[data['WWHRS']]  # find the instance of WWHRS linked to by the shower
                     # Get WWHRS configuration if specified, otherwise default to 'A'
                     wwhrs_configuration = data.get('WWHRS_configuration', 'A')
-
+        
                 shower = MixerShower(
                     data['flowrate'], 
                     cold_water_source, 
                     wwhrs_instance,
                     wwhrs_configuration  # Pass the configuration to the shower
-                    )
+                )
             elif shower_type == ShowerType.INSTANT_ELECTRIC_SHOWER:
                 energy_supply = energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
                 energy_supply_conn = energy_supply.connection(name)
-
+        
                 shower = InstantElecShower(
                     data['rated_power'],
                     cold_water_source,
                     energy_supply_conn,
-                    )
+                )
             else:
                 raise ValueError(f"{name}: Invalid shower type: {shower_type}")
             return shower

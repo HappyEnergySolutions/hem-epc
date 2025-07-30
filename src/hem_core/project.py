@@ -535,7 +535,6 @@ class Project:
             """ Parse dictionary of WWHRS source data and return appropriate WWHRS source object """
             wwhrs_source_type = data['type']
             
-            # Check if this is using the new unified approach
             if wwhrs_source_type == 'WWHRS_Instantaneous':
                 cold_water_source = self.__cold_water_sources[data['ColdWaterSource']]
                 
@@ -569,6 +568,7 @@ class Project:
                 raise ValueError(f"WWHRS type: '{wwhrs_source_type}' not recognised for WWHRS: '{name}'")
             
             return the_wwhrs
+
             
         if 'WWHRS' in proj_dict:
             self.__wwhrs = {}
