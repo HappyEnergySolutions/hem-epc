@@ -582,7 +582,8 @@ class TestEnergySupply(unittest.TestCase):
         self.energysupply = EnergySupply(
             FuelType.ELECTRICITY, self.simtime, elec_battery=self.elec_battery
         )
-
+        self.energysupply.connection("shower")
+        self.energysupply.connection("bath")
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.energysupply._EnergySupply__demand_energy("shower", amount_demanded[t_idx])
@@ -778,6 +779,8 @@ class TestEnergySupply(unittest.TestCase):
             elec_battery=self.elec_battery,
             priority=["diverter", "ElectricBattery"],
         )
+        self.energysupply.connection("shower")
+        self.energysupply.connection("bath")
         self.diverter = MagicMock()
         self.energysupply.connect_diverter(self.diverter)
         self.diverter.divert_surplus.return_value = 10
