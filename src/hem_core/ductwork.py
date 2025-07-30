@@ -67,7 +67,7 @@ class Ductwork:
             self.__internal_surface_resistance = 1.0 / (INTERNAL_HTC * pi * internal_diameter)
     
             """ Calculate the insulation linear thermal resistance, in K m / W  """
-            self.__insulation_resistance = log(self.__D_ins / internal_diameter) / (2.0 * pi * k_insulation)
+            self.__insulation_resistance = log(self.__D_ins / external_diameter) / (2.0 * pi * k_insulation)
 
             """ Calculate the exterior linear surface resistance, in K m / W  """
             self.__external_surface_resistance = 1.0 / (external_htc * pi * self.__D_ins)

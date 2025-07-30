@@ -1067,21 +1067,22 @@ class Bath(StrictBaseModel):
     size: Annotated[float, Field(description="Volume held by bath (unit: litre)", gt=0)]
 
 
-class BuildingElementBase(StrictBaseModel):
-    """Base class with fields common to all building elements"""
+class BuildingElementGeometricBase(StrictBaseModel):
+    """Base class with geometric properties only"""
 
     area: Annotated[
         float | None,
         Field(gt=0, description="Area of the building element (m²), must be positive if provided"),
     ] = None
+    pitch: PitchAngle
+
+
+class BuildingElementWithThermalPropertiesBase(BuildingElementGeometricBase):
+    """Base class with geometric and thermal properties"""
+
     areal_heat_capacity: Annotated[
         float | None,
         Field(gt=0, description="Areal heat capacity (J/m².K), must be positive if provided"),
-    ] = None
-    pitch: PitchAngle
-    orientation360: Annotated[
-        Orientation360 | None,
-        Field(description="Orientation of the building element (degrees from North)"),
     ] = None
     thermal_resistance_construction: Annotated[
         RValue | None,
@@ -1089,6 +1090,22 @@ class BuildingElementBase(StrictBaseModel):
     ] = None
     u_value: Annotated[
         UValue | None, Field(description="U-value (W/m²·K), must be positive if provided")
+    ] = None
+
+    @model_validator(mode="after")
+    def validate_required_fields(self):
+        # At least one of u_value or thermal_resistance_construction must be provided
+        if self.u_value is None and self.thermal_resistance_construction is None:
+            raise ValueError("Must specify either 'thermal_resistance_construction' or 'u_value'")
+        return self
+
+
+class BuildingElementWithSpatialPropertiesBase(BuildingElementWithThermalPropertiesBase):
+    """Base class with geometric, thermal and spatial properties"""
+
+    orientation360: Annotated[
+        Orientation360 | None,
+        Field(description="Orientation of the building element (degrees from North)"),
     ] = None
     height: Annotated[
         float | None,
@@ -1098,13 +1115,6 @@ class BuildingElementBase(StrictBaseModel):
         float | None,
         Field(gt=0, description="Width of the building element (m), must be positive if provided"),
     ] = None
-
-    @model_validator(mode="after")
-    def validate_required_fields(self):
-        # At least one of u_value or thermal_resistance_construction must be provided
-        if self.u_value is None and self.thermal_resistance_construction is None:
-            raise ValueError("Must specify either 'thermal_resistance_construction' or 'u_value'")
-        return self
 
 
 class WindowTreatment(StrictBaseModel):
@@ -1128,7 +1138,7 @@ class WindowTreatment(StrictBaseModel):
     type: WindowTreatmentType
 
 
-class BuildingElementTransparent(BuildingElementBase):
+class BuildingElementTransparent(BuildingElementWithSpatialPropertiesBase):
     type: Literal[BuildingElementType.TRANSPARENT]
     control_window_openable: Annotated[
         ControlReference | None, Field(alias="Control_WindowOpenable")
@@ -1208,7 +1218,7 @@ class BuildingElementTransparent(BuildingElementBase):
         return self
 
 
-class BuildingElementOpaque(BuildingElementBase):
+class BuildingElementOpaque(BuildingElementWithSpatialPropertiesBase):
     type: Literal[BuildingElementType.OPAQUE]
     base_height: Annotated[
         float,
@@ -1228,7 +1238,7 @@ class BuildingElementOpaque(BuildingElementBase):
     mass_distribution_class: MassDistributionClass
 
 
-class BuildingElementAdjacentConditionedSpace(BuildingElementBase):
+class BuildingElementAdjacentConditionedSpace(BuildingElementWithThermalPropertiesBase):
     type: Literal[BuildingElementType.ADJACENT_CONDITIONED]
     thermal_resistance_construction: Annotated[
         RValue | None, Field(description="Thermal resistance (unit: m².K/W)")
@@ -1236,7 +1246,7 @@ class BuildingElementAdjacentConditionedSpace(BuildingElementBase):
     mass_distribution_class: MassDistributionClass
 
 
-class BuildingElementAdjacentUnconditionedSpaceSimple(BuildingElementBase):
+class BuildingElementAdjacentUnconditionedSpaceSimple(BuildingElementWithThermalPropertiesBase):
     type: Literal[BuildingElementType.ADJACENT_UNCONDITIONED_SPACE_SIMPLE]
     thermal_resistance_construction: Annotated[
         RValue | None, Field(description="Thermal resistance (unit: m2.K/W)")
@@ -2425,15 +2435,11 @@ class ControlSetpointTimer(TimeSeriesBase):
         ),
     ] = None
     schedule: Annotated[
-        ScheduleForDegreesCelsius,
-        Field(description="Temperature setpoint schedule (one entry per hour)"),
+        ScheduleForDouble,
+        Field(description="Setpoint schedule with one entry per timestep"),
     ]
-    setpoint_max: Annotated[
-        DegreesCelsius | None, Field(description="Maximum setpoint allowed")
-    ] = None
-    setpoint_min: Annotated[
-        DegreesCelsius | None, Field(description="Minimum setpoint allowed")
-    ] = None
+    setpoint_max: Annotated[float | None, Field(description="Maximum setpoint allowed")] = None
+    setpoint_min: Annotated[float | None, Field(description="Minimum setpoint allowed")] = None
 
     @model_validator(mode="after")
     def validate_setpoint_bounds(self) -> Self:
