@@ -51,6 +51,7 @@ import hem_core.heating_systems.wwhrs as wwhrs
 from hem_core.heating_systems.point_of_use import PointOfUse
 from hem_core.units import Kelvin2Celcius
 from hem_core.material_properties import WATER
+import math
 
 # Constants
 # Set heating setpoint to absolute zero to ensure no heating demand
@@ -3084,10 +3085,10 @@ class Project:
                     if conn_name in energy_supply_conn_names:
                         hc_input_overall[hc_name] += sum(energy_cons)
 
-            if hc_input_overall[hc_name] > 0:
-                cop_dict[hc_name] = hc_output_overall[hc_name] / hc_input_overall[hc_name]
-            else:
+            if math.isclose(hc_input_overall[hc_name], 0, abs_tol=1e-10):
                 cop_dict[hc_name] = 'DIV/0'
+            else:
+                cop_dict[hc_name] = hc_output_overall[hc_name] / hc_input_overall[hc_name]
 
         return cop_dict
 

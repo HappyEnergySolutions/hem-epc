@@ -42,7 +42,7 @@ hw cylinder,1.0,2.0808426666666664,N/A
 
 Space heating system,Overall CoP
 zone 1 radiators,3.6922102312765355
-zone 1 ieh,1.0
+zone 1 ieh,DIV/0
 zone 2 ieh,1.0
 zone 2 radiators,3.660365511733096
 
