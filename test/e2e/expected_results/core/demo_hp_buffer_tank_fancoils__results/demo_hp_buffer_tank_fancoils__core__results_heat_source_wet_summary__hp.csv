@@ -1,85 +1,85 @@
 Overall
-energy_output_required,kWh,31.65794970915042
-time_running_full_load,hours,3.4941965302087175
-time_running_part_load,hours,5.709028489653596
-energy_delivered_HP,kWh,31.65794970915042
+energy_output_required,kWh,31.66334541094836
+time_running_full_load,hours,3.4947282531771604
+time_running_part_load,hours,5.678031178004611
+energy_delivered_HP,kWh,31.66334541094836
 energy_delivered_backup,kWh,0
-energy_delivered_total,kWh,31.4917778848718
-energy_input_HP,kWh,8.133649054651258
+energy_delivered_total,kWh,31.49692428747558
+energy_input_HP,kWh,8.133924925782818
 energy_input_backup,kWh,0
-energy_heating_circ_pump,kWh,0.18017326316882432
-energy_source_circ_pump,kWh,0.03494196530208718
+energy_heating_circ_pump,kWh,0.1802021605309141
+energy_source_circ_pump,kWh,0.03494728253177161
 energy_heating_warm_air_fan,kWh,0
-energy_input_total,kWh,8.348764283122168
+energy_input_total,kWh,8.349074368845503
 energy_output_delivered_boiler,kWh,0
-energy_delivered_H4,kWh,31.252009840217184
-CoP (H1),,3.8744641679398355
-CoP (H2),,3.857966042825218
-CoP (H3),,3.857966042825218
-CoP (H4),"Note: For water heating services, only valid when HP is only heat source",3.7266713688552264
+energy_delivered_H4,kWh,31.257075597432596
+CoP (H1),,3.8746262339997446
+CoP (H2),,3.858127031603538
+CoP (H3),,3.858127031603538
+CoP (H4),"Note: For water heating services, only valid when HP is only heat source",3.726793252093458
 
 auxiliary
-energy_standby,kWh,0.034364572655196074
-energy_crankcase_heater_mode,kWh,0.00290971510346405
+energy_standby,kWh,0.03482953232993084
+energy_crankcase_heater_mode,kWh,0.0032196882199538946
 energy_off_mode,kWh,0
 
 hp_water_heating
-energy_output_required,kWh,2.7819586830445973
-time_running_full_load,hours,0.30018864981637916
-time_running_part_load,hours,0.30018864981637916
-energy_delivered_HP,kWh,2.7819586830445973
+energy_output_required,kWh,2.7820393284329596
+time_running_full_load,hours,0.30019733484574374
+time_running_part_load,hours,0.30019733484574374
+energy_delivered_HP,kWh,2.7820393284329596
 energy_delivered_backup,kWh,0
-energy_delivered_total,kWh,2.7819586830445973
-energy_input_HP,kWh,0.8154026813034332
+energy_delivered_total,kWh,2.7820393284329596
+energy_input_HP,kWh,0.8154262603472218
 energy_input_backup,kWh,0
-energy_heating_circ_pump,kWh,0.004502829747245687
-energy_source_circ_pump,kWh,0.003001886498163791
+energy_heating_circ_pump,kWh,0.004502960022686155
+energy_source_circ_pump,kWh,0.003001973348457437
 energy_heating_warm_air_fan,kWh,0
-energy_input_total,kWh,0.8229073975488427
+energy_input_total,kWh,0.8229311937183653
 energy_output_delivered_boiler,kWh,0
 energy_delivered_H4,kWh,2.54219063838998
-CoP (H1),,3.4117605286722816
-CoP (H2),,3.399246280500988
-CoP (H3),,3.399246280500988
-CoP (H4),"Note: For water heating services, only valid when HP is only heat source",3.089279116899774
+CoP (H1),,3.411760773130267
+CoP (H2),,3.399246523877158
+CoP (H3),,3.399246523877158
+CoP (H4),"Note: For water heating services, only valid when HP is only heat source",3.089189786211948
 
 hp_space_heating: zone 1 fancoils
-energy_output_required,kWh,13.715020849253907
-time_running_full_load,hours,1.5147764332424372
-time_running_part_load,hours,2.700397595386589
-energy_delivered_HP,kWh,13.715020849253907
+energy_output_required,kWh,13.714624707431797
+time_running_full_load,hours,1.5147332646643126
+time_running_part_load,hours,2.6832185884713766
+energy_delivered_HP,kWh,13.714624707431797
 energy_delivered_backup,kWh,0
-energy_delivered_total,kWh,13.618618190467144
-energy_input_HP,kWh,3.4548080414169555
+energy_delivered_total,kWh,13.6182218548917
+energy_input_HP,kWh,3.45534199645152
 energy_input_backup,kWh,0
-energy_heating_circ_pump,kWh,0.08331270382833404
-energy_source_circ_pump,kWh,0.015147764332424372
+energy_heating_circ_pump,kWh,0.08331032955653718
+energy_source_circ_pump,kWh,0.015147332646643124
 energy_heating_warm_air_fan,kWh,0
-energy_input_total,kWh,3.5532685095777135
+energy_input_total,kWh,3.5537996586547003
 energy_output_delivered_boiler,kWh,0
-energy_delivered_H4,kWh,13.618618190467144
-CoP (H1),,3.969835859137582
-CoP (H2),,3.9525059156457987
-CoP (H3),,3.9525059156457987
-CoP (H4),"Note: For water heating services, only valid when HP is only heat source",3.8327016812150907
+energy_delivered_H4,kWh,13.6182218548917
+CoP (H1),,3.9691077530143457
+CoP (H2),,3.951784145377465
+CoP (H3),,3.951784145377465
+CoP (H4),"Note: For water heating services, only valid when HP is only heat source",3.832017323128145
 
 hp_space_heating: zone 2 radiators
-energy_output_required,kWh,15.160970176851915
-time_running_full_load,hours,1.6792314471499012
-time_running_part_load,hours,2.708442244450627
-energy_delivered_HP,kWh,15.160970176851915
+energy_output_required,kWh,15.166681375083602
+time_running_full_load,hours,1.6797976536671042
+time_running_part_load,hours,2.69461525468749
+energy_delivered_HP,kWh,15.166681375083602
 energy_delivered_backup,kWh,0
-energy_delivered_total,kWh,15.091201011360058
-energy_input_HP,kWh,3.86343833193087
+energy_delivered_total,kWh,15.096663104150918
+energy_input_HP,kWh,3.863156668984076
 energy_input_backup,kWh,0
-energy_heating_circ_pump,kWh,0.09235772959324458
-energy_source_circ_pump,kWh,0.016792314471499013
+energy_heating_circ_pump,kWh,0.09238887095169074
+energy_source_circ_pump,kWh,0.016797976536671044
 energy_heating_warm_air_fan,kWh,0
-energy_input_total,kWh,3.9725883759956133
+energy_input_total,kWh,3.9723435164724377
 energy_output_delivered_boiler,kWh,0
-energy_delivered_H4,kWh,15.091201011360058
-CoP (H1),,3.9242169472586776
-CoP (H2),,3.907234275083287
-CoP (H3),,3.907234275083287
-CoP (H4),"Note: For water heating services, only valid when HP is only heat source",3.7988333003612254
+energy_delivered_H4,kWh,15.096663104150918
+CoP (H1),,3.9259814381465663
+CoP (H2),,3.9089841920170203
+CoP (H3),,3.9089841920170203
+CoP (H4),"Note: For water heating services, only valid when HP is only heat source",3.8004424948518083
 
