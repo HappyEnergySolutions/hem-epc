@@ -121,7 +121,7 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
         self.mock_heat_battery._HeatBattery__get_temp_hot_water.return_value = 50
         self.mock_cold_feed.draw_off_water.return_value = (25, None)
         
-        self.assertEqual(self.heat_battery_service.get_temp_hot_water(), 50)
+        self.assertEqual(self.heat_battery_service.get_temp_hot_water(20.0), [(50, 20.0)])
         
         self.assertEqual(self.mock_heat_battery._HeatBattery__get_temp_hot_water.call_args[0][0], 25)
         self.assertEqual(self.mock_heat_battery._HeatBattery__get_temp_hot_water.call_args[0][1], 20)

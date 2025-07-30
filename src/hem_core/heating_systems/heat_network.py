@@ -78,8 +78,9 @@ class HeatNetworkServiceWaterDirect(HeatNetworkService):
     def get_cold_water_source(self):
         return self.__cold_feed
 
-    def get_temp_hot_water(self):
-        return self.__temp_hot_water
+    def get_temp_hot_water(self, volume_req):
+        # Always supplies the whole volume at the same temperature, so list has a single element
+        return [(self.__temp_hot_water, volume_req)]
 
     def demand_hot_water(self, usage_events):
         """ Demand energy for hot water (in kWh) from the heat network """

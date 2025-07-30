@@ -235,7 +235,7 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
         self.assertEqual(self.boiler_service_water.get_cold_water_source(), self.coldfeed)
         
     def test_get_temp_hot_water(self):
-        self.assertAlmostEqual(self.boiler_service_water.get_temp_hot_water(), 60)
+        self.assertAlmostEqual(self.boiler_service_water.get_temp_hot_water(10.0), [(60, 10.0)])
     
     def test_internal_gains(self):
         self.boiler_service_water._BoilerServiceWaterCombi__combi_loss = 10

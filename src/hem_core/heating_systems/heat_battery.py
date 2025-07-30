@@ -100,13 +100,14 @@ class HeatBatteryServiceWaterRegular(HeatBatteryServiceBase):
     def get_cold_water_source(self):
         return self.__cold_feed
 
-    def get_temp_hot_water(self):
-        volume = 20 # Nominal volumen to calculate water temperature from battery
+    def get_temp_hot_water(self, volume_req):
         inlet_temp = self.__cold_feed.draw_off_water()[0]
 
-        return self._heat_battery._HeatBattery__get_temp_hot_water(
-                            inlet_temp,
-                            volume)
+        temp_hot_water = self._heat_battery._HeatBattery__get_temp_hot_water(
+            inlet_temp,
+            volume_req,
+            )
+        return [(temp_hot_water, volume_req)]
 
     def demand_hot_water(self, usage_events):
         """ Demand volume from boiler. Currently combi only """

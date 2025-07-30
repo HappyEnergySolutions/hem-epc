@@ -125,7 +125,7 @@ class TestHeatNetworkServiceWaterDirect(unittest.TestCase):
         
     def test_get_temp_hot_water(self):
         """ Test that the correct temperature is returned from get_temp_hot_water """
-        self.assertEqual(self.heat_network_service_water_direct.get_temp_hot_water(), 60)
+        self.assertEqual(self.heat_network_service_water_direct.get_temp_hot_water(12.0), [(60, 12.0)])
         
     def test_demand_hot_water_empty_volume_demanded_target(self):
         """ Test that a zero value is returned from demand_hot_water without 'temp_hot_water' """

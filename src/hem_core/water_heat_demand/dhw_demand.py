@@ -6,6 +6,7 @@ This module contains the hot water demand calculations.
 
 # Standard library imports
 import sys
+from functools import partial
 
 # Local imports
 from hem_core.pipework import Pipework_Simple
@@ -122,7 +123,23 @@ class DHWDemand:
             pipework = dict_to_water_distribution_system(data)
             self.__hw_distribution_pipework.append(pipework)
 
-    def hot_water_demand(self, t_idx, temp_hot_water):
+    def __temp_hot_water(self, hotwatersource, volume_req_already, volume_req):
+        volume_req_cumulative = volume_req + volume_req_already
+        list_temp_vol_req = []
+
+        list_temp_vol = hotwatersource.get_temp_hot_water(volume_req_cumulative)
+
+        for layer_temp, layer_vol in reversed(list_temp_vol):
+            volume_from_current_layer = min(volume_req_cumulative, layer_vol)
+            list_temp_vol_req.append((layer_temp, volume_from_current_layer))
+            volume_req_cumulative -= volume_from_current_layer
+            if volume_req_cumulative <= 0.0:
+                break
+
+        # Return average hot water temperature for the required volume
+        return sum(t * v for t, v in list_temp_vol_req) / sum(v for _, v in list_temp_vol_req)
+
+    def hot_water_demand(self, t_idx, hotwatersource, energy_supply_conn_unmet_demand):
         """ Calculate the hot water demand for the current timestep
 
         Arguments:
@@ -133,7 +150,9 @@ class DHWDemand:
         hw_duration = 0.0
         all_events = 0.0
         #none_overlapping_events = 0.0
-        vol_hot_water_equiv_elec_shower = 0.0
+        vol_hot_water_left_in_pipework = 0.0
+        for pipework in self.__hw_distribution_pipework:
+            vol_hot_water_left_in_pipework += pipework.volume_litres()
 
         """
         Events have been organised now so that they are structured by timple step t_idx and 
@@ -144,9 +163,11 @@ class DHWDemand:
         #      is considered even if this starts before the previous event has finished.
         
         usage_events = self.__event_schedules[t_idx]
+        usage_events_with_flushes = []
 
         if usage_events is not None:
             for event in usage_events:
+                func_temp_hot_water = partial(self.__temp_hot_water, hotwatersource, hw_demand_vol)
                 # is_IES = False
                 if event['type'] == "Shower":
                     for name, shower in self.__showers.items():
@@ -159,24 +180,28 @@ class DHWDemand:
                             shower_temp = event['temperature']
                             shower_duration = event['duration']
 
-                            hw_demand_i, hw_demand_target_i = shower.hot_water_demand(shower_temp, temp_hot_water, shower_duration)
+                            func_temp_hot_water = partial(self.__temp_hot_water, hotwatersource, hw_demand_vol)
+                            hw_demand_i, hw_demand_target_i \
+                                = shower.hot_water_demand(shower_temp, func_temp_hot_water, shower_duration)
 
                             if not isinstance(shower, InstantElecShower):
                                 event['hot_volume'] = hw_demand_i
                                 event['warm_volume'] = hw_demand_target_i
                                 # don't add hw demand and pipework loss from electric shower
-                                hw_demand_vol += hw_demand_i
-                                hw_energy_demand += misc.water_demand_to_kWh(
-                                    hw_demand_i,
-                                    temp_hot_water,
+                                if hw_demand_i is not None:
+                                    hw_demand_vol += hw_demand_i
+                                hw_energy_demand_i = misc.water_demand_to_kWh(
+                                    hw_demand_target_i,
+                                    shower_temp,
                                     cold_water_temperature
                                     )
+                                hw_energy_demand += hw_energy_demand_i
                                 hw_duration += event['duration'] # shower minutes duration
                                 all_events += 1
+                                if hw_demand_i is None:
+                                    energy_supply_conn_unmet_demand.demand_energy(hw_energy_demand_i)
                             else:
-                                # If electric shower, function returns equivalent
-                                # amount of hot water for internal gains calculation
-                                vol_hot_water_equiv_elec_shower += hw_demand_i
+                                event['warm_volume'] = hw_demand_target_i
                                 # is_IES = True
                             
                 elif event['type'] == "Other":
@@ -189,20 +214,25 @@ class DHWDemand:
 
                             other_temp = event['temperature']
                             other_duration = event['duration']
-                            hw_demand_i, hw_demand_target_i = other.hot_water_demand(other_temp, temp_hot_water, other_duration)
+                            hw_demand_i, hw_demand_target_i \
+                                = other.hot_water_demand(other_temp, func_temp_hot_water, other_duration)
                             event['hot_volume'] = hw_demand_i
                             event['warm_volume'] = hw_demand_target_i
 
-                            hw_demand_vol += hw_demand_i
+                            if hw_demand_i is not None:
+                                hw_demand_vol += hw_demand_i
                             # Check if it makes sense to call again the hot_water_demand function instead of sending hw_demand_i previously calculated
                             # other.hot_water_demand(other_temp, temp_hot_water, other_duration)[0],
-                            hw_energy_demand += misc.water_demand_to_kWh(
-                                hw_demand_i,
-                                temp_hot_water,
+                            hw_energy_demand_i = misc.water_demand_to_kWh(
+                                hw_demand_target_i,
+                                other_temp,
                                 cold_water_temperature
                                 )
+                            hw_energy_demand += hw_energy_demand_i
                             hw_duration += event['duration'] # other minutes duration
                             all_events += 1
+                            if hw_demand_i is None:
+                                energy_supply_conn_unmet_demand.demand_energy(hw_energy_demand_i)
                     
                 elif event['type'] == "Bath":
                     for name, bath in self.__baths.items():
@@ -223,20 +253,42 @@ class DHWDemand:
                                 bath_duration = event['duration']
                                 bath_volume = bath_duration * peak_flowrate
                             bath_temp = event['temperature']
-                            hw_demand_i, hw_demand_target_i = bath.hot_water_demand(bath_temp, temp_hot_water, bath_volume)
+                            hw_demand_i, hw_demand_target_i \
+                                = bath.hot_water_demand(bath_temp, func_temp_hot_water, bath_volume)
                             event['hot_volume'] = hw_demand_i
                             event['warm_volume'] = hw_demand_target_i
 
-                            hw_demand_vol += hw_demand_i
+                            if hw_demand_i is not None:
+                                hw_demand_vol += hw_demand_i
                             # Check if it makes sense to call again the hot_water_demand function instead of sending hw_demand_i previously calculated
                             # bath.hot_water_demand(bath_temp, temp_hot_water)[0],
-                            hw_energy_demand += misc.water_demand_to_kWh(
-                                hw_demand_i,
-                                temp_hot_water,
+                            hw_energy_demand_i = misc.water_demand_to_kWh(
+                                hw_demand_target_i,
+                                bath_temp,
                                 cold_water_temperature
                                 )
+                            hw_energy_demand += hw_energy_demand_i
                             hw_duration += bath_duration
                             all_events += 1
+                            if hw_demand_i is None:
+                                energy_supply_conn_unmet_demand.demand_energy(hw_energy_demand_i)
+
+                # If event demand cannot be met, skip to the next one
+                if 'hot_volume' in event and event['hot_volume'] is None:
+                    continue
+
+                usage_events_with_flushes.append(event)
+                # Add pipework flushes after every event (except for IES)
+                if 'hot_volume' in event and vol_hot_water_left_in_pipework > 0.0:
+                    temp_pipe_flush = func_temp_hot_water(vol_hot_water_left_in_pipework)
+                    usage_events_with_flushes.append({
+                        'type': 'PipeFlush',
+                        'hot_volume': vol_hot_water_left_in_pipework,
+                        'warm_volume': vol_hot_water_left_in_pipework,
+                        'temperature': temp_pipe_flush,
+                    })
+                    hw_demand_vol += vol_hot_water_left_in_pipework
+
                 
                 # TODO    Enhance analysis for overlapping events
                 # Part of draft code for future overlapping analysis of events            
@@ -247,54 +299,27 @@ class DHWDemand:
                 #        none_overlapping_events += 1
                 #    # 0.0 can be modified for additional minutes when pipework could be considered still warm/hot    
                 #    self.__time_end_previous_event = deepcopy(time_start_current_event + (event['duration'] + 0.0) / 60.0)
-        else:
-            usage_events = []
 
-        hw_vol_at_tapping_points = hw_demand_vol + vol_hot_water_equiv_elec_shower
-
-        vol_hot_water_left_in_pipework = 0.0
-        for pipework in self.__hw_distribution_pipework:
-            vol_hot_water_left_in_pipework += pipework.volume_litres()
-        hw_demand_vol += all_events * vol_hot_water_left_in_pipework
         # TODO     Refine pipework losses by considering overlapping of events
         #          and shared pipework between serving tap points
         #          none_overlapping_events calculated above is a lower bound(ish)
         #          approximation for this
-        
-        # Add pipework flushes after every event
-        if usage_events:     
-            usage_events_with_flushes = []
-            for event in usage_events:
-                usage_events_with_flushes.append(event)
-                if 'warm_volume' in event:
-                    usage_events_with_flushes.append({
-                        'type': 'PipeFlush',
-                        'hot_volume': vol_hot_water_left_in_pipework,
-                        'warm_volume': vol_hot_water_left_in_pipework
-                    })
-        else:
-            usage_events_with_flushes = []
 
         # Return:
         # - litres hot water per timestep (demand on hw system)
-        # - litres hot water per timestep (output at tapping points)
         # - minutes demand per timestep,
         # - number of events in timestep
         # - hot water energy demand (kWh)
         # - usage_events updated to reflect pipework volumes and bath durations 
         return \
             hw_demand_vol, \
-            hw_vol_at_tapping_points, \
             hw_duration, \
             all_events, \
             hw_energy_demand, \
-            usage_events_with_flushes, \
-            vol_hot_water_equiv_elec_shower
+            usage_events_with_flushes
 
     def calc_pipework_losses(
             self,
-            delta_t_h,
-            hw_duration,
             no_of_hw_events,
             demand_water_temperature,
             internal_air_temperature,

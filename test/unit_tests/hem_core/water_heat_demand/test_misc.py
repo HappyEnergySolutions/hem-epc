@@ -21,6 +21,11 @@ class TestMisc(unittest.TestCase):
             "incorrect fraction of hot water returned",
             )
 
+        with self.assertRaises(ValueError):
+            frac_hot_water(60.0, 55.0, 5.0)
+        with self.assertRaises(ValueError):
+            frac_hot_water(0.0, 55.0, 5.0)
+
     def test_water_demand_to_kWh(self):
         """ Test that correct water demand to kWh is returned when queried """
         litres_demand = [5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0]

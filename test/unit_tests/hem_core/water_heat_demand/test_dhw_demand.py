@@ -6,7 +6,7 @@ This module contains unit tests for the shower module
 
 # Standard library imports
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, Mock, call
 
 # Local imports
 from hem_core.energy_supply.energy_supply import EnergySupply
@@ -82,64 +82,106 @@ class TestDHWDemand(unittest.TestCase):
         
         
     def test_hot_water_demand(self):            
+            energy_supply_unmet_demand_conn = MagicMock()
+            class HotWaterSourceMock:
+                def get_temp_hot_water(self, volume_req_cumulative):
+                    return [(55.0, volume_req_cumulative)]
+            hotwatersource = HotWaterSourceMock()
             for t_idx, _, _ in self.simtime:
                 with self.subTest(i=t_idx):
-                    self.assertEqual(self.dhw_demand.hot_water_demand(t_idx,55.0),
-                                    [(0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
-                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
-                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
-                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
-                                     (0.0, 29.783791734078537, 0.0, 0.0, 0.0,
+                    self.assertEqual(self.dhw_demand.hot_water_demand(t_idx, hotwatersource, energy_supply_unmet_demand_conn),
+                                    [(0.0, 0.0, 0.0, 0.0, []),
+                                     (0.0, 0.0, 0.0, 0.0, []),
+                                     (0.0, 0.0, 0.0, 0.0, []),
+                                     (0.0, 0.0, 0.0, 0.0, []),
+                                     (0.0, 0.0, 0.0, 0.0,
                                          [
-                                             {'start': 4.1, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'IES'},
-                                             {'start': 4.5, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'IES'}
+                                             {'start': 4.1, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'IES', 'warm_volume': 20.378383818053738},
+                                             {'start': 4.5, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'IES', 'warm_volume': 20.378383818053738}
                                          ],
-                                         29.783791734078537),
-                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
-                                     (81.141483189812, 88.195822360114, 12.5, 1.0, 4.532666666666667,
+                                     ),
+                                     (0.0, 0.0, 0.0, 0.0, []),
+                                     (81.141483189812, 12.5, 1.0, 4.532666666666667,
                                          [
-                                             {'start': 6, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'IES'},
+                                             {'start': 6, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'IES', 'warm_volume': 19.85586115605236},
                                              {'start': 6, 'volume': 100.0, 'temperature': 41.0, 'type': 'Bath', 'name': 'medium', 'warm_volume': 100, 'hot_volume': 73.58490566037736, 'duration': 12.5},
-                                             {'type': 'PipeFlush', 'hot_volume': 7.556577529434648, 'warm_volume': 7.556577529434648}
-                                         ], 14.610916699736642),
-                                     (53.58989404060333, 38.47673898173404, 7.0, 2.0, 2.325363096327197, 
+                                             {'type': 'PipeFlush', 'hot_volume': 7.556577529434648, 'warm_volume': 7.556577529434648, 'temperature': 55.0,}
+                                         ],
+                                     ),
+                                     (53.58989404060333, 7.0, 2.0, 2.473208888888889, 
                                          [
                                              {'start': 7, 'duration': 6, 'temperature': 41.0, 'type': 'Shower',  'name': 'mixer', 'warm_volume': 48.0, 'hot_volume': 32.63058513558019},
-                                             {'type': 'PipeFlush', 'hot_volume': 7.556577529434648, 'warm_volume': 7.556577529434648},
-                                             {'start': 7, 'duration': 1, 'temperature': 41.0, 'type': 'Other', 'name': 'other', 'warm_volume': 8.0, 'hot_volume': 5.846153846153846},
-                                             {'type': 'PipeFlush', 'hot_volume': 7.556577529434648, 'warm_volume': 7.556577529434648}
-                                         ], 0.0),
-                                     (64.89041357202146, 49.77725851315216, 9.0, 2.0, 2.9504640362695724,
+                                             {'type': 'PipeFlush', 'hot_volume': 7.556577529434648, 'warm_volume': 7.556577529434648, 'temperature': 55.0,},
+                                             {'start': 7, 'duration': 1, 'temperature': 41.0, 'type': 'Other', 'name': 'other', 'warm_volume': 8.0, 'hot_volume': 5.846153846153845},
+                                             {'type': 'PipeFlush', 'hot_volume': 7.556577529434648, 'warm_volume': 7.556577529434648, 'temperature': 55.0,}
+                                         ]),
+                                     (64.89041357202146, 9.0, 2.0, 3.09616,
                                          [
                                              {'start': 8, 'duration': 6, 'temperature': 41.0, 'type': 'Shower', 'name': 'mixer', 'warm_volume': 48.0, 'hot_volume': 32.365493807269814},
-                                             {'type': 'PipeFlush', 'hot_volume': 7.556577529434648, 'warm_volume': 7.556577529434648},
+                                             {'type': 'PipeFlush', 'hot_volume': 7.556577529434648, 'warm_volume': 7.556577529434648, 'temperature': 55.0,},
                                              {'start': 8, 'duration': 3, 'temperature': 41.0, 'type': 'Bath', 'name': 'medium', 'warm_volume': 24.0, 'hot_volume': 17.41176470588235},
-                                             {'type': 'PipeFlush', 'hot_volume': 7.556577529434648, 'warm_volume': 7.556577529434648}
+                                             {'type': 'PipeFlush', 'hot_volume': 7.556577529434648, 'warm_volume': 7.556577529434648, 'temperature': 54.99999999999999,}
                                          ],
-                                         0.0),
-                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
-                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
-                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
-                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
-                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
-                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
-                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
-                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
-                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
-                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
-                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
-                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
-                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
-                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0),
-                                     (0.0, 0.0, 0.0, 0.0, 0.0, [], 0.0)][t_idx]
+                                     ),
+                                     (0.0, 0.0, 0.0, 0.0, []),
+                                     (0.0, 0.0, 0.0, 0.0, []),
+                                     (0.0, 0.0, 0.0, 0.0, []),
+                                     (0.0, 0.0, 0.0, 0.0, []),
+                                     (0.0, 0.0, 0.0, 0.0, []),
+                                     (0.0, 0.0, 0.0, 0.0, []),
+                                     (0.0, 0.0, 0.0, 0.0, []),
+                                     (0.0, 0.0, 0.0, 0.0, []),
+                                     (0.0, 0.0, 0.0, 0.0, []),
+                                     (0.0, 0.0, 0.0, 0.0, []),
+                                     (0.0, 0.0, 0.0, 0.0, []),
+                                     (0.0, 0.0, 0.0, 0.0, []),
+                                     (0.0, 0.0, 0.0, 0.0, []),
+                                     (0.0, 0.0, 0.0, 0.0, []),
+                                     (0.0, 0.0, 0.0, 0.0, [])][t_idx]
                                      )
-                    
+
+    def test_hot_water_demand_unmet(self):
+        energy_supply_unmet_demand_conn = MagicMock()
+        class HotWaterSourceMock:
+            def get_temp_hot_water(self, volume_req_cumulative):
+                return [(55.0, volume_req_cumulative)]
+        hotwatersource = HotWaterSourceMock()
+
+        self.event_schedules[0] = [
+            {'start': 0, 'volume': 100.0, 'temperature': 90.0, 'type': 'Bath', 'name': 'medium'},
+            {'start': 0, 'duration': 6, 'temperature': 70.0, 'type': 'Shower', 'name': 'mixer'}, 
+            {'start': 0, 'duration': 1, 'temperature': 80.0, 'type': 'Other', 'name': 'other'},
+        ]
+
+        energy_supplies = {
+            '_unmet_demand': EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
+            'mains elec': EnergySupply(FuelType.ELECTRICITY, self.simtime)
+        }
+        dhw_demand = DHWDemand(
+            self.shower_dict,
+            self.baths_dict,
+            self.other_hw_users_dict,
+            self.hw_pipework_list,
+            self.cold_water_sources,
+            self.wwhrs,
+            energy_supplies,
+            self.event_schedules,
+            ) 
+
+        self.assertEqual(
+            dhw_demand.hot_water_demand(0, hotwatersource, energy_supply_unmet_demand_conn),
+            (0.0, 19.5, 3.0, 14.746275555555554, []),
+        )
+        energy_supply_unmet_demand_conn.demand_energy.assert_has_calls([
+            call(10.227555555555554),
+            call(3.793493333333333),
+            call(0.7252266666666667),
+            ])
+
     def test_calc_pipework_losses(self):
         for t_idx, _, _ in self.simtime:
                 with self.subTest(i=t_idx):
                     self.assertEqual(self.dhw_demand.calc_pipework_losses(
-                                delta_t_h = 1,
-                                hw_duration = 0,
                                 no_of_hw_events = [0,0,0,2,0,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0][t_idx],
                                 demand_water_temperature = [55.0,55.0,55.0,57.0,55.0,58.0,60.0,40.0,55.0,55.0,
                                                             55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,
@@ -189,12 +231,15 @@ class TestDHWDemand(unittest.TestCase):
         
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.assertEqual(dhw_demand.calc_pipework_losses(delta_t_h = 1,
-                                                                 hw_duration = 0,
-                                                                 no_of_hw_events = 0,
-                                                                 demand_water_temperature = 55.0,
-                                                                 internal_air_temperature = 20.0,
-                                                                 external_air_temperature = 5.0), (0.0, 0.0))
+                self.assertEqual(
+                    dhw_demand.calc_pipework_losses(
+                        no_of_hw_events = 0,
+                        demand_water_temperature = 55.0,
+                        internal_air_temperature = 20.0,
+                        external_air_temperature = 5.0
+                        ),
+                    (0.0, 0.0),
+                    )
         
     def test_calc_pipework_losses_with_invalid_location(self):
         pipework = MagicMock()
@@ -203,12 +248,12 @@ class TestDHWDemand(unittest.TestCase):
         self.dhw_demand._DHWDemand__hw_distribution_pipework = [pipework]
         
         with self.assertRaises(ValueError):
-            self.dhw_demand.calc_pipework_losses(delta_t_h = 1,
-                                                 hw_duration = 0,
-                                                 no_of_hw_events = 0,
-                                                 demand_water_temperature = 55.0,
-                                                 internal_air_temperature = 20.0,
-                                                 external_air_temperature = 5.0)
+            self.dhw_demand.calc_pipework_losses(
+                no_of_hw_events = 0,
+                demand_water_temperature = 55.0,
+                internal_air_temperature = 20.0,
+                external_air_temperature = 5.0
+                )
 
     def test_init_invalid_shower_type(self):
         self.energy_supplies = {
