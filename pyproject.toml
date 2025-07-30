@@ -196,7 +196,6 @@ exclude = [
     "./test/unit_tests/hem_core/test_ductwork.py",
     "./test/unit_tests/hem_core/test_external_conditions.py",
     "./test/unit_tests/hem_core/test_material_properties.py",
-    "./test/unit_tests/hem_core/test_pipework.py",
     "./test/unit_tests/hem_core/test_schedule.py",
     "./test/unit_tests/hem_core/test_simulation_time.py",
     "./test/unit_tests/hem_core/test_units.py",
