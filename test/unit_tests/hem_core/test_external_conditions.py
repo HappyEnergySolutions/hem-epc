@@ -336,7 +336,6 @@ class TestExternalConditions(unittest.TestCase):
 
     def test_air_temp_monthly(self):
         """Test that ExternalConditions object returns correct monthly air temperature"""
-        results = []
         for t_idx, _, _ in self.simtime:
             month_idx = self.simtime.current_month()
             with self.subTest(i=t_idx):
@@ -429,7 +428,6 @@ class TestExternalConditions(unittest.TestCase):
         width = 2
         tilt = 90
         orientation = 180
-        f_sky = 0.5
 
         # Create shading objects with reveal
         shading_with_reveal = [
@@ -1027,7 +1025,9 @@ class TestExternalConditions(unittest.TestCase):
                     (30.0, 27.570058662939754, 2.4299413370602463, 0.0),
                 ][t_idx]
 
-                for actual_value, expected_value in zip(actual_result, expected_result):
+                for actual_value, expected_value in zip(
+                    actual_result, expected_result, strict=False
+                ):
                     self.assertAlmostEqual(actual_value, expected_value)
 
         self.simtime.reset()
@@ -1044,7 +1044,9 @@ class TestExternalConditions(unittest.TestCase):
                     (39.20317296034313, 34.88177460533944, 0.0, 4.321398355003694),
                     (14.084774138824505, 13.785029331469877, 0.0, 0.29974480735462805),
                 ][t_idx]
-                for actual_value, expected_value in zip(actual_result, expected_result):
+                for actual_value, expected_value in zip(
+                    actual_result, expected_result, strict=False
+                ):
                     self.assertAlmostEqual(actual_value, expected_value)
 
         self.simtime.reset()
@@ -1061,7 +1063,9 @@ class TestExternalConditions(unittest.TestCase):
                     (5.292186663295911e-16, 0.0, 0.0, 5.292186663295911e-16),
                     (3.670815188878853e-17, 0.0, 0.0, 3.670815188878853e-17),
                 ][t_idx]
-                for actual_value, expected_value in zip(actual_result, expected_result):
+                for actual_value, expected_value in zip(
+                    actual_result, expected_result, strict=False
+                ):
                     self.assertAlmostEqual(actual_value, expected_value)
 
     def test_ground_reflection_irradiance(self):
@@ -1364,7 +1368,9 @@ class TestExternalConditions(unittest.TestCase):
                     ),
                 ][t_idx]
 
-                for actual_value, expected_value in zip(actual_result, expected_result):
+                for actual_value, expected_value in zip(
+                    actual_result, expected_result, strict=False
+                ):
                     if isinstance(actual_value, dict) and isinstance(expected_value, dict):
                         for key in expected_value:
                             self.assertAlmostEqual(actual_value[key], expected_value[key])
@@ -1463,7 +1469,9 @@ class TestExternalConditions(unittest.TestCase):
                     ),
                 ][t_idx]
 
-                for actual_value, expected_value in zip(actual_result, expected_result):
+                for actual_value, expected_value in zip(
+                    actual_result, expected_result, strict=False
+                ):
                     if isinstance(actual_value, dict) and isinstance(expected_value, dict):
                         for key in expected_value:
                             self.assertAlmostEqual(actual_value[key], expected_value[key])
@@ -1562,7 +1570,9 @@ class TestExternalConditions(unittest.TestCase):
                     ),
                 ][t_idx]
 
-                for actual_value, expected_value in zip(actual_result, expected_result):
+                for actual_value, expected_value in zip(
+                    actual_result, expected_result, strict=False
+                ):
                     if isinstance(actual_value, dict) and isinstance(expected_value, dict):
                         for key in expected_value:
                             self.assertAlmostEqual(actual_value[key], expected_value[key])
@@ -1586,7 +1596,9 @@ class TestExternalConditions(unittest.TestCase):
                     (4.009325330836669, 27.570058662939754, 31.579383993776425),
                 ][t_idx]
 
-                for actual_value, expected_value in zip(actual_result, expected_result):
+                for actual_value, expected_value in zip(
+                    actual_result, expected_result, strict=False
+                ):
                     self.assertAlmostEqual(actual_value, expected_value)
 
         self.simtime.reset()
@@ -1606,7 +1618,9 @@ class TestExternalConditions(unittest.TestCase):
                     (0.0, 17.24271253820215, 17.24271253820215),
                 ][t_idx]
 
-                for actual_value, expected_value in zip(actual_result, expected_result):
+                for actual_value, expected_value in zip(
+                    actual_result, expected_result, strict=False
+                ):
                     self.assertAlmostEqual(actual_value, expected_value)
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
@@ -1625,7 +1639,9 @@ class TestExternalConditions(unittest.TestCase):
                     (0.0, 6.315876798755285, 6.315876798755285),
                 ][t_idx]
 
-                for actual_value, expected_value in zip(actual_result, expected_result):
+                for actual_value, expected_value in zip(
+                    actual_result, expected_result, strict=False
+                ):
                     self.assertAlmostEqual(actual_value, expected_value)
 
     def test_outside_solar_beam(self):
@@ -2140,7 +2156,6 @@ class TestExternalConditions(unittest.TestCase):
         tilt = 0
         orientation = 0.0
         window_shading = []
-        f_sky = 1.0
 
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
@@ -2193,7 +2208,9 @@ class TestExternalConditions(unittest.TestCase):
                     (1.0, 0.5905238865770631),
                 ][t_idx]
 
-                for actual_value, expected_value in zip(actual_result, expected_result):
+                for actual_value, expected_value in zip(
+                    actual_result, expected_result, strict=False
+                ):
                     self.assertAlmostEqual(actual_value, expected_value)
 
         # Test with different combination of tilt , orientation with and without shading
@@ -2204,7 +2221,6 @@ class TestExternalConditions(unittest.TestCase):
         tilt = 90
         orientation = 180
         window_shading = []
-        f_sky = 0.5
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
@@ -2228,7 +2244,9 @@ class TestExternalConditions(unittest.TestCase):
                     (1.0, 1.0),
                 ][t_idx]
 
-                for actual_value, expected_value in zip(actual_result, expected_result):
+                for actual_value, expected_value in zip(
+                    actual_result, expected_result, strict=False
+                ):
                     self.assertAlmostEqual(actual_value, expected_value)
 
         window_shading_val = [
@@ -2259,7 +2277,9 @@ class TestExternalConditions(unittest.TestCase):
                     (1.0, 0.5905238865770632),
                 ][t_idx]
 
-                for actual_value, expected_value in zip(actual_result, expected_result):
+                for actual_value, expected_value in zip(
+                    actual_result, expected_result, strict=False
+                ):
                     self.assertAlmostEqual(actual_value, expected_value)
 
         base_height = 1
@@ -2268,7 +2288,6 @@ class TestExternalConditions(unittest.TestCase):
         tilt = 180
         orientation = -180
         window_shading = []
-        f_sky = 0.0
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
@@ -2291,7 +2310,9 @@ class TestExternalConditions(unittest.TestCase):
                     (1.0, 1.0),
                 ][t_idx]
 
-                for actual_value, expected_value in zip(actual_result, expected_result):
+                for actual_value, expected_value in zip(
+                    actual_result, expected_result, strict=False
+                ):
                     self.assertAlmostEqual(actual_value, expected_value)
 
         self.simtime.reset()
@@ -2316,7 +2337,9 @@ class TestExternalConditions(unittest.TestCase):
                     (1.0, 0.5905238865770632),
                 ][t_idx]
 
-                for actual_value, expected_value in zip(actual_result, expected_result):
+                for actual_value, expected_value in zip(
+                    actual_result, expected_result, strict=False
+                ):
                     self.assertAlmostEqual(actual_value, expected_value)
 
     def test_no_shading_segments(self):
