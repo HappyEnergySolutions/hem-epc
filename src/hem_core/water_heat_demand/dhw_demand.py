@@ -39,19 +39,26 @@ class DHWDemand:
         self.__event_schedules = event_schedules
 
         def dict_to_shower(name, data: dict):
-            """ Parse dictionary of shower data and return approprate shower object """
+            """ Parse dictionary of shower data and return appropriate shower object """
             cold_water_source = cold_water_sources[data['ColdWaterSource']]
             # TODO Need to handle error if ColdWaterSource name is invalid.
 
             shower_type = data['type']
             if shower_type == ShowerType.MIXER_SHOWER:
                 wwhrs_instance = None
+                wwhrs_configuration = 'A'  # Default configuration
+                
                 if 'WWHRS' in data:
-                    wwhrs_instance = wwhrs[data['WWHRS']] # find the instance of WWHRS linked to by the shower
+                    wwhrs_instance = wwhrs[data['WWHRS']]  # find the instance of WWHRS linked to by the shower
+                    # Get WWHRS configuration if specified, otherwise default to 'A'
+                    wwhrs_configuration = data.get('WWHRS_configuration', 'A')
 
-                shower = MixerShower(data['flowrate'], 
-                                     cold_water_source, 
-                                     wwhrs_instance)
+                shower = MixerShower(
+                    data['flowrate'], 
+                    cold_water_source, 
+                    wwhrs_instance,
+                    wwhrs_configuration  # Pass the configuration to the shower
+                    )
             elif shower_type == ShowerType.INSTANT_ELECTRIC_SHOWER:
                 energy_supply = energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
