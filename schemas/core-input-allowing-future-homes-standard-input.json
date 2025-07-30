@@ -6531,6 +6531,24 @@
           "description": "Reference to a key in Input.WWHRS",
           "title": "Wwhrs"
         },
+        "WWHRS_configuration": {
+          "anyOf": [
+            {
+              "enum": [
+                "A",
+                "B",
+                "C"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "WWHRS system configuration for this shower connection (A: both shower and cylinder get pre-heated water, B: only shower gets pre-heated water, C: only cylinder gets pre-heated water)",
+          "title": "Wwhrs Configuration"
+        },
         "flowrate": {
           "description": "Shower flow rate (unit: litre/minute)",
           "minimum": 0,
@@ -7729,24 +7747,17 @@
       "additionalProperties": false,
       "properties": {
         "type": {
-          "$ref": "#/$defs/WasteWaterHeatRecoverySystemType"
+          "const": "WWHRS_Instantaneous",
+          "title": "Type",
+          "type": "string"
         },
         "ColdWaterSource": {
           "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
           "title": "Coldwatersource",
           "type": "string"
         },
-        "efficiencies": {
-          "description": "The efficiency of heat recovery by the WWHRS heat exchanger at a given flow rate",
-          "items": {
-            "minimum": 0,
-            "type": "number"
-          },
-          "title": "Efficiencies",
-          "type": "array"
-        },
         "flow_rates": {
-          "description": "The flow rate in litres per minutes at which the efficiency figure was measured",
+          "description": "Test flow rates in litres per minute (e.g., [5, 7, 9, 11, 13])",
           "items": {
             "minimum": 0,
             "type": "number"
@@ -7754,32 +7765,112 @@
           "title": "Flow Rates",
           "type": "array"
         },
-        "utilisation_factor": {
-          "description": "A correction factor taking account of energy losses not included in the efficiency test (e.g. start/end losses)",
+        "system_a_efficiencies": {
+          "description": "Measured efficiencies for System A at the test flow rates",
+          "items": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "title": "System A Efficiencies",
+          "type": "array"
+        },
+        "system_a_utilisation_factor": {
+          "description": "Utilisation factor for System A",
           "maximum": 1,
           "minimum": 0,
-          "title": "Utilisation Factor",
+          "title": "System A Utilisation Factor",
+          "type": "number"
+        },
+        "system_b_efficiencies": {
+          "anyOf": [
+            {
+              "items": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Measured efficiencies for System B (optional, uses system_b_efficiency_factor if not provided)",
+          "title": "System B Efficiencies"
+        },
+        "system_b_utilisation_factor": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Utilisation factor for System B (optional, defaults to system_a_utilisation_factor)",
+          "title": "System B Utilisation Factor"
+        },
+        "system_c_efficiencies": {
+          "anyOf": [
+            {
+              "items": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Measured efficiencies for System C (optional, uses system_c_efficiency_factor if not provided)",
+          "title": "System C Efficiencies"
+        },
+        "system_c_utilisation_factor": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Utilisation factor for System C (optional, defaults to system_a_utilisation_factor)",
+          "title": "System C Utilisation Factor"
+        },
+        "system_b_efficiency_factor": {
+          "default": 0.81,
+          "description": "Reduction factor for System B efficiency (default 0.81)",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "System B Efficiency Factor",
+          "type": "number"
+        },
+        "system_c_efficiency_factor": {
+          "default": 0.87,
+          "description": "Reduction factor for System C efficiency (default 0.87)",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "System C Efficiency Factor",
           "type": "number"
         }
       },
       "required": [
         "type",
         "ColdWaterSource",
-        "efficiencies",
         "flow_rates",
-        "utilisation_factor"
+        "system_a_efficiencies",
+        "system_a_utilisation_factor"
       ],
       "title": "WasteWaterHeatRecoverySystem",
       "type": "object"
-    },
-    "WasteWaterHeatRecoverySystemType": {
-      "enum": [
-        "WWHRS_InstantaneousSystemA",
-        "WWHRS_InstantaneousSystemB",
-        "WWHRS_InstantaneousSystemC"
-      ],
-      "title": "WasteWaterHeatRecoverySystemType",
-      "type": "string"
     },
     "WaterHeatingEvent": {
       "additionalProperties": false,
