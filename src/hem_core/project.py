@@ -11,6 +11,7 @@ import sys
 from math import ceil
 from collections import OrderedDict
 from copy import deepcopy
+import importlib.metadata
 
 # Third-party imports
 import numpy as np
@@ -3085,6 +3086,9 @@ class Project:
             static=self.__calculate_output_static(),
             core=output_core,
             summary=self.__calculate_output_summary(output_core),
+            metadata=OutputMetadata(
+                hem_core_version=importlib.metadata.version('hem-core')
+            ),
         )
 
 

@@ -1,9 +1,15 @@
+from pathlib import Path
+import json
 from typing import Any
 
 from pydantic.fields import FieldInfo
 import pytest
 
-from hem_core.input_output.output import OutputHotWaterSystems, OutputSummary
+from hem_core.input_output.output import Output, OutputHotWaterSystems, OutputSummary
+from hem_core.schema_utils import write_schema_files
+
+PATH_ROOT = Path(__file__).parent.parent.parent.parent.parent
+PATH_SCHEMAS = PATH_ROOT / "schemas"
 
 
 class TestOutputHotWaterSystems:
@@ -115,4 +121,41 @@ class TestOutputSummary:
         )
         assert getattr(output, computed_field) == expected, (
             f"OutputSummary computed field '{computed_field}' not as expected"
+        )
+
+
+class TestOutput:
+    def test_schema_generation_is_up_to_date(self, tmp_path: Path):
+        """
+        Test that ensures the core Output JSON schema file is always up-to-date with the Pydantic models.
+        This catches schema drift if the models are modified but schemas aren't regenerated.
+        """
+        core_schema_filename = Path("core-output.json")
+        existing_schema_path = PATH_SCHEMAS / core_schema_filename
+        assert existing_schema_path.exists()
+
+        write_schema_files(schema_path=tmp_path)
+        temp_core_schema_path = tmp_path / core_schema_filename
+        assert temp_core_schema_path.exists(), f"Temporary {core_schema_filename} was not written"
+
+        # The schemas should be identical.
+        with open(existing_schema_path) as file:
+            existing_schema_str = file.read()
+        with open(temp_core_schema_path) as file:
+            temp_schema_str = file.read()
+
+        assert temp_schema_str == existing_schema_str
+
+    def test_generates_a_valid_schema(self):
+        """Test that Output can generate a valid JSON schema without errors."""
+        schema = Output.model_json_schema()
+
+        # Test that schema is valid JSON by serializing and deserializing
+        schema_json = json.dumps(schema)
+        parsed_schema = json.loads(schema_json)
+
+        # Basic validation that it's a proper JSON Schema
+        assert isinstance(parsed_schema, dict)
+        assert len(parsed_schema.get("properties", {})) > 0, (
+            "Schema should have at least one property"
         )

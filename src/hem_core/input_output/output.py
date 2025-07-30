@@ -437,7 +437,12 @@ class OutputSummary(StrictBaseModel):
         }
 
 
+class OutputMetadata(StrictBaseModel):
+    hem_core_version: str
+
+
 class Output(StrictBaseModel):
     static: OutputStatic
     core: OutputCore
     summary: OutputSummary
+    metadata: OutputMetadata
