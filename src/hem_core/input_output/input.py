@@ -1932,7 +1932,12 @@ class PhotovoltaicSystemWithPanels(StrictBaseModel):
     panels: Annotated[list[PhotovoltaicPanel], Field(min_length=1)]
 
 
-OnSiteGeneration = PhotovoltaicSystemWithPanels | Annotated[PhotovoltaicSystem, deprecated("Deprecated: use PhotovoltaicSystemWithPanels instead")]
+OnSiteGeneration = (
+    PhotovoltaicSystemWithPanels
+    | Annotated[
+        PhotovoltaicSystem, deprecated("Deprecated: use PhotovoltaicSystemWithPanels instead")
+    ]
+)
 
 
 class ScheduleEntryForBoolean(RootModel[bool | ScheduleRepeaterForBoolean | str | None]):
