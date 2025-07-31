@@ -1,6 +1,6 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.7542406534798446
+Space heat demand,kWh/m2,0.7542406534798471
 Space cool demand,kWh/m2,0
 
 Energy Supply Summary
@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),1.8888679842467633,4,JAN,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec,bulk LPG
-Consumption,kWh,39.276817499372264,0,3.390922385587036,34.07471018918267
+Consumption,kWh,39.276817499372115,0,3.3909223855870354,34.074710189182575
 Generation,kWh,0,0,0,0
 Generation to consumption (immediate excl. diverter),kWh,0,0,0,0
 Generation to storage,kWh,0,0,0,0
@@ -16,21 +16,21 @@ Generation to diverter,kWh,0,0,0,0
 Generation to grid (export),kWh,0,0,0,0
 Storage to consumption,kWh,0,0,0,0
 Grid to storage,kWh,0,0,0,0
-Grid to consumption (import),kWh,39.276817499372264,0,3.390922385587036,34.074710189182674
-Net import,kWh,39.276817499372264,0,3.390922385587036,34.074710189182674
+Grid to consumption (import),kWh,39.276817499372115,0,3.390922385587035,34.07471018918258
+Net import,kWh,39.276817499372115,0,3.390922385587035,34.07471018918258
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec,bulk LPG
-total,0.4683204071846213,0,0.04238652981983795,0.42593387736478333
+total,0.4683204071846201,0,0.04238652981983794,0.42593387736478217
 IES,0.03375,0,0.03375,0
 mechvent1,0.0036666666666666675,0,0.0036666666666666675,0
-Boiler_auxiliary: boiler,0.004969863153171281,0,0.004969863153171281,0
+Boiler_auxiliary: boiler,0.004969863153171271,0,0.004969863153171271,0
 boiler_water_heating,0.047997524328050274,0,0,0.047997524328050274
-boiler_space_heating: main,0.3779363530367331,0,0,0.3779363530367331
+boiler_space_heating: main,0.3779363530367319,0,0,0.3779363530367319
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
 hw cylinder,0.8894088165000001,3.108663572507623,N/A
 
 Space heating system,Overall CoP
-main,0.7932527805635496
+main,0.7932527805635492
