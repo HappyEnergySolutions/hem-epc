@@ -39,28 +39,32 @@ class MixerShower:
         total_shower_duration -- cumulative running time of this shower during the current
                                  timestep, in minutes
         """
-        temp_cold, _ = self.__cold_water_source.draw_off_water()
-
         # TODO Account for behavioural variation factor fbeh
         vol_warm_water = self.__flowrate * total_shower_duration
         # ^^^ litres = litres/minute * minutes
-        vol_hot_water = volume_hot_water_required(vol_warm_water, temp_target, func_temp_hot_water, temp_cold)
+        vol_hot_water = volume_hot_water_required(vol_warm_water, temp_target, func_temp_hot_water, self.__cold_water_source.get_temp_cold_water)
         # first calculate the volume of hot water needed if heating from cold water source
+
+        if vol_hot_water is None:
+            # Unmet demand
+            return None, vol_warm_water
 
         if self.__wwhrs is not None:
             # Assumed temperature entering WWHRS
             temp_drain = 35.0
+            vol_cold_water = vol_warm_water - vol_hot_water
 
             # Get the actual return temperature given the temperature and flowrate of the waste water.
             wwhrs_return_temperature = self.__wwhrs.return_temperature(
                 temp_drain,
                 self.__flowrate,
-                None,
+                vol_cold_water,
                 )
 
             if isinstance(self.__wwhrs, wwhrs.WWHRS_InstantaneousSystemB): # just returns hot water to the shower
+                func_temp_cold_water = lambda v: [(wwhrs_return_temperature, v)]
                 # return the required volume of hot water once the recovered heat has been accounted for.
-                vol_hot_water = volume_hot_water_required(vol_warm_water, temp_target, func_temp_hot_water, wwhrs_return_temperature)
+                vol_hot_water = volume_hot_water_required(vol_warm_water, temp_target, func_temp_hot_water, func_temp_cold_water)
 
             elif isinstance(self.__wwhrs, wwhrs.WWHRS_InstantaneousSystemC): # just returns hot water to the hot water source
                 # Set the actual return temperature given the temperature and flowrate of the waste water.
@@ -71,7 +75,14 @@ class MixerShower:
                 self.__wwhrs.set_temperature_for_return(wwhrs_return_temperature)
                 
                 # return the required volume of hot water once the recovered heat has been accounted for.
-                vol_hot_water = volume_hot_water_required(vol_warm_water, temp_target, func_temp_hot_water, wwhrs_return_temperature)
+                vol_hot_water = volume_hot_water_required(vol_warm_water, temp_target, func_temp_hot_water, self.__wwhrs.get_temp_cold_water)
+
+        vol_cold_water = vol_warm_water - vol_hot_water
+        
+        if self.__wwhrs is not None and not isinstance(self.__wwhrs, wwhrs.WWHRS_InstantaneousSystemB):
+            self.__wwhrs.draw_off_water(vol_cold_water)
+        else:
+            self.__cold_water_source.draw_off_water(vol_cold_water)
 
         return vol_hot_water, vol_warm_water
 
@@ -113,13 +124,18 @@ class InstantElecShower:
         total_shower_duration -- cumulative running time of this shower during
                                  the current timestep, in minutes
         """
-        temp_cold, _ = self.__cold_water_source.draw_off_water()
 
         # TODO Account for behavioural variation factor fbeh
         elec_demand    = self.__pwr * (total_shower_duration / units.minutes_per_hour)
         # ^^^ kWh = kW * hours
-        vol_warm_water = elec_demand \
-                       / WATER.volumetric_energy_content_kWh_per_litre(temp_target, temp_cold)
+        vol_warm_water = total_shower_duration * 6.0
+        vol_warm_water_prev = 0.0
+        while(vol_warm_water != vol_warm_water_prev):
+            list_temp_vol = self.__cold_water_source.get_temp_cold_water(vol_warm_water)
+            temp_cold = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+            vol_warm_water_prev = vol_warm_water
+            vol_warm_water = elec_demand \
+                           / WATER.volumetric_energy_content_kWh_per_litre(temp_target, temp_cold)
 
         self.__elec_supply_conn.demand_energy(elec_demand)
 

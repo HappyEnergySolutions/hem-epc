@@ -9,6 +9,7 @@ Energy calculation (storage modelled with multiple volumes) - Method A from BS E
 
 # Standard library imports
 from copy import deepcopy
+import math
 
 # Third-party imports
 import numpy as np
@@ -340,11 +341,13 @@ class StorageTank:
             
             # Record the met volume demand for the current temperature target
             # vol_removed is the volume of warm water that has been satisfied from hot water in this layer
+            list_temp_vol = self._cold_feed.get_temp_cold_water(hot_volume)
+            temp_cold = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
             energy_withdrawn += (
                 # Calculation with event water parameters
                 #self._rho * self._Cp * vol_removed * (warm_temp - self._cold_feed.temperature())
                 # Calculation with layer water parameters
-                self._rho * self._Cp * required_vol * (layer_temp - self._cold_feed.draw_off_water()[0])
+                self._rho * self._Cp * required_vol * (layer_temp - temp_cold)
             )
 
         # Calculate the remaining total volume
@@ -410,7 +413,8 @@ class StorageTank:
                 # The pre-heated tank is limited in the amount of water that can be provided at
                 # a given temperature, eventually resourting to its own cold feed. So cold feed
                 # temperature for the tank depends on the volume required.
-                temp_cold_feed, _ = self._cold_feed.draw_off_water(needed_volume)
+                list_temp_vol = self._cold_feed.draw_off_water(needed_volume)
+                temp_cold_feed = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
                 volume_weighted_temperature += needed_volume * temp_cold_feed
                 if temp_cold_feed > temp_layer_min:
                     flag_rearrange_layers = True
@@ -866,13 +870,18 @@ class StorageTank:
                         "oC"
                     ])
 
+            if math.isclose(volume_extracted, 0.0, abs_tol=1e-10):
+                temp_cold_water = None
+            else:
+                list_temp_vol = self._cold_feed.get_temp_cold_water(volume_extracted)
+                temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
             self._detailed_results.append(
                 [
                     str(self._simulation_time.hour_of_day()),
                     str(self._V_total),
                     str(self._Cp),
                     str(self._rho),
-                    str(self._cold_feed.draw_off_water()[0]),
+                    str(temp_cold_water),
                     demand,
                     str(volume_extracted),
                     *temp_ini_n,
@@ -903,6 +912,8 @@ class StorageTank:
         Arguments:
         volume    -- volume of water required
         """
+        if math.isclose(volume, 0.0, abs_tol=1e-10):
+            return None, volume
         # Remaining volume of water in storage tank layers
         remaining_vols = deepcopy(self._Vol_n)
 
@@ -912,7 +923,8 @@ class StorageTank:
         energy_withdrawn = 0.0
         self.__temp_average_drawoff_volweighted = 0.0
         self.__total_volume_drawoff = 0.0
-        self.__temp_average_drawoff, _ = self._cold_feed.draw_off_water()
+        list_temp_vol = self._cold_feed.get_temp_cold_water(volume)
+        self.__temp_average_drawoff = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
         temp_ini_n = deepcopy(self._temp_n)
         temp_s3_n = deepcopy(self._temp_n)
     
@@ -942,20 +954,24 @@ class StorageTank:
             self.__temp_average_drawoff_volweighted += required_vol * layer_temp
             self.__total_volume_drawoff += required_vol
             
+            list_temp_vol = self._cold_feed.get_temp_cold_water(required_vol)
+            temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol) # TODO Avoid getting temperature of same layer of water repeatedly
             # Record the met volume demand for the current temperature target
             # warm_vol_removed is the volume of warm water that has been satisfied from hot water in this layer
             energy_withdrawn += (
                 # Calculation with event water parameters
                 #self._rho * self._Cp * warm_vol_removed * (warm_temp - self._cold_feed.temperature())
                 # Calculation with layer water parameters
-                self._rho * self._Cp * required_vol * (layer_temp - self._cold_feed.draw_off_water()[0])
+                self._rho * self._Cp * required_vol * (layer_temp - temp_cold_water)
             )
             
             if remaining_demanded_volume <= 0:
                 break
 
         if remaining_demanded_volume > 0:
-            self.__temp_average_drawoff_volweighted += remaining_demanded_volume * self._cold_feed.draw_off_water(remaining_demanded_volume)[0]
+            list_temp_vol = self._cold_feed.get_temp_cold_water(remaining_demanded_volume)
+            temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+            self.__temp_average_drawoff_volweighted += remaining_demanded_volume * temp_cold_water
             self.__total_volume_drawoff += remaining_demanded_volume
             
         if self.__total_volume_drawoff != 0.0:
@@ -1053,16 +1069,14 @@ class StorageTank:
         
         return primary_pipework_losses_kWh, primary_gains_W
 
-    def draw_off_water(self, volume_needed=None):
+    def get_temp_cold_water(self, volume_needed):
+        return self.get_temp_hot_water(volume_needed)
+
+    def draw_off_water(self, volume_needed):
         """ Return the pre-heated water temperature for the current timestep and the volume drawn """
-        # This is only relevant when the storage tank is working as a pre-heated source.
-        # If the volume required is 0.0 or not provided, the calculation assumes the requirement is
-        # for the actual cold feed temperature of the pre-heated tank (eventually the real cold-feed)
-        # Otherwise, it calculates the average water the tank can provided for the required volume.
-        if volume_needed is None:
-            return self._cold_feed.draw_off_water()
-        else:
-            return self.draw_off_hot_water(volume_needed)
+        list_temp_vol = self.get_temp_cold_water(volume_needed)
+        self.draw_off_hot_water(volume_needed)
+        return list_temp_vol
 
     def output_results(self):
         """Return the data dictionary containing detailed storage tank results"""
@@ -1193,7 +1207,9 @@ class SmartHotWaterTank(StorageTank):
         T_u = self.__temp_usable
 
         # Cold inlet temperature
-        T_c, _ = self._cold_feed.draw_off_water()
+        list_temp_vol = self._cold_feed.get_temp_cold_water(self._V_total)
+        T_c = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+        # TODO Maybe use underlying cold feed?
 
         # Max set point temperature
         T_sp = self.__temp_setpnt_max.setpnt()
@@ -1596,13 +1612,18 @@ class SmartHotWaterTank(StorageTank):
                         "fraction",
                     ])
 
+            if math.isclose(volume_extracted, 0.0, abs_tol=1e-10):
+                temp_cold_water = None
+            else:
+                list_temp_vol = self._cold_feed.get_temp_cold_water(volume_extracted)
+                temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
             self._detailed_results.append(
                 [
                     str(self._simulation_time.hour_of_day()),
                     str(self._V_total),
                     str(self._Cp),
                     str(self._rho),
-                    str(self._cold_feed.draw_off_water()),
+                    str(temp_cold_water),
                     demand,
                     str(volume_extracted),
                     *temp_ini_n,

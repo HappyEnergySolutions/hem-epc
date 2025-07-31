@@ -4,6 +4,7 @@
 This module provides object(s) to model the behaviour of point of use heaters
 """
 
+import math
 import hem_core.water_heat_demand.misc as misc
 
 
@@ -42,10 +43,15 @@ class PointOfUse:
     def demand_hot_water(self, usage_events):
         water_energy_demand = 0.0
         for event in usage_events:
+            if math.isclose(event['hot_volume'], 0.0, abs_tol=1e-10):
+                continue
+            list_temp_vol = self.__cold_feed.draw_off_water(event['hot_volume'])
+            temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+
             water_energy_demand += misc.water_demand_to_kWh(
                 event['hot_volume'], 
                 self.__temp_hot_water,
-                self.__cold_feed.draw_off_water()[0],
+                temp_cold_water,
                 )
 
         energy_used = self.demand_energy(water_energy_demand)

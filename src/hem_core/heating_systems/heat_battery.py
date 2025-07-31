@@ -101,7 +101,10 @@ class HeatBatteryServiceWaterRegular(HeatBatteryServiceBase):
         return self.__cold_feed
 
     def get_temp_hot_water(self, volume_req):
-        inlet_temp = self.__cold_feed.draw_off_water()[0]
+        if math.isclose(volume_req, 0.0, abs_tol=1e-10):
+            return [(None, volume_req)]
+        list_temp_vol = self.__cold_feed.get_temp_cold_water(volume_req)
+        inlet_temp = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
 
         temp_hot_water = self._heat_battery._HeatBattery__get_temp_hot_water(
             inlet_temp,
@@ -115,6 +118,7 @@ class HeatBatteryServiceWaterRegular(HeatBatteryServiceBase):
 
         energy_demand = 0.0
         self.__temp_hot_water = 0.0
+        list_temp_vol_events = []
 
         if usage_events is not None:
             # Filtering out IES events that don't get added a 'warm_volume' when processing 
@@ -126,24 +130,33 @@ class HeatBatteryServiceWaterRegular(HeatBatteryServiceBase):
                 warm_temp = event['temperature']
                 warm_volume = event['warm_volume']
 
+                if math.isclose(warm_volume, 0.0, abs_tol=1e-10):
+                    continue
+
                 if warm_temp > self.__temp_hot_water:
                     self.__temp_hot_water = warm_temp
-                    
+
+                list_temp_vol = self.__cold_feed.draw_off_water(event['hot_volume'])
+                cold_temp = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+                list_temp_vol_events.append((cold_temp, event['hot_volume']))
+
                 energy_content_kWh_per_litre = WATER.volumetric_energy_content_kWh_per_litre(
                     warm_temp,
-                    self.__cold_feed.draw_off_water()[0]
+                    cold_temp,
                     )
                 energy_demand += warm_volume * energy_content_kWh_per_litre
 
         service_on = self.is_on()
         if not service_on:
             energy_demand = 0.0
-            
+
+        cold_temp_average = sum(t * v for t, v in list_temp_vol_events) / sum(v for _, v in list_temp_vol_events)
+
         return self._heat_battery._HeatBattery__demand_energy(
             self.__service_name,
             HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
             energy_demand,
-            self.__cold_feed.draw_off_water()[0],
+            cold_temp_average,
             self.__temp_hot_water,
             service_on,
             update_heat_source_state = True

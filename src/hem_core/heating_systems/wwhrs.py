@@ -17,14 +17,15 @@ class WWHRS_InstantaneousSystemB:
         self.__efficiencies = efficiencies
         self.__utilisation_factor = utilisation_factor
 
-    def return_temperature(self, temp_target, flowrate_waste_water=None, flowrate_cold_water=None):
+    def return_temperature(self, temp_target, flowrate_waste_water, volume_cold_water):
         # TODO The cold water flow rate depends on the temperature returned from
         #      this function, which may create a circularity in the calculation.
         #      May need to integrate System B into shower module and/or combine
         #      equations.
         
         # Get cold feed temperature
-        temp_cold = self.__cold_water_source.draw_off_water()[0]
+        list_temp_vol = self.__cold_water_source.draw_off_water(volume_cold_water)
+        temp_cold = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
         
         # TODO If flowrates have been provided for waste and cold water:
         #    - Calc heat recovered from waste water. Need to do this per shower
@@ -55,7 +56,8 @@ class WWHRS_InstantaneousSystemC:
     
     def __init__(self, flow_rates, efficiencies, cold_water_source, utilisation_factor):
         self.__cold_water_source = cold_water_source
-        self.__stored_temperature, _ = self.__cold_water_source.draw_off_water()
+        list_temp_vol = self.__cold_water_source.get_temp_cold_water(1.0) # TODO Volume here is arbitrary
+        self.__stored_temperature = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
         self.__flow_rates = flow_rates
         self.__efficiencies = efficiencies
         self.__utilisation_factor = utilisation_factor
@@ -63,18 +65,21 @@ class WWHRS_InstantaneousSystemC:
     def set_temperature_for_return(self, water_temperature):
         self.__stored_temperature = water_temperature
 
-    def draw_off_water(self, volume_needed = 0.0):
-        # volume_needed -- added for compatibility with other pre-heated sources such as storage tanks
-        return (self.__stored_temperature, volume_needed)
+    def get_temp_cold_water(self, volume_needed):
+        return [(self.__stored_temperature, volume_needed)]
 
-    def return_temperature(self, temp_target, flowrate_waste_water=None, flowrate_cold_water=None):
+    def draw_off_water(self, volume_needed):
+        return self.get_temp_cold_water(volume_needed)
+
+    def return_temperature(self, temp_target, flowrate_waste_water, volume_cold_water):
         # TODO The cold water flow rate depends on the temperature returned from
         #      this function, which may create a circularity in the calculation.
         #      May need to integrate System B into shower module and/or combine
         #      equations.
         
         # Get cold feed temperature
-        temp_cold = self.__cold_water_source.draw_off_water()[0]
+        list_temp_vol = self.__cold_water_source.get_temp_cold_water(volume_cold_water)
+        temp_cold = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
         
         # TODO If flowrates have been provided for waste and cold water:
         #    - Calc heat recovered from waste water. Need to do this per shower
@@ -107,7 +112,8 @@ class WWHRS_InstantaneousSystemA:
     
     def __init__(self, flow_rates, efficiencies, cold_water_source, utilisation_factor):
         self.__cold_water_source = cold_water_source
-        self.__stored_temperature = self.__cold_water_source.draw_off_water()[0]
+        list_temp_vol = self.__cold_water_source.get_temp_cold_water(1.0) # TODO Volume here is arbitrary
+        self.__stored_temperature = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
         self.__flow_rates = flow_rates
         self.__efficiencies = efficiencies
         self.__utilisation_factor = utilisation_factor
@@ -115,14 +121,17 @@ class WWHRS_InstantaneousSystemA:
     def set_temperature_for_return(self, water_temperature):
         self.__stored_temperature = water_temperature
 
-    def draw_off_water(self, volume_needed = 0.0):
-        # volume_needed -- added for compatibility with other pre-heated sources such as storage tanks
-        return (self.__stored_temperature, volume_needed)
+    def get_temp_cold_water(self, volume_needed):
+        return [(self.__stored_temperature, volume_needed)]
 
-    def return_temperature(self, temp_target, flowrate_waste_water=None, flowrate_cold_water=None):
+    def draw_off_water(self, volume_needed):
+        return self.get_temp_cold_water(volume_needed)
+
+    def return_temperature(self, temp_target, flowrate_waste_water, volume_cold_water):
         
         # Get cold feed temperature
-        temp_cold, _ = self.__cold_water_source.draw_off_water()
+        list_temp_vol = self.__cold_water_source.get_temp_cold_water(volume_cold_water)
+        temp_cold = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
         
         wwhrs_efficiency = self.get_efficiency_from_flowrate(flowrate_waste_water) * \
         self.__utilisation_factor

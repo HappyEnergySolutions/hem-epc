@@ -38,16 +38,20 @@ def water_demand_to_kWh(litres_demand, demand_temp, cold_temp):
 
         return(kWh_demand)
 
-def volume_hot_water_required(vol_warm_water, temp_target, func_temp_hot_water, temp_cold):
-    temp_hot_water = func_temp_hot_water(vol_warm_water)
+def volume_hot_water_required(vol_warm_water, temp_target, func_temp_hot_water, func_temp_cold_water):
+    temp_hot_water = func_temp_hot_water(vol_warm_water * 0.5)
+    list_temp_vol = func_temp_cold_water(vol_warm_water * 0.5)
+    temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
     temp_warm_water = temp_hot_water
     while(not math.isclose(temp_warm_water, temp_target, abs_tol=1e-10)):
         # Calculate the volume of hot/cold water needed if heating from cold water source
         if temp_target > temp_hot_water:
             return None
-        vol_hot_water = vol_warm_water * frac_hot_water(temp_target, temp_hot_water, temp_cold)
+        vol_hot_water = vol_warm_water * frac_hot_water(temp_target, temp_hot_water, temp_cold_water)
         vol_cold_water = vol_warm_water - vol_hot_water
         # Calculate the temperature of hot and warm (mixed) water given the volumes calculated
         temp_hot_water = func_temp_hot_water(vol_hot_water)
-        temp_warm_water = (vol_hot_water * temp_hot_water + vol_cold_water * temp_cold) / vol_warm_water
+        list_temp_vol = func_temp_cold_water(vol_cold_water)
+        temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+        temp_warm_water = (vol_hot_water * temp_hot_water + vol_cold_water * temp_cold_water) / vol_warm_water
     return vol_hot_water

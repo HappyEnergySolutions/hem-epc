@@ -175,7 +175,6 @@ class DHWDemand:
                             # If shower is used in the current timestep, get details of use
                             # and calculate HW demand from shower
                             the_cold_water_temp = shower.get_cold_water_source()
-                            cold_water_temperature, _ = the_cold_water_temp.draw_off_water()
 
                             shower_temp = event['temperature']
                             shower_duration = event['duration']
@@ -190,6 +189,11 @@ class DHWDemand:
                                 # don't add hw demand and pipework loss from electric shower
                                 if hw_demand_i is not None:
                                     hw_demand_vol += hw_demand_i
+                                    list_temp_vol = the_cold_water_temp.get_temp_cold_water(hw_demand_target_i - hw_demand_i)
+                                    cold_water_temperature = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+                                else:
+                                    list_temp_vol = the_cold_water_temp.get_temp_cold_water(hw_demand_target_i)
+                                    cold_water_temperature = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
                                 hw_energy_demand_i = misc.water_demand_to_kWh(
                                     hw_demand_target_i,
                                     shower_temp,
@@ -210,7 +214,6 @@ class DHWDemand:
                             # If other is used in the current timestep, get details of use
                             # and calculate HW demand from other
                             the_cold_water_temp = other.get_cold_water_source()
-                            cold_water_temperature, _ = the_cold_water_temp.draw_off_water()
 
                             other_temp = event['temperature']
                             other_duration = event['duration']
@@ -221,6 +224,11 @@ class DHWDemand:
 
                             if hw_demand_i is not None:
                                 hw_demand_vol += hw_demand_i
+                                list_temp_vol = the_cold_water_temp.get_temp_cold_water(hw_demand_target_i - hw_demand_i)
+                                cold_water_temperature = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+                            else:
+                                list_temp_vol = the_cold_water_temp.get_temp_cold_water(hw_demand_target_i)
+                                cold_water_temperature = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
                             # Check if it makes sense to call again the hot_water_demand function instead of sending hw_demand_i previously calculated
                             # other.hot_water_demand(other_temp, temp_hot_water, other_duration)[0],
                             hw_energy_demand_i = misc.water_demand_to_kWh(
@@ -240,7 +248,6 @@ class DHWDemand:
                             # If bath is used in the current timestep, get details of use
                             # and calculate HW demand from bath
                             the_cold_water_temp = bath.get_cold_water_source()
-                            cold_water_temperature, _ = the_cold_water_temp.draw_off_water()
 
                             # Assume flow rate for bath event is the same as other hot water events
                             peak_flowrate = bath.get_flowrate()
@@ -260,6 +267,11 @@ class DHWDemand:
 
                             if hw_demand_i is not None:
                                 hw_demand_vol += hw_demand_i
+                                list_temp_vol = the_cold_water_temp.get_temp_cold_water(hw_demand_target_i - hw_demand_i)
+                                cold_water_temperature = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+                            else:
+                                list_temp_vol = the_cold_water_temp.get_temp_cold_water(hw_demand_target_i)
+                                cold_water_temperature = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
                             # Check if it makes sense to call again the hot_water_demand function instead of sending hw_demand_i previously calculated
                             # bath.hot_water_demand(bath_temp, temp_hot_water)[0],
                             hw_energy_demand_i = misc.water_demand_to_kWh(

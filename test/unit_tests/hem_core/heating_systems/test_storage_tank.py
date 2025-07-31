@@ -828,10 +828,14 @@ class Test_StorageTank(unittest.TestCase):
         # Setup to reset cold feed
         self.setUp()
 
-        self.assertEqual(self.storagetank.draw_off_hot_water(0), (55.0, 0.0))
-        self.assertEqual(self.storagetank.draw_off_water(0), (55.0, 0.0))
-        self.assertEqual(self.storagetank.draw_off_water(22.3), (55.0, 22.3))
-        self.assertAlmostEqual(self.storagetank.draw_off_water(165)[0], 44.827272, places=5)
+        self.assertEqual(self.storagetank.draw_off_hot_water(0), (None, 0.0))
+        self.assertEqual(self.storagetank.draw_off_water(0), [(55.0, 0.0)])
+        self.assertEqual(self.storagetank.draw_off_water(22.3), [(55.0, 22.3)])
+        self.assertEqual(
+            self.storagetank.draw_off_water(165),
+            [(55.0, 37.5), (55.0, 37.5), (55.0, 37.5), (28.24, 37.5)],
+            )
+
 
     def test_heat_source_output(self):
         self.assertEqual(self.storagetank.heat_source_output(self.imheater, 43.2), 43.2)
