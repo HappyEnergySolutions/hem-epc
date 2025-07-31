@@ -817,18 +817,22 @@
       "additionalProperties": false,
       "properties": {
         "cost_schedule_boiler": {
-          "$ref": "#/$defs/ScheduleForDouble"
+          "$ref": "#/$defs/ScheduleForDouble",
+          "description": "Cost data for the fuel used by the hybrid's heat pump (can be any units, typically p/kWh)"
         },
         "cost_schedule_hp": {
-          "$ref": "#/$defs/ScheduleForDouble"
+          "$ref": "#/$defs/ScheduleForDouble",
+          "description": "Cost data for the fuel used by the hybrid's boiler (can be any units, typically p/kWh)"
         },
         "cost_schedule_start_day": {
+          "description": "Day on which the cost data series begins",
           "maximum": 365,
           "minimum": 0,
           "title": "Cost Schedule Start Day",
           "type": "integer"
         },
         "cost_schedule_time_series_step": {
+          "description": "Time step of the cost data series",
           "title": "Cost Schedule Time Series Step",
           "type": "number"
         }
@@ -1631,7 +1635,7 @@
         "thermal_resist_insul": {
           "anyOf": [
             {
-              "minimum": 0,
+              "exclusiveMinimum": 0,
               "type": "number"
             },
             {
@@ -1809,7 +1813,7 @@
         },
         "height_basement_walls": {
           "description": "Height of the basement walls above ground level (unit: m)",
-          "minimum": 0,
+          "exclusiveMinimum": 0,
           "title": "Height Basement Walls",
           "type": "number"
         },
@@ -2191,7 +2195,7 @@
           "type": "number"
         },
         "free_area_height": {
-          "description": "Height of the openable area, corrected for obstruction due to the window frame of the openable section",
+          "description": "Height of the openable area, corrected for obstruction due to the window frame of the openable section (unit: m)",
           "minimum": 0,
           "title": "Free Area Height",
           "type": "number"
@@ -2209,7 +2213,7 @@
           "type": "number"
         },
         "mid_height": {
-          "description": "Height of the mid-point of the window, relative to its base",
+          "description": "Height of the mid-point of the window, relative to its base (unit: m)",
           "exclusiveMinimum": 0,
           "title": "Mid Height",
           "type": "number"
@@ -2931,10 +2935,14 @@
           "type": "string"
         },
         "edge_thermal_resistance": {
+          "description": "Thermal resistance of floor edge insulation (unit: m\u00b2K/W)",
+          "exclusiveMinimum": 0,
           "title": "Edge Thermal Resistance",
           "type": "number"
         },
         "width": {
+          "description": "(unit: m)",
+          "minimum": 0,
           "title": "Width",
           "type": "number"
         }
@@ -2956,10 +2964,14 @@
           "type": "string"
         },
         "edge_thermal_resistance": {
+          "description": "Thermal resistance of floor edge insulation (unit: m\u00b2K/W)",
+          "exclusiveMinimum": 0,
           "title": "Edge Thermal Resistance",
           "type": "number"
         },
         "depth": {
+          "description": "(unit: m)",
+          "minimum": 0,
           "title": "Depth",
           "type": "number"
         }
@@ -2986,7 +2998,7 @@
           "description": "The location of the battery (inside/outside)"
         },
         "capacity": {
-          "description": "The maximum capacity of the battery (kWh)",
+          "description": "The maximum capacity of the battery (unit: kWh)",
           "minimum": 0,
           "title": "Capacity",
           "type": "number"
@@ -3004,19 +3016,19 @@
           "type": "boolean"
         },
         "maximum_charge_rate_one_way_trip": {
-          "description": "The maximum charge rate one way trip the battery allows (kW)",
+          "description": "The maximum charge rate one way trip the battery allows (unit: kW)",
           "minimum": 0,
           "title": "Maximum Charge Rate One Way Trip",
           "type": "number"
         },
         "maximum_discharge_rate_one_way_trip": {
-          "description": "The maximum discharge rate one way trip the battery allows (kW)",
+          "description": "The maximum discharge rate one way trip the battery allows (unit: kW)",
           "minimum": 0,
           "title": "Maximum Discharge Rate One Way Trip",
           "type": "number"
         },
         "minimum_charge_rate_one_way_trip": {
-          "description": "The minimum charge rate one way trip the battery allows (kW)",
+          "description": "The minimum charge rate one way trip the battery allows (unit: kW)",
           "minimum": 0,
           "title": "Minimum Charge Rate One Way Trip",
           "type": "number"
@@ -3044,6 +3056,7 @@
           "type": "string"
         },
         "HeatSource": {
+          "description": "References a key (e.g., 'immersion') in $.HotWaterSource.HeatSource",
           "title": "Heatsource",
           "type": "string"
         }
@@ -3142,7 +3155,7 @@
         "threshold_prices": {
           "anyOf": [
             {
-              "description": "Grid price below which battery is permitted to charge from grid (monthly values) (p/kWh)",
+              "description": "Grid price below which battery is permitted to charge from grid (monthly values) (unit: p/kWh)",
               "items": {
                 "type": "number"
               },
@@ -3207,6 +3220,7 @@
           "anyOf": [
             {
               "items": {
+                "minimum": 0,
                 "type": "number"
               },
               "type": "array"
@@ -3236,6 +3250,7 @@
           "anyOf": [
             {
               "items": {
+                "minimum": 0,
                 "type": "number"
               },
               "type": "array"
@@ -3317,6 +3332,9 @@
           "anyOf": [
             {
               "items": {
+                "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
+                "maximum": 360,
+                "minimum": 0,
                 "type": "number"
               },
               "type": "array"
@@ -3333,6 +3351,7 @@
           "anyOf": [
             {
               "items": {
+                "minimum": 0,
                 "type": "number"
               },
               "type": "array"
@@ -3370,10 +3389,15 @@
       "additionalProperties": false,
       "properties": {
         "temperature": {
+          "description": "External temperature data point for the corresponding maximum charge level (unit: Celsius)",
+          "minimum": -273.15,
           "title": "Temperature",
           "type": "number"
         },
         "max_charge": {
+          "description": "Maximum charge level permitted by the control for a given external temperature",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Max Charge",
           "type": "number"
         }
@@ -3415,6 +3439,7 @@
       "additionalProperties": false,
       "properties": {
         "fan_power_W": {
+          "description": "A list of fan powers for which heat output data is provided (unit: W)",
           "items": {
             "minimum": 0,
             "type": "number"
@@ -3675,18 +3700,26 @@
       "additionalProperties": false,
       "properties": {
         "daily_losses": {
+          "description": "Standing heat loss (unit: kWh/day)",
+          "minimum": 0,
           "title": "Daily Losses",
           "type": "number"
         },
         "pump_fixed_flow_rate": {
+          "description": "Flow rate of the buffer tank - emitters loop (unit: l/min)",
+          "minimum": 0,
           "title": "Pump Fixed Flow Rate",
           "type": "number"
         },
         "pump_power_at_flow_rate": {
+          "description": "Pump power of the buffer tank - emitters loop (unit: W)",
+          "minimum": 0,
           "title": "Pump Power At Flow Rate",
           "type": "number"
         },
         "volume": {
+          "description": "Volume of the buffer tank (unit: litre)",
+          "minimum": 0,
           "title": "Volume",
           "type": "number"
         }
@@ -3736,6 +3769,7 @@
           "type": "number"
         },
         "heater_position": {
+          "description": "Vertical position of the heater within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless.",
           "maximum": 1,
           "minimum": 0,
           "title": "Heater Position",
@@ -3775,7 +3809,7 @@
             }
           ],
           "default": null,
-          "description": "Required for StorageTank but not for SmartHotWaterTank",
+          "description": "Vertical position of the thermostat within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless. Required for StorageTank but not for SmartHotWaterTank.",
           "title": "Thermostat Position"
         },
         "vol_hw_daily_average": {
@@ -3806,22 +3840,32 @@
       "additionalProperties": false,
       "properties": {
         "cop_dhw": {
+          "description": "CoP measured during EN 16147 test",
+          "minimum": 0,
           "title": "Cop Dhw",
           "type": "number"
         },
         "energy_input_measured": {
+          "description": "Electrical input energy measured in EN 16147 test over 24 hrs (unit: kWh)",
+          "minimum": 0,
           "title": "Energy Input Measured",
           "type": "number"
         },
         "hw_tapping_prof_daily_total": {
+          "description": "Daily energy requirement for tapping profile used for test (unit: kWh/day)",
+          "minimum": 0,
           "title": "Hw Tapping Prof Daily Total",
           "type": "number"
         },
         "hw_vessel_loss_daily": {
+          "description": "Daily hot water vessel heat loss for a 45 K temperature difference between vessel and surroundings, tested in accordance with BS 1566 or EN 12897 or any equivalent standard. Vessel must be same as that used during EN 16147 test (unit: kWh/day)",
+          "minimum": 0,
           "title": "Hw Vessel Loss Daily",
           "type": "number"
         },
         "power_standby": {
+          "description": "Standby power measured in EN 16147 test (unit: kW)",
+          "minimum": 0,
           "title": "Power Standby",
           "type": "number"
         }
@@ -3889,6 +3933,7 @@
         "air_flow_rate": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -3896,23 +3941,31 @@
             }
           ],
           "default": null,
+          "description": "Air flow rate through the heat pump for the test condition (unit: m\u00b3/h)",
           "title": "Air Flow Rate"
         },
         "capacity": {
+          "description": "Heat output capacity at this test condition (unit: kW)",
+          "minimum": 0,
           "title": "Capacity",
           "type": "number"
         },
         "cop": {
+          "description": "Coefficient of performance at this test condition (dimensionless)",
+          "minimum": 0,
           "title": "Cop",
           "type": "number"
         },
         "design_flow_temp": {
+          "description": "Design flow temperature for the heating system (unit: Celsius)",
           "title": "Design Flow Temp",
           "type": "number"
         },
         "eahp_mixed_ext_air_ratio": {
           "anyOf": [
             {
+              "maximum": 1,
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -3920,17 +3973,21 @@
             }
           ],
           "default": null,
+          "description": "Ratio of external air to recirculated air for exhaust air heat pumps (dimensionless)",
           "title": "Eahp Mixed Ext Air Ratio"
         },
         "temp_outlet": {
+          "description": "Heat pump outlet temperature for the test condition (unit: Celsius)",
           "title": "Temp Outlet",
           "type": "number"
         },
         "temp_source": {
+          "description": "Heat pump source temperature for the test condition (unit: Celsius)",
           "title": "Temp Source",
           "type": "number"
         },
         "temp_test": {
+          "description": "Ambient air temperature for the test condition (unit: Celsius)",
           "title": "Temp Test",
           "type": "number"
         },
@@ -5176,6 +5233,7 @@
           "type": "string"
         },
         "heater_position": {
+          "description": "Vertical position of the heater within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless.",
           "maximum": 1,
           "minimum": 0,
           "title": "Heater Position",
@@ -5199,6 +5257,7 @@
             }
           ],
           "default": null,
+          "description": "Vertical position of the thermostat within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless. Required for StorageTank but not for SmartHotWaterTank.",
           "title": "Thermostat Position"
         }
       },
@@ -5238,6 +5297,7 @@
           "type": "string"
         },
         "heater_position": {
+          "description": "Vertical position of the heater within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless.",
           "maximum": 1,
           "minimum": 0,
           "title": "Heater Position",
@@ -5261,6 +5321,7 @@
             }
           ],
           "default": null,
+          "description": "Vertical position of the thermostat within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless. Required for StorageTank but not for SmartHotWaterTank.",
           "title": "Thermostat Position"
         },
         "temp_setpnt_max": {
@@ -5648,6 +5709,7 @@
             }
           ],
           "default": null,
+          "description": "Cross-sectional perimeter length of rectangular ductwork (unit: mm)",
           "title": "Duct Perimeter Mm"
         },
         "duct_type": {
@@ -5664,6 +5726,7 @@
             }
           ],
           "default": null,
+          "description": "(unit: mm)",
           "title": "External Diameter Mm"
         },
         "insulation_thermal_conductivity": {
@@ -5673,6 +5736,7 @@
           "type": "number"
         },
         "insulation_thickness_mm": {
+          "description": "(unit: mm)",
           "minimum": 0,
           "title": "Insulation Thickness Mm",
           "type": "number"
@@ -5688,9 +5752,11 @@
             }
           ],
           "default": null,
+          "description": "(unit: mm)",
           "title": "Internal Diameter Mm"
         },
         "length": {
+          "description": "(unit: m)",
           "exclusiveMinimum": 0,
           "title": "Length",
           "type": "number"
@@ -6763,7 +6829,7 @@
           "type": "string"
         },
         "EnergySupply": {
-          "description": "References a key in $.EnergySupply",
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -6786,12 +6852,15 @@
           "type": "number"
         },
         "heater_position": {
+          "description": "Vertical position of the heater within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless.",
+          "maximum": 1,
           "minimum": 0,
           "title": "Heater Position",
           "type": "number"
         },
         "incidence_angle_modifier": {
           "description": "Hemispherical incidence angle modifier",
+          "maximum": 1,
           "minimum": 0,
           "title": "Incidence Angle Modifier",
           "type": "number"
@@ -6810,6 +6879,7 @@
           "type": "number"
         },
         "peak_collector_efficiency": {
+          "maximum": 1,
           "minimum": 0,
           "title": "Peak Collector Efficiency",
           "type": "number"
@@ -6845,6 +6915,7 @@
         "thermostat_position": {
           "anyOf": [
             {
+              "maximum": 1,
               "minimum": 0,
               "type": "number"
             },
@@ -6853,7 +6924,7 @@
             }
           ],
           "default": null,
-          "description": "Required for StorageTank but not for SmartHotWaterTank",
+          "description": "Vertical position of the thermostat within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless. Required for StorageTank but not for SmartHotWaterTank.",
           "title": "Thermostat Position"
         },
         "tilt": {
@@ -7343,7 +7414,7 @@
             }
           ],
           "default": null,
-          "description": "Maximum flow rate allowed.",
+          "description": "Maximum flow rate allowed (unit: litres/min)",
           "title": "Max Flow Rate"
         },
         "min_flow_rate": {
@@ -7357,7 +7428,7 @@
             }
           ],
           "default": null,
-          "description": "Minimum flow rate allowed.",
+          "description": "Minimum flow rate allowed (unit: litres/min)",
           "title": "Min Flow Rate"
         },
         "temp_diff_emit_dsgn": {
@@ -7718,7 +7789,7 @@
           "type": "number"
         },
         "test_result": {
-          "description": "Flow rate through",
+          "description": "Flow rate through (unit: m\u00b3/h.m\u00b2)",
           "minimum": 0,
           "title": "Test Result",
           "type": "number"
@@ -7931,6 +8002,7 @@
       "additionalProperties": false,
       "properties": {
         "external_diameter_mm": {
+          "description": "(unit: mm)",
           "exclusiveMinimum": 0,
           "title": "External Diameter Mm",
           "type": "number"
@@ -7942,16 +8014,19 @@
           "type": "number"
         },
         "insulation_thickness_mm": {
+          "description": "(unit: mm)",
           "minimum": 0,
           "title": "Insulation Thickness Mm",
           "type": "number"
         },
         "internal_diameter_mm": {
+          "description": "(unit: mm)",
           "exclusiveMinimum": 0,
           "title": "Internal Diameter Mm",
           "type": "number"
         },
         "length": {
+          "description": "(unit: m)",
           "minimum": 0,
           "title": "Length",
           "type": "number"
@@ -7994,11 +8069,13 @@
       "additionalProperties": false,
       "properties": {
         "internal_diameter_mm": {
+          "description": "(unit: mm)",
           "exclusiveMinimum": 0,
           "title": "Internal Diameter Mm",
           "type": "number"
         },
         "length": {
+          "description": "(unit: m)",
           "exclusiveMinimum": 0,
           "title": "Length",
           "type": "number"
@@ -8138,6 +8215,7 @@
           "type": "string"
         },
         "emitter_floor_area": {
+          "description": "(unit: m\u00b2)",
           "minimum": 0,
           "title": "Emitter Floor Area",
           "type": "number"
@@ -8185,6 +8263,8 @@
       "additionalProperties": false,
       "properties": {
         "mid_height_air_flow_path": {
+          "description": "(unit: m)",
+          "exclusiveMinimum": 0,
           "title": "Mid Height Air Flow Path",
           "type": "number"
         }
@@ -8202,11 +8282,13 @@
           "$ref": "#/$defs/WindowShadingType"
         },
         "depth": {
+          "description": "(unit: m)",
           "minimum": 0,
           "title": "Depth",
           "type": "number"
         },
         "distance": {
+          "description": "(unit: m)",
           "minimum": 0,
           "title": "Distance",
           "type": "number"
@@ -8229,11 +8311,13 @@
           "type": "string"
         },
         "height": {
+          "description": "(unit: m)",
           "minimum": 0,
           "title": "Height",
           "type": "number"
         },
         "distance": {
+          "description": "(unit: m)",
           "minimum": 0,
           "title": "Distance",
           "type": "number"
@@ -8278,6 +8362,7 @@
             }
           ],
           "default": null,
+          "description": "Irradiation level above which the window treatment is assumed to be closed (unit: W/m\u00b2). References a key in $.Control.",
           "title": "Control Closing Irrad"
         },
         "Control_open": {
@@ -8291,6 +8376,7 @@
             }
           ],
           "default": null,
+          "description": "reference to a time control object containing a schedule of booleans describing when a window treatment is open. References a key in $.Control.",
           "title": "Control Open"
         },
         "Control_opening_irrad": {
@@ -8304,12 +8390,14 @@
             }
           ],
           "default": null,
+          "description": "Irradiation level below which a window treatment is assumed to be open (unit: W/m\u00b2). References a key in $.Control.",
           "title": "Control Opening Irrad"
         },
         "controls": {
           "$ref": "#/$defs/WindowTreatmentControl"
         },
         "delta_r": {
+          "description": "Additional thermal resistance provided by a window treatment (unit: m\u00b2K/W)",
           "title": "Delta R",
           "type": "number"
         },
@@ -8323,7 +8411,7 @@
             }
           ],
           "default": null,
-          "description": "This field should be a boolean - any string provided will be ignored and treated as a null.",
+          "description": "A boolean describing the state of the window treatment",
           "title": "Is Open"
         },
         "opening_delay_hrs": {
@@ -8336,9 +8424,13 @@
             }
           ],
           "default": null,
+          "description": "Time delay enforced before a window treatment may be opened after the conditions for its opening are met (unit: hours)",
           "title": "Opening Delay Hrs"
         },
         "trans_red": {
+          "description": "Dimensionless factor describing the reduction in the amount of transmitted radiation due to a window treatment",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Trans Red",
           "type": "number"
         },
@@ -8553,6 +8645,7 @@
         },
         "temp_setpnt_init": {
           "description": "Setpoint temperature to use during initialisation (unit: \u02daC)",
+          "minimum": -273.15,
           "title": "Temp Setpnt Init",
           "type": "number"
         },
