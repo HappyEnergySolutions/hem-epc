@@ -126,12 +126,15 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
         self.assertEqual(self.mock_heat_battery._HeatBattery__get_temp_hot_water.call_args[0][0], 25)
         self.assertEqual(self.mock_heat_battery._HeatBattery__get_temp_hot_water.call_args[0][1], 20)
         
+        self.assertEqual(self.heat_battery_service.get_temp_hot_water(0.0), [(None, 0.0)])
+        
     def test_demand_hot_water(self):
         """ Test that demand_hot_water returns the correct value and has the correct energy_demand """
         usage_events = [
             {'temperature': 30, 'warm_volume': 100, 'hot_volume': 30.0},
             {'temperature': 20, 'warm_volume': 90, 'hot_volume': 30.0},
-            {'temperature': 40, 'warm_volume': 80, 'hot_volume': 30.0}
+            {'temperature': 40, 'warm_volume': 80, 'hot_volume': 30.0},
+            {'temperature': 40, 'warm_volume': 0.0, 'hot_volume': 0.0},
         ]
         
         self.mock_cold_feed.draw_off_water.return_value = [(10, 30.0)]

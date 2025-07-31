@@ -973,11 +973,9 @@ class StorageTank:
             temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
             self.__temp_average_drawoff_volweighted += remaining_demanded_volume * temp_cold_water
             self.__total_volume_drawoff += remaining_demanded_volume
-            
-        if self.__total_volume_drawoff != 0.0:
-            self.__temp_average_drawoff = self.__temp_average_drawoff_volweighted / self.__total_volume_drawoff
-        else: 
-            self.__temp_average_drawoff = temp_s3_n[-1]
+
+        self.__temp_average_drawoff = self.__temp_average_drawoff_volweighted / self.__total_volume_drawoff
+
         
         # Determine the new temperature distribution after displacement
         new_temp_distribution, flag_rearrange_layers = self.calc_temps_after_extraction(remaining_vols)

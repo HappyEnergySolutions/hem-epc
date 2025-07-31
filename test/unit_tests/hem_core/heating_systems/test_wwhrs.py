@@ -35,7 +35,7 @@ class TestWWHRS_InstantaneousSystemB(unittest.TestCase):
         
         self.assertAlmostEqual(self.wwhrsb.return_temperature(temp_target = 35.0,
                                                               flowrate_waste_water = 8.0, 
-                                                              flowrate_cold_water = 8.0),
+                                                              volume_cold_water = 8.0),
                                 21.6557)
         
     def test_get_efficiency_from_flowrate(self):
@@ -67,7 +67,7 @@ class TestWWHRS_InstantaneousSystemC(unittest.TestCase):
         
         self.assertAlmostEqual(self.wwhrsc.return_temperature(temp_target = 35.0,
                                                               flowrate_waste_water = 8.0, 
-                                                              flowrate_cold_water = 8.0),
+                                                              volume_cold_water = 8.0),
                                 21.729835)
         
     def test_get_efficiency_from_flowrate(self):
@@ -83,7 +83,7 @@ class TestWWHRS_InstantaneousSystemC(unittest.TestCase):
                 if t_idx == 2:
                     self.wwhrsc.set_temperature_for_return(16)
                 self.assertEqual(
-                    self.wwhrsc.draw_off_water()[0],
+                    self.wwhrsc.draw_off_water(10.0)[0][0],
                     [17.1, 17.1, 16][t_idx]
                     )
 
@@ -110,7 +110,7 @@ class TestWWHRS_InstantaneousSystemA(unittest.TestCase):
         
         self.assertAlmostEqual(self.wwhrsa.return_temperature(temp_target = 35.0,
                                                               flowrate_waste_water = 8.0, 
-                                                              flowrate_cold_water = 8.0),
+                                                              volume_cold_water = 8.0),
                                21.729835)
         
     def test_get_efficiency_from_flowrate(self):
@@ -126,6 +126,6 @@ class TestWWHRS_InstantaneousSystemA(unittest.TestCase):
                 if t_idx == 2:
                     self.wwhrsa.set_temperature_for_return(16)
                 self.assertEqual(
-                    self.wwhrsa.draw_off_water()[0],
+                    self.wwhrsa.draw_off_water(10.0)[0][0],
                     [17.1, 17.1, 16][t_idx]
                     )

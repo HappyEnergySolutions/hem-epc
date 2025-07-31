@@ -40,9 +40,10 @@ class TestPointOfUse(unittest.TestCase):
     def test_demand_hot_water(self):
         ''' Test energy used to meet the temperature demand'''        
         # Test when temp_hot_water is set
-        usage_events = [{
-            "hot_volume": 60.0,
-            }]
+        usage_events = [
+            {"hot_volume": 60.0},
+            {"hot_volume": 0.0},
+        ]
         self.assertAlmostEqual(self.point_of_use.demand_hot_water(usage_events),
                                2.7893333333333334)
     
