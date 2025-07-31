@@ -1,23 +1,23 @@
 Energy Demand Summary
 ,,Total
 Space heat demand,kWh/m2,0.002838805149131976
-Space cool demand,kWh/m2,-0.06623737179916074
+Space cool demand,kWh/m2,-0.0662373717991606
 
 Energy Supply Summary
 ,kWh,timestep,month,day,hour of day
 Peak half-hour consumption (electricity),2.7636666666666665,4,AUG,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,0.630818412020977,0.459370001712993,15.925779656992745
+Consumption,kWh,0.6308184120209713,0.459370001712993,15.925779656992745
 Generation,kWh,0,0,2.9451560750523256
-Generation to consumption (immediate excl. diverter),kWh,0,0,2.6111252245149394
-Generation to storage,kWh,0,0,0.267224680429909
-Generation to diverter,kWh,0,0,0.06680617010747722
+Generation to consumption (immediate excl. diverter),kWh,0,0,2.61112522451494
+Generation to storage,kWh,0,0,0.2672246804299087
+Generation to diverter,kWh,0,0,0.06680617010747716
 Generation to grid (export),kWh,0,0,0
-Storage to consumption,kWh,0,0,0.21377974434392716
+Storage to consumption,kWh,0,0,0.21377974434392694
 Grid to storage,kWh,0,0,0
-Grid to consumption (import),kWh,0.630818412020977,0.459370001712993,13.100874688133876
-Net import,kWh,0.630818412020977,0.459370001712993,13.100874688133876
+Grid to consumption (import),kWh,0.6308184120209713,0.459370001712993,13.100874688133876
+Net import,kWh,0.6308184120209713,0.459370001712993,13.100874688133876
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,0.7999999999999998
 
 Delivered Energy Summary
@@ -32,13 +32,13 @@ lighting,0.008700000000000003,0,0.008700000000000003
 HeatPump_auxiliary: hp,0.007450968793490699,0,0.007450968793490699
 immersion,0,0,0
 Smart_hot_water_tank_pump: hw cylinder,0,0,0
-cooling system 1,0.014803481118822449,0,0.014803481118822449
+cooling system 1,0.01480348111882245,0,0.01480348111882245
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
 hw cylinder,DIV/0,4.258310161915222,N/A
 
 Space heating system,Overall CoP
-main,1.7215421640088269
+main,1.7215421640088324
 
 Space cooling system,Overall CoP
 cooling system 1,4.3
