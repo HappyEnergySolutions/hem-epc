@@ -31,7 +31,7 @@ immersion,0.06857244223125,0,0.06857244223125
 main,0.002838805149131976,0,0.002838805149131976
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,0.8176402047265694,4.378941673979627,80.0
+hw cylinder,0.8176402047265694,4.210809123298143,80.0
 
 Space heating system,Overall CoP
 main,1.0

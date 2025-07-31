@@ -549,43 +549,43 @@ class Project:
             self.__controls[name] = dict_to_ctrl(name, data, self.__simtime, self.__external_conditions, proj_dict['Control'])
 
         def dict_to_wwhrs(name, data):
-            """ Parse dictionary of WWHRS source data and return approprate WWHRS source object """
+            """ Parse dictionary of WWHRS source data and return appropriate WWHRS source object """
             wwhrs_source_type = data['type']
-            if wwhrs_source_type == 'WWHRS_InstantaneousSystemB':
+            
+            if wwhrs_source_type == 'WWHRS_Instantaneous':
                 cold_water_source = self.__cold_water_sources[data['ColdWaterSource']]
-                # TODO Need to handle error if ColdWaterSource name is invalid.
-
-                the_wwhrs = wwhrs.WWHRS_InstantaneousSystemB(
-                    data['flow_rates'],
-                    data['efficiencies'],
-                    cold_water_source,
-                    data['utilisation_factor']
-                    )
+                
+                # Get efficiency data for all systems if provided
+                system_a_efficiencies = data.get('efficiencies', data.get('system_a_efficiencies'))
+                system_a_utilisation_factor = data.get('utilisation_factor', data.get('system_a_utilisation_factor'))
+                
+                # Optional system-specific data
+                system_b_efficiencies = data.get('system_b_efficiencies')
+                system_b_utilisation_factor = data.get('system_b_utilisation_factor')
+                system_c_efficiencies = data.get('system_c_efficiencies')
+                system_c_utilisation_factor = data.get('system_c_utilisation_factor')
+                
+                # Efficiency reduction factors (use defaults if not specified)
+                system_b_efficiency_factor = data.get('system_b_efficiency_factor', 0.81)
+                system_c_efficiency_factor = data.get('system_c_efficiency_factor', 0.87)
+                
+                the_wwhrs = wwhrs.WWHRS_Instantaneous(
+                    flow_rates=data['flow_rates'],
+                    system_a_efficiencies=system_a_efficiencies,
+                    cold_water_source=cold_water_source,
+                    system_a_utilisation_factor=system_a_utilisation_factor,
+                    system_b_efficiencies=system_b_efficiencies,
+                    system_b_utilisation_factor=system_b_utilisation_factor,
+                    system_c_efficiencies=system_c_efficiencies,
+                    system_c_utilisation_factor=system_c_utilisation_factor,
+                    system_b_efficiency_factor=system_b_efficiency_factor,
+                    system_c_efficiency_factor=system_c_efficiency_factor
+                )
             else:
-                if wwhrs_source_type == 'WWHRS_InstantaneousSystemC':
-                    cold_water_source = self.__cold_water_sources[data['ColdWaterSource']]
-                    # TODO Need to handle error if ColdWaterSource name is invalid.
-    
-                    the_wwhrs = wwhrs.WWHRS_InstantaneousSystemC(
-                        data['flow_rates'],
-                        data['efficiencies'],
-                        cold_water_source,
-                        data['utilisation_factor']
-                        )
-                else:
-                    if wwhrs_source_type == 'WWHRS_InstantaneousSystemA':
-                        cold_water_source = self.__cold_water_sources[data['ColdWaterSource']]
-                        # TODO Need to handle error if ColdWaterSource name is invalid.
-        
-                        the_wwhrs = wwhrs.WWHRS_InstantaneousSystemA(
-                            data['flow_rates'],
-                            data['efficiencies'],
-                            cold_water_source,
-                            data['utilisation_factor']
-                            )
-                    else:
-                        raise ValueError(f"WWHRS type: '{wwhrs_source_type}' not recognised for WWHRS: '{name}'")
+                raise ValueError(f"WWHRS type: '{wwhrs_source_type}' not recognised for WWHRS: '{name}'")
+            
             return the_wwhrs
+
             
         if 'WWHRS' in proj_dict:
             self.__wwhrs = {}

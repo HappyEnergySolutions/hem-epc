@@ -56,7 +56,6 @@ from hem_core.input_output.enums import (
     WindowShadingType,
     WindowTreatmentControl,
     WindowTreatmentType,
-    WasteWaterHeatRecoverySystemType,
     ZoneTemperatureControlBasis,
     EdgeInsulationDirection,
     ShowerType,
@@ -811,7 +810,26 @@ class ShowerMixer(StrictBaseModel):
             description="Reference to a key in Input.WWHRS",
         ),
     ] = None
+    wwhrs_configuration: Annotated[
+        Literal["A", "B", "C"] | None,
+        Field(
+            alias="WWHRS_configuration",
+            description="WWHRS system configuration for this shower connection (A: both shower and cylinder get pre-heated water, B: only shower gets pre-heated water, C: only cylinder gets pre-heated water)",
+        ),
+    ] = None
     flowrate: Annotated[float, Field(description="Shower flow rate (unit: litre/minute)", ge=0)]
+
+    @model_validator(mode="after")
+    def validate_wwhrs_configuration(self) -> Self:
+        """Validate that WWHRS_configuration is provided when WWHRS is specified."""
+        if self.waste_water_heat_recovery_system is not None and self.wwhrs_configuration is None:
+            # Default to System A if not specified (matching the shower.py implementation)
+            self.wwhrs_configuration = "A"
+        if self.waste_water_heat_recovery_system is None and self.wwhrs_configuration is not None:
+            raise ValueError(
+                "WWHRS_configuration should not be specified when WWHRS is not provided"
+            )
+        return self
 
 
 class ShowerInstantElectric(StrictBaseModel):
@@ -2506,31 +2524,81 @@ SpaceHeatSystem = Annotated[
 
 
 class WasteWaterHeatRecoverySystem(StrictBaseModel):
-    type: WasteWaterHeatRecoverySystemType
+    type: Literal["WWHRS_Instantaneous"]
     cold_water_source: ColdWaterSourceReference
-    efficiencies: Annotated[
-        list[NonNegativeFloat],
-        Field(
-            description="The efficiency of heat recovery by the WWHRS heat exchanger at a given flow rate",
-        ),
-    ]
     flow_rates: Annotated[
         list[NonNegativeFloat],
         Field(
-            description="The flow rate in litres per minutes at which the efficiency figure was measured",
+            description="Test flow rates in litres per minute (e.g., [5, 7, 9, 11, 13])",
         ),
     ]
-    utilisation_factor: Annotated[
+    system_a_efficiencies: Annotated[
+        list[NonNegativeFloat],
+        Field(
+            description="Measured efficiencies for System A at the test flow rates",
+        ),
+    ]
+    system_a_utilisation_factor: Annotated[
         FloatBetween0and1,
         Field(
-            description="A correction factor taking account of energy losses not included in the efficiency test (e.g. start/end losses)",
+            description="Utilisation factor for System A",
         ),
     ]
+    system_b_efficiencies: Annotated[
+        list[NonNegativeFloat] | None,
+        Field(
+            description="Measured efficiencies for System B (optional, uses system_b_efficiency_factor if not provided)",
+        ),
+    ] = None
+    system_b_utilisation_factor: Annotated[
+        FloatBetween0and1 | None,
+        Field(
+            description="Utilisation factor for System B (optional, defaults to system_a_utilisation_factor)",
+        ),
+    ] = None
+    system_c_efficiencies: Annotated[
+        list[NonNegativeFloat] | None,
+        Field(
+            description="Measured efficiencies for System C (optional, uses system_c_efficiency_factor if not provided)",
+        ),
+    ] = None
+    system_c_utilisation_factor: Annotated[
+        FloatBetween0and1 | None,
+        Field(
+            description="Utilisation factor for System C (optional, defaults to system_a_utilisation_factor)",
+        ),
+    ] = None
+    system_b_efficiency_factor: Annotated[
+        FloatBetween0and1,
+        Field(
+            description="Reduction factor for System B efficiency (default 0.81)",
+        ),
+    ] = 0.81
+    system_c_efficiency_factor: Annotated[
+        FloatBetween0and1,
+        Field(
+            description="Reduction factor for System C efficiency (default 0.87)",
+        ),
+    ] = 0.87
 
     @model_validator(mode="after")
     def validate_flow_rates_and_efficiencies_length(self) -> Self:
-        if len(self.flow_rates) != len(self.efficiencies):
-            raise ValueError("flow_rates and efficiencies must have the same length")
+        # Validate system A (always required)
+        if len(self.flow_rates) != len(self.system_a_efficiencies):
+            raise ValueError("flow_rates and system_a_efficiencies must have the same length")
+
+        # Validate system B if provided
+        if self.system_b_efficiencies is not None and len(self.flow_rates) != len(
+            self.system_b_efficiencies
+        ):
+            raise ValueError("flow_rates and system_b_efficiencies must have the same length")
+
+        # Validate system C if provided
+        if self.system_c_efficiencies is not None and len(self.flow_rates) != len(
+            self.system_c_efficiencies
+        ):
+            raise ValueError("flow_rates and system_c_efficiencies must have the same length")
+
         return self
 
 

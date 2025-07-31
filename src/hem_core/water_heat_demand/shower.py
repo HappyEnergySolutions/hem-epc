@@ -14,30 +14,34 @@ import hem_core.heating_systems.wwhrs as wwhrs
 class MixerShower:
     """ An object to model mixer showers i.e. those that mix hot and cold water """
 
-    def __init__(self, flowrate, cold_water_source, wwhrs=None):
+    def __init__(self, flowrate, cold_water_source, wwhrs=None, wwhrs_configuration='A'):
         """ Construct a MixerShower object
 
         Arguments:
-        flowrate        -- shower's flow rate, in litres/minute
-        cold_water_feed -- reference to ColdWaterSource object representing the
-                           cold water feed attached to the shower
+        flowrate            -- shower's flow rate, in litres/minute
+        cold_water_source   -- reference to ColdWaterSource object representing the
+                              cold water feed attached to the shower
+        wwhrs              -- reference to WWHRS object (optional)
+        wwhrs_configuration -- WWHRS system configuration ('A', 'B', or 'C') for this shower
         """
-        self.__flowrate          = flowrate
+        self.__flowrate = flowrate
         self.__cold_water_source = cold_water_source
         self.__wwhrs = wwhrs
+        self.__wwhrs_configuration = wwhrs_configuration.upper() if wwhrs else None
 
     def get_cold_water_source(self):
-        return(self.__cold_water_source)
+        return self.__cold_water_source
         
     def hot_water_demand(self, temp_target, func_temp_hot_water, total_shower_duration):
         """ Calculate volume of hot water required
-
+    
         (and volume of warm water draining to WWHRS, if applicable)
-
+    
         Arguments:
         temp_target           -- temperature of warm water delivered at shower head, in Celcius
+        temp_hot_water        -- temperature of hot water supply, in Celcius
         total_shower_duration -- cumulative running time of this shower during the current
-                                 timestep, in minutes
+                                timestep, in minutes
         """
         # TODO Account for behavioural variation factor fbeh
         vol_warm_water = self.__flowrate * total_shower_duration
@@ -50,36 +54,36 @@ class MixerShower:
             return None, vol_warm_water
 
         if self.__wwhrs is not None:
-            # Assumed temperature entering WWHRS
-            temp_drain = 35.0
-            vol_cold_water = vol_warm_water - vol_hot_water
+            # Use the unified WWHRS interface
+            wwhrs_result = self.__wwhrs.calculate_performance(
+                system_type=self.__wwhrs_configuration,
+                temp_target=temp_target,
+                flowrate_waste_water=self.__flowrate,
+                temp_hot=temp_hot_water
+            )
+            wwhrs_return_temperature = wwhrs_result['T_pre']
+            wwhrs_cyl_feed_temperature = wwhrs_result['T_cyl_feed']
 
-            # Get the actual return temperature given the temperature and flowrate of the waste water.
-            wwhrs_return_temperature = self.__wwhrs.return_temperature(
-                temp_drain,
-                self.__flowrate,
-                vol_cold_water,
-                )
-
-            if isinstance(self.__wwhrs, wwhrs.WWHRS_InstantaneousSystemB): # just returns hot water to the shower
+            # Calculate hot water demand based on WWHRS configuration
+            if self.__wwhrs_configuration == 'B':
                 func_temp_cold_water = lambda v: [(wwhrs_return_temperature, v)]
                 # return the required volume of hot water once the recovered heat has been accounted for.
                 vol_hot_water = volume_hot_water_required(vol_warm_water, temp_target, func_temp_hot_water, func_temp_cold_water)
 
-            elif isinstance(self.__wwhrs, wwhrs.WWHRS_InstantaneousSystemC): # just returns hot water to the hot water source
+            elif self.__wwhrs_configuration == 'C':
                 # Set the actual return temperature given the temperature and flowrate of the waste water.
-                self.__wwhrs.set_temperature_for_return(wwhrs_return_temperature)
+                self.__wwhrs.set_temperature_for_return(wwhrs_cyl_feed_temperature)
                     
-            elif isinstance(self.__wwhrs, wwhrs.WWHRS_InstantaneousSystemA): #  returns hot water to the hot water source and shower
-                # Set the actual return temperature given the temperature and flowrate of the waste water.
-                self.__wwhrs.set_temperature_for_return(wwhrs_return_temperature)
-                
-                # return the required volume of hot water once the recovered heat has been accounted for.
+            elif self.__wwhrs_configuration == 'A':
+                # System A: both shower and cylinder get pre-heated water
+                self.__wwhrs.set_temperature_for_return(wwhrs_cyl_feed_temperature)
                 vol_hot_water = volume_hot_water_required(vol_warm_water, temp_target, func_temp_hot_water, self.__wwhrs.get_temp_cold_water)
+            else:
+                raise ValueError(f"Invalid WWHRS configuration: {self.__wwhrs_configuration}")
 
         vol_cold_water = vol_warm_water - vol_hot_water
         
-        if self.__wwhrs is not None and not isinstance(self.__wwhrs, wwhrs.WWHRS_InstantaneousSystemB):
+        if self.__wwhrs is not None and self.__wwhrs_configuration != 'B':
             self.__wwhrs.draw_off_water(vol_cold_water)
         else:
             self.__cold_water_source.draw_off_water(vol_cold_water)
