@@ -153,7 +153,6 @@ exclude = [
     "./src/hem_core/project.py",
     "./src/hem_core/schedule.py",
     "./src/hem_core/simulation_time.py",
-    "./src/hem_core/units.py",
     "./test/batch_running_tool/post_processing/QA_output_format.py",
     "./test/batch_running_tool/post_processing/af_colours.py",
     "./test/batch_running_tool/post_processing/collect_impact_assessment_results.py",
