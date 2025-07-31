@@ -589,22 +589,22 @@ class HeatPumpTestData:
                     = ((data['carnot_cop'] / carnot_cop_cld) \
                     * (temp_outlet_cld * temp_source / (temp_source_cld * temp_outlet)) ** N_EXER)
 
-    def average_capacity(self, flow_temp):
+    def average_capacity(self, dsgn_flow_temp_op_cond):
         """ Return average capacity for tests A-D, interpolated between design flow temps """
         if len(self.__dsgn_flow_temps) == 1:
             # If there is data for only one design flow temp, use that
             return self.__average_cap[0]
 
-        flow_temp = Kelvin2Celcius(flow_temp)
+        flow_temp = Kelvin2Celcius(dsgn_flow_temp_op_cond)
         return np.interp(flow_temp, self.__dsgn_flow_temps, self.__average_cap)
 
-    def temp_spread_test_conditions(self, flow_temp):
+    def temp_spread_test_conditions(self, dsgn_flow_temp_op_cond):
         """ Return temperature spread under test conditions, interpolated between design flow temps """
         if len(self.__dsgn_flow_temps) == 1:
             # If there is data for only one design flow temp, use that
             return self.__temp_spread_test_conditions[0]
 
-        flow_temp = Kelvin2Celcius(flow_temp)
+        flow_temp = Kelvin2Celcius(dsgn_flow_temp_op_cond)
         return np.interp(flow_temp, self.__dsgn_flow_temps, self.__temp_spread_test_conditions)
 
     def __find_test_record_index(self, test_condition, dsgn_flow_temp):
@@ -616,7 +616,7 @@ class HeatPumpTestData:
             if test_record['test_letter'] == test_condition:
                 return index
 
-    def __data_at_test_condition(self, data_item_name, test_condition, flow_temp):
+    def __data_at_test_condition(self, data_item_name, test_condition, dsgn_flow_temp_op_cond):
         """ Return value at specified test condition, interpolated between design flow temps """
         # TODO What do we do if flow_temp is outside the range of design flow temps provided?
 
@@ -631,61 +631,56 @@ class HeatPumpTestData:
             idx = self.__find_test_record_index(test_condition, dsgn_flow_temp)
             data_list.append(self.__testdata[dsgn_flow_temp][idx][data_item_name])
 
-        flow_temp = Kelvin2Celcius(flow_temp)
+        flow_temp = Kelvin2Celcius(dsgn_flow_temp_op_cond)
         return np.interp(flow_temp, self.__dsgn_flow_temps, data_list)
 
-    def carnot_cop_at_test_condition(self, test_condition, flow_temp):
+    def carnot_cop_at_test_condition(self, test_condition, dsgn_flow_temp_op_cond):
         """
         Return Carnot CoP at specified test condition (A, B, C, D, F or cld),
         interpolated between design flow temps
         """
-        return self.__data_at_test_condition('carnot_cop', test_condition, flow_temp)
+        return self.__data_at_test_condition('carnot_cop', test_condition, dsgn_flow_temp_op_cond)
 
-    def outlet_temp_at_test_condition(self, test_condition, flow_temp):
+    def outlet_temp_at_test_condition(self, test_condition, dsgn_flow_temp_op_cond):
         """
         Return outlet temp, in Kelvin, at specified test condition (A, B, C, D,
         F or cld), interpolated between design flow temps.
         """
         return Celcius2Kelvin(
-            self.__data_at_test_condition('temp_outlet', test_condition, flow_temp)
+            self.__data_at_test_condition('temp_outlet', test_condition, dsgn_flow_temp_op_cond)
             )
 
-    def source_temp_at_test_condition(self, test_condition, flow_temp):
+    def source_temp_at_test_condition(self, test_condition, dsgn_flow_temp_op_cond):
         """
         Return source temp, in Kelvin, at specified test condition (A, B, C, D,
         F or cld), interpolated between design flow temps.
         """
         return Celcius2Kelvin(
-            self.__data_at_test_condition('temp_source', test_condition, flow_temp)
+            self.__data_at_test_condition('temp_source', test_condition, dsgn_flow_temp_op_cond)
             )
 
-    def capacity_at_test_condition(self, test_condition, flow_temp):
+    def capacity_at_test_condition(self, test_condition, dsgn_flow_temp_op_cond):
         """
         Return capacity, in kW, at specified test condition (A, B, C, D, F or
         cld), interpolated between design flow temps.
         """
-        return self.__data_at_test_condition('capacity', test_condition, flow_temp)
+        return self.__data_at_test_condition('capacity', test_condition, dsgn_flow_temp_op_cond)
 
-    def lr_op_cond(self, flow_temp, temp_source, carnot_cop_op_cond):
+    def __lr_op_cond(self, temp_output, temp_source, carnot_cop_op_cond, dsgn_flow_temp):
         """ Return load ratio at operating conditions """
-        lr_op_cond_list = []
-        for dsgn_flow_temp in self.__dsgn_flow_temps:
-            dsgn_flow_temp = Celcius2Kelvin(dsgn_flow_temp)
-            temp_output_cld = self.outlet_temp_at_test_condition('cld', dsgn_flow_temp)
-            temp_source_cld = self.source_temp_at_test_condition('cld', dsgn_flow_temp)
-            carnot_cop_cld = self.carnot_cop_at_test_condition('cld', dsgn_flow_temp)
+        dsgn_flow_temp = Celcius2Kelvin(dsgn_flow_temp)
+        temp_output_cld = self.outlet_temp_at_test_condition('cld', dsgn_flow_temp)
+        temp_source_cld = self.source_temp_at_test_condition('cld', dsgn_flow_temp)
+        carnot_cop_cld = self.carnot_cop_at_test_condition('cld', dsgn_flow_temp)
 
-            lr_op_cond = (carnot_cop_op_cond / carnot_cop_cld) \
-                       * ( temp_output_cld * temp_source
-                         / (flow_temp * temp_source_cld)
-                         ) \
-                         ** N_EXER
-            lr_op_cond_list.append(max(1.0, lr_op_cond))
+        lr_op_cond = (carnot_cop_op_cond / carnot_cop_cld) \
+                   * ( temp_output_cld * temp_source
+                     / (temp_output * temp_source_cld)
+                     ) \
+                     ** N_EXER
+        return lr_op_cond
 
-        flow_temp = Kelvin2Celcius(flow_temp)
-        return np.interp(flow_temp, self.__dsgn_flow_temps, lr_op_cond_list)
-
-    def lr_eff_either_side_of_op_cond(self, flow_temp, exergy_lr_op_cond):
+    def __lr_eff_either_side_of_op_cond(self, dsgn_flow_temp, exergy_lr_op_cond):
         """ Return test results either side of operating conditions.
 
         This function returns 6 results:
@@ -697,59 +692,65 @@ class HeatPumpTestData:
         Arguments:
         flow_temp         -- flow temperature, in Kelvin
         exergy_lr_op_cond -- exergy load ratio at operating conditions
+        dsgn_flow_temp_op_cond -- design flow temperature of the heat pump as installed
         """
-        load_ratios_below = []
-        load_ratios_above = []
-        efficiencies_below = []
-        efficiencies_above = []
 
-        # For each design flow temperature, find load ratios in test data
+        # For the design flow temperature, find load ratios in test data
         # either side of load ratio calculated for operating conditions.
-        # Note: Loop over sorted list of design flow temps and then index into
-        #       self.__testdata, rather than looping over self.__testdata,
-        #       which is unsorted and therefore may populate the lists in the
-        #       wrong order.
-        for dsgn_flow_temp in self.__dsgn_flow_temps:
-            found = False
-            dsgn_flow_temp_data = self.__testdata[dsgn_flow_temp]
-            # Find the first load ratio in the test data that is greater than
-            # or equal to than the load ratio at operating conditions - this
-            # and the previous load ratio are the values either side of
-            # operating conditions.
-            for idx, test_record in enumerate(dsgn_flow_temp_data):
-                # Note: Changed the condition below from ">=" to ">" because
-                # otherwise when exergy_lr_op_cond == test_record['theoretical_load_ratio']
-                # for the first record, idx == 0 which is not allowed
-                if test_record['theoretical_load_ratio'] > exergy_lr_op_cond:
-                    if idx <= 0:
-                        raise ValueError("idx cannot be equal to 0")
-                    found = True
-                    # Current value of idx will be used later, so break out of loop
-                    break
+        found = False
+        dsgn_flow_temp_data = self.__testdata[dsgn_flow_temp]
+        # Find the first load ratio in the test data that is greater than
+        # or equal to than the load ratio at operating conditions - this
+        # and the previous load ratio are the values either side of
+        # operating conditions.
+        for idx, test_record in enumerate(dsgn_flow_temp_data):
+            # Note: Changed the condition below from ">=" to ">" because
+            # otherwise when exergy_lr_op_cond == test_record['theoretical_load_ratio']
+            # for the first record, idx == 0 which is not allowed
+            if test_record['theoretical_load_ratio'] > exergy_lr_op_cond:
+                if idx <= 0:
+                    # Use second lowest (list index 1) and lowest
+                    idx = 1
+                found = True
+                # Current value of idx will be used later, so break out of loop
+                break
 
-            if not found:
-                # Use the highest (list index -1) and second highest
-                idx = -1
+        if not found:
+            # Use the highest (list index -1) and second highest
+            idx = -1
 
-            # Look up correct load ratio and efficiency based on the idx found above
-            load_ratios_below.append(dsgn_flow_temp_data[idx-1]['theoretical_load_ratio'])
-            load_ratios_above.append(dsgn_flow_temp_data[idx]['theoretical_load_ratio'])
-            efficiencies_below.append(dsgn_flow_temp_data[idx-1]['exergetic_eff'])
-            efficiencies_above.append(dsgn_flow_temp_data[idx]['exergetic_eff'])
-
-        if len(self.__dsgn_flow_temps) == 1:
-            # If there is data for only one design flow temp, use that
-            return load_ratios_below[0], load_ratios_above[0], \
-                   efficiencies_below[0], efficiencies_above[0]
-
-        # Interpolate between the values found for the different design flow temperatures
-        flow_temp = Kelvin2Celcius(flow_temp)
-        lr_below = np.interp(flow_temp, self.__dsgn_flow_temps, load_ratios_below)
-        lr_above = np.interp(flow_temp, self.__dsgn_flow_temps, load_ratios_above)
-        eff_below = np.interp(flow_temp, self.__dsgn_flow_temps, efficiencies_below)
-        eff_above = np.interp(flow_temp, self.__dsgn_flow_temps, efficiencies_above)
+        # Look up correct load ratio and efficiency based on the idx found above
+        lr_below = dsgn_flow_temp_data[idx-1]['theoretical_load_ratio']
+        lr_above = dsgn_flow_temp_data[idx]['theoretical_load_ratio']
+        eff_below = dsgn_flow_temp_data[idx-1]['exergetic_eff']
+        eff_above = dsgn_flow_temp_data[idx]['exergetic_eff']
 
         return lr_below, lr_above, eff_below, eff_above
+
+    def exer_eff_op_cond(self, temp_output, temp_source, carnot_cop_op_cond, dsgn_flow_temp_op_cond):
+        exer_eff_op_cond_list = []
+        for dsgn_flow_temp in self.__dsgn_flow_temps:
+            # Get exergy load ratio at operating conditions
+            # Get exergy load ratio and exergy efficiency at test conditions
+            # above and below operating conditions
+            lr_op_cond = self.__lr_op_cond(temp_output, temp_source, carnot_cop_op_cond, dsgn_flow_temp)
+            lr_below, lr_above, eff_below, eff_above \
+                = self.__lr_eff_either_side_of_op_cond(dsgn_flow_temp, lr_op_cond)
+    
+            # CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.5.4
+            # Get exergy efficiency by interpolating between figures above and
+            # below operating conditions
+            if lr_below == lr_above:
+                exer_eff_op_cond = eff_below
+            else:
+                exer_eff_op_cond \
+                    = eff_below \
+                    + (eff_below - eff_above) \
+                    * (lr_op_cond - lr_below) \
+                    / (lr_below - lr_above)
+            exer_eff_op_cond_list.append(exer_eff_op_cond)
+        flow_temp = Kelvin2Celcius(dsgn_flow_temp_op_cond)
+        return np.interp(flow_temp, self.__dsgn_flow_temps, exer_eff_op_cond_list)
 
     def cop_op_cond_if_not_air_source(
             self,
@@ -757,6 +758,7 @@ class HeatPumpTestData:
             temp_ext_C,
             temp_source,
             temp_output,
+            dsgn_flow_temp_op_cond,
             ):
         """ Calculate CoP at operating conditions when heat pump is not air-source
 
@@ -767,6 +769,7 @@ class HeatPumpTestData:
             using temperature in Celsius.
         temp_source        -- source temperature, in Kelvin
         temp_output        -- output temperature, in Kelvin
+        dsgn_flow_temp_op_cond -- design flow temperature of the heat pump as installed
         """
 
         # For each design flow temperature, calculate CoP at operating conditions
@@ -795,10 +798,10 @@ class HeatPumpTestData:
             return cop_op_cond[0]
 
         # Interpolate between the values found for the different design flow temperatures
-        flow_temp = Kelvin2Celcius(temp_output)
+        flow_temp = Kelvin2Celcius(dsgn_flow_temp_op_cond)
         return np.interp(flow_temp, self.__dsgn_flow_temps, cop_op_cond)
 
-    def capacity_op_cond_var_flow_or_source_temp(self, temp_output, temp_source, mod_ctrl):
+    def capacity_op_cond_var_flow_or_source_temp(self, temp_output, temp_source, mod_ctrl, dsgn_flow_temp_op_cond):
         """ Calculate thermal capacity at operating conditions when flow temp
         during test was variable or source temp was variable
         
@@ -808,6 +811,7 @@ class HeatPumpTestData:
         mod_ctrl -- boolean specifying whether or not the heat has controls
                     capable of varying the output (as opposed to just on/off
                     control)
+        dsgn_flow_temp_op_cond -- design flow temperature of the heat pump as installed
         """
         # In eqns below, method uses condition A rather than coldest. From
         # CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.4:
@@ -881,7 +885,7 @@ class HeatPumpTestData:
                 therm_cap_op_cond.append(thermal_capacity_op_cond)
 
         # Interpolate between the values found for the different design flow temperatures
-        flow_temp = Kelvin2Celcius(temp_output)
+        flow_temp = Kelvin2Celcius(dsgn_flow_temp_op_cond)
         return np.interp(flow_temp, self.__dsgn_flow_temps, therm_cap_op_cond)
 
     def temp_spread_correction(
@@ -891,6 +895,7 @@ class HeatPumpTestData:
             temp_diff_evaporator,
             temp_diff_condenser,
             temp_spread_emitter,
+            dsgn_flow_temp_op_cond,
             ):
         """ Calculate temperature spread correction factor
 
@@ -906,6 +911,7 @@ class HeatPumpTestData:
         temp_spread_emitter
             -- temperature spread on condenser side in operation due to design
                of heat emission system
+        dsgn_flow_temp_op_cond -- design flow temperature of the heat pump as installed
         """
         temp_spread_correction_list = []
         for i, dsgn_flow_temp in enumerate(self.__dsgn_flow_temps):
@@ -919,7 +925,7 @@ class HeatPumpTestData:
             temp_spread_correction_list.append(temp_spread_correction)
 
         # Interpolate between the values found for the different design flow temperatures
-        flow_temp = Kelvin2Celcius(temp_output)
+        flow_temp = Kelvin2Celcius(dsgn_flow_temp_op_cond)
         return np.interp(flow_temp, self.__dsgn_flow_temps, temp_spread_correction_list)
 
 
@@ -1015,10 +1021,12 @@ class HeatPumpServiceWater(HeatPumpService):
             return 0.0
 
         temp_flow_K = Celcius2Kelvin(temp_flow)
+        dsgn_flow_temp_op_cond = temp_flow_K
 
         return self._HeatPumpService__hp._HeatPump__energy_output_max(
             temp_flow_K,
             temp_return_K,
+            dsgn_flow_temp_op_cond,
             self.__hybrid_boiler_service,
             self.__SERVICE_TYPE,
             )
@@ -1037,6 +1045,7 @@ class HeatPumpServiceWater(HeatPumpService):
         if temp_flow is None and energy_demand != 0.0:
             raise ValueError("temp_flow is None and energy_demand is not 0.0")
         temp_flow_K = Celcius2Kelvin(temp_flow, True)
+        dsgn_flow_temp_op_cond = temp_flow_K
 
         return self._HeatPumpService__hp._HeatPump__demand_energy(
             self._HeatPumpService__service_name,
@@ -1045,6 +1054,7 @@ class HeatPumpServiceWater(HeatPumpService):
             temp_flow_K,
             temp_return_K,
             self.__temp_limit_upper,
+            dsgn_flow_temp_op_cond,
             self.__TIME_CONSTANT_WATER,
             service_on,
             temp_used_for_scaling = temp_cold_water,
@@ -1074,6 +1084,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             emitter_type: HeatPumpEmitterType,
             temp_limit_upper,
             temp_diff_emit_dsgn,
+            dsgn_flow_temp_op_cond,
             control,
             volume_heated,
             boiler_service_space=None,
@@ -1086,6 +1097,7 @@ class HeatPumpServiceSpace(HeatPumpService):
         service_name -- name of the service demanding energy from the heat pump
         temp_limit_upper -- upper operating limit for temperature, in deg C
         temp_diff_emit_dsgn -- design temperature difference across the emitters, in deg C or K
+        dsgn_flow_temp_op_cond -- design flow temperature of the heat pump as installed
         control -- reference to a control object which must implement is_on() and setpnt() funcs
         boiler_service_space -- reference to the BoilerServiceWaterSpace
             object that is backing up or supplementing the heat pump service
@@ -1095,6 +1107,7 @@ class HeatPumpServiceSpace(HeatPumpService):
         self.__emitter_type = emitter_type
         self.__temp_limit_upper = Celcius2Kelvin(temp_limit_upper)
         self.__temp_diff_emit_dsgn = temp_diff_emit_dsgn
+        self.__dsgn_flow_temp_op_cond = Celcius2Kelvin(dsgn_flow_temp_op_cond)
         self.__hybrid_boiler_service = boiler_service_space
         self.__volume_heated = volume_heated
         
@@ -1121,6 +1134,7 @@ class HeatPumpServiceSpace(HeatPumpService):
         return self._HeatPumpService__hp._HeatPump__energy_output_max(
             temp_output,
             temp_return_feed,
+            self.__dsgn_flow_temp_op_cond,
             self.__hybrid_boiler_service,
             self.__SERVICE_TYPE,
             temp_spread_correction = self.temp_spread_correction,
@@ -1156,6 +1170,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             Celcius2Kelvin(temp_flow),
             Celcius2Kelvin(temp_return),
             self.__temp_limit_upper,
+            self.__dsgn_flow_temp_op_cond,
             self.__TIME_CONSTANT_SPACE[self.__emitter_type],
             service_on,
             temp_spread_correction = self.temp_spread_correction,
@@ -1186,6 +1201,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             Celcius2Kelvin(temp_flow),
             Celcius2Kelvin(temp_return),
             self.__temp_limit_upper,
+            self.__dsgn_flow_temp_op_cond,
             self.__TIME_CONSTANT_SPACE[self.__emitter_type],
             service_on,
             self.__volume_heated,
@@ -1193,7 +1209,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             time_start=time_start,
             )
 
-    def temp_spread_correction(self, temp_output, temp_source):
+    def temp_spread_correction(self, temp_output, temp_source, dsgn_flow_temp_op_cond):
         """Calculate temperature spread correction """
         # Average temperature difference between heat transfer medium and
         # refrigerant in condenser
@@ -1225,6 +1241,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             temp_diff_evaporator,
             temp_diff_condenser,
             self.__temp_diff_emit_dsgn,
+            dsgn_flow_temp_op_cond,
             )
 
 
@@ -1239,6 +1256,7 @@ class HeatPumpServiceSpaceWarmAir(HeatPumpServiceSpace):
             heat_pump,
             service_name,
             temp_diff_emit_dsgn,
+            dsgn_flow_temp_op_cond,
             control,
             temp_flow,
             frac_convective,
@@ -1250,6 +1268,7 @@ class HeatPumpServiceSpaceWarmAir(HeatPumpServiceSpace):
         heat_pump -- reference to the HeatPump object providing the service
         service_name -- name of the service demanding energy from the heat pump
         temp_diff_emit_dsgn -- design temperature difference across the emitters, in deg C or K
+        dsgn_flow_temp_op_cond -- design flow temperature of the heat pump as installed
         control -- reference to a control object which must implement is_on() and setpnt() funcs
         temp_flow -- flow temperature, in deg C
         frac_convective -- convective fraction for heating
@@ -1269,6 +1288,7 @@ class HeatPumpServiceSpaceWarmAir(HeatPumpServiceSpace):
             HeatPumpEmitterType.WARM_AIR,
             temp_limit_upper,
             temp_diff_emit_dsgn,
+            dsgn_flow_temp_op_cond,
             control,
             volume_heated,
             )
@@ -1644,6 +1664,7 @@ class HeatPump:
             emitter_type: HeatPumpEmitterType,
             temp_limit_upper,
             temp_diff_emit_dsgn,
+            dsgn_flow_temp_op_cond,
             control,
             volume_heated,
             ):
@@ -1654,6 +1675,7 @@ class HeatPump:
         emitter_type -- type of emitters that this space heating service is serving
         temp_limit_upper -- upper operating limit for temperature, in deg C
         temp_diff_emit_dsgn -- design temperature difference across the emitters, in deg C or K
+        dsgn_flow_temp_op_cond -- design flow temperature of the heat pump as installed
         control -- reference to a control object which must implement is_on() func
         volume_heated -- volume of zones heated (required for exhaust air HPs only), in m3
         """
@@ -1670,6 +1692,7 @@ class HeatPump:
             emitter_type,
             temp_limit_upper,
             temp_diff_emit_dsgn,
+            dsgn_flow_temp_op_cond,
             control,
             volume_heated,
             boiler_service,
@@ -1702,11 +1725,12 @@ class HeatPump:
         # Use low temperature test data for space heating - set flow temp such
         # that it matches the one used in the test
         temp_flow = self.__test_data._HeatPumpTestData__dsgn_flow_temps[0]
+        dsgn_flow_temp_op_cond = temp_flow
 
         # Design temperature difference across the emitters, in deg C or K
         temp_diff_emit_dsgn = max(
             temp_flow / 7.0,
-            self.__test_data.temp_spread_test_conditions(temp_flow),
+            self.__test_data.temp_spread_test_conditions(dsgn_flow_temp_op_cond),
             )
 
         self.__create_service_connection(service_name)
@@ -1714,6 +1738,7 @@ class HeatPump:
             self,
             service_name,
             temp_diff_emit_dsgn,
+            dsgn_flow_temp_op_cond,
             control,
             temp_flow,
             frac_convective,
@@ -1767,20 +1792,21 @@ class HeatPump:
 
         return Celcius2Kelvin(temp_source)
 
-    def __thermal_capacity_op_cond(self, temp_output, temp_source):
+    def __thermal_capacity_op_cond(self, temp_output, temp_source, dsgn_flow_temp_op_cond):
         """ Calculate the thermal capacity of the heat pump at operating conditions
 
         Based on CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.4
         """
         if not self.__source_type == SourceType.OUTSIDE_AIR \
         and not self.__var_flow_temp_ctrl_during_test:
-            thermal_capacity_op_cond = self.__test_data.average_capacity(temp_output)
+            thermal_capacity_op_cond = self.__test_data.average_capacity(dsgn_flow_temp_op_cond)
         else:
             thermal_capacity_op_cond \
                 = self.__test_data.capacity_op_cond_var_flow_or_source_temp(
                     temp_output,
                     temp_source,
                     self.__modulating_ctrl,
+                    dsgn_flow_temp_op_cond,
                     )
 
         return thermal_capacity_op_cond
@@ -1827,6 +1853,7 @@ class HeatPump:
             self,
             temp_output,
             temp_return_feed,
+            dsgn_flow_temp_op_cond,
             hybrid_boiler_service,
             service_type=None,
             temp_spread_correction=1.0,
@@ -1866,6 +1893,7 @@ class HeatPump:
                 temp_output,
                 temp_source,
                 temp_spread_correction,
+                dsgn_flow_temp_op_cond,
                 )
             energy_output_max_boiler = self.__backup_energy_output_max(
                 temp_output,
@@ -1898,7 +1926,7 @@ class HeatPump:
             if outside_operating_limits:
                 power_max_HP = 0.0
             else:
-                power_max_HP = self.__thermal_capacity_op_cond(temp_output, temp_source)
+                power_max_HP = self.__thermal_capacity_op_cond(temp_output, temp_source, dsgn_flow_temp_op_cond)
 
             if self.__backup_ctrl == HeatPumpBackupControlType.NONE \
             or not self.__backup_heater_delay_time_elapsed() and not outside_operating_limits:
@@ -1933,10 +1961,11 @@ class HeatPump:
             temp_output, # Kelvin
             temp_source, # Kelvin
             temp_spread_correction,
+            dsgn_flow_temp_op_cond,
             ):
         """ Calculate CoP at operating conditions """
         if callable(temp_spread_correction):
-            temp_spread_correction_factor = temp_spread_correction(temp_output, temp_source)
+            temp_spread_correction_factor = temp_spread_correction(temp_output, temp_source, dsgn_flow_temp_op_cond)
         else:
             temp_spread_correction_factor = temp_spread_correction
 
@@ -1950,27 +1979,11 @@ class HeatPump:
                     self.__external_conditions.air_temp(),
                     temp_source,
                     temp_output,
+                    dsgn_flow_temp_op_cond,
                     )
         else:
             carnot_cop_op_cond = carnot_cop(temp_source, temp_output, self.__temp_diff_limit_low)
-            # Get exergy load ratio at operating conditions
-            # Get exergy load ratio and exergy efficiency at test conditions
-            # above and below operating conditions
-            lr_op_cond = self.__test_data.lr_op_cond(temp_output, temp_source, carnot_cop_op_cond)
-            lr_below, lr_above, eff_below, eff_above \
-                = self.__test_data.lr_eff_either_side_of_op_cond(temp_output, lr_op_cond)
-
-            # CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.5.4
-            # Get exergy efficiency by interpolating between figures above and
-            # below operating conditions
-            if lr_below == lr_above:
-                exer_eff_op_cond = eff_below
-            else:
-                exer_eff_op_cond \
-                    = eff_below \
-                    + (eff_below - eff_above) \
-                    * (lr_op_cond - lr_below) \
-                    / (lr_below - lr_above)
+            exer_eff_op_cond = self.__test_data.exer_eff_op_cond(temp_output, temp_source, carnot_cop_op_cond, dsgn_flow_temp_op_cond)
 
             # CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.5.5
             # Note: DAHPSE method document section 4.5.5 doesn't have
@@ -2141,6 +2154,7 @@ class HeatPump:
             temp_output, # Kelvin
             temp_return_feed, # Kelvin
             temp_limit_upper, # Kelvin
+            dsgn_flow_temp_op_cond, # Kelvin
             time_constant_for_service,
             service_on, # bool - is service allowed to run?
             temp_spread_correction=1.0,
@@ -2214,12 +2228,13 @@ class HeatPump:
 
         # Get thermal capacity and CoP at operating conditions
         if temp_output is not None:
-            thermal_capacity_op_cond = self.__thermal_capacity_op_cond(temp_output, temp_source)
+            thermal_capacity_op_cond = self.__thermal_capacity_op_cond(temp_output, temp_source, dsgn_flow_temp_op_cond)
             cop_op_cond = self.__cop_op_cond(
                 service_type,
                 temp_output,
                 temp_source,
                 temp_spread_correction,
+                dsgn_flow_temp_op_cond,
                 )
         else:
             thermal_capacity_op_cond = None
@@ -2501,6 +2516,7 @@ class HeatPump:
             temp_output, # Kelvin
             temp_return_feed, # Kelvin
             temp_limit_upper, # Kelvin
+            dsgn_flow_temp_op_cond, # Kelvin
             time_constant_for_service,
             service_on, # bool - is service allowed to run?
             temp_spread_correction=1.0,
@@ -2521,6 +2537,7 @@ class HeatPump:
                 temp_output,
                 temp_return_feed,
                 temp_limit_upper,
+                dsgn_flow_temp_op_cond,
                 time_constant_for_service,
                 service_on,
                 temp_spread_correction = temp_spread_correction,
@@ -2588,6 +2605,7 @@ class HeatPump:
             temp_output,
             temp_return_feed,
             temp_limit_upper,
+            dsgn_flow_temp_op_cond,
             time_constant_for_service,
             service_on,
             volume_heated_by_service,
@@ -2605,6 +2623,7 @@ class HeatPump:
                 temp_output,
                 temp_return_feed,
                 temp_limit_upper,
+                dsgn_flow_temp_op_cond,
                 time_constant_for_service,
                 service_on,
                 temp_spread_correction,
