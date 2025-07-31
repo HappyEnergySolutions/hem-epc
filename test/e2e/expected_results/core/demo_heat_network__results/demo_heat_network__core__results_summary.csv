@@ -24,8 +24,8 @@ Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec,mains gas,heat network
 total,0.26528890435467517,0,0.03741666666666667,0,0.22787223768800852
 IES,0.03375,0,0.03375,0,0
-mechvent1,0.0036666666666666675,0,0.0036666666666666675,0,0
-HeatNetwork_auxiliary: HeatNetwork,0.014696529818188152,0,0,0,0.014696529818188152
+mechvent1,0.0036666666666666666,0,0.0036666666666666666,0,0
+HeatNetwork_auxiliary: HeatNetwork,0.014696529818188156,0,0,0,0.014696529818188156
 HeatNetwork_building_level_distribution_losses: HeatNetwork,0.0062,0,0,0,0.0062
 HeatNetwork_water_heating,0.03703268025875922,0,0,0,0.03703268025875922
 HeatNetwork_space_heating: main,0.16994302761106111,0,0,0,0.16994302761106111

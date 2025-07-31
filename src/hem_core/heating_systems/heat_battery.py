@@ -146,7 +146,7 @@ class HeatBatteryServiceWaterRegular(HeatBatteryServiceBase):
             update_heat_source_state = True
             )
 
-    def demand_energy(self, energy_demand, temp_return, time_start=0.0, update_heat_source_state=True):
+    def demand_energy(self, energy_demand, temp_return, update_heat_source_state=True):
         """ Demand energy (in kWh) from the heat_battery """
         service_on = self.is_on()
         if not service_on:
@@ -209,6 +209,7 @@ class HeatBatteryServiceSpace(HeatBatteryServiceBase):
             temp_return,
             temp_flow,
             service_on,
+            time_start,
             update_heat_source_state = update_heat_source_state,
             )
 
@@ -1210,18 +1211,49 @@ class HeatBattery:
         self.__energy_supply_conn.demand_energy(self.__energy_charged * self.__n_units)
 
         # If detailed results are to be output, save the results from the current timestep
-
         if self.__detailed_results is not None:
-            self.__service_results.append({
+            # Create a dictionary to track which services have been called
+            services_called = {result['service_name']: result for result in self.__service_results if 'service_name' in result}
+            
+            # Ensure all registered services have an entry in the results
+            ordered_service_results = []
+            for service_name in self.__energy_supply_connections.keys():
+                if service_name in services_called:
+                    # Service was called, use its results
+                    ordered_service_results.append(services_called[service_name])
+                else:
+                    # Service was not called, create a placeholder entry
+                    ordered_service_results.append({
+                        'service_name': service_name,
+                        'service_type': None,  # Unknown since service wasn't called
+                        'service_on': False,
+                        'energy_output_required': 0.0,
+                        'temp_output': None,
+                        'temp_inlet': None,
+                        'time_running': 0.0,
+                        'energy_left_in_pipe': self.__pipe_energy.get(service_name, {}).get('energy', 0.0),
+                        'temperature_left_in_pipe': self.__pipe_energy.get(service_name, {}).get('temperature', 0.0),
+                        'energy_delivered_HB': 0.0,
+                        'energy_delivered_backup': 0.0,
+                        'energy_delivered_total': 0.0,
+                        'energy_delivered_low_temp': 0.0,
+                        'energy_charged_during_service': 0.0,
+                        'hb_zone_temperatures': self.__zone_temp_C_dist_initial.copy(),
+                        'current_hb_power': 0.0,
+                    })
+            
+            # Add auxiliary results at the end
+            ordered_service_results.append({
                 'energy_aux': energy_aux * self.__n_units,
                 'battery_losses': battery_losses * self.__n_units,
                 'Temps_after_losses': zone_temp_C_after_losses,
                 'total_charge': self.__energy_charged * self.__n_units,
                 'end_of_timestep_charge': end_of_ts_charge * self.__n_units,
                 'hb_after_only_charge_zone_temp': zone_temp_C_after_charging,
-                })
-            self.__detailed_results.append(self.__service_results)
-
+            })
+            
+            self.__detailed_results.append(ordered_service_results)
+    
         # Variables below need to be reset at the end of each timestep.
         self.__total_time_running_current_timestep = 0.0
         self.__service_results = []

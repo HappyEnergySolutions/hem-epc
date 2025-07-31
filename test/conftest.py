@@ -1,4 +1,4 @@
-from copy import copy
+from copy import deepcopy
 import json
 from pathlib import Path
 
@@ -113,6 +113,6 @@ def baseline_demo_file_dict(_baseline_demo_file_dict) -> dict:
     """
     Returns the JSON string from the baseline demo file, for use as a baseline in tests.
     """
-    return copy(
+    return deepcopy(
         _baseline_demo_file_dict
     )  # Copy the original so that tests can not alter the session fixture value.

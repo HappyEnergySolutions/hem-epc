@@ -8,11 +8,11 @@ This module provides objects to model time controls.
 from heapq import nsmallest
 from math import ceil, floor
 from collections import deque
+from collections.abc import Mapping
 
 # Local imports
 from hem_core import units
-
-# Import enums from the shared enums module
+from hem_core.simulation_time import SimulationTime
 from hem_core.input_output.enums import (
     ControlLogicType,
     ControlCombinationOperation,
@@ -54,13 +54,13 @@ class ChargeControl:
                  start_day, 
                  time_series_step, 
                  charge_level,
-                 temp_charge_cut,
-                 temp_charge_cut_delta,
-                 min_target_charge_factor,
-                 full_charge_temp_diff,
-                 extcond,
-                 external_sensor,
-                 charge_calc_time: float = 21,
+                 temp_charge_cut=None,  # Make optional with default None
+                 temp_charge_cut_delta=None,  # Make optional with default None
+                 min_target_charge_factor=None,
+                 full_charge_temp_diff=None,
+                 extcond=None,
+                 external_sensor=None,
+                 charge_calc_time: int = 21,
                  ):
         """ Construct a ChargeControl object
 
@@ -72,12 +72,16 @@ class ChargeControl:
         time_series_step -- timestep of the time series data, in hours__get_heat_cool_systems_for_zone
         charge_level     -- Proportion of the charge targeted for each day
         temp_charge_cut  -- Room temperature at which, if sensed during a charging hour, the control stops charging
+                            (Required for AUTOMATIC, CELECT, and HHRSH logic types only)
         temp_charge_cut_delta -- array with values for a temperature adjustment which is applied 
                                  to the nominal internal air temperature above which the control stops 
                                  charging the device with heat.
-        extcond               -- reference to ExternalConditions object
+                                 (Optional for AUTOMATIC, CELECT, and HHRSH logic types)
+        min_target_charge_factor -- Minimum target charge factor (for HHRSH and HEAT_BATTERY logic)
+        full_charge_temp_diff -- Full charge temperature difference (for HHRSH and HEAT_BATTERY logic)
+        extcond               -- reference to ExternalConditions object (for HHRSH and HEAT_BATTERY logic)
         external_sensor       -- external weather sensor that acts as a limiting device to prevent storage
-                                 heaters from overcharging.
+                                 heaters from overcharging (for AUTOMATIC and CELECT logic)
         charge_calc_time -- Indicates from which hour of the day the system starts to target the charge level
                             for the next day rather than the current day
         """
@@ -97,20 +101,24 @@ class ChargeControl:
         self.__external_sensor = external_sensor
 
         # Check definition is complete for chosen control logic
-        if logic_type == ControlLogicType.MANUAL:
+        if self.__logic_type == ControlLogicType.MANUAL:
+            # Manual control doesn't require any additional parameters
             pass
-        elif logic_type == ControlLogicType.AUTOMATIC:
+        elif self.__logic_type == ControlLogicType.AUTOMATIC:
             if self.__temp_charge_cut is None:
                 raise ValueError("automatic ChargeControl definition is missing input parameters.")
 
-        elif logic_type == ControlLogicType.CELECT:
+        elif self.__logic_type == ControlLogicType.CELECT:
             if self.__temp_charge_cut is None:
                 raise ValueError("celect ChargeControl definition is missing input parameters.")
 
-        elif logic_type == ControlLogicType.HHRSH:
+        elif self.__logic_type == ControlLogicType.HHRSH:
+            # HHRSH requires temp_charge_cut
             if self.__temp_charge_cut is None:
-                raise ValueError("hhrsh ChargeControl definition is missing input parameters.")
-
+                raise ValueError("hhrsh ChargeControl definition is missing temp_charge_cut parameter.")
+            if self.__external_conditions is None:
+                raise ValueError("hhrsh ChargeControl definition is missing external conditions.")
+            # Initialize HHRSH-specific attributes
             self.__steps_day = int(units.hours_per_day / self.__simulation_time.timestep())
             self.__demand   = deque([None] * self.__steps_day, maxlen=self.__steps_day)
             self.__past_ext_temp     = deque([None] * self.__steps_day, maxlen=self.__steps_day)
@@ -121,6 +129,16 @@ class ChargeControl:
 
             # TODO: Consider adding solar data for HHRSH logic in addition to heating degree hours.
         elif self.__logic_type == ControlLogicType.HEAT_BATTERY:
+            # Heat battery doesn't require temp_charge_cut but needs other parameters
+            if self.__external_conditions is None:
+                raise ValueError("heat_battery ChargeControl definition is missing external conditions.")
+            # Initialize heat battery-specific attributes
+            self.__steps_day = int(units.hours_per_day / self.__simulation_time.timestep())
+            self.__demand   = deque([None] * self.__steps_day, maxlen=self.__steps_day)
+            self.__past_ext_temp     = deque([None] * self.__steps_day, maxlen=self.__steps_day)
+            self.__future_ext_temp     = deque([0.0] * self.__steps_day, maxlen=self.__steps_day)
+            for i in range(self.__steps_day):
+                self.__future_ext_temp.append(self.__external_conditions.air_temp(i))
             self.__energy_to_store = 0.0
 
         else:
@@ -147,7 +165,7 @@ class ChargeControl:
             # If unit is off send 0.0 for target charge
             target_charge_nominal = 0.0
         
-        if self.__logic_type in (ControlLogicType.MANUAL, ControlLogicType.HEAT_BATTERY):
+        if self.__logic_type == ControlLogicType.MANUAL:
             target_charge = target_charge_nominal
         else:
             """ automatic, celect and hhrsh control include temperature charge cut logic """
@@ -187,7 +205,7 @@ class ChargeControl:
             else:
                 target_charge = target_charge_nominal
         
-        elif self.__logic_type == ControlLogicType.HHRSH:
+        elif self.__logic_type in (ControlLogicType.HHRSH, ControlLogicType.HEAT_BATTERY):
             # A ‘high heat retention storage heater’ is one with heat retention not less 
             # than 45% measured according to BS EN 60531. It incorporates a timer, electronic 
             # room thermostat and fan to control the heat output. It is also able to estimate 
@@ -229,6 +247,10 @@ class ChargeControl:
 
         returns -- temp_charge_cut (corrected)
         """
+        # Return None if temp_charge_cut is not set (e.g., for heat batteries)
+        if self.__temp_charge_cut is None:
+            return None
+            
         if self.__temp_charge_cut_delta is not None:
             temp_charge_cut_delta = self.__temp_charge_cut_delta[self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)]
         else:
@@ -586,20 +608,20 @@ class SmartApplianceControl:
 class CombinationTimeControl:
     """ An object to model a control with nested combinations of other control types """
 
-    def __init__(self, combination, controls, simulation_time):
+    def __init__(self, combination: Mapping[str, dict[str, str | list[str]]], controls: Mapping[str, TimeControl], simulation_time: SimulationTime):
         """ Construct a CombinationTimeControl object
 
         Arguments:
-        combination      -- dictionary defining the combination of controls and operations
+        combination      -- mapping of combination names to combination configurations (read-only)
+        controls         -- mapping of control names to control instances (read-only)
         simulation_time  -- reference to SimulationTime object
-        controls         -- dictionary defining name and instances of control objects
         """
         self.__combination = combination
         self.__controls = controls
         self.__simulation_time = simulation_time
 
     
-    def __evaluate_boolean_operation_is_on(self, operation, control_results):
+    def __evaluate_boolean_operation_is_on(self, operation: ControlCombinationOperation, control_results: list[bool]) -> bool:
         """ Evaluate a Boolean operation given the operation type and results """
         if operation == ControlCombinationOperation.AND_:
             return all(control_results)
@@ -614,56 +636,56 @@ class CombinationTimeControl:
         else:
             raise ValueError(f"Unsupported Boolean operation: {operation}")
 
-    def __evaluate_control_is_on(self, control_name):
+    def __evaluate_control_is_on(self, control_name: str) -> bool:
         """ Evaluate a single control """
         control = self.__controls[control_name]
         return control.is_on()
 
-    def __evaluate_combination_is_on(self, combination_name):
+    def __evaluate_combination_is_on(self, combination_name: str) -> bool:
         """ Evaluate a combination of controls """
         combination = self.__combination[combination_name]
         operation = ControlCombinationOperation(combination['operation'])
         controls = combination['controls']
 
-        results = []
+        results: list[bool] = []
         for control in controls:
             if control in self.__combination:
                 # If the control is a combination, recursively evaluate it
                 # Infinite recursion has been avoided by adding checks during control onbject creation
-                result = self.__evaluate_combination_is_on(control)
+                result = self.__evaluate_combination_is_on(combination_name=control)
             else:
                 # Otherwise, evaluate a single control
                 result = self.__evaluate_control_is_on(control)
             results.append(result)
             
         if operation in {ControlCombinationOperation.AND_, ControlCombinationOperation.OR_, ControlCombinationOperation.XOR, ControlCombinationOperation.NOT_}:
-            return self.__evaluate_boolean_operation_is_on(operation, results)
-        # If the operation is MAX,MIN or MEAN then AND is performed
+            return self.__evaluate_boolean_operation_is_on(operation=operation, control_results=results)
+
+        # If the operation is MAX,MIN or MEAN then OR is performed
         elif operation in {ControlCombinationOperation.MAX, ControlCombinationOperation.MIN, ControlCombinationOperation.MEAN}:
-            return all(results)
+            return any(results)
+
         else:
             raise ValueError(f"Unsupported operation in combination: {operation}") # PRAGMA: nocover
 
     
-    def __evaluate_control_in_req_period(self, control_name):
+    def __evaluate_control_in_req_period(self, control_name: str) -> bool:
         """ Evaluate a single control """
 
         control = self.__controls[control_name]
-        if isinstance(control, OnOffTimeControl) or \
-            isinstance(control, OnOffCostMinimisingTimeControl) or \
-            isinstance(control, ChargeControl):
+        if isinstance(control, OnOffTimeControl) or isinstance(control, OnOffCostMinimisingTimeControl) or isinstance(control, ChargeControl):
             return control.is_on()
         elif isinstance(control, SetpointTimeControl):
             return control.in_required_period()
         else:
             raise ValueError(f"Unsupported control type for {control_name}")    
     
-    def __evaluate_combination_in_req_period(self, combination_name):
-        """This function processes a combination of control elements, 
-        applying boolean logic (AND, OR, XOR, etc.) to their evaluation results. 
-        It checks the type of controls , validates allowed     
-        combinations and returns the evaluation result based on the specified operation. 
-        Unsupported combinations or operations raise an error. """
+    def __evaluate_combination_in_req_period(self, combination_name: str) -> bool | None:
+        """
+        This function processes a combination of control elements applying boolean logic (AND, OR, XOR, etc.) to their evaluation results. 
+        It checks the type of controls , validates allowed combinations and returns the evaluation result based on the specified operation. 
+        Unsupported combinations or operations raise an error.
+        """
         combination = self.__combination[combination_name]
         operation = ControlCombinationOperation(combination['operation'])
         controls = combination['controls']
@@ -714,7 +736,7 @@ class CombinationTimeControl:
             else:
                 raise ValueError(f"Unsupported operation: {operation}") # PRAGMA: nocover
     
-    def __evaluate_control_setpnt(self, control_name):
+    def __evaluate_control_setpnt(self, control_name: str) -> float | None:
         """ Evaluate a single control """
         control = self.__controls[control_name]
         if isinstance(control, OnOffTimeControl) or \
@@ -726,7 +748,7 @@ class CombinationTimeControl:
         else:
              raise ValueError(f"Unsupported control type for {control_name}")    
     
-    def __evaluate_combination_setpnt(self, combination_name):
+    def __evaluate_combination_setpnt(self, combination_name: str) -> float | None:
         """ Evaluate a combination of controls """
         combination = self.__combination[combination_name]
         operation = ControlCombinationOperation(combination['operation'])
@@ -789,8 +811,8 @@ class CombinationTimeControl:
         else: 
             return None
         
-    def __evaluate_combination_target_charge(self, combination_name, temp_air):
-        "Evaluate the combination for target charge"
+    def __evaluate_combination_target_charge(self, combination_name: str, temp_air: float | None) -> float:
+        """Evaluate the combination for target charge"""
         combination = self.__combination[combination_name]
         controls = combination['controls']        
         results = []
@@ -799,9 +821,9 @@ class CombinationTimeControl:
             if control in self.__combination:
                 # If the control is a combination, recursively evaluate it
                 # Infinite recursion has been avoided by adding checks during control onbject creation
-                result = self.__evaluate_combination_target_charge(control, temp_air)
+                result = self.__evaluate_combination_target_charge(combination_name=control, temp_air=temp_air)
             else:
-                result = self.__evaluate_control_target_charge(control, temp_air)
+                result = self.__evaluate_control_target_charge(control_name=control, temp_air=temp_air)
             results.append(result)
         
         # Check if the combination has a maximum one one ChargeControl object to return target_charge
@@ -812,17 +834,17 @@ class CombinationTimeControl:
         else:
             return [item for item in results if item is not None][0]
     
-    def is_on(self):
+    def is_on(self) -> bool:
         """ Evaluate if the overall control is active """
-        return self.__evaluate_combination_is_on('main')
+        return self.__evaluate_combination_is_on(combination_name='main')
     
-    def in_required_period(self):
+    def in_required_period(self) -> bool | None:
         """ Evaluate if the overall control is active """
-        return self.__evaluate_combination_in_req_period('main')
+        return self.__evaluate_combination_in_req_period(combination_name='main')
     
-    def setpnt(self):
+    def setpnt(self) -> float | None:
         """ Return the setpoint for the current timestep """
-        return self.__evaluate_combination_setpnt('main')
+        return self.__evaluate_combination_setpnt(combination_name='main')
         
-    def target_charge(self,temp_air=None):
-        return self.__evaluate_combination_target_charge('main', temp_air)
+    def target_charge(self, temp_air=None) -> float:
+        return self.__evaluate_combination_target_charge(combination_name='main', temp_air=temp_air)

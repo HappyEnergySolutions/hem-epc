@@ -16,17 +16,17 @@ Generation to diverter,kWh,0,0,0
 Generation to grid (export),kWh,0,0,0
 Storage to consumption,kWh,0,0,0
 Grid to storage,kWh,0,0,0
-Grid to consumption (import),kWh,0,0,21.411940119862237
-Net import,kWh,0,0,21.411940119862237
+Grid to consumption (import),kWh,0,0,21.41194011986224
+Net import,kWh,0,0,21.41194011986224
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
 total,0.26764925149827795,0,0.26764925149827795
 IES,0.0225,0,0.0225
-mechvent1,1.8619791666666666e-05,0,1.8619791666666666e-05
-cooking,0.04075000000000001,0,0.04075000000000001
-lighting,0.0029000000000000007,0,0.0029000000000000007
+mechvent1,1.861979166666667e-05,0,1.861979166666667e-05
+cooking,0.04075,0,0.04075
+lighting,0.0029000000000000002,0,0.0029000000000000002
 immersion,0.06720067150375,0,0.06720067150375
 main,0.13427996020286131,0,0.13427996020286131
 
