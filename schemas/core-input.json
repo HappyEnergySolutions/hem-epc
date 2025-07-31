@@ -1350,6 +1350,7 @@
         "thermal_resist_insul": {
           "anyOf": [
             {
+              "exclusiveMinimum": 0,
               "type": "number"
             },
             {
@@ -2793,6 +2794,7 @@
           "anyOf": [
             {
               "items": {
+                "minimum": 0,
                 "type": "number"
               },
               "type": "array"

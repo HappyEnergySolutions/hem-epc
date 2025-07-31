@@ -1471,7 +1471,7 @@ class BuildingElementGroundSuspendedFloor(BuildingElementGroundBase):
         Field(description="Area of ventilation openings per perimeter (unit: m²/m)", gt=0),
     ] = None
     thermal_resist_insul: Annotated[
-        float | None,
+        RValue | None,
         Field(
             description="Thermal resistance of insulation on base of underfloor space (unit: m².K/W)",
         ),
@@ -2705,7 +2705,7 @@ class ExternalConditionsInput(StrictBaseModel):
         ),
     ] = None
     direct_beam_radiation: Annotated[
-        list[float] | None,
+        list[NonNegativeFloat] | None,
         Field(
             description="List of direct beam radiation values, one entry per hour (unit: W/m²)",
         ),
