@@ -10,7 +10,6 @@ from hem_core.input_output.enums import (
     EcoDesignControllerClass,
     MassDistributionClass,
     AirFlowType,
-    WasteWaterHeatRecoverySystemType,
     BuildingElementType,
 )
 from hem_core.input_output.input import (
@@ -152,11 +151,12 @@ class TestInput:
         modified_input = baseline_demo_file_dict | {
             "WWHRS": {
                 "WWHRS1": {
+                    "type": "WWHRS_Instantaneous",
                     "ColdWaterSource": "test cold water source name",
-                    "efficiencies": [1.0],
-                    "flow_rates": [1.0],
-                    "type": "WWHRS_InstantaneousSystemA",
-                    "utilisation_factor": 1.0,
+                    "flow_rates": [5, 7, 9, 11, 13],
+                    "system_a_efficiencies": [44.8, 39.1, 34.8, 31.4, 28.6],
+                    "system_a_utilisation_factor": 0.7,
+                    "system_b_efficiency_factor": 0.81,
                 }
             },
             "HotWaterDemand": {
@@ -166,6 +166,7 @@ class TestInput:
                         "ColdWaterSource": "test cold water source name",
                         "flowrate": 15,
                         "WWHRS": "WWHRS1",
+                        "WWHRS_configuration": "B",
                     },
                 },
             },
@@ -180,11 +181,11 @@ class TestInput:
         modified_input = baseline_demo_file_dict | {
             "WWHRS": {
                 "WWHRS1": {
+                    "type": "WWHRS_Instantaneous",
                     "ColdWaterSource": "test cold water source name",
-                    "efficiencies": [1.0],
+                    "system_a_efficiencies": [1.0],
                     "flow_rates": [1.0],
-                    "type": "WWHRS_InstantaneousSystemA",
-                    "utilisation_factor": 1.0,
+                    "system_a_utilisation_factor": 1.0,
                 }
             },
             "HotWaterDemand": {
@@ -194,12 +195,14 @@ class TestInput:
                         "ColdWaterSource": "test cold water source name",
                         "flowrate": 15,
                         "WWHRS": "WWHRS1",
+                        "WWHRS_configuration": "A",
                     },
                     "Shower2": {
                         "type": "MixerShower",
                         "ColdWaterSource": "test cold water source name",
                         "flowrate": 15,
                         "WWHRS": "WWHRS2",  # This doesn't exist!
+                        "WWHRS_configuration": "B",
                     },
                 },
             },
@@ -510,19 +513,19 @@ class TestWasteWaterHeatRecoverySystem:
     @pytest.fixture
     def valid_example(self) -> WasteWaterHeatRecoverySystem:
         return WasteWaterHeatRecoverySystem(
-            type=WasteWaterHeatRecoverySystemType.INSTANTANEOUS_SYSTEM_A,
+            type="WWHRS_Instantaneous",
             ColdWaterSource="header tank",
-            efficiencies=[],
+            system_a_efficiencies=[],
             flow_rates=[],
-            utilisation_factor=1,
+            system_a_utilisation_factor=1,
         )
 
     @pytest.mark.parametrize(
         "inputs, expected_message",
         [
             (
-                {"efficiencies": [1, 2, 3], "flow_rates": [1, 2, 3, 4]},
-                "flow_rates and efficiencies must have the same length",
+                {"system_a_efficiencies": [1, 2, 3], "flow_rates": [1, 2, 3, 4]},
+                "flow_rates and system_a_efficiencies must have the same length",
             ),
         ],
     )
@@ -730,4 +733,65 @@ class TestFancoilTestData:
         with pytest.raises(ValidationError, match=expected_message):
             FancoilTestData(
                 **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+
+class TestWasteWaterHeatRecoverySystem1:
+    def test_wwhrs_system_b_and_c_fields_optional(self):
+        """Test that system B and C fields are truly optional."""
+        cold_water_source = "test_cold_water_source"
+
+        # Test with only required fields (no system B or C)
+        wwhrs = WasteWaterHeatRecoverySystem(
+            type="WWHRS_Instantaneous",
+            flow_rates=[5, 7, 9, 11, 13],
+            system_a_efficiencies=[50, 55, 60, 65, 70],
+            ColdWaterSource=cold_water_source,
+            system_a_utilisation_factor=0.9,
+        )
+
+        # Verify that optional fields are None
+        assert wwhrs.system_b_efficiencies is None
+        assert wwhrs.system_c_efficiencies is None
+        assert wwhrs.system_b_utilisation_factor is None
+        assert wwhrs.system_c_utilisation_factor is None
+
+    def test_wwhrs_with_all_systems(self):
+        """Test WWHRS with all three systems configured."""
+        cold_water_source = "test_cold_water_source"
+
+        wwhrs = WasteWaterHeatRecoverySystem(
+            type="WWHRS_Instantaneous",
+            flow_rates=[5, 7, 9, 11, 13],
+            system_a_efficiencies=[50, 55, 60, 65, 70],
+            ColdWaterSource=cold_water_source,
+            system_a_utilisation_factor=0.9,
+            system_b_efficiencies=[40, 44, 48, 52, 56],
+            system_b_utilisation_factor=0.85,
+            system_c_efficiencies=[45, 49, 53, 57, 61],
+            system_c_utilisation_factor=0.87,
+            system_b_efficiency_factor=0.81,
+            system_c_efficiency_factor=0.87,
+        )
+
+        # Test that all values are stored correctly
+        assert wwhrs.system_b_efficiencies == [40, 44, 48, 52, 56]
+        assert wwhrs.system_c_efficiencies == [45, 49, 53, 57, 61]
+        assert wwhrs.system_b_utilisation_factor == 0.85
+        assert wwhrs.system_c_utilisation_factor == 0.87
+
+    def test_validation_flow_rates_and_efficiencies_length_match(self):
+        """Test that flow_rates and efficiencies must have the same length."""
+        cold_water_source = "test_cold_water_source"
+
+        # This should raise a validation error when lengths don't match
+        with pytest.raises(
+            ValidationError, match="flow_rates and system_a_efficiencies must have the same length"
+        ):
+            WasteWaterHeatRecoverySystem(
+                type="WWHRS_Instantaneous",
+                flow_rates=[5, 7, 9],  # 3 values
+                system_a_efficiencies=[50, 55],  # 2 values - mismatch
+                ColdWaterSource=cold_water_source,
+                system_a_utilisation_factor=0.9,
             )

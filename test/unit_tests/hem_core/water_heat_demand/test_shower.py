@@ -8,7 +8,7 @@ This module contains unit tests for the shower module
 import unittest
 
 # Local imports
-from hem_core.heating_systems.wwhrs import WWHRS_InstantaneousSystemB, WWHRS_InstantaneousSystemA, WWHRS_InstantaneousSystemC
+from hem_core.heating_systems.wwhrs import WWHRS_Instantaneous, delta_T_shower
 from hem_core.simulation_time import SimulationTime
 from hem_core.energy_supply.energy_supply import EnergySupplyConnection, EnergySupply
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
@@ -52,9 +52,15 @@ class TestMixerShower(unittest.TestCase):
 
     def test_wwhrs_instantaneousSystemB(self):
         flow_rates = [5, 7, 9, 11, 13]
-        efficiencies = [44.8, 39.1, 34.8, 31.4, 28.6]
-        wwhrs = WWHRS_InstantaneousSystemB(flow_rates, efficiencies, self.coldwatersource, 0.7)
-        self.mixershower = MixerShower(6.5, self.coldwatersource, wwhrs)
+        system_a_efficiencies = [44.8, 39.1, 34.8, 31.4, 28.6]
+        wwhrs = WWHRS_Instantaneous(
+            flow_rates,
+            system_a_efficiencies,
+            self.coldwatersource,
+            0.7,
+            system_b_efficiency_factor=0.81,
+        )
+        self.mixershower = MixerShower(6.5, self.coldwatersource, wwhrs, "B")
         
         # With Techncial Recommendations calculations for System B
         # temp_shower = 40°C, temp_hot = 52°C, flowrate = 6.5 L/min
@@ -92,9 +98,15 @@ class TestMixerShower(unittest.TestCase):
 
     def test_wwhrs_instantaneousSystemC(self):
         flow_rates = [5, 7, 9, 11, 13]
-        efficiencies = [44.8, 39.1, 34.8, 31.4, 28.6]
-        wwhrs = WWHRS_InstantaneousSystemC(flow_rates, efficiencies, self.coldwatersource, 0.7)
-        self.mixershower = MixerShower(6.5, self.coldwatersource, wwhrs)
+        system_a_efficiencies = [44.8, 39.1, 34.8, 31.4, 28.6]
+        wwhrs = WWHRS_Instantaneous(
+            flow_rates,
+            system_a_efficiencies,
+            self.coldwatersource,
+            0.7,
+            system_c_efficiency_factor=0.87,
+        )
+        self.mixershower = MixerShower(6.5, self.coldwatersource, wwhrs, "C")
         
         # System C doesn't affect hot water demand at the shower (only at the water heater)
         for t_idx, _, _ in self.simtime:
@@ -107,8 +119,13 @@ class TestMixerShower(unittest.TestCase):
 
     def test_wwhrs_instantaneousSystemA(self):
         flow_rates = [5, 7, 9, 11, 13]
-        efficiencies = [44.8, 39.1, 34.8, 31.4, 28.6]
-        wwhrs = WWHRS_InstantaneousSystemA(flow_rates, efficiencies, self.coldwatersource, 0.7)
+        system_a_efficiencies = [44.8, 39.1, 34.8, 31.4, 28.6]
+        wwhrs = WWHRS_Instantaneous(
+            flow_rates,
+            system_a_efficiencies,
+            self.coldwatersource,
+            0.7,
+        )
         self.mixershower = MixerShower(6.5, self.coldwatersource, wwhrs)
         
         # With Technical Recommendations calculations for System A

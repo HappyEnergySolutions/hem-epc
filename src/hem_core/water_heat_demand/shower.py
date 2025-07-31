@@ -76,7 +76,7 @@ class MixerShower:
                 self.__wwhrs.set_temperature_for_return(wwhrs_cyl_feed_temperature)
                 vol_hot_water = vol_warm_water * frac_hot_water(temp_target, temp_hot_water, wwhrs_return_temperature)
             else:
-                raise ValueError(f"Invalid WWHRS configuration: {self.__wwhrs_configuration}")
+                raise ValueError(f"Invalid WWHRS configuration: {self.__wwhrs_configuration}")  # pragma: no cover
     
         return vol_hot_water, vol_warm_water
 
