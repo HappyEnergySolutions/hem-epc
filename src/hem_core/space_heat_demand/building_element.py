@@ -11,9 +11,7 @@ method described in BS EN ISO 52016-1:2017, section 6.5.6.
 """
 
 # Standard library imports
-import sys
-from math import cos, sin, pi, radians, exp, log, floor
-from enum import Enum, auto
+from math import cos, sin, pi, radians, exp, log
 
 # Local imports
 import hem_core.units as units
@@ -1481,7 +1479,7 @@ class BuildingElementTransparent(
         # Initialise the base BuildingElement class
         super().__init__(ext_cond, self._area, pitch)
 
-        if treatment != None:
+        if treatment is not None:
             for t in treatment:
                 t["time_last_adjusted"] = simtime.current_hour()
                 t["type"] = WindowTreatmentType(t["type"])
@@ -1571,7 +1569,7 @@ class BuildingElementTransparent(
         if self._treatment is not None:
             self._adjust_treatment()
             for treatment in self._treatment:
-                if treatment["is_open"] == False:
+                if not treatment["is_open"]:
                     solar_gains -= solar_gains * treatment["trans_red"]
         return solar_gains
 
@@ -1592,7 +1590,7 @@ class BuildingElementTransparent(
         if self._treatment is not None:
             for t in self._treatment:
                 self._adjust_treatment()
-                if t["is_open"] == False:
+                if not t["is_open"]:
                     # delta_r for window treatment (curtains, blinds, etc.) as per
                     # BS EN 13125:2001
                     thermal_resistance_construction += t["delta_r"]
