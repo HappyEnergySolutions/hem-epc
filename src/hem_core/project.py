@@ -1578,6 +1578,7 @@ class Project:
                         emitter_type,
                         data['HeatSource']['temp_flow_limit_upper'],
                         data['temp_diff_emit_dsgn'],
+                        data['design_flow_temp'],
                         ctrl,
                         volume_heated,
                         )
