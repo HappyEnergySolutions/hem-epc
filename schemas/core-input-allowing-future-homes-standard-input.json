@@ -6072,6 +6072,7 @@
         },
         "width": {
           "description": "Width of the PV panel (unit: m)",
+          "exclusiveMinimum": 0,
           "title": "Width",
           "type": "number"
         },
