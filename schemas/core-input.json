@@ -148,13 +148,10 @@
       "anyOf": [
         {
           "additionalProperties": {
-            "discriminator": {
-              "mapping": {
-                "PhotovoltaicSystem": "#/$defs/PhotovoltaicSystem"
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PhotovoltaicSystemWithPanels"
               },
-              "propertyName": "type"
-            },
-            "oneOf": [
               {
                 "$ref": "#/$defs/PhotovoltaicSystem"
               }
@@ -5035,18 +5032,31 @@
       "title": "OtherWaterUse",
       "type": "object"
     },
-    "PhotovoltaicSystem": {
+    "PhotovoltaicPanel": {
       "additionalProperties": false,
       "properties": {
-        "type": {
-          "const": "PhotovoltaicSystem",
-          "title": "Type",
-          "type": "string"
+        "peak_power": {
+          "description": "Peak power; represents the electrical power of a photovoltaic system with a given area for a solar irradiance of 1 kW/m\u00b2 on this surface (at 25 degrees) (unit: kW)",
+          "minimum": 0,
+          "title": "Peak Power",
+          "type": "number"
         },
-        "EnergySupply": {
-          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
-          "title": "Energysupply",
-          "type": "string"
+        "ventilation_strategy": {
+          "$ref": "#/$defs/PhotovoltaicVentilationStrategy"
+        },
+        "pitch": {
+          "description": "The tilt angle (inclination) of the PV panel from horizontal, measured upwards facing, 0 to 90 (unit: \u02da)",
+          "maximum": 90,
+          "minimum": 0,
+          "title": "Pitch",
+          "type": "number"
+        },
+        "orientation360": {
+          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
+          "maximum": 360,
+          "minimum": 0,
+          "title": "Orientation360",
+          "type": "number"
         },
         "base_height": {
           "description": "The distance between the ground and the lowest edge of the PV array (unit: m)",
@@ -5056,9 +5066,86 @@
         },
         "height": {
           "description": "Height of the PV array (unit: m)",
+          "title": "Height",
+          "type": "number"
+        },
+        "width": {
+          "description": "Width of the PV panel (unit: m)",
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "number"
+        },
+        "shading": {
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/WindowShadingObject"
+              },
+              {
+                "$ref": "#/$defs/WindowShadingObstacle"
+              }
+            ]
+          },
+          "title": "Shading",
+          "type": "array"
+        }
+      },
+      "required": [
+        "peak_power",
+        "ventilation_strategy",
+        "pitch",
+        "orientation360",
+        "base_height",
+        "height",
+        "width",
+        "shading"
+      ],
+      "title": "PhotovoltaicPanel",
+      "type": "object"
+    },
+    "PhotovoltaicSystem": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "PhotovoltaicSystem",
+          "title": "Type",
+          "type": "string"
+        },
+        "peak_power": {
+          "description": "Peak power; represents the electrical power of a photovoltaic system with a given area for a solar irradiance of 1 kW/m\u00b2 on this surface (at 25 degrees) (unit: kW)",
+          "minimum": 0,
+          "title": "Peak Power",
+          "type": "number"
+        },
+        "EnergySupply": {
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "height": {
+          "description": "Height of the PV array (unit: m)",
           "minimum": 0,
           "title": "Height",
           "type": "number"
+        },
+        "width": {
+          "description": "Width of the PV panel (unit: m)",
+          "title": "Width",
+          "type": "number"
+        },
+        "shading": {
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/WindowShadingObject"
+              },
+              {
+                "$ref": "#/$defs/WindowShadingObstacle"
+              }
+            ]
+          },
+          "title": "Shading",
+          "type": "array"
         },
         "inverter_is_inside": {
           "description": "Whether the inverter is considered inside the building",
@@ -5080,18 +5167,8 @@
         "inverter_type": {
           "$ref": "#/$defs/InverterType"
         },
-        "orientation360": {
-          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
-          "maximum": 360,
-          "minimum": 0,
-          "title": "Orientation360",
-          "type": "number"
-        },
-        "peak_power": {
-          "description": "Peak power; represents the electrical power of a photovoltaic system with a given area for a solar irradiance of 1 kW/m\u00b2 on this surface (at 25 degrees) (unit: kW)",
-          "minimum": 0,
-          "title": "Peak Power",
-          "type": "number"
+        "ventilation_strategy": {
+          "$ref": "#/$defs/PhotovoltaicVentilationStrategy"
         },
         "pitch": {
           "description": "The tilt angle (inclination) of the PV panel from horizontal, measured upwards facing, 0 to 90 (unit: \u02da)",
@@ -5100,47 +5177,90 @@
           "title": "Pitch",
           "type": "number"
         },
-        "shading": {
-          "items": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/WindowShadingObject"
-              },
-              {
-                "$ref": "#/$defs/WindowShadingObstacle"
-              }
-            ]
-          },
-          "title": "Shading",
-          "type": "array"
+        "orientation360": {
+          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
+          "maximum": 360,
+          "minimum": 0,
+          "title": "Orientation360",
+          "type": "number"
         },
-        "ventilation_strategy": {
-          "$ref": "#/$defs/PhotovoltaicVentilationStrategy"
-        },
-        "width": {
-          "description": "Width of the PV panel (unit: m)",
-          "exclusiveMinimum": 0,
-          "title": "Width",
+        "base_height": {
+          "description": "The distance between the ground and the lowest edge of the PV array (unit: m)",
+          "minimum": 0,
+          "title": "Base Height",
           "type": "number"
         }
       },
       "required": [
         "type",
+        "peak_power",
         "EnergySupply",
-        "base_height",
         "height",
+        "width",
+        "shading",
         "inverter_is_inside",
         "inverter_peak_power_ac",
         "inverter_peak_power_dc",
         "inverter_type",
-        "orientation360",
-        "peak_power",
-        "pitch",
-        "shading",
         "ventilation_strategy",
-        "width"
+        "pitch",
+        "orientation360",
+        "base_height"
       ],
       "title": "PhotovoltaicSystem",
+      "type": "object"
+    },
+    "PhotovoltaicSystemWithPanels": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "PhotovoltaicSystem",
+          "title": "Type",
+          "type": "string"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "inverter_is_inside": {
+          "description": "Whether the inverter is considered inside the building",
+          "title": "Inverter Is Inside",
+          "type": "boolean"
+        },
+        "inverter_peak_power_ac": {
+          "description": "Peak power; represents the peak electrical AC power output from the inverter (unit: kW)",
+          "minimum": 0,
+          "title": "Inverter Peak Power Ac",
+          "type": "number"
+        },
+        "inverter_peak_power_dc": {
+          "description": "Peak power; represents the peak electrical DC power input to the inverter (unit: kW)",
+          "minimum": 0,
+          "title": "Inverter Peak Power Dc",
+          "type": "number"
+        },
+        "inverter_type": {
+          "$ref": "#/$defs/InverterType"
+        },
+        "panels": {
+          "items": {
+            "$ref": "#/$defs/PhotovoltaicPanel"
+          },
+          "minItems": 1,
+          "title": "Panels",
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "EnergySupply",
+        "inverter_is_inside",
+        "inverter_peak_power_ac",
+        "inverter_peak_power_dc",
+        "inverter_type",
+        "panels"
+      ],
+      "title": "PhotovoltaicSystemWithPanels",
       "type": "object"
     },
     "PhotovoltaicVentilationStrategy": {
