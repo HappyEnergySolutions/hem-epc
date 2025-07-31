@@ -7,7 +7,7 @@ energy_delivered_backup,kWh,0
 energy_delivered_total,kWh,30.641426605722415
 energy_delivered_low_temp,kWh,0.0384130851581227
 energy_charged_during_service,kWh,0
-energy_delivered_H4,kWh,28.64355881271145
+energy_delivered_H4,kWh,30.641426605722415
 
 auxiliary
 energy_aux,kWh,0.72602324585047
@@ -24,7 +24,7 @@ energy_delivered_backup,kWh,0
 energy_delivered_total,kWh,4.557149539269093
 energy_delivered_low_temp,kWh,0
 energy_charged_during_service,kWh,0
-energy_delivered_H4,kWh,2.5592817462581285
+energy_delivered_H4,kWh,4.557149539269093
 
 hb1_space_heating: zone 1 radiators
 energy_output_required,kWh,14.722727432181903

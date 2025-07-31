@@ -1133,10 +1133,10 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
         """ Test that energy_output_max returns the correct values from the heat pump service """
         self.heat_pump._HeatPump__energy_output_max.return_value = 10
         
-        self.assertEqual(self.heatPumpServiceSpace.energy_output_max(50, 40), 10)
+        self.assertEqual(self.heatPumpServiceSpace.energy_output_max(50, 40, 0.1), 10)
         
         self.heat_pump._HeatPump__energy_output_max.assert_called_with(
-            323.15, 40, None, HeatingServiceType.SPACE, temp_spread_correction=ANY, time_start=0.0, emitters_data_for_buffer_tank=None, service_name='new_service')
+            323.15, 40, None, HeatingServiceType.SPACE, temp_spread_correction=ANY, time_start=0.1, emitters_data_for_buffer_tank=None, service_name='new_service')
     
     def test_energy_output_max_off(self):
         """ Test that energy_output_max returns 0 if the service if off """
@@ -1158,10 +1158,10 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
         self.heat_pump._HeatPump__sink_type = HeatPumpSinkType.WATER
         self.heat_pump._HeatPump__demand_energy.return_value = 10
         
-        self.assertEqual(self.heatPumpServiceSpace.demand_energy(100, 50, 40), 10)
+        self.assertEqual(self.heatPumpServiceSpace.demand_energy(100, 50, 40, 0.2), 10)
         
         self.heat_pump._HeatPump__demand_energy.assert_called_with(
-            'new_service', HeatingServiceType.SPACE, 100, 323.15, 313.15, 323.15, 1370, True, temp_spread_correction=ANY, time_start=0.0,
+            'new_service', HeatingServiceType.SPACE, 100, 323.15, 313.15, 323.15, 1370, True, temp_spread_correction=ANY, time_start=0.2,
             hybrid_boiler_service=None, emitters_data_for_buffer_tank=None, update_heat_source_state=True)
         
     def test_demand_energy_off(self):
