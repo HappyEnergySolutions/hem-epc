@@ -1,43 +1,43 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.0028388051491319024
-Space cool demand,kWh/m2,-0.07992204838943177
+Space heat demand,kWh/m2,0.002838805149131976
+Space cool demand,kWh/m2,-0.07992204838943164
 
 Energy Supply Summary
 ,kWh,timestep,month,day,hour of day
 Peak half-hour consumption (electricity),2.8699116483193308,4,AUG,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,0.6325468426971371,3.6786981857194667,17.301510220179726
-Generation,kWh,0,0,2.945156075052326
+Consumption,kWh,0.6325468426971211,3.6786981857194583,17.301510220179722
+Generation,kWh,0,0,2.9451560750523256
 Generation to consumption (immediate excl. diverter),kWh,0,0,2.669197661793452
-Generation to storage,kWh,0,0,0.22076673060709892
-Generation to diverter,kWh,0,0,0.055191682651774716
+Generation to storage,kWh,0,0,0.2207667306070985
+Generation to diverter,kWh,0,0,0.055191682651774605
 Generation to grid (export),kWh,0,0,0
-Storage to consumption,kWh,0,0,0.17661338448567912
+Storage to consumption,kWh,0,0,0.1766133844856788
 Grid to storage,kWh,0,0,0
-Grid to consumption (import),kWh,0.6325468426971372,3.6786981857194667,14.455699173900593
-Net import,kWh,0.6325468426971372,3.6786981857194667,14.455699173900593
+Grid to consumption (import),kWh,0.6325468426971211,3.6786981857194583,14.45569917390059
+Net import,kWh,0.6325468426971211,3.6786981857194583,14.45569917390059
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,0.7999999999999999
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,0.26225260507373993,0.045983727321493334,0.21626887775224657
+total,0.2622526050737398,0.04598372732149323,0.2162688777522465
 hp_water_heating,0.054288018087721934,0.040241602300080816,0.014046415787641117
-hp_space_heating: main,0.006859920821508689,0.005742125021412521,0.0011177958000961683
+hp_space_heating: main,0.006859920821508559,0.0057421250214124125,0.0011177958000961473
 IES,0.03375,0,0.03375
 mechvent1,0.010999999999999996,0,0.010999999999999996
 cooking,0.12225000000000001,0,0.12225000000000001
 lighting,0.008700000000000003,0,0.008700000000000003
 HeatPump_auxiliary: hp,0.00731845150865815,0,0.00731845150865815
 immersion,0,0,0
-cooling system 1,0.018086214655851127,0,0.018086214655851127
+cooling system 1,0.018086214655851113,0,0.018086214655851113
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
 hw cylinder,3.475035510237455,4.258310161915222,80.0
 
 Space heating system,Overall CoP
-main,1.6295390650830748
+main,1.6295390650832375
 
 Space cooling system,Overall CoP
-cooling system 1,4.299999999999999
+cooling system 1,4.3

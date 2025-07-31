@@ -1,28 +1,28 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.8292030776577037
+Space heat demand,kWh/m2,0.8292030776577038
 Space cool demand,kWh/m2,0
 
 Energy Supply Summary
 ,kWh,timestep,month,day,hour of day
-Peak half-hour consumption (electricity),5.4396091467143926,257,JAN,6,9.5
+Peak half-hour consumption (electricity),5.439609146714384,257,JAN,6,9.5
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec,mains gas
-Consumption,kWh,42.81580055684842,0,420.35215658943844,2.7936013045513985
+Consumption,kWh,42.81580055684829,0,420.35215658943866,2.7936013045513985
 Generation,kWh,0,0,31.25243931165555,0
-Generation to consumption (immediate excl. diverter),kWh,0,0,18.77736209418208,0
-Generation to storage,kWh,0,0,6.341630522867525,0
+Generation to consumption (immediate excl. diverter),kWh,0,0,18.77736209418202,0
+Generation to storage,kWh,0,0,6.341630522867585,0
 Generation to diverter,kWh,0,0,0,0
-Generation to grid (export),kWh,0,0,6.133446694605938,0
-Storage to consumption,kWh,0,0,5.073304418294018,0
+Generation to grid (export),kWh,0,0,6.133446694605937,0
+Storage to consumption,kWh,0,0,5.073304418294067,0
 Grid to storage,kWh,0,0,0,0
-Grid to consumption (import),kWh,42.81580055684843,0,396.50149007696234,2.793601304551427
-Net import,kWh,42.81580055684843,0,390.3680433823564,2.793601304551427
+Grid to consumption (import),kWh,42.81580055684829,0,396.5014900769622,2.793601304551427
+Net import,kWh,42.81580055684829,0,390.3680433823563,2.793601304551427
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,0.7999999999999998,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec,mains gas
-total,1.037121955622524,0,1.0302748936015649,0.00684706202095931
+total,1.0371219556225246,0,1.0302748936015653,0.00684706202095931
 mechvent1,4.5264268023048597e-07,0,4.5264268023048597e-07,0
 Microwave,0.0012023604321038308,0,0.0012023604321038308,0
 Kettle,0.0021792095674526063,0,0.0021792095674526063,0
@@ -36,7 +36,7 @@ Dishwasher,0.005039218694418403,0,0.005039218694418403,0
 lighting,0.025669415418391583,0,0.025669415418391583,0
 immersion,0.17225993933848038,0,0.17225993933848038,0
 main 1,0.6415953482441243,0,0.6415953482441243,0
-main 2,0.08822612267265015,0,0.08822612267265015,0
+main 2,0.08822612267265079,0,0.08822612267265079,0
 cooling system 1,0,0,0,0
 cooling system 2,0,0,0,0
 Hobs,0.00684706202095931,0,0,0.00684706202095931
