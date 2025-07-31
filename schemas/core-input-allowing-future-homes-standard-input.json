@@ -525,6 +525,7 @@
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -781,6 +782,11 @@
       "properties": {
         "ColdWaterSource": {
           "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
+          "reference_to": [
+            "$.cold_water_source",
+            "$.pre_heated_water_source",
+            "$.waste_water_heat_recovery_systems"
+          ],
           "title": "Coldwatersource",
           "type": "string"
         },
@@ -2174,6 +2180,10 @@
           "anyOf": [
             {
               "description": "References a key in $.Control",
+              "reference_to": [
+                "$.control",
+                "$.smart_appliance_controls"
+              ],
               "type": "string"
             },
             {
@@ -3052,6 +3062,10 @@
       "properties": {
         "Controlmax": {
           "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Controlmax",
           "type": "string"
         },
@@ -3605,11 +3619,13 @@
       "properties": {
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
         "EnergySupply_aux": {
           "description": "References a key in $.EnergySupply for auxiliary electrical power",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply Aux",
           "type": "string"
         },
@@ -3743,16 +3759,25 @@
         },
         "Controlmax": {
           "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Controlmax",
           "type": "string"
         },
         "Controlmin": {
           "description": "Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Controlmin",
           "type": "string"
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -4021,11 +4046,13 @@
       "properties": {
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
         "EnergySupply_aux": {
           "description": "References a key in $.EnergySupply for auxiliary electrical power",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply Aux",
           "type": "string"
         },
@@ -4117,6 +4144,7 @@
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -4197,11 +4225,16 @@
         },
         "ControlCharge": {
           "description": "References a key in $.Control",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Controlcharge",
           "type": "string"
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -4349,12 +4382,15 @@
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
         "EnergySupply_heat_network": {
           "anyOf": [
             {
+              "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+              "reference_to": "$.energy_supply",
               "type": "string"
             },
             {
@@ -4376,6 +4412,7 @@
           ],
           "default": null,
           "description": "References a key in $.MechanicalVentilation",
+          "reference_to": "$.infiltration_ventilation.mechanical_ventilation",
           "title": "Mechanicalventilation"
         },
         "backup_ctrl_type": {
@@ -4653,16 +4690,25 @@
         },
         "Controlmax": {
           "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Controlmax",
           "type": "string"
         },
         "Controlmin": {
           "description": "Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Controlmin",
           "type": "string"
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -4847,11 +4893,17 @@
         },
         "ColdWaterSource": {
           "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
+          "reference_to": [
+            "$.cold_water_source",
+            "$.pre_heated_water_source",
+            "$.waste_water_heat_recovery_systems"
+          ],
           "title": "Coldwatersource",
           "type": "string"
         },
         "HeatSourceWet": {
           "description": "References a key (e.g., 'boiler', 'hp', 'HeatNetwork', 'hb1') in $.HeatSourceWet",
+          "reference_to": "$.heat_source_wet",
           "title": "Heatsourcewet",
           "type": "string"
         },
@@ -4979,11 +5031,17 @@
         },
         "ColdWaterSource": {
           "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
+          "reference_to": [
+            "$.cold_water_source",
+            "$.pre_heated_water_source",
+            "$.waste_water_heat_recovery_systems"
+          ],
           "title": "Coldwatersource",
           "type": "string"
         },
         "HeatSourceWet": {
           "description": "References a key (e.g., 'boiler', 'hp', 'HeatNetwork', 'hb1') in $.HeatSourceWet",
+          "reference_to": "$.heat_source_wet",
           "title": "Heatsourcewet",
           "type": "string"
         },
@@ -5021,11 +5079,17 @@
         },
         "ColdWaterSource": {
           "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
+          "reference_to": [
+            "$.cold_water_source",
+            "$.pre_heated_water_source",
+            "$.waste_water_heat_recovery_systems"
+          ],
           "title": "Coldwatersource",
           "type": "string"
         },
         "HeatSourceWet": {
           "description": "References a key (e.g., 'boiler', 'hp', 'HeatNetwork', 'hb1') in $.HeatSourceWet",
+          "reference_to": "$.heat_source_wet",
           "title": "Heatsourcewet",
           "type": "string"
         }
@@ -5048,11 +5112,17 @@
         },
         "ColdWaterSource": {
           "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
+          "reference_to": [
+            "$.cold_water_source",
+            "$.pre_heated_water_source",
+            "$.waste_water_heat_recovery_systems"
+          ],
           "title": "Coldwatersource",
           "type": "string"
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -5098,11 +5168,17 @@
         },
         "ColdWaterSource": {
           "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
+          "reference_to": [
+            "$.cold_water_source",
+            "$.pre_heated_water_source",
+            "$.waste_water_heat_recovery_systems"
+          ],
           "title": "Coldwatersource",
           "type": "string"
         },
         "EnergySupply_pump": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply Pump",
           "type": "string"
         },
@@ -5219,16 +5295,25 @@
         },
         "Controlmax": {
           "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Controlmax",
           "type": "string"
         },
         "Controlmin": {
           "description": "Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Controlmin",
           "type": "string"
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -5283,16 +5368,25 @@
         },
         "Controlmax": {
           "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Controlmax",
           "type": "string"
         },
         "Controlmin": {
           "description": "Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Controlmin",
           "type": "string"
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -5355,6 +5449,10 @@
           "anyOf": [
             {
               "description": "References a key in $.Control",
+              "reference_to": [
+                "$.control",
+                "$.smart_appliance_controls"
+              ],
               "type": "string"
             },
             {
@@ -5368,6 +5466,10 @@
           "anyOf": [
             {
               "description": "References a key in $.Control",
+              "reference_to": [
+                "$.control",
+                "$.smart_appliance_controls"
+              ],
               "type": "string"
             },
             {
@@ -5381,6 +5483,10 @@
           "anyOf": [
             {
               "description": "References a key in $.Control",
+              "reference_to": [
+                "$.control",
+                "$.smart_appliance_controls"
+              ],
               "type": "string"
             },
             {
@@ -5784,6 +5890,10 @@
           "anyOf": [
             {
               "description": "References a key in $.Control",
+              "reference_to": [
+                "$.control",
+                "$.smart_appliance_controls"
+              ],
               "type": "string"
             },
             {
@@ -5794,7 +5904,8 @@
           "title": "Control"
         },
         "EnergySupply": {
-          "description": "References a key in $.EnergySupply",
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -5929,6 +6040,11 @@
       "properties": {
         "ColdWaterSource": {
           "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
+          "reference_to": [
+            "$.cold_water_source",
+            "$.pre_heated_water_source",
+            "$.waste_water_heat_recovery_systems"
+          ],
           "title": "Coldwatersource",
           "type": "string"
         },
@@ -6061,6 +6177,7 @@
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -6571,11 +6688,17 @@
         },
         "ColdWaterSource": {
           "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
+          "reference_to": [
+            "$.cold_water_source",
+            "$.pre_heated_water_source",
+            "$.waste_water_heat_recovery_systems"
+          ],
           "title": "Coldwatersource",
           "type": "string"
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -6605,6 +6728,11 @@
         },
         "ColdWaterSource": {
           "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
+          "reference_to": [
+            "$.cold_water_source",
+            "$.pre_heated_water_source",
+            "$.waste_water_heat_recovery_systems"
+          ],
           "title": "Coldwatersource",
           "type": "string"
         },
@@ -6682,7 +6810,8 @@
           "description": "Dictionary of lists containing the battery state of charge for each timestep for each energy supply",
           "minProperties": 1,
           "propertyNames": {
-            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply"
+            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+            "reference_to": "$.energy_supply"
           },
           "title": "Battery State Of Charge",
           "type": "object"
@@ -6698,7 +6827,8 @@
           "description": "Dictionary of lists containing energy sent to the battery from generation for each timestep for each energy supply (unit: kWh)",
           "minProperties": 1,
           "propertyNames": {
-            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply"
+            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+            "reference_to": "$.energy_supply"
           },
           "title": "Energy Into Battery From Generation",
           "type": "object"
@@ -6714,7 +6844,8 @@
           "description": "Dictionary of lists containing energy sent to the battery from the grid for each timestep for each energy supply (unit: kWh)",
           "minProperties": 1,
           "propertyNames": {
-            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply"
+            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+            "reference_to": "$.energy_supply"
           },
           "title": "Energy Into Battery From Grid",
           "type": "object"
@@ -6730,7 +6861,8 @@
           "description": "Dictionary of lists containing energy drawn from the battery for each timestep for each energy supply (unit: kWh)",
           "minProperties": 1,
           "propertyNames": {
-            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply"
+            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+            "reference_to": "$.energy_supply"
           },
           "title": "Energy Out Of Battery",
           "type": "object"
@@ -6769,7 +6901,8 @@
           },
           "description": "Dictionary of lists containing demand per end user for each timestep for each energy supply (unit: W)",
           "propertyNames": {
-            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply"
+            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+            "reference_to": "$.energy_supply"
           },
           "title": "Non Appliance Demand 24Hr",
           "type": "object"
@@ -6785,7 +6918,8 @@
           "description": "Dictionary of lists containing expected power for appliances for each energy supply, for the entire length of the simulation (unit: W)",
           "minProperties": 1,
           "propertyNames": {
-            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply"
+            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+            "reference_to": "$.energy_supply"
           },
           "title": "Power Timeseries",
           "type": "object"
@@ -6826,11 +6960,16 @@
         },
         "Controlmax": {
           "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Controlmax",
           "type": "string"
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -6969,11 +7108,16 @@
         },
         "Control": {
           "description": "References a key in $.Control",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Control",
           "type": "string"
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -7051,6 +7195,10 @@
         },
         "ControlCharger": {
           "description": "References a key in $.Control",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Controlcharger",
           "type": "string"
         },
@@ -7084,6 +7232,7 @@
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -7092,6 +7241,10 @@
         },
         "Control": {
           "description": "References a key in $.Control",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Control",
           "type": "string"
         },
@@ -7134,6 +7287,7 @@
         },
         "Zone": {
           "description": "The zone where the unit(s) is/are installed. References a key in $.Zone.",
+          "reference_to": "$.zone",
           "title": "Zone",
           "type": "string"
         }
@@ -7196,11 +7350,16 @@
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
         "Control": {
           "description": "References a key in $.Control",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Control",
           "type": "string"
         },
@@ -7267,6 +7426,10 @@
         },
         "Control": {
           "description": "References a key in $.Control",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Control",
           "type": "string"
         },
@@ -7459,6 +7622,10 @@
         },
         "Control": {
           "description": "References a key in $.Control",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Control",
           "type": "string"
         },
@@ -7466,6 +7633,7 @@
           "anyOf": [
             {
               "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+              "reference_to": "$.energy_supply",
               "type": "string"
             },
             {
@@ -7477,6 +7645,7 @@
         },
         "Zone": {
           "description": "Zone in which the emitters are located. References a key in $.Zone",
+          "reference_to": "$.zone",
           "title": "Zone",
           "type": "string"
         },
@@ -7530,6 +7699,11 @@
         },
         "ColdWaterSource": {
           "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
+          "reference_to": [
+            "$.cold_water_source",
+            "$.pre_heated_water_source",
+            "$.waste_water_heat_recovery_systems"
+          ],
           "title": "Coldwatersource",
           "type": "string"
         },
@@ -7828,6 +8002,11 @@
         },
         "ColdWaterSource": {
           "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
+          "reference_to": [
+            "$.cold_water_source",
+            "$.pre_heated_water_source",
+            "$.waste_water_heat_recovery_systems"
+          ],
           "title": "Coldwatersource",
           "type": "string"
         },
@@ -8356,6 +8535,10 @@
           "anyOf": [
             {
               "description": "References a key in $.Control",
+              "reference_to": [
+                "$.control",
+                "$.smart_appliance_controls"
+              ],
               "type": "string"
             },
             {
@@ -8370,6 +8553,10 @@
           "anyOf": [
             {
               "description": "References a key in $.Control",
+              "reference_to": [
+                "$.control",
+                "$.smart_appliance_controls"
+              ],
               "type": "string"
             },
             {
@@ -8384,6 +8571,10 @@
           "anyOf": [
             {
               "description": "References a key in $.Control",
+              "reference_to": [
+                "$.control",
+                "$.smart_appliance_controls"
+              ],
               "type": "string"
             },
             {

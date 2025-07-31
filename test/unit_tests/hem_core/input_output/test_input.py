@@ -1,4 +1,5 @@
 import json
+from copy import deepcopy
 
 from pathlib import Path
 from typing import Any
@@ -242,7 +243,7 @@ class TestInput:
         modified_input = baseline_demo_file_dict | {
             "WWHRS": {
                 "WWHRS1": {
-                    "ColdWaterSource": "test cold water source name",
+                    "ColdWaterSource": "mains water",
                     "efficiencies": [1.0],
                     "flow_rates": [1.0],
                     "type": "WWHRS_InstantaneousSystemA",
@@ -253,7 +254,7 @@ class TestInput:
                 "Shower": {
                     "Shower1": {
                         "type": "MixerShower",
-                        "ColdWaterSource": "test cold water source name",
+                        "ColdWaterSource": "mains water",
                         "flowrate": 15,
                         "WWHRS": "WWHRS1",
                     },
@@ -270,7 +271,7 @@ class TestInput:
         modified_input = baseline_demo_file_dict | {
             "WWHRS": {
                 "WWHRS1": {
-                    "ColdWaterSource": "test cold water source name",
+                    "ColdWaterSource": "mains water",
                     "efficiencies": [1.0],
                     "flow_rates": [1.0],
                     "type": "WWHRS_InstantaneousSystemA",
@@ -281,13 +282,13 @@ class TestInput:
                 "Shower": {
                     "Shower1": {
                         "type": "MixerShower",
-                        "ColdWaterSource": "test cold water source name",
+                        "ColdWaterSource": "mains water",
                         "flowrate": 15,
                         "WWHRS": "WWHRS1",
                     },
                     "Shower2": {
                         "type": "MixerShower",
-                        "ColdWaterSource": "test cold water source name",
+                        "ColdWaterSource": "mains water",
                         "flowrate": 15,
                         "WWHRS": "WWHRS2",  # This doesn't exist!
                     },
@@ -312,6 +313,10 @@ class TestInput:
             modified_input = self._create_exhaust_air_heat_pump_config(
                 baseline_demo_file_dict, source_type, vent_type
             )
+            modified_input["Control"]["MVHR_Control"] = self._create_control_config()
+            modified_input["Control"]["Centralised_continuous_MEV_Control"] = (
+                self._create_control_config()
+            )
             # Should not raise any exception
             validated_input = Input.model_validate(modified_input)
             assert isinstance(validated_input, Input)
@@ -331,6 +336,10 @@ class TestInput:
             modified_input = self._create_exhaust_air_heat_pump_config(
                 baseline_demo_file_dict, source_type, vent_type
             )
+            modified_input["Control"]["Intermittent_MEV_Control"] = self._create_control_config()
+            modified_input["Control"]["Decentralised_continuous_MEV_Control"] = (
+                self._create_control_config()
+            )
             with pytest.raises(Exception) as excinfo:
                 Input.model_validate(modified_input)
             error_message = str(excinfo.value)
@@ -343,23 +352,169 @@ class TestInput:
     ):
         """Test edge cases where validation should pass regardless of configuration."""
         # Test case 1: No heat pumps
-        modified_input = baseline_demo_file_dict.copy()
+        modified_input = deepcopy(baseline_demo_file_dict)
         modified_input["InfiltrationVentilation"]["MechanicalVentilation"] = {
             "mechvent1": self._create_ventilation_config("Intermittent MEV")
         }
+        modified_input["Control"]["Intermittent_MEV_Control"] = self._create_control_config()
         # Should not raise any exception
         validated_input = Input.model_validate(modified_input)
         assert isinstance(validated_input, Input)
 
         # Test case 2: No mechanical ventilation
-        modified_input = baseline_demo_file_dict.copy()
+        modified_input = deepcopy(baseline_demo_file_dict)
         modified_input["HeatSourceWet"] = self._create_heat_pump_config("ExhaustAirMEV")
         modified_input["InfiltrationVentilation"]["MechanicalVentilation"] = {
             "mechvent1": self._create_ventilation_config("Centralised continuous MEV")
         }
+        modified_input["Control"]["Centralised_continuous_MEV_Control"] = (
+            self._create_control_config()
+        )
         # Should not raise any exception
         validated_input = Input.model_validate(modified_input)
         assert isinstance(validated_input, Input)
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"path": ["ApplianceGains", "lighting", "EnergySupply"]},
+                "ApplianceGains.energy_supply",
+            ),
+            (
+                {"path": ["ApplianceGains", "lighting", "loadshifting", "Control"]},
+                "ApplianceLoadShifting.control",
+            ),
+            (
+                {"path": ["HotWaterSource", "hw cylinder", "ColdWaterSource"]},
+                "HotWaterSourceCombiBoiler.cold_water_source",
+            ),
+            (
+                {"path": ["HotWaterSource", "hw cylinder", "HeatSourceWet"]},
+                "HotWaterSourceCombiBoiler.heat_source_wet",
+            ),
+            (
+                {"path": ["SpaceHeatSystem", "main", "Zone"]},
+                "SpaceHeatSystemElectricStorageHeater.zone",
+            ),
+            (
+                {"path": ["HeatSourceWet", "boiler", "MechanicalVentilation"]},
+                "HeatSourceWetHeatPump.mechanical_ventilation",
+            ),
+        ],
+    )
+    def test_validate_cross_references(
+        self,
+        inputs: dict[str, list[str]],
+        expected_message: str,
+        baseline_demo_file_dict: dict,
+    ):
+        # make baseline_demo_file_dict valid first
+        modified_input = self._create_valid_input(baseline_demo_file_dict)
+        Input.model_validate(modified_input)
+
+        path = inputs["path"]
+        temp = modified_input
+        for p in path[:-1]:
+            temp = temp[p]
+        temp[path[-1]] = "incorrect"
+
+        with pytest.raises(ValidationError, match=expected_message):
+            Input.model_validate(modified_input)
+
+    def test_validate_multiple_cross_references(
+        self,
+        baseline_demo_file_dict: dict,
+    ):
+        """Test invalid cross-reference keys."""
+        modified_input = baseline_demo_file_dict
+
+        # Test EnergySupplyReference
+        modified_input["ApplianceGains"]["lighting"]["EnergySupply"] = "incorrect"
+
+        # Test ControlReference
+        modified_input["ApplianceGains"]["lighting"]["loadshifting"] = (
+            self._create_loadshifting_config()
+        )
+        modified_input["ApplianceGains"]["lighting"]["loadshifting"]["Control"] = "incorrect"
+
+        # Test ColdWaterSourceReference
+        # Test HeatSourceWetReference
+        modified_input["HotWaterSource"]["hw cylinder"] = self._create_combiboiler_config()
+        modified_input["HotWaterSource"]["hw cylinder"]["ColdWaterSource"] = "incorrect"
+        modified_input["HotWaterSource"]["hw cylinder"]["HeatSourceWet"] = "incorrect"
+
+        # Test ZoneReference
+        modified_input["SpaceHeatSystem"] = {}
+        modified_input["SpaceHeatSystem"]["main"] = self._create_elec_storage_heater_config()
+        modified_input["SpaceHeatSystem"]["main"]["Zone"] = "incorrect"
+
+        # Test MechanicalVentilation
+        modified_input["HeatSourceWet"] = self._create_heat_pump_config("ExhaustAirMEV")
+        modified_input["HeatSourceWet"]["hp"]["MechanicalVentilation"] = "incorrect"
+
+        try:
+            Input.model_validate(modified_input)
+        except ValidationError as e:
+            errors = e.errors()
+            assert len(errors) == 6
+            for error in errors:
+                loc = error.get("loc")[0]
+                match loc:
+                    case "ApplianceGains.energy_supply":
+                        assert (
+                            error["msg"]
+                            == 'Provided ApplianceGains.energy_supply key ("incorrect") does not exist in Input.energy_supply'
+                        )
+                    case "ApplianceLoadShifting.control":
+                        assert (
+                            error["msg"]
+                            == 'Provided ApplianceLoadShifting.control key ("incorrect") does not exist in Input.control or Input.smart_appliance_controls'
+                        )
+                    case "HotWaterSourceCombiBoiler.cold_water_source":
+                        assert (
+                            error["msg"]
+                            == 'Provided HotWaterSourceCombiBoiler.cold_water_source key ("incorrect") does not exist in Input.cold_water_source or Input.pre_heated_water_source or Input.waste_water_heat_recovery_systems'
+                        )
+                    case "HotWaterSourceCombiBoiler.heat_source_wet":
+                        assert (
+                            error["msg"]
+                            == 'Provided HotWaterSourceCombiBoiler.heat_source_wet key ("incorrect") does not exist in Input.heat_source_wet'
+                        )
+                    case "SpaceHeatSystemElectricStorageHeater.zone":
+                        assert (
+                            error["msg"]
+                            == 'Provided SpaceHeatSystemElectricStorageHeater.zone key ("incorrect") does not exist in Input.zone'
+                        )
+                    case "HeatSourceWetHeatPump.mechanical_ventilation":
+                        assert (
+                            error["msg"]
+                            == 'Provided HeatSourceWetHeatPump.mechanical_ventilation key ("incorrect") does not exist in Input.infiltration_ventilation.mechanical_ventilation'
+                        )
+                    case _:
+                        pytest.fail("An error occurred: no match found for loc")
+
+    def _create_valid_input(self, baseline_demo_file_dict: dict) -> dict:
+        modified_input = baseline_demo_file_dict
+        modified_input["ApplianceGains"]["lighting"]["loadshifting"] = (
+            self._create_loadshifting_config()
+        )
+        modified_input["HotWaterSource"]["hw cylinder"] = self._create_combiboiler_config()
+        modified_input["SpaceHeatSystem"] = {}
+        modified_input["SpaceHeatSystem"]["main"] = self._create_elec_storage_heater_config()
+        modified_input["HeatSourceWet"] = self._create_heat_pump_config("ExhaustAirMEV")
+        modified_input["Control"]["SmartApplianceControl"] = self._create_control_config()
+        modified_input["Control"]["Centralised_continuous_MEV_Control"] = (
+            self._create_control_config()
+        )
+        modified_input["HeatSourceWet"] = self._create_heat_pump_config("ExhaustAirMEV")
+        modified_input["HeatSourceWet"]["boiler"] = modified_input["HeatSourceWet"]["hp"]
+        del modified_input["HeatSourceWet"]["hp"]
+        modified_input["InfiltrationVentilation"]["MechanicalVentilation"] = {}
+        modified_input["InfiltrationVentilation"]["MechanicalVentilation"]["mechvent1"] = (
+            self._create_ventilation_config("Centralised continuous MEV")
+        )
+        return modified_input
 
     def _create_heat_pump_config(self, source_type):
         """Helper method to create heat pump configuration."""
@@ -403,9 +558,101 @@ class TestInput:
             "design_outdoor_air_flow_rate": 0.5,
         }
 
+    def _create_control_config(self):
+        return {
+            "type": "SetpointTimeControl",
+            "start_day": 0,
+            "time_series_step": 0.5,
+            "schedule": {"main": [{"repeat": 7, "value": "day"}]},
+        }
+
+    def _create_combiboiler_config(self) -> dict:
+        return {
+            "type": "CombiBoiler",
+            "ColdWaterSource": "mains water",
+            "HeatSourceWet": "boiler",
+            "separate_DHW_tests": "M&L",
+            "rejected_energy_1": 0.0004,
+            "storage_loss_factor_2": 0.91574,
+            "rejected_factor_3": 0,
+            "setpoint_temp": 60.0,
+            "daily_HW_usage": 120,
+        }
+
+    def _create_elec_storage_heater_config(self) -> dict:
+        return {
+            "type": "ElecStorageHeater",
+            "pwr_in": 3.7,
+            "rated_power_instant": 2.5,
+            "storage_capacity": 20,
+            "air_flow_type": "fan-assisted",
+            "frac_convective": 0.7,
+            "fan_pwr": 11.0,
+            "n_units": 1,
+            "EnergySupply": "mains elec",
+            "Control": "hw timer",
+            "ControlCharger": "hw timer",
+            "Zone": "zone 1",
+            "ESH_min_output": [
+                [0, 0],
+                [0.001, 0.0000005],
+                [0.002, 0.000002],
+                [0.003, 0.0000045],
+                [0.005, 0.0000125],
+                [0.0075, 0.000028125],
+                [0.01, 0.00005],
+                [0.015, 0.0001125],
+                [0.02, 0.0002],
+                [0.03, 0.00045],
+                [0.05, 0.00125],
+                [0.1, 0.005],
+                [0.2, 0.02],
+                [0.3, 0.045],
+                [0.4, 0.08],
+                [0.5, 0.125],
+                [0.6, 0.18],
+                [0.7, 0.245],
+                [0.8, 0.32],
+                [0.9, 0.405],
+                [1, 0.5],
+            ],
+            "ESH_max_output": [
+                [0, 0],
+                [0.001, 1.40420839159243],
+                [0.002, 1.66989461022824],
+                [0.003, 1.84804217294461],
+                [0.005, 2.09978130694835],
+                [0.0075, 2.32379000772445],
+                [0.01, 2.49707487017269],
+                [0.015, 2.76346761095814],
+                [0.02, 2.96953920230386],
+                [0.03, 3.286335345031],
+                [0.05, 3.73399786373087],
+                [0.1, 4.44049682695371],
+                [0.2, 5.28067042076036],
+                [0.3, 5.84402247855178],
+                [0.4, 6.27981083635263],
+                [0.5, 6.64009151820193],
+                [0.6, 6.94975311172961],
+                [0.7, 7.2228080610163],
+                [0.8, 7.46799572746174],
+                [0.9, 7.69116611513221],
+                [1, 7.89644407771495],
+            ],
+        }
+
+    def _create_loadshifting_config(self) -> dict:
+        return {
+            "Control": "SmartApplianceControl",
+            "demand_limit_weighted": 14,
+            "max_shift_hrs": 12,
+            "priority": 2,
+            "weight_timeseries": [7 * 24],
+        }
+
     def _create_exhaust_air_heat_pump_config(self, base_input, source_type, vent_type):
         """Helper method to create complete exhaust air heat pump configuration."""
-        modified_input = base_input.copy()
+        modified_input = base_input
         modified_input.update(
             {
                 "HeatSourceWet": self._create_heat_pump_config(source_type),
@@ -2971,7 +3218,7 @@ class TestControlSetpointTimerValidation:
 
     def test_valid_setpoint_bounds(self, base_data):
         """Test that valid setpoint bounds pass validation."""
-        data = base_data.copy()
+        data = deepcopy(base_data)
         data.update({"setpoint_min": 18.0, "setpoint_max": 25.0})
 
         control = ControlSetpointTimer.model_validate(data)
@@ -2980,7 +3227,7 @@ class TestControlSetpointTimerValidation:
 
     def test_invalid_setpoint_bounds(self, base_data):
         """Test that invalid setpoint bounds fail validation."""
-        data = base_data.copy()
+        data = deepcopy(base_data)
         data.update(
             {
                 "setpoint_min": 18.0,
