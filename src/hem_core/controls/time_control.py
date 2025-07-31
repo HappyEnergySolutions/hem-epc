@@ -8,11 +8,11 @@ This module provides objects to model time controls.
 from heapq import nsmallest
 from math import ceil, floor
 from collections import deque
+from collections.abc import Mapping
 
 # Local imports
 from hem_core import units
-
-# Import enums from the shared enums module
+from hem_core.simulation_time import SimulationTime
 from hem_core.input_output.enums import (
     ControlLogicType,
     ControlCombinationOperation,
@@ -60,6 +60,7 @@ class ChargeControl:
                  full_charge_temp_diff,
                  extcond,
                  external_sensor,
+                 charge_calc_time: float = 21,
                  ):
         """ Construct a ChargeControl object
 
@@ -77,6 +78,8 @@ class ChargeControl:
         extcond               -- reference to ExternalConditions object
         external_sensor       -- external weather sensor that acts as a limiting device to prevent storage
                                  heaters from overcharging.
+        charge_calc_time -- Indicates from which hour of the day the system starts to target the charge level
+                            for the next day rather than the current day
         """
         self.__logic_type      = logic_type
         self.__schedule        = schedule
@@ -88,6 +91,7 @@ class ChargeControl:
         self.__temp_charge_cut_delta = temp_charge_cut_delta
         self.__min_target_charge_factor = min_target_charge_factor
         self.__full_charge_temp_diff = full_charge_temp_diff
+        self.__charge_calc_time = charge_calc_time
         
         self.__external_conditions = extcond
         self.__external_sensor = external_sensor
@@ -137,7 +141,7 @@ class ChargeControl:
         # Calculate target charge nominal when unit is on
         if self.is_on():
             target_charge_nominal = self.__charge_level[
-                self.__simulation_time.time_series_idx_days(self.__start_day, self.__time_series_step)
+                self.__simulation_time.time_series_idx_days(self.__start_day, self.__time_series_step, self.__charge_calc_time)
             ]
         else:
             # If unit is off send 0.0 for target charge
@@ -469,17 +473,15 @@ class SmartApplianceControl:
         """ Construct a SmartApplianceControl object
 
         Arguments:
-        power_timeseries         - dictionary of lists containing expected power for appliances
-                                     for each energy supply, for the entire length of the simulation
-        weight_timeseries         - dictionary of lists containing demand weight for each
-                                     energy supply, for the entire length of the simulation
-        timeseries_step           - timestep of weight and demand timeseries 
+        power_timeseries          - dictionary of lists containing expected power for appliances
+                                    for each energy supply, for the entire length of the simulation
+        timeseries_step           - timestep of the power timeseries 
                                     (not necessarily equal to simulation_time.timestep())
         simulation_time           - reference to a SimulationTime object
         non_appliance_demand_24hr - dictionary of lists containing 24 hour buffers of
-                                     demand per end user for each energy supply
+                                    demand per end user for each energy supply
         battery_24hr              - dictionary of lists containing 24 hour buffers of 
-                                     battery state of charge for each energy supply
+                                    battery state of charge for each energy supply
         energysupplies            - dictionary of energysupply objects in the simulation
         appliances                - list of names of all appliance objects in the simulation
         """
@@ -584,20 +586,20 @@ class SmartApplianceControl:
 class CombinationTimeControl:
     """ An object to model a control with nested combinations of other control types """
 
-    def __init__(self, combination, controls, simulation_time):
+    def __init__(self, combination: Mapping[str, dict[str, str | list[str]]], controls: Mapping[str, TimeControl], simulation_time: SimulationTime):
         """ Construct a CombinationTimeControl object
 
         Arguments:
-        combination      -- dictionary defining the combination of controls and operations
+        combination      -- mapping of combination names to combination configurations (read-only)
+        controls         -- mapping of control names to control instances (read-only)
         simulation_time  -- reference to SimulationTime object
-        controls         -- dictionary defining name and instances of control objects
         """
         self.__combination = combination
         self.__controls = controls
         self.__simulation_time = simulation_time
 
     
-    def __evaluate_boolean_operation_is_on(self, operation, control_results):
+    def __evaluate_boolean_operation_is_on(self, operation: ControlCombinationOperation, control_results: list[bool]) -> bool:
         """ Evaluate a Boolean operation given the operation type and results """
         if operation == ControlCombinationOperation.AND_:
             return all(control_results)
@@ -612,56 +614,56 @@ class CombinationTimeControl:
         else:
             raise ValueError(f"Unsupported Boolean operation: {operation}")
 
-    def __evaluate_control_is_on(self, control_name):
+    def __evaluate_control_is_on(self, control_name: str) -> bool:
         """ Evaluate a single control """
         control = self.__controls[control_name]
         return control.is_on()
 
-    def __evaluate_combination_is_on(self, combination_name):
+    def __evaluate_combination_is_on(self, combination_name: str) -> bool:
         """ Evaluate a combination of controls """
         combination = self.__combination[combination_name]
         operation = ControlCombinationOperation(combination['operation'])
         controls = combination['controls']
 
-        results = []
+        results: list[bool] = []
         for control in controls:
             if control in self.__combination:
                 # If the control is a combination, recursively evaluate it
                 # Infinite recursion has been avoided by adding checks during control onbject creation
-                result = self.__evaluate_combination_is_on(control)
+                result = self.__evaluate_combination_is_on(combination_name=control)
             else:
                 # Otherwise, evaluate a single control
                 result = self.__evaluate_control_is_on(control)
             results.append(result)
             
         if operation in {ControlCombinationOperation.AND_, ControlCombinationOperation.OR_, ControlCombinationOperation.XOR, ControlCombinationOperation.NOT_}:
-            return self.__evaluate_boolean_operation_is_on(operation, results)
-        # If the operation is MAX,MIN or MEAN then AND is performed
+            return self.__evaluate_boolean_operation_is_on(operation=operation, control_results=results)
+
+        # If the operation is MAX,MIN or MEAN then OR is performed
         elif operation in {ControlCombinationOperation.MAX, ControlCombinationOperation.MIN, ControlCombinationOperation.MEAN}:
-            return all(results)
+            return any(results)
+
         else:
             raise ValueError(f"Unsupported operation in combination: {operation}") # PRAGMA: nocover
 
     
-    def __evaluate_control_in_req_period(self, control_name):
+    def __evaluate_control_in_req_period(self, control_name: str) -> bool:
         """ Evaluate a single control """
 
         control = self.__controls[control_name]
-        if isinstance(control, OnOffTimeControl) or \
-            isinstance(control, OnOffCostMinimisingTimeControl) or \
-            isinstance(control, ChargeControl):
+        if isinstance(control, OnOffTimeControl) or isinstance(control, OnOffCostMinimisingTimeControl) or isinstance(control, ChargeControl):
             return control.is_on()
         elif isinstance(control, SetpointTimeControl):
             return control.in_required_period()
         else:
             raise ValueError(f"Unsupported control type for {control_name}")    
     
-    def __evaluate_combination_in_req_period(self, combination_name):
-        """This function processes a combination of control elements, 
-        applying boolean logic (AND, OR, XOR, etc.) to their evaluation results. 
-        It checks the type of controls , validates allowed     
-        combinations and returns the evaluation result based on the specified operation. 
-        Unsupported combinations or operations raise an error. """
+    def __evaluate_combination_in_req_period(self, combination_name: str) -> bool | None:
+        """
+        This function processes a combination of control elements applying boolean logic (AND, OR, XOR, etc.) to their evaluation results. 
+        It checks the type of controls , validates allowed combinations and returns the evaluation result based on the specified operation. 
+        Unsupported combinations or operations raise an error.
+        """
         combination = self.__combination[combination_name]
         operation = ControlCombinationOperation(combination['operation'])
         controls = combination['controls']
@@ -712,7 +714,7 @@ class CombinationTimeControl:
             else:
                 raise ValueError(f"Unsupported operation: {operation}") # PRAGMA: nocover
     
-    def __evaluate_control_setpnt(self, control_name):
+    def __evaluate_control_setpnt(self, control_name: str) -> float | None:
         """ Evaluate a single control """
         control = self.__controls[control_name]
         if isinstance(control, OnOffTimeControl) or \
@@ -724,7 +726,7 @@ class CombinationTimeControl:
         else:
              raise ValueError(f"Unsupported control type for {control_name}")    
     
-    def __evaluate_combination_setpnt(self, combination_name):
+    def __evaluate_combination_setpnt(self, combination_name: str) -> float | None:
         """ Evaluate a combination of controls """
         combination = self.__combination[combination_name]
         operation = ControlCombinationOperation(combination['operation'])
@@ -787,8 +789,8 @@ class CombinationTimeControl:
         else: 
             return None
         
-    def __evaluate_combination_target_charge(self, combination_name, temp_air):
-        "Evaluate the combination for target charge"
+    def __evaluate_combination_target_charge(self, combination_name: str, temp_air: float | None) -> float:
+        """Evaluate the combination for target charge"""
         combination = self.__combination[combination_name]
         controls = combination['controls']        
         results = []
@@ -797,9 +799,9 @@ class CombinationTimeControl:
             if control in self.__combination:
                 # If the control is a combination, recursively evaluate it
                 # Infinite recursion has been avoided by adding checks during control onbject creation
-                result = self.__evaluate_combination_target_charge(control, temp_air)
+                result = self.__evaluate_combination_target_charge(combination_name=control, temp_air=temp_air)
             else:
-                result = self.__evaluate_control_target_charge(control, temp_air)
+                result = self.__evaluate_control_target_charge(control_name=control, temp_air=temp_air)
             results.append(result)
         
         # Check if the combination has a maximum one one ChargeControl object to return target_charge
@@ -810,17 +812,17 @@ class CombinationTimeControl:
         else:
             return [item for item in results if item is not None][0]
     
-    def is_on(self):
+    def is_on(self) -> bool:
         """ Evaluate if the overall control is active """
-        return self.__evaluate_combination_is_on('main')
+        return self.__evaluate_combination_is_on(combination_name='main')
     
-    def in_required_period(self):
+    def in_required_period(self) -> bool | None:
         """ Evaluate if the overall control is active """
-        return self.__evaluate_combination_in_req_period('main')
+        return self.__evaluate_combination_in_req_period(combination_name='main')
     
-    def setpnt(self):
+    def setpnt(self) -> float | None:
         """ Return the setpoint for the current timestep """
-        return self.__evaluate_combination_setpnt('main')
+        return self.__evaluate_combination_setpnt(combination_name='main')
         
-    def target_charge(self,temp_air=None):
-        return self.__evaluate_combination_target_charge('main', temp_air)
+    def target_charge(self, temp_air=None) -> float:
+        return self.__evaluate_combination_target_charge(combination_name='main', temp_air=temp_air)

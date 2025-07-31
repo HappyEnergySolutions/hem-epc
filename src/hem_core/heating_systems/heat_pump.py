@@ -10,7 +10,7 @@ BS EN 15316-4-2:2017 and is described in the SAP calculation method CALCM-01.
 # Standard library imports
 import typing
 from copy import deepcopy
-from enum import Enum
+from enum import Enum, auto
 import math
 
 # Third-party imports
@@ -27,6 +27,7 @@ from hem_core.input_output.enums import (
     HeatPumpSinkType,
     HeatPumpBackupControlType,
 )
+from hem_core.heating_systems.emitters import INITIAL_EMITTER_CIRCUIT_TEMP
 
 # Constants
 N_EXER = 3.0
@@ -99,6 +100,13 @@ class SourceType(Enum):
         else:
             raise ValueError(f"SourceType ({source_type}) not defined as having water as source fluid or not.")
 
+
+class HeatPumpEmitterType(Enum):
+    RADIATORS_UFH = auto()
+    FAN_COILS = auto()
+    WARM_AIR = auto()
+
+
 # Free functions
 
 def carnot_cop(temp_source, temp_outlet, temp_diff_limit_low=None):
@@ -123,7 +131,6 @@ def interpolate_exhaust_air_heat_pump_test_data(
                 - test_letter
                 - capacity
                 - cop
-                - degradation_coeff
                 - design_flow_temp (in Celsius)
                 - temp_outlet (in Celsius)
                 - temp_source (in Celsius)
@@ -173,7 +180,6 @@ def interpolate_exhaust_air_heat_pump_test_data(
         # Create lists of test data values ordered by air flow rate
         capacity_list = []
         cop_list = []
-        degradation_coeff_list = []
         ext_air_ratio_list = []
         for air_flow_rate in air_flow_rates_ordered:
             for test_record in test_data_by_air_flow_rate[air_flow_rate]:
@@ -181,15 +187,12 @@ def interpolate_exhaust_air_heat_pump_test_data(
                 and test_record['test_letter'] == test_letter:
                     capacity_list.append(test_record['capacity'])
                     cop_list.append(test_record['cop'])
-                    degradation_coeff_list.append(test_record['degradation_coeff'])
                     if source_type == SourceType.EXHAUST_AIR_MIXED:
                         ext_air_ratio_list.append(test_record['eahp_mixed_ext_air_ratio'])
 
         # Interpolate test data by air flow rate
         capacity = np.interp(throughput_exhaust_air, air_flow_rates_ordered, capacity_list)
         cop      = np.interp(throughput_exhaust_air, air_flow_rates_ordered, cop_list)
-        degradation_coeff \
-                 = np.interp(throughput_exhaust_air, air_flow_rates_ordered, degradation_coeff_list)
         if source_type == SourceType.EXHAUST_AIR_MIXED:
             ext_air_ratio \
                      = np.interp(throughput_exhaust_air, air_flow_rates_ordered, ext_air_ratio_list)
@@ -201,7 +204,6 @@ def interpolate_exhaust_air_heat_pump_test_data(
             "test_letter": test_letter,
             "capacity": capacity,
             "cop": cop,
-            "degradation_coeff": degradation_coeff,
             "design_flow_temp": design_flow_temp,
             "temp_outlet": temp_outlet,
             "temp_source": temp_source,
@@ -235,6 +237,7 @@ class BufferTank:
             simulation_time,
             contents=WATER,
             output_detailed_results=False,
+            initial_temp: float = INITIAL_EMITTER_CIRCUIT_TEMP,
             ):
         """ Construct a BufferTank object
 
@@ -249,6 +252,7 @@ class BufferTank:
         output_detailed_results -- if true, save detailed results from each timestep
                                    for later reporting
                                    TODO: Detailed reporting has not yet been implemented for Buffer Tanks
+        initial_temp -- initial temperature of the buffer tank, in Celsius.  Default is 20C, references INITIAL_EMITTER_CIRCUIT_TEMP from emitters.py
         """
         self.__daily_losses = daily_losses
         self.__volume = volume
@@ -277,7 +281,7 @@ class BufferTank:
             self.__detailed_results = None
 
         # Initialisation of buffer tank temperature needed in case No power required by emitters in first step
-        self.__temp_ave_buffer = 18
+        self.__temp_ave_buffer = initial_temp
 
     def update_buffer_loss(self,buffer_loss):
         self.__track_buffer_loss = deepcopy(buffer_loss)
@@ -413,7 +417,6 @@ class HeatPumpTestData:
                 - test_letter
                 - capacity
                 - cop
-                - degradation_coeff
                 - design_flow_temp (in Celsius)
                 - temp_outlet (in Celsius)
                 - temp_source (in Celsius)
@@ -519,24 +522,6 @@ class HeatPumpTestData:
 
         # Calculate derived variables which are not time-dependent
 
-        def ave_degradation_coeff():
-            # The list average_deg_coeff will be in the same order as the
-            # corresponding elements in self.__dsgn_flow_temps. This behaviour
-            # is relied upon elsewhere.
-            average_deg_coeff = []
-            for dsgn_flow_temp in self.__dsgn_flow_temps:
-                average_deg_coeff.append(
-                    sum([
-                        x['degradation_coeff']
-                        for x in self.__testdata[dsgn_flow_temp]
-                        if x['test_letter'] in self.__test_letters_non_bivalent
-                        ]) \
-                    / len(self.__test_letters_non_bivalent)
-                    )
-            return average_deg_coeff
-
-        self.__average_deg_coeff = ave_degradation_coeff()
-
         def ave_capacity():
             # The list average_cap will be in the same order as the
             # corresponding elements in self.__dsgn_flow_temps. This behaviour
@@ -604,31 +589,22 @@ class HeatPumpTestData:
                     = ((data['carnot_cop'] / carnot_cop_cld) \
                     * (temp_outlet_cld * temp_source / (temp_source_cld * temp_outlet)) ** N_EXER)
 
-    def average_degradation_coeff(self, flow_temp):
-        """ Return average deg coeff for tests A-D, interpolated between design flow temps """
-        if len(self.__dsgn_flow_temps) == 1:
-            # If there is data for only one design flow temp, use that
-            return self.__average_deg_coeff[0]
-
-        flow_temp = Kelvin2Celcius(flow_temp)
-        return np.interp(flow_temp, self.__dsgn_flow_temps, self.__average_deg_coeff)
-
-    def average_capacity(self, flow_temp):
+    def average_capacity(self, dsgn_flow_temp_op_cond):
         """ Return average capacity for tests A-D, interpolated between design flow temps """
         if len(self.__dsgn_flow_temps) == 1:
             # If there is data for only one design flow temp, use that
             return self.__average_cap[0]
 
-        flow_temp = Kelvin2Celcius(flow_temp)
+        flow_temp = Kelvin2Celcius(dsgn_flow_temp_op_cond)
         return np.interp(flow_temp, self.__dsgn_flow_temps, self.__average_cap)
 
-    def temp_spread_test_conditions(self, flow_temp):
+    def temp_spread_test_conditions(self, dsgn_flow_temp_op_cond):
         """ Return temperature spread under test conditions, interpolated between design flow temps """
         if len(self.__dsgn_flow_temps) == 1:
             # If there is data for only one design flow temp, use that
             return self.__temp_spread_test_conditions[0]
 
-        flow_temp = Kelvin2Celcius(flow_temp)
+        flow_temp = Kelvin2Celcius(dsgn_flow_temp_op_cond)
         return np.interp(flow_temp, self.__dsgn_flow_temps, self.__temp_spread_test_conditions)
 
     def __find_test_record_index(self, test_condition, dsgn_flow_temp):
@@ -640,7 +616,7 @@ class HeatPumpTestData:
             if test_record['test_letter'] == test_condition:
                 return index
 
-    def __data_at_test_condition(self, data_item_name, test_condition, flow_temp):
+    def __data_at_test_condition(self, data_item_name, test_condition, dsgn_flow_temp_op_cond):
         """ Return value at specified test condition, interpolated between design flow temps """
         # TODO What do we do if flow_temp is outside the range of design flow temps provided?
 
@@ -655,61 +631,56 @@ class HeatPumpTestData:
             idx = self.__find_test_record_index(test_condition, dsgn_flow_temp)
             data_list.append(self.__testdata[dsgn_flow_temp][idx][data_item_name])
 
-        flow_temp = Kelvin2Celcius(flow_temp)
+        flow_temp = Kelvin2Celcius(dsgn_flow_temp_op_cond)
         return np.interp(flow_temp, self.__dsgn_flow_temps, data_list)
 
-    def carnot_cop_at_test_condition(self, test_condition, flow_temp):
+    def carnot_cop_at_test_condition(self, test_condition, dsgn_flow_temp_op_cond):
         """
         Return Carnot CoP at specified test condition (A, B, C, D, F or cld),
         interpolated between design flow temps
         """
-        return self.__data_at_test_condition('carnot_cop', test_condition, flow_temp)
+        return self.__data_at_test_condition('carnot_cop', test_condition, dsgn_flow_temp_op_cond)
 
-    def outlet_temp_at_test_condition(self, test_condition, flow_temp):
+    def outlet_temp_at_test_condition(self, test_condition, dsgn_flow_temp_op_cond):
         """
         Return outlet temp, in Kelvin, at specified test condition (A, B, C, D,
         F or cld), interpolated between design flow temps.
         """
         return Celcius2Kelvin(
-            self.__data_at_test_condition('temp_outlet', test_condition, flow_temp)
+            self.__data_at_test_condition('temp_outlet', test_condition, dsgn_flow_temp_op_cond)
             )
 
-    def source_temp_at_test_condition(self, test_condition, flow_temp):
+    def source_temp_at_test_condition(self, test_condition, dsgn_flow_temp_op_cond):
         """
         Return source temp, in Kelvin, at specified test condition (A, B, C, D,
         F or cld), interpolated between design flow temps.
         """
         return Celcius2Kelvin(
-            self.__data_at_test_condition('temp_source', test_condition, flow_temp)
+            self.__data_at_test_condition('temp_source', test_condition, dsgn_flow_temp_op_cond)
             )
 
-    def capacity_at_test_condition(self, test_condition, flow_temp):
+    def capacity_at_test_condition(self, test_condition, dsgn_flow_temp_op_cond):
         """
         Return capacity, in kW, at specified test condition (A, B, C, D, F or
         cld), interpolated between design flow temps.
         """
-        return self.__data_at_test_condition('capacity', test_condition, flow_temp)
+        return self.__data_at_test_condition('capacity', test_condition, dsgn_flow_temp_op_cond)
 
-    def lr_op_cond(self, flow_temp, temp_source, carnot_cop_op_cond):
+    def __lr_op_cond(self, temp_output, temp_source, carnot_cop_op_cond, dsgn_flow_temp):
         """ Return load ratio at operating conditions """
-        lr_op_cond_list = []
-        for dsgn_flow_temp in self.__dsgn_flow_temps:
-            dsgn_flow_temp = Celcius2Kelvin(dsgn_flow_temp)
-            temp_output_cld = self.outlet_temp_at_test_condition('cld', dsgn_flow_temp)
-            temp_source_cld = self.source_temp_at_test_condition('cld', dsgn_flow_temp)
-            carnot_cop_cld = self.carnot_cop_at_test_condition('cld', dsgn_flow_temp)
+        dsgn_flow_temp = Celcius2Kelvin(dsgn_flow_temp)
+        temp_output_cld = self.outlet_temp_at_test_condition('cld', dsgn_flow_temp)
+        temp_source_cld = self.source_temp_at_test_condition('cld', dsgn_flow_temp)
+        carnot_cop_cld = self.carnot_cop_at_test_condition('cld', dsgn_flow_temp)
 
-            lr_op_cond = (carnot_cop_op_cond / carnot_cop_cld) \
-                       * ( temp_output_cld * temp_source
-                         / (flow_temp * temp_source_cld)
-                         ) \
-                         ** N_EXER
-            lr_op_cond_list.append(max(1.0, lr_op_cond))
+        lr_op_cond = (carnot_cop_op_cond / carnot_cop_cld) \
+                   * ( temp_output_cld * temp_source
+                     / (temp_output * temp_source_cld)
+                     ) \
+                     ** N_EXER
+        return lr_op_cond
 
-        flow_temp = Kelvin2Celcius(flow_temp)
-        return np.interp(flow_temp, self.__dsgn_flow_temps, lr_op_cond_list)
-
-    def lr_eff_degcoeff_either_side_of_op_cond(self, flow_temp, exergy_lr_op_cond):
+    def __lr_eff_either_side_of_op_cond(self, dsgn_flow_temp, exergy_lr_op_cond):
         """ Return test results either side of operating conditions.
 
         This function returns 6 results:
@@ -717,72 +688,69 @@ class HeatPumpTestData:
         - Exergy load ratio above operating conditions
         - Exergy efficiency below operating conditions
         - Exergy efficiency above operating conditions
-        - Degradation coeff below operating conditions
-        - Degradation coeff above operating conditions
 
         Arguments:
         flow_temp         -- flow temperature, in Kelvin
         exergy_lr_op_cond -- exergy load ratio at operating conditions
+        dsgn_flow_temp_op_cond -- design flow temperature of the heat pump as installed
         """
-        load_ratios_below = []
-        load_ratios_above = []
-        efficiencies_below = []
-        efficiencies_above = []
-        degradation_coeffs_below = []
-        degradation_coeffs_above = []
 
-        # For each design flow temperature, find load ratios in test data
+        # For the design flow temperature, find load ratios in test data
         # either side of load ratio calculated for operating conditions.
-        # Note: Loop over sorted list of design flow temps and then index into
-        #       self.__testdata, rather than looping over self.__testdata,
-        #       which is unsorted and therefore may populate the lists in the
-        #       wrong order.
+        found = False
+        dsgn_flow_temp_data = self.__testdata[dsgn_flow_temp]
+        # Find the first load ratio in the test data that is greater than
+        # or equal to than the load ratio at operating conditions - this
+        # and the previous load ratio are the values either side of
+        # operating conditions.
+        for idx, test_record in enumerate(dsgn_flow_temp_data):
+            # Note: Changed the condition below from ">=" to ">" because
+            # otherwise when exergy_lr_op_cond == test_record['theoretical_load_ratio']
+            # for the first record, idx == 0 which is not allowed
+            if test_record['theoretical_load_ratio'] > exergy_lr_op_cond:
+                if idx <= 0:
+                    # Use second lowest (list index 1) and lowest
+                    idx = 1
+                found = True
+                # Current value of idx will be used later, so break out of loop
+                break
+
+        if not found:
+            # Use the highest (list index -1) and second highest
+            idx = -1
+
+        # Look up correct load ratio and efficiency based on the idx found above
+        lr_below = dsgn_flow_temp_data[idx-1]['theoretical_load_ratio']
+        lr_above = dsgn_flow_temp_data[idx]['theoretical_load_ratio']
+        eff_below = dsgn_flow_temp_data[idx-1]['exergetic_eff']
+        eff_above = dsgn_flow_temp_data[idx]['exergetic_eff']
+
+        return lr_below, lr_above, eff_below, eff_above
+
+    def exer_eff_op_cond(self, temp_output, temp_source, carnot_cop_op_cond, dsgn_flow_temp_op_cond):
+        exer_eff_op_cond_list = []
         for dsgn_flow_temp in self.__dsgn_flow_temps:
-            found = False
-            dsgn_flow_temp_data = self.__testdata[dsgn_flow_temp]
-            # Find the first load ratio in the test data that is greater than
-            # or equal to than the load ratio at operating conditions - this
-            # and the previous load ratio are the values either side of
-            # operating conditions.
-            for idx, test_record in enumerate(dsgn_flow_temp_data):
-                # Note: Changed the condition below from ">=" to ">" because
-                # otherwise when exergy_lr_op_cond == test_record['theoretical_load_ratio']
-                # for the first record, idx == 0 which is not allowed
-                if test_record['theoretical_load_ratio'] > exergy_lr_op_cond:
-                    if idx <= 0:
-                        raise ValueError("idx cannot be equal to 0")
-                    found = True
-                    # Current value of idx will be used later, so break out of loop
-                    break
-
-            if not found:
-                # Use the highest (list index -1) and second highest
-                idx = -1
-
-            # Look up correct load ratio and efficiency based on the idx found above
-            load_ratios_below.append(dsgn_flow_temp_data[idx-1]['theoretical_load_ratio'])
-            load_ratios_above.append(dsgn_flow_temp_data[idx]['theoretical_load_ratio'])
-            efficiencies_below.append(dsgn_flow_temp_data[idx-1]['exergetic_eff'])
-            efficiencies_above.append(dsgn_flow_temp_data[idx]['exergetic_eff'])
-            degradation_coeffs_below.append(dsgn_flow_temp_data[idx-1]['degradation_coeff'])
-            degradation_coeffs_above.append(dsgn_flow_temp_data[idx]['degradation_coeff'])
-
-        if len(self.__dsgn_flow_temps) == 1:
-            # If there is data for only one design flow temp, use that
-            return load_ratios_below[0], load_ratios_above[0], \
-                   efficiencies_below[0], efficiencies_above[0], \
-                   degradation_coeffs_below[0], degradation_coeffs_above[0]
-
-        # Interpolate between the values found for the different design flow temperatures
-        flow_temp = Kelvin2Celcius(flow_temp)
-        lr_below = np.interp(flow_temp, self.__dsgn_flow_temps, load_ratios_below)
-        lr_above = np.interp(flow_temp, self.__dsgn_flow_temps, load_ratios_above)
-        eff_below = np.interp(flow_temp, self.__dsgn_flow_temps, efficiencies_below)
-        eff_above = np.interp(flow_temp, self.__dsgn_flow_temps, efficiencies_above)
-        deg_below = np.interp(flow_temp, self.__dsgn_flow_temps, degradation_coeffs_below)
-        deg_above = np.interp(flow_temp, self.__dsgn_flow_temps, degradation_coeffs_above)
-
-        return lr_below, lr_above, eff_below, eff_above, deg_below, deg_above
+            # Get exergy load ratio at operating conditions
+            # Get exergy load ratio and exergy efficiency at test conditions
+            # above and below operating conditions
+            lr_op_cond = self.__lr_op_cond(temp_output, temp_source, carnot_cop_op_cond, dsgn_flow_temp)
+            lr_below, lr_above, eff_below, eff_above \
+                = self.__lr_eff_either_side_of_op_cond(dsgn_flow_temp, lr_op_cond)
+    
+            # CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.5.4
+            # Get exergy efficiency by interpolating between figures above and
+            # below operating conditions
+            if lr_below == lr_above:
+                exer_eff_op_cond = eff_below
+            else:
+                exer_eff_op_cond \
+                    = eff_below \
+                    + (eff_below - eff_above) \
+                    * (lr_op_cond - lr_below) \
+                    / (lr_below - lr_above)
+            exer_eff_op_cond_list.append(exer_eff_op_cond)
+        flow_temp = Kelvin2Celcius(dsgn_flow_temp_op_cond)
+        return np.interp(flow_temp, self.__dsgn_flow_temps, exer_eff_op_cond_list)
 
     def cop_op_cond_if_not_air_source(
             self,
@@ -790,6 +758,7 @@ class HeatPumpTestData:
             temp_ext_C,
             temp_source,
             temp_output,
+            dsgn_flow_temp_op_cond,
             ):
         """ Calculate CoP at operating conditions when heat pump is not air-source
 
@@ -800,6 +769,7 @@ class HeatPumpTestData:
             using temperature in Celsius.
         temp_source        -- source temperature, in Kelvin
         temp_output        -- output temperature, in Kelvin
+        dsgn_flow_temp_op_cond -- design flow temperature of the heat pump as installed
         """
 
         # For each design flow temperature, calculate CoP at operating conditions
@@ -828,10 +798,10 @@ class HeatPumpTestData:
             return cop_op_cond[0]
 
         # Interpolate between the values found for the different design flow temperatures
-        flow_temp = Kelvin2Celcius(temp_output)
+        flow_temp = Kelvin2Celcius(dsgn_flow_temp_op_cond)
         return np.interp(flow_temp, self.__dsgn_flow_temps, cop_op_cond)
 
-    def capacity_op_cond_var_flow_or_source_temp(self, temp_output, temp_source, mod_ctrl):
+    def capacity_op_cond_var_flow_or_source_temp(self, temp_output, temp_source, mod_ctrl, dsgn_flow_temp_op_cond):
         """ Calculate thermal capacity at operating conditions when flow temp
         during test was variable or source temp was variable
         
@@ -841,6 +811,7 @@ class HeatPumpTestData:
         mod_ctrl -- boolean specifying whether or not the heat has controls
                     capable of varying the output (as opposed to just on/off
                     control)
+        dsgn_flow_temp_op_cond -- design flow temperature of the heat pump as installed
         """
         # In eqns below, method uses condition A rather than coldest. From
         # CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.4:
@@ -914,7 +885,7 @@ class HeatPumpTestData:
                 therm_cap_op_cond.append(thermal_capacity_op_cond)
 
         # Interpolate between the values found for the different design flow temperatures
-        flow_temp = Kelvin2Celcius(temp_output)
+        flow_temp = Kelvin2Celcius(dsgn_flow_temp_op_cond)
         return np.interp(flow_temp, self.__dsgn_flow_temps, therm_cap_op_cond)
 
     def temp_spread_correction(
@@ -924,6 +895,7 @@ class HeatPumpTestData:
             temp_diff_evaporator,
             temp_diff_condenser,
             temp_spread_emitter,
+            dsgn_flow_temp_op_cond,
             ):
         """ Calculate temperature spread correction factor
 
@@ -939,6 +911,7 @@ class HeatPumpTestData:
         temp_spread_emitter
             -- temperature spread on condenser side in operation due to design
                of heat emission system
+        dsgn_flow_temp_op_cond -- design flow temperature of the heat pump as installed
         """
         temp_spread_correction_list = []
         for i, dsgn_flow_temp in enumerate(self.__dsgn_flow_temps):
@@ -952,7 +925,7 @@ class HeatPumpTestData:
             temp_spread_correction_list.append(temp_spread_correction)
 
         # Interpolate between the values found for the different design flow temperatures
-        flow_temp = Kelvin2Celcius(temp_output)
+        flow_temp = Kelvin2Celcius(dsgn_flow_temp_op_cond)
         return np.interp(flow_temp, self.__dsgn_flow_temps, temp_spread_correction_list)
 
 
@@ -999,6 +972,7 @@ class HeatPumpServiceWater(HeatPumpService):
     specific to providing hot water.
     """
 
+    # Values for time constant from BS EN 15316-4-2:2017 Table 13
     __TIME_CONSTANT_WATER = 1560
     __SERVICE_TYPE = HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR
 
@@ -1047,10 +1021,12 @@ class HeatPumpServiceWater(HeatPumpService):
             return 0.0
 
         temp_flow_K = Celcius2Kelvin(temp_flow)
+        dsgn_flow_temp_op_cond = temp_flow_K
 
         return self._HeatPumpService__hp._HeatPump__energy_output_max(
             temp_flow_K,
             temp_return_K,
+            dsgn_flow_temp_op_cond,
             self.__hybrid_boiler_service,
             self.__SERVICE_TYPE,
             )
@@ -1069,6 +1045,7 @@ class HeatPumpServiceWater(HeatPumpService):
         if temp_flow is None and energy_demand != 0.0:
             raise ValueError("temp_flow is None and energy_demand is not 0.0")
         temp_flow_K = Celcius2Kelvin(temp_flow, True)
+        dsgn_flow_temp_op_cond = temp_flow_K
 
         return self._HeatPumpService__hp._HeatPump__demand_energy(
             self._HeatPumpService__service_name,
@@ -1077,6 +1054,7 @@ class HeatPumpServiceWater(HeatPumpService):
             temp_flow_K,
             temp_return_K,
             self.__temp_limit_upper,
+            dsgn_flow_temp_op_cond,
             self.__TIME_CONSTANT_WATER,
             service_on,
             temp_used_for_scaling = temp_cold_water,
@@ -1091,10 +1069,11 @@ class HeatPumpServiceSpace(HeatPumpService):
     specific to providing space heating.
     """
 
+    # Values for time constant from BS EN 15316-4-2:2017 Table 13
     __TIME_CONSTANT_SPACE = {
-        HeatPumpSinkType.WATER: 1370,
-        HeatPumpSinkType.AIR: 120,
-        HeatPumpSinkType.GLYCOL25: 1370,
+        HeatPumpEmitterType.RADIATORS_UFH: 1370,
+        HeatPumpEmitterType.FAN_COILS: 360,
+        HeatPumpEmitterType.WARM_AIR: 120,
         }
     __SERVICE_TYPE = HeatingServiceType.SPACE
 
@@ -1102,8 +1081,10 @@ class HeatPumpServiceSpace(HeatPumpService):
             self,
             heat_pump,
             service_name,
+            emitter_type: HeatPumpEmitterType,
             temp_limit_upper,
             temp_diff_emit_dsgn,
+            dsgn_flow_temp_op_cond,
             control,
             volume_heated,
             boiler_service_space=None,
@@ -1112,17 +1093,21 @@ class HeatPumpServiceSpace(HeatPumpService):
 
         Arguments:
         heat_pump -- reference to the HeatPump object providing the service
+        emitter_type -- type of emitters that this space heating service is serving
         service_name -- name of the service demanding energy from the heat pump
         temp_limit_upper -- upper operating limit for temperature, in deg C
         temp_diff_emit_dsgn -- design temperature difference across the emitters, in deg C or K
+        dsgn_flow_temp_op_cond -- design flow temperature of the heat pump as installed
         control -- reference to a control object which must implement is_on() and setpnt() funcs
         boiler_service_space -- reference to the BoilerServiceWaterSpace
             object that is backing up or supplementing the heat pump service
         volume_heated -- volume of zones heated (required for exhaust air HPs only), in m3
         """
         super().__init__(heat_pump, service_name, control)
+        self.__emitter_type = emitter_type
         self.__temp_limit_upper = Celcius2Kelvin(temp_limit_upper)
         self.__temp_diff_emit_dsgn = temp_diff_emit_dsgn
+        self.__dsgn_flow_temp_op_cond = Celcius2Kelvin(dsgn_flow_temp_op_cond)
         self.__hybrid_boiler_service = boiler_service_space
         self.__volume_heated = volume_heated
         
@@ -1149,10 +1134,11 @@ class HeatPumpServiceSpace(HeatPumpService):
         return self._HeatPumpService__hp._HeatPump__energy_output_max(
             temp_output,
             temp_return_feed,
+            self.__dsgn_flow_temp_op_cond,
             self.__hybrid_boiler_service,
             self.__SERVICE_TYPE,
             temp_spread_correction = self.temp_spread_correction,
-            time_start=0.0,
+            time_start=time_start,
             emitters_data_for_buffer_tank = emitters_data_for_buffer_tank,
             service_name = self._HeatPumpService__service_name
             )
@@ -1184,10 +1170,11 @@ class HeatPumpServiceSpace(HeatPumpService):
             Celcius2Kelvin(temp_flow),
             Celcius2Kelvin(temp_return),
             self.__temp_limit_upper,
-            self.__TIME_CONSTANT_SPACE[self._HeatPumpService__hp._HeatPump__sink_type],
+            self.__dsgn_flow_temp_op_cond,
+            self.__TIME_CONSTANT_SPACE[self.__emitter_type],
             service_on,
             temp_spread_correction = self.temp_spread_correction,
-            time_start=0.0,
+            time_start=time_start,
             hybrid_boiler_service = self.__hybrid_boiler_service,
             emitters_data_for_buffer_tank = emitters_data_for_buffer_tank,
             update_heat_source_state = update_heat_source_state
@@ -1214,14 +1201,15 @@ class HeatPumpServiceSpace(HeatPumpService):
             Celcius2Kelvin(temp_flow),
             Celcius2Kelvin(temp_return),
             self.__temp_limit_upper,
-            self.__TIME_CONSTANT_SPACE[self._HeatPumpService__hp._HeatPump__sink_type],
+            self.__dsgn_flow_temp_op_cond,
+            self.__TIME_CONSTANT_SPACE[self.__emitter_type],
             service_on,
             self.__volume_heated,
             temp_spread_correction = self.temp_spread_correction,
-            time_start=0.0,
+            time_start=time_start,
             )
 
-    def temp_spread_correction(self, temp_output, temp_source):
+    def temp_spread_correction(self, temp_output, temp_source, dsgn_flow_temp_op_cond):
         """Calculate temperature spread correction """
         # Average temperature difference between heat transfer medium and
         # refrigerant in condenser
@@ -1253,6 +1241,7 @@ class HeatPumpServiceSpace(HeatPumpService):
             temp_diff_evaporator,
             temp_diff_condenser,
             self.__temp_diff_emit_dsgn,
+            dsgn_flow_temp_op_cond,
             )
 
 
@@ -1267,6 +1256,7 @@ class HeatPumpServiceSpaceWarmAir(HeatPumpServiceSpace):
             heat_pump,
             service_name,
             temp_diff_emit_dsgn,
+            dsgn_flow_temp_op_cond,
             control,
             temp_flow,
             frac_convective,
@@ -1278,6 +1268,7 @@ class HeatPumpServiceSpaceWarmAir(HeatPumpServiceSpace):
         heat_pump -- reference to the HeatPump object providing the service
         service_name -- name of the service demanding energy from the heat pump
         temp_diff_emit_dsgn -- design temperature difference across the emitters, in deg C or K
+        dsgn_flow_temp_op_cond -- design flow temperature of the heat pump as installed
         control -- reference to a control object which must implement is_on() and setpnt() funcs
         temp_flow -- flow temperature, in deg C
         frac_convective -- convective fraction for heating
@@ -1294,8 +1285,10 @@ class HeatPumpServiceSpaceWarmAir(HeatPumpServiceSpace):
         super().__init__(
             heat_pump,
             service_name,
+            HeatPumpEmitterType.WARM_AIR,
             temp_limit_upper,
             temp_diff_emit_dsgn,
+            dsgn_flow_temp_op_cond,
             control,
             volume_heated,
             )
@@ -1455,7 +1448,7 @@ class HeatPump:
             = self.__energy_supply.connection(energy_supply_conn_name_auxiliary)
 
         self.__service_results = []
-        self.__total_time_running_current_timestep = 0.0
+        self.__total_time_running_current_timestep_full_load = 0.0
         self.__time_running_continuous = 0.0
 
         # Assign hp_dict elements to member variables of this class
@@ -1566,17 +1559,17 @@ class HeatPump:
         else:
             self.__detailed_results = None
             
-        # Add Buffer Tank object to HP if defined in input file    
+        # Add Buffer Tank object to Heat Pump if defined in input file    
         if 'BufferTank' in hp_dict :
             self.__buffer_tank = BufferTank (
-                hp_dict['BufferTank']['daily_losses'],
-                hp_dict['BufferTank']['volume'],
-                hp_dict['BufferTank']['pump_fixed_flow_rate'],
-                hp_dict['BufferTank']['pump_power_at_flow_rate'],
-                number_of_zones,
-                self.__simulation_time,
-                WATER,
-                output_detailed_results,
+                daily_losses=hp_dict['BufferTank']['daily_losses'],
+                volume=hp_dict['BufferTank']['volume'],
+                pump_fixed_flow_rate=hp_dict['BufferTank']['pump_fixed_flow_rate'],
+                pump_power_at_flow_rate=hp_dict['BufferTank']['pump_power_at_flow_rate'],
+                number_of_zones=number_of_zones,
+                simulation_time=self.__simulation_time,
+                contents=WATER,
+                output_detailed_results=output_detailed_results,
                 )
         else:
             self.__buffer_tank = None
@@ -1668,8 +1661,10 @@ class HeatPump:
     def create_service_space_heating(
             self,
             service_name,
+            emitter_type: HeatPumpEmitterType,
             temp_limit_upper,
             temp_diff_emit_dsgn,
+            dsgn_flow_temp_op_cond,
             control,
             volume_heated,
             ):
@@ -1677,8 +1672,10 @@ class HeatPump:
 
         Arguments:
         service_name -- name of the service demanding energy from the heat pump
+        emitter_type -- type of emitters that this space heating service is serving
         temp_limit_upper -- upper operating limit for temperature, in deg C
         temp_diff_emit_dsgn -- design temperature difference across the emitters, in deg C or K
+        dsgn_flow_temp_op_cond -- design flow temperature of the heat pump as installed
         control -- reference to a control object which must implement is_on() func
         volume_heated -- volume of zones heated (required for exhaust air HPs only), in m3
         """
@@ -1692,8 +1689,10 @@ class HeatPump:
         return HeatPumpServiceSpace(
             self,
             service_name,
+            emitter_type,
             temp_limit_upper,
             temp_diff_emit_dsgn,
+            dsgn_flow_temp_op_cond,
             control,
             volume_heated,
             boiler_service,
@@ -1726,11 +1725,12 @@ class HeatPump:
         # Use low temperature test data for space heating - set flow temp such
         # that it matches the one used in the test
         temp_flow = self.__test_data._HeatPumpTestData__dsgn_flow_temps[0]
+        dsgn_flow_temp_op_cond = temp_flow
 
         # Design temperature difference across the emitters, in deg C or K
         temp_diff_emit_dsgn = max(
             temp_flow / 7.0,
-            self.__test_data.temp_spread_test_conditions(temp_flow),
+            self.__test_data.temp_spread_test_conditions(dsgn_flow_temp_op_cond),
             )
 
         self.__create_service_connection(service_name)
@@ -1738,6 +1738,7 @@ class HeatPump:
             self,
             service_name,
             temp_diff_emit_dsgn,
+            dsgn_flow_temp_op_cond,
             control,
             temp_flow,
             frac_convective,
@@ -1791,20 +1792,21 @@ class HeatPump:
 
         return Celcius2Kelvin(temp_source)
 
-    def __thermal_capacity_op_cond(self, temp_output, temp_source):
+    def __thermal_capacity_op_cond(self, temp_output, temp_source, dsgn_flow_temp_op_cond):
         """ Calculate the thermal capacity of the heat pump at operating conditions
 
         Based on CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.4
         """
         if not self.__source_type == SourceType.OUTSIDE_AIR \
         and not self.__var_flow_temp_ctrl_during_test:
-            thermal_capacity_op_cond = self.__test_data.average_capacity(temp_output)
+            thermal_capacity_op_cond = self.__test_data.average_capacity(dsgn_flow_temp_op_cond)
         else:
             thermal_capacity_op_cond \
                 = self.__test_data.capacity_op_cond_var_flow_or_source_temp(
                     temp_output,
                     temp_source,
                     self.__modulating_ctrl,
+                    dsgn_flow_temp_op_cond,
                     )
 
         return thermal_capacity_op_cond
@@ -1823,7 +1825,7 @@ class HeatPump:
             # should be set to None, as the time available is independant.
             time_elapsed_hp = None
         elif self.__backup_ctrl in (HeatPumpBackupControlType.SUBSTITUTE, HeatPumpBackupControlType.NONE):
-            time_elapsed_hp = self.__total_time_running_current_timestep
+            time_elapsed_hp = self.__total_time_running_current_timestep_full_load
         else:
             raise ValueError('Invalid HeatPumpBackupControlType')
 
@@ -1851,6 +1853,7 @@ class HeatPump:
             self,
             temp_output,
             temp_return_feed,
+            dsgn_flow_temp_op_cond,
             hybrid_boiler_service,
             service_type=None,
             temp_spread_correction=1.0,
@@ -1885,11 +1888,12 @@ class HeatPump:
             emitters_data_for_buffer_tank['results'] = buffer_tank_results[-1]
 
         if self.__cost_schedule_hybrid_hp is not None:
-            cop_op_cond, _ = self.__cop_deg_coeff_op_cond(
+            cop_op_cond = self.__cop_op_cond(
                 service_type,
                 temp_output,
                 temp_source,
                 temp_spread_correction,
+                dsgn_flow_temp_op_cond,
                 )
             energy_output_max_boiler = self.__backup_energy_output_max(
                 temp_output,
@@ -1922,7 +1926,7 @@ class HeatPump:
             if outside_operating_limits:
                 power_max_HP = 0.0
             else:
-                power_max_HP = self.__thermal_capacity_op_cond(temp_output, temp_source)
+                power_max_HP = self.__thermal_capacity_op_cond(temp_output, temp_source, dsgn_flow_temp_op_cond)
 
             if self.__backup_ctrl == HeatPumpBackupControlType.NONE \
             or not self.__backup_heater_delay_time_elapsed() and not outside_operating_limits:
@@ -1951,16 +1955,17 @@ class HeatPump:
         else:
             return energy_max - heat_loss_buffer_kWh
 
-    def __cop_deg_coeff_op_cond(
+    def __cop_op_cond(
             self,
             service_type,
             temp_output, # Kelvin
             temp_source, # Kelvin
             temp_spread_correction,
+            dsgn_flow_temp_op_cond,
             ):
-        """ Calculate CoP and degradation coefficient at operating conditions """
+        """ Calculate CoP at operating conditions """
         if callable(temp_spread_correction):
-            temp_spread_correction_factor = temp_spread_correction(temp_output, temp_source)
+            temp_spread_correction_factor = temp_spread_correction(temp_output, temp_source, dsgn_flow_temp_op_cond)
         else:
             temp_spread_correction_factor = temp_spread_correction
 
@@ -1974,28 +1979,11 @@ class HeatPump:
                     self.__external_conditions.air_temp(),
                     temp_source,
                     temp_output,
+                    dsgn_flow_temp_op_cond,
                     )
-            deg_coeff_op_cond = self.__test_data.average_degradation_coeff(temp_output)
         else:
             carnot_cop_op_cond = carnot_cop(temp_source, temp_output, self.__temp_diff_limit_low)
-            # Get exergy load ratio at operating conditions and exergy load ratio,
-            # exergy efficiency and degradation coeff at test conditions above and
-            # below operating conditions
-            lr_op_cond = self.__test_data.lr_op_cond(temp_output, temp_source, carnot_cop_op_cond)
-            lr_below, lr_above, eff_below, eff_above, deg_coeff_below, deg_coeff_above \
-                = self.__test_data.lr_eff_degcoeff_either_side_of_op_cond(temp_output, lr_op_cond)
-
-            # CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.5.4
-            # Get exergy efficiency by interpolating between figures above and
-            # below operating conditions
-            if lr_below == lr_above:
-                exer_eff_op_cond = eff_below
-            else:
-                exer_eff_op_cond \
-                    = eff_below \
-                    + (eff_below - eff_above) \
-                    * (lr_op_cond - lr_below) \
-                    / (lr_below - lr_above)
+            exer_eff_op_cond = self.__test_data.exer_eff_op_cond(temp_output, temp_source, carnot_cop_op_cond, dsgn_flow_temp_op_cond)
 
             # CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.5.5
             # Note: DAHPSE method document section 4.5.5 doesn't have
@@ -2006,28 +1994,7 @@ class HeatPump:
                 exer_eff_op_cond * carnot_cop_op_cond * temp_spread_correction_factor,
                 )
 
-            if self.__sink_type == HeatPumpSinkType.AIR and service_type != HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR:
-                limit_upper = 0.25
-            else:
-                limit_upper = 1.0
-
-            if self.__sink_type == HeatPumpSinkType.AIR and service_type != HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR:
-                limit_lower = 0.0
-            else:
-                limit_lower = 0.9
-
-            if lr_below == lr_above:
-                deg_coeff_op_cond = deg_coeff_below
-            else:
-                deg_coeff_op_cond \
-                    = deg_coeff_below \
-                    + (deg_coeff_below - deg_coeff_above) \
-                    * (lr_op_cond - lr_below) \
-                    / (lr_below - lr_above)
-
-            deg_coeff_op_cond = max(min(deg_coeff_op_cond, limit_upper), limit_lower)
-
-        return cop_op_cond, deg_coeff_op_cond
+        return cop_op_cond
 
     def __energy_output_limited(
             self,
@@ -2175,7 +2142,7 @@ class HeatPump:
         # the timestep so the adjustment for start time below is a proportional
         # reduction of the overall time available, not simply a subtraction
         time_available \
-            = (timestep - self.__total_time_running_current_timestep - additional_time_unavailable) \
+            = (timestep - self.__total_time_running_current_timestep_full_load - additional_time_unavailable) \
             * (1.0 - time_start / timestep)
         return time_available
 
@@ -2187,6 +2154,7 @@ class HeatPump:
             temp_output, # Kelvin
             temp_return_feed, # Kelvin
             temp_limit_upper, # Kelvin
+            dsgn_flow_temp_op_cond, # Kelvin
             time_constant_for_service,
             service_on, # bool - is service allowed to run?
             temp_spread_correction=1.0,
@@ -2209,7 +2177,7 @@ class HeatPump:
               calculating running time without needing to update any state - the
               variable contains the time already committed to other services
               where the running time has not been added to
-              self.__total_time_running_current_timestep
+              self.__total_time_running_current_timestep_full_load
         Note: The optional variable time_start is used to account for situations
               where the service cannot start at the beginning of the timestep
               (e.g. due to emitters having to cool down before the service can
@@ -2258,26 +2226,47 @@ class HeatPump:
         if temp_output is not None:
             temp_output = min(temp_output, temp_limit_upper) # Kelvin
 
-        # Get thermal capacity, CoP and degradation coeff at operating conditions
+        # Get thermal capacity and CoP at operating conditions
         if temp_output is not None:
-            thermal_capacity_op_cond = self.__thermal_capacity_op_cond(temp_output, temp_source)
-            cop_op_cond, deg_coeff_op_cond = self.__cop_deg_coeff_op_cond(
+            thermal_capacity_op_cond = self.__thermal_capacity_op_cond(temp_output, temp_source, dsgn_flow_temp_op_cond)
+            cop_op_cond = self.__cop_op_cond(
                 service_type,
                 temp_output,
                 temp_source,
                 temp_spread_correction,
+                dsgn_flow_temp_op_cond,
                 )
         else:
             thermal_capacity_op_cond = None
-            cop_op_cond = deg_coeff_op_cond = None
+            cop_op_cond = None
+
+        # Calculate time available to run service
+        # Note that different values are calculated here for calculations
+        # related to capacity and calculations related to load ratio and
+        # cycling.
+        # For calculations related to capacity, we account for the time
+        # required for emitters to cool to the maximum flow temperature at the
+        # start of the timestep to account for the effect of needing to allow
+        # the emitters to cool down on the heat pump's usable capacity. If
+        # there is a requirement to allow emitters to cool down, then the heat
+        # pump capacity will be limited by this requirement.
+        # However, in reality the maximum flow temperature may be adjusted more
+        # frequently than just once per modelling timestep, so the real effect
+        # is likely to look more like an overall reduction in demand (and
+        # therefore load ratio) across the whole timestep, and so when
+        # calculating the load ratio we do not want to adjust the time
+        # available as if there were a cool-down period only at the start of
+        # the timestep, but instead consider the load ratio over the whole
+        # timestep.
+        time_available_for_capacity_calc = self.__time_available(time_start, timestep, additional_time_unavailable)
+        time_available_for_load_ratio_calc = self.__time_available(0.0, timestep, additional_time_unavailable)
 
         # Calculate running time of HP
         if thermal_capacity_op_cond is None:
             time_required = 0.0
         else:
             time_required = energy_output_limited / thermal_capacity_op_cond
-        time_available = self.__time_available(time_start, timestep, additional_time_unavailable)
-        time_running_current_service = min(time_required, time_available)
+        time_running_current_service_full_load = min(time_required, time_available_for_capacity_calc)
 
         # TODO Consider moving some of these checks earlier or to HeatPumpService
         #      classes. May be able to skip a lot of the calculation.
@@ -2296,7 +2285,7 @@ class HeatPump:
                 energy_output_required,
                 thermal_capacity_op_cond,
                 temp_output,
-                time_available,
+                time_available_for_capacity_calc,
                 time_start,
                 temp_return_feed,
                 hybrid_boiler_service,
@@ -2310,10 +2299,10 @@ class HeatPump:
             energy_delivered_HP = 0.0
             # If using back heater only then heat pump does not run
             # therefore set time running to zero.
-            time_running_current_service = 0.0
+            time_running_current_service_full_load = 0.0
         else:
             # Backup heater not providing entire energy requirement
-            energy_delivered_HP = thermal_capacity_op_cond * time_running_current_service
+            energy_delivered_HP = thermal_capacity_op_cond * time_running_current_service_full_load
 
         # Calculate energy delivered by backup heater
         if self.__backup_ctrl == HeatPumpBackupControlType.NONE \
@@ -2324,7 +2313,7 @@ class HeatPump:
             energy_max_backup = self.__backup_energy_output_max(
                         temp_output,
                         temp_return_feed,
-                        time_available,
+                        time_available_for_capacity_calc,
                         time_start,
                         hybrid_boiler_service,
                         )
@@ -2352,17 +2341,17 @@ class HeatPump:
 
         # Energy used by pumps
         energy_source_circ_pump \
-            = time_running_current_service * self.__power_source_circ_pump
+            = time_running_current_service_full_load * self.__power_source_circ_pump
         if service_type == HeatingServiceType.SPACE and self.__sink_type == HeatPumpSinkType.AIR:
             # If warm air distribution add electricity for warm air fan
             energy_heating_warm_air_fan \
-                = time_running_current_service * self.__power_heating_warm_air_fan
+                = time_running_current_service_full_load * self.__power_heating_warm_air_fan
             energy_heating_circ_pump = 0
         else:
             # if wet distribution add electricity for wet distribution. 
             energy_heating_warm_air_fan = 0
             energy_heating_circ_pump \
-                = time_running_current_service * (self.__power_heating_circ_pump + power_buffer_tank_pump)
+                = time_running_current_service_full_load * (self.__power_heating_circ_pump + power_buffer_tank_pump)
            
         # Calculate total energy delivered and input
         energy_delivered_total = energy_delivered_HP + energy_delivered_backup
@@ -2386,8 +2375,9 @@ class HeatPump:
             'temp_source': temp_source,
             'cop_op_cond': cop_op_cond,
             'thermal_capacity_op_cond': thermal_capacity_op_cond,
-            'time_running': time_running_current_service,
-            'deg_coeff_op_cond': deg_coeff_op_cond,
+            'time_running_full_load': time_running_current_service_full_load,
+            'time_available_for_capacity_calc': time_available_for_capacity_calc,
+            'time_available_for_load_ratio_calc': time_available_for_load_ratio_calc,
             'use_backup_heater_only': use_backup_heater_only,
             'energy_delivered_HP': energy_delivered_HP,
             'energy_input_backup': energy_input_backup,
@@ -2399,11 +2389,20 @@ class HeatPump:
             'energy_heating_warm_air_fan' : energy_heating_warm_air_fan,
             }
 
-    def __load_ratio_and_mode(self, time_running_current_service, temp_output):
-        timestep = self.__simulation_time.timestep()
-
+    def __load_ratio_and_mode(
+            self,
+            time_running_current_service,
+            time_available_for_current_service,
+            temp_output,
+            ):
         # Calculate load ratio
-        load_ratio = time_running_current_service / timestep
+        if math.isclose(time_available_for_current_service, 0.0, abs_tol=1e-10):
+            if not math.isclose(time_running_current_service, 0.0, abs_tol=1e-10):
+                raise ValueError("Calculated time running is not zero despite no time being available")
+            load_ratio = 0.0
+        else:
+            load_ratio = time_running_current_service / time_available_for_current_service
+
         if self.__modulating_ctrl:
             if 55.0 in self.__test_data._HeatPumpTestData__dsgn_flow_temps:
                 load_ratio_continuous_min = np.interp(
@@ -2431,17 +2430,17 @@ class HeatPump:
             use_backup_heater_only,
             hp_operating_in_onoff_mode,
             energy_delivered_HP,
+            energy_delivered_HP_aggregated,
             thermal_capacity_op_cond,
             cop_op_cond,
-            deg_coeff_op_cond,
-            time_running_current_service,
+            time_available_for_current_service,
             load_ratio,
             load_ratio_continuous_min,
             time_constant_for_service,
             service_type,
             ):
         if thermal_capacity_op_cond is None:
-            return 0.0, 1.0, 0.0
+            return 0.0, 0.0
 
         compressor_power_full_load = thermal_capacity_op_cond / cop_op_cond
 
@@ -2451,10 +2450,9 @@ class HeatPump:
 
         if not self.__compressor_is_running(service_on, use_backup_heater_only):
             energy_input_HP = 0.0
-            energy_input_HP_divisor = None
         else:
             if hp_operating_in_onoff_mode:
-                # CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.5.10, step 2:
+                # BS EN 15316-4-2:2017 equation 28
                 power_used_due_to_inertia_effects \
                     = compressor_power_min_load \
                     * self.__time_constant_onoff_operation \
@@ -2462,34 +2460,53 @@ class HeatPump:
                     * (1.0 - load_ratio) \
                     / time_constant_for_service
 
-                # TODO Why does the divisor below differ for DHW from warm air HPs?
-                if service_type == HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR and self.__sink_type == HeatPumpSinkType.AIR:
-                    energy_input_HP_divisor \
-                        = 1.0 \
-                        - deg_coeff_op_cond \
-                        * (1.0 - load_ratio / load_ratio_continuous_min)
-                else:
-                    energy_input_HP_divisor = 1.0
+                # Based on BS EN 15316-4-2:2017 equations 25 and 26, with
+                # addition of weighting factor to handle existence of more than
+                # one space heating service
+                compressor_power_part_load_average \
+                    = compressor_power_full_load \
+                    * load_ratio
 
-                # Note: energy_ancillary_when_off should also be included in the
-                # energy input for on/off operation, but at this stage we have
-                # not calculated whether a lower-priority service will run
-                # instead, so this will need to be calculated later and
-                # (energy_ancillary_when_off / eqn_denom) added to the energy
-                # input
+                # Based on BS EN 15316-4-2:2017 equation 29
+                # Note: The variable t_H in equation 29 of EN 15316-4-2:2017 is
+                # implied to be the running time required at full load, but
+                # this is not consistent with the use of part-load compressor
+                # power (P_gen,comp,LR) and leads to very low cycling energy
+                # when multiplied by the cycling power (P_gen,comp,ONOF,LR) for
+                # oversized heat pumps because the running time required at
+                # full load for oversized heat pumps is relatively low.
+                # Using the part-load running time (i.e. the time the heat pump
+                # would run at the relevant load ratio) also does not make
+                # sense given that both P_(gen,comp,LR) (from equations 25 and
+                # 26)  and P_(gen,comp,ONOF,LR) (from equation 28) already
+                # account for load ratio based on the time available after
+                # water heating. In other words, both power variables are
+                # already averaged over the time available rather than being
+                # the power output only during the “on” part of the on-off
+                # cycle.
+                # Therefore, the approach used here is to use the time
+                # available after running higher-priority services in equation
+                # 29.
                 energy_input_HP \
-                    = ( ( compressor_power_full_load * (1.0 + self.__f_aux) \
+                    = ( ( compressor_power_part_load_average * (1.0 + self.__f_aux) \
                         + power_used_due_to_inertia_effects \
                         ) \
-                      * time_running_current_service \
-                      ) \
-                    / energy_input_HP_divisor
+                      * time_available_for_current_service \
+                      )
+
+                # As the time available for space heating applies to all space
+                # heating services combined, we need to avoid double-counting
+                # by apportioning it between the space heating services in
+                # proportion to the energy delivered for each space heating
+                # service
+                weighting_factor = energy_delivered_HP / energy_delivered_HP_aggregated
+                energy_input_HP *= weighting_factor
+
             else:
                 # If not operating in on/off mode
                 energy_input_HP = energy_delivered_HP / cop_op_cond
-                energy_input_HP_divisor = None
 
-        return energy_input_HP, energy_input_HP_divisor, compressor_power_min_load
+        return energy_input_HP, compressor_power_min_load
 
     def __demand_energy(
             self,
@@ -2499,6 +2516,7 @@ class HeatPump:
             temp_output, # Kelvin
             temp_return_feed, # Kelvin
             temp_limit_upper, # Kelvin
+            dsgn_flow_temp_op_cond, # Kelvin
             time_constant_for_service,
             service_on, # bool - is service allowed to run?
             temp_spread_correction=1.0,
@@ -2519,6 +2537,7 @@ class HeatPump:
                 temp_output,
                 temp_return_feed,
                 temp_limit_upper,
+                dsgn_flow_temp_op_cond,
                 time_constant_for_service,
                 service_on,
                 temp_spread_correction = temp_spread_correction,
@@ -2539,7 +2558,7 @@ class HeatPump:
                 # should be set to None, as the time available is independant.
                 time_elapsed_hp = None
             elif self.__backup_ctrl in (HeatPumpBackupControlType.SUBSTITUTE, HeatPumpBackupControlType.NONE):
-                time_elapsed_hp = self.__total_time_running_current_timestep
+                time_elapsed_hp = self.__total_time_running_current_timestep_full_load
             else:
                 raise ValueError('Invalid HeatPumpBackupControlType') # PRAGMA: nocover
 
@@ -2565,15 +2584,15 @@ class HeatPump:
                         update_heat_source_state=update_heat_source_state,
                         )
             if self.__backup_ctrl == HeatPumpBackupControlType.SUBSTITUTE and update_heat_source_state:
-                    self.__total_time_running_current_timestep += time_running_boiler
+                    self.__total_time_running_current_timestep_full_load += time_running_boiler
         else:
             service_results['energy_output_delivered_boiler'] = 0.0
 
         # Save results that are needed later (in the timestep_end function)
         if update_heat_source_state:
             self.__service_results.append(service_results)
-            self.__total_time_running_current_timestep \
-                += service_results['time_running']
+            self.__total_time_running_current_timestep_full_load \
+                += service_results['time_running_full_load']
 
         return service_results['energy_delivered_total'] + service_results['energy_output_delivered_boiler']
 
@@ -2586,6 +2605,7 @@ class HeatPump:
             temp_output,
             temp_return_feed,
             temp_limit_upper,
+            dsgn_flow_temp_op_cond,
             time_constant_for_service,
             service_on,
             volume_heated_by_service,
@@ -2603,6 +2623,7 @@ class HeatPump:
                 temp_output,
                 temp_return_feed,
                 temp_limit_upper,
+                dsgn_flow_temp_op_cond,
                 time_constant_for_service,
                 service_on,
                 temp_spread_correction,
@@ -2610,7 +2631,7 @@ class HeatPump:
                 time_start=time_start,
                 )
 
-        throughput_factor = self.__calc_throughput_factor(service_results['time_running'])
+        throughput_factor = self.__calc_throughput_factor(service_results['time_running_full_load'])
 
         # Adjust throughput factor to match simplifying assumption that all
         # extra ventilation required due to space heating demand in the current
@@ -2620,7 +2641,7 @@ class HeatPump:
             * self.__volume_heated_all_services / volume_heated_by_service \
             + 1.0
 
-        return service_results['time_running'], throughput_factor_zone
+        return service_results['time_running_full_load'], throughput_factor_zone
 
     def __calc_throughput_factor(self, time_running):
         timestep = self.__simulation_time.timestep()
@@ -2635,7 +2656,7 @@ class HeatPump:
         return throughput_factor
 
     def throughput_factor(self):
-        return self.__calc_throughput_factor(self.__total_time_running_current_timestep)
+        return self.__calc_throughput_factor(self.__total_time_running_current_timestep_full_load)
 
     def __calc_energy_input(self):
         for service_data in self.__service_results:
@@ -2645,37 +2666,76 @@ class HeatPump:
             energy_source_circ_pump = service_data['energy_source_circ_pump']
             energy_heating_warm_air_fan = service_data['energy_heating_warm_air_fan']
 
-            # Aggregate space heating services
-            # TODO This is only necessary because the model cannot handle an
-            #      emitter circuit that serves more than one zone. If/when this
-            #      capability is added, there will no longer be separate space
-            #      heating services for each zone and this aggregation can be
-            #      removed as it will not be necessary. At that point, the other
-            #      contents of this function could also be moved back to their
-            #      original locations
-            if service_data['service_type'] == HeatingServiceType.SPACE:
+            if service_data['service_type'] == HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR:
+                # The definition of load ratio in equation 15 from EN 15316-4-2
+                # (along with the definition of hot water running time in
+                # equation 11) implies that water heating always runs at full-load.
+                # This is likely to be true in practice as the goal will be to
+                # heat the water as quickly as possible and then return to
+                # space heating operation
+                # This calculation follows Path B from the standard, and the
+                # definition of load ratio in equation 35 from EN 15316-4-2
+                # implies that the combined load ratio for both water and space
+                # heating should be used in the calculations. However, this
+                # does not account for any variation in heat pump output
+                # between the two services (e.g. running at full load for water
+                # heating and then in on-off mode to meet low space heating
+                # demand). It also causes problems with equation 28, which
+                # requires the time constant of the particular service under
+                # consideration.
+                load_ratio = 1.0
+                load_ratio_continuous_min = 1.0
+                hp_operating_in_onoff_mode = False
+                time_available_for_current_service = service_data['time_available_for_load_ratio_calc']
+                energy_delivered_HP_aggregated = service_data['energy_delivered_HP']
+
+            elif service_data['service_type'] == HeatingServiceType.SPACE:
+                # Aggregate space heating services
+                # TODO This is only necessary because the model cannot handle an
+                #      emitter circuit that serves more than one zone. If/when this
+                #      capability is added, there will no longer be separate space
+                #      heating services for each zone and this aggregation can be
+                #      removed as it will not be necessary. At that point, the other
+                #      contents of this function could also be moved back to their
+                #      original locations
                 time_running_for_load_ratio = sum(
-                    x['time_running']
+                    x['time_running_full_load']
                     for x in self.__service_results
                     if x['service_type'] == HeatingServiceType.SPACE
                     )
-            else:
-                time_running_for_load_ratio = service_data['time_running']
-            # TODO Check that certain parameters are the same across all space heating services
+                time_available_for_current_service = max(
+                    x['time_available_for_load_ratio_calc']
+                    for x in self.__service_results
+                    if x['service_type'] == HeatingServiceType.SPACE
+                    )
+                energy_delivered_HP_aggregated = sum(
+                    x['energy_delivered_HP']
+                    for x in self.__service_results
+                    if x['service_type'] == HeatingServiceType.SPACE
+                    )
+                # TODO Check that certain parameters are the same across all space heating services
 
-            load_ratio, load_ratio_continuous_min, hp_operating_in_onoff_mode \
-                = self.__load_ratio_and_mode(time_running_for_load_ratio, temp_output)
+                load_ratio, load_ratio_continuous_min, hp_operating_in_onoff_mode \
+                    = self.__load_ratio_and_mode(
+                        time_running_for_load_ratio,
+                        time_available_for_current_service,
+                        temp_output,
+                        )
 
-            energy_input_HP, energy_input_HP_divisor, compressor_power_min_load \
+            service_data['time_running_part_load'] \
+                = service_data['time_running_full_load'] \
+                / max(load_ratio, load_ratio_continuous_min)
+
+            energy_input_HP, compressor_power_min_load \
                 = self.__energy_input_compressor(
                     service_data['service_on'],
                     service_data['use_backup_heater_only'],
                     hp_operating_in_onoff_mode,
                     service_data['energy_delivered_HP'],
+                    energy_delivered_HP_aggregated,
                     service_data['thermal_capacity_op_cond'],
                     service_data['cop_op_cond'],
-                    service_data['deg_coeff_op_cond'],
-                    service_data['time_running'],
+                    time_available_for_current_service,
                     load_ratio,
                     load_ratio_continuous_min,
                     service_data['time_constant_for_service'],
@@ -2689,7 +2749,6 @@ class HeatPump:
             service_data['load_ratio_continuous_min'] = load_ratio_continuous_min
             service_data['load_ratio'] = load_ratio
             service_data['hp_operating_in_onoff_mode'] = hp_operating_in_onoff_mode
-            service_data['energy_input_HP_divisor'] = energy_input_HP_divisor
             service_data['energy_input_HP'] = energy_input_HP
             service_data['energy_input_total'] = energy_input_total
 
@@ -2698,54 +2757,7 @@ class HeatPump:
                 energy_input_total,
                 )
 
-    def __calc_ancillary_energy(self, timestep, time_remaining_current_timestep):
-        """ Calculate ancillary energy for each service """
-        for service_no, service_data in enumerate(self.__service_results):
-            # Unpack results of previous calculations for this service
-            service_name = service_data['service_name']
-            service_type = service_data['service_type']
-            service_on = service_data['service_on']
-            time_running_current_service = service_data['time_running']
-            deg_coeff_op_cond = service_data['deg_coeff_op_cond']
-            compressor_power_min_load = service_data['compressor_power_min_load']
-            load_ratio_continuous_min = service_data['load_ratio_continuous_min']
-            load_ratio = service_data['load_ratio']
-            use_backup_heater_only = service_data['use_backup_heater_only']
-            hp_operating_in_onoff_mode = service_data['hp_operating_in_onoff_mode']
-            energy_input_HP_divisor = service_data['energy_input_HP_divisor']
-
-            time_running_subsequent_services \
-                = sum([ \
-                    data['time_running'] \
-                    for data in self.__service_results[service_no + 1 :] \
-                    ])
-
-            if service_on \
-            and time_running_current_service > 0.0 and not math.isclose(time_running_current_service, 0.0, abs_tol=1e-10) \
-            and not (time_running_subsequent_services > 0.0 and not math.isclose(time_running_subsequent_services, 0.0, abs_tol=1e-10)) \
-            and not (self.__sink_type == HeatPumpSinkType.AIR and service_type == HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR):
-                energy_ancillary_when_off \
-                    = (1.0 - deg_coeff_op_cond) \
-                    * (compressor_power_min_load / load_ratio_continuous_min) \
-                    * max(
-                        ( time_remaining_current_timestep \
-                        - load_ratio / load_ratio_continuous_min * timestep
-                        ),
-                        0.0
-                        )
-            else:
-                energy_ancillary_when_off = 0.0
-
-            if self.__compressor_is_running(service_on, use_backup_heater_only) and hp_operating_in_onoff_mode:
-                energy_input_HP = energy_ancillary_when_off / energy_input_HP_divisor
-            else:
-                energy_input_HP = 0.0
-
-            self.__energy_supply_connections[service_name].demand_energy(energy_input_HP)
-            self.__service_results[service_no]['energy_input_HP'] += energy_input_HP
-            self.__service_results[service_no]['energy_input_total'] += energy_input_HP
-
-    def __calc_auxiliary_energy(self, timestep, time_remaining_current_timestep):
+    def __calc_auxiliary_energy(self, timestep, time_remaining_current_timestep_part_load):
         """ Calculate auxiliary energy according to CALCM-01 - DAHPSE - V2.0_DRAFT13, section 4.7 """
 
         # Retrieve control settings for this timestep
@@ -2770,11 +2782,11 @@ class HeatPump:
         energy_standby = 0.0
         energy_crankcase_heater_mode = 0.0
         if heating_profile_on:
-            energy_standby = time_remaining_current_timestep * self.__power_standby
+            energy_standby = time_remaining_current_timestep_part_load * self.__power_standby
             energy_crankcase_heater_mode \
-                = time_remaining_current_timestep * self.__power_crankcase_heater_mode
+                = time_remaining_current_timestep_part_load * self.__power_crankcase_heater_mode
         elif not heating_profile_on and water_profile_on:
-            energy_standby = time_remaining_current_timestep * self.__power_standby
+            energy_standby = time_remaining_current_timestep_part_load * self.__power_standby
         # Energy used in off mode
         elif not heating_profile_on and not water_profile_on:
             energy_off_mode = timestep * self.__power_off_mode
@@ -2792,6 +2804,11 @@ class HeatPump:
             energy_delivered_HP = service_data['energy_delivered_HP']
             energy_input_HP = service_data['energy_input_HP']
             energy_extracted_HP = energy_delivered_HP - energy_input_HP
+
+            if energy_extracted_HP < 0.0 and not math.isclose(energy_extracted_HP, 0.0, abs_tol=1e-10):
+                raise ValueError("Energy extracted from source (" + str(energy_extracted_HP)
+                                 + ") by heat pump should not be negative for service " + service_name)
+
             self.__energy_supply_heat_source_connections[service_name].demand_energy(energy_extracted_HP)
           
     def timestep_end(self):
@@ -2799,16 +2816,17 @@ class HeatPump:
         self.__calc_energy_input()
 
         timestep = self.__simulation_time.timestep()
-        time_remaining_current_timestep = timestep - self.__total_time_running_current_timestep
+        time_remaining_current_timestep_full_load = timestep - self.__total_time_running_current_timestep_full_load
+        time_remaining_current_timestep_part_load \
+            = timestep - sum(x['time_running_part_load'] for x in self.__service_results)
 
-        if time_remaining_current_timestep == 0.0:
-            self.__time_running_continuous += self.__total_time_running_current_timestep
+        if time_remaining_current_timestep_full_load == 0.0:
+            self.__time_running_continuous += self.__total_time_running_current_timestep_full_load
         else:
             self.__time_running_continuous = 0.0
 
-        self.__calc_ancillary_energy(timestep, time_remaining_current_timestep)
         energy_standby, energy_crankcase_heater_mode, energy_off_mode \
-               = self.__calc_auxiliary_energy(timestep, time_remaining_current_timestep)
+               = self.__calc_auxiliary_energy(timestep, time_remaining_current_timestep_part_load)
         
         if self.__energy_supply_heat_source:
             self.__extract_energy_from_source()        
@@ -2823,7 +2841,7 @@ class HeatPump:
             self.__detailed_results.append(self.__service_results)
 
         # Variables below need to be reset at the end of each timestep.
-        self.__total_time_running_current_timestep = 0.0
+        self.__total_time_running_current_timestep_full_load = 0.0
         self.__service_results = []
 
     def output_detailed_results(self, hot_water_energy_output):
@@ -2840,7 +2858,8 @@ class HeatPump:
             ('temp_source', 'K', False),
             ('thermal_capacity_op_cond', 'kW', False),
             ('cop_op_cond', None, False),
-            ('time_running', 'hours', True),
+            ('time_running_full_load', 'hours', True),
+            ('time_running_part_load', 'hours', True),
             ('load_ratio', None, False),
             ('hp_operating_in_onoff_mode', None, False),
             ('energy_delivered_HP', 'kWh', True),

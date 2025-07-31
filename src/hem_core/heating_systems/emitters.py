@@ -5,7 +5,6 @@ This module provides objects to represent radiator, underfloor and fancoil emitt
 """
 
 #local imports
-import hem_core.external_conditions as external_conditions
 from hem_core.material_properties import WATER
 from hem_core.pipework import Pipework
 import hem_core.units as units
@@ -19,17 +18,15 @@ from hem_core.input_output.enums import (
 
 # Standard library inputs
 import sys
-from enum import Enum,auto
 
 # Third-party imports
 from scipy.integrate import solve_ivp
 from scipy.optimize import fsolve, root
-from scipy.interpolate import make_interp_spline
 from scipy.interpolate import interp1d
-from numpy import interp, ndarray
+from numpy import ndarray
 import numpy as np
 
-def convert_flow_to_return_temp(flow_temp_celsius):
+def convert_flow_to_return_temp(flow_temp_celsius: float) -> float:
     """
     Convert flow temperature to return temperature using the 6/7th rule.
 
@@ -40,6 +37,9 @@ def convert_flow_to_return_temp(flow_temp_celsius):
     float: Return temperature in degrees Celsius.
     """
     return (6.0 / 7.0) * flow_temp_celsius
+
+# Define a shared constant for initial emitter/buffer temperature
+INITIAL_EMITTER_CIRCUIT_TEMP = 20.0
 
 class Emitters:
 
@@ -63,6 +63,7 @@ class Emitters:
             energy_supply_fan_coil_conn=None,
             output_detailed_results=False,
             with_buffer_tank=False, 
+            initial_temp: float = INITIAL_EMITTER_CIRCUIT_TEMP,  
             ):
         """ Construct an Emitters object
 
@@ -158,7 +159,7 @@ class Emitters:
             self.__max_flow_temp = self.__design_flow_temp
         
         # Set initial values
-        self.__temp_emitter_prev = 20.0
+        self.__temp_emitter_prev = initial_temp
         
         # Create instance variable for emitter detailed output 
         if self.__output_detailed_results:
@@ -180,6 +181,11 @@ class Emitters:
         for emitter in self.__emitters:
             if emitter['wet_emitter_type'] == WetEmitterType.RADIATOR:
                 number_of_elements += 1  # Increment the number of emitters
+                
+                # Calculate c from c_per_m if it is set
+                if 'c_per_m' in emitter:
+                    emitter['c'] = emitter['c_per_m'] * emitter['length']
+                    
                 if self.__thermal_mass is None:
                     raise ValueError("Thermal Mass is required for Radiator type emitters.")
                     # Thermal_mass is a required input for radiators -

@@ -744,19 +744,14 @@ class Test_StorageTank(unittest.TestCase):
         input_energy_adj = 3.0
         
         self.simtime.reset()
-        for t_idx, _, _ in self.simtime:  
-            with self.subTest(timestep=t_idx):          
-                self.assertEqual(self.storagetank_with_pipework._StorageTank__primary_pipework_losses(
-                    input_energy_adj, setpnt_max),
-                    [(0.04665869119015863, 9.854304934823482),
-                     (0.04665869119015863, 9.854304934823482),
-                     (0.04665869119015863, 9.854304934823482),
-                     (0.04665869119015863, 9.854304934823482),
-                     (0.04665869119015863, 9.854304934823482),
-                     (0.04665869119015863, 9.854304934823482),
-                     (0.04665869119015863, 9.854304934823482),
-                     (0.04665869119015863, 9.854304934823482)][t_idx])
-
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(timestep=t_idx):
+                self.assertEqual(
+                    self.storagetank_with_pipework._StorageTank__primary_pipework_losses(
+                        input_energy_adj, setpnt_max
+                    ),
+                    (0.04746228058715814, 10.657894331822993)
+                )
     def test_primary_pipework_losses_end_of_heating(self):
         """Test the end of heating event scenario in __primary_pipework_losses method"""
         # Set up storage tank with pipework

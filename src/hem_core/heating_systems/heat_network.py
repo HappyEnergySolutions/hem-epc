@@ -209,6 +209,8 @@ class HeatNetwork:
             self, 
             power_max,
             daily_loss,
+            power_circ_pump,
+            power_aux,
             building_level_distribution_losses,
             energy_supply,
             energy_supply_conn_name_auxiliary,
@@ -220,6 +222,8 @@ class HeatNetwork:
         Arguments:
         power_max -- maximum power output of HIU, in kW
         daily_loss -- daily loss from the HIU, in kWh/day
+        power_circ_pump -- Power consumption of heating circuit pump in kW
+        power_aux -- Power consumption of auxiliary electrical usage
         building_level_distribution_losses -- building level distribution losses in Watts
         energy_supply       -- reference to EnergySupply object
         energy_supply_conn_name_auxiliary -- name to use for reporting auxiliary energy use
@@ -235,6 +239,8 @@ class HeatNetwork:
         """
         self.__power_max = power_max
         self.__daily_loss = daily_loss
+        self.__power_circ_pump = power_circ_pump
+        self.__power_aux = power_aux
         self.__building_level_distribution_losses = building_level_distribution_losses
         self.__energy_supply = energy_supply
         self.__simulation_time = simulation_time
@@ -357,6 +363,11 @@ class HeatNetwork:
             self.building_level_loss()
             )
 
+        timestep = self.__simulation_time.timestep()
+        time_remaining_current_timestep = timestep - self.__total_time_running_current_timestep
+
+        self.__calc_auxiliary_energy(timestep, time_remaining_current_timestep)
+
         #Variables below need to be reset at the end of each timestep
         self.__total_time_running_current_timestep = 0.0
 
@@ -370,3 +381,11 @@ class HeatNetwork:
         return self.__building_level_distribution_losses \
              / W_per_kW * self.__simulation_time.timestep()
 
+    def __calc_auxiliary_energy(self, timestep, time_remaining_current_timestep):
+        """ Calculation of energy from pump """
+        energy_aux = self.__total_time_running_current_timestep * self.__power_circ_pump
+        
+        energy_aux += timestep * self.__power_aux
+        
+        self.__energy_supply_connection_aux.demand_energy(energy_aux)
+        

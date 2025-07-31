@@ -261,7 +261,7 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
         energy_demand = 10.0  
         temp_return = 40.0 
         temp_flow = 1.0
-        time_start = 0.0
+        time_start = 0.1
         update_heat_source_state = True
     
         result = self.heat_battery_space.demand_energy(energy_demand, temp_flow, temp_return, time_start, update_heat_source_state)
@@ -273,6 +273,7 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
             temp_return,
             temp_flow,
             True,
+            time_start,
             update_heat_source_state=update_heat_source_state,  # Explicit keyword argument
         )
 
@@ -282,7 +283,7 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
         energy_demand = 10.0  
         temp_return = 40.0 
         temp_flow = 1.0
-        time_start = 0.0
+        time_start = 0.2
         update_heat_source_state = True
     
         # Mock the _HeatBattery__demand_energy method to return 0.0
@@ -302,6 +303,7 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
             temp_return,
             temp_flow,
             False,  # service_on should be False
+            time_start,
             update_heat_source_state=update_heat_source_state,
         )
        
@@ -630,7 +632,7 @@ class TestHeatBattery(unittest.TestCase):
         
         self.assertAlmostEqual(
             self.heatbattery._HeatBattery__demand_energy('new_service', HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR, 0.06, 40, None, 55, 0, True),
-            0.060186735519775915)
+            0)
     
     def test_demand_energy_other(self):
         """ Test that remaining branches of demand_energy_other return the correct values """
@@ -1167,3 +1169,252 @@ class TestHeatBattery(unittest.TestCase):
             self.assertEqual(results_annual[key].keys(), expected_results_annual[key].keys())
             for value in expected_results_annual[key]:
                 self.assertEqual(results_annual[key][value], expected_results_annual[key][value])
+
+    def test_demand_energy_low_temp_minimum_run_coverage(self):
+        # Create a fresh heat battery
+        self.simtime = SimulationTime(0, 2, 1)
+        self.energysupply = EnergySupply("mains_gas", self.simtime)
+        self.energysupplyconn = self.energysupply.connection("WaterHeating")
+
+        self.heatbattery = HeatBattery(
+            self.heat_dict,
+            self.ctrl,
+            self.energysupply,
+            self.energysupplyconn,
+            self.simtime,
+            self.extcond,
+            n_zones=8,
+            hb_time_step=5,  # Small time step
+            minimum_time_required_to_run=120  # Large minimum time
+        )
+        
+        # Set all zones to high temperature
+        self.heatbattery._HeatBattery__zone_temp_C_dist_initial = [50.2] * 8
+        
+        self.heatbattery._HeatBattery__create_service_connection('test_service')
+        
+        # Very small energy demand that will be satisfied in first loop iteration
+        # But will need to continue running to meet minimum time
+        result = self.heatbattery._HeatBattery__demand_energy(
+            'test_service',
+            HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+            0.1,  # Tiny energy demand
+            40.0,    # temp_return_feed
+            50.0,    # temp_output - easily met
+            True,    # service_on
+            0.0,     # time_start
+            True     # update_heat_source_state
+        )
+        
+        # Check that minimum time was enforced
+        service_result = self.heatbattery._HeatBattery__service_results[-1]
+        self.assertEqual(service_result['time_running'], 120)
+    
+
+    def test_timestep_end_with_uncalled_services(self):
+        """ Test that timestep_end correctly handles services that weren't called in a timestep """
+        self.simtime = SimulationTime(0, 2, 1)
+        
+        self.heatbattery = HeatBattery(
+            self.heat_dict,
+            self.ctrl,
+            self.energysupply,
+            self.energysupplyconn,
+            self.simtime,
+            self.extcond,
+            n_zones=8,
+            hb_time_step=20,
+            minimum_time_required_to_run=120,
+            output_detailed_results=True  # Enable detailed results
+        )
+        
+        # Create three services
+        service1 = "water_heating"
+        service2 = "space_heating_zone1"
+        service3 = "space_heating_zone2"
+        
+        self.heatbattery._HeatBattery__create_service_connection(service1)
+        self.heatbattery._HeatBattery__create_service_connection(service2)
+        self.heatbattery._HeatBattery__create_service_connection(service3)
+        
+        # Set up pipe energy for services
+        self.heatbattery._HeatBattery__pipe_energy[service1] = {'energy': 1.5, 'temperature': 45.0}
+        self.heatbattery._HeatBattery__pipe_energy[service2] = {'energy': 2.0, 'temperature': 50.0}
+        self.heatbattery._HeatBattery__pipe_energy[service3] = {'energy': 0.5, 'temperature': 40.0}
+        
+        # In timestep 1: Call only service1 and service3 (skip service2)
+        self.heatbattery._HeatBattery__demand_energy(
+            service1,
+            HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+            5.0,
+            40.0,
+            55.0,
+            True,
+            0.0,
+            True
+        )
+        
+        self.heatbattery._HeatBattery__demand_energy(
+            service3,
+            HeatingServiceType.SPACE,
+            3.0,
+            35.0,
+            50.0,
+            True,
+            0.0,
+            True
+        )
+        
+        # Call timestep_end
+        self.heatbattery.timestep_end()
+        
+        # Check that detailed results were created
+        self.assertEqual(len(self.heatbattery._HeatBattery__detailed_results), 1)
+        timestep_results = self.heatbattery._HeatBattery__detailed_results[0]
+        
+        # Should have 3 service results + 1 auxiliary result = 4 total
+        self.assertEqual(len(timestep_results), 4)
+        
+        # Check service1 (was called)
+        self.assertEqual(timestep_results[0]['service_name'], service1)
+        self.assertEqual(timestep_results[0]['service_type'], HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR)
+        self.assertTrue(timestep_results[0]['service_on'])
+        self.assertGreater(timestep_results[0]['time_running'], 0)
+        
+        # Check service2 (was NOT called - should have placeholder values)
+        self.assertEqual(timestep_results[1]['service_name'], service2)
+        self.assertIsNone(timestep_results[1]['service_type'])
+        self.assertFalse(timestep_results[1]['service_on'])
+        self.assertEqual(timestep_results[1]['energy_output_required'], 0.0)
+        self.assertEqual(timestep_results[1]['time_running'], 0.0)
+        self.assertEqual(timestep_results[1]['energy_delivered_HB'], 0.0)
+        self.assertEqual(timestep_results[1]['energy_left_in_pipe'], 2.0)  # From pipe_energy
+        self.assertEqual(timestep_results[1]['temperature_left_in_pipe'], 50.0)  # From pipe_energy
+        self.assertEqual(timestep_results[1]['current_hb_power'], 0.0)
+        
+        # Check service3 (was called)
+        self.assertEqual(timestep_results[2]['service_name'], service3)
+        self.assertEqual(timestep_results[2]['service_type'], HeatingServiceType.SPACE)
+        self.assertTrue(timestep_results[2]['service_on'])
+        self.assertGreater(timestep_results[2]['time_running'], 0)
+        
+        # Check auxiliary results (last entry)
+        self.assertIn('energy_aux', timestep_results[3])
+        self.assertIn('battery_losses', timestep_results[3])
+        self.assertIn('Temps_after_losses', timestep_results[3])
+        self.assertIn('total_charge', timestep_results[3])
+        self.assertIn('end_of_timestep_charge', timestep_results[3])
+        self.assertIn('hb_after_only_charge_zone_temp', timestep_results[3])
+        
+        # In timestep 2: Call only service2 (skip service1 and service3)
+        self.heatbattery._HeatBattery__demand_energy(
+            service2,
+            HeatingServiceType.SPACE,
+            4.0,
+            38.0,
+            52.0,
+            True,
+            0.0,
+            True
+        )
+        
+        self.heatbattery.timestep_end()
+        
+        # Check second timestep results
+        self.assertEqual(len(self.heatbattery._HeatBattery__detailed_results), 2)
+        timestep2_results = self.heatbattery._HeatBattery__detailed_results[1]
+        
+        # service1 should have placeholder values this time
+        self.assertEqual(timestep2_results[0]['service_name'], service1)
+        self.assertIsNone(timestep2_results[0]['service_type'])
+        self.assertFalse(timestep2_results[0]['service_on'])
+        self.assertEqual(timestep2_results[0]['time_running'], 0.0)
+        
+        # service2 should have actual values
+        self.assertEqual(timestep2_results[1]['service_name'], service2)
+        self.assertEqual(timestep2_results[1]['service_type'], HeatingServiceType.SPACE)
+        self.assertTrue(timestep2_results[1]['service_on'])
+        self.assertGreater(timestep2_results[1]['time_running'], 0)
+        
+        # service3 should have placeholder values
+        self.assertEqual(timestep2_results[2]['service_name'], service3)
+        self.assertIsNone(timestep2_results[2]['service_type'])
+        self.assertFalse(timestep2_results[2]['service_on'])
+        self.assertEqual(timestep2_results[2]['time_running'], 0.0)
+    
+    def test_timestep_end_no_services_called(self):
+        """ Test timestep_end when no services are called but services are registered """
+        self.simtime = SimulationTime(0, 1, 1)
+        
+        self.heatbattery = HeatBattery(
+            self.heat_dict,
+            self.ctrl,
+            self.energysupply,
+            self.energysupplyconn,
+            self.simtime,
+            self.extcond,
+            n_zones=8,
+            hb_time_step=20,
+            minimum_time_required_to_run=120,
+            output_detailed_results=True
+        )
+        
+        # Create services but don't call them
+        service1 = "water_heating"
+        service2 = "space_heating"
+        
+        self.heatbattery._HeatBattery__create_service_connection(service1)
+        self.heatbattery._HeatBattery__create_service_connection(service2)
+        
+        # Call timestep_end without calling any services
+        self.heatbattery.timestep_end()
+        
+        # Check that detailed results were created with placeholder entries
+        self.assertEqual(len(self.heatbattery._HeatBattery__detailed_results), 1)
+        timestep_results = self.heatbattery._HeatBattery__detailed_results[0]
+        
+        # Should have 2 service results + 1 auxiliary result = 3 total
+        self.assertEqual(len(timestep_results), 3)
+        
+        # Both services should have placeholder values
+        for i in range(2):
+            self.assertIn('service_name', timestep_results[i])
+            self.assertIsNone(timestep_results[i]['service_type'])
+            self.assertFalse(timestep_results[i]['service_on'])
+            self.assertEqual(timestep_results[i]['energy_output_required'], 0.0)
+            self.assertEqual(timestep_results[i]['time_running'], 0.0)
+            self.assertEqual(timestep_results[i]['energy_delivered_HB'], 0.0)
+            self.assertEqual(timestep_results[i]['current_hb_power'], 0.0)
+    
+    def test_timestep_end_mixed_services_with_pipe_energy(self):
+        """ Test timestep_end handling of pipe energy for uncalled services """
+        self.simtime = SimulationTime(0, 1, 1)
+        
+        self.heatbattery = HeatBattery(
+            self.heat_dict,
+            self.ctrl,
+            self.energysupply,
+            self.energysupplyconn,
+            self.simtime,
+            self.extcond,
+            n_zones=8,
+            hb_time_step=20,
+            minimum_time_required_to_run=120,
+            output_detailed_results=True
+        )
+        
+        # Create a service without pre-existing pipe energy
+        service_no_pipe = "service_without_pipe_energy"
+        self.heatbattery._HeatBattery__create_service_connection(service_no_pipe)
+        
+        # Don't set pipe energy for this service - test the .get() fallback
+        
+        # Call timestep_end without calling the service
+        self.heatbattery.timestep_end()
+        
+        # Check that the service has default pipe energy values (0.0)
+        timestep_results = self.heatbattery._HeatBattery__detailed_results[0]
+        self.assertEqual(timestep_results[0]['service_name'], service_no_pipe)
+        self.assertEqual(timestep_results[0]['energy_left_in_pipe'], 0.0)
+        self.assertEqual(timestep_results[0]['temperature_left_in_pipe'], 0.0)
+

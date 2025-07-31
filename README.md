@@ -131,4 +131,6 @@ Developer documentation can be found in [DEVELOPING.md](DEVELOPING.md).
 # Licence
 This software is available under the [MIT License](LICENCE.txt).
 
-Contains public sector information licensed under the Open Government Licence (example weather files derived from MIDAS Open data).
+Contains public sector information licensed under the Open Government Licence v3.0. 
+Example weather files derived from MIDAS Open data provided by the Met Office. 
+For more information, see the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
