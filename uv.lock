@@ -181,6 +181,7 @@ name = "hem-core"
 version = "0.37.0"
 source = { editable = "." }
 dependencies = [
+    { name = "annotated-types" },
     { name = "cython" },
     { name = "jsonschema" },
     { name = "matplotlib" },
@@ -206,6 +207,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "annotated-types", specifier = ">=0.7.0,<0.8.0" },
     { name = "cython", specifier = "==3.0.6" },
     { name = "jsonschema", specifier = "==4.23.0" },
     { name = "matplotlib", specifier = "==3.9.3" },

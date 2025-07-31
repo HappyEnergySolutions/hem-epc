@@ -1,0 +1,41 @@
+Energy Demand Summary
+,,Total
+Space heat demand,kWh/m2,0.00697158708408786
+Space cool demand,kWh/m2,-0.04673489727587227
+
+Energy Supply Summary
+,kWh,timestep,month,day,hour of day
+Peak half-hour consumption (electricity),3.5258306689909276,6,AUG,1,7.0
+
+,Total,_unmet_demand,_energy_from_environment,mains elec
+Consumption,kWh,0,0,20.66694749757349
+Generation,kWh,0,0,2.793255888266158
+Generation to consumption (immediate excl. diverter),kWh,0,0,2.6199134601412815
+Generation to storage,kWh,0,0,0.15254133674989123
+Generation to diverter,kWh,0,0,0
+Generation to grid (export),kWh,0,0,0.020801091374985134
+Storage to consumption,kWh,0,0,0.7517098118638538
+Grid to storage,kWh,0,0,0.7870959280799261
+Grid to consumption (import),kWh,0,0,18.08242015364828
+Net import,kWh,0,0,18.061619062273294
+Storage round-trip efficiency,ratio,DIV/0,DIV/0,0.7999999999999999
+
+Delivered Energy Summary
+Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
+total,0.2583368437196686,0,0.2583368437196686
+IES,0.03375,0,0.03375
+mechvent1,0.011,0,0.011
+cooking,0.12225,0,0.12225
+lighting,0.008700000000000001,0,0.008700000000000001
+immersion,0.06479667587375,0,0.06479667587375
+main,0.00697158708408786,0,0.00697158708408786
+cooling system 1,0.010868580761830761,0,0.010868580761830761
+
+Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
+hw cylinder,0.8070125140637064,4.183338263987688,80.0
+
+Space heating system,Overall CoP
+main,1.0
+
+Space cooling system,Overall CoP
+cooling system 1,4.299999999999999

@@ -6,11 +6,6 @@ Extracted from input.py for better code organization.
 from enum import StrEnum, IntEnum
 
 
-class ApplianceReference(StrEnum):
-    DEFAULT = "Default"
-    NOT_INSTALLED = "Not Installed"
-
-
 class BatteryLocation(StrEnum):
     INSIDE = "inside"
     OUTSIDE = "outside"
@@ -148,6 +143,19 @@ class HeatSourceWetType(StrEnum):
     BOILER = "Boiler"
     HEAT_BATTERY = "HeatBattery"
     HIU = "HIU"
+
+
+class HotWaterHeatSourceType(StrEnum):
+    """Enum for hot water heat source types used in the hot water system.
+
+    These values are used as discriminators in the HotWaterHeatSource union type to identify
+    different types of hot water heat sources that can be configured in the system.
+    """
+
+    IMMERSION_HEATER = "ImmersionHeater"
+    SOLAR_THERMAL_SYSTEM = "SolarThermalSystem"
+    HEAT_SOURCE_WET_SERVICE_WATER_REGULAR = "HeatSourceWet"
+    HEAT_PUMP_HOT_WATER_ONLY = "HeatPump_HWOnly"
 
 
 class HotWaterSourceType(StrEnum):

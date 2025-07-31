@@ -7,26 +7,28 @@ This module provides the entry point to the program and defines the command-line
 # Standard library imports
 import argparse
 import csv
+import calendar
 import json
 import os
 import re
 import shutil
-from math import floor
-from typing import List
-import datetime
+import sys
+from traceback import print_exc
+from typing import Any, List
+from pathlib import Path
+import warnings
 
 # Third-party imports
 import numpy as np
+from pydantic import ValidationError
 
 # Local imports
 import hem_core.units as units
-from hem_core.project import Project, calc_HTC_HLP
-from hem_core.input_output.read_CIBSE_weather_file import CIBSE_weather_data_to_dict
-from hem_core.input_output.read_weather_file import weather_data_to_dict
-from copy import deepcopy
-from hem_core.simulation_time import SimulationTime
-from hem_core.input_output.input import Input as InputRestrictive
+from hem_core.project import Project
+from hem_core.input_output.read_weather_file import epw_weather_data_to_dict, CIBSE_weather_data_to_dict
+from hem_core.input_output.input import Input as InputRestrictive, StorageTank as InputStorageTank
 from hem_core.input_output.input_allowing_future_homes_standard_input import InputFHS as InputPermissive
+from hem_core.input_output.output import Output, OutputHotWaterSystems, OutputStatic, OutputZoneData
 
 # Ensure numpy errors get raised properly
 # np.seterr('raise')
@@ -48,79 +50,98 @@ class CsvWriter:
             self.writerow(row)
 
 
-def validate_json_input(project_dict, filename, display_progress=False):
+def validate_json_input(project_dict: dict, file_path: Path, display_progress=False) -> InputPermissive:
     """
     Validate the project dictionary against the more permissive InputFHS schema.
     
     Args:
         project_dict: The loaded JSON project dictionary
-        filename: Name of the input file (for error reporting)
-    
+        file_path: The path to the input file (for error reporting)
     Returns:
-        None
-    
+        InputPermissive
     Raises:
-        SystemExit: If validation fails and validation is enabled
+        RuntimeError: If validation fails, an exception is raised with a message.
     """
-
     try:
-        InputPermissive.model_validate(project_dict)
+        input = InputPermissive.model_validate(project_dict)
         if display_progress:
-            print(f"✓ JSON validation passed for {filename}")
-    except Exception as e:
-        print(f"✗ JSON validation failed for {filename}:")
-        print(f"  Error: {str(e)}")
-        print("  Use --no-validate-json to disable validation and proceed anyway.")
-        raise SystemExit(1)
+            print(f"✓ JSON validation passed for {file_path}")
+        return input
+    except ValidationError as e:
+        exception_text = f"""
+        ✗ JSON validation failed for {file_path}
+        Use --no-validate-json to disable validation and proceed anyway.
+        """
+        raise RuntimeError(exception_text) from e
 
 
-def run_project_from_inpfile(
-        inp_filename,
-        external_conditions_dict,
-        heat_balance,
-        detailed_output_heating_cooling,
-        use_fast_solver,
-        tariff_data_filename,
-        display_progress,
-        validate_json,
-        ):
-    with open(inp_filename) as json_file:
-        project_dict = json.load(json_file)
+def run_project_from_input_file(
+    input_file: Path,
+    external_conditions_dict: dict,
+    output_json: bool,
+    heat_balance: bool,
+    detailed_output_heating_cooling: bool,
+    use_fast_solver: bool,
+    tariff_data_filename: Path | None,
+    display_progress: bool,
+    skip_validation: bool = False,
+):
+    if not input_file.exists():
+        print("Error: Input file does not exist!️")
+        return
+    if display_progress:
+        print(input_file)
 
-    run_project(
-        inp_filename,
-        project_dict,
-        external_conditions_dict,
-        heat_balance,
-        detailed_output_heating_cooling,
-        use_fast_solver,
-        tariff_data_filename,
-        display_progress,
-        validate_json,
-        )
+    project_name = input_file.stem
+    project_input, project_dict = read_input_file(file_path=input_file, display_progress=display_progress, skip_validation=skip_validation)
+
+    output = run_project(
+        project_dict=project_dict,
+        project_input=project_input,
+        external_conditions_dict=external_conditions_dict,
+        heat_balance=heat_balance,
+        detailed_output_heating_cooling=detailed_output_heating_cooling,
+        use_fast_solver=use_fast_solver,
+        tariff_data_filename=tariff_data_filename,
+        display_progress=display_progress,
+    )
+
+    output_path = input_file.parent / f"{project_name}__results"
+    output_path.mkdir(exist_ok=True)
+
+    write_project_outputs(
+        output=output,
+        project_name=project_name,
+        project_input=project_input,
+        output_path=output_path,
+        output_json=output_json,
+        heat_balance=heat_balance,
+        detailed_output_heating_cooling=detailed_output_heating_cooling,
+    )
+    # Copy the input file to the output path
+    shutil.copy2(input_file, output_path)
+
+
+def read_input_file(file_path: Path, display_progress: bool, skip_validation: bool = False) -> tuple[InputPermissive | InputRestrictive, dict[str, Any]]:
+    with open(file_path) as file:
+        project_dict = json.load(file)
+    if skip_validation:
+        project_input = InputRestrictive.model_construct(project_dict)  # Constructs WITHOUT validation
+    else:
+        project_input = validate_json_input(project_dict=project_dict, file_path=file_path, display_progress=display_progress)
+    return project_input, project_dict
 
 
 def run_project(
-        inp_filename,
-        project_dict,
-        external_conditions_dict=None,
-        heat_balance=False,
-        detailed_output_heating_cooling=False,
-        use_fast_solver=True,
-        tariff_data_filename=None,
-        display_progress=False,
-        validate_json=True,
-        output_file_run_name="core",
-        ):
-    file_name = os.path.splitext(os.path.basename(inp_filename))[0]
-    file_path = os.path.splitext(os.path.abspath(inp_filename))[0]
-    results_folder = os.path.join(file_path + '__results', '')
-    os.makedirs(results_folder, exist_ok=True)
-    output_file_name_stub = results_folder + file_name + '__' + output_file_run_name + '__'
-    output_file_detailed = output_file_name_stub + 'results.csv'
-    output_file_static = output_file_name_stub + 'results_static.csv'
-    output_file_summary = output_file_name_stub + 'results_summary.csv'
-
+    project_dict: dict,
+    project_input: InputPermissive | InputRestrictive,
+    external_conditions_dict: dict = {},
+    heat_balance=False,
+    detailed_output_heating_cooling=False,
+    use_fast_solver=True,
+    tariff_data_filename=None,
+    display_progress=False,
+):
     if external_conditions_dict is not None:
         # Note: Shading segments are an assessor input regardless, so save them
         # before overwriting the ExternalConditions and re-insert after
@@ -130,184 +151,124 @@ def run_project(
         if shading_segments:
             project_dict["ExternalConditions"]["shading_segments"] = shading_segments
 
-    # Validate the loaded JSON against the more permissive schema
-    if validate_json:
-        validate_json_input(project_dict, inp_filename, display_progress)
+    project = Project(
+        proj_dict=project_dict,
+        project_input=project_input,
+        print_heat_balance=heat_balance,
+        detailed_output_heating_cooling=detailed_output_heating_cooling,
+        use_fast_solver=use_fast_solver,
+        tariff_data_filename=tariff_data_filename,
+        display_progress=display_progress,
+    )
 
-    # Create a deep copy as init_resistance_or_uvalue() will add u_value & r_c
-    # which will raise warning when called second time
-    project_dict_copy = deepcopy(project_dict)
+    # Run project
+    output = project.run()
 
-    project = Project(project_dict, heat_balance, detailed_output_heating_cooling, use_fast_solver, tariff_data_filename, display_progress)
+    return output
 
-    # Calculate static parameters and output
-    heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = calc_HTC_HLP(project_dict_copy)
 
-    heat_capacity_param = project.calc_HCP()
-    heat_loss_form_factor = project.calc_HLFF()
-    write_static_output_file(
-        output_file_static,
-        heat_trans_coeff,
-        heat_loss_param,
-        heat_capacity_param,
-        heat_loss_form_factor,
-        temp_internal_air=project_dict["temp_internal_air_static_calcs"],
-        temp_external_air=project.external_conditions().air_temp_annual_daily_average_min()
+def write_project_outputs(
+    output: Output,
+    project_name: str,
+    project_input: InputPermissive | InputRestrictive,
+    output_path: Path,
+    output_json: bool,
+    heat_balance: bool,
+    detailed_output_heating_cooling: bool,
+    output_file_run_name: str = "core",
+):
+    output_filename_prefix = _output_filename_prefix(output_file_run_name, project_name)
+
+    if output_json:
+        write_output_json_file(
+            path=output_path / f"{output_filename_prefix}output.json",
+            output=output,
         )
 
-    # Run main simulation
-    timestep_array, results_totals, results_end_user, \
-        energy_import, energy_export, energy_generated_consumed, \
-        energy_to_storage, energy_from_storage, storage_from_grid, battery_state_of_charge, energy_diverted, betafactor, \
-        zone_dict, zone_list, hc_system_dict, hot_water_dict, \
-        heat_cop_dict, cool_cop_dict, dhw_cop_dict, \
-        ductwork_gains, heat_balance_dict, heat_source_wet_results_dict, \
-        heat_source_wet_results_annual_dict, \
-        emitters_output_dict, esh_output_dict, vent_output_list, hot_water_source_results_dict = project.run()
+    write_static_output_file(
+        path=output_path / f"{output_filename_prefix}results_static.csv",
+        output=output.static,
+    )
 
     write_core_output_file(
-        output_file_detailed,
-        timestep_array,
-        results_totals,
-        results_end_user,
-        energy_import,
-        energy_export,
-        energy_generated_consumed,
-        energy_to_storage,
-        energy_from_storage,
-        storage_from_grid,
-        battery_state_of_charge,        
-        energy_diverted,
-        betafactor,
-        zone_dict,
-        zone_list,
-        hc_system_dict,
-        hot_water_dict,
-        ductwork_gains
-        )
-
-    if heat_balance:
-        hour_per_step = project_dict['SimulationTime']['step']
-        for hb_name, hb_dict in heat_balance_dict.items():
-            heat_balance_output_file = output_file_name_stub + 'results_heat_balance_' + hb_name + '.csv'
-            write_heat_balance_output_file(
-                heat_balance_output_file,
-                timestep_array,
-                hour_per_step,
-                hb_dict,
-                )
-
-    if detailed_output_heating_cooling:
-        for heat_source_wet_name, heat_source_wet_results in heat_source_wet_results_dict.items():
-            heat_source_wet_output_file \
-                = output_file_name_stub + 'results_heat_source_wet__' \
-                + heat_source_wet_name + '.csv'
-            write_heat_source_wet_output_file(
-                heat_source_wet_output_file,
-                timestep_array,
-                heat_source_wet_results,
-                )
-        for heat_source_wet_name, heat_source_wet_results_annual \
-            in heat_source_wet_results_annual_dict.items():
-            heat_source_wet_output_file \
-                = output_file_name_stub + 'results_heat_source_wet_summary__' \
-                + heat_source_wet_name + '.csv'
-            write_heat_source_wet_summary_output_file(
-                heat_source_wet_output_file,
-                heat_source_wet_results_annual,
-                )
-        # Function call to write detailed ventilation results
-        vent_output_file = output_file_name_stub + 'ventilation_results.csv'
-        write_ventilation_detailed_output(vent_output_file, vent_output_list)
-        for hot_water_source_name, hot_water_source_results in hot_water_source_results_dict.items():
-            hot_water_source_file \
-                = output_file_name_stub + 'results_hot_water_source_summary__' \
-                + re.sub(r' ', r'_', hot_water_source_name) + '.csv'
-            write_hot_water_source_summary_output_file(
-                hot_water_source_file,
-                hot_water_source_results,
-                )
-
-    # Sum per-timestep figures as needed
-    space_heat_demand_total = sum(sum(h_dem) for h_dem in zone_dict['space heat demand'].values())
-    space_cool_demand_total = sum(sum(c_dem) for c_dem in zone_dict['space cool demand'].values())
-    total_floor_area = project.total_floor_area()
-    daily_hw_demand = units.convert_profile_to_daily(
-        hot_water_dict['Hot water energy demand incl pipework_loss']['energy_demand_incl_pipework_loss'],
-        project_dict['SimulationTime']['step'],
-        )
-    daily_hw_demand_75th_percentile = np.percentile(daily_hw_demand, 75)
+        path=output_path / f"{output_filename_prefix}results.csv",
+        output=output,
+    )
 
     write_core_output_file_summary(
-        output_file_summary,
-        project_dict,
-        timestep_array,
-        results_end_user,
-        energy_generated_consumed,
-        energy_to_storage,
-        energy_from_storage,
-        storage_from_grid,
-        energy_diverted,
-        energy_import,
-        energy_export,
-        space_heat_demand_total,
-        space_cool_demand_total,
-        total_floor_area,
-        heat_cop_dict,
-        cool_cop_dict,
-        dhw_cop_dict,
-        daily_hw_demand_75th_percentile,
+        path=output_path / f"{output_filename_prefix}results_summary.csv",
+        output=output,
+        project_input=project_input,
+    )
+
+    if heat_balance:
+        for hb_name, hb_dict in output.core.heat_balance_all.items():
+            write_heat_balance_output_file(
+                heat_balance_output_file=output_path / (output_filename_prefix + 'results_heat_balance_' + hb_name + '.csv'),
+                timestep_array=output.core.timestep_array,
+                hour_per_step=project_input.simulation_time.step,
+                heat_balance_dict=hb_dict,
+            )
+
+    if detailed_output_heating_cooling:
+        for heat_source_wet_name, heat_source_wet_results in output.core.heat_source_wet_results.items():
+            write_heat_source_wet_output_file(
+                output_file=output_path / f"{output_filename_prefix}results_heat_source_wet__{heat_source_wet_name}.csv",
+                timestep_array=output.core.timestep_array,
+                heat_source_wet_results=heat_source_wet_results,
+            )
+        for heat_source_wet_name, heat_source_wet_results_annual in output.core.heat_source_wet_results_annual.items():
+            write_heat_source_wet_summary_output_file(
+                output_file=output_path / f"{output_filename_prefix}results_heat_source_wet_summary__{heat_source_wet_name}.csv",
+                heat_source_wet_results_annual=heat_source_wet_results_annual,
+            )
+        # Function call to write detailed ventilation results
+        vent_output_file = output_path / f"{output_filename_prefix}ventilation_results.csv"
+        write_ventilation_detailed_output(vent_output_file, output.core.ventilation)
+        for hot_water_source_name, hot_water_source_results in output.core.hot_water_source_results_summary.items():
+            escaped_name = re.sub(r' ', r'_', hot_water_source_name)
+            write_hot_water_source_summary_output_file(
+                output_path / f"{output_filename_prefix}results_hot_water_source_summary__{escaped_name}.csv",
+                hot_water_source_results,
+            )
+
+    # Create a file for emitters detailed output and write
+    if detailed_output_heating_cooling:
+        write_emitters_detailed_output_file(
+            output_path=output_path,
+            filename_prefix=output_filename_prefix + "results_emitters_",
+            emitters_output_dict=output.core.emitters,
         )
-    
-    #Create a file for emitters detailed ouput and write
+
+    # Create a file for esh detailed output and write
     if detailed_output_heating_cooling:
-        emitters_detailed_output = output_file_name_stub + 'results_emitters_.csv'
-        write_emitters_detailed_output_file(results_folder,\
-                                            emitters_detailed_output,\
-                                            emitters_output_dict)
+        write_esh_detailed_output_file(
+            output_path=output_path,
+            filename_prefix=output_filename_prefix + 'results_esh_',
+            esh_output_dict=output.core.electric_storage_heaters,
+        )
 
-    #Create a file for esh detailed ouput and write
-    if detailed_output_heating_cooling:
-        esh_detailed_output = output_file_name_stub + 'results_esh_.csv'
-        write_esh_detailed_output_file(results_folder,\
-                                            esh_detailed_output,\
-                                            esh_output_dict)
 
-    shutil.copy2(inp_filename, results_folder)
-
-    # TODO Return results as a single dict
-    return heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict, \
-        heat_capacity_param, heat_loss_form_factor, \
-        timestep_array, results_totals, results_end_user, \
-        energy_import, energy_export, energy_generated_consumed, \
-        energy_to_storage, energy_from_storage, storage_from_grid, battery_state_of_charge, energy_diverted, betafactor, \
-        zone_dict, zone_list, hc_system_dict, hot_water_dict, \
-        heat_cop_dict, cool_cop_dict, dhw_cop_dict, \
-        ductwork_gains, heat_balance_dict, heat_source_wet_results_dict, \
-        heat_source_wet_results_annual_dict, \
-        emitters_output_dict, esh_output_dict, vent_output_list, hot_water_source_results_dict
+def _output_filename_prefix(output_file_run_name: str, project_name: str) -> str:
+    return f"{project_name}__{output_file_run_name}__"
 
 
 def write_static_output_file(
-        output_file,
-        heat_trans_coeff,
-        heat_loss_param,
-        heat_capacity_param,
-        heat_loss_form_factor,
-        temp_internal_air,
-        temp_external_air
-        ):
+    path: Path,
+    output: OutputStatic,
+):
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
-    with open(output_file, 'w', newline='') as f:
+    with open(path, 'w', newline='') as f:
         writer = CsvWriter(f)
-        writer.writerow(['Heat transfer coefficient', 'W / K', heat_trans_coeff])
-        writer.writerow(['Heat loss parameter', 'W / m2.K', heat_loss_param])
-        writer.writerow(['Heat capacity parameter', 'kJ / m2.K', heat_capacity_param])
-        writer.writerow(['Heat loss form factor', '', heat_loss_form_factor])
+        writer.writerow(['Heat transfer coefficient', 'W / K', output.heat_transfer_coefficient])
+        writer.writerow(['Heat loss parameter', 'W / m2.K', output.heat_loss_param])
+        writer.writerow(['Heat capacity parameter', 'kJ / m2.K', output.heat_capacity_param])
+        writer.writerow(['Heat loss form factor', '', output.heat_loss_form_factor])
         writer.writerow(['Assumptions used for HTC/HLP calculation:'])
-        writer.writerow(['Internal air temperature', 'Celsius', temp_internal_air])
-        writer.writerow(['External air temperature', 'Celsius', temp_external_air])
+        writer.writerow(['Internal air temperature', 'Celsius', output.temperature_air_internal])
+        writer.writerow(['External air temperature', 'Celsius', output.temperature_air_external])
+
 
 def write_heat_balance_output_file(
         heat_balance_output_file,
@@ -335,7 +296,7 @@ def write_heat_balance_output_file(
 
         for z_name, heat_loss_gain_dict in heat_balance_dict.items():
             annual_totals = [0]*(len(heat_loss_gain_dict.keys())*nbr_of_zones)
-            annual_totals.insert(0,'')
+            annual_totals.insert(0,'')  # TODO this is overwritten for each zone when its only needed once
             for heat_loss_gain_name in heat_loss_gain_dict.keys():
                 headings_annual.append(z_name+': total '+heat_loss_gain_name)
                 units_annual.append('[kWh]')
@@ -359,7 +320,8 @@ def write_heat_balance_output_file(
         writer.writerow(units_row)
         writer.writerows(rows)
 
-def write_heat_source_wet_output_file(output_file, timestep_array, heat_source_wet_results):
+
+def write_heat_source_wet_output_file(output_file: Path, timestep_array: list, heat_source_wet_results: dict):
 
     # Repeat column headings for each service
     col_headings = ['Timestep']
@@ -386,7 +348,7 @@ def write_heat_source_wet_output_file(output_file, timestep_array, heat_source_w
                 row += [service_results[col][t_idx] for col in columns[service_name]]
             writer.writerow(row)
 
-def write_heat_source_wet_summary_output_file(output_file, heat_source_wet_results_annual):
+def write_heat_source_wet_summary_output_file(output_file: Path, heat_source_wet_results_annual: dict):
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
     with open(output_file, 'w', newline='') as f:
@@ -399,19 +361,17 @@ def write_heat_source_wet_summary_output_file(output_file, heat_source_wet_resul
             writer.writerow('')
 
 
-def write_emitters_detailed_output_file(results_folder,emitters_detailed_output,\
-                                            emitters_output_dict):
+def write_emitters_detailed_output_file(
+    output_path: Path,
+    filename_prefix: str,
+    emitters_output_dict
+):
     ''' The function writes detailed emitter output results in csv format.
         Specific file is created for every heat_system'''
-    
-
-    for emitter,emitter_output in emitters_output_dict.items() : 
-        #Create CSV file with specified emitter name  
-        original_file_name = emitters_detailed_output.split(".csv")
-        specific_file_name = original_file_name[0]+'_'+ emitter + '.csv'  
-
-        with open(specific_file_name, 'w', newline='') as f:
-            writer = CsvWriter(f)
+    for emitter,emitter_output in emitters_output_dict.items() :
+        # Create CSV file with specified emitter name
+        with open(output_path / f"{filename_prefix}_{emitter}.csv", 'w', newline='') as file:
+            writer = CsvWriter(file)
             headings = ['timestep','demand_energy','temp_emitter_req',
                         'time_before_heating_start','energy_provided_by_heat_source',
                         'temp_emitter','temp_emitter_max','energy_released_from_emitters',
@@ -426,18 +386,18 @@ def write_emitters_detailed_output_file(results_folder,emitters_detailed_output,
                 writer.writerow((emitter_results))
 
 
-def write_esh_detailed_output_file(results_folder,esh_detailed_output,\
-                                            esh_output_dict):
+def write_esh_detailed_output_file(
+    output_path: Path,
+    filename_prefix: str,
+    esh_output_dict: dict
+):
     ''' The function writes detailed esh output results in csv format.
         Specific file is created for every heat_system'''
-    
-
-    for esh,esh_output in esh_output_dict.items() : 
+    for esh,esh_output in esh_output_dict.items() :
         #Create CSV file with specified emitter name  
-        original_file_name = esh_detailed_output.split(".csv")
-        specific_file_name = original_file_name[0]+'_'+ esh + '.csv'  
+        specific_file_name = filename_prefix +'_'+ esh + '.csv'
 
-        with open(specific_file_name, 'w', newline='') as f:
+        with open(output_path / specific_file_name, 'w', newline='') as f:
             writer = CsvWriter(f)
             headings = ['timestep','n_units','demand_energy',
                         'energy_delivered','energy_instant',
@@ -449,7 +409,7 @@ def write_esh_detailed_output_file(results_folder,esh_detailed_output,\
             for timestep, esh_results in esh_output.items():
                 writer.writerow((esh_results))
 
-def write_ventilation_detailed_output(vent_output_file, vent_output_list):
+def write_ventilation_detailed_output(vent_output_file: Path, vent_output_list):
     '''The function writed detailed ventilation output in csv format'''
     
     with open(vent_output_file, 'w', newline='') as f:
@@ -493,32 +453,17 @@ def write_hot_water_source_summary_output_file(output_file, hot_water_source_res
 
 
 def write_core_output_file(
-        output_file,
-        timestep_array,
-        results_totals,
-        results_end_user,
-        energy_import,
-        energy_export,
-        energy_generated_consumed,
-        energy_to_storage,
-        energy_from_storage,
-        storage_from_grid,
-        battery_state_of_charge,
-        energy_diverted,
-        betafactor,
-        zone_dict,
-        zone_list,
-        hc_system_dict,
-        hot_water_dict,
-        ductwork_gains
-        ):
+    path: Path,
+    output: Output,
+):
+    """Writes the core output file."""
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
-    with open(output_file, 'w', newline='') as f:
+    with open(path, 'w', newline='') as f:
         writer = CsvWriter(f)
         headings = ['Timestep']
         units_row = ['[count]']
-        
+
         # Dictionary for most of the units (future output headings need respective units)
         unitsDict = {
             'internal gains': '[W]',
@@ -527,7 +472,7 @@ def write_core_output_file(
             'internal air temp': '[deg C]',
             'space heat demand': '[kWh]',
             'space cool demand': '[kWh]',
-            'DHW: demand volume (including distribution pipework losses)': '[litres]',           
+            'DHW: demand volume (including distribution pipework losses)': '[litres]',
             'DHW: demand energy (including distribution pipework losses)': '[kWh]',
             'DHW: demand energy (excluding distribution pipework losses)': '[kWh]',
             'DHW: total event duration': '[mins]',
@@ -536,55 +481,48 @@ def write_core_output_file(
             'DHW: primary pipework losses': '[kWh]',
             'DHW: storage losses': '[kWh]'
         }
-        
-        #Hot_water_dict headings
-        for system in hot_water_dict:                
-            if system == 'Hot water demand':
-                system = 'DHW: demand volume (including distribution pipework losses)'
-            if system == 'Hot water energy demand':
-                system = 'DHW: demand energy (excluding distribution pipework losses)'
-            if system == 'Hot water energy demand incl pipework_loss':
-                system = 'DHW: demand energy (including distribution pipework losses)'
-            if system == 'Hot water duration':
-                system = 'DHW: total event duration'
-            if system == 'Hot Water Events':
-                system = 'DHW: number of events'
-            if system == 'Pipework losses':
-                system = 'DHW: distribution pipework losses'
-            if system == 'Primary pipework losses':
-                system = 'DHW: primary pipework losses'
-            if system == 'Storage losses':
-                system = 'DHW: storage losses'
-            headings.append(system)        
-            if system in unitsDict:
-                units_row.append(unitsDict.get(system))
+
+        # Headings mapping for each hot water system.
+        for field_name, field_info in OutputHotWaterSystems.model_fields.items():
+            # Column order determined by field order on OutputHotWaterSystems
+            if field_info.alias is None:
+                warnings.warn(f"OutputHotWaterSystems field {field_name} does not define an alias for the output file column heading! Falling back on the field name.")
+                field_info.alias = field_name
+            headings.append(field_info.alias)
+            if field_info.alias in unitsDict:
+                units_row.append(unitsDict.get(field_info.alias))
             else:
                 this_filename = os.path.basename(__file__)
+                warnings.warn(f"Unit for {field_name} ({field_info.alias}) not found in unitsDict")
                 units_row.append('Unit not defined (add to unitsDict ' + this_filename + ')')
 
         headings.append('Ventilation: Ductwork gains')
         units_row.append('[kWh]')
 
-        for zone in zone_list:
-            for zone_outputs in zone_dict.keys():
-                zone_headings = zone + ': ' + zone_outputs
+        for zone in output.core.zone_list:
+            for field_name in OutputZoneData.model_fields.keys():  # Order follows the field definition on OutputZoneData.
+                output_name = field_name.replace("_", " ")
+                zone_headings = zone + ': ' + output_name
                 headings.append(zone_headings)
-                if zone_outputs in unitsDict:
-                    units_row.append(unitsDict.get(zone_outputs))
+                if output_name in unitsDict:
+                    units_row.append(unitsDict.get(output_name))
                 else:
                     this_filename = os.path.basename(__file__)
                     units_row.append('Unit not defined (unitsDict ' + this_filename + ')')
-                    
-        # hc_system_dict holds heating demand and output as first level keys
-        # and the system name as second level keys.
-        # Reorganising this dictionary so system names can be grouped together     
 
-        # Initialize the reorganized dictionary for grouping systems in hc_system_dict
+        # OutputHeatingCoolingSystem holds heating demand and output as first level keys
+        # and the system name as second level keys.
+        # Reorganising this dictionary so system names can be grouped together
+
+        # Initialize the reorganized dictionary for grouping systems from OutputHeatingCoolingSystem
         reorganized_dict = {}
 
-        # Iterate over the original dictionary 
-        for key, value in hc_system_dict.items():
-            # Iterate over the nested dictionary 
+        # Iterate over the original structures
+        for key, value in {
+            "heating_system_output": output.core.heating_cooling_system.heating_system_output,
+            "cooling_system_output": output.core.heating_cooling_system.cooling_system_output
+        }.items():
+            # Iterate over the nested dictionary
             for nested_key, nested_value in value.items():
                 # Check if the nested_key already exists in reorganized_dict
                 if nested_key not in reorganized_dict:
@@ -592,35 +530,35 @@ def write_core_output_file(
                     reorganized_dict[nested_key] = {}
                 # Add the nested_value to the corresponding entry in reorganized_dict
                 reorganized_dict[nested_key][key] = nested_value
- 
-        # Loop over reorganised dictionary to add  column and unit headers  
-        # Check if the system name is set ,else add a designated empty 'None' string      
+
+        # Loop over reorganised dictionary to add  column and unit headers
+        # Check if the system name is set ,else add a designated empty 'None' string
         for system in reorganized_dict:
-            if system is not None:         
+            if system is not None:
                 for hc_name in reorganized_dict[system].keys():
-                    if hc_name == 'Heating system output' or hc_name =='Cooling system output':
+                    if hc_name == 'heating_system_output' or hc_name =='cooling_system_output':
                         alternate_name = 'energy output'
                         hc_system = system + ': ' + alternate_name
                     else:
-                        hc_system = system + ': ' + hc_name  
+                        hc_system = system + ': ' + hc_name
                     headings.append(hc_system)
-                    units_row.append('[kWh]')  
+                    units_row.append('[kWh]')
             else:
                 for hc_name in reorganized_dict[system].keys():
-                    if hc_name == 'Heating system output' or hc_name =='Cooling system output':
+                    if hc_name == 'heating_system_output' or hc_name =='cooling_system_output':
                         alternate_name = 'energy output'
                         hc_system = 'None' + ': ' + alternate_name
                     else:
                         hc_system = 'None' + ': ' + hc_name
                     headings.append(hc_system)
-                    units_row.append('[kWh]')   
+                    units_row.append('[kWh]')
 
-        for totals_key in results_totals.keys():
+        for totals_key in output.core.results_totals.keys():
             totals_header = str(totals_key)
             totals_header = totals_header + ': total'
             headings.append(totals_header)
             units_row.append('[kWh]')
-            for end_user_key in results_end_user[totals_key].keys():
+            for end_user_key in output.core.results_end_user[totals_key].keys():
                 headings.append(str(totals_key)+ ': '+ str(end_user_key))
                 units_row.append('[kWh]')
             headings.append(str(totals_key) + ': import')
@@ -640,251 +578,152 @@ def write_core_output_file(
             headings.append(str(totals_key) + ': battery charge level')
             units_row.append('[ratio]')
             headings.append(str(totals_key) + ': diverted')
-            units_row.append('[kWh]')                        
-        
+            units_row.append('[kWh]')
+
         # Write headings & units to output file
         writer.writerow(headings)
         writer.writerow(units_row)
 
-        for t_idx, timestep in enumerate(timestep_array):
+        for t_idx, timestep in enumerate(output.core.timestep_array):
             energy_use_row = []
             zone_row = []
             hc_system_row = []
-            hw_system_row = []
-            hw_system_row_energy = []
-            hw_system_row_energy_with_pipework_losses = []
-            hw_system_row_duration = []
-            hw_system_row_events = []
-            pw_losses_row = []
-            primary_pw_losses_row = []
-            storage_losses_row = []
-            ductwork_row = []
-            energy_shortfall = []
-            i = 0
+            energy_shortfall = []  # TODO this seem to never be populated ???
             # Loop over end use totals
-            for totals_key in results_totals:
-                energy_use_row.append(results_totals[totals_key][t_idx])
-                for end_user_key in results_end_user[totals_key]:
-                    energy_use_row.append(results_end_user[totals_key][end_user_key][t_idx])
-                energy_use_row.append(energy_import[totals_key][t_idx])
-                energy_use_row.append(energy_export[totals_key][t_idx])
-                energy_use_row.append(energy_generated_consumed[totals_key][t_idx])
-                energy_use_row.append(betafactor[totals_key][t_idx])
-                energy_use_row.append(energy_to_storage[totals_key][t_idx])
-                energy_use_row.append(energy_from_storage[totals_key][t_idx])
-                energy_use_row.append(storage_from_grid[totals_key][t_idx])
-                energy_use_row.append(battery_state_of_charge[totals_key][t_idx])
-                energy_use_row.append(energy_diverted[totals_key][t_idx])
+            for totals_key in output.core.results_totals:
+                energy_use_row.append(output.core.results_totals[totals_key][t_idx])
+                for end_user_key in output.core.results_end_user[totals_key]:
+                    energy_use_row.append(output.core.results_end_user[totals_key][end_user_key][t_idx])
+                energy_use_row.append(output.core.energy_import[totals_key][t_idx])
+                energy_use_row.append(output.core.energy_export[totals_key][t_idx])
+                energy_use_row.append(output.core.energy_generated_consumed[totals_key][t_idx])
+                energy_use_row.append(output.core.beta_factor[totals_key][t_idx])
+                energy_use_row.append(output.core.energy_to_storage[totals_key][t_idx])
+                energy_use_row.append(output.core.energy_from_storage[totals_key][t_idx])
+                energy_use_row.append(output.core.storage_from_grid[totals_key][t_idx])
+                energy_use_row.append(output.core.battery_state_of_charge[totals_key][t_idx])
+                energy_use_row.append(output.core.energy_diverted[totals_key][t_idx])
 
-                # Loop over results separated by zone
-            for zone in zone_list:
-                for zone_outputs in zone_dict:
-                    zone_row.append(zone_dict[zone_outputs][zone][t_idx])
-                # Loop over system names and print the heating and cooling enery demand and output
+            # Loop over results separated by zone
+            for zone in output.core.zone_list:
+                for zone_outputs in OutputZoneData.model_fields.keys():
+                    zone_row.append(getattr(output.core.zone_data, zone_outputs)[zone][t_idx])
+            # Loop over system names and print the heating and cooling energy demand and output
             for system in reorganized_dict:
                 for hc_name in reorganized_dict[system]:
                     hc_system_row.append(reorganized_dict[system][hc_name][t_idx])
 
-            # loop over hot water demand
-            hw_system_row.append(hot_water_dict['Hot water demand']['demand'][t_idx])
-            hw_system_row_energy.append(hot_water_dict['Hot water energy demand']['energy_demand'][t_idx])
-            hw_system_row_energy_with_pipework_losses.append(hot_water_dict['Hot water energy demand incl pipework_loss']['energy_demand_incl_pipework_loss'][t_idx])
-            hw_system_row_duration.append(hot_water_dict['Hot water duration']['duration'][t_idx])
-            pw_losses_row.append(hot_water_dict['Pipework losses']['pw_losses'][t_idx])
-            primary_pw_losses_row.append(hot_water_dict['Primary pipework losses']['primary_pw_losses'][t_idx])
-            storage_losses_row.append(hot_water_dict['Storage losses']['storage_losses'][t_idx])
-            hw_system_row_events.append(hot_water_dict['Hot Water Events']['no_events'][t_idx])
-            ductwork_row.append(ductwork_gains['ductwork_gains'][t_idx])
-            
-          
-            row = [t_idx] + hw_system_row + hw_system_row_energy_with_pipework_losses + hw_system_row_energy + \
-                  hw_system_row_duration + hw_system_row_events +  pw_losses_row + primary_pw_losses_row + \
-                  storage_losses_row + ductwork_row + energy_shortfall + zone_row + hc_system_row + energy_use_row 
- 
-            
+            row = [t_idx] \
+                + [
+                    # Column order determined by field order on OutputHotWaterSystems
+                    getattr(output.core.hot_water_systems, field_name)[t_idx]
+                    for field_name in OutputHotWaterSystems.model_fields.keys()
+                ] + [
+                      output.core.ductwork_gains[t_idx]
+                ] + energy_shortfall \
+                  + zone_row \
+                  + hc_system_row \
+                  + energy_use_row
+
+            # row = [t_idx] + hw_system_row + hw_system_row_energy_with_pipework_losses + hw_system_row_energy + \
+            #       hw_system_row_duration + hw_system_row_events +  pw_losses_row + primary_pw_losses_row + \
+            #       storage_losses_row + ductwork_row + energy_shortfall + zone_row + hc_system_row + energy_use_row
             writer.writerow(row)
 
+
 def write_core_output_file_summary(
-        output_file_summary,
-        project_dict,
-        timestep_array,
-        results_end_user,
-        energy_generated_consumed,
-        energy_to_storage,
-        energy_from_storage,
-        storage_from_grid,
-        energy_diverted,
-        energy_import,
-        energy_export,
-        space_heat_demand_total,
-        space_cool_demand_total,
-        total_floor_area,
-        heat_cop_dict,
-        cool_cop_dict,
-        dhw_cop_dict,
-        daily_hw_demand_75th_percentile,
-        ):
-    stats = {}
-    # Energy Supply breakdown for all EnergySupply objects  
-    for key, value in results_end_user.items():  
-        elec_generated = 0
-        elec_consumed = 0
-        for end_use, arr in results_end_user[key].items():
-            if sum(arr)<0:
-                elec_generated+=abs(sum(arr))
-            else:
-                elec_consumed+=sum(arr)
-        
-        grid_to_consumption = sum(energy_import[key])
-        generation_to_grid = abs(sum(energy_export[key]))
-        gen_to_storage = sum(energy_to_storage[key])
-        storage_to_consumption = abs(sum(energy_from_storage[key]))
-        gen_to_diverter = sum(energy_diverted[key])
-        if gen_to_storage > 0.0:
-            storage_eff = storage_to_consumption / ( gen_to_storage + sum(storage_from_grid[key]))
-        else:
-            storage_eff = 'DIV/0'
-            
-        stats[key] = {
-                'elec_generated': elec_generated,
-                'elec_consumed': elec_consumed,
-                'gen_to_consumption': sum(energy_generated_consumed[key]),
-                'grid_to_consumption': grid_to_consumption,
-                'generation_to_grid': generation_to_grid,
-                'net_import': grid_to_consumption - generation_to_grid,
-                'gen_to_storage': gen_to_storage,
-                'storage_to_consumption': storage_to_consumption,
-                'storage_from_grid': abs(sum(storage_from_grid[key])),
-                'gen_to_diverter': gen_to_diverter,
-                'storage_eff': storage_eff
-                }
-
-    #get peak electrcitiy consumption, and when it happens
-    # Initialize the SimulationTime object   
-    start_timestep = project_dict['SimulationTime']['start']
-    end_timestep = project_dict['SimulationTime']['end']
-    stepping = project_dict['SimulationTime']['step']
-    sim_time = SimulationTime(starttime=start_timestep, endtime=end_timestep, step=stepping)
-
-    # Get Energy Supply objects with fuel type 'electricity'
-    electricity_keys = [key for key, value in project_dict['EnergySupply'].items() 
-                        if value['fuel'] == 'electricity']
-    # Calculate net import per timestep by adding gross import and export figures.
-    # Add because export figures already negative
-    net_import_per_timestep = [
-        sum(energy_import[key][i] + energy_export[key][i] for key in electricity_keys)
-        for i in range(len(timestep_array))
-        ]
-    
-    # Find peak electricity consumption
-    peak_elec_consumption = max(net_import_per_timestep)
-    index_peak_elec_consumption = net_import_per_timestep.index(peak_elec_consumption)
-    #must reflect hour or half hour in the year (hour 0 to hour 8759)
-    #to work with the dictionary below timestep_to_date
-    #hence + start_timestep
-    step_peak_elec_consumption = index_peak_elec_consumption + start_timestep    
-    
-    # Initialize the dictionary to store the results
-    timestep_to_date = {}
-    
-    #Set the base for any non-leap year
-    base_time = datetime.datetime(year=2023, month=1, day=1, hour=0)
-    #the step must reflect hour or half hour in the year (hour 0 to hour 8759)
-    #step starts on the start_timestep 
-    step = start_timestep
-    for count, t in enumerate(timestep_array):
-        current_time = base_time + datetime.timedelta(hours=t)
-        timestep_to_date[step] = {
-            'month': current_time.strftime('%b').upper(),
-            'day': current_time.day,
-            'hour': (step % (24 / stepping)) * stepping + 1
-        }
-        step +=1
-            
-    # Delivered energy by end-use and by fuel
-    # TODO: Ensure end_uses not consuming fuel directly are filtered out on this report
-    delivered_energy_dict = {'total':{'total':0}}
-    for fuel,end_uses in results_end_user.items():
-        if fuel not in ['_unmet_demand','hw cylinder']:
-            delivered_energy_dict[fuel]={}
-            delivered_energy_dict[fuel]['total'] = 0
-            for end_use,delivered_energy in end_uses.items():
-                if sum(delivered_energy)>=0:
-                    delivered_energy_dict[fuel][end_use]=sum(delivered_energy)
-                    delivered_energy_dict[fuel]['total'] +=sum(delivered_energy)
-                    if end_use not in delivered_energy_dict['total'].keys():
-                        delivered_energy_dict['total'][end_use] = sum(delivered_energy)
-                    else:
-                        delivered_energy_dict['total'][end_use] += sum(delivered_energy)
-                    delivered_energy_dict['total']['total'] +=sum(delivered_energy)
-    
+    path: Path,
+    output: Output,
+    project_input: InputPermissive | InputRestrictive,
+):
     delivered_energy_rows_title = ['Delivered energy by end-use (below) and fuel (right) [kWh/m2]']
     delivered_energy_rows = [['total']]
-    for fuel, end_uses in delivered_energy_dict.items():
+    for fuel, end_uses in output.summary.delivered_energy_by_floor_area.items():
         delivered_energy_rows_title.append(fuel)
+        index = delivered_energy_rows_title.index(fuel)
         for row in delivered_energy_rows:
             row.append(0)
-        for end_use,value in end_uses.items():
+        for end_use, value in end_uses.items():
             end_use_found = False
             for row in delivered_energy_rows:
                 if end_use in row:
                     end_use_found = True
-                    row[delivered_energy_rows_title.index(fuel)] = value/total_floor_area
+                    row[index] = value
             if not end_use_found:
-                new_row = [0]*len(delivered_energy_rows_title)
+                new_row = [0] * len(delivered_energy_rows_title)
                 new_row[0] = end_use
-                new_row[delivered_energy_rows_title.index(fuel)] = value/total_floor_area
+                new_row[index] = value
                 delivered_energy_rows.append(new_row)
 
-    heat_cop_rows = [(h_name, h_cop) for h_name, h_cop in heat_cop_dict.items()]
-    cool_cop_rows = [(c_name, c_cop) for c_name, c_cop in cool_cop_dict.items()]
-    dhw_cop_rows = [[hw_name, hw_cop] for hw_name, hw_cop in dhw_cop_dict.items()]
+    # Output "DIV/0" in place of None.
+    heat_cop_rows = [
+        (h_name, "DIV/0" if h_cop is None else h_cop)
+        for h_name, h_cop in output.core.cop.space_heating_system.items()
+    ]
+    cool_cop_rows = [
+        (c_name, "DIV/0" if c_cop is None else c_cop)
+        for c_name, c_cop in output.core.cop.space_cooling_system.items()
+    ]
+    dhw_cop_rows = [
+        [hw_name, "DIV/0" if hw_cop is None else hw_cop]
+        for hw_name, hw_cop in output.core.cop.hot_water_system.items()
+    ]
 
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
-    with open(output_file_summary, 'w', newline='') as f:
-        writer = CsvWriter(f)
+    with open(path, 'w', newline='') as file:
+        writer = CsvWriter(file)
         writer.writerow(['Energy Demand Summary'])
         writer.writerow(['', '', 'Total'])
-        writer.writerow(['Space heat demand', 'kWh/m2', space_heat_demand_total/total_floor_area])
-        writer.writerow(['Space cool demand', 'kWh/m2', space_cool_demand_total/total_floor_area])
+        writer.writerow(['Space heat demand', 'kWh/m2', output.summary.space_heat_demand_by_floor_area])
+        writer.writerow(['Space cool demand', 'kWh/m2', output.summary.space_cool_demand_by_floor_area])
         writer.writerow([])
         writer.writerow(['Energy Supply Summary'])
         writer.writerow(['','kWh','timestep','month','day','hour of day'])
-        writer.writerow(['Peak half-hour consumption (electricity)',
-                         peak_elec_consumption,
-                         index_peak_elec_consumption,
-                         timestep_to_date[step_peak_elec_consumption]['month'],
-                         timestep_to_date[step_peak_elec_consumption]['day'],
-                         timestep_to_date[step_peak_elec_consumption]['hour']
-                         ])
+
+        peak_consumption = output.summary.electricity_peak_consumption
+        writer.writerow([
+            'Peak half-hour consumption (electricity)',  # TODO technically per-step, not half-hour...
+            peak_consumption.peak,
+            peak_consumption.index,
+            calendar.month_abbr[peak_consumption.month].upper(),
+            peak_consumption.day,
+            peak_consumption.hour,
+        ])
         writer.writerow([])
-        header_row = ['', 'Total' ]
-        for key in stats:
-            header_row.append(key)
-        writer.writerow(header_row)
+
+        energy_summary_header_row = ['', 'Total' ]
+        for key in output.summary.energy_supply.keys():
+            energy_summary_header_row.append(key)
+        writer.writerow(energy_summary_header_row)
+
         fields = [
-                ('Consumption', 'kWh', 'elec_consumed'),
-                ('Generation', 'kWh', 'elec_generated'),
-                ('Generation to consumption (immediate excl. diverter)', 'kWh', 'gen_to_consumption'),
-                ('Generation to storage', 'kWh', 'gen_to_storage'),
-                ('Generation to diverter', 'kWh', 'gen_to_diverter'),
-                ('Generation to grid (export)', 'kWh', 'generation_to_grid'),
-                ('Storage to consumption', 'kWh', 'storage_to_consumption'),
-                ('Grid to storage', 'kWh', 'storage_from_grid'),
-                ('Grid to consumption (import)', 'kWh', 'grid_to_consumption'),
-                ('Net import', 'kWh', 'net_import'),
-                ('Storage round-trip efficiency', 'ratio', 'storage_eff')
-                ]
-        for field in fields:
-            row = [field[0], field[1]]
-            for key in stats:
-                row.append(stats[key][field[2]])
+            # Label, unit, OutputSummaryEnergySupply field.
+            ('Consumption', 'kWh', "electricity_consumed"),
+            ('Generation', 'kWh', "electricity_generated"),
+            ('Generation to consumption (immediate excl. diverter)', 'kWh', "generation_to_consumption"),
+            ('Generation to storage', 'kWh', "generation_to_storage"),
+            ('Generation to diverter', 'kWh', "generation_to_diverter"),
+            ('Generation to grid (export)', 'kWh', "generation_to_grid"),
+            ('Storage to consumption', 'kWh', "storage_to_consumption"),
+            ('Grid to storage', 'kWh', "grid_to_storage"),
+            ('Grid to consumption (import)', 'kWh', "grid_to_consumption"),
+            ('Net import', 'kWh', "net_import"),
+            ('Storage round-trip efficiency', 'ratio', "storage_efficiency"),
+        ]
+        for label, unit, field in fields:
+            row = [label, unit]
+            for _, stats in output.summary.energy_supply.items():
+                value = getattr(stats, field)
+                if field == "storage_efficiency" and value is None:
+                    value = 'DIV/0'  # COULDDO replace hard-coded error value in CSV with something more useful.
+                row.append(value)
             writer.writerow(row)
         writer.writerow([])
         writer.writerow(['Delivered Energy Summary'])
         writer.writerow(delivered_energy_rows_title)
         writer.writerows(delivered_energy_rows)
+
         if dhw_cop_rows:
             writer.writerow([])
             writer.writerow([
@@ -894,9 +733,10 @@ def write_core_output_file_summary(
                 'HW cylinder volume (litres)',
                 ])
             for row in dhw_cop_rows:
-                row.append(daily_hw_demand_75th_percentile)
-                if project_dict['HotWaterSource'][row[0]]['type'] == 'StorageTank':
-                    row.append(project_dict['HotWaterSource'][row[0]]['volume'])
+                row.append(output.summary.hot_water_demand_daily_75th_percentile["hw cylinder"])
+                hot_water_source = project_input.hot_water_source.hw_cylinder
+                if isinstance(hot_water_source, InputStorageTank):
+                    row.append(hot_water_source.volume)
                 else:
                     row.append('N/A')
             writer.writerows(dhw_cop_rows)
@@ -908,6 +748,23 @@ def write_core_output_file_summary(
             writer.writerow([])
             writer.writerow(['Space cooling system', 'Overall CoP'])
             writer.writerows(cool_cop_rows)
+
+
+def write_output_json_file(path: Path, output: Output):
+    def fallback_json_serialisation(value) -> Any:
+        # Some numpy values don't cast automatically.
+        if isinstance(value, np.bool):
+            return bool(value)
+        return value
+
+    with open(path, 'w', newline='') as file:
+        file.write(
+            output.model_dump_json(
+                indent=2,
+                by_alias=True,
+                fallback=fallback_json_serialisation
+            )
+        )
 
 
 def define_cli_argument_parser():
@@ -942,6 +799,12 @@ def define_cli_argument_parser():
         default=0,
         help=('run calculations for different input files in parallel'
               '(specify no of files to run simultaneously)'),
+        )
+    parser.add_argument(
+        '--output-json',
+        action='store_true',
+        default=False,
+        help=('output a single JSON file instead of the multiple CSVs')
         )
     parser.add_argument(
         '--heat-balance',
@@ -979,41 +842,50 @@ def define_cli_argument_parser():
         default=False,
         help='disable JSON schema validation (useful during development)',
         )
+    parser.add_argument(
+        '--fail-fast',
+        action='store_true',
+        default=False,
+        help=('stop running as soon as an error is encountered '),
+    )
     return parser
 
 
-def main(args: list[str] | None = None):
+def main(args: list[str] | None = None) -> int:
     parser = define_cli_argument_parser()
     cli_args = parser.parse_args(args)
-
-    inp_filenames = cli_args.input_file
-    epw_filename = cli_args.epw_file
-    cibse_weather_filename = cli_args.CIBSE_weather_file
-    tariff_data_filename = cli_args.tariff_file
+    inp_files = [Path(filename) for filename in cli_args.input_file]
+    epw_filename = Path(cli_args.epw_file) if cli_args.epw_file else None
+    cibse_weather_filename = Path(cli_args.CIBSE_weather_file) if cli_args.CIBSE_weather_file else None
+    tariff_data_filename = Path(cli_args.tariff_file) if cli_args.tariff_file else None
     parallel_threads = cli_args.parallel
+    output_json = cli_args.output_json
     heat_balance = cli_args.heat_balance
     detailed_output_heating_cooling = cli_args.detailed_output_heating_cooling
     use_fast_solver = not cli_args.no_fast_solver
     display_progress = cli_args.display_progress
-    validate_json = not cli_args.no_validate_json
+    skip_validation = cli_args.no_validate_json
+    fail_fast = cli_args.fail_fast
 
-    run(
-        inp_filenames,
-        epw_filename,
-        cibse_weather_filename,
-        parallel_threads,
-        heat_balance,
-        detailed_output_heating_cooling,
-        use_fast_solver,
-        tariff_data_filename,
-        display_progress,
-        validate_json,
-        )
+    return run(
+        input_files=inp_files,
+        epw_filename=epw_filename,
+        cibse_weather_filename=cibse_weather_filename,
+        parallel_threads=parallel_threads,
+        output_json=output_json,
+        heat_balance=heat_balance,
+        detailed_output_heating_cooling=detailed_output_heating_cooling,
+        use_fast_solver=use_fast_solver,
+        tariff_data_filename=tariff_data_filename,
+        display_progress=display_progress,
+        skip_validation=skip_validation,
+        fail_fast=fail_fast,
+    )
 
 
 def load_weather_data_from_file(epw_filename=None, cibse_weather_filename=None):
     if epw_filename is not None:
-        return weather_data_to_dict(epw_filename)
+        return epw_weather_data_to_dict(epw_filename)
     elif cibse_weather_filename is not None:
         return CIBSE_weather_data_to_dict(cibse_weather_filename)
     else:
@@ -1021,52 +893,97 @@ def load_weather_data_from_file(epw_filename=None, cibse_weather_filename=None):
 
 
 def run(
-        inp_filenames,
-        epw_filename,
-        cibse_weather_filename,
-        parallel_threads,
-        heat_balance,
-        detailed_output_heating_cooling,
-        use_fast_solver,
-        tariff_data_filename,
-        display_progress,
-        validate_json,
-        ):
+    input_files: list[Path],
+    epw_filename: Path | None,
+    cibse_weather_filename: Path | None,
+    parallel_threads: int,
+    output_json: bool,
+    heat_balance: bool,
+    detailed_output_heating_cooling: bool,
+    use_fast_solver: bool,
+    tariff_data_filename: Path | None,
+    display_progress: bool,
+    skip_validation: bool,
+    fail_fast: bool
+) -> int:
+    exit_code = 0
     external_conditions_dict = load_weather_data_from_file(epw_filename, cibse_weather_filename)
+    if external_conditions_dict is None:
+        external_conditions_dict = {}
     if parallel_threads == 0:
-        print('Running '+str(len(inp_filenames))+' cases in series')
-        for inpfile in inp_filenames:
-            if display_progress:
-                print(inpfile)
-            run_project_from_inpfile(
-                inpfile,
-                external_conditions_dict,
-                heat_balance,
-                detailed_output_heating_cooling,
-                use_fast_solver,
-                tariff_data_filename,
-                display_progress,
-                validate_json
+        print('Running ' + str(len(input_files)) + ' cases in series')
+        for input_file in input_files:
+            try:
+                run_project_from_input_file(
+                    input_file=input_file,
+                    external_conditions_dict=external_conditions_dict,
+                    output_json=output_json,
+                    heat_balance=heat_balance,
+                    detailed_output_heating_cooling=detailed_output_heating_cooling,
+                    use_fast_solver=use_fast_solver,
+                    tariff_data_filename=tariff_data_filename,
+                    display_progress=display_progress,
+                    skip_validation=skip_validation,
                 )
+            except Exception as e:
+                if fail_fast:
+                    raise e
+                print(f"Error running {input_file}")
+                print_exc()
+                exit_code = 1
+
     else:
         import multiprocessing as mp
-        print('Running '+str(len(inp_filenames))+' cases in parallel'
-              ' ('+str(parallel_threads)+' at a time)')
+        print('Running ' + str(len(input_files)) + ' cases in parallel'
+              ' (' + str(parallel_threads) +' at a time)')
+
         run_project_args = [
-            ( inpfile,
+            ( input_file,
               external_conditions_dict,
+              output_json,
               heat_balance,
               detailed_output_heating_cooling,
               use_fast_solver,
               tariff_data_filename,
               False, # Do not display progress when running in parallel mode
-              validate_json,
+              skip_validation,
             )
-            for inpfile in inp_filenames
-            ]
-        with mp.Pool(processes=parallel_threads) as p:
-            p.starmap(run_project_from_inpfile, run_project_args)
+            for input_file in input_files
+        ]
+
+        pool = mp.Pool(processes=parallel_threads)
+        results = []
+
+        def handle_error(e):
+            print(f"Worker failed with error: {e}\n ")
+            if fail_fast:
+                print(f"--fail-fast option is set, all workers will be terminated so other input files may not be completed.")
+                pool.terminate()  # Stop all workers immediately
+
+        try:
+            for args in run_project_args:
+                res = pool.apply_async(
+                    run_project_from_input_file, args=args, error_callback=handle_error
+                )
+                results.append(res)
+
+            if not fail_fast:
+                for r in results:
+                    try:
+                        r.get()
+                    except Exception as e:
+                        print_exc(e)
+                        exit_code = 1
+            pool.close()
+            pool.join()
+
+        except Exception as e:
+            print(f"Error during parallel execution:\n{e}")
+            pool.terminate()
+            pool.join()
+
+    return exit_code
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

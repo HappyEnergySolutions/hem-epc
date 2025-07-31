@@ -1,0 +1,40 @@
+Energy Demand Summary
+,,Total
+Space heat demand,kWh/m2,0
+Space cool demand,kWh/m2,0
+
+Energy Supply Summary
+,kWh,timestep,month,day,hour of day
+Peak half-hour consumption (electricity),1.5183333331333333,135,JUN,21,2.5
+
+,Total,_unmet_demand,_energy_from_environment,mains elec
+Consumption,kWh,0,0,51.5150427392
+Generation,kWh,0,0,0
+Generation to consumption (immediate excl. diverter),kWh,0,0,0
+Generation to storage,kWh,0,0,0
+Generation to diverter,kWh,0,0,0
+Generation to grid (export),kWh,0,0,0
+Storage to consumption,kWh,0,0,0
+Grid to storage,kWh,0,0,0
+Grid to consumption (import),kWh,0,0,51.5150427392
+Net import,kWh,0,0,51.5150427392
+Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
+
+Delivered Energy Summary
+Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
+total,1.7154526386679985,0,1.7154526386679985
+IES,0,0,0
+mechvent1,0.8205128205128205,0,0.8205128205128205
+cooking,0,0,0
+lighting,0,0,0
+immersion,0.8949398181551782,0,0.8949398181551782
+Smart_hot_water_tank_pump: hw cylinder,0,0,0
+heating system zone 1,0,0,0
+heating system zone 2,0,0,0
+
+Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
+hw cylinder,0,0,N/A
+
+Space heating system,Overall CoP
+heating system zone 1,DIV/0
+heating system zone 2,DIV/0

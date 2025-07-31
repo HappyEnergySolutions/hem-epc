@@ -11,7 +11,7 @@ from math import pi, log
 import hem_core.units as units
 import hem_core.material_properties as material_properties
 from hem_core.input_output.enums import PipeworkContents, WaterPipeworkLocation
-
+from hem_core.material_properties import WATER
 
 # Set default values for the heat transfer coefficients inside the pipe, in W / m^2 K
 INTERNAL_HTC_WATER = 1500.0 # CIBSE Guide C, Table 3.32 #Note, consider changing to 1478.4
@@ -108,6 +108,8 @@ class Pipework(Pipework_Simple):
         else:
             raise ValueError("Invalid pipe contents.")
 
+        self.__external_diameter = external_diameter
+        
         """ Set the heat transfer coefficient at the outer surface, in W / m^2 K """
         if reflective:
             external_htc = EXTERNAL_REFLECTIVE_HTC
@@ -121,10 +123,33 @@ class Pipework(Pipework_Simple):
         self.__interior_surface_resistance = 1.0 / (internal_htc * pi * internal_diameter)
 
         """ Calculate the insulation resistance, in K m / W  """
-        self.__insulation_resistance = log(self.__D_insulation / internal_diameter) / (2.0 * pi * k_insulation)
+        self.__insulation_resistance = log(self.__D_insulation / external_diameter) / (2.0 * pi * k_insulation)
 
         """ Calculate the external surface resistance, in K m / W  """
         self.__external_surface_resistance = 1.0 / (external_htc * pi * self.__D_insulation)
+
+        """ Calculate total thermal resistance, in K m / W """
+        self.__total_resistance = self.__interior_surface_resistance + self.__insulation_resistance + self.__external_surface_resistance
+
+        """ Calculate the linear thermal transmittance (non embedded), in W / m K """
+        self.__linear_thermal_transmittance = 1 / self.__total_resistance
+
+    def c_n_equivalence(self):
+        """" Return the c and n value equivalent and thermal mass for the pipework as if working like a emitter
+        """
+        # Calculate c and n values needed to give the same heat loss predicted by CIBSE Guide C 
+        # using equations 3.101, 3.107 and 3.108. The following equations give a good fit through 
+        # the data over the realistic working range of temperatures and pipework thicknesses used 
+        # in dwellings derived from the more detailed CIBSE equations, 
+        # outputting in the c and n format needed here.
+        c = self._Pipework_Simple__length * 0.02716 * (self.__external_diameter ** 0.8254)
+        
+        n = -0.001793 * log(self.__external_diameter) + 1.245135
+
+        thermal_mass = self._Pipework_Simple__volume_litres * WATER.specific_heat_capacity() / units.J_per_kWh
+        # TODO: Add thermal mass of pipe itself
+
+        return c, n, thermal_mass
 
     def heat_loss(self, inside_temp, outside_temp):
         """" Return the heat loss from the pipe for the current timestep
@@ -133,12 +158,9 @@ class Pipework(Pipework_Simple):
         inside_temp    -- temperature of water inside the pipe, in degrees C
         outside_temp   -- temperature outside the pipe, in degrees C
         """
-        # Calculate total thermal resistance
-        total_resistance = self.__interior_surface_resistance + self.__insulation_resistance + self.__external_surface_resistance
-
         # Calculate the heat loss for the current timestep, in W
         heat_loss \
-            = (inside_temp - outside_temp) / (total_resistance) * self._Pipework_Simple__length
+            = (inside_temp - outside_temp) / (self.__total_resistance) * self._Pipework_Simple__length
 
         return heat_loss
 

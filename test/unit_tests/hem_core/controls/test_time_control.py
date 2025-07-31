@@ -9,14 +9,16 @@ import unittest
 from unittest.mock import MagicMock
 
 # Local imports
-from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.simulation_time import SimulationTime
 from hem_core.external_conditions import ExternalConditions
-from hem_core.controls.time_control import \
-    OnOffTimeControl, SetpointTimeControl, CombinationTimeControl, \
-    OnOffCostMinimisingTimeControl, ChargeControl,\
-    SmartApplianceControl
-# Import enums from the shared enums module
+from hem_core.controls.time_control import (
+    OnOffTimeControl, 
+    SetpointTimeControl,
+    CombinationTimeControl,
+    OnOffCostMinimisingTimeControl,
+    ChargeControl,
+    SmartApplianceControl,
+)
 from hem_core.input_output.enums import (
     ControlLogicType,
     ControlCombinationOperation,
@@ -443,6 +445,18 @@ class Test_ChargeControl(unittest.TestCase):
                                                  None, None,
                                                  self.external_conditions2,
                                                  self.external_sensor)
+        self.charge_control3 = ChargeControl(logic_type=ControlLogicType.MANUAL,
+                                             schedule=self.schedule,
+                                             simulation_time=self.simtime2,
+                                             start_day=0,
+                                             time_series_step=1,
+                                             charge_level=[1.0, 0.8],
+                                             temp_charge_cut=None,
+                                             temp_charge_cut_delta=None,
+                                             min_target_charge_factor=None,
+                                             full_charge_temp_diff=None,
+                                             extcond=self.external_conditions2,
+                                             external_sensor=self.external_sensor)
     
     def test_init(self):
         """ Test that energy_to_store is created for heat battery logic types """
@@ -480,6 +494,7 @@ class Test_ChargeControl(unittest.TestCase):
 
     def test_init_missing_parameters(self):
         """ Test that init raises for missing parameters """
+        # When temp_charge_cut is None
         for logic_type in [ControlLogicType.AUTOMATIC, ControlLogicType.CELECT, ControlLogicType.HHRSH, "invalid"]:
             with self.subTest(logic_type=logic_type):
                 with self.assertRaises(ValueError):
@@ -496,6 +511,24 @@ class Test_ChargeControl(unittest.TestCase):
                         None,
                         self.external_conditions1,
                         self.external_sensor)
+
+        # When external_conditions is None
+        for logic_type in [ControlLogicType.HHRSH, ControlLogicType.HEAT_BATTERY]:
+            with self.subTest(logic_type=logic_type):
+                with self.assertRaises(ValueError):
+                    ChargeControl(
+                        logic_type=logic_type,
+                        schedule=self.schedule,
+                        simulation_time=self.simtime1,
+                        start_day=0,
+                        time_series_step=1,
+                        charge_level=[1.0, 0.8],
+                        temp_charge_cut=15.5,
+                        temp_charge_cut_delta=None,
+                        min_target_charge_factor=None,
+                        full_charge_temp_diff=None,
+                        extcond=None,
+                        external_sensor=self.external_sensor)
 
     def test_is_on(self):
         """ Test that ChargeControl object returns correct schedule"""
@@ -674,7 +707,8 @@ class Test_ChargeControl(unittest.TestCase):
             unit_test will be deprecated.  '''
     
         self.assertAlmostEqual(self.charge_control1.temp_charge_cut_corr(),15.5)
-        
+        self.assertAlmostEqual(self.charge_control3.temp_charge_cut_corr(), None)
+
     def test_temp_charge_cut_corr_temp_charge_cut_delta(self):
         """ Test that temp_charge_cut_delta returns the correct values with a temp_charge_cut_delta """
         self.charge_control1._ChargeControl__temp_charge_cut_delta = [i for i in range(24)]
@@ -764,7 +798,6 @@ class TestCombinationTimeControl(unittest.TestCase):
             'comb3': {'operation': 'XOR', 'controls': ['ctrl6', 'ctrl7', 'ctrl8']}
         }
         
-        # Create an instance of CombinationTimeControl
         self.combination_control_on_off = CombinationTimeControl(
             combination     = self.combination_on_off,
             controls        = self.controls,
@@ -775,7 +808,7 @@ class TestCombinationTimeControl(unittest.TestCase):
                 "main": {"operation": "AND", "controls": ["ctrl1", "ctrl2", "comb1"]},
                 "comb1": {"operation": "MAX", "controls": ["ctrl4", "ctrl5"]}
         }
-        # Create an instance of CombinationTimeControl
+
         self.combination_control_setpnt = CombinationTimeControl(
             combination     = self.combination_setpnt,
             controls        = self.controls,
@@ -786,7 +819,7 @@ class TestCombinationTimeControl(unittest.TestCase):
                 "main": {"operation": "AND", "controls": ["ctrl9", "comb1"]},
                 "comb1": {"operation": "AND", "controls": ["ctrl4", "ctrl1"]}
         }
-        # Create an instance of CombinationTimeControl
+
         self.combination_control_req = CombinationTimeControl(
             combination     = self.combination_req,
             controls        = self.controls,
@@ -798,7 +831,6 @@ class TestCombinationTimeControl(unittest.TestCase):
             'comb1': {'operation': 'OR', 'controls': ['ctrl3', 'ctrl10']}
         }
         
-        # Create an instance of CombinationTimeControl
         self.combination_control_on_off_cost = CombinationTimeControl(
             combination     = self.combination_on_off_cost,
             controls        = self.controls,
@@ -905,7 +937,7 @@ class TestCombinationTimeControl(unittest.TestCase):
         self.combination_target_charge1 = {
             'main': {'operation': 'AND', 'controls': ['ctrl11', 'ctrl13']}
            }
-        # Create an instance of CombinationTimeControl
+
         self.combination_control_target_charge = CombinationTimeControl(
             combination     = self.combination_target_charge,
             controls        = self.controls1,
@@ -1279,3 +1311,31 @@ class TestCombinationTimeControl(unittest.TestCase):
         
         with self.assertRaises(ValueError):
             self.combination_control_target_charge1.target_charge(temp_air=None)
+
+    def test_max_min_mean_operations_logic(self):
+        """Test that MAX, MIN, MEAN operations use OR logic for is_on()"""
+        simtime_short = SimulationTime(0, 4, 1)
+        
+        controls = {
+            "ctrl_a": OnOffTimeControl([False, False, True, True], simtime_short, 0, 1),
+            "ctrl_b": OnOffTimeControl([False, False, False, True], simtime_short, 0, 1),
+            "ctrl_c": SetpointTimeControl([None, 20.0, None, None], simtime_short, 0, 1),
+        }
+        
+        for operation in ["MAX", "MIN", "MEAN"]:
+            combination = {
+                'main': {'operation': operation, 'controls': ['ctrl_a', 'ctrl_b', 'ctrl_c']}
+            }
+            
+            combination_control = CombinationTimeControl(
+                combination=combination,
+                controls=controls,
+                simulation_time=simtime_short,
+            )
+            
+            expected_results = [False, True, True, True]
+
+            for t_idx, _, _ in simtime_short:
+                result = combination_control.is_on()
+                assert result == expected_results[t_idx]
+                

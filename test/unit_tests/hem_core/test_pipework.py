@@ -8,8 +8,8 @@ This module contains unit tests for the pipework module
 import unittest
 
 # Local imports
-from math import pi
-from hem_core import material_properties
+from math import pi, log
+from hem_core import material_properties, units
 from hem_core.ductwork import EXTERNAL_REFLECTIVE_HTC, EXTERNAL_NONREFLECTIVE_HTC
 from hem_core.simulation_time import SimulationTime
 from hem_core.pipework import Pipework,Pipework_Simple, INTERNAL_HTC_WATER,\
@@ -31,7 +31,7 @@ class TestPipework(unittest.TestCase):
 
     def test_insulation_resistance(self):
         """ Test that correct insulation resistance is returned when queried """
-        self.assertAlmostEqual(self.pipework._Pipework__insulation_resistance, 6.43829, 5, msg="incorrect R2 returned")
+        self.assertAlmostEqual(self.pipework._Pipework__insulation_resistance, 6.08832, 5, msg="incorrect R2 returned")
 
     def test_external_surface_resistance(self):
         """ Test that correct external surface resistance is returned when queried """
@@ -44,7 +44,7 @@ class TestPipework(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i = t_idx):
                 self.assertAlmostEqual(self.pipework.heat_loss(T_i[t_idx], T_o[t_idx]),
-                                 [5.18072, 5.18072, 5.18072, 5.03270, 4.73666, 4.44062, 4.44062, 4.58864][t_idx],
+                                 [5.463755, 5.463755, 5.463755, 5.307648, 4.995433, 4.683219, 4.683219, 4.839326][t_idx],
                                  5,
                                  msg="incorrect heat loss returned")
 
@@ -91,7 +91,41 @@ class TestPipework(unittest.TestCase):
         
         pipework = Pipework(WaterPipeworkLocation.INTERNAL, 1, 2, 1, 1, 1, True, PipeworkContents.WATER)
         self.assertEqual(pipework._Pipework__external_surface_resistance, 1 / (EXTERNAL_REFLECTIVE_HTC * pi * 4))
-                       
+
+    def test_c_n_equivalence(self):
+            """ Test that c_n_equivalence returns correct values for emitter equivalent calculations """
+
+            # Test with the standard pipework object
+            c, n, thermal_mass = self.pipework.c_n_equivalence()
+            
+            # Expected calculations based on the formula in the code:
+            # c = length * 0.02716 * (external_diameter ** 0.8254)
+            # n = -0.001793 * log(external_diameter) + 1.245135
+            # thermal_mass = volume_litres * WATER.specific_heat_capacity() / units.J_per_kWh
+            
+            expected_c = 1.0 * 0.02716 * (0.027 ** 0.8254)
+            expected_n = -0.001793 * log(0.027) + 1.245135
+            # Volume calculation: pi * (internal_diameter/2)^2 * length * litres_per_cubic_metre
+            volume_litres = pi * (0.025/2) * (0.025/2) * 1.0 * units.litres_per_cubic_metre
+            expected_thermal_mass = volume_litres * material_properties.WATER.specific_heat_capacity() / units.J_per_kWh
+            
+            self.assertAlmostEqual(c, expected_c, 5, msg="incorrect c value returned")
+            self.assertAlmostEqual(n, expected_n, 5, msg="incorrect n value returned")
+            self.assertAlmostEqual(thermal_mass, expected_thermal_mass, 5, msg="incorrect thermal mass returned")
+            
+            # Test with a different pipework configuration to ensure formula works correctly
+            pipework2 = Pipework("external", 0.050, 0.055, 2.0, 0.040, 0.025, True, 'water')
+            c2, n2, thermal_mass2 = pipework2.c_n_equivalence()
+            
+            expected_c2 = 2.0 * 0.02716 * (0.055 ** 0.8254)
+            expected_n2 = -0.001793 * log(0.055) + 1.245135
+            volume_litres2 = pi * (0.050/2) * (0.050/2) * 2.0 * units.litres_per_cubic_metre
+            expected_thermal_mass2 = volume_litres2 * material_properties.WATER.specific_heat_capacity() / units.J_per_kWh
+            
+            self.assertAlmostEqual(c2, expected_c2, 5, msg="incorrect c value returned for pipework2")
+            self.assertAlmostEqual(n2, expected_n2, 5, msg="incorrect n value returned for pipework2")
+            self.assertAlmostEqual(thermal_mass2, expected_thermal_mass2, 5, msg="incorrect thermal mass returned for pipework2")
+
 class TestPipework_Simple(unittest.TestCase):
     """ Unit tests for Pipework_Simple class """
     

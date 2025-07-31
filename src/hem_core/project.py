@@ -6,9 +6,15 @@ initialises the relevant objects in the core model.
 """
 
 # Standard library imports
+from datetime import datetime, timedelta
 import sys
 from math import ceil
 from collections import OrderedDict
+from copy import deepcopy
+import importlib.metadata
+
+# Third-party imports
+import numpy as np
 
 # Local imports
 import hem_core.units as units
@@ -23,13 +29,13 @@ from hem_core.controls.time_control import \
 from hem_core.cooling_systems.air_conditioning import AirConditioning
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.energy_supply.elec_battery import ElectricBattery
-from hem_core.energy_supply.pv import PhotovoltaicSystem
-from hem_core.heating_systems.emitters import Emitters
-from hem_core.heating_systems.heat_pump import HeatPump, HeatPump_HWOnly, SourceType
+from hem_core.energy_supply.pv import PhotovoltaicSystem, PhotovoltaicPanel
+from hem_core.heating_systems.emitters import Emitters, WetEmitterType
+from hem_core.heating_systems.heat_pump import HeatPump, HeatPump_HWOnly, SourceType, HeatPumpEmitterType
 from hem_core.heating_systems.storage_tank import \
     ImmersionHeater, SolarThermalSystem, StorageTank, PVDiverter, SmartHotWaterTank
 from hem_core.heating_systems.instant_elec_heater import InstantElecHeater
-from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater
+from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater, HeatBatteryDryCore
 from hem_core.heating_systems.boiler import Boiler, BoilerServiceWaterCombi
 from hem_core.heating_systems.heat_battery import HeatBattery, HeatBatteryServiceWaterRegular
 from hem_core.heating_systems.heat_network import HeatNetwork
@@ -51,6 +57,10 @@ import hem_core.heating_systems.wwhrs as wwhrs
 from hem_core.heating_systems.point_of_use import PointOfUse
 from hem_core.units import Kelvin2Celcius
 from hem_core.material_properties import WATER
+from hem_core.input_output.input import Input as InputRestrictive
+from hem_core.input_output.input_allowing_future_homes_standard_input import Input as InputPermissive
+
+from hem_core.input_output.output import Output, OutputCore, OutputMetadata, OutputSummary, OutputStatic, OutputCOP, OutputSummaryPeakElectricityConsumption, OutputZoneData, OutputHeatingCoolingSystem, OutputSummaryEnergySupply, OutputHotWaterSystems
 
 # Constants
 # Set heating setpoint to absolute zero to ensure no heating demand
@@ -157,6 +167,7 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
             full_charge_temp_diff=data.get("full_charge_temp_diff"),
             extcond=extcond,
             external_sensor=data.get("external_sensor"),
+            charge_calc_time=data.get("charge_calc_time", 21),
         )
     elif ctrl_type == enums.TimeControlType.ON_OFF_COST_MINIMISING:
         sched = expand_schedule(float, data['schedule'], "main", False)
@@ -432,10 +443,11 @@ class Project:
     def __init__(
             self,
             proj_dict: dict,
+            project_input: InputPermissive | InputRestrictive,
             print_heat_balance: bool,
             detailed_output_heating_cooling: bool,
             use_fast_solver: bool,
-            tariff_data_filename: str,
+            tariff_data_filename: str | None,
             display_progress: bool = False,
             ):
         """ Construct a Project object and the various components of the simulation
@@ -465,6 +477,12 @@ class Project:
                               types) with names as keys
         zones              -- dictionary of Zone objects with names as keys
         """
+        # Create a deep copy as init_resistance_or_uvalue() will add u_value & r_c
+        # which will raise warning when called second time.
+        self.__project_dict_original = deepcopy(proj_dict)
+
+        self.__project_input: InputPermissive | InputRestrictive = project_input
+
         self.__detailed_output_heating_cooling = detailed_output_heating_cooling
         self.__display_progress = display_progress
 
@@ -1001,27 +1019,29 @@ class Project:
         for name, data in sorted(check_priority(proj_dict['ApplianceGains']).items(), key=lambda d: d[1]["priority"], reverse=True):
             energy_supply = self.__energy_supplies[data['EnergySupply']]
             # TODO Need to handle error if EnergySupply name is invalid.
-            energy_supply_conn = energy_supply.connection(name)
-            
+
             if "Events" in data.keys() and "Standby" in data.keys():
                 self.__internal_gains[name] = EventApplianceGains(
-                                                 energy_supply_conn,
-                                                 self.__simtime,
-                                                 data,
-                                                 self.__total_floor_area,
-                                                 self.__smart_appliance_controls.get(data["loadshifting"].get('Control'))\
-                                                 if "loadshifting" in data.keys() else None
-                                                 )
+                    energy_supply_conn=energy_supply.connection(name),
+                    simulation_time=self.__simtime,
+                    appliance_data=data,
+                    TFA=self.__total_floor_area,
+                    smartcontrol=self.__smart_appliance_controls.get(
+                        data["loadshifting"].get('Control')
+                    )
+                    if "loadshifting" in data.keys()
+                    else None
+                )
             else:
                 # Convert energy supplied to appliances from W to W / m2
                 self.__internal_gains[name] = ApplianceGains(
-                                                 convert_energy_to_Wm2(data),
-                                                 energy_supply_conn,
-                                                 data['gains_fraction'],
-                                                 self.__simtime,
-                                                 data['start_day'],
-                                                 data['time_series_step']
-                                                 )
+                    total_energy_supply=convert_energy_to_Wm2(data),
+                    energy_supply_conn=energy_supply.connection(name),
+                    gains_fraction=data['gains_fraction'],
+                    simulation_time=self.__simtime,
+                    start_day=data['start_day'],
+                    time_series_step=data['time_series_step'],
+                )
             
         # Where wet distribution heat source provide more than one service, some
         # calculations can only be performed after all services have been
@@ -1064,11 +1084,10 @@ class Project:
                 if 'boiler' in data:
                     energy_supply_boiler = self.__energy_supplies[data['boiler']['EnergySupply']]
                     energy_supply_aux_boiler = self.__energy_supplies[data['boiler']['EnergySupply_aux']]
-                    energy_supply_conn_aux_boiler = energy_supply_aux_boiler.connection('Boiler_auxiliary: ' + name)
                     boiler = Boiler(
                         boiler_dict=data['boiler'],
                         energy_supply=energy_supply_boiler,
-                        energy_supply_conn_aux=energy_supply_conn_aux_boiler,
+                        energy_supply_conn_aux=energy_supply_aux_boiler.connection('Boiler_auxiliary: ' + name),
                         simulation_time=self.__simtime,
                         ext_cond=self.__external_conditions,
                         )
@@ -1106,11 +1125,10 @@ class Project:
             elif heat_source_type == 'Boiler':
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 energy_supply_aux = self.__energy_supplies[data['EnergySupply_aux']]
-                energy_supply_conn_aux = energy_supply_aux.connection('Boiler_auxiliary: ' + name)
                 heat_source = Boiler(
                     boiler_dict=data,
                     energy_supply=energy_supply,
-                    energy_supply_conn_aux=energy_supply_conn_aux,
+                    energy_supply_conn_aux=energy_supply_aux.connection('Boiler_auxiliary: ' + name),
                     simulation_time=self.__simtime,
                     ext_cond=self.__external_conditions,
                     )
@@ -1125,6 +1143,7 @@ class Project:
                     power_max=data['power_max'],
                     daily_loss=data['HIU_daily_loss'],
                     power_circ_pump=data.get('power_circ_pump', 0.06),
+                    power_aux=data.get('power_aux', 0),
                     building_level_distribution_losses=data['building_level_distribution_losses'],
                     energy_supply=energy_supply,
                     energy_supply_conn_name_auxiliary=energy_supply_conn_name_auxiliary,
@@ -1150,21 +1169,36 @@ class Project:
             elif heat_source_type == 'HeatBattery':
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
-                energy_supply_conn = energy_supply.connection(name)
                 charge_control: ChargeControl = self.__controls[data['ControlCharge']]
-                heat_source = HeatBattery(
-                    heat_battery_dict=data,
-                    charge_control=charge_control,
-                    energy_supply=energy_supply,
-                    energy_supply_conn=energy_supply_conn,
-                    simulation_time=self.__simtime,
-                    ext_cond=self.__external_conditions,
-                    n_zones=8,
-                    hb_time_step=20,
-                    minimum_time_required_to_run=120,
-                    initial_inlet_temp=10,
-                    estimated_outlet_temp=53,
-                    output_detailed_results=self.__detailed_output_heating_cooling,
+                
+                # Check battery type and create appropriate instance
+                battery_type = data.get('battery_type', 'pcm')  # Default to PCM for backward compatibility
+                
+                if battery_type == 'dry_core':
+                    heat_source = HeatBatteryDryCore(
+                        heat_battery_dict=data,
+                        charge_control=charge_control,
+                        energy_supply=energy_supply,
+                        energy_supply_conn=energy_supply.connection(name),
+                        simulation_time=self.__simtime,
+                        ext_cond=self.__external_conditions,
+                        n_units=data.get('number_of_units', 1),
+                        output_detailed_results=self.__detailed_output_heating_cooling,
+                    )
+                else:  # PCM or unspecified - use existing HeatBattery
+                    heat_source = HeatBattery(
+                        heat_battery_dict=data,
+                        charge_control=charge_control,
+                        energy_supply=energy_supply,
+                        energy_supply_conn=energy_supply.connection(name),
+                        simulation_time=self.__simtime,
+                        ext_cond=self.__external_conditions,
+                        n_zones=8,
+                        hb_time_step=20,
+                        minimum_time_required_to_run = 0,
+                        initial_inlet_temp = 10,
+                        estimated_outlet_temp = 53,
+                        output_detailed_results=self.__detailed_output_heating_cooling,
                     )
                 self.__timestep_end_calcs.append(heat_source)
             else:
@@ -1201,11 +1235,10 @@ class Project:
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
                 energy_supply_conn_name = name
-                energy_supply_conn = energy_supply.connection(name)
 
                 heat_source = ImmersionHeater(
                     rated_power=data['power'],
-                    energy_supply_conn=energy_supply_conn,
+                    energy_supply_conn=energy_supply.connection(name),
                     simulation_time=self.__simtime,
                     controlmin=ctrlmin,
                     controlmax=ctrlmax
@@ -1214,10 +1247,8 @@ class Project:
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
                 energy_supply_conn_name = name
-                energy_supply_conn = energy_supply.connection(name)
-                
                 energy_supply_from_environment = self.__energy_supplies['_energy_from_environment']
-                energy_supply_from_environment_conn = energy_supply_from_environment.connection(name)
+
                 contents = WATER
                 heat_source = SolarThermalSystem(
                     sol_loc=enums.SolarCollectorLoopLocation(data['sol_loc']),
@@ -1230,7 +1261,7 @@ class Project:
                     collector_mass_flow_rate=data['collector_mass_flow_rate'],
                     power_pump=data['power_pump'],
                     power_pump_control=data['power_pump_control'],
-                    energy_supply_conn=energy_supply_conn,
+                    energy_supply_conn=energy_supply.connection(name),
                     tilt=data['tilt'],
                     orientation=init_orientation(data['orientation360']),
                     solar_loop_piping_hlc=data['solar_loop_piping_hlc'],
@@ -1239,7 +1270,7 @@ class Project:
                     project=self,
                     controlmax=ctrlmax,
                     contents=contents,
-                    energy_supply_from_environment_conn=energy_supply_from_environment_conn
+                    energy_supply_from_environment_conn=energy_supply_from_environment.connection(name)
                     )
                 
             elif heat_source_type == 'HeatSourceWet':
@@ -1282,23 +1313,22 @@ class Project:
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
                 energy_supply_conn_name = name
-                energy_supply_conn = energy_supply.connection(name)
 
                 heat_source = HeatPump_HWOnly(
-                    data['power_max'],
-                    data['test_data'],
-                    data['vol_hw_daily_average'],
-                    volume,
-                    daily_losses,
-                    heat_exchanger_surface_area,
-                    data['in_use_factor_mismatch'],
-                    data['tank_volume_declared'],
-                    data['heat_exchanger_surface_area_declared'],
-                    data['daily_losses_declared'],
-                    energy_supply_conn,
-                    self.__simtime,
-                    ctrlmin,
-                    ctrlmax
+                    power_max=data['power_max'],
+                    test_data=data['test_data'],
+                    vol_daily_average=data['vol_hw_daily_average'],
+                    tank_volume=volume,
+                    daily_losses=daily_losses,
+                    heat_exchanger_surface_area=heat_exchanger_surface_area,
+                    in_use_factor_mismatch=data['in_use_factor_mismatch'],
+                    tank_volume_declared=data['tank_volume_declared'],
+                    heat_exchanger_surface_area_declared=data['heat_exchanger_surface_area_declared'],
+                    daily_losses_declared=data['daily_losses_declared'],
+                    energy_supply_conn=energy_supply.connection(name),
+                    simulation_time=self.__simtime,
+                    controlmin=ctrlmin,
+                    controlmax=ctrlmax
                     )
             else:
                 raise ValueError(f"Heat source type: '{heat_source_type}' not recognised for heat source: '{name}'")
@@ -1376,40 +1406,39 @@ class Project:
                         raise ValueError( "For SmartHotWaterTank, heater position must be the same for all heat sources")
 
                     energy_supply_pump = self.__energy_supplies[data['EnergySupply_pump']]
-                    energy_supply_conn_pump = energy_supply_pump.connection('Smart_hot_water_tank_pump: ' + name)
                     hw_source = SmartHotWaterTank(
-                        data['volume'],
-                        data['daily_losses'],
-                        data['init_temp'],
-                        data['power_pump_kW'],
-                        data['max_flow_rate_pump_l_per_min'],
-                        data['temp_usable'],
-                        self.__controls[data['temp_setpnt_max']],
-                        cold_water_source,
-                        self.__simtime,
-                        heat_source_dict,
-                        self,
-                        self.__external_conditions,
-                        self.__detailed_output_heating_cooling,
-                        100,
-                        primary_pipework_lst,
-                        energy_supply_unmet_demand.connection(name),
-                        energy_supply_conn_pump,
+                        volume=data['volume'],
+                        losses=data['daily_losses'],
+                        init_temp=data['init_temp'],
+                        power_pump_kW=data['power_pump_kW'],
+                        max_flow_rate_pump_l_per_min=data['max_flow_rate_pump_l_per_min'],
+                        temp_usable=data['temp_usable'],
+                        temp_setpnt_max=self.__controls[data['temp_setpnt_max']],
+                        cold_feed=cold_water_source,
+                        simulation_time=self.__simtime,
+                        heat_source_dict=heat_source_dict,
+                        project=self,
+                        external_conditions=self.__external_conditions,
+                        detailed_output=self.__detailed_output_heating_cooling,
+                        nb_vol=100,
+                        primary_pipework_lst=primary_pipework_lst,
+                        energy_supply_conn_unmet_demand=energy_supply_unmet_demand.connection(name),
+                        energy_supply_conn_pump=energy_supply_pump.connection('Smart_hot_water_tank_pump: ' + name),
                     )
                 elif hw_source_type == 'StorageTank':
                     hw_source = StorageTank(
-                        data['volume'],
-                        data['daily_losses'],
-                        data['init_temp'],
-                        cold_water_source,
-                        self.__simtime,
-                        heat_source_dict,
-                        self,
-                        self.__external_conditions,
-                        self.__detailed_output_heating_cooling,
-                        24,
-                        primary_pipework_lst,
-                        energy_supply_unmet_demand.connection(name),
+                        volume=data['volume'],
+                        losses=data['daily_losses'],
+                        init_temp=data['init_temp'],
+                        cold_feed=cold_water_source,
+                        simulation_time=self.__simtime,
+                        heat_source_dict=heat_source_dict,
+                        project=self,
+                        external_conditions=self.__external_conditions,
+                        detailed_output=self.__detailed_output_heating_cooling,
+                        nb_vol=24,
+                        primary_pipework_lst=primary_pipework_lst,
+                        energy_supply_conn_unmet_demand=energy_supply_unmet_demand.connection(name),
                     )                
                 else:
                     raise ValueError(f"Unknown hot water source type: {hw_source_type}")
@@ -1452,15 +1481,13 @@ class Project:
                 # TODO Need to handle error if EnergySupply name is invalid.
                 energy_supply_conn_name = name
                 energy_supply_conn_names.append(energy_supply_conn_name)
-                energy_supply_conn = energy_supply.connection(name)
-
                 cold_water_source = self.__cold_water_sources[data['ColdWaterSource']]
                 hw_source = PointOfUse(
-                    data['efficiency'],
-                    energy_supply_conn,
-                    self.__simtime,
-                    cold_water_source,
-                    data['setpoint_temp']
+                    efficiency=data['efficiency'],
+                    energy_supply_conn=energy_supply.connection(name),
+                    simulation_time=self.__simtime,
+                    cold_feed=cold_water_source,
+                    temp_hot_water=data['setpoint_temp']
                 )
             elif hw_source_type == 'HIU':
                 energy_supply_conn_name = data['HeatSourceWet'] + '_water_heating'
@@ -1528,21 +1555,17 @@ class Project:
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
                 energy_supply_conn_name = name
-                energy_supply_conn = energy_supply.connection(name)
-
                 space_heater = InstantElecHeater(
-                    data['rated_power'],
-                    data['frac_convective'],
-                    energy_supply_conn,
-                    self.__simtime,
-                    ctrl,
+                    rated_power=data['rated_power'],
+                    frac_convective=data['frac_convective'],
+                    energy_supply_conn=energy_supply.connection(name),
+                    simulation_time=self.__simtime,
+                    control=ctrl,
                     )
             elif space_heater_type == 'ElecStorageHeater':
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
                 energy_supply_conn_name = name
-                energy_supply_conn = energy_supply.connection(name)
-
                 space_heater = ElecStorageHeater(
                     pwr_in=data['pwr_in'],
                     rated_power_instant=data['rated_power_instant'],
@@ -1552,12 +1575,12 @@ class Project:
                     fan_pwr=data['fan_pwr'],
                     n_units=data['n_units'],
                     zone=self.__zones[data['Zone']],
-                    energy_supply_conn=energy_supply_conn,
+                    energy_supply_conn=energy_supply.connection(name),
                     simulation_time=self.__simtime,
                     control=ctrl,
                     charge_control=charge_control,
-                    ESH_min_output=data['ESH_min_output'],
-                    ESH_max_output=data['ESH_max_output'],
+                    dry_core_min_output=data['dry_core_min_output'],
+                    dry_core_max_output=data['dry_core_max_output'],
                     ext_cond=self.__external_conditions,
                     output_detailed_results=self.__detailed_output_heating_cooling,
                 )
@@ -1565,18 +1588,30 @@ class Project:
                 energy_supply_conn_name = data['HeatSource']['name'] + '_space_heating: ' + name
                 heat_source = self.__heat_sources_wet[data['HeatSource']['name']]
                 if isinstance(heat_source, HeatPump):
-                    # TODO If EAHP, feed zone volume into function below
-                    
+                    # For HPs, need to know emitter type for inertia calculations
+                    fan_coils = any(
+                        True if emitter['wet_emitter_type'] == WetEmitterType.FANCOIL
+                        else False
+                        for emitter in data['emitters']
+                        )
+                    emitter_type \
+                        = HeatPumpEmitterType.FAN_COILS if fan_coils \
+                        else HeatPumpEmitterType.RADIATORS_UFH
+
                     # For HPs, checking if there's a buffer tank to inform both the service space heating
                     # and the emitters of its presence.
                     if data['HeatSource']['name'] in self.__heat_sources_wet_with_buffer_tank:
                         with_buffer_tank = True
-                    
+
+                    # If EAHP, feed zone volume into function below
                     volume_heated = self.__total_volume_heated_by_system(name)
+
                     heat_source_service = heat_source.create_service_space_heating(
                         energy_supply_conn_name,
+                        emitter_type,
                         data['HeatSource']['temp_flow_limit_upper'],
                         data['temp_diff_emit_dsgn'],
+                        data['design_flow_temp'],
                         ctrl,
                         volume_heated,
                         )
@@ -1599,6 +1634,11 @@ class Project:
                         energy_supply_conn_name,
                         ctrl,
                         )
+                elif isinstance(heat_source, HeatBatteryDryCore):
+                    heat_source_service = heat_source.create_service_space_heating(
+                        energy_supply_conn_name,
+                        ctrl,
+                        )
                 else:
                     raise ValueError(f"HeatSource type not recognised for {name}")
                     # TODO Exit just the current case instead of whole program entirely?
@@ -1614,6 +1654,7 @@ class Project:
                 space_heater = Emitters(
                     data.get('thermal_mass'),  # if thermal mass does not exit in json file return None.
                     data['emitters'],
+                    data['pipework'],
                     data['temp_diff_emit_dsgn'],
                     data.get('variable_flow'),
                     data.get('design_flow_rate'),
@@ -1682,15 +1723,13 @@ class Project:
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
                 energy_supply_conn_name = name
-                energy_supply_conn = energy_supply.connection(name)
-
                 cooling_system = AirConditioning(
-                   data['cooling_capacity'],
-                   data['efficiency'],
-                   data['frac_convective'],
-                   energy_supply_conn,
-                   self.__simtime,
-                   ctrl,
+                   cooling_capacity=data['cooling_capacity'],
+                   efficiency=data['efficiency'],
+                   frac_convective=data['frac_convective'],
+                   energy_supply_conn=energy_supply.connection(name),
+                   simulation_time=self.__simtime,
+                   control=ctrl,
                    )
             else:
                 raise ValueError(f"CoolSystem type not recognised for {name}")
@@ -1725,25 +1764,42 @@ class Project:
 
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
-                energy_supply_conn = energy_supply.connection(name)
+                
+                panels = []
+                if 'panels' in data:
+                    for panel in data['panels']:
+                        panels.append(PhotovoltaicPanel(
+                            peak_power=panel['peak_power'],
+                            ventilation_strategy=panel['ventilation_strategy'],
+                            pitch=panel['pitch'],
+                            orientation=init_orientation(panel['orientation360']),
+                            base_height=panel['base_height'], 
+                            height=panel['height'],
+                            width=panel['width'],
+                            shading=panel["shading"],
+                        ))
+                else:
+                    panels.append(PhotovoltaicPanel(
+                        peak_power=data['peak_power'],
+                        ventilation_strategy=data['ventilation_strategy'],
+                        pitch=data['pitch'],
+                        orientation=init_orientation(data['orientation360']),
+                        base_height=data['base_height'], 
+                        height=data['height'],
+                        width=data['width'],
+                        shading=data["shading"],
+                        ))
 
                 pv_system = PhotovoltaicSystem(
-                    peak_power=data['peak_power'],
-                    ventilation_strategy=data['ventilation_strategy'],
-                    pitch=data['pitch'],
-                    orientation=init_orientation(data['orientation360']),
-                    base_height=data['base_height'], 
-                    height=data['height'],
-                    width=data['width'],
                     ext_cond=self.__external_conditions,
-                    energy_supply_conn=energy_supply_conn,
+                    energy_supply_conn=energy_supply.connection(name),
                     simulation_time=self.__simtime,
-                    shading=data["shading"],
                     inverter_peak_power_dc=data['inverter_peak_power_dc'],
                     inverter_peak_power_ac=data['inverter_peak_power_ac'],
                     inverter_is_inside=data['inverter_is_inside'],
                     inverter_type=enums.InverterType(data['inverter_type']),
-                    )
+                    panels=panels,
+                )
             else:
                 raise ValueError(f"On site generation type: '{on_site_generation_type}' not recognised for {name}")
             return pv_system
@@ -2722,7 +2778,7 @@ class Project:
                 unmet_demand_heat + unmet_demand_cool,
                 )
 
-    def run(self):
+    def run(self) -> Output:
         """ Run the simulation """
         timestep_array = []
         gains_internal_dict = {}
@@ -2734,23 +2790,13 @@ class Project:
         space_heat_provided_dict = {}
         space_cool_provided_dict = {}
         zone_list = []
-        hot_water_demand_dict = {}
-        hot_water_energy_demand_dict = {}
-        hot_water_energy_demand_dict_incl_pipework = {}
-        hot_water_energy_output_dict = {}
-        hot_water_duration_dict = {}
-        hot_water_no_events_dict = {}
-        hot_water_pipework_dict = {}
-        ductwork_gains_dict = {}
-        hot_water_primary_pipework_dict = {}
-        hot_water_storage_losses_dict = {}
         heat_balance_all_dict = {'air_node': {}, 'internal_boundary': {},'external_boundary': {}}
         heat_source_wet_results_dict = {}
         heat_source_wet_results_annual_dict = {}
         emitters_output_dict = {}
         esh_output_dict = {}
         vent_output_list = []
-        hot_water_source_results_dict = {}
+        hot_water_source_results_summary = {}
 
         for z_name in self.__zones.keys():
             gains_internal_dict[z_name] = []
@@ -2771,16 +2817,16 @@ class Project:
             for c_name in z_c_names:
                 space_cool_provided_dict[c_name] = []
 
-        hot_water_demand_dict['demand'] = []
-        hot_water_energy_demand_dict['energy_demand'] = []
-        hot_water_energy_demand_dict_incl_pipework['energy_demand_incl_pipework_loss'] = []
-        hot_water_energy_output_dict['energy_output'] = []
-        hot_water_duration_dict['duration'] = []
-        hot_water_no_events_dict['no_events'] = []
-        hot_water_pipework_dict['pw_losses'] = []
-        ductwork_gains_dict['ductwork_gains'] = []
-        hot_water_primary_pipework_dict['primary_pw_losses'] =[]
-        hot_water_storage_losses_dict['storage_losses'] =[]
+        hot_water_demand = []
+        hot_water_energy_demand = []
+        hot_water_energy_demand_incl_pipework = []
+        hot_water_energy_output = []
+        hot_water_duration = []
+        hot_water_no_events = []
+        hot_water_pipework = []
+        ductwork_gains_list = []
+        hot_water_primary_pipework = []
+        hot_water_storage_losses = []
         self.__initial_loop = True
         self.__internal_pressure_window = {}
 
@@ -2927,16 +2973,16 @@ class Project:
                             else:
                                 heat_balance_all_dict[hb_name][z_name][heat_gains_losses_name] =[heat_gains_losses_value]
 
-            hot_water_demand_dict['demand'].append(hw_demand_vol)
-            hot_water_energy_demand_dict['energy_demand'].append(hw_energy_demand)
-            hot_water_energy_demand_dict_incl_pipework['energy_demand_incl_pipework_loss'].append(hw_energy_demand_incl_pipework_loss)
-            hot_water_energy_output_dict['energy_output'].append(hw_energy_output)
-            hot_water_duration_dict['duration'].append(hw_duration)
-            hot_water_no_events_dict['no_events'].append(no_events)
-            hot_water_pipework_dict['pw_losses'].append(pw_losses_internal + pw_losses_external)
-            ductwork_gains_dict['ductwork_gains'].append(ductwork_gains)
-            hot_water_primary_pipework_dict['primary_pw_losses'].append(primary_pw_losses)
-            hot_water_storage_losses_dict['storage_losses'].append(storage_losses)
+            hot_water_demand.append(hw_demand_vol)
+            hot_water_energy_demand.append(hw_energy_demand)
+            hot_water_energy_demand_incl_pipework.append(hw_energy_demand_incl_pipework_loss)
+            hot_water_energy_output.append(hw_energy_output)
+            hot_water_duration.append(hw_duration)
+            hot_water_no_events.append(no_events)
+            hot_water_pipework.append(pw_losses_internal + pw_losses_external)
+            ductwork_gains_list.append(ductwork_gains)
+            hot_water_primary_pipework.append(primary_pw_losses)
+            hot_water_storage_losses.append(storage_losses)
 
             for _, supply in self.__energy_supplies.items():
                 supply.calc_energy_import_export_betafactor()
@@ -2954,29 +3000,6 @@ class Project:
                 if t_idx + 1 == self.__simtime.total_steps():
                     print("\n")
           
-        zone_dict = {
-            'internal gains': gains_internal_dict,
-            'solar gains': gains_solar_dict,
-            'operative temp': operative_temp_dict,
-            'internal air temp': internal_air_temp_dict,
-            'space heat demand': space_heat_demand_dict,
-            'space cool demand': space_cool_demand_dict,
-            }
-        hc_system_dict = {
-            'Heating system output': space_heat_provided_dict,
-            'Cooling system output': space_cool_provided_dict,
-            }
-        hot_water_dict = {
-            'Hot water demand': hot_water_demand_dict,
-            'Hot water energy demand incl pipework_loss': hot_water_energy_demand_dict_incl_pipework,
-            'Hot water energy demand': hot_water_energy_demand_dict,
-            'Hot water duration': hot_water_duration_dict,
-            'Hot Water Events': hot_water_no_events_dict,
-            'Pipework losses': hot_water_pipework_dict,
-            'Primary pipework losses': hot_water_primary_pipework_dict,
-            'Storage losses': hot_water_storage_losses_dict,
-            }
-
         # Report detailed outputs from heat source wet objects, if requested and available
         # TODO Note that the below assumes that there is only one water
         #      heating service and therefore that all hot water energy
@@ -2987,7 +3010,7 @@ class Project:
             for name, heat_source_wet in self.__heat_sources_wet.items():
                 if hasattr(heat_source_wet, "output_detailed_results") and callable(heat_source_wet.output_detailed_results):
                     heat_source_wet_results_dict[name], heat_source_wet_results_annual_dict[name] \
-                        = heat_source_wet.output_detailed_results(hot_water_energy_output_dict['energy_output'])
+                        = heat_source_wet.output_detailed_results(hot_water_energy_output)
 
             # Emitter detailed output results are stored with respect to heat_system_name
             for heat_system_name, heat_system in self.__space_heat_systems.items():
@@ -3007,7 +3030,7 @@ class Project:
                 for name, hot_water_source in self.__hot_water_sources.items():
                     # Detailed output results collected from storage tank class function
                     if hasattr(hot_water_source, 'output_results') and callable(hot_water_source.output_results):
-                        hot_water_source_results_dict[name] = hot_water_source.output_results()
+                        hot_water_source_results_summary[name] = hot_water_source.output_results()
 
         # Return results from all energy supplies
         results_totals = {}
@@ -3031,7 +3054,7 @@ class Project:
             energy_diverted[name] = supply.get_energy_diverted()
             betafactor[name] = supply.get_beta_factor()
 
-        hot_water_energy_out = {'hw cylinder': hot_water_energy_output_dict['energy_output']}
+        hot_water_energy_out = {'hw cylinder': hot_water_energy_output}
         dhw_cop_dict = self.__heat_cool_cop(
             hot_water_energy_out,
             results_end_user,
@@ -3048,15 +3071,66 @@ class Project:
             self.__energy_supply_conn_name_for_space_cool_system
             )
 
-        return \
-            timestep_array, results_totals, results_end_user, \
-            energy_import, energy_export, energy_generated_consumed, \
-            energy_to_storage, energy_from_storage, storage_from_grid, battery_state_of_charge, energy_diverted, betafactor, \
-            zone_dict, zone_list, hc_system_dict, hot_water_dict, \
-            heat_cop_dict, cool_cop_dict, dhw_cop_dict, \
-            ductwork_gains_dict, heat_balance_all_dict, \
-            heat_source_wet_results_dict, heat_source_wet_results_annual_dict, \
-            emitters_output_dict, esh_output_dict, vent_output_list, hot_water_source_results_dict
+        output_core = OutputCore(
+            timestep_array=timestep_array,
+            results_totals=results_totals,
+            results_end_user=results_end_user,
+            energy_import=energy_import,
+            energy_export=energy_export,
+            energy_generated_consumed=energy_generated_consumed,
+            energy_to_storage=energy_to_storage,
+            energy_from_storage=energy_from_storage,
+            storage_from_grid=storage_from_grid,
+            battery_state_of_charge=battery_state_of_charge,
+            energy_diverted=energy_diverted,
+            beta_factor=betafactor,
+            zone_data=OutputZoneData(
+                internal_gains=gains_internal_dict,
+                solar_gains=gains_solar_dict,
+                operative_temp=operative_temp_dict,
+                internal_air_temp=internal_air_temp_dict,
+                space_heat_demand=space_heat_demand_dict,
+                space_cool_demand=space_cool_demand_dict,
+            ),
+            zone_list=zone_list,
+            heating_cooling_system=OutputHeatingCoolingSystem(
+                heating_system_output=space_heat_provided_dict,
+                cooling_system_output=space_cool_provided_dict,
+            ),
+            hot_water_systems=OutputHotWaterSystems(
+                demand=hot_water_demand,
+                energy_demand_incl_pipework=hot_water_energy_demand_incl_pipework,
+                energy_demand=hot_water_energy_demand,
+                duration=hot_water_duration,
+                events_count=hot_water_no_events,
+                losses_pipework=hot_water_pipework,
+                losses_primary_pipework=hot_water_primary_pipework,
+                losses_storage=hot_water_storage_losses,
+            ),
+            cop=OutputCOP(
+                space_heating_system=heat_cop_dict,
+                space_cooling_system=cool_cop_dict,
+                hot_water_system=dhw_cop_dict,
+            ),
+            ductwork_gains=ductwork_gains_list,
+            heat_balance_all=heat_balance_all_dict,  # TODO could be output object too fixed keys...
+            heat_source_wet_results=heat_source_wet_results_dict,
+            heat_source_wet_results_annual=heat_source_wet_results_annual_dict,
+            hot_water_source_results_summary=hot_water_source_results_summary,
+            emitters=emitters_output_dict,
+            electric_storage_heaters=esh_output_dict,
+            ventilation=vent_output_list,
+        )
+
+        return Output(
+            static=self.__calculate_output_static(),
+            core=output_core,
+            summary=self.__calculate_output_summary(output_core),
+            metadata=OutputMetadata(
+                hem_core_version=importlib.metadata.version('hem-core')
+            ),
+        )
+
 
     def __heat_cool_cop(
             self,
@@ -3088,7 +3162,151 @@ class Project:
             if hc_input_overall[hc_name] > 0:
                 cop_dict[hc_name] = hc_output_overall[hc_name] / hc_input_overall[hc_name]
             else:
-                cop_dict[hc_name] = 'DIV/0'
+                # Replaced with "DIV/0" in the output CSVs by write_core_output_file_summary in hem.py
+                cop_dict[hc_name] = None
 
         return cop_dict
 
+
+    def __calculate_output_static(self) -> OutputStatic:
+        heat_trans_coeff, heat_loss_param, HTC_dict, HLP_dict = calc_HTC_HLP(
+            # Use original deep copy, as init_resistance_or_uvalue() will add u_value & r_c.
+            self.__project_dict_original
+        )
+
+        heat_capacity_param = self.calc_HCP()
+        heat_loss_form_factor = self.calc_HLFF()
+
+        return OutputStatic(
+            heat_transfer_coefficient=heat_trans_coeff,
+            heat_loss_param=heat_loss_param,
+            heat_capacity_param=heat_capacity_param,
+            heat_loss_form_factor=heat_loss_form_factor,
+            temperature_air_internal=self.__project_dict_original["temp_internal_air_static_calcs"],
+            temperature_air_external=self.external_conditions().air_temp_annual_daily_average_min(),
+        )
+
+
+    def __calculate_output_summary(self, output_core: OutputCore) -> OutputSummary:
+        energy_supply_stats: dict[str, OutputSummaryEnergySupply] = {}
+        for key in output_core.results_end_user.keys():
+            elec_generated = 0
+            elec_consumed = 0
+            for end_use, arr in output_core.results_end_user[key].items():
+                sum_arr = sum(arr)
+                if sum_arr < 0:
+                    elec_generated += abs(sum_arr)
+                else:
+                    elec_consumed += sum_arr
+            grid_to_consumption = sum(output_core.energy_import[key])
+            generation_to_grid = abs(sum(output_core.energy_export[key]))
+            gen_to_storage = sum(output_core.energy_to_storage[key])
+            storage_to_consumption = abs(sum(output_core.energy_from_storage[key]))
+            gen_to_diverter = sum(output_core.energy_diverted[key])
+            if gen_to_storage > 0.0:
+                storage_eff = storage_to_consumption / (gen_to_storage + sum(output_core.storage_from_grid[key]))
+            else:
+                storage_eff = None  # TODO map to 'DIV/0'
+
+            energy_supply_stats[key] = OutputSummaryEnergySupply(
+                electricity_generated=elec_generated,
+                electricity_consumed=elec_consumed,
+                generation_to_consumption=sum(output_core.energy_generated_consumed[key]),
+                generation_to_grid=generation_to_grid,
+                grid_to_consumption=grid_to_consumption,
+                net_import=grid_to_consumption - generation_to_grid,
+                generation_to_storage=gen_to_storage,
+                storage_to_consumption=storage_to_consumption,
+                grid_to_storage=abs(sum(output_core.storage_from_grid[key])),
+                generation_to_diverter=gen_to_diverter,
+                storage_efficiency=storage_eff,
+            )
+
+        # Delivered energy by end-use and by fuel
+        # TODO: Ensure end_uses not consuming fuel directly are filtered out on this report
+        delivered_energy_dict: dict[str, dict[str, float]] = {'total': {'total': 0.0}}
+        for fuel, end_uses in output_core.results_end_user.items():
+            # TODO are these keys EnergySupplyType ? Why "hw cylinder" too ...
+            if fuel not in ['_unmet_demand', 'hw cylinder']:
+                delivered_energy_dict[fuel] = {}
+                delivered_energy_dict[fuel]['total'] = 0.0
+                for end_use, delivered_energy in end_uses.items():
+                    if sum(delivered_energy) >= 0:
+                        delivered_energy_dict[fuel][end_use] = sum(delivered_energy)
+                        delivered_energy_dict[fuel]['total'] += sum(delivered_energy)
+                        if end_use not in delivered_energy_dict['total'].keys():
+                            delivered_energy_dict['total'][end_use] = sum(delivered_energy)
+                        else:
+                            delivered_energy_dict['total'][end_use] += sum(delivered_energy)
+                        delivered_energy_dict['total']['total'] += sum(delivered_energy)
+
+        daily_hw_demand = units.convert_profile_to_daily(
+            output_core.hot_water_systems.energy_demand_incl_pipework,
+            self.__project_input.simulation_time.step,
+        )
+
+        space_heat_demand_total = sum(sum(data) for data in output_core.zone_data.space_heat_demand.values())
+        space_cool_demand_total = sum(sum(data) for data in output_core.zone_data.space_cool_demand.values())
+
+        return OutputSummary(
+            total_floor_area=self.__total_floor_area,
+            space_heat_demand_total=space_heat_demand_total,
+            space_cool_demand_total=space_cool_demand_total,
+            electricity_peak_consumption=self.__calculate_peak_electricity_consumption(output_core),
+            delivered_energy=delivered_energy_dict,
+            energy_supply=energy_supply_stats,
+            hot_water_demand_daily_75th_percentile={
+                "hw cylinder": np.percentile(daily_hw_demand, 75),
+                # TODO daily_hw_demand is changing to multiple hot-water sources
+            },
+        )
+
+    def __calculate_peak_electricity_consumption(self, output_core: OutputCore) -> OutputSummaryPeakElectricityConsumption:
+        """
+        Finds the peak electricity consumption from the simulation output.
+        """
+        # Initialize the SimulationTime object
+        timestep_to_date: dict[float, datetime] = {}
+        # Set the base for any non-leap year
+        base_time = datetime(year=2023, month=1, day=1, hour=0)
+        # The step must reflect hour or half hour in the year (hour 0 to hour 8759)
+        # Starts on the start timestep.
+        step = self.__project_input.simulation_time.start
+        for hours in output_core.timestep_array:
+            timestep_to_date[step] = base_time + timedelta(hours=hours)
+            step += 1
+
+        # Get peak electricity consumption, and when it happens.
+        # Initialize the SimulationTime object
+        start_timestep = self.__project_input.simulation_time.start
+        stepping = self.__project_input.simulation_time.step
+
+        # Get Energy Supply objects with fuel type 'electricity'.
+        electricity_keys = [
+            key
+            for key, value in self.__project_input.energy_supply.items()
+            if value.fuel == enums.FuelType.ELECTRICITY
+        ]
+        # Calculate net import per timestep by adding gross import and export figures.
+        # Add because export figures already negative.
+        net_import_per_timestep = [
+            sum(output_core.energy_import[key][i] + output_core.energy_export[key][i] for key in electricity_keys)
+            for i in range(len(output_core.timestep_array))
+        ]
+
+        # Find peak electricity consumption
+        peak_elec_consumption = max(net_import_per_timestep)
+        index_peak_elec_consumption = net_import_per_timestep.index(peak_elec_consumption)
+        # must reflect hour or half hour in the year (hour 0 to hour 8759)
+        # to work with the dictionary below timestep_to_date
+        # hence + start_timestep
+        peak_step = index_peak_elec_consumption + start_timestep
+        peak_datetime = timestep_to_date[peak_step]
+
+        return OutputSummaryPeakElectricityConsumption(
+            peak=peak_elec_consumption,
+            index=index_peak_elec_consumption,
+            month=peak_datetime.month,
+            day=peak_datetime.day,
+            hour=(peak_step % (24 / stepping)) * stepping + 1
+        )

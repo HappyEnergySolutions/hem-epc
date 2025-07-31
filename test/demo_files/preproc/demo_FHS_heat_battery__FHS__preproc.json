@@ -196859,7 +196859,7 @@
             0.0,
             0.0,
             0.0,
-            -6.399999999999999,
+            6.399999999999999,
             0.5,
             0.3000000000000007,
             0.0,
@@ -231799,6 +231799,7 @@
     "GroundFloorArea": 50,
     "HeatSourceWet": {
         "hb1": {
+            "battery_type": "pcm",
             "A": 19.744,
             "B": -105.5,
             "ControlCharge": "hb_charge_control",
@@ -267215,6 +267216,7 @@
                     "wet_emitter_type": "radiator"
                 }
             ],
+            "pipework": [],
             "max_flow_rate": 18,
             "min_flow_rate": 3,
             "temp_diff_emit_dsgn": 10.0,
@@ -267241,6 +267243,7 @@
                     "wet_emitter_type": "radiator"
                 }
             ],
+            "pipework": [],
             "max_flow_rate": 18,
             "min_flow_rate": 3,
             "temp_diff_emit_dsgn": 10.0,

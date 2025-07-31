@@ -104,7 +104,23 @@
               "mapping": {
                 "Boiler": "#/$defs/HeatSourceWetBoiler",
                 "HIU": "#/$defs/HeatSourceWetHIU",
-                "HeatBattery": "#/$defs/HeatSourceWetHeatBattery",
+                "HeatBattery": {
+                  "discriminator": {
+                    "mapping": {
+                      "dry_core": "#/$defs/HeatSourceWetHeatBatteryDryCore",
+                      "pcm": "#/$defs/HeatSourceWetHeatBatteryPCM"
+                    },
+                    "propertyName": "battery_type"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/$defs/HeatSourceWetHeatBatteryPCM"
+                    },
+                    {
+                      "$ref": "#/$defs/HeatSourceWetHeatBatteryDryCore"
+                    }
+                  ]
+                },
                 "HeatPump": "#/$defs/HeatSourceWetHeatPump"
               },
               "propertyName": "type"
@@ -117,7 +133,21 @@
                 "$ref": "#/$defs/HeatSourceWetBoiler"
               },
               {
-                "$ref": "#/$defs/HeatSourceWetHeatBattery"
+                "discriminator": {
+                  "mapping": {
+                    "dry_core": "#/$defs/HeatSourceWetHeatBatteryDryCore",
+                    "pcm": "#/$defs/HeatSourceWetHeatBatteryPCM"
+                  },
+                  "propertyName": "battery_type"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/HeatSourceWetHeatBatteryPCM"
+                  },
+                  {
+                    "$ref": "#/$defs/HeatSourceWetHeatBatteryDryCore"
+                  }
+                ]
               },
               {
                 "$ref": "#/$defs/HeatSourceWetHIU"
@@ -150,13 +180,10 @@
       "anyOf": [
         {
           "additionalProperties": {
-            "discriminator": {
-              "mapping": {
-                "PhotovoltaicSystem": "#/$defs/PhotovoltaicSystem"
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PhotovoltaicSystemWithPanels"
               },
-              "propertyName": "type"
-            },
-            "oneOf": [
               {
                 "$ref": "#/$defs/PhotovoltaicSystem"
               }
@@ -528,6 +555,7 @@
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -784,6 +812,11 @@
       "properties": {
         "ColdWaterSource": {
           "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
+          "reference_to": [
+            "$.cold_water_source",
+            "$.pre_heated_water_source",
+            "$.waste_water_heat_recovery_systems"
+          ],
           "title": "Coldwatersource",
           "type": "string"
         },
@@ -820,18 +853,22 @@
       "additionalProperties": false,
       "properties": {
         "cost_schedule_boiler": {
-          "$ref": "#/$defs/ScheduleForDouble"
+          "$ref": "#/$defs/ScheduleForDouble",
+          "description": "Cost data for the fuel used by the hybrid's heat pump (can be any units, typically p/kWh)"
         },
         "cost_schedule_hp": {
-          "$ref": "#/$defs/ScheduleForDouble"
+          "$ref": "#/$defs/ScheduleForDouble",
+          "description": "Cost data for the fuel used by the hybrid's boiler (can be any units, typically p/kWh)"
         },
         "cost_schedule_start_day": {
+          "description": "Day on which the cost data series begins",
           "maximum": 365,
           "minimum": 0,
           "title": "Cost Schedule Start Day",
           "type": "integer"
         },
         "cost_schedule_time_series_step": {
+          "description": "Time step of the cost data series",
           "title": "Cost Schedule Time Series Step",
           "type": "number"
         }
@@ -872,6 +909,13 @@
           "description": "Area of the building element (m\u00b2), must be positive if provided",
           "title": "Area"
         },
+        "pitch": {
+          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "maximum": 180,
+          "minimum": 0,
+          "title": "Pitch",
+          "type": "number"
+        },
         "areal_heat_capacity": {
           "anyOf": [
             {
@@ -885,29 +929,6 @@
           "default": null,
           "description": "Areal heat capacity (J/m\u00b2.K), must be positive if provided",
           "title": "Areal Heat Capacity"
-        },
-        "pitch": {
-          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
-          "maximum": 180,
-          "minimum": 0,
-          "title": "Pitch",
-          "type": "number"
-        },
-        "orientation360": {
-          "anyOf": [
-            {
-              "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
-              "maximum": 360,
-              "minimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Orientation of the building element (degrees from North)",
-          "title": "Orientation360"
         },
         "thermal_resistance_construction": {
           "anyOf": [
@@ -936,34 +957,6 @@
           "default": null,
           "description": "U-value (W/m\u00b2\u00b7K), must be positive if provided",
           "title": "U Value"
-        },
-        "height": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Height of the building element (m), must be positive if provided",
-          "title": "Height"
-        },
-        "width": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Width of the building element (m), must be positive if provided",
-          "title": "Width"
         },
         "type": {
           "const": "BuildingElementAdjacentConditionedSpace",
@@ -999,6 +992,13 @@
           "description": "Area of the building element (m\u00b2), must be positive if provided",
           "title": "Area"
         },
+        "pitch": {
+          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "maximum": 180,
+          "minimum": 0,
+          "title": "Pitch",
+          "type": "number"
+        },
         "areal_heat_capacity": {
           "anyOf": [
             {
@@ -1012,29 +1012,6 @@
           "default": null,
           "description": "Areal heat capacity (J/m\u00b2.K), must be positive if provided",
           "title": "Areal Heat Capacity"
-        },
-        "pitch": {
-          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
-          "maximum": 180,
-          "minimum": 0,
-          "title": "Pitch",
-          "type": "number"
-        },
-        "orientation360": {
-          "anyOf": [
-            {
-              "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
-              "maximum": 360,
-              "minimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Orientation of the building element (degrees from North)",
-          "title": "Orientation360"
         },
         "thermal_resistance_construction": {
           "anyOf": [
@@ -1063,34 +1040,6 @@
           "default": null,
           "description": "U-value (W/m\u00b2\u00b7K), must be positive if provided",
           "title": "U Value"
-        },
-        "height": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Height of the building element (m), must be positive if provided",
-          "title": "Height"
-        },
-        "width": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Width of the building element (m), must be positive if provided",
-          "title": "Width"
         },
         "type": {
           "const": "BuildingElementAdjacentUnconditionedSpace_Simple",
@@ -1722,7 +1671,7 @@
         "thermal_resist_insul": {
           "anyOf": [
             {
-              "minimum": 0,
+              "exclusiveMinimum": 0,
               "type": "number"
             },
             {
@@ -1900,7 +1849,7 @@
         },
         "height_basement_walls": {
           "description": "Height of the basement walls above ground level (unit: m)",
-          "minimum": 0,
+          "exclusiveMinimum": 0,
           "title": "Height Basement Walls",
           "type": "number"
         },
@@ -1992,6 +1941,13 @@
           "description": "Area of the building element (m\u00b2), must be positive if provided",
           "title": "Area"
         },
+        "pitch": {
+          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "maximum": 180,
+          "minimum": 0,
+          "title": "Pitch",
+          "type": "number"
+        },
         "areal_heat_capacity": {
           "anyOf": [
             {
@@ -2005,29 +1961,6 @@
           "default": null,
           "description": "Areal heat capacity (J/m\u00b2.K), must be positive if provided",
           "title": "Areal Heat Capacity"
-        },
-        "pitch": {
-          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
-          "maximum": 180,
-          "minimum": 0,
-          "title": "Pitch",
-          "type": "number"
-        },
-        "orientation360": {
-          "anyOf": [
-            {
-              "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
-              "maximum": 360,
-              "minimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Orientation of the building element (degrees from North)",
-          "title": "Orientation360"
         },
         "thermal_resistance_construction": {
           "anyOf": [
@@ -2056,6 +1989,22 @@
           "default": null,
           "description": "U-value (W/m\u00b2\u00b7K), must be positive if provided",
           "title": "U Value"
+        },
+        "orientation360": {
+          "anyOf": [
+            {
+              "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Orientation of the building element (degrees from North)",
+          "title": "Orientation360"
         },
         "height": {
           "anyOf": [
@@ -2159,6 +2108,13 @@
           "description": "Area of the building element (m\u00b2), must be positive if provided",
           "title": "Area"
         },
+        "pitch": {
+          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "maximum": 180,
+          "minimum": 0,
+          "title": "Pitch",
+          "type": "number"
+        },
         "areal_heat_capacity": {
           "anyOf": [
             {
@@ -2172,29 +2128,6 @@
           "default": null,
           "description": "Areal heat capacity (J/m\u00b2.K), must be positive if provided",
           "title": "Areal Heat Capacity"
-        },
-        "pitch": {
-          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
-          "maximum": 180,
-          "minimum": 0,
-          "title": "Pitch",
-          "type": "number"
-        },
-        "orientation360": {
-          "anyOf": [
-            {
-              "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
-              "maximum": 360,
-              "minimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Orientation of the building element (degrees from North)",
-          "title": "Orientation360"
         },
         "thermal_resistance_construction": {
           "anyOf": [
@@ -2223,6 +2156,22 @@
           "default": null,
           "description": "U-value (W/m\u00b2\u00b7K), must be positive if provided",
           "title": "U Value"
+        },
+        "orientation360": {
+          "anyOf": [
+            {
+              "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Orientation of the building element (degrees from North)",
+          "title": "Orientation360"
         },
         "height": {
           "anyOf": [
@@ -2260,6 +2209,11 @@
         "Control_WindowOpenable": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
+              "reference_to": [
+                "$.control",
+                "$.smart_appliance_controls"
+              ],
               "type": "string"
             },
             {
@@ -2267,7 +2221,6 @@
             }
           ],
           "default": null,
-          "description": "References a key in $.Control",
           "title": "Control Windowopenable"
         },
         "base_height": {
@@ -2282,7 +2235,7 @@
           "type": "number"
         },
         "free_area_height": {
-          "description": "Height of the openable area, corrected for obstruction due to the window frame of the openable section",
+          "description": "Height of the openable area, corrected for obstruction due to the window frame of the openable section (unit: m)",
           "minimum": 0,
           "title": "Free Area Height",
           "type": "number"
@@ -2300,7 +2253,7 @@
           "type": "number"
         },
         "mid_height": {
-          "description": "Height of the mid-point of the window, relative to its base",
+          "description": "Height of the mid-point of the window, relative to its base (unit: m)",
           "exclusiveMinimum": 0,
           "title": "Mid Height",
           "type": "number"
@@ -2475,6 +2428,9 @@
         "temperatures": {
           "description": "List of cold water temperatures, one entry per hour (unit: \u02daC)",
           "items": {
+            "description": "Running water temperature 0-100 (unit: \u02daC)",
+            "maximum": 100,
+            "minimum": 0,
             "type": "number"
           },
           "title": "Temperatures",
@@ -2629,6 +2585,14 @@
           ],
           "default": null,
           "description": "Temperature delta schedule for charge cut-off adjustment (unit: \u02daC)"
+        },
+        "charge_calc_time": {
+          "default": 21,
+          "description": "Indicates from which hour of the day the system starts to target the charge level for the next day rather than the current day",
+          "exclusiveMaximum": 24,
+          "minimum": 0,
+          "title": "Charge Calc Time",
+          "type": "number"
         }
       },
       "required": [
@@ -2855,14 +2819,12 @@
           "title": "Default To Max"
         },
         "schedule": {
-          "$ref": "#/$defs/ScheduleForDegreesCelsius",
-          "description": "Temperature setpoint schedule (one entry per hour)"
+          "$ref": "#/$defs/ScheduleForDouble",
+          "description": "Setpoint schedule with one entry per timestep"
         },
         "setpoint_max": {
           "anyOf": [
             {
-              "description": "Temperature measurement in degrees Celsius (unit: \u02daC)",
-              "minimum": -273.15,
               "type": "number"
             },
             {
@@ -2876,8 +2838,6 @@
         "setpoint_min": {
           "anyOf": [
             {
-              "description": "Temperature measurement in degrees Celsius (unit: \u02daC)",
-              "minimum": -273.15,
               "type": "number"
             },
             {
@@ -2956,6 +2916,7 @@
             }
           ],
           "default": null,
+          "description": "Maximum outdoor temperature (unit: Celsius)",
           "title": "Max Outdoor Temp"
         },
         "min_flow_temp": {
@@ -2968,6 +2929,7 @@
             }
           ],
           "default": null,
+          "description": "Minimum flow temperature (unit: Celsius)",
           "title": "Min Flow Temp"
         },
         "min_outdoor_temp": {
@@ -2980,6 +2942,7 @@
             }
           ],
           "default": null,
+          "description": "Minimum outdoor temperature (unit: Celsius)",
           "title": "Min Outdoor Temp"
         }
       },
@@ -3012,10 +2975,14 @@
           "type": "string"
         },
         "edge_thermal_resistance": {
+          "description": "Thermal resistance of floor edge insulation (unit: m\u00b2K/W)",
+          "exclusiveMinimum": 0,
           "title": "Edge Thermal Resistance",
           "type": "number"
         },
         "width": {
+          "description": "(unit: m)",
+          "minimum": 0,
           "title": "Width",
           "type": "number"
         }
@@ -3037,10 +3004,14 @@
           "type": "string"
         },
         "edge_thermal_resistance": {
+          "description": "Thermal resistance of floor edge insulation (unit: m\u00b2K/W)",
+          "exclusiveMinimum": 0,
           "title": "Edge Thermal Resistance",
           "type": "number"
         },
         "depth": {
+          "description": "(unit: m)",
+          "minimum": 0,
           "title": "Depth",
           "type": "number"
         }
@@ -3067,7 +3038,7 @@
           "description": "The location of the battery (inside/outside)"
         },
         "capacity": {
-          "description": "The maximum capacity of the battery (kWh)",
+          "description": "The maximum capacity of the battery (unit: kWh)",
           "minimum": 0,
           "title": "Capacity",
           "type": "number"
@@ -3085,19 +3056,19 @@
           "type": "boolean"
         },
         "maximum_charge_rate_one_way_trip": {
-          "description": "The maximum charge rate one way trip the battery allows (kW)",
+          "description": "The maximum charge rate one way trip the battery allows (unit: kW)",
           "minimum": 0,
           "title": "Maximum Charge Rate One Way Trip",
           "type": "number"
         },
         "maximum_discharge_rate_one_way_trip": {
-          "description": "The maximum discharge rate one way trip the battery allows (kW)",
+          "description": "The maximum discharge rate one way trip the battery allows (unit: kW)",
           "minimum": 0,
           "title": "Maximum Discharge Rate One Way Trip",
           "type": "number"
         },
         "minimum_charge_rate_one_way_trip": {
-          "description": "The minimum charge rate one way trip the battery allows (kW)",
+          "description": "The minimum charge rate one way trip the battery allows (unit: kW)",
           "minimum": 0,
           "title": "Minimum Charge Rate One Way Trip",
           "type": "number"
@@ -3120,11 +3091,16 @@
       "additionalProperties": false,
       "properties": {
         "Controlmax": {
-          "description": "Reference to a control schedule of maximum temperature setpoints (this should be a reference to $.Control)",
+          "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Controlmax",
           "type": "string"
         },
         "HeatSource": {
+          "description": "References a key (e.g., 'immersion') in $.HotWaterSource.HeatSource",
           "title": "Heatsource",
           "type": "string"
         }
@@ -3223,7 +3199,7 @@
         "threshold_prices": {
           "anyOf": [
             {
-              "description": "Grid price below which battery is permitted to charge from grid (monthly values) (p/kWh)",
+              "description": "Grid price below which battery is permitted to charge from grid (monthly values) (unit: p/kWh)",
               "items": {
                 "type": "number"
               },
@@ -3270,6 +3246,8 @@
           "anyOf": [
             {
               "items": {
+                "description": "Temperature measurement in degrees Celsius (unit: \u02daC)",
+                "minimum": -273.15,
                 "type": "number"
               },
               "type": "array"
@@ -3286,6 +3264,7 @@
           "anyOf": [
             {
               "items": {
+                "minimum": 0,
                 "type": "number"
               },
               "type": "array"
@@ -3315,6 +3294,7 @@
           "anyOf": [
             {
               "items": {
+                "minimum": 0,
                 "type": "number"
               },
               "type": "array"
@@ -3330,6 +3310,8 @@
         "latitude": {
           "anyOf": [
             {
+              "maximum": 90,
+              "minimum": -90,
               "type": "number"
             },
             {
@@ -3343,6 +3325,8 @@
         "longitude": {
           "anyOf": [
             {
+              "maximum": 180,
+              "minimum": -180,
               "type": "number"
             },
             {
@@ -3373,6 +3357,9 @@
           "anyOf": [
             {
               "items": {
+                "description": "The fraction of solar radiation incident on the ground that is reflected. Also called the albedo.",
+                "maximum": 1,
+                "minimum": 0,
                 "type": "number"
               },
               "type": "array"
@@ -3389,6 +3376,9 @@
           "anyOf": [
             {
               "items": {
+                "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
+                "maximum": 360,
+                "minimum": 0,
                 "type": "number"
               },
               "type": "array"
@@ -3405,6 +3395,7 @@
           "anyOf": [
             {
               "items": {
+                "minimum": 0,
                 "type": "number"
               },
               "type": "array"
@@ -3442,10 +3433,15 @@
       "additionalProperties": false,
       "properties": {
         "temperature": {
+          "description": "External temperature data point for the corresponding maximum charge level (unit: Celsius)",
+          "minimum": -273.15,
           "title": "Temperature",
           "type": "number"
         },
         "max_charge": {
+          "description": "Maximum charge level permitted by the control for a given external temperature",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Max Charge",
           "type": "number"
         }
@@ -3461,13 +3457,17 @@
       "additionalProperties": false,
       "properties": {
         "power_output": {
+          "description": "Heat output for a specific test temperature difference (unit: kW)",
           "items": {
+            "minimum": 0,
             "type": "number"
           },
           "title": "Power Output",
           "type": "array"
         },
         "temperature_diff": {
+          "description": "Difference in temperature between the hot water supplied to the fan coil and the air in the room (unit: Kelvin)",
+          "minimum": 0,
           "title": "Temperature Diff",
           "type": "number"
         }
@@ -3483,7 +3483,9 @@
       "additionalProperties": false,
       "properties": {
         "fan_power_W": {
+          "description": "A list of fan powers for which heat output data is provided (unit: W)",
           "items": {
+            "minimum": 0,
             "type": "number"
           },
           "title": "Fan Power W",
@@ -3647,11 +3649,13 @@
       "properties": {
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
         "EnergySupply_aux": {
           "description": "References a key in $.EnergySupply for auxiliary electrical power",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply Aux",
           "type": "string"
         },
@@ -3742,18 +3746,26 @@
       "additionalProperties": false,
       "properties": {
         "daily_losses": {
+          "description": "Standing heat loss (unit: kWh/day)",
+          "minimum": 0,
           "title": "Daily Losses",
           "type": "number"
         },
         "pump_fixed_flow_rate": {
+          "description": "Flow rate of the buffer tank - emitters loop (unit: l/min)",
+          "minimum": 0,
           "title": "Pump Fixed Flow Rate",
           "type": "number"
         },
         "pump_power_at_flow_rate": {
+          "description": "Pump power of the buffer tank - emitters loop (unit: W)",
+          "minimum": 0,
           "title": "Pump Power At Flow Rate",
           "type": "number"
         },
         "volume": {
+          "description": "Volume of the buffer tank (unit: litre)",
+          "minimum": 0,
           "title": "Volume",
           "type": "number"
         }
@@ -3776,17 +3788,26 @@
           "type": "string"
         },
         "Controlmax": {
-          "description": "Reference to a control schedule of maximum temperature setpoints (references a key in $.Control)",
+          "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Controlmax",
           "type": "string"
         },
         "Controlmin": {
-          "description": "Reference to a control schedule of minimum temperature setpoints (references a key in $.Control)",
+          "description": "Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Controlmin",
           "type": "string"
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -3803,6 +3824,7 @@
           "type": "number"
         },
         "heater_position": {
+          "description": "Vertical position of the heater within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless.",
           "maximum": 1,
           "minimum": 0,
           "title": "Heater Position",
@@ -3842,7 +3864,7 @@
             }
           ],
           "default": null,
-          "description": "Required for StorageTank but not for SmartHotWaterTank",
+          "description": "Vertical position of the thermostat within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless. Required for StorageTank but not for SmartHotWaterTank.",
           "title": "Thermostat Position"
         },
         "vol_hw_daily_average": {
@@ -3873,22 +3895,32 @@
       "additionalProperties": false,
       "properties": {
         "cop_dhw": {
+          "description": "CoP measured during EN 16147 test",
+          "minimum": 0,
           "title": "Cop Dhw",
           "type": "number"
         },
         "energy_input_measured": {
+          "description": "Electrical input energy measured in EN 16147 test over 24 hrs (unit: kWh)",
+          "minimum": 0,
           "title": "Energy Input Measured",
           "type": "number"
         },
         "hw_tapping_prof_daily_total": {
+          "description": "Daily energy requirement for tapping profile used for test (unit: kWh/day)",
+          "minimum": 0,
           "title": "Hw Tapping Prof Daily Total",
           "type": "number"
         },
         "hw_vessel_loss_daily": {
+          "description": "Daily hot water vessel heat loss for a 45 K temperature difference between vessel and surroundings, tested in accordance with BS 1566 or EN 12897 or any equivalent standard. Vessel must be same as that used during EN 16147 test (unit: kWh/day)",
+          "minimum": 0,
           "title": "Hw Vessel Loss Daily",
           "type": "number"
         },
         "power_standby": {
+          "description": "Standby power measured in EN 16147 test (unit: kW)",
+          "minimum": 0,
           "title": "Power Standby",
           "type": "number"
         }
@@ -3956,6 +3988,7 @@
         "air_flow_rate": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -3963,27 +3996,31 @@
             }
           ],
           "default": null,
+          "description": "Air flow rate through the heat pump for the test condition (unit: m\u00b3/h)",
           "title": "Air Flow Rate"
         },
         "capacity": {
+          "description": "Heat output capacity at this test condition (unit: kW)",
+          "minimum": 0,
           "title": "Capacity",
           "type": "number"
         },
         "cop": {
+          "description": "Coefficient of performance at this test condition (dimensionless)",
+          "minimum": 0,
           "title": "Cop",
           "type": "number"
         },
-        "degradation_coeff": {
-          "title": "Degradation Coeff",
-          "type": "number"
-        },
         "design_flow_temp": {
+          "description": "Design flow temperature for the heating system (unit: Celsius)",
           "title": "Design Flow Temp",
           "type": "number"
         },
         "eahp_mixed_ext_air_ratio": {
           "anyOf": [
             {
+              "maximum": 1,
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -3991,17 +4028,21 @@
             }
           ],
           "default": null,
+          "description": "Ratio of external air to recirculated air for exhaust air heat pumps (dimensionless)",
           "title": "Eahp Mixed Ext Air Ratio"
         },
         "temp_outlet": {
+          "description": "Heat pump outlet temperature for the test condition (unit: Celsius)",
           "title": "Temp Outlet",
           "type": "number"
         },
         "temp_source": {
+          "description": "Heat pump source temperature for the test condition (unit: Celsius)",
           "title": "Temp Source",
           "type": "number"
         },
         "temp_test": {
+          "description": "Ambient air temperature for the test condition (unit: Celsius)",
           "title": "Temp Test",
           "type": "number"
         },
@@ -4012,7 +4053,6 @@
       "required": [
         "capacity",
         "cop",
-        "degradation_coeff",
         "design_flow_temp",
         "temp_outlet",
         "temp_source",
@@ -4036,11 +4076,13 @@
       "properties": {
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
         "EnergySupply_aux": {
           "description": "References a key in $.EnergySupply for auxiliary electrical power",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply Aux",
           "type": "string"
         },
@@ -4132,6 +4174,7 @@
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -4166,6 +4209,20 @@
           "default": null,
           "description": "Power consumption of heating circulation pump (unit: kW)",
           "title": "Power Circ Pump"
+        },
+        "power_aux": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Power consumption of auxiliary electrical usage (unit: kW)",
+          "title": "Power Aux"
         }
       },
       "required": [
@@ -4178,12 +4235,124 @@
       "title": "HeatSourceWetHIU",
       "type": "object"
     },
-    "HeatSourceWetHeatBattery": {
+    "HeatSourceWetHeatBatteryDryCore": {
       "additionalProperties": false,
+      "description": "Dry Core Heat Battery",
       "properties": {
         "type": {
           "const": "HeatBattery",
           "title": "Type",
+          "type": "string"
+        },
+        "battery_type": {
+          "const": "dry_core",
+          "title": "Battery Type",
+          "type": "string"
+        },
+        "ControlCharge": {
+          "title": "Controlcharge",
+          "type": "string"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "electricity_circ_pump": {
+          "title": "Electricity Circ Pump",
+          "type": "number"
+        },
+        "electricity_standby": {
+          "title": "Electricity Standby",
+          "type": "number"
+        },
+        "pwr_in": {
+          "description": "Charging power (kW)",
+          "title": "Pwr In",
+          "type": "number"
+        },
+        "rated_power_instant": {
+          "description": "Rated instantaneous power output (kW)",
+          "title": "Rated Power Instant",
+          "type": "number"
+        },
+        "heat_storage_capacity": {
+          "description": "Heat storage capacity (kWh)",
+          "title": "Heat Storage Capacity",
+          "type": "number"
+        },
+        "number_of_units": {
+          "minimum": 1,
+          "title": "Number Of Units",
+          "type": "integer"
+        },
+        "dry_core_min_output": {
+          "description": "Lookup table for minimum output based on charge level",
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "title": "Dry Core Min Output",
+          "type": "array"
+        },
+        "dry_core_max_output": {
+          "description": "Lookup table for maximum output based on charge level",
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "title": "Dry Core Max Output",
+          "type": "array"
+        },
+        "fan_pwr": {
+          "description": "Fan power (W)",
+          "title": "Fan Pwr",
+          "type": "number"
+        },
+        "setpoint_temp_water": {
+          "description": "Water setpoint temperature (\u00b0C)",
+          "title": "Setpoint Temp Water",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "battery_type",
+        "ControlCharge",
+        "EnergySupply",
+        "electricity_circ_pump",
+        "electricity_standby",
+        "pwr_in",
+        "rated_power_instant",
+        "heat_storage_capacity",
+        "number_of_units",
+        "dry_core_min_output",
+        "dry_core_max_output",
+        "fan_pwr",
+        "setpoint_temp_water"
+      ],
+      "title": "HeatSourceWetHeatBatteryDryCore",
+      "type": "object"
+    },
+    "HeatSourceWetHeatBatteryPCM": {
+      "additionalProperties": false,
+      "description": "PCM (Phase Change Material) Heat Battery",
+      "properties": {
+        "type": {
+          "const": "HeatBattery",
+          "title": "Type",
+          "type": "string"
+        },
+        "battery_type": {
+          "const": "pcm",
+          "title": "Battery Type",
           "type": "string"
         },
         "A": {
@@ -4197,12 +4366,17 @@
           "type": "number"
         },
         "ControlCharge": {
-          "description": "References a key in $.Control for charge control configuration",
+          "description": "References a key in $.Control",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Controlcharge",
           "type": "string"
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -4304,6 +4478,7 @@
       },
       "required": [
         "type",
+        "battery_type",
         "A",
         "B",
         "ControlCharge",
@@ -4325,7 +4500,7 @@
         "simultaneous_charging_and_discharging",
         "velocity_in_HEX_tube_at_1_l_per_min_m_per_s"
       ],
-      "title": "HeatSourceWetHeatBattery",
+      "title": "HeatSourceWetHeatBatteryPCM",
       "type": "object"
     },
     "HeatSourceWetHeatPump": {
@@ -4349,13 +4524,16 @@
           "description": "Optional buffer tank configuration for the heat pump system"
         },
         "EnergySupply": {
-          "description": "References a key (e.g., 'mains elec') in $.EnergySupply",
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
         "EnergySupply_heat_network": {
           "anyOf": [
             {
+              "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+              "reference_to": "$.energy_supply",
               "type": "string"
             },
             {
@@ -4377,6 +4555,7 @@
           ],
           "default": null,
           "description": "References a key in $.MechanicalVentilation",
+          "reference_to": "$.infiltration_ventilation.mechanical_ventilation",
           "title": "Mechanicalventilation"
         },
         "backup_ctrl_type": {
@@ -4653,30 +4832,46 @@
           "type": "string"
         },
         "Controlmax": {
-          "description": "Reference to a control schedule of maximum temperature setpoints",
+          "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Controlmax",
           "type": "string"
         },
         "Controlmin": {
-          "description": "Reference to a control schedule of minimum temperature setpoints",
+          "description": "Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Controlmin",
           "type": "string"
         },
         "EnergySupply": {
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
         "heater_position": {
+          "description": "Vertical position of the heater within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless.",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Heater Position",
           "type": "number"
         },
         "name": {
+          "description": "User-defined name for this heat source.",
           "title": "Name",
           "type": "string"
         },
         "temp_flow_limit_upper": {
           "anyOf": [
             {
+              "description": "Temperature measurement in degrees Celsius (unit: \u02daC)",
+              "minimum": -273.15,
               "type": "number"
             },
             {
@@ -4684,11 +4879,14 @@
             }
           ],
           "default": null,
+          "description": "Upper operating limit for flow temperature (unit: \u00b0C). Optional.",
           "title": "Temp Flow Limit Upper"
         },
         "thermostat_position": {
           "anyOf": [
             {
+              "maximum": 1,
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -4696,7 +4894,7 @@
             }
           ],
           "default": null,
-          "description": "Required for StorageTank but not for SmartHotWaterTank",
+          "description": "Vertical position of the thermostat within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless. Required for StorageTank but not for SmartHotWaterTank.",
           "title": "Thermostat Position"
         }
       },
@@ -4838,11 +5036,17 @@
         },
         "ColdWaterSource": {
           "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
+          "reference_to": [
+            "$.cold_water_source",
+            "$.pre_heated_water_source",
+            "$.waste_water_heat_recovery_systems"
+          ],
           "title": "Coldwatersource",
           "type": "string"
         },
         "HeatSourceWet": {
           "description": "References a key (e.g., 'boiler', 'hp', 'HeatNetwork', 'hb1') in $.HeatSourceWet",
+          "reference_to": "$.heat_source_wet",
           "title": "Heatsourcewet",
           "type": "string"
         },
@@ -4970,11 +5174,17 @@
         },
         "ColdWaterSource": {
           "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
+          "reference_to": [
+            "$.cold_water_source",
+            "$.pre_heated_water_source",
+            "$.waste_water_heat_recovery_systems"
+          ],
           "title": "Coldwatersource",
           "type": "string"
         },
         "HeatSourceWet": {
           "description": "References a key (e.g., 'boiler', 'hp', 'HeatNetwork', 'hb1') in $.HeatSourceWet",
+          "reference_to": "$.heat_source_wet",
           "title": "Heatsourcewet",
           "type": "string"
         },
@@ -5012,11 +5222,17 @@
         },
         "ColdWaterSource": {
           "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
+          "reference_to": [
+            "$.cold_water_source",
+            "$.pre_heated_water_source",
+            "$.waste_water_heat_recovery_systems"
+          ],
           "title": "Coldwatersource",
           "type": "string"
         },
         "HeatSourceWet": {
           "description": "References a key (e.g., 'boiler', 'hp', 'HeatNetwork', 'hb1') in $.HeatSourceWet",
+          "reference_to": "$.heat_source_wet",
           "title": "Heatsourcewet",
           "type": "string"
         }
@@ -5039,11 +5255,17 @@
         },
         "ColdWaterSource": {
           "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
+          "reference_to": [
+            "$.cold_water_source",
+            "$.pre_heated_water_source",
+            "$.waste_water_heat_recovery_systems"
+          ],
           "title": "Coldwatersource",
           "type": "string"
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -5089,11 +5311,17 @@
         },
         "ColdWaterSource": {
           "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
+          "reference_to": [
+            "$.cold_water_source",
+            "$.pre_heated_water_source",
+            "$.waste_water_heat_recovery_systems"
+          ],
           "title": "Coldwatersource",
           "type": "string"
         },
         "EnergySupply_pump": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply Pump",
           "type": "string"
         },
@@ -5209,21 +5437,31 @@
           "type": "string"
         },
         "Controlmax": {
-          "description": "Reference to a control schedule of maximum temperature setpoints (references a key in $.Control)",
+          "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Controlmax",
           "type": "string"
         },
         "Controlmin": {
-          "description": "Reference to a control schedule of minimum temperature setpoints (references a key in $.Control)",
+          "description": "Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Controlmin",
           "type": "string"
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
         "heater_position": {
+          "description": "Vertical position of the heater within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless.",
           "maximum": 1,
           "minimum": 0,
           "title": "Heater Position",
@@ -5247,6 +5485,7 @@
             }
           ],
           "default": null,
+          "description": "Vertical position of the thermostat within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless. Required for StorageTank but not for SmartHotWaterTank.",
           "title": "Thermostat Position"
         }
       },
@@ -5271,21 +5510,31 @@
           "type": "string"
         },
         "Controlmax": {
-          "description": "Reference to a control schedule of maximum temperature setpoints (references a key in $.Control)",
+          "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Controlmax",
           "type": "string"
         },
         "Controlmin": {
-          "description": "Reference to a control schedule of minimum temperature setpoints (references a key in $.Control)",
+          "description": "Reference to a control schedule of minimum temperature setpoints. References a key in $.Control.",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Controlmin",
           "type": "string"
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
         "heater_position": {
+          "description": "Vertical position of the heater within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless.",
           "maximum": 1,
           "minimum": 0,
           "title": "Heater Position",
@@ -5309,6 +5558,7 @@
             }
           ],
           "default": null,
+          "description": "Vertical position of the thermostat within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless. Required for StorageTank but not for SmartHotWaterTank.",
           "title": "Thermostat Position"
         },
         "temp_setpnt_max": {
@@ -5341,6 +5591,11 @@
         "Control_VentAdjustMax": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
+              "reference_to": [
+                "$.control",
+                "$.smart_appliance_controls"
+              ],
               "type": "string"
             },
             {
@@ -5348,12 +5603,16 @@
             }
           ],
           "default": null,
-          "description": "References a key in $.Control",
           "title": "Control Ventadjustmax"
         },
         "Control_VentAdjustMin": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
+              "reference_to": [
+                "$.control",
+                "$.smart_appliance_controls"
+              ],
               "type": "string"
             },
             {
@@ -5361,12 +5620,16 @@
             }
           ],
           "default": null,
-          "description": "References a key in $.Control",
           "title": "Control Ventadjustmin"
         },
         "Control_WindowAdjust": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
+              "reference_to": [
+                "$.control",
+                "$.smart_appliance_controls"
+              ],
               "type": "string"
             },
             {
@@ -5374,7 +5637,6 @@
             }
           ],
           "default": null,
-          "description": "References a key in $.Control",
           "title": "Control Windowadjust"
         },
         "Leaks": {
@@ -5696,6 +5958,7 @@
             }
           ],
           "default": null,
+          "description": "Cross-sectional perimeter length of rectangular ductwork (unit: mm)",
           "title": "Duct Perimeter Mm"
         },
         "duct_type": {
@@ -5712,6 +5975,7 @@
             }
           ],
           "default": null,
+          "description": "(unit: mm)",
           "title": "External Diameter Mm"
         },
         "insulation_thermal_conductivity": {
@@ -5721,6 +5985,7 @@
           "type": "number"
         },
         "insulation_thickness_mm": {
+          "description": "(unit: mm)",
           "minimum": 0,
           "title": "Insulation Thickness Mm",
           "type": "number"
@@ -5736,9 +6001,11 @@
             }
           ],
           "default": null,
+          "description": "(unit: mm)",
           "title": "Internal Diameter Mm"
         },
         "length": {
+          "description": "(unit: m)",
           "exclusiveMinimum": 0,
           "title": "Length",
           "type": "number"
@@ -5765,6 +6032,11 @@
         "Control": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
+              "reference_to": [
+                "$.control",
+                "$.smart_appliance_controls"
+              ],
               "type": "string"
             },
             {
@@ -5772,11 +6044,11 @@
             }
           ],
           "default": null,
-          "description": "References a key in $.Control",
           "title": "Control"
         },
         "EnergySupply": {
-          "description": "References a key in $.EnergySupply",
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -5911,6 +6183,11 @@
       "properties": {
         "ColdWaterSource": {
           "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
+          "reference_to": [
+            "$.cold_water_source",
+            "$.pre_heated_water_source",
+            "$.waste_water_heat_recovery_systems"
+          ],
           "title": "Coldwatersource",
           "type": "string"
         },
@@ -5956,43 +6233,24 @@
       "title": "Oven",
       "type": "object"
     },
-    "PhotovoltaicSystem": {
+    "PhotovoltaicPanel": {
       "additionalProperties": false,
       "properties": {
-        "type": {
-          "const": "PhotovoltaicSystem",
-          "title": "Type",
-          "type": "string"
-        },
-        "EnergySupply": {
-          "title": "Energysupply",
-          "type": "string"
-        },
-        "base_height": {
-          "description": "The distance between the ground and the lowest edge of the PV array (unit: m)",
-          "title": "Base Height",
+        "peak_power": {
+          "description": "Peak power; represents the electrical power of a photovoltaic system with a given area for a solar irradiance of 1 kW/m\u00b2 on this surface (at 25 degrees) (unit: kW)",
+          "minimum": 0,
+          "title": "Peak Power",
           "type": "number"
         },
-        "height": {
-          "description": "Height of the PV array (unit: m)",
-          "title": "Height",
+        "ventilation_strategy": {
+          "$ref": "#/$defs/PhotovoltaicVentilationStrategy"
+        },
+        "pitch": {
+          "description": "The tilt angle (inclination) of the PV panel from horizontal, measured upwards facing, 0 to 90 (unit: \u02da)",
+          "maximum": 90,
+          "minimum": 0,
+          "title": "Pitch",
           "type": "number"
-        },
-        "inverter_is_inside": {
-          "description": "Whether the inverter is considered inside the building",
-          "title": "Inverter Is Inside",
-          "type": "boolean"
-        },
-        "inverter_peak_power_ac": {
-          "title": "Inverter Peak Power Ac",
-          "type": "number"
-        },
-        "inverter_peak_power_dc": {
-          "title": "Inverter Peak Power Dc",
-          "type": "number"
-        },
-        "inverter_type": {
-          "$ref": "#/$defs/InverterType"
         },
         "orientation360": {
           "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
@@ -6001,14 +6259,81 @@
           "title": "Orientation360",
           "type": "number"
         },
+        "base_height": {
+          "description": "The distance between the ground and the lowest edge of the PV array (unit: m)",
+          "minimum": 0,
+          "title": "Base Height",
+          "type": "number"
+        },
+        "height": {
+          "description": "Height of the PV array (unit: m)",
+          "title": "Height",
+          "type": "number"
+        },
+        "width": {
+          "description": "Width of the PV panel (unit: m)",
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "number"
+        },
+        "shading": {
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/WindowShadingObject"
+              },
+              {
+                "$ref": "#/$defs/WindowShadingObstacle"
+              }
+            ]
+          },
+          "title": "Shading",
+          "type": "array"
+        }
+      },
+      "required": [
+        "peak_power",
+        "ventilation_strategy",
+        "pitch",
+        "orientation360",
+        "base_height",
+        "height",
+        "width",
+        "shading"
+      ],
+      "title": "PhotovoltaicPanel",
+      "type": "object"
+    },
+    "PhotovoltaicSystem": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "PhotovoltaicSystem",
+          "title": "Type",
+          "type": "string"
+        },
         "peak_power": {
           "description": "Peak power; represents the electrical power of a photovoltaic system with a given area for a solar irradiance of 1 kW/m\u00b2 on this surface (at 25 degrees) (unit: kW)",
+          "minimum": 0,
           "title": "Peak Power",
           "type": "number"
         },
-        "pitch": {
-          "description": "The tilt angle (inclination) of the PV panel from horizontal, measured upwards facing, 0 to 90 (unit: \u02da)",
-          "title": "Pitch",
+        "EnergySupply": {
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "height": {
+          "description": "Height of the PV array (unit: m)",
+          "minimum": 0,
+          "title": "Height",
+          "type": "number"
+        },
+        "width": {
+          "description": "Width of the PV panel (unit: m)",
+          "exclusiveMinimum": 0,
+          "title": "Width",
           "type": "number"
         },
         "shading": {
@@ -6025,32 +6350,120 @@
           "title": "Shading",
           "type": "array"
         },
+        "inverter_is_inside": {
+          "description": "Whether the inverter is considered inside the building",
+          "title": "Inverter Is Inside",
+          "type": "boolean"
+        },
+        "inverter_peak_power_ac": {
+          "description": "Peak power; represents the peak electrical AC power output from the inverter (unit: kW)",
+          "minimum": 0,
+          "title": "Inverter Peak Power Ac",
+          "type": "number"
+        },
+        "inverter_peak_power_dc": {
+          "description": "Peak power; represents the peak electrical DC power input to the inverter (unit: kW)",
+          "minimum": 0,
+          "title": "Inverter Peak Power Dc",
+          "type": "number"
+        },
+        "inverter_type": {
+          "$ref": "#/$defs/InverterType"
+        },
         "ventilation_strategy": {
           "$ref": "#/$defs/PhotovoltaicVentilationStrategy"
         },
-        "width": {
-          "description": "Width of the PV panel (unit: m)",
-          "title": "Width",
+        "pitch": {
+          "description": "The tilt angle (inclination) of the PV panel from horizontal, measured upwards facing, 0 to 90 (unit: \u02da)",
+          "maximum": 90,
+          "minimum": 0,
+          "title": "Pitch",
+          "type": "number"
+        },
+        "orientation360": {
+          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
+          "maximum": 360,
+          "minimum": 0,
+          "title": "Orientation360",
+          "type": "number"
+        },
+        "base_height": {
+          "description": "The distance between the ground and the lowest edge of the PV array (unit: m)",
+          "minimum": 0,
+          "title": "Base Height",
           "type": "number"
         }
       },
       "required": [
         "type",
+        "peak_power",
         "EnergySupply",
-        "base_height",
         "height",
+        "width",
+        "shading",
         "inverter_is_inside",
         "inverter_peak_power_ac",
         "inverter_peak_power_dc",
         "inverter_type",
-        "orientation360",
-        "peak_power",
-        "pitch",
-        "shading",
         "ventilation_strategy",
-        "width"
+        "pitch",
+        "orientation360",
+        "base_height"
       ],
       "title": "PhotovoltaicSystem",
+      "type": "object"
+    },
+    "PhotovoltaicSystemWithPanels": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "PhotovoltaicSystem",
+          "title": "Type",
+          "type": "string"
+        },
+        "EnergySupply": {
+          "title": "Energysupply",
+          "type": "string"
+        },
+        "inverter_is_inside": {
+          "description": "Whether the inverter is considered inside the building",
+          "title": "Inverter Is Inside",
+          "type": "boolean"
+        },
+        "inverter_peak_power_ac": {
+          "description": "Peak power; represents the peak electrical AC power output from the inverter (unit: kW)",
+          "minimum": 0,
+          "title": "Inverter Peak Power Ac",
+          "type": "number"
+        },
+        "inverter_peak_power_dc": {
+          "description": "Peak power; represents the peak electrical DC power input to the inverter (unit: kW)",
+          "minimum": 0,
+          "title": "Inverter Peak Power Dc",
+          "type": "number"
+        },
+        "inverter_type": {
+          "$ref": "#/$defs/InverterType"
+        },
+        "panels": {
+          "items": {
+            "$ref": "#/$defs/PhotovoltaicPanel"
+          },
+          "minItems": 1,
+          "title": "Panels",
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "EnergySupply",
+        "inverter_is_inside",
+        "inverter_peak_power_ac",
+        "inverter_peak_power_dc",
+        "inverter_type",
+        "panels"
+      ],
+      "title": "PhotovoltaicSystemWithPanels",
       "type": "object"
     },
     "PhotovoltaicVentilationStrategy": {
@@ -6294,15 +6707,20 @@
       "additionalProperties": false,
       "properties": {
         "distance": {
+          "description": "Distance of the shading object from the building. (Unit: m)",
+          "minimum": 0,
           "title": "Distance",
           "type": "number"
         },
         "height": {
+          "description": "Height of the shading object. (Unit: m)",
+          "exclusiveMinimum": 0,
           "title": "Height",
           "type": "number"
         },
         "type": {
-          "$ref": "#/$defs/ShadingObjectType"
+          "$ref": "#/$defs/ShadingObjectType",
+          "description": "The type of shading object."
         }
       },
       "required": [
@@ -6413,11 +6831,17 @@
         },
         "ColdWaterSource": {
           "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
+          "reference_to": [
+            "$.cold_water_source",
+            "$.pre_heated_water_source",
+            "$.waste_water_heat_recovery_systems"
+          ],
           "title": "Coldwatersource",
           "type": "string"
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -6447,6 +6871,11 @@
         },
         "ColdWaterSource": {
           "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
+          "reference_to": [
+            "$.cold_water_source",
+            "$.pre_heated_water_source",
+            "$.waste_water_heat_recovery_systems"
+          ],
           "title": "Coldwatersource",
           "type": "string"
         },
@@ -6514,9 +6943,18 @@
         "battery_state_of_charge": {
           "additionalProperties": {
             "items": {
+              "maximum": 1,
+              "minimum": 0,
               "type": "number"
             },
+            "minItems": 1,
             "type": "array"
+          },
+          "description": "Dictionary of lists containing the battery state of charge for each timestep for each energy supply",
+          "minProperties": 1,
+          "propertyNames": {
+            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+            "reference_to": "$.energy_supply"
           },
           "title": "Battery State Of Charge",
           "type": "object"
@@ -6526,7 +6964,14 @@
             "items": {
               "type": "number"
             },
+            "minItems": 1,
             "type": "array"
+          },
+          "description": "Dictionary of lists containing energy sent to the battery from generation for each timestep for each energy supply (unit: kWh)",
+          "minProperties": 1,
+          "propertyNames": {
+            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+            "reference_to": "$.energy_supply"
           },
           "title": "Energy Into Battery From Generation",
           "type": "object"
@@ -6536,7 +6981,14 @@
             "items": {
               "type": "number"
             },
+            "minItems": 1,
             "type": "array"
+          },
+          "description": "Dictionary of lists containing energy sent to the battery from the grid for each timestep for each energy supply (unit: kWh)",
+          "minProperties": 1,
+          "propertyNames": {
+            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+            "reference_to": "$.energy_supply"
           },
           "title": "Energy Into Battery From Grid",
           "type": "object"
@@ -6546,7 +6998,14 @@
             "items": {
               "type": "number"
             },
+            "minItems": 1,
             "type": "array"
+          },
+          "description": "Dictionary of lists containing energy drawn from the battery for each timestep for each energy supply (unit: kWh)",
+          "minProperties": 1,
+          "propertyNames": {
+            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+            "reference_to": "$.energy_supply"
           },
           "title": "Energy Out Of Battery",
           "type": "object"
@@ -6565,6 +7024,7 @@
       "additionalProperties": false,
       "properties": {
         "Appliances": {
+          "description": "List of names of all appliance objects in the simulation",
           "items": {
             "type": "string"
           },
@@ -6579,7 +7039,13 @@
             "items": {
               "type": "number"
             },
+            "minItems": 1,
             "type": "array"
+          },
+          "description": "Dictionary of lists containing demand per end user for each timestep for each energy supply (unit: W)",
+          "propertyNames": {
+            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+            "reference_to": "$.energy_supply"
           },
           "title": "Non Appliance Demand 24Hr",
           "type": "object"
@@ -6589,12 +7055,20 @@
             "items": {
               "type": "number"
             },
+            "minItems": 1,
             "type": "array"
+          },
+          "description": "Dictionary of lists containing expected power for appliances for each energy supply, for the entire length of the simulation (unit: W)",
+          "minProperties": 1,
+          "propertyNames": {
+            "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+            "reference_to": "$.energy_supply"
           },
           "title": "Power Timeseries",
           "type": "object"
         },
         "time_series_step": {
+          "description": "Timestep of the power time series (unit: hours)",
           "title": "Time Series Step",
           "type": "number"
         }
@@ -6628,12 +7102,17 @@
           "type": "string"
         },
         "Controlmax": {
-          "description": "Reference to a control schedule of maximum temperature setpoints (references a key in $.Control)",
+          "description": "Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Controlmax",
           "type": "string"
         },
         "EnergySupply": {
-          "description": "References a key in $.EnergySupply",
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -6656,12 +7135,15 @@
           "type": "number"
         },
         "heater_position": {
+          "description": "Vertical position of the heater within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless.",
+          "maximum": 1,
           "minimum": 0,
           "title": "Heater Position",
           "type": "number"
         },
         "incidence_angle_modifier": {
           "description": "Hemispherical incidence angle modifier",
+          "maximum": 1,
           "minimum": 0,
           "title": "Incidence Angle Modifier",
           "type": "number"
@@ -6680,6 +7162,7 @@
           "type": "number"
         },
         "peak_collector_efficiency": {
+          "maximum": 1,
           "minimum": 0,
           "title": "Peak Collector Efficiency",
           "type": "number"
@@ -6715,6 +7198,7 @@
         "thermostat_position": {
           "anyOf": [
             {
+              "maximum": 1,
               "minimum": 0,
               "type": "number"
             },
@@ -6723,7 +7207,7 @@
             }
           ],
           "default": null,
-          "description": "Required for StorageTank but not for SmartHotWaterTank",
+          "description": "Vertical position of the thermostat within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless. Required for StorageTank but not for SmartHotWaterTank.",
           "title": "Thermostat Position"
         },
         "tilt": {
@@ -6767,11 +7251,16 @@
         },
         "Control": {
           "description": "References a key in $.Control",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Control",
           "type": "string"
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -6782,7 +7271,7 @@
           "type": "number"
         },
         "efficiency": {
-          "description": "SEER (Seasonal energy efficiency ratio)",
+          "description": "Efficiency of the air conditioning system. SEER (Seasonal energy efficiency ratio)",
           "minimum": 0,
           "title": "Efficiency",
           "type": "number"
@@ -6816,6 +7305,7 @@
             }
           ],
           "default": null,
+          "description": "Setback temperature of the cooling system. (Unit: \u02daC)",
           "title": "Temp Setback"
         }
       },
@@ -6848,11 +7338,15 @@
         },
         "ControlCharger": {
           "description": "References a key in $.Control",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Controlcharger",
           "type": "string"
         },
-        "ESH_max_output": {
-          "description": "Data from test showing the output from the storage heater when it is actively outputting heat, e.g. damper open / fan running (unit: kW)",
+        "dry_core_max_output": {
+          "description": "Maximum output of the electric storage heater. (Unit: kW) Data from test showing the output from the storage heater when it is actively outputting heat, e.g. damper open / fan running.",
           "items": {
             "items": {
               "minimum": 0,
@@ -6862,11 +7356,11 @@
             "minItems": 2,
             "type": "array"
           },
-          "title": "Esh Max Output",
+          "title": "Dry Core Max Output",
           "type": "array"
         },
-        "ESH_min_output": {
-          "description": "Data from test showing the output from the storage heater when not actively outputting heat, i.e. case losses only (unit: kW)",
+        "dry_core_min_output": {
+          "description": "Minimum output of the electric storage heater. (Unit: kW) Data from test showing the output from the storage heater when not actively outputting heat, i.e. case losses only",
           "items": {
             "items": {
               "minimum": 0,
@@ -6876,11 +7370,12 @@
             "minItems": 2,
             "type": "array"
           },
-          "title": "Esh Min Output",
+          "title": "Dry Core Min Output",
           "type": "array"
         },
         "EnergySupply": {
           "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
@@ -6889,6 +7384,10 @@
         },
         "Control": {
           "description": "References a key in $.Control",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Control",
           "type": "string"
         },
@@ -6906,7 +7405,7 @@
           "type": "number"
         },
         "n_units": {
-          "description": "Number of units installed in zone",
+          "description": "Number of units installed in the zone.",
           "exclusiveMinimum": 0,
           "title": "N Units",
           "type": "integer"
@@ -6924,13 +7423,14 @@
           "type": "number"
         },
         "storage_capacity": {
-          "description": "(unit: kWh)",
+          "description": "Storage capacity of the electric storage heater. (Unit: kWh)",
           "exclusiveMinimum": 0,
           "title": "Storage Capacity",
           "type": "number"
         },
         "Zone": {
           "description": "The zone where the unit(s) is/are installed. References a key in $.Zone.",
+          "reference_to": "$.zone",
           "title": "Zone",
           "type": "string"
         }
@@ -6938,8 +7438,8 @@
       "required": [
         "type",
         "ControlCharger",
-        "ESH_max_output",
-        "ESH_min_output",
+        "dry_core_max_output",
+        "dry_core_min_output",
         "EnergySupply",
         "air_flow_type",
         "Control",
@@ -6992,20 +7492,30 @@
           "type": "string"
         },
         "EnergySupply": {
+          "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+          "reference_to": "$.energy_supply",
           "title": "Energysupply",
           "type": "string"
         },
         "Control": {
+          "description": "References a key in $.Control",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Control",
           "type": "string"
         },
         "frac_convective": {
           "description": "Convective fraction for heating",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Frac Convective",
           "type": "number"
         },
         "rated_power": {
-          "description": "(unit: kW)",
+          "description": "Rated power of the instant electric heater. (Unit: kW)",
+          "minimum": 0,
           "title": "Rated Power",
           "type": "number"
         },
@@ -7031,6 +7541,7 @@
             }
           ],
           "default": null,
+          "description": "Setback temperature of the heating system. (Unit: \u02daC)",
           "title": "Temp Setback"
         }
       },
@@ -7058,6 +7569,10 @@
         },
         "Control": {
           "description": "References a key in $.Control",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Control",
           "type": "string"
         },
@@ -7090,6 +7605,7 @@
             }
           ],
           "default": null,
+          "description": "Setback temperature of the heating system. (Unit: \u02daC)",
           "title": "Temp Setback"
         }
       },
@@ -7126,11 +7642,13 @@
             }
           ],
           "default": null,
+          "description": "Fraction of return back into flow water",
           "title": "Bypass Fraction Recirculated"
         },
         "design_flow_rate": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -7138,13 +7656,17 @@
             }
           ],
           "default": null,
+          "description": "Constant flow rate if the heat source can't modulate flow rate (unit: l/s)",
           "title": "Design Flow Rate"
         },
         "design_flow_temp": {
+          "description": "Design flow temperature. (Unit: \u02daC)",
+          "exclusiveMinimum": 0,
           "title": "Design Flow Temp",
           "type": "integer"
         },
         "emitters": {
+          "description": "Wet emitter details of the heating system.",
           "items": {
             "discriminator": {
               "mapping": {
@@ -7170,12 +7692,28 @@
           "title": "Emitters",
           "type": "array"
         },
+        "pipework": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/WaterPipework"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pipework"
+        },
         "ecodesign_controller": {
           "$ref": "#/$defs/EcoDesignController"
         },
         "max_flow_rate": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -7183,11 +7721,13 @@
             }
           ],
           "default": null,
+          "description": "Maximum flow rate allowed (unit: litres/min)",
           "title": "Max Flow Rate"
         },
         "min_flow_rate": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -7195,15 +7735,19 @@
             }
           ],
           "default": null,
+          "description": "Minimum flow rate allowed (unit: litres/min)",
           "title": "Min Flow Rate"
         },
         "temp_diff_emit_dsgn": {
+          "description": "Design temperature difference across the emitters. (Unit: deg C or K)",
+          "minimum": 0,
           "title": "Temp Diff Emit Dsgn",
           "type": "number"
         },
         "thermal_mass": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -7211,19 +7755,28 @@
             }
           ],
           "default": null,
+          "description": "Thermal mass of the emitters. (Unit: kWh/K)",
           "title": "Thermal Mass"
         },
         "variable_flow": {
+          "description": "Whether the heat source can modulate flow rate.",
           "title": "Variable Flow",
           "type": "boolean"
         },
         "Control": {
+          "description": "References a key in $.Control",
+          "reference_to": [
+            "$.control",
+            "$.smart_appliance_controls"
+          ],
           "title": "Control",
           "type": "string"
         },
         "EnergySupply": {
           "anyOf": [
             {
+              "description": "References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+              "reference_to": "$.energy_supply",
               "type": "string"
             },
             {
@@ -7234,6 +7787,8 @@
           "title": "Energysupply"
         },
         "Zone": {
+          "description": "Zone in which the emitters are located. References a key in $.Zone",
+          "reference_to": "$.zone",
           "title": "Zone",
           "type": "string"
         },
@@ -7259,6 +7814,7 @@
             }
           ],
           "default": null,
+          "description": "Setback temperature of the heating system. (Unit: \u02daC)",
           "title": "Temp Setback"
         }
       },
@@ -7286,6 +7842,11 @@
         },
         "ColdWaterSource": {
           "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
+          "reference_to": [
+            "$.cold_water_source",
+            "$.pre_heated_water_source",
+            "$.waste_water_heat_recovery_systems"
+          ],
           "title": "Coldwatersource",
           "type": "string"
         },
@@ -7432,10 +7993,13 @@
           "type": "string"
         },
         "length": {
+          "description": "Length of the thermal bridge over which the linear thermal transmittance applies. (Unit: m)",
+          "exclusiveMinimum": 0,
           "title": "Length",
           "type": "number"
         },
         "linear_thermal_transmittance": {
+          "description": "Linear thermal transmittance of the thermal bridge. (Unit: W/m.K)",
           "title": "Linear Thermal Transmittance",
           "type": "number"
         },
@@ -7469,6 +8033,7 @@
           "type": "string"
         },
         "heat_transfer_coeff": {
+          "description": "Heat transfer coefficient of the thermal bridge. (Unit: W/K)",
           "title": "Heat Transfer Coeff",
           "type": "number"
         }
@@ -7542,7 +8107,7 @@
           "type": "number"
         },
         "test_result": {
-          "description": "Flow rate through",
+          "description": "Flow rate through (unit: m\u00b3/h.m\u00b2)",
           "minimum": 0,
           "title": "Test Result",
           "type": "number"
@@ -7580,6 +8145,11 @@
         },
         "ColdWaterSource": {
           "description": "References a key (e.g., \"mains water\") in $.ColdWaterSource",
+          "reference_to": [
+            "$.cold_water_source",
+            "$.pre_heated_water_source",
+            "$.waste_water_heat_recovery_systems"
+          ],
           "title": "Coldwatersource",
           "type": "string"
         },
@@ -7755,6 +8325,7 @@
       "additionalProperties": false,
       "properties": {
         "external_diameter_mm": {
+          "description": "(unit: mm)",
           "exclusiveMinimum": 0,
           "title": "External Diameter Mm",
           "type": "number"
@@ -7766,16 +8337,19 @@
           "type": "number"
         },
         "insulation_thickness_mm": {
+          "description": "(unit: mm)",
           "minimum": 0,
           "title": "Insulation Thickness Mm",
           "type": "number"
         },
         "internal_diameter_mm": {
+          "description": "(unit: mm)",
           "exclusiveMinimum": 0,
           "title": "Internal Diameter Mm",
           "type": "number"
         },
         "length": {
+          "description": "(unit: m)",
           "minimum": 0,
           "title": "Length",
           "type": "number"
@@ -7818,11 +8392,13 @@
       "additionalProperties": false,
       "properties": {
         "internal_diameter_mm": {
+          "description": "(unit: mm)",
           "exclusiveMinimum": 0,
           "title": "Internal Diameter Mm",
           "type": "number"
         },
         "length": {
+          "description": "(unit: m)",
           "exclusiveMinimum": 0,
           "title": "Length",
           "type": "number"
@@ -7848,9 +8424,13 @@
           "type": "string"
         },
         "fancoil_test_data": {
-          "$ref": "#/$defs/FancoilTestData"
+          "$ref": "#/$defs/FancoilTestData",
+          "description": "Manufacturer's data for fancoil unit"
         },
         "frac_convective": {
+          "description": "Convective fraction for heating",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Frac Convective",
           "type": "number"
         },
@@ -7865,6 +8445,7 @@
             }
           ],
           "default": 1,
+          "description": "Number of units of this specification of fancoil in Zone",
           "title": "N Units"
         }
       },
@@ -7885,21 +8466,63 @@
           "type": "string"
         },
         "c": {
-          "title": "C",
-          "type": "number"
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)",
+          "title": "C"
+        },
+        "c_per_m": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests) per the length of the emitter",
+          "title": "C Per M"
+        },
+        "length": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The length of the emitter (unit: m)",
+          "title": "Length"
         },
         "frac_convective": {
+          "description": "Convective fraction for heating",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Frac Convective",
           "type": "number"
         },
         "n": {
+          "description": "Exponent from characteristic equation of emitters (e.g. derived from BS EN 442 tests)",
+          "exclusiveMinimum": 0,
           "title": "N",
           "type": "number"
         }
       },
       "required": [
         "wet_emitter_type",
-        "c",
         "frac_convective",
         "n"
       ],
@@ -7915,18 +8538,27 @@
           "type": "string"
         },
         "emitter_floor_area": {
+          "description": "(unit: m\u00b2)",
+          "minimum": 0,
           "title": "Emitter Floor Area",
           "type": "number"
         },
         "equivalent_specific_thermal_mass": {
+          "description": "Equivalent thermal mass per m\u00b2 of floor area for under-floor heating systems (unit: kJ/m\u00b2K)",
+          "exclusiveMinimum": 0,
           "title": "Equivalent Specific Thermal Mass",
           "type": "number"
         },
         "frac_convective": {
+          "description": "Convective fraction for heating",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Frac Convective",
           "type": "number"
         },
         "system_performance_factor": {
+          "description": "Heat output per m\u00b2 of floor area for under-floor heating systems (unit: W/m\u00b2K)",
+          "exclusiveMinimum": 0,
           "title": "System Performance Factor",
           "type": "number"
         }
@@ -7954,6 +8586,8 @@
       "additionalProperties": false,
       "properties": {
         "mid_height_air_flow_path": {
+          "description": "(unit: m)",
+          "exclusiveMinimum": 0,
           "title": "Mid Height Air Flow Path",
           "type": "number"
         }
@@ -7971,10 +8605,14 @@
           "$ref": "#/$defs/WindowShadingType"
         },
         "depth": {
+          "description": "(unit: m)",
+          "minimum": 0,
           "title": "Depth",
           "type": "number"
         },
         "distance": {
+          "description": "(unit: m)",
+          "minimum": 0,
           "title": "Distance",
           "type": "number"
         }
@@ -7996,14 +8634,20 @@
           "type": "string"
         },
         "height": {
+          "description": "(unit: m)",
+          "minimum": 0,
           "title": "Height",
           "type": "number"
         },
         "distance": {
+          "description": "(unit: m)",
+          "minimum": 0,
           "title": "Distance",
           "type": "number"
         },
         "transparency": {
+          "maximum": 1,
+          "minimum": 0,
           "title": "Transparency",
           "type": "number"
         }
@@ -8033,6 +8677,11 @@
         "Control_closing_irrad": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
+              "reference_to": [
+                "$.control",
+                "$.smart_appliance_controls"
+              ],
               "type": "string"
             },
             {
@@ -8040,11 +8689,17 @@
             }
           ],
           "default": null,
+          "description": "Irradiation level above which the window treatment is assumed to be closed (unit: W/m\u00b2). References a key in $.Control.",
           "title": "Control Closing Irrad"
         },
         "Control_open": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
+              "reference_to": [
+                "$.control",
+                "$.smart_appliance_controls"
+              ],
               "type": "string"
             },
             {
@@ -8052,11 +8707,17 @@
             }
           ],
           "default": null,
+          "description": "reference to a time control object containing a schedule of booleans describing when a window treatment is open. References a key in $.Control.",
           "title": "Control Open"
         },
         "Control_opening_irrad": {
           "anyOf": [
             {
+              "description": "References a key in $.Control",
+              "reference_to": [
+                "$.control",
+                "$.smart_appliance_controls"
+              ],
               "type": "string"
             },
             {
@@ -8064,12 +8725,14 @@
             }
           ],
           "default": null,
+          "description": "Irradiation level below which a window treatment is assumed to be open (unit: W/m\u00b2). References a key in $.Control.",
           "title": "Control Opening Irrad"
         },
         "controls": {
           "$ref": "#/$defs/WindowTreatmentControl"
         },
         "delta_r": {
+          "description": "Additional thermal resistance provided by a window treatment (unit: m\u00b2K/W)",
           "title": "Delta R",
           "type": "number"
         },
@@ -8083,7 +8746,7 @@
             }
           ],
           "default": null,
-          "description": "This field should be a boolean - any string provided will be ignored and treated as a null.",
+          "description": "A boolean describing the state of the window treatment",
           "title": "Is Open"
         },
         "opening_delay_hrs": {
@@ -8096,9 +8759,13 @@
             }
           ],
           "default": null,
+          "description": "Time delay enforced before a window treatment may be opened after the conditions for its opening are met (unit: hours)",
           "title": "Opening Delay Hrs"
         },
         "trans_red": {
+          "description": "Dimensionless factor describing the reduction in the amount of transmitted radiation due to a window treatment",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Trans Red",
           "type": "number"
         },
@@ -8220,6 +8887,7 @@
               }
             ]
           },
+          "description": "Dictionary of building elements present in the zone.",
           "title": "Buildingelement",
           "type": "object"
         },
@@ -8240,6 +8908,7 @@
             }
           ],
           "default": null,
+          "description": "Cooling system details of the zone. References a key in $.SpaceCoolSystem",
           "title": "Spacecoolsystem"
         },
         "SpaceHeatSystem": {
@@ -8259,6 +8928,7 @@
             }
           ],
           "default": null,
+          "description": "Heating system details of the zone. References a key in $.SpaceHeatSystem",
           "title": "Spaceheatsystem"
         },
         "ThermalBridging": {
@@ -8287,10 +8957,12 @@
               "type": "object"
             }
           ],
+          "description": "Overall heat transfer coefficient of the thermal bridge (in W/K), or dictionary of linear thermal transmittance details of the thermal bridges in the zone.",
           "title": "Thermalbridging"
         },
         "area": {
-          "description": "Useful floor area of the zone (unit: m\u00b2)",
+          "description": "Useful floor area of the zone. (Unit: m\u00b2)",
+          "exclusiveMinimum": 0,
           "title": "Area",
           "type": "number"
         },
@@ -8303,14 +8975,18 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Basis for zone temperature control."
         },
         "temp_setpnt_init": {
           "description": "Setpoint temperature to use during initialisation (unit: \u02daC)",
+          "minimum": -273.15,
           "title": "Temp Setpnt Init",
           "type": "number"
         },
         "volume": {
+          "description": "Total volume of the zone. (Unit: m\u00b3)",
+          "exclusiveMinimum": 0,
           "title": "Volume",
           "type": "number"
         },
@@ -8323,7 +8999,8 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Type of heating control in the zone."
         },
         "Lighting": {
           "anyOf": [
@@ -8334,7 +9011,8 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Details of the lighting in the zone."
         }
       },
       "required": [

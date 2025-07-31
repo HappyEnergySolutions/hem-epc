@@ -5,8 +5,8 @@ This module provides objects to represent radiator, underfloor and fancoil emitt
 """
 
 #local imports
-import hem_core.external_conditions as external_conditions
 from hem_core.material_properties import WATER
+from hem_core.pipework import Pipework
 import hem_core.units as units
 import warnings
 
@@ -18,17 +18,15 @@ from hem_core.input_output.enums import (
 
 # Standard library inputs
 import sys
-from enum import Enum,auto
 
 # Third-party imports
 from scipy.integrate import solve_ivp
 from scipy.optimize import fsolve, root
-from scipy.interpolate import make_interp_spline
 from scipy.interpolate import interp1d
-from numpy import interp, ndarray
+from numpy import ndarray
 import numpy as np
 
-def convert_flow_to_return_temp(flow_temp_celsius):
+def convert_flow_to_return_temp(flow_temp_celsius: float) -> float:
     """
     Convert flow temperature to return temperature using the 6/7th rule.
 
@@ -40,12 +38,16 @@ def convert_flow_to_return_temp(flow_temp_celsius):
     """
     return (6.0 / 7.0) * flow_temp_celsius
 
+# Define a shared constant for initial emitter/buffer temperature
+INITIAL_EMITTER_CIRCUIT_TEMP = 20.0
+
 class Emitters:
 
     def __init__(
             self,
             thermal_mass,
             emitters,
+            pipework,
             temp_diff_emit_dsgn,
             variable_flow,
             design_flow_rate,
@@ -61,6 +63,7 @@ class Emitters:
             energy_supply_fan_coil_conn=None,
             output_detailed_results=False,
             with_buffer_tank=False, 
+            initial_temp: float = INITIAL_EMITTER_CIRCUIT_TEMP,  
             ):
         """ Construct an Emitters object
 
@@ -84,6 +87,7 @@ class Emitters:
                     For Fancoils:
                         n_units -- Number of units of this specification of fancoil in Zone
                         fancoil_test_data -- Manufacturer's data for fancoil unit
+        pipework -- list of each distribution pipework characteristics as required by pipework.py with diameters in mm instead of m
         temp_diff_emit_dsgn -- design temperature difference across the emitters, in deg C or K
         variable_flow -- the heat source can modulate flow rate.
         design_flow_rate -- constant flow rate if the heat source can´t modulate flow rate.
@@ -109,12 +113,17 @@ class Emitters:
         # TODO Is it possible to have both radiators and fancoils in the same zone?
         self.__thermal_mass = thermal_mass
         self.__emitters = emitters
+        self.__pipework = pipework
         self.__temp_diff_emit_dsgn = temp_diff_emit_dsgn
         self.__variable_flow = variable_flow
         if self.__variable_flow:
+            if min_flow_rate is None or max_flow_rate is None:
+                raise ValueError("min_flow_rate and max_flow_rate are required when variable_flow is True")
             self.__min_flow_rate = min_flow_rate/units.seconds_per_minute   # l/min in input file, here converted to l/s
             self.__max_flow_rate = max_flow_rate/units.seconds_per_minute   # l/min in input file, here converted to l/s
         else:
+            if design_flow_rate is None:
+                raise ValueError("design_flow_rate is required when variable_flow is False")
             self.__design_flow_rate = design_flow_rate/units.seconds_per_minute  # l/min in input file, here converted to l/s
             # For buffer tank calculations
             self.__min_flow_rate = self.__design_flow_rate
@@ -124,6 +133,9 @@ class Emitters:
             self.__bypass_fraction_recirculated = 0.0
         else:
             self.__bypass_fraction_recirculated = bypass_fraction_recirculated
+            
+        if self.__bypass_fraction_recirculated < 0.0 or self.__bypass_fraction_recirculated > 1.0:
+            raise ValueError("bypass_fraction_recirculated must be between 0 and 1")
         
         self.__heat_source = heat_source
         self.__zone = zone
@@ -147,7 +159,7 @@ class Emitters:
             self.__max_flow_temp = self.__design_flow_temp
         
         # Set initial values
-        self.__temp_emitter_prev = 20.0
+        self.__temp_emitter_prev = initial_temp
         
         # Create instance variable for emitter detailed output 
         if self.__output_detailed_results:
@@ -169,6 +181,11 @@ class Emitters:
         for emitter in self.__emitters:
             if emitter['wet_emitter_type'] == WetEmitterType.RADIATOR:
                 number_of_elements += 1  # Increment the number of emitters
+                
+                # Calculate c from c_per_m if it is set
+                if 'c_per_m' in emitter:
+                    emitter['c'] = emitter['c_per_m'] * emitter['length']
+                    
                 if self.__thermal_mass is None:
                     raise ValueError("Thermal Mass is required for Radiator type emitters.")
                     # Thermal_mass is a required input for radiators -
@@ -225,6 +242,40 @@ class Emitters:
             # self.__frac_convective = ((8.92 * (Tf - Ta) ** 1.1 / (Tf - Ta)) - 5.5) / (8.92 * ( Tf - Ta ) ** 1.1 / ( Tf - Ta ))
             # Need to come up with a method to calculate floor surface temperature.
         
+        # Pre-processing internal pipeworks into equivalent emitters
+        self.__pipework_list = []
+        for pipework in self.__pipework:
+            if pipework['location'] == "internal":
+                pipework_emitter = Pipework(
+                    pipework['location'], 
+                    pipework['internal_diameter_mm'] / units.mm_per_m, 
+                    pipework['external_diameter_mm'] / units.mm_per_m, 
+                    pipework['length'], 
+                    pipework['insulation_thermal_conductivity'], 
+                    pipework['insulation_thickness_mm'], 
+                    pipework['surface_reflectivity'], 
+                    pipework['pipe_contents']
+                )
+                if self.__flag_fancoil:
+                    self.__pipework_list.append(pipework_emitter)
+                else:
+                    # Currently only uninsulated pipework are considered for distribution losses when combined with radiators
+                    if pipework['insulation_thickness_mm'] > 0:
+                        print("Heat loss from insulated pipework to heat emitters is currently ignored - only uninsulated pipework is currently considered.")
+                    else:
+                        pw_c, pw_n, pw_thermal_mass = pipework_emitter.c_n_equivalence()
+                        # Create a new radiator entry
+                        new_radiator = {
+                            "wet_emitter_type": "radiator",
+                            "c": pw_c,
+                            "n": pw_n,
+                            "frac_convective": 0.7
+                        }
+                        self.__thermal_mass += pw_thermal_mass
+                        
+                        # Add it to the emitters list
+                        self.__emitters.append(new_radiator)
+                        number_of_elements += 1
         # Final initialisation checks:
         
         # Ensure total UFH area does not exceed zone area
@@ -529,19 +580,19 @@ class Emitters:
         for entry in fan_speed_data:
             row = [entry["temperature_diff"]] + [speed for speed in entry["power_output"]]
             rows.append(row)
-        
+
         # Check all the fan speed lists are of the same length
         lists_length = all(len(i) == len(rows[0]) for i in rows)
         if not lists_length:
             raise ValueError("Fan speed lists of fancoil manufacturer data differ in length")
-        
+
         # Prepare fan_power data
         fan_power_row = ["Fan power (W)"] + [power for power in fan_power_W]
-        
+
         # Check if the length of fan power matches the number of power outputs
         if len(fan_power_W) != len(rows[0]) - 1:  # Subtract 1 because of the "temperature_diff" column
             raise ValueError("Fan power data length does not match the length of fan speed data.")
-        
+
         # Convert to NumPy array
         temperature_data = np.array(rows)
         fan_power_data = np.array(fan_power_row)
@@ -896,6 +947,13 @@ class Emitters:
             if self.__flag_fancoil:
                 delta_T_fancoil = temp_emitter_max - temp_rm_prev
                 temp_emitter = "n/a"
+                
+                # Removing pipework internal distribution losses in space from energy demand to be delivered by fancoil
+                pw_heat_loss = 0.0
+                for pipework in self.__pipework_list:
+                    pw_heat_loss += pipework.heat_loss(temp_flow_target, temp_rm_prev) * timestep / units.W_per_kW
+                energy_demand -= pw_heat_loss
+                
                 power_req_from_fan_coil = energy_demand / self.__fancoil['n_units'] / timestep
                 power_delivered_by_fancoil, fan_power_single_unit, fraction_timestep_running = self.fancoil_output(
                     delta_T_fancoil,
@@ -903,7 +961,8 @@ class Emitters:
                     self.__fancoil['fan_power_data'],
                     power_req_from_fan_coil
                     )
-                power_req_from_heat_source = (power_delivered_by_fancoil - fan_power_single_unit) * self.__fancoil['n_units']
+                # Adding back pipework internal distribution losses to power required from heat source
+                power_req_from_heat_source = (power_delivered_by_fancoil - fan_power_single_unit) * self.__fancoil['n_units'] + pw_heat_loss / timestep
                 fan_power = fan_power_single_unit * self.__fancoil['n_units']
                 energy_demand = (power_req_from_heat_source + fan_power) * timestep
                 fan_energy_kWh = fan_power / units.W_per_kW * timestep * fraction_timestep_running

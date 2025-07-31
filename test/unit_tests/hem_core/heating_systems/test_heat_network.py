@@ -77,6 +77,7 @@ class TestHeatNetworkServiceWaterDirect(unittest.TestCase):
             18.0, # power_max
             1.0, # HIU daily loss
             0, # power_circ_pump
+            0, # power aux
             0.8, # Building level distribution loss 
             self.energysupply,
             energy_supply_conn_name_auxiliary,
@@ -150,6 +151,7 @@ class TestHeatNetworkServiceWaterStorage(unittest.TestCase):
             7.0, # power_max
             1.0, # HIU daily loss
             0, # power_circ_pump
+            0, # power aux
             0.8, # Building level distribution loss 
             self.energysupply,
             energy_supply_conn_name_auxiliary,
@@ -246,6 +248,7 @@ class TestHeatNetworkServiceSpace(unittest.TestCase):
             5.0, # power_max
             1.0, # HIU daily loss
             0, # power_circ_pump
+            0, # power aux
             0.8, # Building level distribution loss 
             self.energysupply,
             energy_supply_conn_name_auxiliary,
@@ -330,6 +333,7 @@ class TestHeatNetwork(unittest.TestCase):
             6.0, # power_max
             0.24, # HIU daily loss
             0.08, # power_circ_pump
+            0.04, # power aux
             0.8, # Building level distribution losses
             self.energysupply,
             energy_supply_conn_name_auxiliary,
@@ -363,7 +367,7 @@ class TestHeatNetwork(unittest.TestCase):
                     )
                 self.assertAlmostEqual(
                     self.energysupply.results_by_end_user()["heat_network_auxiliary"][t_idx],
-                    [0.03666666666666667, 0.09][t_idx],
+                    [0.07666666666666666, 0.13][t_idx],
                     msg="incorrect fuel demand"
                     )
 
@@ -448,7 +452,7 @@ class TestHeatNetwork(unittest.TestCase):
         
         self.assertEqual(self.heat_network._HeatNetwork__total_time_running_current_timestep, 0.0)               
         self.heat_network.\
-            _HeatNetwork__energy_supply_connection_aux.demand_energy.assert_has_calls([call(10), call(0.02)])
+            _HeatNetwork__energy_supply_connection_aux.demand_energy.assert_has_calls([call(10), call(0.06)])
         self.heat_network.\
             _HeatNetwork__energy_supply_connection_building_level_distribution_losses.\
             demand_energy.assert_called_once_with(20)
@@ -466,6 +470,7 @@ class TestHeatNetwork(unittest.TestCase):
             0, # power_max
             0.24, # HIU daily loss
             0, # power_circ_pump
+            0, # power aux
             0.8, # Building level distribution losses
             self.energysupply,
             'heat_network_auxiliary_new',

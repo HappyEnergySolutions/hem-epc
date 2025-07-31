@@ -312,28 +312,36 @@ class SpaceCoolSystemFHS(SpaceCoolSystem):
     """FHS-specific version of SpaceCoolSystem with additional fields"""
 
     advanced_start: Optional[float] = None
-    temp_setback: Optional[float] = None
+    temp_setback: Annotated[
+        Optional[float], Field(description="Setback temperature of the cooling system. (Unit: ˚C)")
+    ] = None
 
 
 class SpaceHeatSystemInstantElectricHeaterFHS(SpaceHeatSystemInstantElectricHeater):
     """FHS-specific version of SpaceHeatSystemInstantElectricHeater with additional fields"""
 
     advanced_start: Optional[float] = None
-    temp_setback: Optional[float] = None
+    temp_setback: Annotated[
+        Optional[float], Field(description="Setback temperature of the heating system. (Unit: ˚C)")
+    ] = None
 
 
 class SpaceHeatSystemWarmAirFHS(SpaceHeatSystemWarmAir):
     """FHS-specific version of SpaceHeatSystemWarmAir with additional fields"""
 
     advanced_start: Optional[float] = None
-    temp_setback: Optional[float] = None
+    temp_setback: Annotated[
+        Optional[float], Field(description="Setback temperature of the heating system. (Unit: ˚C)")
+    ] = None
 
 
 class SpaceHeatSystemWetDistributionFHS(SpaceHeatSystemWetDistribution):
     """FHS-specific version of SpaceHeatSystemWetDistribution with additional fields"""
 
     advanced_start: Optional[float] = None
-    temp_setback: Optional[float] = None
+    temp_setback: Annotated[
+        Optional[float], Field(description="Setback temperature of the heating system. (Unit: ˚C)")
+    ] = None
 
 
 SpaceHeatSystemFHS = Annotated[
@@ -360,18 +368,31 @@ ThermalBridgingFHS = Annotated[
 
 
 class ZoneFHS(Zone):
-    building_element: Annotated[dict[str, BuildingElementFHS], Field(alias="BuildingElement")]
+    building_element: Annotated[
+        dict[str, BuildingElementFHS],
+        Field(
+            alias="BuildingElement",
+            description="Dictionary of building elements present in the zone.",
+        ),
+    ]
 
     thermal_bridging: Annotated[
         Union[float, dict[str, ThermalBridgingFHS]],
-        Field(alias="ThermalBridging"),
+        Field(
+            alias="ThermalBridging",
+            description="Overall heat transfer coefficient of the thermal bridge (in W/K), or dictionary of linear thermal transmittance details of the thermal bridges in the zone.",
+        ),
     ]
 
     space_heat_control: Annotated[
-        Optional[SpaceHeatControlType], Field(alias="SpaceHeatControl")
+        Optional[SpaceHeatControlType],
+        Field(alias="SpaceHeatControl", description="Type of heating control in the zone."),
         # TODO Not technically required by existing code, but should be
     ] = None
-    lighting: Annotated[Optional[Lighting], Field(alias="Lighting")] = None
+    lighting: Annotated[
+        Optional[Lighting],
+        Field(alias="Lighting", description="Details of the lighting in the zone."),
+    ] = None
 
 
 class InputFHS(Input):
