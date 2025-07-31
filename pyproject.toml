@@ -136,7 +136,6 @@ exclude = [
     "./src/hem_core/heating_systems/storage_tank.py",
     "./src/hem_core/heating_systems/wwhrs.py",
     "./src/hem_core/space_heat_demand/building_element.py",
-    "./src/hem_core/space_heat_demand/internal_gains.py",
     "./src/hem_core/space_heat_demand/thermal_bridge.py",
     "./src/hem_core/space_heat_demand/ventilation.py",
     "./src/hem_core/space_heat_demand/zone.py",

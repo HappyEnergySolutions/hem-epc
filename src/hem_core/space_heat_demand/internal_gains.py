@@ -9,7 +9,6 @@ from math import ceil, floor
 
 # Local imports
 import hem_core.units as units
-from hem_core.schedule import expand_schedule, expand_events
 
 
 class InternalGains:
@@ -164,7 +163,7 @@ class EventApplianceGains:
         # adds demand from events up to and including the current timestep
         # to the total annual demand. If there is loadshifting the demand of the event
         # may occur in the future rather than at the time specified
-        for event_idx in range(len(self.__usage_events)):
+        for _ in range(len(self.__usage_events)):
             if floor(self.__usage_events[0]["start"]) <= self.__simulation_time.current_hour():
                 eventdict = self.__usage_events.pop(0)
             else:
