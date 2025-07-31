@@ -1,6 +1,6 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.13406536049342657
+Space heat demand,kWh/m2,0.1340653604934266
 Space cool demand,kWh/m2,0
 
 Energy Supply Summary
@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),5.0531200378395065,7,JAN,1,8.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,1.021405182655144e-14,0,30.34822532307415
+Consumption,kWh,1.021405182655144e-14,0,30.348225323074146
 Generation,kWh,0,0,0.23953014270784076
 Generation to consumption (immediate excl. diverter),kWh,0,0,0.23953014270784076
 Generation to storage,kWh,0,0,0
@@ -22,14 +22,14 @@ Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,0.3793528165384269,0,0.3793528165384269
+total,0.37935281653842684,0,0.37935281653842684
 IES,0.0225,0,0.0225
-mechvent1,0.010999999999999996,0,0.010999999999999996
-cooking,0.12225000000000001,0,0.12225000000000001
-lighting,0.008700000000000003,0,0.008700000000000003
-immersion,0.080837456045,0,0.080837456045
-main1,0.09987243316597669,0,0.09987243316597669
-main2,0.03373495466028959,0,0.03373495466028959
+mechvent1,0.011,0,0.011
+cooking,0.12225,0,0.12225
+lighting,0.008700000000000001,0,0.008700000000000001
+immersion,0.08083745604499999,0,0.08083745604499999
+main1,0.0998724331659767,0,0.0998724331659767
+main2,0.0337349546602896,0,0.0337349546602896
 main3,0.0004579726671605569,0,0.0004579726671605569
 main4,0,0,0
 main5,0,0,0

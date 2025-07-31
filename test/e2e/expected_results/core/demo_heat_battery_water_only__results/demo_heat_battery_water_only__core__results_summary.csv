@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),0.22389361251811646,3,JAN,1,4.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec,mains elec1,mains gas
-Consumption,kWh,2.398081733190338e-14,0,1.1925071541112369,0,17.78021219073525
+Consumption,kWh,2.398081733190338e-14,0,1.1925071541112366,0,17.78021219073525
 Generation,kWh,0,0,0,0,0
 Generation to consumption (immediate excl. diverter),kWh,0,0,0,0,0
 Generation to storage,kWh,0,0,0,0,0
@@ -16,14 +16,14 @@ Generation to diverter,kWh,0,0,0,0,0
 Generation to grid (export),kWh,0,0,0,0,0
 Storage to consumption,kWh,0,0,0,0,0
 Grid to storage,kWh,0,0,0,0,0
-Grid to consumption (import),kWh,2.398081733190338e-14,0,1.1925071541112366,0,17.78021219073525
-Net import,kWh,2.398081733190338e-14,0,1.1925071541112366,0,17.78021219073525
+Grid to consumption (import),kWh,2.398081733190338e-14,0,1.1925071541112369,0,17.78021219073525
+Net import,kWh,2.398081733190338e-14,0,1.1925071541112369,0,17.78021219073525
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec,mains elec1,mains gas
-total,0.23715899181058106,0,0.01490633942639046,0,0.22225265238419062
-mechvent1,0.0036666666666666675,0,0.0036666666666666675,0,0
+total,0.23715899181058106,0,0.014906339426390459,0,0.22225265238419062
+mechvent1,0.0036666666666666666,0,0.0036666666666666666,0,0
 Boiler_auxiliary: boiler,0.003739495100475209,0,0.003739495100475209,0,0
 hb1,0.007500177659248585,0,0.007500177659248585,0,0
 hb1_water_heating,0,0,0,0,0

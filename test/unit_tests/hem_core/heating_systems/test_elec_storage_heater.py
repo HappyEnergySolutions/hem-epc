@@ -1183,8 +1183,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         # Test across multiple timesteps
         timestep_idx = 0
         for t_idx, _, _ in self.simtime:
-            if timestep_idx >= 5:
-                break
             target_charge = self.heat_battery._HeatStorageDryCore__target_electric_charge(
                 time=self.simtime.current_hour()
             )

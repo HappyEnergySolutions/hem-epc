@@ -88,7 +88,7 @@ class TestDuctworkCircular(unittest.TestCase):
         """ Test that correct insulation resistance value is returned when queried """
         self.assertAlmostEqual(
             self.ductwork._Ductwork__insulation_resistance,
-            8.30633,
+            7.69389,
             5,
             "incorrect insulation resistance returned"
             )
@@ -110,7 +110,7 @@ class TestDuctworkCircular(unittest.TestCase):
             with self.subTest(i = t_idx):
                 self.assertAlmostEqual(
                     self.ductwork.duct_heat_loss(inside_temp[t_idx], outside_temp[t_idx]),
-                    [-0.626560, -0.56390, -0.50125, -0.43859, -0.41771, -0.39682, -0.37594, -0.35505][t_idx],
+                    [-0.669369, -0.602432, -0.535495, -0.468558, -0.446246, -0.423933, -0.401621, -0.379309][t_idx],
                     5,
                     "incorrect heat loss returned",
                     )
@@ -123,16 +123,14 @@ class TestDuctworkCircular(unittest.TestCase):
             with self.subTest(i = t_idx):
                 self.assertAlmostEqual(
                     self.ductwork.total_duct_heat_loss(inside_temp[t_idx], outside_temp[t_idx]),
-                    [-0.1670826785692753, -0.15872854464081157, -0.15037441071234783, -0.14202027678388404,
-                     -0.23391574999698542, -0.24226988392544924, -0.250624017853913, -0.25897815178237676,
-                    ][t_idx],
+                    [-0.17849849777179205, -0.16957357288320246, -0.1606486479946129, -0.15172372310602325,
+                     -0.24989789688050884, -0.2588228217690985, -0.267747746657688, -0.27667267154627767][t_idx],
                     msg="incorrect total heat loss returned (ductwork1)",
                     )
                 self.assertAlmostEqual(
                     self.ductwork2.total_duct_heat_loss(inside_temp[t_idx], outside_temp[t_idx]),
-                    [-0.16708267856927533, -0.15872854464081154, -0.1503744107123478, -0.14202027678388404,
-                     -0.23391574999698542, -0.24226988392544924, -0.250624017853913, -0.25897815178237676,
-                    ][t_idx],
+                    [-0.17849849777179205, -0.16957357288320246, -0.1606486479946129, -0.15172372310602325,
+                     -0.24989789688050884, -0.2588228217690985, -0.267747746657688, -0.27667267154627767][t_idx],
                     msg="incorrect total heat loss returned (ductwork2)",
                     )
                 self.assertAlmostEqual(
@@ -157,16 +155,12 @@ class TestDuctworkCircular(unittest.TestCase):
                     )
                 self.assertAlmostEqual(
                     self.ductwork7.total_duct_heat_loss(inside_temp[t_idx], outside_temp[t_idx]),
-                    [0.1670826785692753, 0.15872854464081157, 0.15037441071234778, 0.14202027678388404,
-                     0.2339157499969855, 0.24226988392544924, 0.250624017853913, 0.2589781517823767,
-                    ][t_idx],
+                    [0.17849849777179205, 0.16957357288320246, 0.16064864799461281, 0.15172372310602325, 0.24989789688050892, 0.2588228217690985, 0.267747746657688, 0.2766726715462776][t_idx],
                     msg="incorrect total heat loss returned (ductwork7)",
                     )
                 self.assertAlmostEqual(
                     self.ductwork8.total_duct_heat_loss(inside_temp[t_idx], outside_temp[t_idx]),
-                    [0.16708267856927533, 0.15872854464081154, 0.1503744107123478, 0.14202027678388404,
-                     0.23391574999698542, 0.24226988392544924, 0.250624017853913, 0.25897815178237676,
-                    ][t_idx],
+                    [0.17849849777179205, 0.16957357288320246, 0.16064864799461281, 0.15172372310602325, 0.24989789688050892, 0.2588228217690985, 0.267747746657688, 0.2766726715462776][t_idx],
                     msg="incorrect total heat loss returned (ductwork8)",
                     )
 

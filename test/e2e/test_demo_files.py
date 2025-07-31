@@ -134,11 +134,11 @@ def _run_hem(
     else:
         return_code = hem.main(files + arguments)
     if return_code != 0:
-        command = shlex.join(["hem-core"] + files + arguments)
-        pytest.fail(
-            f"HEM subprocess exited with non-zero status code: {return_code}\n"
-            f"Command:\n{command}\n\n"
-        )
+        pytest.fail(f"""
+        HEM exited with non-zero status code: {return_code}
+        Command:
+        {shlex.join(["hem-core"] + files + arguments)}
+        """)
 
 
 def _compare_results(

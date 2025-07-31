@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),16.744865999838044,3,JAN,1,4.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,7.352451980580099e-14,0,173.32983383776713
+Consumption,kWh,7.352451980580099e-14,0,173.3298338377671
 Generation,kWh,0,0,0
 Generation to consumption (immediate excl. diverter),kWh,0,0,0
 Generation to storage,kWh,0,0,0
@@ -16,18 +16,18 @@ Generation to diverter,kWh,0,0,0
 Generation to grid (export),kWh,0,0,0
 Storage to consumption,kWh,0,0,0
 Grid to storage,kWh,0,0,0
-Grid to consumption (import),kWh,7.352451980580099e-14,0,173.3298338377671
-Net import,kWh,7.352451980580099e-14,0,173.3298338377671
+Grid to consumption (import),kWh,7.352451980580099e-14,0,173.32983383776707
+Net import,kWh,7.352451980580099e-14,0,173.32983383776707
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,1.0833114614860446,0,1.0833114614860446
+total,1.0833114614860444,0,1.0833114614860444
 IES,0.016875,0,0.016875
-mechvent1,0.005499999999999998,0,0.005499999999999998
-cooking,0.061125000000000006,0,0.061125000000000006
-lighting,0.0043500000000000014,0,0.0043500000000000014
-dry_core_hb,0.9954614614860444,0,0.9954614614860444
+mechvent1,0.0055,0,0.0055
+cooking,0.061125,0,0.061125
+lighting,0.004350000000000001,0,0.004350000000000001
+dry_core_hb,0.9954614614860443,0,0.9954614614860443
 dry_core_hb_water_heating,0,0,0
 dry_core_hb_space_heating: zone 1 radiators,0,0,0
 dry_core_hb_space_heating: zone 2 radiators,0,0,0
