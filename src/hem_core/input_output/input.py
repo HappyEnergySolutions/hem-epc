@@ -536,8 +536,11 @@ class HeatSourceWetBoiler(BoilerBase):
     type: Literal[HeatSourceWetType.BOILER]
 
 
-class HeatSourceWetHeatBattery(StrictBaseModel):
+class HeatSourceWetHeatBatteryPCM(StrictBaseModel):
+    """PCM (Phase Change Material) Heat Battery"""
+
     type: Literal[HeatSourceWetType.HEAT_BATTERY]
+    battery_type: Literal["pcm"]
     a: Annotated[float, Field(alias="A", description="Heat battery parameter A (dimensionless)")]
     b: Annotated[float, Field(alias="B", description="Heat battery parameter B (dimensionless)")]
     control_charge: Annotated[ControlReference, Field(alias="ControlCharge")]
@@ -609,6 +612,40 @@ class HeatSourceWetHeatBattery(StrictBaseModel):
             gt=0,
         ),
     ]
+
+
+class HeatSourceWetHeatBatteryDryCore(StrictBaseModel):
+    """Dry Core Heat Battery"""
+
+    type: Literal["HeatBattery"]
+    battery_type: Literal["dry_core"]
+    control_charge: Annotated[str, Field(alias="ControlCharge")]
+    energy_supply: Annotated[str, Field(alias="EnergySupply")]
+    electricity_circ_pump: float
+    electricity_standby: float
+    pwr_in: Annotated[float, Field(description="Charging power (kW)")]
+    rated_power_instant: Annotated[
+        float, Field(description="Rated instantaneous power output (kW)")
+    ]
+    heat_storage_capacity: Annotated[float, Field(description="Heat storage capacity (kWh)")]
+    number_of_units: Annotated[int, Field(ge=1)]
+    dry_core_min_output: Annotated[
+        list[Annotated[list[float], Field(max_length=2, min_length=2)]],
+        Field(description="Lookup table for minimum output based on charge level"),
+    ]
+    dry_core_max_output: Annotated[
+        list[Annotated[list[float], Field(max_length=2, min_length=2)]],
+        Field(description="Lookup table for maximum output based on charge level"),
+    ]
+    fan_pwr: Annotated[float, Field(description="Fan power (W)")]
+    setpoint_temp_water: Annotated[float, Field(description="Water setpoint temperature (°C)")]
+
+
+# Discriminated union for HeatSourceWetHeatBattery
+HeatSourceWetHeatBattery = Annotated[
+    HeatSourceWetHeatBatteryPCM | HeatSourceWetHeatBatteryDryCore,
+    Field(discriminator="battery_type"),
+]
 
 
 class HeatSourceWetHIU(StrictBaseModel):
@@ -2342,10 +2379,10 @@ class SpaceHeatSystemInstantElectricHeater(StrictBaseModel):
 class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
     type: Literal["ElecStorageHeater"]
     control_charger: Annotated[ControlReference, Field(alias="ControlCharger")]
-    esh_max_output: Annotated[
+    dry_core_max_output: Annotated[
         list[Annotated[list[NonNegativeFloat], Field(max_length=2, min_length=2)]],
         Field(
-            alias="ESH_max_output",
+            alias="dry_core_max_output",
             description=(
                 "Maximum output of the electric storage heater. (Unit: kW) "
                 "Data from test showing the output from the storage heater when it is actively "
@@ -2353,10 +2390,10 @@ class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
             ),
         ),
     ]
-    esh_min_output: Annotated[
+    dry_core_min_output: Annotated[
         list[Annotated[list[NonNegativeFloat], Field(max_length=2, min_length=2)]],
         Field(
-            alias="ESH_min_output",
+            alias="dry_core_min_output",
             description=(
                 "Minimum output of the electric storage heater. (Unit: kW) "
                 "Data from test showing the output from the storage heater when not actively "
@@ -2396,10 +2433,10 @@ class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
         ),
     ]
 
-    @field_validator("esh_max_output", "esh_min_output", mode="after")
+    @field_validator("dry_core_max_output", "dry_core_min_output", mode="after")
     @classmethod
-    def validate_esh_output(cls, value: list[list[NonNegativeFloat]], ctx):
-        """Validate that the esh_min_output and esh_max_output SOC values:
+    def validate_dry_core_output(cls, value: list[list[NonNegativeFloat]], ctx):
+        """Validate that the dry_core_min_output and dry_core_max_output SOC values:
         - are in increasing order
         - start at 0.0
         - end at 0.0"""

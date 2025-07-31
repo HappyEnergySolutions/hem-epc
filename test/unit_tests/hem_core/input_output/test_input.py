@@ -44,7 +44,7 @@ from hem_core.input_output.input import (
     ElectricBattery,
     FanSpeedData,
     BoilerBase,
-    HeatSourceWetHeatBattery,
+    HeatSourceWetHeatBatteryPCM,
     HeatSourceWetHIU,
     HotWaterSourceCombiBoiler,
     HotWaterSourceHUI,
@@ -593,7 +593,7 @@ class TestInput:
             "Control": "hw timer",
             "ControlCharger": "hw timer",
             "Zone": "zone 1",
-            "ESH_min_output": [
+            "dry_core_min_output": [
                 [0, 0],
                 [0.001, 0.0000005],
                 [0.002, 0.000002],
@@ -616,7 +616,7 @@ class TestInput:
                 [0.9, 0.405],
                 [1, 0.5],
             ],
-            "ESH_max_output": [
+            "dry_core_max_output": [
                 [0, 0],
                 [0.001, 1.40420839159243],
                 [0.002, 1.66989461022824],
@@ -1031,9 +1031,10 @@ class TestBoilerBase:
 
 class TestHeatSourceWetHeatBattery:
     @pytest.fixture
-    def valid_example(self) -> HeatSourceWetHeatBattery:
-        return HeatSourceWetHeatBattery(
+    def valid_example(self) -> HeatSourceWetHeatBatteryPCM:
+        return HeatSourceWetHeatBatteryPCM(
             type="HeatBattery",
+            battery_type="pcm",  # Add the discriminator field
             A=0.4,
             B=0.5,
             ControlCharge="control",
@@ -1125,10 +1126,10 @@ class TestHeatSourceWetHeatBattery:
         self,
         inputs: dict[str, Any],
         expected_message: str,
-        valid_example: HeatSourceWetHeatBattery,
+        valid_example: HeatSourceWetHeatBatteryPCM,
     ):
         with pytest.raises(ValidationError, match=expected_message):
-            HeatSourceWetHeatBattery(
+            HeatSourceWetHeatBatteryPCM(
                 **(valid_example.model_dump(by_alias=True) | inputs),
             )
 
@@ -3901,8 +3902,8 @@ class TestSpaceHeatSystemElectricStorageHeater:
         return SpaceHeatSystemElectricStorageHeater(
             type="ElecStorageHeater",
             ControlCharger="control_charger_test",
-            ESH_max_output=[[0.0, 0.0], [0.5, 1.5], [1.0, 3.0]],
-            ESH_min_output=[[0.0, 0.0], [0.5, 0.02], [1.0, 0.05]],
+            dry_core_max_output=[[0.0, 0.0], [0.5, 1.5], [1.0, 3.0]],
+            dry_core_min_output=[[0.0, 0.0], [0.5, 0.02], [1.0, 0.05]],
             EnergySupply="energy_supply_test",
             air_flow_type=AirFlowType.FAN_ASSISTED,
             Control="control_test",
@@ -3919,32 +3920,32 @@ class TestSpaceHeatSystemElectricStorageHeater:
         "inputs, expected_message",
         [
             (
-                {"ESH_max_output": [[0.2, 0.0], [0.5, 1.5], [0.7, 0.02], [1.0, 3.0]]},
-                r"The first SOC value in esh_max_output must be 0.0 \(fully discharged\).",
+                {"dry_core_max_output": [[0.1, 0.0], [0.5, 1.5], [1.0, 3.0]]},
+                "The first SOC value in dry_core_max_output must be 0.0 \\(fully discharged\\).",
             ),
             (
-                {"ESH_max_output": [[0.0, 0.0], [0.5, 1.5], [0.7, 0.02], [0.9, 3.0]]},
-                r"The last SOC value in esh_max_output must be 1.0 \(fully charged\).",
+                {"dry_core_max_output": [[0.0, 0.0], [0.5, 1.5], [0.9, 3.0]]},
+                "The last SOC value in dry_core_max_output must be 1.0 \\(fully charged\\).",
             ),
             (
-                {"ESH_max_output": [[0.0, 0.0], [0.5, 1.5], [0.3, 0.02], [1.0, 3.0]]},
-                r"esh_max_output SOC values must be in increasing order \(from 0.0 to 1.0\).",
+                {"dry_core_max_output": [[0.0, 0.0], [0.7, 1.5], [0.5, 3.0], [1.0, 3.5]]},
+                "dry_core_max_output SOC values must be in increasing order \\(from 0.0 to 1.0\\).",
             ),
             (
-                {"ESH_min_output": [[0.2, 0.0], [0.5, 0.02], [0.7, 0.02], [1.0, 0.05]]},
-                r"The first SOC value in esh_min_output must be 0.0 \(fully discharged\).",
+                {"dry_core_min_output": [[0.1, 0.0], [0.5, 0.02], [1.0, 0.05]]},
+                "The first SOC value in dry_core_min_output must be 0.0 \\(fully discharged\\).",
             ),
             (
-                {"ESH_min_output": [[0.0, 0.0], [0.5, 0.02], [0.7, 0.02], [0.9, 0.05]]},
-                r"The last SOC value in esh_min_output must be 1.0 \(fully charged\).",
+                {"dry_core_min_output": [[0.0, 0.0], [0.5, 0.02], [0.9, 0.05]]},
+                "The last SOC value in dry_core_min_output must be 1.0 \\(fully charged\\).",
             ),
             (
-                {"ESH_min_output": [[0.0, 0.0], [0.5, 0.02], [0.3, 0.02], [1.0, 0.05]]},
-                r"esh_min_output SOC values must be in increasing order \(from 0.0 to 1.0\).",
+                {"dry_core_min_output": [[0.0, 0.0], [0.7, 0.02], [0.5, 0.03], [1.0, 0.05]]},
+                "dry_core_min_output SOC values must be in increasing order \\(from 0.0 to 1.0\\).",
             ),
         ],
     )
-    def test_validate_esh_output(
+    def test_validate_dry_core_output(
         self,
         inputs: dict[str, Any],
         expected_message: str,
@@ -3959,19 +3960,19 @@ class TestSpaceHeatSystemElectricStorageHeater:
         "inputs, expected_message",
         [
             (
-                {"ESH_max_output": [[]]},
+                {"dry_core_max_output": [[]]},
                 "List should have at least 2 items after validation, not 0",
             ),
             (
-                {"ESH_max_output": [[-1], [-1]]},
+                {"dry_core_max_output": [[-1], [-1]]},
                 "Input should be greater than or equal to 0",
             ),
             (
-                {"ESH_min_output": [[]]},
+                {"dry_core_min_output": [[]]},
                 "List should have at least 2 items after validation, not 0",
             ),
             (
-                {"ESH_min_output": [[-1], [-1]]},
+                {"dry_core_min_output": [[-1], [-1]]},
                 "Input should be greater than or equal to 0",
             ),
             (

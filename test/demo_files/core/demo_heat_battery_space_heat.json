@@ -198,6 +198,7 @@
 	"HeatSourceWet": {
 		"hb": {
 			"type": "HeatBattery",
+			"battery_type": "pcm",
 			"EnergySupply": "mains elec",
 			"electricity_circ_pump": 0.0600,
 			"electricity_standby" : 0.0244,

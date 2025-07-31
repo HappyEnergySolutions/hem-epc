@@ -1,6 +1,6 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.16339119577497702
+Space heat demand,kWh/m2,0.16339119577497696
 Space cool demand,kWh/m2,0
 
 Energy Supply Summary
@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),2.896278620550577,4,JAN,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,0.9134071043504108,23.474021692323795,12.057831865861974
+Consumption,kWh,0.9134071043504051,23.474021692323802,12.057831865861976
 Generation,kWh,0,0,0
 Generation to consumption (immediate excl. diverter),kWh,0,0,0
 Generation to storage,kWh,0,0,0
@@ -16,19 +16,19 @@ Generation to diverter,kWh,0,0,0
 Generation to grid (export),kWh,0,0,0
 Storage to consumption,kWh,0,0,0
 Grid to storage,kWh,0,0,0
-Grid to consumption (import),kWh,0.9134071043504108,23.474021692323795,12.057831865861974
-Net import,kWh,0.9134071043504108,23.474021692323795,12.057831865861974
+Grid to consumption (import),kWh,0.9134071043504051,23.4740216923238,12.057831865861976
+Net import,kWh,0.9134071043504051,23.4740216923238,12.057831865861976
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,0.22207408473866103,0.14671263557702371,0.07536144916163734
+total,0.22207408473866108,0.14671263557702377,0.07536144916163735
 hp_water_heating,0.02274764873135387,0.016034983572597587,0.0067126651587562855
 hp_space_heating: zone 1 fancoils,0.08541657972592767,0.06252052531476412,0.022896054411163554
-hp_space_heating: zone 2 radiators,0.09255666545095101,0.06815712668966203,0.024399538761288968
+hp_space_heating: zone 2 radiators,0.09255666545095102,0.06815712668966205,0.024399538761288975
 IES,0.016875,0,0.016875
-mechvent1,0.0018333333333333337,0,0.0018333333333333337
-HeatPump_auxiliary: hp,0.0002665990167528158,0,0.0002665990167528158
+mechvent1,0.0018333333333333333,0,0.0018333333333333333
+HeatPump_auxiliary: hp,0.0002665990167528156,0,0.0002665990167528156
 FC_fan zone 1 fancoils,0.002378258480342385,0,0.002378258480342385
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)

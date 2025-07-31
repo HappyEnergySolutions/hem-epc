@@ -1,6 +1,6 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.34249565343881266
+Space heat demand,kWh/m2,0.3424956534388127
 Space cool demand,kWh/m2,0
 
 Energy Supply Summary
@@ -24,11 +24,11 @@ Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
 total,0.5804017298277016,0,0.5804017298277016
 IES,0.0225,0,0.0225
-mechvent1,0.010999999999999996,0,0.010999999999999996
-cooking,0.12225000000000001,0,0.12225000000000001
-lighting,0.008700000000000003,0,0.008700000000000003
+mechvent1,0.011,0,0.011
+cooking,0.12225,0,0.12225
+lighting,0.008700000000000001,0,0.008700000000000001
 hw cylinder,0.07345607638888889,0,0.07345607638888889
-main,0.34249565343881266,0,0.34249565343881266
+main,0.3424956534388127,0,0.3424956534388127
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
 hw cylinder,1.0,4.70118888888889,N/A
