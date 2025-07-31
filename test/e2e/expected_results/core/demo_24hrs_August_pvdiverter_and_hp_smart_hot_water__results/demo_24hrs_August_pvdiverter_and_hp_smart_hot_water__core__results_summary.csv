@@ -9,16 +9,16 @@ Peak half-hour consumption (electricity),2.7636666666666665,4,AUG,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
 Consumption,kWh,0.6308184120209714,0.4370876839926874,15.948560091309576
-Generation,kWh,0,0,2.9451560750523256
+Generation,kWh,0,0,2.945156075052326
 Generation to consumption (immediate excl. diverter),kWh,0,0,2.61112522451494
 Generation to storage,kWh,0,0,0.26722468042990866
-Generation to diverter,kWh,0,0,0.06680617010747714
+Generation to diverter,kWh,0,0,0.06680617010747716
 Generation to grid (export),kWh,0,0,0
-Storage to consumption,kWh,0,0,0.21377974434392688
+Storage to consumption,kWh,0,0,0.21377974434392694
 Grid to storage,kWh,0,0,0
 Grid to consumption (import),kWh,0.6308184120209714,0.4370876839926874,13.123655122450709
 Net import,kWh,0.6308184120209714,0.4370876839926874,13.123655122450709
-Storage round-trip efficiency,ratio,DIV/0,DIV/0,0.7999999999999998
+Storage round-trip efficiency,ratio,DIV/0,DIV/0,0.8
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec

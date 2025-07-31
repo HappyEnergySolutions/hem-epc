@@ -4375,7 +4375,7 @@ class TestHeatPump(unittest.TestCase):
                 ('energy_heating_warm_air_fan', 'kWh'): [0, 0],
                 ('energy_input_total', 'kWh'): [1.5859699153561586, 1.5783499407987451],
                 ('energy_output_delivered_boiler', 'kWh'): [0.0, 0.0],
-                ('energy_delivered_H4', 'kWh'): [100]
+                ('energy_delivered_H5', 'kWh'): [100]
             }
         }
         
@@ -4394,11 +4394,12 @@ class TestHeatPump(unittest.TestCase):
                 ('energy_heating_warm_air_fan', 'kWh'): 0.0,
                 ('energy_input_total', 'kWh'): 3.1643198561549037,
                 ('energy_output_delivered_boiler', 'kWh'): 0.0,
-                ('energy_delivered_H4', 'kWh'): 100.0,
+                ('energy_delivered_H5', 'kWh'): 100.0,
                 ('CoP (H1)', None): 3.1771838471558898,
                 ('CoP (H2)', None): 3.1653973753129576,
                 ('CoP (H3)', None): 3.1653973753129576,
-                ('CoP (H4)', 'Note: For water heating services, only valid when HP is only heat source'): 31.478807272334056
+                ('CoP (H4)', None): 3.1478807272334057,
+                ('CoP (H5)', 'Note: For water heating services, only valid when HP is only heat source'): 31.478807272334056
             },
             'auxiliary': {
                 ('energy_standby', 'kWh'): 0.012420581780542984,
@@ -4419,11 +4420,12 @@ class TestHeatPump(unittest.TestCase):
                 ('energy_heating_warm_air_fan', 'kWh'): 0,
                 ('energy_input_total', 'kWh'): 3.1643198561549037,
                 ('energy_output_delivered_boiler', 'kWh'): 0.0,
-                ('energy_delivered_H4', 'kWh'): 100,
+                ('energy_delivered_H5', 'kWh'): 100,
                 ('CoP (H1)', None): 3.1897714738411085,
                 ('CoP (H2)', None): 3.1778915983807448,
                 ('CoP (H3)', None): 3.1778915983807448,
-                ('CoP (H4)', 'Note: For water heating services, only valid when HP is only heat source'): 31.602367821789723
+                ('CoP (H4)', None): 3.160236782178972,
+                ('CoP (H5)', 'Note: For water heating services, only valid when HP is only heat source'): 31.602367821789723
             }
         }
         
@@ -4508,7 +4510,7 @@ class TestHeatPump(unittest.TestCase):
                 ('energy_heating_warm_air_fan', 'kWh'): [0, 0],
                 ('energy_input_total', 'kWh'): [1.5859699153561586, 1.5783499407987451],
                 ('energy_output_delivered_boiler', 'kWh'): [0.0, 0.0],
-                ('energy_delivered_H4', 'kWh'): [5.0, 5.000000000000001]
+                ('energy_delivered_H5', 'kWh'): [5.0, 5.000000000000001]
             }
         }
         
@@ -4527,11 +4529,12 @@ class TestHeatPump(unittest.TestCase):
                 ('energy_heating_warm_air_fan', 'kWh'): 0.0,
                 ('energy_input_total', 'kWh'): 3.1643198561549037,
                 ('energy_output_delivered_boiler', 'kWh'): 0.0,
-                ('energy_delivered_H4', 'kWh'): 10.0,
+                ('energy_delivered_H5', 'kWh'): 10.0,
                 ('CoP (H1)', None): 3.1897714738411085,
                 ('CoP (H2)', None): 3.1778915983807448,
                 ('CoP (H3)', None): 3.1778915983807448,
-                ('CoP (H4)', 'Note: For water heating services, only valid when HP is only heat source'): 3.160236782178972,
+                ('CoP (H4)', None): 3.160236782178972,
+                ('CoP (H5)', 'Note: For water heating services, only valid when HP is only heat source'): 3.160236782178972,
             },
             'auxiliary': {
                 ('energy_standby', 'kWh'): 0.0,
@@ -4552,11 +4555,12 @@ class TestHeatPump(unittest.TestCase):
                 ('energy_heating_warm_air_fan', 'kWh'): 0,
                 ('energy_input_total', 'kWh'): 3.1643198561549037,
                 ('energy_output_delivered_boiler', 'kWh'): 0.0,
-                ('energy_delivered_H4', 'kWh'): 10.0,
+                ('energy_delivered_H5', 'kWh'): 10.0,
                 ('CoP (H1)', None): 3.1897714738411085,
                 ('CoP (H2)', None): 3.1778915983807448,
                 ('CoP (H3)', None): 3.1778915983807448,
-                ('CoP (H4)', 'Note: For water heating services, only valid when HP is only heat source'): 3.160236782178972,
+                ('CoP (H4)', None): 3.160236782178972,
+                ('CoP (H5)', 'Note: For water heating services, only valid when HP is only heat source'): 3.160236782178972,
             }
         }
         
@@ -4598,7 +4602,7 @@ class TestHeatPump(unittest.TestCase):
             ('energy_source_circ_pump', 'kWh'): 0.0,
             ('energy_delivered_backup', 'kWh'): 0.0,
             ('energy_input_backup', 'kWh'): 0.0,
-            ('energy_delivered_H4', 'kWh'): 0.0,
+            ('energy_delivered_H5', 'kWh'): 0.0,
             ('energy_heating_circ_pump', 'kWh'): 0.0,
             ('energy_heating_warm_air_fan', 'kWh'): 0.0
         }
@@ -4609,6 +4613,7 @@ class TestHeatPump(unittest.TestCase):
         self.assertEqual(results_totals[('CoP (H2)', None)], 0)
         self.assertEqual(results_totals[('CoP (H3)', None)], 0)
         self.assertEqual(results_totals[('CoP (H4)', None)], 0)
+        self.assertEqual(results_totals[('CoP (H5)', None)], 0)
 
 class TestHeatPump_HWOnly(unittest.TestCase):
     def setUp(self):

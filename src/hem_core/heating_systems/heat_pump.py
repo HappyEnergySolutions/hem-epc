@@ -2906,14 +2906,14 @@ class HeatPump:
                 #      output is assigned to that service. If the model changes in
                 #      future to allow more than one hot water system, this code may
                 #      need to be revised to handle that scenario.
-                results_per_timestep[service_name][('energy_delivered_H4', 'kWh')] \
+                results_per_timestep[service_name][('energy_delivered_H5', 'kWh')] \
                     = hot_water_energy_output
             else:
                 # TODO Note that the below assumes there is no buffer tank for
                 #      space heating, which is not currently included in the
                 #      model. If this is included in future, this code will need
                 #      to be revised.
-                results_per_timestep[service_name][('energy_delivered_H4', 'kWh')] \
+                results_per_timestep[service_name][('energy_delivered_H5', 'kWh')] \
                     = results_per_timestep[service_name][('energy_delivered_total', 'kWh')]
 
         results_annual = {
@@ -2924,7 +2924,7 @@ class HeatPump:
                 },
             'auxiliary': {},
             }
-        results_annual['Overall'][('energy_delivered_H4', 'kWh')] = 0.0
+        results_annual['Overall'][('energy_delivered_H5', 'kWh')] = 0.0
         # Report auxiliary parameters (not specific to a service)
         for parameter, param_unit, incl_in_annual in aux_parameters:
             if incl_in_annual:
@@ -2939,10 +2939,10 @@ class HeatPump:
                         = sum(results_per_timestep[service_name][(parameter, param_unit)])
                     results_annual[service_name][(parameter, param_unit)] = parameter_annual_total
                     results_annual['Overall'][(parameter, param_unit)] += parameter_annual_total
-            results_annual[service_name][('energy_delivered_H4', 'kWh')] \
-                = sum(results_per_timestep[service_name][('energy_delivered_H4', 'kWh')])
-            results_annual['Overall'][('energy_delivered_H4', 'kWh')] \
-                += results_annual[service_name][('energy_delivered_H4', 'kWh')]
+            results_annual[service_name][('energy_delivered_H5', 'kWh')] \
+                = sum(results_per_timestep[service_name][('energy_delivered_H5', 'kWh')])
+            results_annual['Overall'][('energy_delivered_H5', 'kWh')] \
+                += results_annual[service_name][('energy_delivered_H5', 'kWh')]
             # For each service, calculate CoP at different system boundaries
             self.__calc_service_cop(results_annual[service_name])
 
@@ -2969,13 +2969,15 @@ class HeatPump:
             = cop_h2_numerator + results_totals[('energy_delivered_backup', 'kWh')]
         cop_h3_denominator \
             = cop_h2_denominator + results_totals[('energy_input_backup', 'kWh')]
-        cop_h4_numerator = results_totals[('energy_delivered_H4', 'kWh')]
+        cop_h4_numerator = cop_h3_numerator
         cop_h4_denominator \
             = cop_h3_denominator \
             + results_totals[('energy_heating_circ_pump', 'kWh')] \
             + results_totals[('energy_heating_warm_air_fan', 'kWh')]
+        cop_h5_numerator = results_totals[('energy_delivered_H5', 'kWh')]
+        cop_h5_denominator = cop_h4_denominator
 
-        cop_h4_note = 'Note: For water heating services, only valid when HP is only heat source'
+        cop_h5_note = 'Note: For water heating services, only valid when HP is only heat source'
 
         if cop_h1_denominator == 0.0:
             results_totals[('CoP (H1)', None)] = 0.0
@@ -2995,7 +2997,12 @@ class HeatPump:
         if cop_h4_denominator == 0.0:
             results_totals[('CoP (H4)', None)] = 0.0
         else:
-            results_totals[('CoP (H4)', cop_h4_note)] = cop_h4_numerator / cop_h4_denominator
+            results_totals[('CoP (H4)', None)] = cop_h4_numerator / cop_h4_denominator
+            
+        if cop_h5_denominator == 0.0:
+            results_totals[('CoP (H5)', None)] = 0.0
+        else:
+            results_totals[('CoP (H5)', cop_h5_note)] = cop_h5_numerator / cop_h5_denominator
 
         return results_totals
 
