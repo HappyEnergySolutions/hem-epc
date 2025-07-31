@@ -1,6 +1,6 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.8292030776577038
+Space heat demand,kWh/m2,0.8292030776577037
 Space cool demand,kWh/m2,0
 
 Energy Supply Summary
@@ -8,17 +8,17 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),5.439609146714384,257,JAN,6,9.5
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec,mains gas
-Consumption,kWh,42.81580055684828,0,420.35215658943855,2.793601304551427
+Consumption,kWh,42.81580055684823,0,420.35215658943855,2.793601304551427
 Generation,kWh,0,0,31.252439311655554,0
 Generation to consumption (immediate excl. diverter),kWh,0,0,18.77736209418203,0
-Generation to storage,kWh,0,0,6.341630522867585,0
+Generation to storage,kWh,0,0,6.341630522867587,0
 Generation to diverter,kWh,0,0,0,0
-Generation to grid (export),kWh,0,0,6.133446694605937,0
-Storage to consumption,kWh,0,0,5.073304418294068,0
+Generation to grid (export),kWh,0,0,6.1334466946059365,0
+Storage to consumption,kWh,0,0,5.073304418294069,0
 Grid to storage,kWh,0,0,0,0
-Grid to consumption (import),kWh,42.81580055684829,0,396.5014900769625,2.793601304551427
-Net import,kWh,42.81580055684829,0,390.3680433823566,2.793601304551427
-Storage round-trip efficiency,ratio,DIV/0,DIV/0,0.8,DIV/0
+Grid to consumption (import),kWh,42.81580055684824,0,396.50149007696245,2.793601304551427
+Net import,kWh,42.81580055684824,0,390.3680433823565,2.793601304551427
+Storage round-trip efficiency,ratio,DIV/0,DIV/0,0.7999999999999999,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec,mains gas
@@ -35,8 +35,8 @@ Clothes_washing,0.006659758099514046,0,0.006659758099514046,0
 Dishwasher,0.005039218694418388,0,0.005039218694418388,0
 lighting,0.025669415418391565,0,0.025669415418391565,0
 immersion,0.17225993933848038,0,0.17225993933848038,0
-main 1,0.641595348244124,0,0.641595348244124,0
-main 2,0.08822612267265079,0,0.08822612267265079,0
+main 1,0.6415953482441239,0,0.6415953482441239,0
+main 2,0.08822612267265087,0,0.08822612267265087,0
 cooling system 1,0,0,0,0
 cooling system 2,0,0,0,0
 Hobs,0.00684706202095938,0,0,0.00684706202095938

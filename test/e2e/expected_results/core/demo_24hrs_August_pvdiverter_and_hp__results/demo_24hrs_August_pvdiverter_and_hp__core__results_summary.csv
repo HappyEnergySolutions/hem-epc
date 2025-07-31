@@ -9,12 +9,12 @@ Peak half-hour consumption (electricity),2.8699116483193308,4,AUG,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
 Consumption,kWh,0.6325468426971211,3.6564158679991525,17.324290654496554
-Generation,kWh,0,0,2.9451560750523256
+Generation,kWh,0,0,2.945156075052326
 Generation to consumption (immediate excl. diverter),kWh,0,0,2.6691976617934525
-Generation to storage,kWh,0,0,0.2207667306070985
+Generation to storage,kWh,0,0,0.22076673060709853
 Generation to diverter,kWh,0,0,0.055191682651774605
 Generation to grid (export),kWh,0,0,0
-Storage to consumption,kWh,0,0,0.1766133844856788
+Storage to consumption,kWh,0,0,0.17661338448567881
 Grid to storage,kWh,0,0,0
 Grid to consumption (import),kWh,0.6325468426971211,3.6564158679991525,14.478479608217421
 Net import,kWh,0.6325468426971211,3.6564158679991525,14.478479608217421
