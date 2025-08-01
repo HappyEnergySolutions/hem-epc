@@ -7,9 +7,6 @@ Designed to achieve 100% code coverage for all system types (A, B, C).
 
 # Standard library imports
 import unittest
-from unittest.mock import Mock, patch
-import io
-import sys
 
 # Local imports
 from hem_core.heating_systems.wwhrs import WWHRS_Instantaneous, delta_T_shower
@@ -378,7 +375,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             system_b_utilisation_factor=0.65,
         )
 
-        result = wwhrs.calculate_performance(
+        wwhrs.calculate_performance(
             system_type="B",
             temp_target=35.0,
             flowrate_waste_water=8.0,
@@ -404,7 +401,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             system_c_utilisation_factor=0.68,
         )
 
-        result = wwhrs.calculate_performance(
+        wwhrs.calculate_performance(
             system_type="C",
             temp_target=35.0,
             flowrate_waste_water=8.0,
