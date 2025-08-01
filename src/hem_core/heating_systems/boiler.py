@@ -15,7 +15,6 @@ paper STP09/B02).
 import math
 
 # Local imports
-from hem_core.material_properties import WATER
 import hem_core.units as units
 from numpy import interp
 from hem_core.heating_systems.enums import HeatingServiceType
