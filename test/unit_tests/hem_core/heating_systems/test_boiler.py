@@ -340,8 +340,6 @@ class TestBoilerServiceWaterRegular(unittest.TestCase):
             "electricity_standby": 0.0244,
         }
 
-        boilerservicewaterregular_dict = {"temp_return": 60}
-
         self.simtime = SimulationTime(0, 2, 1)
         self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.volume_demanded = [10, 2]
@@ -405,7 +403,6 @@ class TestBoilerServiceWaterRegular(unittest.TestCase):
         self.boiler._Boiler__create_service_connection("boiler_test")
         coldwatertemps = [1.0, 1.2]
         coldfeed = ColdWaterSource(coldwatertemps, self.simtime, 0, 1)
-        return_temp = 60
         self.boiler_service_water = BoilerServiceWaterRegular(
             self.boiler, "boiler_test", coldfeed, self.simtime, controlmin, controlmax
         )
