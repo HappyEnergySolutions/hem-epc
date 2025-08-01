@@ -1,14 +1,14 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.17021288116703012
+Space heat demand,kWh/m2,0.17047208635817895
 Space cool demand,kWh/m2,0
 
 Energy Supply Summary
 ,kWh,timestep,month,day,hour of day
-Peak half-hour consumption (electricity),2.2863512112008704,4,JAN,1,5.0
+Peak half-hour consumption (electricity),2.294478851160972,4,JAN,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,1.4876988529977098e-14,14.26000389927678,8.346275660110546
+Consumption,kWh,3.441691376337985e-14,14.32295575903569,8.364162579396435
 Generation,kWh,0,0,0
 Generation to consumption (immediate excl. diverter),kWh,0,0,0
 Generation to storage,kWh,0,0,0
@@ -16,21 +16,21 @@ Generation to diverter,kWh,0,0,0
 Generation to grid (export),kWh,0,0,0
 Storage to consumption,kWh,0,0,0
 Grid to storage,kWh,0,0,0
-Grid to consumption (import),kWh,1.4876988529977098e-14,14.26000389927678,8.346275660110548
-Net import,kWh,1.4876988529977098e-14,14.26000389927678,8.346275660110548
+Grid to consumption (import),kWh,3.441691376337985e-14,14.32295575903569,8.364162579396435
+Net import,kWh,3.441691376337985e-14,14.32295575903569,8.364162579396435
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,0.2825784944923416,0.17825004874095976,0.10432844575138182
-hp_water_heating,0.04544623039250641,0.03203537873798161,0.0134108516545248
-hp_space_heating: main,0.19872427586486582,0.14621467000297814,0.05250960586188767
+total,0.2835889792304015,0.17903694698794612,0.10455203224245543
+hp_water_heating,0.045445307483771465,0.032034729678448524,0.013410577805322937
+hp_space_heating: main,0.19975420563171,0.14700221730949758,0.05275198832221243
 IES,0.03375,0,0.03375
-mechvent1,0.0036666666666666675,0,0.0036666666666666675
-HeatPump_auxiliary: hp,0.0009913215683026923,0,0.0009913215683026923
+mechvent1,0.0036666666666666666,0,0.0036666666666666666
+HeatPump_auxiliary: hp,0.0009727994482534048,0,0.0009727994482534048
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,2.7995412665495256,3.0173828526283195,80.0
+hw cylinder,2.799598434268362,0,80.0
 
 Space heating system,Overall CoP
-main,3.58013240596773
+main,3.563528795435447
