@@ -10,24 +10,25 @@ import unittest
 # Local imports
 from hem_core.simulation_time import SimulationTime, create_simulation_time
 
+
 class TestSimulationTime(unittest.TestCase):
-    """ Unit tests for SimulationTime class """
+    """Unit tests for SimulationTime class"""
 
     def setUp(self):
-        """ Create SimulationTime object to be tested """
+        """Create SimulationTime object to be tested"""
         self.timestep = 0.5
         self.simtime = SimulationTime(742, 746, self.timestep)
 
     def test_timestep(self):
-        """ Test that SimulationTime object returns correct timestep """
+        """Test that SimulationTime object returns correct timestep"""
         self.assertEqual(self.simtime.timestep(), self.timestep, "incorrect timestep returned")
 
     def test_total_steps(self):
-        """ Test that total steps has been calculated correctly """
+        """Test that total steps has been calculated correctly"""
         self.assertEqual(self.simtime.total_steps(), 8, "incorrect total steps")
 
     def test_iteration(self):
-        """ Test that SimulationTime object works as an iterator """
+        """Test that SimulationTime object works as an iterator"""
         # Call to iter() should return reference to same object
         simtime_iter = iter(self.simtime)
         self.assertIs(simtime_iter, self.simtime)
@@ -39,70 +40,73 @@ class TestSimulationTime(unittest.TestCase):
                 self.assertEqual(
                     next(simtime_iter),
                     (i, i * self.timestep + 742, self.timestep),
-                    "incorrect loop vars returned"
-                    )
+                    "incorrect loop vars returned",
+                )
 
                 # Check that individual functions also return correct index and current time
                 self.assertEqual(
                     self.simtime.current(),
                     742 + i * self.simtime.timestep(),
-                    "incorrect current time returned"
-                    )
+                    "incorrect current time returned",
+                )
                 self.assertEqual(self.simtime.index(), i, "incorrect ordinal index returned")
                 self.assertEqual(
                     self.simtime.current_hour(),
                     [742, 742, 743, 743, 744, 744, 745, 745][i],
-                    "incorrect current hour returned"
-                    )
+                    "incorrect current hour returned",
+                )
                 self.assertEqual(
                     self.simtime.hour_of_day(),
                     [22, 22, 23, 23, 0, 0, 1, 1][i],
-                    "incorrect hour of day returned"
-                    )
+                    "incorrect hour of day returned",
+                )
                 self.assertEqual(
                     self.simtime.current_day(),
                     [30, 30, 30, 30, 31, 31, 31, 31][i],
-                    "incorrect current day returned"
-                    )
+                    "incorrect current day returned",
+                )
                 self.assertEqual(
                     self.simtime.time_series_idx(0, 1),
                     [742, 742, 743, 743, 744, 744, 745, 745][i],
-                    "incorrect time series index returned"
-                    )
+                    "incorrect time series index returned",
+                )
                 self.assertEqual(
                     self.simtime.current_month(),
                     [0, 0, 0, 0, 1, 1, 1, 1][i],
-                    "incorrect current month returned"
-                    )
+                    "incorrect current month returned",
+                )
                 self.assertEqual(
                     self.simtime.current_month_start_end_hour(),
-                    [(0, 744), (0, 744), (0, 744), (0, 744),
-                     (744, 1416), (744, 1416), (744, 1416), (744, 1416)
+                    [
+                        (0, 744),
+                        (0, 744),
+                        (0, 744),
+                        (0, 744),
+                        (744, 1416),
+                        (744, 1416),
+                        (744, 1416),
+                        (744, 1416),
                     ][i],
-                    "incorrect start and end hours for current month returned"
-                    )
+                    "incorrect start and end hours for current month returned",
+                )
 
         # Once all timesteps have been iterated over, next increment should raise exception
         with self.assertRaises(StopIteration):
             next(simtime_iter)
 
     def test_time_series_idx_days(self):
-        """ Test that time_series_idx_days returns the correct day and switches at 9PM """
+        """Test that time_series_idx_days returns the correct day and switches at 9PM"""
         simtime = SimulationTime(24, 48, 0.5)
-        
+
         for i in range(24 * 2):
             with self.subTest(i=i):
                 next(simtime)
                 self.assertEqual(simtime.time_series_idx_days(0, 1), 1 if i < 21 * 2 else 2)
-                
+
     def test_create_simulation_time(self):
-        """ Test that a simulation time object is created correctly from a dict """
-        simtime = create_simulation_time({
-            "start": 10,
-            "end": 20,
-            "step": 5})
-        
+        """Test that a simulation time object is created correctly from a dict"""
+        simtime = create_simulation_time({"start": 10, "end": 20, "step": 5})
+
         self.assertEqual(simtime._SimulationTime__starttime, 10)
         self.assertEqual(simtime._SimulationTime__end, 20)
         self.assertEqual(simtime._SimulationTime__step, 5)
-                        
