@@ -483,10 +483,11 @@ class Emitters:
         """
 
         # consider multiple emitters and solve for T_E iteratively
-        func_temp_emitter_req = lambda T_E: (
-            power_emitter_req
-            - sum(emitter["c"] * (T_E - temp_rm) ** emitter["n"] for emitter in self.__emitters)
-        )
+        def func_temp_emitter_req(T_E: float):
+            return power_emitter_req - sum(
+                emitter["c"] * (T_E - temp_rm) ** emitter["n"] for emitter in self.__emitters
+            )
+
         # solve for T_E using fsolve, temp_rm + 10 is inital guess for T_E
         try:
             with warnings.catch_warnings():
@@ -496,7 +497,9 @@ class Emitters:
                     temp_rm + 10,
                 )[0]
         except Exception as e:
-            raise RuntimeError([str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno])
+            raise RuntimeError(
+                f"{str(e)} - Module: {__name__}; Line: {sys._getframe().f_lineno}"
+            ) from e
         return temp_emitter_req
 
     def __func_temp_emitter_change_rate(self, power_input):
@@ -586,7 +589,9 @@ class Emitters:
                     events=events,
                 )
         except Exception as e:
-            raise RuntimeError([str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno])
+            raise RuntimeError(
+                [str(e), "- Module:", __name__, "; Line:", sys._getframe().f_lineno]
+            ) from e
 
         # Get time at which emitters reach max. temp
         time_temp_diff_max_reached = None
@@ -663,7 +668,6 @@ class Emitters:
         # First column in temperature data, delta T.
         delta_T_values = list(temperature_data[:, 0])
         delta_T_values = [float(i) for i in delta_T_values]
-        min_delta_T = min(delta_T_values)
 
         fan_power_values = [float(i) for i in fan_power_data[1:]]
 
@@ -673,7 +677,7 @@ class Emitters:
                 temperature_data[:, col]
             )  # Output values column (fan speed), last row removed.
             output_values_for_fan_speed = [float(i) for i in output_values_for_fan_speed]
-            delta_T_output_pairs = zip(delta_T_values, output_values_for_fan_speed)
+            delta_T_output_pairs = zip(delta_T_values, output_values_for_fan_speed, strict=False)
             unique_delta_T_output_pairs = list(
                 set(delta_T_output_pairs)
             )  # Remove duplicate tuples.
@@ -721,7 +725,7 @@ class Emitters:
             fan_power_value = 0
             actual_output = 0
         else:
-            interpolated_output_pairs = zip(interpolated_outputs, fan_power_values)
+            interpolated_output_pairs = zip(interpolated_outputs, fan_power_values, strict=False)
             unique_interpolated_output_pairs = list(
                 set(interpolated_output_pairs)
             )  # Remove duplicate tuples.
@@ -1450,7 +1454,7 @@ class Emitters:
         """Calculate minimum possible energy output"""
         if self.__flag_fancoil:
             energy_released_from_emitters = 0
-        else:  #  radiators and/or ufh
+        else:  # radiators and/or ufh
             timestep = self.__simtime.timestep()
             temp_rm_prev = self.__zone.temp_internal_air()
 
