@@ -199,7 +199,7 @@ class BoilerServiceWaterCombi(BoilerService):
             combi_loss = default_combi_loss / units.days_per_year * (timestep / units.hours_per_day)
 
         else:
-            exit("Invalid hot water test option")
+            raise ValueError("Invalid hot water test option")
 
         self.__combi_loss = combi_loss
         return combi_loss
@@ -886,7 +886,7 @@ class Boiler:
             else:
                 theoretical_eff = -0.0006 * return_temp + 0.933
         else:
-            exit("Fuel code does not exist")
+            raise ValueError("Fuel code does not exist")
         blr_theoretical_eff = theoretical_eff - offset
 
         return blr_theoretical_eff
@@ -902,7 +902,7 @@ class Boiler:
         ):
             maximum_part_load_eff = 1.06
         else:
-            exit("Unknown fuel code " + str(self.__fuel_code))
+            raise ValueError("Unknown fuel code " + str(self.__fuel_code))
         corrected_net_efficiency_part_load = min(
             net_efficiency_part_load - 0.213 * (net_efficiency_part_load - 0.966),
             maximum_part_load_eff,
@@ -926,5 +926,5 @@ class Boiler:
         ):
             net_to_gross = 0.921
         else:
-            exit("Unknown fuel code " + str(self.__fuel_code))
+            raise ValueError("Unknown fuel code " + str(self.__fuel_code))
         return net_to_gross

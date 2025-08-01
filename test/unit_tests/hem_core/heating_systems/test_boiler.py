@@ -316,7 +316,7 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
     def test_boiler_combi_loss_invalid_separate_dhw_tests(self):
         """Test that boiler_combi_loss throws on an invalid __separate_DHW_tests value"""
         self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = None
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.boiler_service_water.boiler_combi_loss(200, 10)
 
 
@@ -1148,7 +1148,7 @@ class TestBoiler(unittest.TestCase):
 
     def test_effvsreturntemp_with_invalid_fuel(self):
         self.boiler._Boiler__fuel_code = "invalid"
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.boiler.effvsreturntemp(50, 0)
 
     def test_high_value_correction_part_load(self):
@@ -1172,7 +1172,7 @@ class TestBoiler(unittest.TestCase):
 
     def test_high_value_correction_part_load_with_invalid_fuel(self):
         self.boiler._Boiler__fuel_code = "invalid"
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.boiler.high_value_correction_part_load(5)
 
     def test_high_value_correction_full_load(self):
@@ -1199,5 +1199,5 @@ class TestBoiler(unittest.TestCase):
 
     def test_net_to_gross_with_invalid_fuel(self):
         self.boiler._Boiler__fuel_code = "invalid"
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.boiler.net_to_gross()
